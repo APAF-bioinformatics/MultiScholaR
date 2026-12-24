@@ -12,12 +12,12 @@ test_that("A14: an open analysis stays selected when its tile is unticked", {
 
 test_that("A13: the overwrite window and its confirmation name what is deleted", {
   choice <- overwriteChoiceText("proteomics")
-  expect_match(choice, "deletes the proteomics folders inside results, results_summary and scripts", fixed = TRUE)
-  expect_match(choice, "scripts folder holds the saved analysis", fixed = TRUE)
+  expect_match(choice, "deletes the Proteomics folders inside results, results_summary and scripts", fixed = TRUE)
+  expect_match(choice, "scripts folder holds saved sessions and designs", fixed = TRUE)
   expect_match(choice, "keeps the files")
   text <- overwriteConfirmText("/p/analysis_1", c("proteomics", "lipidomics"))
-  expect_match(text, "permanently deletes the proteomics and lipidomics folders inside results, results_summary and scripts in /p/analysis_1", fixed = TRUE)
-  expect_match(text, "including the saved proteomics and lipidomics analysis. Other files in the folder are kept.", fixed = TRUE)
+  expect_match(text, "permanently deletes the Proteomics and Lipidomics folders inside results, results_summary and scripts in /p/analysis_1", fixed = TRUE)
+  expect_match(text, "including the saved Proteomics and Lipidomics analysis. Other files in the folder are kept.", fixed = TRUE)
 })
 
 test_that("A16: a stopped import stays on the page with its reason", {
@@ -89,6 +89,7 @@ ux1222AppMocks <- function(env = parent.frame()) {
     setup_shiny_logger = function() invisible(NULL),
     setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
       seen$setup[[length(seen$setup) + 1L]] <- list(omics = omic_types, force = force)
+      for (o in omic_types) dir.create(file.path(base_dir, "results", o), recursive = TRUE, showWarnings = FALSE)
       stats::setNames(lapply(omic_types, function(o) list(base_dir = file.path(base_dir, o),
         source_dir = file.path(base_dir, "scripts", o), results_dir = file.path(base_dir, "results", o))), omic_types)
     },
@@ -126,7 +127,7 @@ test_that("A13: the first Overwrite press only asks; the confirmation deletes (f
     session$flushReact()
     expect_length(seen$setup, 0L)
     expect_true(any(grepl("Delete the earlier results?", seen$modals, fixed = TRUE)))
-    expect_true(any(grepl("permanently deletes the proteomics folders", seen$modals)))
+    expect_true(any(grepl("permanently deletes the Proteomics folders", seen$modals)))
     session$setInputs(confirm_overwrite_project = 1)
     session$flushReact()
     expect_true(length(seen$setup) >= 1L)
@@ -144,6 +145,8 @@ test_that("A14: an open analysis stays when untick, a new omic can still be adde
     session$setInputs(confirm_setup = 1)
     session$flushReact()
     expect_identical(values$initialized_omics, "proteomics")
+    # G4-05: with data imported; an omic with nothing imported can be unticked.
+    values$workflow_state$proteomics <- shiny::reactiveValues(tab_status = list(setup_import = "complete"))
     session$setInputs(selected_omics = character(0))
     session$flushReact()
     expect_identical(values$selected_omics, "proteomics")

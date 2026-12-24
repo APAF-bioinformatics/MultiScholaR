@@ -194,5 +194,50 @@ S.w11 = async () => {
     updater: left(path.join(process.env.LOCALAPPDATA, 'multischolar-updater')), projects: fs.existsSync(path.join(WORK, 'projects')) });
 };
 
+// The follow-up: what the installer and the uninstaller say over an open application, answered both ways.
+async function answerBoxes(exe, prefix, keys, seconds) {
+  const child = spawn(exe, [], { stdio: 'ignore' });
+  let exit; child.once('exit', (c) => { exit = c; });
+  const base = new Set(L.windows().map((w) => w.id));
+  const t = Date.now(); let n = 0; let last = null; let idle = 0;
+  while (Date.now() - t < seconds * 1000 && idle < 5) {
+    await sleep(4000);
+    const box = L.windows().find((w) => !base.has(w.id) && /Setup|Uninstall/.test(w.title) && w.h > 90);
+    const size = box ? `${box.id}:${box.w}x${box.h}` : null;
+    if (box && size !== last && n < keys.length) {
+      shot(`${prefix}-box-${n + 1}`); log('box', n + 1, box.title, [box.w, box.h]);
+      for (const k of keys[n]) { L.ps('keys', k); await sleep(700); }
+      n += 1; last = size;
+    }
+    idle = !box && exit !== undefined ? idle + 1 : 0;
+  }
+  shot(`${prefix}-end`);
+  log(prefix, { exit: String(exit), boxesAnswered: n });
+}
+async function openApp() {
+  const { state, page } = await L.start();
+  await page.testid('tile-proteomics'); await sleep(1500);
+  return state;
+}
+S.w13 = async () => {
+  L.ps('resolution', 1920, 1080);
+  const state = await openApp();
+  await answerBoxes(process.env.UX_SETUP, 'r13-install-cancel', [['{TAB}', '{ENTER}'], ['{ENTER}']], 90);
+  log('after Cancel', { exit: String(state.exit), processes: L.shortProcs().length });
+  await answerBoxes(process.env.UX_SETUP, 'r13-install-ok', [['{ENTER}']], 240);
+  await sleep(10000);
+  log('after OK', { exit: String(state.exit) });
+  installed();
+  L.killAll();
+};
+S.w14 = async () => {
+  L.ps('resolution', 1920, 1080);
+  const state = await openApp();
+  await answerBoxes(path.join(L.APPDIR, 'Uninstall MultiScholaR.exe'), 'r14-uninstall-open', [['{ENTER}'], ['{ENTER}'], ['{ENTER}']], 180);
+  await sleep(10000);
+  log('after uninstall', { exit: String(state.exit), processes: L.shortProcs().length });
+  installed();
+};
+
 if (!S[name]) { console.error(`unknown ${name}`); process.exit(2); }
 L.scenario(name, S[name], Number(process.env.UX_MINUTES || 20));

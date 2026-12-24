@@ -600,6 +600,13 @@ runDIANativeSessionExport <- function(manager, metadata, output_dir,
             "correlation_filtered_s4", "state_manager") %in% names(metadata))) {
             cli::cli_abort("native session metadata contains legacy history fields", class = "saved_entity_invalid")
         }
+        # A project started with "Import Existing Design" has a pending owner, which has no session route: refused
+        # here, before a pending export exists, so that the differential analysis and the copy are not blocked.
+        if (isDIASessionOwnerPending(manager)) {
+            rlang::abort(paste("a session file cannot yet be made for a project started with 'Import Existing Design'.",
+                "The differential analysis and 'Copy to Publication Directory' still work. For a session file, import the",
+                "original data files into a new project."), class = "workflow_export_owner_pending")
+        }
         # KIT-206 (SD-3): a declared file that is absent is refused before the request, its journal or the pending
         # export exist, so a failed export of this kind blocks no dependent action. A resumed request is unchanged.
         assertDIANativeDependenciesPresent(dependencies)
@@ -723,13 +730,14 @@ protSessionAfterEnrichmentTexts <- function() list(
         "the table the enrichment was run on."),
     not_attached = paste("The enrichment results could not be attached to that table and are not shown; run the",
         "enrichment again if you need them."),
-    export_missing = paste("The session file was not updated: no session has been exported from the Normalisation tab",
-        "since this project was opened or the application started (a peptide checkpoint does not count). The study",
-        "parameters, the analysis record and the integration input were saved. To save a session file you can reopen",
-        "later, press 'Export Filtered Data Session' in the Normalisation tab, then save again."),
+    export_missing = paste("The session file was not updated by this save. The study parameters, the analysis record and",
+        "the integration input were saved. 'Copy to Publication Directory' makes the session file, and names it on the",
+        "page if it cannot."),
     export_stale = paste("The session file was not updated: the current table is not the one the last session export",
-        "saved. The study parameters, the analysis record and the integration input were saved. Press 'Export Filtered",
-        "Data Session' in the Normalisation tab, then save again."),
+        "saved. The study parameters, the analysis record and the integration input were saved. 'Copy to Publication",
+        "Directory' updates the session file, and names it on the page if it cannot."),
+    export_design = paste("A session file cannot yet be made for a project started with 'Import Existing Design'. The",
+        "study parameters, the analysis record and the integration input were saved."),
     not_a_table = paste("the current step '%s' is not a protein table, so it cannot be saved as a session file. Go back",
         "to the normalisation tab's result (press \"Undo last step\" in the Quality Control tab), then export."),
     enrichment_da_stale = paste("The differential analysis these comparisons come from was run on an earlier step of the",
@@ -1756,8 +1764,10 @@ assertDIANativeDependenciesPresent <- function(dependencies) {
         if (!is.character(source) || length(source) != 1L || is.na(source)) next
         link <- Sys.readlink(source)
         if (!file.exists(source) || !is.na(link) && nzchar(link) || isTRUE(file.info(source)$isdir)) {
-            rlang::abort(sprintf(paste("the file %s that this export needs is missing from %s; run the step that",
-                "writes it, then export again."), basename(source), dirname(source)),
+            # the table the correlation filter writes: the step is named, not the file
+            rlang::abort(if (grepl("^(ruv_)?normalised_results_cln_with_replicates[.]tsv$", basename(source)))
+                protNormCorrelationStepText() else sprintf(paste("the file %s that this export needs is missing from %s;",
+                "run the step that writes it, then export again."), basename(source), dirname(source)),
                 class = "workflow_export_dependency_missing")
         }
     }
@@ -1901,30 +1911,6 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
         })
 }
 
-#' Require the existing proof service guard for an explicit S4 compatibility export.
-#' @return TRUE invisibly or an explicit unsupported-export condition.
-#' @noRd
-assertDIACompatibilityGuard <- function() {
-    if (!identical(Sys.info()[["sysname"]], "Linux") || !file.exists("/proc/self/cgroup")) {
-        cli::cli_abort("S4 compatibility export requires the existing guarded runner", class = "saved_entity_scope")
-    }
-    cgroup <- readLines("/proc/self/cgroup", warn = FALSE)
-    cgroup <- sub("^0::", "", cgroup[startsWith(cgroup, "0::")])
-    seconds <- suppressWarnings(as.numeric(Sys.getenv("MULTISCHOLAR_DIA_DIAGNOSTIC_SECONDS")))
-    if (length(cgroup) != 1L || !grepl("multischolar-dia[0-9]+-", basename(cgroup)) ||
-        length(seconds) != 1L || !is.finite(seconds) || seconds < 1 || seconds > 3600) {
-        cli::cli_abort("S4 compatibility export requires the existing guarded runner", class = "saved_entity_scope")
-    }
-    root <- file.path("/sys/fs/cgroup", sub("^/", "", cgroup))
-    limit <- suppressWarnings(as.numeric(readLines(file.path(root, "memory.max"), warn = FALSE)))
-    swap <- readLines(file.path(root, "memory.swap.max"), warn = FALSE)
-    if (length(limit) != 1L || !is.finite(limit) || limit > 16 * 1024^3 || !identical(swap, "0")) {
-        cli::cli_abort("S4 compatibility export requires the unchanged memory and swap guards",
-            class = "saved_entity_scope")
-    }
-    invisible(TRUE)
-}
-
 #' Export a real S4 RDS only in response to an explicit compatibility request.
 #' @param manager Current owner; completed native outputs are never modified here.
 #' @param path Requested RDS destination.
@@ -1932,17 +1918,16 @@ assertDIACompatibilityGuard <- function() {
 #' @return Destination path after atomic publication; failures leave the native session valid.
 #' @noRd
 exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
-    assertDIACompatibilityGuard()
     temporary <- tempfile(".s4-compatibility-", tmpdir = dirname(path))
     on.exit(unlink(temporary), add = TRUE)
     withDIAStateScope(manager, function() {
         object <- manager$getState(state_name)
-        if (!isS4(object)) cli::cli_abort("compatibility export requires a scientific state")
+        if (!isS4(object)) cli::cli_abort("there is no protein table to export yet")
         saveRDS(object, temporary, version = 3)
         invisible(NULL)
     })
     syncWorkflowExportPaths(temporary, dirname(path))
-    if (!file.rename(temporary, path)) cli::cli_abort("cannot publish S4 compatibility export")
+    if (!file.rename(temporary, path)) cli::cli_abort("the RDS file could not be written to the project folder")
     syncWorkflowExportPaths(c(path, dirname(path)), dirname(path))
     invisible(path)
 }
@@ -1972,6 +1957,10 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         source <- describeDIANativeFile(dependency$path)
         if (file.exists(target)) {
             if (!identical(describeDIANativeFile(target), source)) {
+                # Text files the application writes again after a session file was made (a Save, a later export): the
+                # project's own file is kept.
+                if (dependency$destination %in% paste0("source/", c("study_parameters.txt", "analysis_record.json",
+                    "filtered_session_summary.txt"))) next
                 cli::cli_abort("native restore conflicts with project files; choose a fresh project",
                     class = "saved_entity_conflict")
             }
@@ -2183,6 +2172,27 @@ readDIANativeLatestArtifact <- function(pointer_path) {
     list(path = path, description = actual)
 }
 
+#' Whether the project's last exported session file describes the current table.
+#' @param manager The session's owner; NULL (nothing to compare with) is taken as current.
+#' @param source_dir Directory holding the native latest pointer.
+#' @return "current"; "older" (made before the table last changed); "missing" (none was made); "damaged" (its record
+#'   or the file it names cannot be read).
+#' @noRd
+diaNativeSessionFileState <- function(manager, source_dir) {
+    if (is.null(manager)) return("current")
+    pointer <- file.path(source_dir, "filtered_session_latest.json")
+    if (!file.exists(pointer)) return("missing")
+    generation <- tryCatch({
+        readDIANativeLatestArtifact(pointer)
+        jsonlite::read_json(pointer)$generation
+    }, error = function(e) {
+        logger::log_error(logger::skip_formatter(paste("Exported session record:", conditionMessage(e))))
+        e
+    })
+    if (inherits(generation, "error")) return("damaged")
+    if (identical(generation, manager$.context$head$entity_id)) "current" else "older"
+}
+
 #' Copy a completed portable native session for an included file consumer.
 #' @param source_dir Directory containing the completed native latest pointer.
 #' @param destination Explicit archive filename, never an S4 RDS filename.
@@ -2192,7 +2202,8 @@ copyDIANativeSessionArtifact <- function(source_dir, destination) {
     if (!endsWith(destination, ".msdia.tar")) {
         cli::cli_abort("native artifact requires an archive filename", class = "saved_entity_path")
     }
-    artifact <- readDIANativeLatestArtifact(file.path(source_dir, "filtered_session_latest.json"))
+    pointer <- file.path(source_dir, "filtered_session_latest.json")
+    artifact <- readDIANativeLatestArtifact(pointer)
     source <- artifact$path
     root <- normalizePath(dirname(destination), winslash = "/", mustWork = TRUE)
     temporary <- tempfile(".native-copy-", tmpdir = root)

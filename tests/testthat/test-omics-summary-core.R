@@ -376,7 +376,7 @@ test_that("(W3) the copy classifies copyToResultsSummary's failures by copy$requ
         copyFn = copy)
     expect_null(out$error)
     expect_identical(out$optional, failures)
-    expect_identical(notes$shown, "[warning 5] Publication files copied with optional missing artifacts")
+    expect_identical(notes$shown, "[warning 10] The copy is incomplete. 1 file could not be copied: Heatmaps.")
     # Unclassified (proteomics' copy$required = NULL): copied whatever is missing.
     config$copy$required <- NULL
     failures <- list(list(display_name = "Design Matrix"))
@@ -447,7 +447,8 @@ test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for 
     save_failure <- list(type = "workbook_save", path = "/p/Publication_tables/DA_results_lipidomics.xlsx", error = "disk full")
     read_failure <- list(type = "da_excel_read", source = "/p/da/de_gcms_lipids_B-A_long_annot.xlsx", error = "Failed to read")
     optional <- list(type = "directory", display_name = "Heatmaps", error = "Source not found")
-    text <- "DA_results_lipidomics.xlsx (disk full); de_gcms_lipids_B-A_long_annot.xlsx (Failed to read)"
+    text <- paste("DA_results_lipidomics.xlsx in /p/Publication_tables (disk full);",
+        "de_gcms_lipids_B-A_long_annot.xlsx in /p/da (Failed to read)")
     # Lipid classifies by copy$required; proteomics classifies nothing (copy$required = NULL). Both report the workbook.
     for (required in list(omicGuiConfig("lipidomics")$summary$copy$required, NULL)) {
         config <- omicGuiConfig("lipidomics")$summary
@@ -458,9 +459,9 @@ test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for 
         expect_null(out$error)
         expect_identical(out$failed, list(save_failure, read_failure))
         expect_identical(out$optional, if (is.null(required)) list() else list(optional))
-        expect_identical(notes$shown, paste("[error 10] Publication files copied, but the combined results workbook failed:", text))
+        expect_identical(notes$shown, paste("[error 10] The copy is incomplete: the combined results workbook failed:", text))
         expect_identical(omicSummaryCopyStatusText(out),
-            paste("Files copied to publication directory, but the combined results workbook failed:", text, "[FAIL]"))
+            paste("The copy is incomplete: the combined results workbook failed:", text, "[FAIL]"))
     }
     # Without a workbook failure the status lines are today's.
     expect_identical(omicSummaryCopyStatusText(list(failed = list(), optional = list())),

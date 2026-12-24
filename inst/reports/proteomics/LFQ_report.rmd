@@ -841,7 +841,8 @@ table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{r
 
 ```{r GO Enrichment Section, echo=FALSE}
 # UPDATED: GO enrichment using new organism and UI parameters
-FormatGOEnrichment <- function(numbers) {
+# `findings` is the list of the terms this analysis found (reportEnrichmentFindings); no term is written here.
+FormatGOEnrichment <- function(numbers, findings = "") {
   # KIT-325 (VAL-714): the noun for the deciding value, from the record fact (DRAFT WORDING FOR THE OWNER)
   q_noun <- if (any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)) "adjusted p-value (Benjamini-Hochberg)" else "q-value"
   # Extract organism info (if available in future iterations)
@@ -1026,21 +1027,7 @@ following parameters:
 
 {enrichment_tool_text}
 
-Key findings from the GO enrichment analysis are summarised below for each 
-comparison:
-
-Biological Process:
-
-
-Molecular Function:
-
-
-Cellular Component:
-
-
-The complete list of enriched GO terms with statistics is provided in the 
-supplementary file 'Pathway_enrichment_results.xlsx' within the Publication_tables 
-folder.",
+{findings}",
 .trim = FALSE)
 }
 ```
@@ -1605,7 +1592,8 @@ Main <- function() {
       interpretation = FormatAnalystInterpretation(),
       de_details     = FormatDEDetails(analysis_results$numbers),
       de_summary     = de_summary_text,
-      go_enrichment  = FormatGOEnrichment(analysis_results$numbers)
+      go_enrichment  = FormatGOEnrichment(analysis_results$numbers,
+        MultiScholaR:::reportEnrichmentFindings(report_publication_tables_dir))
     ),
     table = analysis_results$table,
     numbers = analysis_results$numbers
@@ -1746,10 +1734,12 @@ cat("*Figure 3: Volcano plots of differentially expressed proteins one per compa
 # Report refuses a folder that holds others.
 enrichment_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots")
 enrichment_ran <- dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
+# A run that saved no plot (no significant term) is still a run: the record's enrichment step says so.
+enrichment_recorded <- MultiScholaR:::reportEnrichmentRecorded(get0("report_source_dir", ifnotfound = NULL))
 cat("# GO Enrichment Analysis
 
 ")
-if (enrichment_ran) cat(results_data$content$go_enrichment, "
+if (enrichment_ran || enrichment_recorded) cat(results_data$content$go_enrichment, "
 
 ") else cat("No enrichment result of the current differential analysis is included.
 
@@ -1773,7 +1763,7 @@ if(dir.exists(enrichment_plots_dir)) {
 ```
 
 ```{r Go Enrichment Caption, echo=FALSE, eval=enrichment_ran, results='asis'}
-cat("*Figure 4: GO enrichment analysis showing pathways enriched in differentially expressed proteins. Plots are ordered alphabetically by comparison and direction.*\n\n")
+cat("*Figure 4: GO enrichment results by comparison and direction. Plots are ordered alphabetically by comparison and direction.*\n\n")
 ```
 
 # Software and build

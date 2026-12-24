@@ -18,3 +18,26 @@
     msr_un_said:
   ${endIf}
 !macroend
+
+; G1-36: the installer and the uninstaller close a running application, and the application's own question before closing
+; is not asked then. electron-builder's box only says that it is running; this one says what is lost. Defining the macro
+; replaces electron-builder's include of getProcessInfo.nsh and its $pid, so both are here. An update closes the
+; application as before. DRAFT wording.
+!include "getProcessInfo.nsh"
+Var pid
+
+!macro customCheckAppRunning
+  !insertmacro IS_POWERSHELL_AVAILABLE
+  ${GetProcessInfo} 0 $pid $1 $2 $3 $4
+  ${ifNot} ${isUpdated}
+    !insertmacro FIND_PROCESS "${APP_EXECUTABLE_FILENAME}" $R0
+    ${if} $R0 == 0
+      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "MultiScholaR is open. If you press OK it is closed now: a step that is running is stopped and its result is not saved, and the open analysis cannot be continued.$\r$\n$\r$\nPress Cancel to keep it open." /SD IDOK IDOK msr_close_app
+      Quit
+      msr_close_app:
+      !insertmacro KILL_PROCESS "${APP_EXECUTABLE_FILENAME}" 1
+      Sleep 1000
+    ${endIf}
+  ${endIf}
+  !insertmacro _CHECK_APP_RUNNING
+!macroend

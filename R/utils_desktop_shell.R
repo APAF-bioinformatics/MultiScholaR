@@ -21,6 +21,18 @@ desktopShellScript <- function() {
     "    });",
     "  }",
     "  if (window.Shiny) arm(); else document.addEventListener('DOMContentLoaded', arm);",
+    # G6-08. A table's CSV or Excel button names the file after the page title: every table was "MultiScholaR".
+    "  var title = null;",
+    "  document.addEventListener('click', function(event) {",
+    "    var button = event.target && event.target.closest && event.target.closest('.buttons-csv, .buttons-excel');",
+    "    var box = button && button.closest('.html-widget');",
+    "    if (!box || !box.id) return;",
+    "    var now = new Date(), two = function(n) { return (n < 10 ? '0' : '') + n; };",
+    "    var day = now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate());",
+    "    if (title === null) title = document.title;",
+    "    document.title = box.id.replace(/_workflow-/, '-').replace(/[^A-Za-z0-9.]+/g, '_') + '_' + day;",
+    "    setTimeout(function() { if (title !== null) document.title = title; title = null; }, 3000);",
+    "  }, true);",
     "})();",
     sep = "\n"
   )
@@ -41,7 +53,8 @@ sendDesktopStep <- function(session, id, running) {
 #' The identity of an omic's finished work: it changes when a step is added, repeated or reverted. For an integration it
 #' is the trained model (its inputs are files that are imported again). For every other omic it is the state owner's
 #' current state, history and saved table, or the import alone before the first saved state. NULL while nothing is
-#' finished. A differential analysis does not change it: the exported session is the table it runs on.
+#' finished. A lipidomics or metabolomics differential analysis does not change it. A proteomics analysis on DIA data
+#' records its settings on the table it ran on, which changes it: the window asks again until the next export.
 #' @param workflow_data The omic's bus.
 #' @noRd
 sessionWorkFingerprint <- function(workflow_data) {

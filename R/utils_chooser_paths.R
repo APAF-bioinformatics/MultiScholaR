@@ -126,6 +126,15 @@ syncChooserTypedPath <- function(typed, seen, current, accept, kind, extensions 
   invisible(TRUE)
 }
 
+#' G6-09. Tells the page which file types a box takes, so that the system's file window can show those first and all
+#' files as second choice. A session that cannot send is left as it was.
+#' @noRd
+sendChooserTypes <- function(session, typedId, extensions) {
+    tryCatch(session$sendCustomMessage("msr-chooser-types",
+        list(box = session$ns(typedId), types = I(tolower(unique(extensions))))), error = function(e) NULL)
+    invisible(NULL)
+}
+
 #' Register the observer of a path box (KIT-380).
 #' @param input,session The module's.
 #' @param typedId The box's input id.
@@ -141,6 +150,7 @@ registerChooserTypedPath <- function(input, session, typedId, kind, extensions =
       resolveFn, notifyFn)
   }
   shiny::observeEvent(input[[typedId]], sync())
+  if (length(extensions) > 0L) sendChooserTypes(session, typedId, extensions)
   sync
 }
 
@@ -210,6 +220,14 @@ chooserShellScript <- function() {
     "    document.body.appendChild(bar);\n",
     "    setTimeout(function() { bar.remove(); }, 15000);\n",
     "  }\n",
+    "  var types = {};\n",
+    "  function arm() {\n",
+    "    if (!window.Shiny || !window.Shiny.addCustomMessageHandler) return;\n",
+    "    window.Shiny.addCustomMessageHandler('msr-chooser-types', function(message) {\n",
+    "      types[message.box] = [].concat(message.types || []);\n",
+    "    });\n",
+    "  }\n",
+    "  if (window.Shiny) arm(); else document.addEventListener('DOMContentLoaded', arm);\n",
     "  document.addEventListener('click', function(event) {\n",
     "    var shell = window.msrShell;\n",
     "    if (!shell || typeof shell.choosePath !== 'function') return;\n",
@@ -222,6 +240,7 @@ chooserShellScript <- function() {
     "    var request = { kind: button.classList.contains('shinyDirectories') ? 'folder' : 'file' };\n",
     "    var title = button.getAttribute('data-title');\n",
     "    if (title) request.title = title.slice(0, 200);\n",
+    "    if (request.kind === 'file' && types[box.id]) request.types = types[box.id];\n",
     "    Promise.resolve().then(function() { return shell.choosePath(request); }).then(function(path) {\n",
     "      if (typeof path !== 'string' || path === '') return;\n",
     "      box.value = path;\n",

@@ -56,7 +56,7 @@ integrationGuiTexts <- function() {
     c(
         # The home page (gate on).
         home_tile_title = "Integration",
-        home_tile_text = "Combine two or more omics already processed in this project",
+        home_tile_text = "Combine two or more omics that you have finished and saved in one project.",
         # The tabs and the stepper.
         tab_import = " Import",
         step_import = "Import",
@@ -385,7 +385,7 @@ integrationGuiTexts <- function() {
         run_reused = "These data and settings were trained before; the saved model is shown.",
         run_settings_changed = "The settings have changed since this model was trained. Train again to apply them.",
         # %d: models trained since the import.
-        run_count = "Models trained since the import: %d. Each one is kept in the project; the latest is shown.",
+        run_count = "Models trained since the import: %d. The latest is shown.",
         result_heading = "The trained model",
         # %d: rounds, then the limit. KIT-151 (INT-15): said only when training stopped by its convergence rule.
         result_converged = "Training settled after %d rounds: it stopped by its convergence rule (the limit was %d rounds).",
@@ -401,7 +401,7 @@ integrationGuiTexts <- function() {
         col_variance = "Variance explained in the selected features (%)",
         col_model_features = "Features in the model",
         # %s: the checksum.
-        result_saved = "The model file is saved in the project; its SHA-256 checksum is %s.",
+        result_saved = "The model file's SHA-256 checksum is %s.",
         # KIT-063 item A: correcting the sample match with an edited table (Sample Matching tab).
         match_heading = "Correct the match (optional)",
         match_intro = paste("If two omics name the same biological sample differently, download the sample table, change",
@@ -1513,7 +1513,9 @@ integrationHomeTile <- function(texts = integrationGuiTexts()) {
             class = "omic-selection-box",
             onclick = "toggleOmicSelection('integration')",
             shiny::h3(shiny::icon("project-diagram"), texts[["home_tile_title"]]),
-            shiny::p(texts[["home_tile_text"]])
+            shiny::p(texts[["home_tile_text"]]),
+            shiny::p(class = "integration-auto-note", paste("Added because you chose two or more omics. Use it after",
+                "the analyses are finished."), shiny::span(class = "msr-before-project", "Click it to leave it out."))
         ),
         "tile-integration"
     )
@@ -1538,11 +1540,13 @@ integrationHomeScript <- function(script) {
             "var integrationOn = selectedOmics.includes('integration');",
             "if (omic === 'integration') {",
             "  integrationAuto = false;",
+            "  document.getElementById('integration_box').classList.remove('auto');",
             "  integrationDeclined = !integrationOn && omicCount >= 2;",
             "} else if (omicCount >= 2) {",
             "  if (!integrationOn && !integrationDeclined) {",
             "    selectedOmics.push('integration');",
             "    integrationAuto = true;",
+            "    document.getElementById('integration_box').classList.add('auto');",
             "    document.getElementById('integration_box').classList.add('selected');",
             "    document.getElementById('integration_selected').checked = true;",
             "    document.getElementById('integration_selected').dispatchEvent(new Event('change'));",
