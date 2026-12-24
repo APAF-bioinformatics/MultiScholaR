@@ -50,9 +50,9 @@ for (class in guxClasses) {
                 expect_false(is.null(output$itsd_table_lcms_pos))
             })
             found <- kit172Quiet(analyzeWorkflowOmicsItsd(binding, fx$owner, NULL, config$qc$itsd))
-            # The tab names a standard by the value in the searched column.
-            expect_identical(sort(found$metrics$is_id), if (annotation) "ISTD" else sprintf("IS_%d", 1:5),
-                info = paste("tab", annotation))
+            # The tab gives one CV per standard, also when the standards share an annotation.
+            expect_identical(sort(found$metrics$is_id), sprintf("IS_%d", 1:5), info = paste("tab", annotation))
+            expect_match(found$result_text, "Total IS detected: 5", fixed = TRUE, info = paste("tab", annotation))
             expect_identical(unname(omicsItsdCountBeforeRun(binding, fx$owner, NULL, NULL)), 5L)
         }
     })

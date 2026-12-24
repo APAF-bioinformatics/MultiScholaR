@@ -104,7 +104,7 @@ test_that("MCI-014.3 ITSD matrix covers absent, valid, multi-assay, no-match, an
   expect_identical(valid$pattern, "^IS_")
   expect_identical(names(valid$metrics_by_assay), c("LCMS_Pos", "GCMS"))
   expect_true(valid$total >= 4L)
-  expect_true(all(valid$metrics$cv < 10)) # S-5: the standards of the annotation column
+  expect_true(all(valid$metrics$cv < 5))
   expect_true(all(c("LCMS_Pos", "GCMS") %in% unique(valid$long_data$assay)))
 
   no_match <- module_ci_metab_qc_object(layout = "gc", include_itsd = TRUE)
