@@ -14,6 +14,10 @@ library(testthat)
 
 .omics_session_journey <- function(omic, lane_id, ruv = FALSE) {
   skip_if_no_e2e_browser()
+  # The RUV case runs with the RUV options panel on, as users see it.
+  if (ruv) withr::local_envvar(MULTISCHOLAR_E2E_RUV_PANEL = "1")
+  restored <- c("ruv_design", "ruv_k_rule", "ruv_k_user")
+  seen <- new.env()
   lane <- read_e2e_manifest()[[lane_id]]
   prefix <- c(lipidomics = "lipid", metabolomics = "metab")[[omic]]
   qc_finalize <- list(lipidomics = e2e_run_lipid_qc_finalize, metabolomics = e2e_run_metab_qc_finalize)[[omic]]
@@ -26,7 +30,9 @@ library(testthat)
     normalise <- function(driver, timeout) {
       e2e_switch_workflow_tab(driver, omic, "norm", timeout = timeout)
       e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "apply_itsd"), FALSE, timeout = timeout)
-      e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_mode"), "automatic", timeout = timeout)
+      e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_design"), "groups_all_features", timeout = timeout)
+      e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_rule"), "user", timeout = timeout)
+      e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_k_user"), 1, timeout = timeout)
       e2e_click_testid(driver, paste0(prefix, "-norm-run"), timeout = timeout)
       e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
       e2e_click_input_id(driver, e2e_input_id(omic, "norm", "skip_correlation_filter"), timeout = timeout)
@@ -91,6 +97,10 @@ library(testthat)
       Sys.sleep(1)
     }
     e2e_wait_for_idle(first, timeout = 240000L)
+    if (ruv) {
+      seen$inputs <- lapply(restored, function(id) first$get_value(input = input("norm", id)))
+      seen$summary <- .omics_session_text(first, paste0("#", input("norm", "ruv_design_summary")))
+    }
     cat("\n---- after export ----\n", .omics_session_text(first, ".shiny-notification"), "\n")
     e2e_switch_workflow_tab(first, omic, "de", timeout = 240000L)
     finish(first, labels[["first"]])
@@ -124,12 +134,13 @@ library(testthat)
     e2e_wait_for_idle(second, timeout = 240000L)
     cat("\n---- normalisation tab ----\n", .omics_session_text(second, ".tab-pane.active"), "\n")
     if (ruv) {
-      e2e_set_input_and_idle(second, input("norm", "norm_qc_tabs"), "RUV QC", timeout = 240000L)
+      Sys.sleep(5)
       e2e_wait_for_idle(second, timeout = 240000L)
-      panel <- .omics_session_text(second, ".tab-pane.active")
-      cat("\n---- RUV QC of the loaded tab ----\n", panel, "\n")
-      expect_match(panel, "Best k: [0-9]|Factors removed: [0-9]")
-      expect_match(panel, "Separation: ")
+      values <- lapply(restored, function(id) second$get_value(input = input("norm", id)))
+      summary <- .omics_session_text(second, paste0("#", input("norm", "ruv_design_summary")))
+      cat("\n---- RUV options and summary of the loaded tab ----\n", paste(restored, values, sep = " = "), summary, sep = "\n")
+      expect_identical(values, seen$inputs)
+      expect_identical(summary, seen$summary)
     }
     # The loaded tab holds the run: it can be exported again.
     e2e_click_norm_export(second, omic)

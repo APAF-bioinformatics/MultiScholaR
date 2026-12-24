@@ -1805,6 +1805,7 @@ collectDIANativeGuiFiles <- function(manager, metadata) {
     roots <- diaNativeGuiRoots(paths)
     specs <- resolveDIANativeDependencies(manager)
     add <- function(area, relative) {
+        if (isSessionCodeFile(relative)) return(invisible(NULL))
         source <- file.path(roots[[area]], relative)
         destination <- paste(area, relative, sep = "/")
         key <- paste0("gui_", sprintf("%05d", length(specs) + 1L))
@@ -1990,6 +1991,12 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         root <- normalizePath(roots[[parts[[1L]]]], winslash = "/", mustWork = TRUE)
         relative <- paste(parts[-1L], collapse = "/")
         checkSavedEntityPath(imported$manager$.context$store, relative)
+        # A file that could run as code (the report template is one) is never written from a session file, whatever
+        # wrote it.
+        if (isSessionCodeFile(relative)) {
+            logger::log_warn(logger::skip_formatter(paste("Not written from the session file:", dependency$destination)))
+            next
+        }
         target <- file.path(root, relative)
         parent <- dirname(target)
         while (!dir.exists(parent)) parent <- dirname(parent)
@@ -2125,6 +2132,8 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
     for (field in c("fasta_metadata", "accession_cleanup_results", "ruv_optimization_result",
         "qc_params", "protein_counts", "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln",
         "data_format", "data_type", "column_mapping", "ruv_control_list")) metadata[field] <- list(workflow_data[[field]])
+    # VAL-1254: the RUV options of the last run, put back on the tab by a load.
+    metadata$ruv_run_inputs <- norm_data$ruv_run_inputs
     list(metadata = metadata, references = extra)
 }
 
