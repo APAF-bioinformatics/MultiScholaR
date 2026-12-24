@@ -101,8 +101,8 @@ stricter <- function(x, label) {
   if (limpa) {
     qc_tab(x, "protein", "Peptide Count Filter")
     undo_until(x, id("qc", "protein_qc-peptide_count-revert_peptide_count"), "peptide_count_filtered", paste0(label, "-undo"))
-    set(x, id("qc", "protein_qc-peptide_count-num_peptides_per_protein_thresh"), 12)
-    set(x, id("qc", "protein_qc-peptide_count-num_peptidoforms_per_protein_thresh"), 12)
+    set(x, id("qc", "protein_qc-peptide_count-num_peptides_per_protein_thresh"), 3)
+    set(x, id("qc", "protein_qc-peptide_count-num_peptidoforms_per_protein_thresh"), 3)
     press(x, id("qc", "protein_qc-peptide_count-apply_peptide_count"), paste(label, "stricter Peptide Count Filter"), 600)
   } else if (omic == "proteomics") {
     qc_tab(x, "protein", "Protein Intensity Filter")
@@ -173,6 +173,11 @@ undo_everything <- function(x, label = "all-undone") {
 run_case <- function() {
   x <- context(paste0("uxve_", gsub("-", "_", case)))
   on.exit(stop_app(x))
+  if (identical(case, "keys")) {
+    sys.source(file.path("tests", "ux-verify-e", "keys.R"), envir = globalenv())
+    step("start", start(x))
+    return(step("keys", keys_run(x)))
+  }
   step("prepare", prepare(x))
   switch(case,
     # dia-25 as written: correlation filter, one step undone and done again stricter, covariates at once, then the test
@@ -230,6 +235,25 @@ run_case <- function() {
       step("da", analyse(x, "floor"))
       step("summary", summarise(x, "floor"))
       step("design again", { go(x, if (omic == "proteomics") "design_matrix" else "design"); note("design buttons", js(x, "Array.from(document.querySelectorAll('button')).filter(function(b){return b.checkVisibility();}).map(function(b){return b.id+':'+b.innerText.trim();}).join(' | ')")); shot(x, "design-again", "the design tab after everything was undone") })
+    },
+    # everything undone with the first tab's own Undo (back to the imported data, still a table), then the later buttons
+    raw = {
+      step("qc", stages$qc(x)); probe(x, "qc")
+      step("normalise", normalise(x, "apply"))
+      if (limpa) step("covariates", covariates(x, "first"))
+      step("export", export(x, "first"))
+      step("da", analyse(x, "first"))
+      step("undo to the imported data", {
+        if (limpa || lane$workflow_type == "DIA") { qc_tab(x, "peptide", "Q-Value Filter"); undo(x, id("qc", "peptide_qc-qvalue_filter-revert_qvalue"), "undo to the imported data") } else {
+          qc_tab(x, "protein", "Accession Cleanup"); undo_until(x, id("qc", "protein_qc-cleanup-revert_accession_cleanup"), "protein_accession_cleaned", "undo to the imported data") }
+        shot(x, "raw", "back at the imported data"); probe(x, "raw")
+      })
+      if (limpa) step("covariates at once", { covariates(x, "raw"); analyse(x, "raw-covariates") })
+      step("normalise", normalise(x, "apply", "raw"))
+      step("export", export(x, "raw"))
+      step("da", analyse(x, "raw"))
+      step("load old session", { load_session(x, "raw-old"); analyse(x, "raw-old") })
+      step("summary", summarise(x, "raw"))
     },
     # dia-27: the Q-value filter left out
     noqvalue = {
