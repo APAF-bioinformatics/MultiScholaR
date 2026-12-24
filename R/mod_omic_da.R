@@ -50,7 +50,7 @@ mod_omic_da_server <- function(id, workflow_data, experiment_paths, omic_type, e
             return(runOmicDaPluginServer(input, output, session, workflow_data, experiment_paths, omic_type, experiment_label,
                 config, selected_tab))
         }
-        runOmicDaServer(input, output, session, workflow_data, experiment_paths, omic_type, config)
+        runOmicDaServer(input, output, session, workflow_data, experiment_paths, omic_type, experiment_label, config)
     })
 }
 
@@ -127,12 +127,12 @@ registerOmicDaPreRunWarnings <- function(output, workflowData, omicType) {
 #' when the omic's group uses it: the model's output when the model is shown, the session load with its test id, the
 #' save note, heatmap, cluster summary and Save Heatmap with the heatmap tab.
 #' @noRd
-runOmicDaServer <- function(input, output, session, workflowData, experimentPaths, omicType, da) {
+runOmicDaServer <- function(input, output, session, workflowData, experimentPaths, omicType, experimentLabel, da) {
     tab <- omicDaTabState()
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
     if ("load_session" %in% names(da$testids)) {
-        registerOmicDaSessionLoad(input, session, workflowData, tab, experimentPaths, da, binding, experiment_label)
+        registerOmicDaSessionLoad(input, session, workflowData, tab, experimentPaths, da, binding, experimentLabel)
     }
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
     registerOmicDaPreRunWarnings(output, workflowData, omicType)

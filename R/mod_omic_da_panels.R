@@ -328,7 +328,7 @@ omicDaFilterRows <- function(results, selectedContrast, selectedAssay, tableFilt
 #' @param noun The omic's features ("lipids").
 #' @noRd
 omicDaNothingPassesText <- function(results, contrast, assay, show, q, lfc, columns, label, noun) {
-    if (is.null(results) || !nrow(results) || !show %in% c("significant", "up", "down")) return(NULL)
+    if (is.null(results) || !nrow(results) || !isTRUE(show %in% c("significant", "up", "down"))) return(NULL)
     if (!isTRUE(assay %in% c("All", "Combined"))) results <- omicDaFilterRows(results, contrast, assay, "all_or_combined") else
         results <- omicDaFilterRows(results, contrast, NULL, "all_or_combined")
     passes <- which(results[[columns$significance]] < q)
