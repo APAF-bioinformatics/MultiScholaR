@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux-fix2 enrich lane, third pass: write the frozen captures",
+  "label": "ux-fix2 enrich frozen dump 5",
+  "package_commit": "bf28b8fd3eb5e1477f2e5ed0603b4264550a29f0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/dump-frozen.R",
+      "args": [],
+      "env": {},
+      "out": "ux-out",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
