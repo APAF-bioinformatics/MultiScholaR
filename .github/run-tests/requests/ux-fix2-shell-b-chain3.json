@@ -1,0 +1,25 @@
+{
+  "requested_by": "shell-b chain, tracer reinjected",
+  "label": "shell-b chain, tracer reinjected",
+  "package_commit": "13e012b2b3626a28719dcabf6433bcb28a5d6837",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-second-project.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-shell-second-project.R": 180
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
