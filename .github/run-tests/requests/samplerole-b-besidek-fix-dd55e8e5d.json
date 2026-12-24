@@ -1,0 +1,34 @@
+{
+ "requested_by": "qcrules agent: estimate beside a typed k",
+ "label": "samplerole-b besidek fix dd55e8e5d",
+ "package_commit": "dd55e8e5d40039d78b03db6ef69cd602cdba4ab5",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit129-run-path.R",
+  "test-kit303-applied-k-record.R",
+  "test-kit313-first-pass-cap-and-check.R",
+  "test-kit314-batch-classic.R",
+  "test-kit314-batch-trx.R",
+  "test-kit315-lipid-metab-ruv-panel.R",
+  "test-kit316-ruv-diagnostics-panel.R",
+  "test-workflow-trx-declarations.R",
+  "test-workflow-omics-declarations.R",
+  "test-workflow-prot-declarations.R",
+  "test-ux-g130-left-out.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

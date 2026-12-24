@@ -1,0 +1,24 @@
+{
+ "requested_by": "qcrules agent: estimate beside a typed k",
+ "label": "samplerole-b besidek failfirst 20085eef0",
+ "package_commit": "20085eef05d532a276db0dc9ab52bc30a8836d6b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit129-run-path.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
