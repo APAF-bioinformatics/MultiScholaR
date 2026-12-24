@@ -133,6 +133,29 @@ omicQcRouteGroups <- function(qc, route) {
     Filter(function(group) length(group$tabs) > 0L, groups)
 }
 
+#' The line above the quality-control tabs (G4-11): what has to be done.
+#' @noRd
+omicQcGuide <- function(omic_type) {
+    switch(omic_type,
+        proteomics = "Work from left to right. Apply or skip each step; a step you leave out is named at the end.",
+        lipidomics = , metabolomics = paste("Work from left to right. Only the last tab, Finalize QC, is required; the others",
+            "are recommended checks."),
+        transcriptomics = paste("1 Duplicate Genes (if a gene ID occurs twice). 2 Expression Filter (recommended).",
+            "3 Sample Quality and Before and After: optional checks. 4 Finalize QC: press it to continue."),
+        "")
+}
+
+#' Which of the omic's steps the history holds (G4-11).
+#' @noRd
+omicQcStepStatus <- function(history, omic_type, route = NULL) {
+    titles <- qcStepTitles(omic_type, route)
+    if (!length(titles)) return("")
+    missing <- qcStepsNotApplied(history, omic_type, route)
+    done <- setdiff(unname(titles), missing)
+    paste0("Done: ", if (length(done)) paste(done, collapse = ", ") else "none", ". Not done: ",
+        if (length(missing)) paste(missing, collapse = ", ") else "none", ".")
+}
+
 #' The QC tabset on `route`: the flat tabs of an unnamed group (lipid, metab, trx; mod_lipid_qc.R:119-125), or one
 #' `tabPanel(<group title>, <group plugin UI>)` per named group (proteomics, mod_prot_qc.R:121-142).
 #' @param ns The shell's namespace function.
@@ -275,7 +298,19 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
                     " Please complete the 'Design Matrix' step first. QC tabs will appear here once data is available."))
             }
         }
-        omicQcTabsetUi(ns, config, route())
+        shiny::tagList(shiny::tags$p(omicQcGuide(config$shell$omic_type)),
+            shiny::uiOutput(ns("qc_step_status")), omicQcTabsetUi(ns, config, route()))
+    })
+
+    # G4-11: which steps are done. The sub-tabs commit steps on their own, so the history is looked at on a timer and
+    # the line is drawn again only when it changed.
+    step_history <- function() tryCatch(as.character(unlist(shiny::isolate(workflow_data$state_manager)$getHistory())),
+        error = function(e) NULL)
+    history_seen <- shiny::reactivePoll(3000, session, function() paste(step_history(), collapse = " "), step_history)
+    output$qc_step_status <- shiny::renderUI({
+        history <- history_seen()
+        if (is.null(history)) return(NULL)
+        shiny::helpText(omicQcStepStatus(history, config$shell$omic_type, if (by_route) route() else NULL))
     })
 
     start_once <- function() {

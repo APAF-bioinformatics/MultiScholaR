@@ -59,3 +59,20 @@ test_that("the report names the steps left out", {
   expect_match(qcStepsReportSentence(path), "Not applied in this analysis: Protein Intensity Filter, Duplicate Removal.",
     fixed = TRUE)
 })
+
+# G4-11: the page texts.
+test_that("the live intensity line matches what the filter does with the same design", {
+  labels <- c("KO", "KO", "KO", "WT", "WT", "WT")
+  expect_identical(omicQcIntensityRuleText(labels, "lipid", 2, 1), paste("With your design (KO 3, WT 3): a lipid is kept",
+    "only if at least 2 of the 3 samples of one group have a value. It must also pass the low intensity rule below."))
+  values <- rbind(two_in_one = c(1, 1, NA, NA, NA, NA), one_each = c(1, NA, NA, 1, NA, NA))
+  expect_identical(unname(omicsIntensityFilterGroupsPass(values, labels, 2L, 1L)), c(TRUE, FALSE))
+  expect_match(omicQcIntensityRuleText(labels, "lipid", 2, 2), "each of at least 2 groups", fixed = TRUE)
+  expect_identical(omicQcIntensityRuleText(labels, "lipid", 2, 3), "")
+})
+
+test_that("the line above the tabs and the step status name each step", {
+  for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) expect_true(nzchar(omicQcGuide(omic)), info = omic)
+  expect_identical(omicQcStepStatus(c("initial", "metab_intensity_filtered"), "metabolomics"),
+    "Done: Intensity Filter. Not done: Duplicate Resolution.")
+})

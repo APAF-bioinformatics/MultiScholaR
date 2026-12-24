@@ -111,6 +111,8 @@ mod_omic_qc_intensity_ui <- function(id, config) {
             shiny::numericInput(ns("min_groups"), texts[["intensity_min_groups_label"]], value = 1, min = 1, max = 10,
                 step = 1),
             shiny::helpText(texts[["intensity_min_groups_help"]]),
+            # G4-11: what the two settings mean for this design.
+            shiny::tags$p(shiny::tags$strong(shiny::textOutput(ns("intensity_rule_live"), inline = TRUE))),
             # KIT-319 (VAL-596): a display-only note when an assay looks like concentrations (empty otherwise).
             shiny::uiOutput(ns("concentration_hint")),
             shiny::h5(texts[["intensity_low_heading"]]),
@@ -176,8 +178,11 @@ omicQcIntensitySuccessText <- function(stats, texts) {
 
 #' The intensity filter's results text (mod_lipid_qc_intensity_server_helpers.R:197-223).
 #' @noRd
-omicQcIntensityText <- function(stats, percentile, proportion, texts, prefix) {
-    paste(texts[["intensity_result_heading"]], "============================================",
+omicQcIntensityText <- function(stats, percentile, proportion, texts, prefix, min_values_per_group = NULL,
+    min_groups = NULL) {
+    paste(c(texts[["intensity_result_heading"]], "============================================",
+        if (!is.null(min_values_per_group)) sprintf("Values required per group: %s", min_values_per_group),
+        if (!is.null(min_groups)) sprintf("Groups required: %s", min_groups),
         sprintf("Intensity cutoff percentile: %d%%", percentile),
         sprintf("Max proportion below cutoff: %.2f", proportion),
         "", "Per-Assay Results:",
@@ -186,7 +191,27 @@ omicQcIntensityText <- function(stats, percentile, proportion, texts, prefix) {
                 stats$Removed[i], stats$Percent_Retained[i])
         }, character(1)), collapse = "\n"),
         "", sprintf(texts[["intensity_total"]], sum(stats$Original), sum(stats$Filtered), sum(stats$Removed)),
-        "", "Step saved: intensity filter.", sep = "\n")
+        "", "Step saved: intensity filter."), collapse = "\n")
+}
+
+#' The missing-value rule of the intensity filter for this design, in words (G4-11): the groups counted, and what the
+#' two settings ask of a feature, as `omicsIntensityFilterGroupsPass()` decides it. Empty without a design or with a
+#' setting the filter would refuse.
+#' @param labels Group labels, one per sample. @param noun The feature in words.
+#' @param min_values_per_group,min_groups The settings.
+#' @return One string.
+#' @noRd
+omicQcIntensityRuleText <- function(labels, noun, min_values_per_group, min_groups) {
+    groups <- omicsIntensityFilterCountedGroups(labels)
+    sizes <- table(groups[!is.na(groups)])
+    m <- omicsIntensityFilterWholeNumber(min_values_per_group)
+    g <- omicsIntensityFilterWholeNumber(min_groups)
+    if (!length(sizes) || is.na(m) || m < 1L || is.na(g) || g < 1L || g > length(sizes)) return("")
+    design <- paste(names(sizes), as.integer(sizes), collapse = ", ")
+    needed <- if (length(unique(sizes)) == 1L) sprintf("at least %d of the %d samples", min(m, sizes[[1L]]), sizes[[1L]]) else
+        sprintf("at least %d samples (every sample, in a group with fewer)", m)
+    sprintf(paste("With your design (%s): a %s is kept only if %s of %s have a value. It must also pass the low intensity",
+        "rule below."), design, noun, needed, if (g == 1L) "one group" else sprintf("each of at least %d groups", g))
 }
 
 # KIT-319 (VAL-596, VAL-601, VAL-603): the concentration hint. Frozen before its test request, not calibrated on real
@@ -312,6 +337,15 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
         omicQcConcentrationHintUi(seen$assays, input$intensity_cutoff_percentile %||% 1L)
     })
 
+    output$intensity_rule_live <- shiny::renderText({
+        workflow_data$state_update_trigger
+        labels <- tryCatch({
+            meta <- omicQcHeadMetadata(workflow_data, config)
+            meta$design_matrix[[meta$slots$group_id]]
+        }, error = function(e) NULL)
+        omicQcIntensityRuleText(labels, binding$feature_noun, input$min_values_per_group, input$min_groups)
+    })
+
     apply_after_start <- qcClickAfterStart(input, "apply_filter")
     shiny::observeEvent(input$apply_filter, {
         if (!apply_after_start()) return(invisible(NULL))
@@ -336,7 +370,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
                 stats(table)
                 plot(omicQcDrawn(figure))
                 output$filter_results <- shiny::renderText(omicQcIntensityText(table, percentile, proportion, texts,
-                    binding$prefix))
+                    binding$prefix, min_values_per_group, min_groups_required))
                 noun <- binding$feature_noun
                 logger::log_info(paste(paste0(toupper(substr(noun, 1L, 1L)), substring(noun, 2L)),
                     "intensity filter applied: removed", sum(table$Removed), paste0(noun, "s")))
