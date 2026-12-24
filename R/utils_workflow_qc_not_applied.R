@@ -72,14 +72,19 @@ qcProteinCompleteSentence <- function(manager, count, current) {
 #' The report's sentence on the quality-control steps, from the analysis record beside the study parameters. A record
 #' that is absent or unreadable gives no sentence.
 #' @param record_path Path of `analysis_record.json`.
+#' @param only States the list is limited to: a template whose method sentences already say of the other steps that
+#'   they were not applied names each step once. NULL lists every step.
 #' @return One string, empty when there is nothing to say.
 #' @noRd
-qcStepsReportSentence <- function(record_path) {
+qcStepsReportSentence <- function(record_path, only = NULL) {
     record <- tryCatch(jsonlite::read_json(record_path, simplifyVector = FALSE), error = function(e) NULL, warning = function(w) NULL)
     if (is.null(record)) return("")
     history <- vapply(record$steps, \(step) as.character(step$state %||% ""), character(1))
     skipped <- history[vapply(record$steps, \(step) isTRUE(unlist(step$outcomes$skipped)), logical(1))]
-    sentence <- qcNotAppliedSentence(history, record$omic_type %||% "", record$workflow, intersect(skipped, "imputed"))
+    skipped <- intersect(skipped, "imputed")
+    if (!is.null(only)) history <- c(history[!history %in% skipped], setdiff(names(qcStepTitles(record$omic_type %||% "",
+        record$workflow)), only))
+    sentence <- qcNotAppliedSentence(history, record$omic_type %||% "", record$workflow, setdiff(skipped, history))
     if (is.null(sentence)) "" else paste0("Quality control. ", sentence, "\n")
 }
 
