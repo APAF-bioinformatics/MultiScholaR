@@ -1,0 +1,18 @@
+{
+  "requested_by": "ux-fix2 lane qcnorm, G2-32: repeated correlation filter refused; fail-first on the test commit, fix head",
+  "label": "uxfix2-qcnorm-g232",
+  "package_commit": "3b5552bfd76c0744ba0dfe0f014e6eeaceeedeae",
+  "base_commit": "bf1f7190870c8d47dba0fe6fb859c5c4f02dbc5a",
+  "tools_ref": "",
+  "tests": ["test-ux-g232-repeated-correlation.R", "test-kit254-omics-correlation-skip.R", "test-kit255-omics-correlation-assays.R", "test-omic-norm-module.R"],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
