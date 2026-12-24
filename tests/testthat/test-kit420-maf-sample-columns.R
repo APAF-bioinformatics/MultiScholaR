@@ -109,14 +109,15 @@ test_that("KIT-420 check 3c (guard): a taxid filled only in a late, unsampled ro
 })
 
 test_that("KIT-420 check 4 (guards): unrecognised layouts and the marker MAF are unchanged", {
-  # No metabolite_identification / database_identifier: numeric charge and retention_time are still samples.
+  # No metabolite_identification / database_identifier: numeric retention_time is still a sample; charge is a known
+  # annotation column of Progenesis QI and is not (UX audit G1-03).
   path <- tempfile(pattern = "kit420_other_", fileext = ".tsv")
   on.exit(unlink(path), add = TRUE)
   other <- data.frame(feature = c("a", "b", "c"), charge = c(1, 1, 2), retention_time = c(1.1, 2.2, 3.3),
     S1 = c(10, 20, 30), stringsAsFactors = FALSE)
   utils::write.table(other, path, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
   res <- suppressMessages(importMetabMSDIALData(path))
-  expect_identical(res$sample_columns, c("charge", "retention_time", "S1"))
+  expect_identical(res$sample_columns, c("retention_time", "S1"))
 
   # A sample column named outside the list is kept as a sample in a standard MAF.
   fx <- kit420_maf_fixture(extra = list(QC_pool = c(5, 6, 7)))

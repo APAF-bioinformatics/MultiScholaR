@@ -74,7 +74,8 @@ previewTrxCountsImport <- function(path, import = NULL, format = NULL) {
         import_result = list(data = data, sample_columns = others[!omicsNonSampleColumns(others, "counts")]),
         assay_data = data,
         updates = list(id = list(choices = headers, selected = id),
-            annotation = list(choices = c("(None)" = "", headers), selected = name), is_pattern = NULL))
+            annotation = list(choices = if (nzchar(name)) headers else c("(None)" = "", headers), selected = name),
+            is_pattern = NULL))
 }
 
 #' The gene-name column to propose: `GeneName`, else the first other column in which fewer than half of the filled
