@@ -33,8 +33,42 @@ fi
 
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 dest="$data/multischolar/$version"
+
+# A copy that is open keeps running from files this would replace.
+installed="$(readlink -f "$data/multischolar" 2>/dev/null || true)"
+for exe in /proc/[0-9]*/exe; do
+    case "$(readlink "$exe" 2>/dev/null || true)" in
+        "${installed:-$data/multischolar}"/*/app/multischolar*)
+            echo "install.sh: MultiScholaR is open. Close it, then run install.sh again." >&2
+            exit 1
+            ;;
+    esac
+done
+
+# The libraries the window needs: without them the program ends before it can say anything.
+if command -v ldd >/dev/null 2>&1; then
+    missing="$(ldd "$here/app/multischolar" 2>/dev/null | awk '/not found/ {print $1}' | sort -u | tr '\n' ' ')"
+    if [ -n "$missing" ]; then
+        echo "install.sh: this system is missing libraries that MultiScholaR needs to open its window:" >&2
+        echo "  $missing" >&2
+        echo "  Install them with your system's package manager, then run install.sh again." >&2
+        exit 1
+    fi
+fi
+
+# Free space in the nearest folder that exists, with 100 MB to spare.
+folder="$data"
+while [ ! -d "$folder" ]; do folder="$(dirname "$folder")"; done
+need="$(du -sk "$here/app" | awk '{print $1 + 102400}')"
+free="$(df -Pk "$folder" | awk 'NR == 2 {print $4}')"
+if [ -n "$free" ] && [ "$free" -lt "$need" ]; then
+    echo "install.sh: MultiScholaR needs $(awk -v k="$need" 'BEGIN {printf "%.1f", k / 1048576}') GB of free space in $folder; there is $(awk -v k="$free" 'BEGIN {printf "%.1f", k / 1048576}') GB." >&2
+    exit 1
+fi
+
 echo "Installing MultiScholaR $version into $dest"
 rm -rf "$dest.partial"
+trap 'rm -rf "$dest.partial"' EXIT
 mkdir -p "$dest.partial"
 cp -a "$here/app" "$dest.partial/app"
 cp "$here/VERSION.json" "$here/THIRD-PARTY-NOTICES.txt" "$here/multischolar.png" "$dest.partial/"
@@ -56,6 +90,7 @@ chmod 0755 "$dest.partial/multischolar"
 
 rm -rf "$dest"
 mv "$dest.partial" "$dest"
+trap - EXIT
 
 mkdir -p "$data/applications" "$data/icons/hicolor/512x512/apps"
 cp "$here/multischolar.png" "$data/icons/hicolor/512x512/apps/multischolar.png"
@@ -69,3 +104,9 @@ fi
 echo "MultiScholaR $version is installed. Start it from the applications menu, or run:"
 echo "    $dest/multischolar"
 echo "To remove it: $dest/uninstall.sh"
+for other in "$data"/multischolar/*/; do
+    other="${other%/}"
+    if [ "$other" != "$dest" ] && [ -x "$other/uninstall.sh" ]; then
+        echo "Another version is still installed: ${other##*/} ($(du -sh "$other" | awk '{print $1}')). To remove it, run $other/uninstall.sh"
+    fi
+done
