@@ -619,6 +619,23 @@ M.reopen = async () => {
   if (asked) { log('tabs', await page.eval(`Array.from(document.querySelectorAll('[id="${TABSET}"] li')).map(li=>li.innerText.trim()+'|'+li.className+'|'+((li.querySelector('a')||{}).className||''))`)); await exportNow('after loading'); await desk('after pressing the named button'); shot(`${TAG}-${ROUTE}-named-button`); }
   await closeAsk('final', false);
 };
+// the peptide checkpoint: save it, ask at closing, open it again, ask at closing
+M.checkpoint = async () => {
+  cacheFor(); await start();
+  await step('setup', setup); await step('import', importData); await step('design', design); await desk('design saved');
+  const st = () => page.eval(`(()=>{const v=(id)=>{const e=document.getElementById('${W}'+id);return e?{text:(e.innerText||'').trim(),visible:!!e.offsetParent}:null};return{save:v('save_peptide_checkpoint'),open:v('open_peptide_checkpoint'),status:v('peptide_checkpoint_status')}})()`);
+  log('panel', await st());
+  await page.eval(`document.getElementById('${W}save_peptide_checkpoint').click()`); await sleep(3000); await settle(180000, 4000);
+  const saved = await st(); log('after save', saved); await desk('checkpoint saved'); shot('checkpoint-saved');
+  await closeAsk('checkpoint-saved', false);
+  L.killAll(); await sleep(2000);
+  const file = ((saved.status || {}).text || '').replace(/^Checkpoint saved:\s*/, '').trim(); log('file', file, fs.existsSync(file));
+  await start(); await step('setup', setup); await desk('reopened');
+  await page.set(`${W}peptide_checkpoint_typed`, file); await sleep(3000);
+  await page.eval(`document.getElementById('${W}open_peptide_checkpoint').click()`); await sleep(3000); await settle(180000, 4000);
+  log('after open', await st()); await desk('checkpoint opened'); shot('checkpoint-opened'); log('errors in the log', errorsInLog());
+  await closeAsk('checkpoint-opened', false);
+};
 // integration on the committed corpus
 M.integration = async () => {
   const src = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'integration', 'corpus');
