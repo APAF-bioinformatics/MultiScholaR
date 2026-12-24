@@ -1,3 +1,4 @@
 linux:
 windows: share
 # the repaired tree: all four omics on a Windows share must be refused at setup
+# run on 6a7f7ffd9
