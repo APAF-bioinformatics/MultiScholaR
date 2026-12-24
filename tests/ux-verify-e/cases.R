@@ -253,7 +253,7 @@ run_case <- function() {
       step("undo everything", undo_everything(x))
       step("save design again", {
         go(x, "design_matrix")
-        press(x, id("design_matrix", "builder-save_results"), "Save Design again", 300)
+        press(x, id("design", "builder-save_results"), "Save Design again", 300)
         for (i in 1:2) {
           open <- js(x, "Array.from(document.querySelectorAll('.modal button')).filter(function(b){return b.checkVisibility();}).map(function(b){return b.id+'~'+b.innerText.trim();}).join('|')")
           note(paste("window buttons", i), open)
