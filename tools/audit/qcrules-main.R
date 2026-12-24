@@ -1,5 +1,5 @@
 # Audit probe (not for merging)
-trees <- c(v090 = system("git rev-parse v0.9.0^{commit}", intern = TRUE), v092 = system("git rev-parse v0.9.2^{commit}", intern = TRUE),
+trees <- c(v090 = "12560b8afbad4539ab71147d70a00beb62b7eced", v092 = "d53c93f670e247c435d436c92368bb0b0b5abfb5",
   base = "caf1066ba5155c95f93caf326a21f6daaafb5370", head = "a594ffa841ef46dec04ce4d13abf9f8cd2e946f6")
 print(trees); top <- file.path(tempdir(), "trees"); dir.create(top); out <- "audit-out"; dir.create(out)
 for (n in names(trees)) { d <- file.path(top, n); dir.create(d); stopifnot(system(sprintf("git archive %s | tar -x -C %s", trees[[n]], d)) == 0) }
