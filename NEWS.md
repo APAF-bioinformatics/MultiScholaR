@@ -12,6 +12,7 @@
  * Quality control: the tabs of the steps that are done are marked, and a skipped imputation is named among the steps not applied, on the page and in the report.
  * PCA figures of metabolites, lipids and proteins say what scale their values have; the sample-correlation histogram of metabolites and lipids starts its axis at the lowest correlation and states it.
  * Lipidomics and metabolomics: with no internal-standard pattern from the import and ITSD ticked, the run no longer stops with an error; internal-standard normalisation is not applied and the page says why.
+ * All omics: emptying the row-limit box above the results table no longer puts an error in place of the table.
  * All omics: the quality-control tabs say which steps are done and what each filter will do with your design.
  * RUV plots no longer mark a best percentage where none was chosen, and a RUV approach that is not available keeps your earlier choice.
  * Pages with nothing to show say why, in place of blank plots or lines meant for another step.
