@@ -368,7 +368,9 @@ omicNormRuvDesignSection <- function(ns, norm) {
         class = "ruv-design-fold",
         # G4-13: closed to one line that names the approach selected now.
         shiny::tags$summary("Optional: remove unwanted variation (RUV). Now: ",
-            shiny::tags$strong(shiny::textOutput(ns("ruv_design_now"), inline = TRUE)), ". ", shiny::tags$u("Change")),
+            # .noWS: no space between the label and its full stop.
+            shiny::tags$strong(shiny::textOutput(ns("ruv_design_now"), inline = TRUE), .noWS = c("inside", "after")), ". ",
+            shiny::tags$u("Change")),
         shiny::helpText("Unwanted variation is variation between samples that comes from the measurement rather than",
             "the biology, such as batch, run order or sample handling. RUV (Remove Unwanted Variation) estimates it",
             "as a small number of factors so that it does not distort the differential analysis."),
