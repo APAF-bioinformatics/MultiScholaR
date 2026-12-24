@@ -1287,3 +1287,10 @@ test_that("the release notes of the integration carry no DRAFT mark", {
     # The head of an entry names its ticket; later mentions of a ticket belong to other entries.
     expect_identical(keys[vapply(keys, function(key) any(grepl(key, substr(lines, 1L, 140L), fixed = TRUE)), NA)], character())
 })
+
+# Owner, 25 December: the model's setting names, printed in the record, workbook, report and study parameters.
+test_that("no setting name of the integration model carries a draft mark", {
+    labels <- unlist(workflowParameterLabels[["integration_mofa_model"]])
+    expect_gt(length(labels), 0L)
+    expect_identical(names(labels)[grepl("draft wording|\\(draft\\)|DRAFT", labels, ignore.case = TRUE)], character())
+})
