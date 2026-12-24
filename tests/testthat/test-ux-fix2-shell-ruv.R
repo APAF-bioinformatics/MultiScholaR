@@ -40,7 +40,7 @@ test_that("G5-04: the RUV association table of a metabolomics analysis, both the
   e2e_set_input_and_idle(driver, norm("norm_method"), "median", timeout = 60000L)
   e2e_set_input_and_idle(driver, norm("ruv_design"), "groups_all_features", timeout = 60000L)
   e2e_set_input_and_idle(driver, norm("ruv_k_rule"), "user", timeout = 60000L)
-  e2e_set_input_and_idle(driver, norm("ruv_k"), 1L, timeout = 60000L)
+  e2e_set_input_and_idle(driver, norm("ruv_k_user"), 1L, timeout = 60000L)
   # Every message of the run is kept, also those that close again.
   driver$run_js(paste0("window.uxf7 = []; new MutationObserver(function() { document.querySelectorAll('.shiny-notification, ",
     "#shiny-modal .modal-body').forEach(function(n) { var t = n.innerText.replace(/\\s+/g, ' ').slice(0, 400); ",
