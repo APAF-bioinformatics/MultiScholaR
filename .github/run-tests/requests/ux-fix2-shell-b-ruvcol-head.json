@@ -1,0 +1,23 @@
+{
+  "requested_by": "shell lane: RUV association table colours, head, forced number",
+  "label": "shell lane: RUV association table colours, head, forced number",
+  "package_commit": "84c2bdde2c5c75a7efe6293516ae87c8eec7e360",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-ruv.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
