@@ -1,0 +1,21 @@
+{
+  "requested_by": "ux fix2 session parity: DA tests at the final trial merge",
+  "label": "ux2par-l-merge",
+  "package_commit": "2ec8593e1fe5d83315a2c58bb6747b19d4030a82",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omics-da-core.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
