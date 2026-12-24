@@ -1,0 +1,34 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: frozen captures on the final head",
+ "label": "uxfix2-qcnorm-b-digests",
+ "package_commit": "e2feb9562826d0bc4332ea0ec4dc48c0c60cdd50",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-norm-module.R",
+  "test-omic-qc-module.R",
+  "test-trx-norm-module.R",
+  "test-metab-01t-qc-s4-module-characterization.R",
+  "test-module-ci-lipid-norm.R",
+  "test-omic-gui-config.R",
+  "test-kit259b-second-correction.R",
+  "test-kit259-pearson-histogram-figure-failure.R",
+  "test-workflow-checkpoint-harness.R",
+  "test-workflow-gui-diagnostic.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
