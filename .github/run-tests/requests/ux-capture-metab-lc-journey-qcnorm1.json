@@ -1,0 +1,34 @@
+{
+  "requested_by": "ux-fix2 lane qcnorm: real-app journey after the repairs, route metab_lc",
+  "label": "ux-capture metab_lc journey",
+  "package_commit": "68c71c650b8f1e85a5fccf74f5752f3336031d19",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "metab_lc",
+        "journey"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/metab_lc/journey",
+      "timeout_minutes": 52
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
