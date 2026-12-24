@@ -160,7 +160,7 @@ if (part == "again") {
     x$upload(lines("nd.tsv", c("GeneID\tS1\tS2", "A\t1\t3", "B\tn.d.\t4", "C\t5\t6"))); x$see("text in a count column"); quick2(x); x$disk("nd")
     x$upload(lines("one.tsv", c("GeneID\tS1", "A\t1"))); x$see("one gene one sample")
     x$upload(wr(tab(id = "GeneID", counts = TRUE, name = "GeneName"), "ok.tsv")); x$see("good"); for (r in runs) x$untick(r); x$see("all unticked"); extra(x); quick2(x)
-    x$upload(wr(tab(id = "GeneID", counts = TRUE, name = "GeneName"), "ok.tsv")); setv2(x, "gene_id_col", "GeneName"); x$see("ID = GeneName"); setv2(x, "annotation_col", "KO_1"); x$see("name = KO_1"); x$untick("WT_1"); x$see("WT_1 unticked"); quick2(x); x$see("processed"); x$disk("choices")
+    x$upload(wr(tab(id = "GeneID", counts = TRUE, name = "GeneName"), "ok.tsv")); setv2(x, "lipid_id_col", "GeneName"); x$see("ID = GeneName"); setv2(x, "annotation_col", "KO_1"); x$see("name = KO_1"); x$untick("WT_1"); x$see("WT_1 unticked"); quick2(x); x$see("processed"); x$disk("choices")
   }))
 }
 if (part == "gone") { chooser <- TRUE
