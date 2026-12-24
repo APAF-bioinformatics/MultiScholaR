@@ -2,6 +2,17 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Design page: a design saved without comparisons no longer brings the deleted comparisons back when it is opened again.
+ * Design page: "All changes" returns to the imported sample list, a new "Undo changes since the last save" goes back to what you saved, "Sample names only" changes only the names, and no imported sample is left out of the list without being shown.
+ * Design page (lipidomics, metabolomics, transcriptomics): a renamed sample can now be saved and reopened; a rename that would give two samples the same name is refused.
+ * Design page: the third factor's labels are kept when a design is opened again; a design with groups but no factor columns offers the group names as labels.
+ * Design page (transcriptomics): the model is shown read-only, and text typed in the old formula box, now or in a saved project, no longer stops the analysis.
+ * Standalone design applet: it opens with the folders that `setupDirectories()` creates.
+ * Design page: each save gives one message, saying what was saved, or that nothing was saved and why; a proteomics design that is refused is no longer shown as saved.
+ * Design page: proteomics, lipidomics, metabolomics and transcriptomics show the same help texts, reset choices and reset confirmation.
+ * Design and Normalization pages: they say when an entered batch or TMT plex is not in the statistical model.
+ * Proteomics import with "Sanitize Sample Names": the design page no longer shows the old names, and the message gives an example of the change.
+ * Design page: a comparison of a group that no longer has samples is marked, can be removed on its own, and is not saved.
  * The differential analysis fits the model you asked for (proteomics, lipidomics, metabolomics). Two faults are repaired. (1) The model formula typed or saved on the Design page was not used: lipidomics and metabolomics analyses started with `~ 0 + group` whatever the design said, and so did proteomics after a saved design folder was opened in a new project. (2) After a saved or imported design was opened, batches numbered 1, 2, 3 (and dates) were read as measured numbers, so the model fitted one straight line across them instead of one level per batch. Batch, group, factor and technical-replicate-group columns are now read as text, as typed ("01" stays "01"); other columns of a design file (for example an age) stay numbers. A formula edited on the analysis page is now also written to `config.ini` and shown on the Design page.
    * Earlier results that can differ (v0.9.0 to v0.9.2): lipidomics and metabolomics analyses of a design whose formula was not `~ 0 + group`; proteomics analyses of a design folder opened in a new project; any analysis with batch in the formula run from a saved or imported design whose batches are three or more numbers or dates.
    * To check an old project: compare the formula in `analysis_record.json` (the one fitted) with `formula_string` in the design folder's `config.ini` (the one saved). For batches, look in `design_matrix.tab` for a `batch` column of three or more numbers or dates, with `batch` in the formula of an analysis started from a saved or imported design. An affected analysis must be run again.
