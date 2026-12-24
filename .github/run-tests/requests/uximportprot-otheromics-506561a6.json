@@ -1,0 +1,35 @@
+{
+  "requested_by": "UX fix2 import-prot lane: the other omics that share the changed import card and count-table text",
+  "label": "uximportprot-otheromics-506561a6",
+  "package_commit": "506561a64abcafdb2ae8676cbfe147c2651bbf03",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-lipid-00c-import-module-characterization.R",
+    "test-metab-00b-import-helper-shared.R",
+    "test-metab-00c-import-module-seams.R",
+    "test-metab-00d-import-module-characterization.R",
+    "test-module-ci-lipid-import.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
