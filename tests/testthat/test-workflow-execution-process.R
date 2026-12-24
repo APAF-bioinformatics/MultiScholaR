@@ -1,3 +1,9 @@
+# Fail-first only (base has no such helper): where the base puts a unit's scratch.
+if (!exists("workflowUnitScratch", envir = asNamespace("MultiScholaR"))) {
+    workflowUnitScratch <- function(config, folder, role) file.path(folder, paste0(role, "-scratch"))
+    createWorkflowUnitScratch <- workflowUnitScratch
+}
+
 # KIT-131: the managed worker without systemd (the plain `processx` launcher), forced here by its configuration
 # (`launcher = "process"`) and by the option `multischolar.workflow_launcher`. Layer 1 drives the process side of the
 # unit functions with trivial R scripts and needs no project. Layer 2 drives the real protocol with the diagnostic
@@ -1229,9 +1235,3 @@ test_that("S3 a failed and a cancelled worker of a project with spaces leave not
     closeWorkflowExecutionController(owner)
     expect_false(dir.exists(scratch))
 })
-
-# Fail-first only (base has no such helper): where the base puts a unit's scratch.
-if (!exists("workflowUnitScratch", envir = asNamespace("MultiScholaR"))) {
-    workflowUnitScratch <- function(config, folder, role) file.path(folder, paste0(role, "-scratch"))
-    createWorkflowUnitScratch <- workflowUnitScratch
-}
