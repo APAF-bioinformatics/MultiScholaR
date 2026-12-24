@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX round two, desktop lane: new tests on the base, expected to fail",
+  "label": "desktop lane fail-first",
+  "package_commit": "5c440ed8918a91d2b1e748d38623921b35391598",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-desktop.R",
+    "test-kit374-path-warning.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
