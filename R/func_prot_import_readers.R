@@ -720,7 +720,7 @@ importProteomicsData <- function(
     , logError = logger::log_error
 ) {
   tryCatch({
-    switch(format,
+    result <- switch(format,
       "diann" = readers$diann(
         filepath = path,
         use_precursor_norm = options$use_precursor_norm %||% TRUE
@@ -745,6 +745,13 @@ importProteomicsData <- function(
       },
       stop("Unsupported format: ", format)
     )
+    # Identifiers are labels: a protein or gene ID column the reader typed as numbers is turned into text once, here.
+    if (is.data.frame(result$data)) {
+      result$data <- omicsIdColumnsAsText(result$data, c(result$column_mapping$protein_col, "Protein.Group",
+        "Protein.Ids", "Protein.Names", "Genes", "Protein.IDs", "Majority.protein.IDs", "Gene.names", "Protein",
+        "Protein ID", "Gene"))
+    }
+    result
   }, error = function(e) {
     logError(paste("Error in data import function:", e$message))
     stopProtImport("Failed to import data: ", e)

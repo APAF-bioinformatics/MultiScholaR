@@ -88,6 +88,14 @@ omicsIdsAsText <- function(ids) {
     text
 }
 
+#' The named identifier columns of one table as text (`omicsIdsAsText`). Identifiers are labels: an ID column read as
+#' numbers is converted once, where the table enters the app and where the data object is made.
+#' @noRd
+omicsIdColumnsAsText <- function(table, columns) {
+    for (column in intersect(columns, names(table))) table[[column]] <- omicsIdsAsText(table[[column]])
+    table
+}
+
 #' The rows of one contrast's table that were tested (a fold change and, where the table holds one, a p-value).
 #' @return `list(data, untested)`: the tested rows and the number left out.
 #' @noRd

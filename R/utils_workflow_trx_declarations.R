@@ -181,7 +181,7 @@ trxPageCounts <- function(page, runs, id_column) {
     m <- as.matrix(page[, runs, drop = FALSE])
     # as.matrix of a frame with no rows is logical; the template's output types are the counts'.
     if (!nrow(m)) storage.mode(m) <- "double"
-    rownames(m) <- page[[id_column]]
+    rownames(m) <- omicsIdsAsText(page[[id_column]])
     m
 }
 
