@@ -380,7 +380,9 @@ uxChooserStages <- function(lane) {
       h$e2e_click_testid(d, "btn-start-analysis")
       press(x, "browse_dir", "pressed Browse for the project folder")
       x$notes$chooser_dir_entries <- d$get_js("Array.from(document.querySelectorAll('.sF-modalContainer, .modal.in')).map(function(m){return m.innerText;}).join(' | ')")
-      uxDismiss(d)
+      # close the chooser window only: the setup dialog under it stays open for the two inputs below
+      d$get_js("(function(){var b=document.querySelector('.sF-modalContainer #sF-cancelButton');if(b){b.click();return true;}return false;})()")
+      uxIdle(d, duration = 1000, timeout = 30000L)
       h$e2e_set_input(d, "experiment_label", x$label)
       h$e2e_set_input(d, "project_dir", normalizePath(x$project_root))
       h$e2e_click_testid(d, "btn-confirm-setup")
