@@ -294,7 +294,7 @@ ExtractStudyParametersNew <- function(study_params) {
     samples_removed_count = s4_sample_filt$samples_removed_count,
     samples_before_count = s4_sample_filt$samples_before_count,
     samples_after_count = s4_sample_filt$samples_after_count,
-    normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% NA,
+    normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% NA_character_,
     
     # RUV parameters
     ruv_number_k = as.numeric(s4_ruv$ruv_number_k %||% 2),
@@ -309,7 +309,7 @@ ExtractStudyParametersNew <- function(study_params) {
     s4_de_treat_lfc_cutoff = suppressWarnings(as.numeric(s4_de$treat_lfc_cutoff %||% NA_real_)), # KIT-236: NA = not recorded
     s4_ebayes_trend = as.logical(s4_de$eBayes_trend %||% NA),
     s4_ebayes_robust = as.logical(s4_de$eBayes_robust %||% NA),
-    s4_formula_string = s4_de$formula_string %||% NA,
+    s4_formula_string = s4_de$formula_string %||% NA_character_,
     
     # UI Parameters
     ui_de_q_value_threshold = suppressWarnings(as.numeric(ui_de$q_value_threshold %||% NA)),
@@ -532,10 +532,6 @@ Test conditions, deviations from the method and critical reagent details: [to be
   protein_replicate_text <- MultiScholaR:::reportProteinReplicateText(qc)
   correlation_text <- MultiScholaR:::reportCorrelationText(qc)
   normalisation_removed_text <- MultiScholaR:::reportNormalisationRemovedText(qc, c("normalized", "ruv_corrected"))
-  if (is.na(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied)) {
-    missing_vals_cutoff <- "(not recorded)"
-    intensity_cutoff_pct <- NA
-  }
   protein_filter_text <- MultiScholaR:::reportStepText(qc, "protein_intensity_filtered", glue::glue(
     "Proteins with {missing_vals_cutoff} percent or more of the samples with missing values or values below ",
     if (is.na(intensity_cutoff_pct)) "an intensity percentile (not recorded) " else
@@ -543,6 +539,10 @@ Test conditions, deviations from the method and critical reagent details: [to be
     if (isTRUE(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied)) "were discarded from the analysis."
     else "are discarded by this filter."),
     "The protein missing-value filter", rule_if_unknown = TRUE)
+  if (is.na(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied) &&
+      !MultiScholaR:::reportRecorded(numbers$proteins_intensity_cutoff_percentile)) {
+    protein_filter_text <- MultiScholaR:::reportProteinFilterUnknownText()
+  }
 
   glue::glue("
 METHOD DETAILS  

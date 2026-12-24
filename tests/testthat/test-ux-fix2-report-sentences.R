@@ -308,7 +308,7 @@ test_that("lipidomics and metabolomics: the intensity filter, duplicates and cor
         intensity <- reportOmicsIntensityText(uxsFacts(uxsStep(paste0(spec[[1L]], "_intensity_filtered"), rows = 1L,
             parameters = parameters)), spec[[1L]], spec[[2L]], spec[[3L]])
         uxsExpect(intensity, has = c("1st percentile", "at least one experimental group", "fewer than 50%",
-            "at least 2 value(s)", "at least 1 group(s)", "Of 10 rows, 1 remained."))
+            "at least 2 value(s)", "at least 1 group(s)", paste0("Of 10 ", spec[[3L]], "s, 1 remained.")))
         steps <- list(uxsStep("raw_data_s4"), uxsStep(paste0(spec[[1L]], "_intensity_filtered"), rows = 8L,
             parameters = parameters), uxsStep(paste0(spec[[1L]], "_duplicates_resolved"), rows = 7L,
             parameters = list(duplicate_resolution_rank = "measured_then_mean")),

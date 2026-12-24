@@ -295,7 +295,7 @@ ExtractStudyParametersLFQ <- function(study_params) {
     accession_delimiter = s4_accession$delim %||% ";",
     
     # Normalisation method
-    normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% NA,
+    normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% NA_character_,
     
     # RUV parameters (FIXED: explicit NULL check)
     ruv_number_k = if(is.null(s4_ruv$ruv_number_k) || is.na(s4_ruv$ruv_number_k)) 2 else as.numeric(s4_ruv$ruv_number_k),
@@ -305,7 +305,7 @@ ExtractStudyParametersLFQ <- function(study_params) {
     s4_de_treat_lfc_cutoff = suppressWarnings(as.numeric(s4_de$treat_lfc_cutoff %||% NA_real_)), # KIT-236: NA = not recorded
     s4_ebayes_trend = as.logical(s4_de$eBayes_trend %||% NA),
     s4_ebayes_robust = as.logical(s4_de$eBayes_robust %||% NA),
-    s4_formula_string = s4_de$formula_string %||% NA,
+    s4_formula_string = s4_de$formula_string %||% NA_character_,
     
     # UI Parameters (FIXED: explicit NULL checks)
     ui_de_q_value_threshold = suppressWarnings(as.numeric(ui_de$q_value_threshold %||% NA)),
@@ -626,11 +626,6 @@ FormatMethodDetailsLFQ <- function(numbers) {
   protein_lead_text <- MultiScholaR:::reportProteinFilterLead(qc)
   duplicate_text <- MultiScholaR:::reportDuplicateText(qc)
   protein_filter_done <- isTRUE(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied)
-  if (is.na(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied)) {
-    groupwise_cutoff <- "(not recorded)"
-    cross_groups_text <- "the share of experimental groups in which a protein was allowed to fail is not recorded."
-    threshold_values_text <- "How low intensities were counted is not recorded."
-  }
   correlation_text <- MultiScholaR:::reportCorrelationText(qc)
   log2_text <- MultiScholaR:::reportImportLog2Text(qc)
   normalisation_removed_text <- MultiScholaR:::reportNormalisationRemovedText(qc, c("normalized", "ruv_corrected"))
@@ -640,6 +635,10 @@ FormatMethodDetailsLFQ <- function(numbers) {
     "Within each group a protein failed if the share of its values that were missing exceeded the allowed share, ",
     "{groupwise_cutoff}% (shown rounded to three decimals); {cross_groups_text}")), "The protein missing-value filter",
     rule_if_unknown = TRUE)
+  if (is.na(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied) &&
+      !MultiScholaR:::reportRecorded(numbers$proteins_intensity_cutoff_percentile)) {
+    protein_filter_text <- MultiScholaR:::reportProteinFilterUnknownText()
+  }
   protein_replicate_text <- MultiScholaR:::reportProteinReplicateText(qc)
 
   glue::glue("

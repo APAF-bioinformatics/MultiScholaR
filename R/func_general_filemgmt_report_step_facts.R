@@ -56,8 +56,10 @@ reportStepText <- function(facts, state, applied_text, name, rule_if_unknown = F
     applied <- reportStep(facts, state)$applied
     if (isTRUE(applied)) return(paste(applied_text, collapse = ""))
     if (isFALSE(applied)) return(paste(name, "was not applied in this analysis."))
-    unknown <- paste0("Whether ", tolower(substr(name, 1L, 1L)), substring(name, 2L),
-        " was applied is not recorded for this analysis.")
+    # "Duplicate Removal" is the button's name and keeps its capital
+    subject <- if (startsWith(name, "Duplicate Removal")) name else
+        paste0(tolower(substr(name, 1L, 1L)), substring(name, 2L))
+    unknown <- paste("Whether", subject, "was applied is not recorded for this analysis.")
     if (!rule_if_unknown) return(unknown)
     paste(unknown, "The rule of that filter is as follows.", paste(applied_text, collapse = ""))
 }
@@ -121,11 +123,22 @@ reportPeptideIntensityText <- function(facts) {
 #' How precursor quantities became peptide quantities (DIA): the sum over the stripped sequence.
 #' @noRd
 reportPeptideRollupText <- function(facts) {
-    reportStepText(facts, "precursor_rollup", paste("Precursor quantities were summed into one quantity for each",
-        "peptide sequence, protein and sample, over all charge states and modified forms; modified forms",
-        "(peptidoforms) of a sequence are not kept as separate entries."),
-        "The summing of precursor quantities into peptide quantities")
+    applied <- reportStep(facts, "precursor_rollup")$applied
+    if (isTRUE(applied)) return(paste("Precursor quantities were summed into one quantity for each peptide sequence,",
+        "protein and sample, over all charge states and modified forms; modified forms (peptidoforms) of a sequence",
+        "are not kept as separate entries."))
+    if (isFALSE(applied)) return("Precursor quantities were not summed into peptide quantities in this analysis.")
+    "How precursor quantities were combined into peptide quantities is not recorded for this analysis."
 }
+
+#' The protein missing-value filter when it is not recorded whether it ran: its rule, with no cutoff (the saved
+#' settings are then the object's defaults, not choices of the project).
+#' @noRd
+reportProteinFilterUnknownText <- function() paste("Whether the protein missing-value filter was applied is not",
+    "recorded for this analysis. The rule of that filter is as follows. Within each experimental group a protein",
+    "failed if the share of its values that were missing exceeded the allowed share, and it was retained if the share",
+    "of groups in which it failed did not exceed a second allowed share. The two shares, and how low intensities were",
+    "counted, are not recorded.")
 
 #' The minimum-evidence filter on proteins: both thresholds, which a protein had to meet together.
 #' @noRd
@@ -221,7 +234,7 @@ reportOmicsIntensityText <- function(facts, prefix, settings, noun) {
         "group's, in each of at least ", reportValue(setting("min_groups")), " group(s)") else ""
     reportStepText(facts, state, paste0("The intensity filter set one threshold per assay, at ",
         if (reportRecorded(percentile)) paste0("the ", reportOrdinal(percentile), " percentile of the assay's values")
-        else "an intensity percentile (not recorded)", ". A ", noun, " was kept when ", share_rule, count_rule,
+        else "an intensity percentile (not recorded)", ". A ", noun, " was kept when, ", share_rule, count_rule,
         "; the others were removed. ", reportSizeChange(step, noun)), "The intensity filter")
 }
 

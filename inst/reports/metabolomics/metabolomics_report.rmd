@@ -422,7 +422,7 @@ ExtractStudyParametersNew <- function(study_params) {
     log_transform_offset = log_transform_info$"Offset" %||% 0,
 
     # Between-Sample Normalization
-    normalisation_method = norm_info$"Method" %||% s4_norm$method %||% NA,
+    normalisation_method = norm_info$"Method" %||% s4_norm$method %||% NA_character_,
 
     # RUV Status - check multiple possible sources
     # KIT-227: the writer's '* Status' line too (this parser keeps the '*' in the key); NA = not recorded (was FALSE)
@@ -460,7 +460,7 @@ ExtractStudyParametersNew <- function(study_params) {
     s4_de_treat_lfc_cutoff = suppressWarnings(as.numeric(s4_de$treat_lfc_cutoff %||% NA_real_)), # KIT-236: NA = not recorded
     s4_ebayes_trend = as.logical(s4_de$eBayes_trend %||% NA),
     s4_ebayes_robust = as.logical(s4_de$eBayes_robust %||% NA),
-    s4_formula_string = s4_de$formula_string %||% NA,
+    s4_formula_string = s4_de$formula_string %||% NA_character_,
 
     # UI Parameters
     ui_de_q_value_threshold = suppressWarnings(as.numeric(ui_de$q_value_threshold %||% NA)),
@@ -767,7 +767,7 @@ ITSD Normalisation
 Log Transformation
 {log_text}{zeros_text}
 
-{norm_sentence} {normalisation_removed_text}
+{paste(c(norm_sentence, normalisation_removed_text[nzchar(normalisation_removed_text)]), collapse = ' ')}
 
 Batch Effect Correction
 {numbers$ruv_design_methods %||% ruv_text}
