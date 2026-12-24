@@ -117,16 +117,75 @@ test_that("a reopened lipid or metabolite session shows the formula it holds", {
   }
 })
 
-test_that("a formula fitted or saved after the session file was written wins over the file's", {
+# The session and the project's config.ini differ: what is recorded in the files decides, else the user is asked.
+# A copied, unzipped or synchronised project has new file dates, which decide nothing.
+.uxm_reopen <- function(omic, saved_time, recorded_time = NULL) {
+  fixture <- omicsDaCoreLikeFixture(omic, list(formula_string = "~ 0 + group"))
+  path <- file.path(fixture$paths$source_dir, fixture$session_load$file)
+  data <- readRDS(path)
+  data$export_timestamp <- saved_time
+  saveRDS(data, path)
+  Sys.setFileTime(path, Sys.time() - 3600)
+  config <- file.path(fixture$paths$source_dir, "config.ini")
+  writeLines(c("[deAnalysisParameters]", paste("formula_string =", .uxm_batched)), config)
+  if (!is.null(recorded_time)) stampOmicsDaFormulaTime(config, recorded_time)
+  suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
+    fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load)))
+}
+
+test_that("the formula saved later, as the files record it, wins, whatever the files' dates", {
+  now <- Sys.time()
   for (omic in c("lipid", "metab")) {
-    fixture <- omicsDaCoreLikeFixture(omic, list(formula_string = "~ 0 + group"))
-    Sys.setFileTime(file.path(fixture$paths$source_dir, fixture$session_load$file), Sys.time() - 60)
-    writeLines(c("[deAnalysisParameters]", paste("formula_string =", .uxm_batched)),
-      file.path(fixture$paths$source_dir, "config.ini"))
-    out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
-      fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load)))
-    expect_identical(out$formula, .uxm_batched, info = omic)
+    later <- .uxm_reopen(omic, saved_time = now - 60, recorded_time = now)
+    expect_identical(later$formula, .uxm_batched, info = omic)
+    expect_null(later$formula_choice, info = omic)
+    earlier <- .uxm_reopen(omic, saved_time = now, recorded_time = now - 60)
+    expect_identical(earlier$formula, "~ 0 + group", info = omic)
+    expect_null(earlier$formula_choice, info = omic)
   }
+})
+
+test_that("when nothing recorded decides, neither formula is taken and both are offered", {
+  for (omic in c("lipid", "metab")) {
+    for (times in list(list(Sys.time(), NULL), list(NULL, Sys.time()))) {
+      out <- .uxm_reopen(omic, saved_time = times[[1L]], recorded_time = times[[2L]])
+      expect_identical(out$status, "success", info = omic)
+      expect_null(out$formula, info = omic)
+      expect_identical(out$formula_choice, list(session = "~ 0 + group", project = .uxm_batched), info = omic)
+    }
+  }
+})
+
+test_that("a saved formula records its time in config.ini, which the readers skip", {
+  source_dir <- withr::local_tempdir()
+  config <- list(deAnalysisParameters = list(formula_string = .uxm_batched), other = list(x = "1"))
+  writeOmicsDaFormulaIni(source_dir, config, create = TRUE)
+  first <- readOmicsDaFormulaTime(source_dir)
+  expect_s3_class(first, "POSIXct")
+  expect_identical(readOmicsDesignFolderFormula(source_dir), .uxm_batched)
+  Sys.sleep(0.02)
+  writeOmicsDaFormulaIni(source_dir, config)
+  expect_gt(as.numeric(readOmicsDaFormulaTime(source_dir)), as.numeric(first))
+  expect_length(grep("^; formula saved:", readLines(file.path(source_dir, "config.ini"))), 1L)
+  expect_identical(ini::read.ini(file.path(source_dir, "config.ini"))$other$x, "1")
+  expect_identical(reopenedDaFormula(.uxm_batched, NULL, source_dir), list(formula = .uxm_batched, choice = NULL))
+})
+
+test_that("the dialog shows both formulas and applies the one the user picks", {
+  picked <- character()
+  shown <- NULL
+  testthat::local_mocked_bindings(showModal = function(ui, ...) shown <<- as.character(ui),
+    removeModal = function(...) NULL, .package = "shiny")
+  server <- function(input, output, session) askOmicsDaFormula(input, session,
+    list(session = "~ 0 + group", project = .uxm_batched), function(formula) picked <<- c(picked, formula))
+  shiny::testServer(server, {
+    session$flushReact()
+    session$setInputs(formula_from_project = 1L)
+  })
+  expect_identical(picked, .uxm_batched)
+  expect_match(shown, "Saved session: ", fixed = TRUE)
+  expect_match(shown, "~ 0 + group + batch", fixed = TRUE)
+  expect_match(shown, "Use the session", fixed = TRUE)
 })
 
 test_that("the analysis page's box takes the formula at the first design save and keeps a later edit", {

@@ -670,6 +670,12 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         shiny::updateSelectInput(session, "table_assay", choices = res$table_assay_choices)
     }
     if (!is.null(res$formula)) shiny::updateTextAreaInput(session, "formula_string", value = res$formula)
+    if (!is.null(res$formula_choice)) askOmicsDaFormula(session$input, session, res$formula_choice, function(formula) {
+        tab$formula_from_s4 <- formula
+        workflowData$config_list <- setOmicsDesignFormula(shiny::isolate(workflowData$config_list), formula)
+        writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list))
+        shiny::updateTextAreaInput(session, "formula_string", value = formula)
+    })
     shiny::removeNotification("loading_session")
     if (identical(res$status, "success")) {
         shiny::showNotification("Session loaded successfully!", type = "message", duration = 3)

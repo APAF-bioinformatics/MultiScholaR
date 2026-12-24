@@ -34,6 +34,7 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
     logger::log_info(paste("Writing config.ini to:", configPath))
     tryCatch({
       ini::write.ini(workflowData$config_list, configPath)
+      stampOmicsDaFormulaTime(configPath)
       logger::log_info("Saved config.ini for future import/export.")
     }, error = function(e) {
       logger::log_warn(paste("Could not save config.ini:", e$message))

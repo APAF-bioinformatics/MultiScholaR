@@ -129,7 +129,9 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             # The design saves the formula under `deAnalysisParameters`; `daAnalysisParameters` is kept for older files.
             saved <- args$daAnalysisUI$formula_string %||% args$deAnalysisParameters$formula_string %||%
                 args$daAnalysisParameters$formula_string
-            formula <- reopenedDaFormula(saved, path, source_dir)
+            reopened <- reopenedDaFormula(saved, session_data$export_timestamp, source_dir)
+            out$formula_choice <- reopened$choice
+            formula <- reopened$formula
             if (!is.null(formula) && nzchar(formula)) {
                 tab$formula_from_s4 <- formula
                 out$formula <- formula

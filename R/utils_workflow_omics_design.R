@@ -167,6 +167,7 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
         configPath <- file.path(sourceDir, "config.ini")
         tryCatch({
             ini::write.ini(configList, configPath)
+            stampOmicsDaFormulaTime(configPath)
             paths$config <- configPath
         }, error = function(e) {
             logger::log_warn(paste("Could not save config.ini:", e$message))
@@ -861,6 +862,7 @@ writeOmicsDaFormulaIni <- function(sourceDir, configList, create = FALSE) {
                 append(lines, entry, after = section[[1L]]) else c(lines, "[deAnalysisParameters]", entry)
             writeLines(lines, path)
         }
+        stampOmicsDaFormulaTime(path)
         invisible(TRUE)
     }, error = function(error) {
         logger::log_warn(paste("Could not record the model formula in config.ini:", conditionMessage(error)))
@@ -884,17 +886,76 @@ recordFittedDaFormula <- function(workflowData, sourceDir, formula) {
     invisible(NULL)
 }
 
-#' The formula of a reopened session: the one the session file holds, unless the project's `config.ini` was written after
-#' the file (a formula saved, or fitted, later), which then wins.
-#' @param saved The session file's formula, or NULL.
-#' @param sessionPath The session file.
-#' @param sourceDir The project's source directory, or NULL.
+#' Record in `config.ini` when its model formula was saved, as a comment line (the ini readers skip it). The time is
+#' kept in the file's content because a file's own date changes when a project is copied, unzipped or synchronised.
+#' A failed write is a warning.
 #' @noRd
-reopenedDaFormula <- function(saved, sessionPath, sourceDir) {
+stampOmicsDaFormulaTime <- function(path, time = Sys.time()) {
+    tryCatch({
+        lines <- grep("^; formula saved:", readLines(path, warn = FALSE), value = TRUE, invert = TRUE)
+        at <- grep("^\\s*formula_string\\s*=", lines)
+        if (length(at)) writeLines(append(lines, paste("; formula saved:", format(time, "%Y-%m-%dT%H:%M:%OS3%z")),
+            after = at[[1L]]), path)
+    }, error = function(error) logger::log_warn(paste("Could not record when the model formula was saved:",
+        conditionMessage(error))))
+    invisible(path)
+}
+
+#' When the formula of a project's `config.ini` was saved, or NULL when the file records none.
+#' @noRd
+readOmicsDaFormulaTime <- function(sourceDir) {
+    path <- if (length(sourceDir) == 1L) file.path(sourceDir, "config.ini")
+    if (is.null(path) || !file.exists(path)) return(NULL)
+    line <- grep("^; formula saved:", readLines(path, warn = FALSE), value = TRUE)
+    if (!length(line)) return(NULL)
+    time <- as.POSIXct(trimws(sub("^; formula saved:", "", line[[1L]])), format = "%Y-%m-%dT%H:%M:%OS%z")
+    if (is.na(time)) NULL else time
+}
+
+#' The formula of a reopened session. The session file and the project's `config.ini` each hold one. When they are the
+#' same, or only one holds a formula, that is it; when they differ, the one recorded as saved later (the session's
+#' `export_timestamp`, the file's "formula saved" line); when nothing recorded decides, neither: the user chooses.
+#' @param saved The session file's formula, or NULL.
+#' @param savedTime The session file's `export_timestamp`, or NULL.
+#' @param sourceDir The project's source directory, or NULL.
+#' @return `list(formula, choice)`: the formula, or NULL with `choice = list(session =, project =)`.
+#' @noRd
+reopenedDaFormula <- function(saved, savedTime, sourceDir) {
+    taken <- function(formula) list(formula = formula, choice = NULL)
     recorded <- readOmicsDesignFolderFormula(sourceDir)
-    if (is.null(recorded)) return(saved)
-    if (!omicsDesignScalarString(saved) ||
-        isTRUE(file.mtime(file.path(sourceDir, "config.ini")) > file.mtime(sessionPath))) recorded else saved
+    if (is.null(recorded)) return(taken(saved))
+    if (!omicsDesignScalarString(saved)) return(taken(recorded))
+    if (identical(gsub("\\s", "", recorded), gsub("\\s", "", saved))) return(taken(saved))
+    recordedTime <- readOmicsDaFormulaTime(sourceDir)
+    if (inherits(savedTime, "POSIXt") && length(savedTime) == 1L && !is.na(savedTime) && !is.null(recordedTime)) {
+        return(taken(if (recordedTime > savedTime) recorded else saved))
+    }
+    list(formula = NULL, choice = list(session = saved, project = recorded))
+}
+
+#' Ask which of two model formulas to use: the dialog stays until one is chosen.
+#' @param input,session The module's.
+#' @param choice `list(session =, project =)`.
+#' @param apply Called with the chosen formula.
+#' @noRd
+askOmicsDaFormula <- function(input, session, choice, apply) {
+    for (observer in session$userData$daFormulaChoice[[session$ns("")]]) observer$destroy()
+    pick <- function(id, formula) shiny::observeEvent(input[[id]], {
+        shiny::removeModal()
+        apply(formula)
+    }, ignoreInit = TRUE, once = TRUE)
+    session$userData$daFormulaChoice[[session$ns("")]] <- list(pick("formula_from_session", choice$session),
+        pick("formula_from_project", choice$project))
+    shiny::showModal(shiny::modalDialog(title = "Which model formula?",
+        shiny::p(paste("The saved session and the project's configuration file (config.ini) hold different model",
+            "formulas, and the files do not record which was saved later. Choose the one to use; you can still edit",
+            "it before you run the analysis.")),
+        shiny::p(shiny::strong("Saved session: "), shiny::code(choice$session)),
+        shiny::p(shiny::strong("Project configuration: "), shiny::code(choice$project)),
+        footer = shiny::tagList(
+            shiny::actionButton(session$ns("formula_from_session"), "Use the session's formula"),
+            shiny::actionButton(session$ns("formula_from_project"), "Use the project's formula")),
+        easyClose = FALSE))
 }
 
 #' KIT-277. The model formula a design save would change: the saved configuration's formula against the remembered
