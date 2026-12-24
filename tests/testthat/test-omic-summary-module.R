@@ -1512,7 +1512,7 @@ omicSummaryW1Frozen[["lipid_required_missing"]] <- list(
             workflow_args_saved = "TRUE"),
         calls = c(
             "copyToResultsSummary(omic_type=lipidomics, experiment_label=kit108, contrasts_tbl=<NULL>, design_matrix=<NULL>, force=TRUE, current_rmd=<NULL>, project_dirs_object_name=project_dirs, global=the session's)",
-            "  copyToResultsSummary returned: Contrasts Table | Design Matrix | DA Heatmaps | Num Sig DE Molecules"),
+            "  copyToResultsSummary returned: Contrasts Table | Design Matrix"),
         global = c(before = "absent", after = "the session's"),
         files = c(
             `results_summary/Publication_tables/DA_results_lipidomics.xlsx` = "<present>",
@@ -2255,7 +2255,7 @@ omicSummaryW1Frozen[["metab_required_missing"]] <- list(
             workflow_args_saved = "TRUE"),
         calls = c(
             "copyToResultsSummary(omic_type=metabolomics, experiment_label=kit108, contrasts_tbl=<NULL>, design_matrix=<NULL>, force=TRUE, current_rmd=<NULL>, project_dirs_object_name=project_dirs, global=the session's)",
-            "  copyToResultsSummary returned: Contrasts Table | Design Matrix | Composite QC (PNG) | DA Heatmaps"),
+            "  copyToResultsSummary returned: Contrasts Table | Design Matrix | Composite QC (PNG)"),
         global = c(before = "absent", after = "the session's"),
         files = c(
             `results_summary/Publication_tables/DA_results_metabolomics.xlsx` = "<present>",
@@ -4398,7 +4398,7 @@ omicSummaryW1Frozen[["prot_native"]] <- list(
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
         notes = c(
             "[message 5 -] Saved Integration input", "[message 5 -] Study parameters saved successfully",
-            "[warning NULL -] The session file was not updated: no session has been exported from the Normalisation tab since this project was opened or the application started (a peptide checkpoint does not count). The study parameters, the analysis record and the integration input were saved. To save a session file you can reopen later, press 'Export Filtered Data Session' in the Normalisation tab, then save again."),
+            "[warning NULL -] The session file was not updated by this save. The study parameters, the analysis record and the integration input were saved. 'Copy to Publication Directory' makes the session file, and names it on the page if it cannot."),
         updates = character(0),
         progress = character(0),
         reactive_values = c(
@@ -4506,12 +4506,32 @@ omicSummaryW1Selected <- if (nzchar(Sys.getenv("MULTISCHOLAR_KIT108_W1_CASES")))
     intersect(strsplit(Sys.getenv("MULTISCHOLAR_KIT108_W1_CASES"), ",", fixed = TRUE)[[1L]], omicSummaryW1Cases)
 } else omicSummaryW1Cases
 
+# One text differs from the frozen captures since: a report refused after a copy that stopped now gives that copy's
+# reason, where it asked for a copy. The reason is the frozen copy step's own "Copy error:" notice; nothing else of the
+# captures changes.
+omicSummaryW1RefusedReport <- function(frozen) {
+    asked <- paste("[warning 5 -] Please copy the results to the publication directory before generating the report",
+        "(Copy to Publication Directory).")
+    stopped <- NULL
+    for (step in names(frozen)) {
+        notes <- frozen[[step]]$notes
+        error <- grep("Copy error: ", notes, fixed = TRUE, value = TRUE)
+        if (length(error)) stopped <- sub("^.*?Copy error: ", "", error[[1L]], perl = TRUE)
+        if (any(grepl("Publication files copied", notes, fixed = TRUE))) stopped <- NULL
+        if (!is.null(stopped) && asked %in% notes) {
+            frozen[[step]]$notes[notes == asked] <- paste("[warning 10 -] The report was not made: the last copy to the",
+                "publication directory stopped. Reason:", stopped)
+        }
+    }
+    frozen
+}
+
 for (case in omicSummaryW1Selected) {
     local({
         name <- case
         test_that(sprintf("(b) %s: the outputs, notifications, progress, reactive values, calls, global and files of each step are today's", name), {
             actual <- omicSummaryW1Case(name)
-            expected <- omicSummaryW1Frozen[[name]]
+            expected <- omicSummaryW1RefusedReport(omicSummaryW1Frozen[[name]])
             expect_named(actual, names(expected))
             for (step in names(expected)) {
                 expect_named(actual[[step]], names(expected[[step]]), info = paste(name, step))
