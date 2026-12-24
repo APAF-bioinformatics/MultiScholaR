@@ -1469,7 +1469,8 @@ integrationRecordRunMatch <- function(record) {
 #' (`analysis_record.xlsx`, with the integration sheets), `study_parameters.txt` and the rendered report; KIT-148: with
 #' them the model file MOFA2 wrote (`model.hdf5`, the trained model without the training data; its SHA-256 is the
 #' record's) and the run match (`sample_match.tsv`, KIT-348: every run in the model with its biological sample, `omic`,
-#' `run`, `biological_sample`, whether from the saved names or from an uploaded table). Everything is
+#' `run`, `biological_sample`, whether from the saved names or from an uploaded table). When names outside ASCII were
+#' handed to MOFA2 as stand-ins, `model_names.tsv` gives each stand-in's real name. Everything is
 #' written in a short temporary folder and copied into `directory` with every file checked
 #' (`withWorkflowShortFigureFolder`, KIT-052): a path too long for Windows, or a file the renderer did not write, stops
 #' the save by name instead of losing the file silently.
@@ -1497,6 +1498,12 @@ integrationWriteRecordBundle <- function(manager, directory, format = "docx", re
     out <- withWorkflowShortFigureFolder(directory, function(scratch) {
         writeBin(integrationModelFileBytes(manager, value), file.path(scratch, "model.hdf5"))
         utils::write.table(match, file.path(scratch, "sample_match.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+        # model.hdf5 holds stand-ins for names outside ASCII; the table gives the real name of each.
+        names_file <- if (!is.null(value$stand_in_names)) "model_names.tsv"
+        if (!is.null(names_file)) {
+            utils::write.table(stats::setNames(value$stand_in_names, c("kind", "name_in_model_file", "name")),
+                file.path(scratch, names_file), sep = "\t", quote = FALSE, row.names = FALSE)
+        }
         json <- file.path(scratch, "analysis_record.json")
         jsonlite::write_json(record, json, auto_unbox = TRUE, digits = I(17), null = "null", na = "null", pretty = TRUE)
         read <- jsonlite::read_json(json, simplifyVector = FALSE)
@@ -1504,7 +1511,7 @@ integrationWriteRecordBundle <- function(manager, directory, format = "docx", re
         writeLines(integrationStudyParameterLines(read, texts), file.path(scratch, "study_parameters.txt"), useBytes = TRUE)
         renderFn(json, scratch, format)
         expected <- c("analysis_record.json", "analysis_record.xlsx", "study_parameters.txt", paste0("integration_report.", format),
-            "model.hdf5", "sample_match.tsv")
+            "model.hdf5", "sample_match.tsv", names_file)
         checkWorkflowFigureFiles(file.path(scratch, expected), "the integration record or report was not written")
         list(files = expected, methods = integrationMethodsText(read, texts))
     }, message = "the integration record and report could not be copied into the project")
