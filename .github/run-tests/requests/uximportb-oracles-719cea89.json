@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX fix2 import-prot round 2: proteomics GUI-entry oracles against the audit corrections",
+  "label": "uximportb-oracles-719cea89",
+  "package_commit": "719cea898f758d9205c13be8f0297b9968340925",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-transcriptomics.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
