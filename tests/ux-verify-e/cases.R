@@ -178,8 +178,8 @@ held <- function(x, label, old_runs) {
   panes <- c(design = if (omic == "proteomics") "design_matrix" else "design", tabs$da, tabs$enrich, tabs$summary)
   value <- list()
   for (pane in unname(panes)) {
-    script <- sprintf("(function(){var out={};Array.from(document.querySelectorAll('[id^=\"%s%s-\"]')).forEach(function(e){if(!/shiny-(text|plot|image)-output|datatables/.test(e.className)){return;}var t=(e.textContent||'').replace(/\\s+/g,' ').trim();var n=e.querySelectorAll('img').length;if(t||n){var old=0;%s.forEach(function(r){var m=t.match(new RegExp(r+'(?!_b)','g'));old+=m?m.length:0;});out[e.id.slice(%d)]={img:n,old:old,text:t.slice(0,90)};}});return JSON.stringify(out);})()",
-      root, pane, q(as.list(old_runs)), nchar(root))
+    script <- sprintf("(function(){var out={};Array.from(document.querySelectorAll('[id^=\"%s%s-\"]')).forEach(function(e){if(!/shiny-(text|plot|image)-output|datatables/.test(e.className)){return;}var t=(e.textContent||'').replace(/\\s+/g,' ').trim();var n=e.querySelectorAll('img').length;if(t||n){if(getComputedStyle(e).visibility==='hidden'){out['HIDDEN '+e.id.slice(%d)]={img:n,old:0,text:t.slice(0,60)};return;}var old=0;%s.forEach(function(r){var m=t.match(new RegExp(r+'(?!_b)','g'));old+=m?m.length:0;});out[e.id.slice(%d)]={img:n,old:old,text:t.slice(0,90)};}});return JSON.stringify(out);})()",
+      root, pane, nchar(root), q(as.list(old_runs)), nchar(root))
     value[[pane]] <- js(x, script)
   }
   note(label, value)
@@ -483,6 +483,12 @@ run_case <- function() {
       step("summary refusal", summarise(x, "undone", FALSE))
       step("da refusal", analyse(x, "undone"))
       step("normalisation page", { go(x, tabs$norm); shot(x, "norm-after-undo", "Normalisation after the Undo") })
+      step("qc redone", stages$qc(x))
+      step("normalise redone", normalise(x, if (identical(omic, "metabolomics")) "skip" else "apply", "redone"))
+      if (limpa) step("covariates redone", covariates(x, "redone"))
+      step("da redone", analyse(x, "redone"))
+      held(x, "held-redone", character())
+      step("design page", { go(x, if (omic == "proteomics") "design_matrix" else "design"); shot(x, "design-redone", "the design page after Undo and redo") })
     },
     # A project for a later version to open: a full run, exported, kept.
     makeproject = {
