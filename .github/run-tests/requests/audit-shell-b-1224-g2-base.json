@@ -1,0 +1,58 @@
+{
+  "requested_by": "Independent re-audit of the UX shell repair: audit-shell-b-1224-g2-base",
+  "label": "audit-shell-b-1224-g2-base",
+  "package_commit": "a6ba8338414613637d343819f6e6e46f5f22c044",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "prot_dia",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/prot_dia/contrast",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "prot_dia_limpa",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/prot_dia_limpa/contrast",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "enrichment_doubles",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/enrichment_doubles/contrast",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
