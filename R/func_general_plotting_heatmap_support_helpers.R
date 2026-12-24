@@ -246,7 +246,7 @@ save_heatmap_products <- function(heatmap_obj, row_clusters, params_list, output
 
       # PDF
       pdf_path <- file.path(target_dir, paste0(file_prefix, "_heatmap.pdf"))
-      grDevices::pdf(pdf_path, width = 10, height = 8)
+      openFigurePdf(pdf_path, width = 10, height = 8)
       tryCatch(ComplexHeatmap::draw(heatmap_obj), finally = grDevices::dev.off()) # KIT-064 (roar BUG-22)
       logger::log_info(sprintf("   Saved heatmap PDF: %s", basename(pdf_path)))
     },

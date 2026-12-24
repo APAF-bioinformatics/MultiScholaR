@@ -60,13 +60,13 @@ outputDaAnalysisResults <- function(
 
   for (format_ext in plots_format) {
     file_name <- file.path(publication_graphs_dir, "PCA", paste0("PCA_plot.", format_ext))
-    ggsave(filename = file_name, plot = plot_pca_plot, limitsize = FALSE)
+    saveFigureFile(path = file_name, plot = plot_pca_plot, limitsize = FALSE)
   }
 
   plot_pca_plot_with_labels <- da_analysis_results_list$pca_plot_with_labels
   for (format_ext in plots_format) {
     file_name <- file.path(publication_graphs_dir, "PCA", paste0("PCA_plot_with_sample_ids.", format_ext))
-    ggsave(filename = file_name, plot = plot_pca_plot_with_labels, limitsize = FALSE)
+    saveFigureFile(path = file_name, plot = plot_pca_plot_with_labels, limitsize = FALSE)
   }
 
   ## RLE plot
@@ -79,7 +79,7 @@ outputDaAnalysisResults <- function(
 
   for (format_ext in plots_format) {
     file_name <- file.path(publication_graphs_dir, "RLE", paste0("RLE_plot.", format_ext))
-    ggsave(filename = file_name, plot = plot_rle_plot, limitsize = FALSE)
+    saveFigureFile(path = file_name, plot = plot_rle_plot, limitsize = FALSE)
   }
 
   ## Save the number of values graph
@@ -87,13 +87,13 @@ outputDaAnalysisResults <- function(
 
   for (format_ext in plots_format) {
     file_name <- file.path(da_output_dir, paste0("num_of_values.", format_ext))
-    ggsave(filename = file_name, plot = plot_num_of_values, limitsize = FALSE)
+    saveFigureFile(path = file_name, plot = plot_num_of_values, limitsize = FALSE)
   }
 
   ## Contrasts results
   ## This plot is used to check the mean-variance relationship of the expression data, after fitting a linear model.
   # KIT-064 (roar BUG-22): the device is closed on error as well as on success.
-  pdf(file.path(da_output_dir, "plotSA_after_ruvIII.pdf"))
+  openFigurePdf(file.path(da_output_dir, "plotSA_after_ruvIII.pdf"))
   tryCatch(plotSA(da_analysis_results_list$contrasts_results$fit.eb), finally = dev.off())
 
   png(file.path(da_output_dir, "plotSA_after_ruvIII.png"))
@@ -122,7 +122,7 @@ outputDaAnalysisResults <- function(
 
   for (format_ext in plots_format) {
     file_name <- file.path(da_output_dir, paste0("volplot_gg_all.", format_ext))
-    ggsave(filename = file_name, plot = volplot_plot, width = 7.29, height = 6)
+    saveFigureFile(path = file_name, plot = volplot_plot, width = 7.29, height = 6)
   }
 
 
@@ -131,7 +131,7 @@ outputDaAnalysisResults <- function(
 
   for (format_ext in plots_format) {
     file_name <- file.path(da_output_dir, paste0("num_of_values.", format_ext))
-    ggsave(filename = file_name, plot = plot_num_of_values, limitsize = FALSE)
+    saveFigureFile(path = file_name, plot = plot_num_of_values, limitsize = FALSE)
   }
 
   ## Contrasts results
@@ -141,7 +141,7 @@ outputDaAnalysisResults <- function(
     file_name <- file.path(da_output_dir, paste0("plotSA_after_ruvIII", format_ext))
 
     if (format_ext == "pdf") {
-      pdf(file_name)
+      openFigurePdf(file_name)
     } else if (format_ext == "png") {
       png(file_name)
     }
@@ -205,8 +205,8 @@ outputDaAnalysisResults <- function(
   pvalhist <- da_analysis_results_list$pvalhist
   for (format_ext in plots_format) {
     file_name <- file.path(da_output_dir, paste0(file_prefix, "_p_values_distn.", format_ext))
-    ggsave(
-      filename = file_name,
+    saveFigureFile(
+      path = file_name,
       plot = pvalhist,
       height = 10,
       width = 7
@@ -377,7 +377,7 @@ outputDaAnalysisResults <- function(
 
   # Generate combined PDF with all plots, one per page
   pdf_file <- file.path(publication_graphs_dir, "Volcano_Plots", "list_of_volcano_plots.pdf")
-  pdf(file = pdf_file, width = 7, height = 7, onefile = TRUE)
+  openFigurePdf(pdf_file, width = 7, height = 7, onefile = TRUE)
   tryCatch(purrr::walk(volcano_plots_list, print), finally = invisible(dev.off())) # KIT-064 (roar BUG-22)
 
   # Verify the PDF was created with the right number of pages
@@ -405,7 +405,7 @@ outputDaAnalysisResults <- function(
 
   # Generate combined PDF with all labeled plots, one per page
   pdf_file_with_genes <- file.path(publication_graphs_dir, "Volcano_Plots", "list_of_volcano_plots_with_gene_names.pdf")
-  pdf(file = pdf_file_with_genes, width = 7, height = 7, onefile = TRUE)
+  openFigurePdf(pdf_file_with_genes, width = 7, height = 7, onefile = TRUE)
   tryCatch(purrr::walk(volcano_plots_with_genes_list, print), finally = invisible(dev.off())) # KIT-064 (roar BUG-22)
 
   # Verify the labeled PDF was created with the right number of pages

@@ -342,6 +342,7 @@ Collate:
     'mod_proteomics.R'
     'func_general_applets.R'
     'run_app.R'
+    'utils_save_figure.R'
     'utils_shiny_logging.R'
     'utils_test_mode.R'
     'utils_chooser_paths.R'

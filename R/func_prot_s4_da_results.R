@@ -173,7 +173,7 @@
         # Save as PNG
         tryCatch(
           {
-            ggplot2::ggsave(volcano_png_path, volcano_plot, width = 7, height = 7, dpi = 300)
+            saveFigureFile(volcano_png_path, volcano_plot, width = 7, height = 7, dpi = 300)
             message(sprintf("   outputDaResultsAllContrasts: Saved volcano plot PNG: %s", basename(volcano_png_path)))
           },
           error = function(e) {
@@ -184,7 +184,7 @@
         # Save as PDF
         tryCatch(
           {
-            ggplot2::ggsave(volcano_pdf_path, volcano_plot, width = 7, height = 7)
+            saveFigureFile(volcano_pdf_path, volcano_plot, width = 7, height = 7)
             message(sprintf("   outputDaResultsAllContrasts: Saved volcano plot PDF: %s", basename(volcano_pdf_path)))
           },
           error = function(e) {
@@ -250,7 +250,7 @@
 
         # Generate multi-page PDF
         if (length(all_volcano_plots) > 0) {
-          pdf(file = combined_pdf_path, width = 7, height = 7, onefile = TRUE)
+          openFigurePdf(combined_pdf_path, width = 7, height = 7, onefile = TRUE)
           tryCatch(purrr::walk(all_volcano_plots, print), finally = invisible(dev.off())) # KIT-064 (roar BUG-22)
           message(sprintf(
             "   outputDaResultsAllContrasts: Created combined PDF with %d volcano plots: %s",
