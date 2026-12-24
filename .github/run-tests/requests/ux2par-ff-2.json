@@ -1,0 +1,20 @@
+{
+  "requested_by": "G1-35 parity: session test, instrument fix 1 of 3 (no isolate under a mock session domain)",
+  "label": "ux2-session-parity unit",
+  "package_commit": "2f04187cf4cad4bba5fc477b1a6797a28abc9baf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
