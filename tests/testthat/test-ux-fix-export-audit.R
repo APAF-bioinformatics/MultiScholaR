@@ -675,3 +675,24 @@ test_that("the RUVIII figure is missing only when the export that makes it was r
     testthat::local_mocked_bindings(trxSummaryIntegrationRequires = function(...) NULL, .package = "MultiScholaR")
     expect_identical(due(manager), "Volcano Plots")
 })
+
+test_that("E1: the same differential analysis run again after reopening a session is still the saved analysis", {
+    helpers <- new.env(parent = environment())
+    for (e in parse(testthat::test_path("test-kit243-summary-current-outputs.R"))) {
+        if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, helpers)
+    }
+    testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL), .package = "shiny")
+    fixture <- helpers$k212Prot()
+    helpers$k212ProtDa(fixture)
+    record <- function(manager) withWorkflowStateScope(manager, function() buildWorkflowAnalysisRecord(manager))
+    saved <- record(fixture$manager)
+    helpers$k212Export(fixture, fixture$norm)
+    archive <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
+    again <- helpers$k212Reopen(archive[[length(archive)]])
+    again$paths[c("da_output_dir", "publication_graphs_dir")] <- fixture$paths[c("da_output_dir", "publication_graphs_dir")]
+    again$workflow$contrasts_tbl <- fixture$workflow$contrasts_tbl
+    helpers$k212ProtDa(again)
+    current <- record(again$manager)
+    expect_identical(current$analyses$differential_abundance$model, saved$analyses$differential_abundance$model)
+    expect_identical(workflowSummarySaveIdentity(current), workflowSummarySaveIdentity(saved))
+})
