@@ -222,7 +222,8 @@ for (omic in c("lipidomics", "metabolomics")) local({
     streamed <- tempfile(fileext = ".csv")
     writeWorkflowOmicsDaDownload(binding, owner, manifest, tab$download_columns, streamed)
     written <- tempfile(fileext = ".csv")
-    utils::write.csv(long, written, row.names = FALSE)
+    # The in-process download's table: the whole results with the q-value note where Storey's q could not be computed (G1-26).
+    utils::write.csv(daAddQvalueNote(long, whole$qvalue_warnings), written, row.names = FALSE)
     expect_identical(digest::digest(file = streamed, algo = "sha256"), digest::digest(file = written, algo = "sha256"))
     # Through each omic's handler builder, the managed list writes that file.
     tab$write_download <- function(file) writeWorkflowOmicsDaDownload(binding, owner, manifest, tab$download_columns, file)

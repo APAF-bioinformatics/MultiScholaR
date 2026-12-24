@@ -4869,11 +4869,11 @@ test_that("(c) the assay check: lipid compares the session's assay names as a se
     expect_identical(omicDaW1Notes("lipid_reordered", "load_reordered"), loaded)
     expect_identical(omicDaW1Notes("lipid_main", "load"), loaded)
     expect_identical(omicDaW1Notes("metab_main", "load"), loaded)
-    expect_identical(omicDaW1Notes("lipid_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] Error loading session: Loaded lipid",
+    expect_identical(omicDaW1Notes("lipid_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Loaded lipid",
         "session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"))
-    expect_identical(omicDaW1Notes("metab_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] Error loading session: Session",
+    expect_identical(omicDaW1Notes("metab_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Session",
         "assay_names do not match current_s4_object assays: session=LCMS_Pos, LCMS_Neg; object=LCMS_Pos, GCMS"))
-    expect_identical(omicDaW1Notes("metab_reordered", "load_reordered")[[3L]], paste("[error 10 -] Error loading session:",
+    expect_identical(omicDaW1Notes("metab_reordered", "load_reordered")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged.",
         "Session assay_names do not match current_s4_object assays: session=GCMS, LCMS_Pos; object=LCMS_Pos, GCMS"))
 })
 
@@ -5356,6 +5356,9 @@ omicDaK112RunnerNotes <- c("[default NULL proteomics_action_working] Applying pr
     "remove proteomics_action_working")
 omicDaK112PublicationStart <- "[default NULL da_publication] Applying DA publication ..."
 omicDaK112PublicationDone <- c("remove da_publication", "[message 5 -] DA publication applied successfully")
+# G1-14: this fixture holds no state before normalisation, so writing the results files says why the columns are absent.
+omicDaK112NoBefore <- paste("[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before",
+    "normalisation are not available for these results. To include them, run the analysis again from the imported data.")
 # GUI audit A112-05 (b): what a retry of a pending publication (or of a pending contrast) says.
 omicDaK112RetryNote <- paste("[warning 10 -] Retrying the earlier differential abundance run, whose files could not be written, with",
     "that run's settings. Run again afterwards to apply changed settings.")
@@ -5369,7 +5372,7 @@ test_that("KIT-112 W3 (D3): a managed run with one contrast dispatches DA-contra
     run <- managed$run
     expect_identical(run$operations, c("DA-contrast-output", "da_publication"))
     expect_identical(run$errors, character(0))
-    expect_identical(run$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(run$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(run$requests, 1L)
     expect_true(run$manifest)
     expect_identical(managed$ack$notes, omicDaK112PublicationDone)
@@ -5392,7 +5395,7 @@ test_that("KIT-112 W3 (D3): a managed run with two contrasts dispatches DA-contr
     run <- managed$run
     expect_identical(run$operations, c("DA-contrast-output", "DA-contrast-output", "da_publication"))
     expect_identical(run$notes, c(omicDaK112Working, omicDaK112RunnerNotes, omicDaK112RunnerNotes, "remove da_working",
-        omicDaK112PublicationStart))
+        omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(run$values[["da_status"]], "[OK] Analysis Complete\n Contrasts analyzed: 2\n Results available in all tabs")
     contrasts <- Filter(function(entry) identical(entry$operation, "DA-contrast-output"), case$counts$parameters)
     expect_length(contrasts, 2L)
@@ -5409,7 +5412,7 @@ test_that("KIT-112 W3 (D3): a managed run with two contrasts dispatches DA-contr
     expect_identical(managed$ack$notes, omicDaK112PublicationDone)
     # The same fixture and steps in process.
     unmanaged <- omicDaK112Drive(omicDaK112Steady, omicDaK112TwoContrasts(), managed = FALSE)$captures
-    expect_identical(unmanaged$run$notes, c(omicDaK112Working,
+    expect_identical(unmanaged$run$notes, c(omicDaK112Working, omicDaK112NoBefore,
         "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"))
     expect_identical(omicDaK112Shared(run), omicDaK112Shared(unmanaged$run))
 })
@@ -5438,7 +5441,7 @@ test_that("KIT-112 W3 (D3): a worker failure shows the DA error, removes da_work
     expect_identical(fail$tab_status, "<unchanged>")
     retry <- captures$retry
     expect_identical(retry$operations, c("DA-contrast-output", "da_publication"))
-    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_true(retry$manifest)
     expect_identical(retry$requests, 2L)
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
@@ -5472,7 +5475,7 @@ test_that("KIT-112 W3 (F112-02): a click while the runner's action runs is refus
     expect_false(click$manifest)
     release <- captures$release
     expect_identical(release$operations, "da_publication")
-    expect_identical(release$notes, c(omicDaK112RunnerNotes[[2L]], "remove da_working", omicDaK112PublicationStart))
+    expect_identical(release$notes, c(omicDaK112RunnerNotes[[2L]], "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_true(release$manifest)
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
 })
@@ -5520,7 +5523,7 @@ test_that("KIT-112 W3 (F112-02): a click while the publication holds a pending r
     retry <- captures$retry
     expect_identical(retry$operations, "da_publication")
     # GUI audit A112-05 (b): the retry says that it keeps the earlier run's settings.
-    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(retry$requests, 1L)
     expect_identical(retry$history, "<unchanged>")
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
@@ -5601,7 +5604,7 @@ test_that("GUI audit A112-05 (c): a pending publication is retried with its own 
     captures <- omicDaK112Drive(steps)$captures
     retry <- captures$retry
     expect_identical(retry$operations, "da_publication")
-    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(retry$requests, 1L)
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
 })
