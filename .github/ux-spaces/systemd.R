@@ -21,7 +21,7 @@ for (name in c("run-plain", "run  dir \u00e9")) {
     cat("UXSPACES systemd launch:", outcome, "\n")
     for (log in list.files(root, pattern = "[.]log$", full.names = TRUE)) {
         cat("---", basename(log), "---\n")
-        writeLines(utils::tail(grep("UXSPACES|Fatal|Error|error|Fail|fail|R_TempDir|^ *[0-9]+:", readLines(log, warn = FALSE), value = TRUE), 120))
+        writeLines(utils::tail(readLines(log, warn = FALSE), 150))
     }
     ok <- identical(outcome, "launched") && file.exists(file.path(root, "lifecycle-tests.rds")) && {
         table <- readRDS(file.path(root, "lifecycle-tests.rds"))
