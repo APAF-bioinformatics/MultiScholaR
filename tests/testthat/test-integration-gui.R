@@ -1256,10 +1256,10 @@ test_that("confirming without an uploaded match sets an earlier match file aside
 
 # The reason a pairing was not tested is one line, so that it stays in its row of the saved table.
 test_that("the reason a pairing was not tested holds no line break", {
-    withr::local_options(cli.width = 40L)
-    values <- data.frame(biological_sample = paste0("s", 1:4), group = c("a", "a", "b", "b"), Factor1 = c(1, 2, 3, 5),
+    # Two groups in ten pairs: too many arrangements to enumerate, a sentence long enough to be wrapped.
+    values <- data.frame(biological_sample = paste0("s", 1:20), group = rep(c("a", "b"), each = 10L), Factor1 = sin(1:20),
         stringsAsFactors = FALSE)
-    table <- integrationPairingAssociation(values, "Factor1", stats::setNames(c("1", "1", "2", "2"), values$biological_sample))
-    expect_match(table$reason, "exactly one sample of each group in each batch", fixed = TRUE)
+    table <- integrationPairingAssociation(values, "Factor1", stats::setNames(rep(1:10, 2L), values$biological_sample))
+    expect_match(table$reason, "3,628,800 arrangements", fixed = TRUE)
     expect_false(grepl("\n", table$reason, fixed = TRUE))
 })
