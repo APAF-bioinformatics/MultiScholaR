@@ -1,0 +1,31 @@
+{
+  "requested_by": "UX fix2 import-prot lane: files that failed in the affected run, after their correction",
+  "label": "uximportprot-fixed-1515bdfb",
+  "package_commit": "1515bdfb62028c199641321e4da4eefbace90f19",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit250-organism-dialog.R",
+    "test-omic-enrich-module.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-ux-fix2-import-1224.R",
+    "test-kit302-psm-import.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
