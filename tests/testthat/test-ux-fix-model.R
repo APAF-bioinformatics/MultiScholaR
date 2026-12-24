@@ -331,3 +331,11 @@ test_that("the design files of a folder imported from the project's own director
   expect_identical(readLines(design), c("Run\tgroup", "S1\tA"))
   expect_false(file.exists(file.path(source_dir, "contrast_strings.tab")))
 })
+
+test_that("an imported design's numeric batch column merges with the data's Batch column", {
+  merge <- eval(formals(registerProtDesignInitialStateSyncObserver)$mergeBatchAssignmentsFn)
+  design <- data.frame(Run = c("S1", "S2", "S3"), batch = c(1, NA, 10), stringsAsFactors = FALSE)
+  assignments <- data.frame(Run = c("S1", "S2", "S3"), Batch = c("b1", "2", "b3"), stringsAsFactors = FALSE)
+  expect_identical(merge(design, assignments)$batch, c("1", "2", "10"))
+  expect_identical(merge(data.frame(Run = c("S1", "S2"), batch = c("", "x")), assignments)$batch, c("", "x"))
+})
