@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux-fix2 enrich lane: the frozen files after the expectations were updated",
+  "label": "ux-fix2 enrich frozen files",
+  "package_commit": "753dc14bfbe138a9c81c9ce0a279cb700eb3904e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R",
+    "test-gui-entry-proteomics.R",
+    "test-ux-fix2-enrich.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
