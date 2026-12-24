@@ -198,7 +198,7 @@ omicsItsdSummaryText <- function(sessionData) {
     outcome <- sessionData$itsd_outcome_per_assay
     if (!isTRUE(sessionData$itsd_applied) || is.null(outcome)) return(ifelse(isTRUE(sessionData$itsd_applied), "Yes", "No"))
     reasons <- c(no_standard_matched = "no internal standard matched", no_pattern_column = "no annotation column to search",
-        no_standard_selected = "no internal standard selected")
+        no_standard_selected = "no internal standard selected", no_import_pattern = "the import gave no pattern")
     paste(vapply(names(outcome$applied), function(assay) {
         if (isTRUE(outcome$applied[[assay]])) return(sprintf("%s yes (%d standards)", assay, as.integer(outcome$counts[[assay]] %||% 0L)))
         reason <- outcome$reason[[assay]] %||% ""

@@ -96,6 +96,7 @@ setMethod(
         design_matrix <- methods::slot(theObject, "design_matrix")
         sample_id_col <- methods::slot(theObject, "sample_id")
         itsd_regex <- methods::slot(theObject, "internal_standard_regex")
+        regex_usable <- is.character(itsd_regex) && length(itsd_regex) == 1L && !is.na(itsd_regex) && nzchar(itsd_regex)
         annotation_col <- methods::slot(theObject, "annotation_id_column") # Default ITSD column
 
         # S-5: with the default columns, an assay without the annotation column is searched in the identifier column.
@@ -109,8 +110,8 @@ setMethod(
                 message(sprintf("Using column(s) '%s' to identify ITSDs.", paste(itsd_pattern_columns, collapse = "', '")))
             }
 
-            # Validate regex is available for regex mode
-            if (is.null(itsd_regex) || itsd_regex == "") {
+            # Validate regex is available for regex mode. An import with no pattern is "no standards": each assay says so.
+            if (!regex_usable && !omicsItsdSearchFallsBack()) {
                 stop("The `internal_standard_regex` slot is empty and no manual itsd_feature_ids provided. Cannot identify ITSDs.")
             }
         }
@@ -200,6 +201,12 @@ setMethod(
             # Only check pattern columns if using regex mode
             actual_itsd_cols <- NULL
             if (!use_manual_itsd) {
+                if (!regex_usable) {
+                    notApplied("no_import_pattern", sprintf(
+                        "Assay '%s': The import gave no ITSD pattern. Cannot identify ITSDs. Skipping normalization.",
+                        assay_index_name))
+                    return(assay_tibble)
+                }
                 searched <- intersect(itsd_pattern_columns, colnames(assay_tibble))
                 if (!length(searched) && search_id) searched <- lipid_id_col
                 if (!length(searched)) {

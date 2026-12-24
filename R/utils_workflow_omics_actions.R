@@ -392,6 +392,7 @@ omicsItsdReportResult <- function(value, addLog, warn) {
             paste(itsd$columns %||% character(), collapse = "', '")),
         no_pattern_column = "the import named no annotation column in which to look for internal standards",
         no_standard_selected = "no internal standard was selected for it in the ITSD selection table",
+        no_import_pattern = "the import gave no pattern to recognise internal standards by",
         reason)
     notes <- c(
         vapply(names(itsd$not_applied_reason_per_assay), function(assay) sprintf(paste("Internal-standard normalisation was not",
