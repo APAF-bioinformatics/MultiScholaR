@@ -175,7 +175,7 @@ test_that("G3-11: the format card has no score and is judged by the columns the 
   normal <- list(c("Accession", "Abundance: F1: 126, A"),
     c("Protein IDs", "Majority protein IDs", "Gene names", "Intensity A", "LFQ intensity A"),
     c("Protein", "Protein ID", "Gene", "Description", "A Intensity", "A MaxLFQ Intensity"),
-    c("Protein.Group", "Stripped.Sequence", "Precursor.Id", "Run", "Q.Value"))
+    c("Protein.Group", "Stripped.Sequence", "Precursor.Id", "Run", "Q.Value", "Precursor.Quantity"))
   for (headers in normal) {
     expect_match(card(headers), "alert-success", fixed = TRUE)
     expect_no_match(card(headers), "Confidence")
@@ -285,4 +285,146 @@ test_that("round 2: a refused second import shows no success message under its o
     importError = "The new file was not imported: x. Your earlier import is unchanged."))
   expect_match(html, "Your earlier import is unchanged.", fixed = TRUE)
   expect_false(grepl("Data imported successfully", html, fixed = TRUE))
+})
+
+ux2Repeats <- function(plexes = c("F1", "F2", "F3"), env = parent.frame()) {
+  ux2File(unlist(lapply(plexes, ux2Abundance, c("126", "127N"), c("Sample 1", "Sample 2"))), env = env)
+}
+
+test_that("audit: the same channels and names in every plex are asked about, not read as extra samples", {
+  path <- ux2Repeats()
+  expect_error(ux2Read(path), class = "prot_import_tmt_repeated_names")
+  expect_identical(inspectPdTmtChannels(path)$repeated_plexes, c("F1", "F2", "F3"))
+  result <- suppressMessages(importProteomeDiscovererTMTData(path, repeated_plexes = "different_samples"))
+  expect_length(unique(result$data$Run), 6L)
+  expect_identical(result$import_options$repeated_plexes_choice, "different_samples")
+  # A pool in every plex, with other names beside it, is not the question.
+  pool <- ux2File(c(ux2Abundance("F1", c("126", "127N"), c("Pool", "A")), ux2Abundance("F2", c("126", "127N"), c("Pool", "B"))))
+  expect_null(inspectPdTmtChannels(pool))
+  expect_s3_class(ux2Read(pool)$data, "data.frame")
+})
+
+test_that("audit: the question offers both answers, alone and beside the channel question", {
+  ns <- shiny::NS("p")
+  alone <- ux2Html(buildProtImportChannelModal(inspectPdTmtChannels(ux2Repeats()), ns))
+  for (text in c("Different samples (several plexes)", "The same samples, measured several times", "p-tmt_cancel_channels")) {
+    expect_match(alone, text, fixed = TRUE)
+  }
+  both <- ux2File(c(ux2Abundance("F1", c("126", "127N"), c("A", "B")), "Abundance: F1: 128N",
+    ux2Abundance("F2", c("126", "127N"), c("A", "B")), "Abundance: F2: 128N"))
+  html <- ux2Html(buildProtImportChannelModal(inspectPdTmtChannels(both), ns))
+  for (text in c("p-tmt_repeats", "The same samples, measured several times", "p-tmt_drop_channels")) {
+    expect_match(html, text, fixed = TRUE)
+  }
+})
+
+test_that("audit: one plex with a single channel keeps the batch on every plex", {
+  two <- c(ux2Abundance("F1", c("126", "127N"), c("KO_1", "WT_1")), ux2Abundance("F2", c("126", "127N"), c("KO_2", "WT_2")))
+  reference <- ux2Read(ux2File(c(two, "Abundance: F3: 126, Reference")))
+  expect_setequal(unique(reference$data$Batch), c("F1", "F2", "F3"))
+  expect_null(reference$tmt_unused_plexes)
+  repeated <- ux2Read(ux2File(c(two, "Abundance: F3: 126, KO_1")))
+  expect_setequal(unique(repeated$data$Run[repeated$data$Batch == "F3"]), "F3_126_KO_1")
+  expect_length(unique(repeated$data$Run), 5L)
+})
+
+test_that("audit: the batch sentence says when it cannot be used", {
+  result <- ux2Read(ux2File(c(ux2Abundance("F1", c("126", "127N"), c("KO_1", "KO_2")),
+    ux2Abundance("F2", c("126", "127N"), c("WT_1", "WT_2")))))
+  expect_match(ux2Html(buildProtImportTmtPlexUi(result$tmt_plexes)),
+    "part of the default model when it can be separated from your groups", fixed = TRUE)
+  design <- data.frame(Run = c("a", "b", "c", "d"), group = c("KO", "KO", "WT", "WT"), batch = c("F1", "F1", "F2", "F2"))
+  expect_true(protImportBatchAliased(design))
+  expect_match(ux2Html(buildProtImportTmtPlexUi(result$tmt_plexes, TRUE)), "cannot be separated (for example", fixed = TRUE)
+  design$batch <- c("F1", "F2", "F1", "F2")
+  expect_false(protImportBatchAliased(design))
+  expect_false(protImportBatchAliased(NULL))
+})
+
+test_that("audit: the Design page is not built again for the table it already shows", {
+  built <- 0L
+  table <- data.frame(Run = "a")
+  tick <- 0L
+  # The project has a state owner, as in the app.
+  owner <- structure(list(.context = new.env()), class = "DIAStateAdapter")
+  register <- registerProtDesignInitialStateSyncObserver
+  environment(register) <- list2env(list(getDIAActiveManager = function() owner,
+    withDIAStateScope = function(manager, fn) fn(), getDIAReactiveReference = function(x) x()),
+    parent = environment(register))
+  observer <- register(input = list(), session = NULL,
+    initialState = function() list(design_matrix = data.frame(Run = "a")), dataTbl = function() table,
+    designMatrix = function(x) built <<- built + 1L, dataClnReactive = function(x) NULL, groups = function(x) NULL,
+    factors = function(x) NULL, contrasts = function(x) NULL, removedSamples = function(x) NULL,
+    observeFn = function(x) {
+      body <- substitute(x)
+      where <- parent.frame()
+      run <<- function() eval(body, where)
+    }, bindEventFn = function(x, ...) x, resetAllTick = function() tick,
+    updateSelectizeInputFn = function(...) NULL, updateTextInputFn = function(...) NULL, logInfoFn = function(...) NULL)
+  run()
+  run()
+  expect_identical(built, 1L)
+  table <- data.frame(Run = "b")
+  run()
+  expect_identical(built, 2L)
+  tick <- 1L
+  run()
+  expect_identical(built, 3L)
+})
+
+test_that("audit: advice for label-free and rewritten headings", {
+  labelFree <- tryCatch(ux2Read(ux2File(c("Abundance: F1: Sample, KO_1", "Abundance: F2: Sample, WT_1"))), error = identity)
+  expect_match(conditionMessage(labelFree), "This looks like a label-free table", fixed = TRUE)
+  expect_no_match(conditionMessage(labelFree), "give every channel a sample name", fixed = TRUE)
+  rewritten <- tryCatch(ux2Read(ux2File(c("Abundance..F1..126..KO_1", "Abundance..F1..127N..WT_1"))), error = identity)
+  expect_match(conditionMessage(rewritten), "Import the table as Proteome Discoverer exported it", fixed = TRUE)
+})
+
+ux2Card <- function(path, format = NULL) {
+  local <- list2env(list())
+  suppressWarnings(suppressMessages(runProtImportFormatDetection(path, FALSE, local, logInfo = function(...) NULL,
+    logError = function(...) NULL, searchResultsStandard = list(name = basename(path)))))
+  arguments <- list(detectedFormat = local$detected_format, formatConfidence = local$format_confidence,
+    missing = local$format_missing %||% character())
+  if (!is.null(local$format_problem)) arguments$problem <- local$format_problem
+  ux2Html(do.call(buildProtImportFormatDetectionUi, arguments))
+}
+ux2Named <- function(columns, values, name, env = parent.frame()) {
+  path <- file.path(withr::local_tempdir(.local_envir = env), name)
+  table <- do.call(data.frame, c(stats::setNames(values, columns), check.names = FALSE, stringsAsFactors = FALSE))
+  utils::write.table(table, path, sep = "\t", row.names = FALSE, quote = FALSE)
+  path
+}
+
+test_that("audit: the card is red whenever the import refuses", {
+  here <- environment()
+  abundance <- function(columns, name) ux2Named(c("Protein FDR Confidence", "Master", "Accession",
+    "Exp. q-value", "Sum PEP Score", columns), c(list(c("High", "High"), c("a", "b"), c("P1", "P2"), c(0, 0), c(9, 9)), rep(list(c(1, 2)), length(columns))), name, env = here)
+  cases <- list(
+    labelFree = abundance(c("Abundance: F1: Sample, KO_1", "Abundance: F2: Sample, WT_1"), "a_Proteins.txt"),
+    unread = abundance(c("Abundance: F1: 126, KO_1", "Abundance: F1: 127N"), "b_Proteins.txt"),
+    peptides = ux2Named(c("Protein ID", "A Intensity", "B Intensity"), list(c("P1", "P1"), 1:2, 3:4), "combined_protein.tsv"),
+    diann = ux2Named(c("Protein.Group", "Stripped.Sequence", "Run", "Precursor.Id", "Q.Value"),
+      list("P1", "PEPTIDE", "a", "PEPTIDE2", 0.001), "report.tsv"),
+    maxquant = ux2Named(c("Protein IDs", "Majority protein IDs", "Gene names", "intensity.A", "intensity.B"),
+      list("P1", "P1", "g", 1, 2), "proteinGroups.txt"))
+  for (name in names(cases)) {
+    expect_match(ux2Card(cases[[name]]), "alert-danger", fixed = TRUE, label = name)
+  }
+  expect_match(ux2Card(cases$unread), "1 channel column(s) cannot be read as they are", fixed = TRUE)
+  expect_match(ux2Card(cases$peptides), "pasted into one file", fixed = TRUE)
+  good <- abundance(c("Abundance: F1: 126, KO_1", "Abundance: F1: 127N, WT_1"), "c_Proteins.txt")
+  expect_match(ux2Card(good), "alert-success", fixed = TRUE)
+})
+
+test_that("audit: the copies kept for a restore are deleted", {
+  dir <- withr::local_tempdir()
+  writeLines("x", file.path(dir, "config_file"))
+  saveRDS(1, file.path(dir, "fasta_metadata.RDS"))
+  for (fail in c(TRUE, FALSE)) {
+    before <- list.files(tempdir(), "^kept-import-")
+    workflow <- ux2Workflow()
+    ux2Fail(workflow, list2env(list(experiment_paths = list(source_dir = dir))), function() if (fail) stop("x") else 1)
+    expect_identical(list.files(tempdir(), "^kept-import-"), before)
+  }
 })
