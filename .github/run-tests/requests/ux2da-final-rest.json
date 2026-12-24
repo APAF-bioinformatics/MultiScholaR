@@ -1,0 +1,34 @@
+{
+ "requested_by": "UX audit fix lane da: last corrections at the final head",
+ "label": "ux2da-final-rest",
+ "package_commit": "9cc6e2871bf91a56a2f0214b157543ab3cb3db70",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-da-no-samples.R",
+  "test-gui-entry-proteomics.R",
+  "test-gui-entry-transcriptomics.R",
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R",
+  "test-omic-da-module.R",
+  "test-ux-fix2-da-ready.R",
+  "test-ux-fix2-da-busy.R",
+  "test-ux-fix2-da-numeric-ids.R",
+  "test-ux-fix2-da-pdf-greek.R",
+  "test-workflow-figure-paths.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
