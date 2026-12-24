@@ -107,15 +107,18 @@ setMethod(
       column_to_rownames(sample_id) |>
       dplyr::select(!!sym(ruv_grouping_variable))
 
-    control_genes_index <- getNegCtrlProtAnovaHelper(normalised_frozen_protein_matrix_filt[, design_matrix |> dplyr::pull(!!sym(sample_id))],
-      design_matrix = design_matrix_for_anova,
+    # VAL-1257: pooled and QC samples take no part in choosing the controls.
+    left_out <- omicsExcludedRuns(design_matrix, sample_id)
+    ordinary <- setdiff(as.character(design_matrix[[sample_id]]), left_out)
+
+    control_genes_index <- getNegCtrlProtAnovaHelper(normalised_frozen_protein_matrix_filt[, ordinary],
+      design_matrix = design_matrix_for_anova[!rownames(design_matrix_for_anova) %in% left_out, , drop = FALSE],
       grouping_variable = ruv_grouping_variable,
       percentage_as_neg_ctrl = percentage_as_neg_ctrl,
       num_neg_ctrl = num_neg_ctrl,
       ruv_qval_cutoff = ruv_qval_cutoff,
       ruv_fdr_method = ruv_fdr_method,
-      exclude_pool_samples = exclude_pool_samples,
-      left_out = omicsExcludedRuns(design_matrix, sample_id)
+      exclude_pool_samples = exclude_pool_samples
     )
 
     return(control_genes_index)

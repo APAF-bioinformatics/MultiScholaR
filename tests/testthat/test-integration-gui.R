@@ -1301,38 +1301,27 @@ test_that("no setting name of the integration model carries a draft mark", {
 test_that("UX G1-30: Sample Matching names the samples left out for their sample type and those a saved input still holds", {
     testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
     texts <- integrationGuiTexts()
-    project <- intGuiProject(c("proteomics", "lipidomics"))
+    project <- intGuiSmallProject()
     rewrite <- function(omic, change) {
         dir <- file.path(project$paths$integration_dir, omic)
         input <- readIntegrationInputWithMatrices(dir)
         out <- change(list(manifest = input$manifest, samples = input$samples,
             matrices = lapply(input$views, function(view) view$matrix),
             features = lapply(input$views, function(view) view$features)))
-        out$manifest$correction <- NULL
-        out$manifest$differential_analysis <- NULL
         unlink(dir, recursive = TRUE)
-        suppressWarnings(writeIntegrationInput(dir, out$manifest, out$samples, out$matrices, out$features))
-        out
+        writeIntegrationInput(dir, out$manifest, out$samples, out$matrices, out$features)
     }
-    lipid <- readIntegrationInput(file.path(project$paths$integration_dir, "lipidomics"))
-    protein <- readIntegrationInput(file.path(project$paths$integration_dir, "proteomics"))
-    shared <- intersect(protein$samples[[protein$manifest$biological_sample_column]],
-        lipid$samples[[lipid$manifest$biological_sample_column]])
-    left <- shared[[1L]]
-    held <- NULL
+    # Proteomics leaves p2 (sample A_2) out as QC; lipidomics keeps A_2 and marks its last run in the kept design.
+    left <- "A_2"
+    held <- "l8"
     rewrite("proteomics", function(x) {
-        keep <- x$samples[[x$manifest$biological_sample_column]] != left
-        runs <- x$samples[[x$manifest$sample_id_column]]
-        x$manifest$left_out_samples <- lapply(runs[!keep], function(run) list(run = run, biological_sample = left,
-            sample_type = "qc"))
-        x$samples <- x$samples[keep, , drop = FALSE]
-        x$matrices <- lapply(x$matrices, function(m) m[c("feature_id", runs[keep])])
+        x$manifest$left_out_samples <- list(list(run = "p2", biological_sample = left, sample_type = "qc"))
+        x$samples <- x$samples[x$samples$Run != "p2", , drop = FALSE]
+        x$matrices <- lapply(x$matrices, function(m) m[setdiff(names(m), "p2")])
         x
     })
     rewrite("lipidomics", function(x) {
-        runs <- x$samples[[x$manifest$sample_id_column]]
-        held <<- runs[[length(runs)]]
-        x$samples$sample_role <- ifelse(runs == held, "pooled", "sample")
+        x$samples$sample_role <- ifelse(x$samples$Run == held, "pooled", "sample")
         x
     })
     bus <- intGuiImported(project$paths)

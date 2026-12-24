@@ -180,7 +180,10 @@ trxRuvs <- function(filtered_counts, log_cpm_tmm, design, control_genes, k) {
 #' @noRd
 trxRuvsReplicateSets <- function(design) {
     ordinary <- which(omicsDesignSampleRoles(design) == "sample")
-    sets <- RUVSeq::makeGroups(as.character(design$group)[ordinary])
+    # without marks the call is the earlier one (a factor keeps its level order, which fixes the signs of the factors)
+    if (length(ordinary) == nrow(design)) return(RUVSeq::makeGroups(design$group))
+    group <- design$group[ordinary]
+    sets <- RUVSeq::makeGroups(if (is.factor(group)) droplevels(group) else group)
     sets[sets > 0] <- ordinary[sets[sets > 0]]
     sets
 }

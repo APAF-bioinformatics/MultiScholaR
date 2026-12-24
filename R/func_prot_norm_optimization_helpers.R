@@ -629,7 +629,6 @@ resolveProtRuvReplicateBlocks <- function(design_matrix, sample_id, group_id, te
 #' @param ruv_qval_cutoff The FDR threshold. No proteins with q-values lower than this value are included in the list of negative control proteins. This means the number of negative control proteins could be less than the number specified in \code{num_neg_ctrl} when some were excluded by this threshold.
 #' @param ruv_fdr_method The FDR calculation method, default is "qvalue". The other option is "BH"
 #' @param exclude_pool_samples Logical. If TRUE (default), automatically exclude samples from groups containing "Pool" in their name from ANOVA calculation. Pool/QC samples are excluded from negative control selection but remain in RUV-III correction.
-#' @param left_out Sample names that take no part in the selection (pooled and QC samples).
 #' @param candidate_rule \code{"q_table_order"} (the default; every caller but the lipidomics and metabolomics methods): candidates ranked by q-value, highest first, ties in the order of \code{data_matrix}'s rows. \code{"p_id_two_groups"} (KIT-190, the lipidomics and metabolomics methods): features observed in fewer than two groups are not candidates (they stay in the BH family with p = 1), and candidates are ranked by p-value, highest first, ties broken by row name in C-locale byte order.
 #' @details Features are ranked as \code{candidate_rule} says; a feature observed in fewer than two groups scores p = 1. A \code{design_matrix} without the \code{grouping_variable} column, or fewer than two groups left after leaving out the pools, is an error of class \code{multischolar_ruv_grouping_unusable}.
 #' @return A boolean vector which indicates which row in the input data matrix is a control gene. The row is included if the value is TRUE. The names of each element is the row ID / protein accessions of the input data matrix.
@@ -643,15 +642,9 @@ getNegCtrlProtAnovaHelper <- function(data_matrix
                                 , ruv_qval_cutoff = 0.05
                                 , ruv_fdr_method = "qvalue"
                                 , exclude_pool_samples = TRUE
-                                , candidate_rule = c("q_table_order", "p_id_two_groups")
-                                , left_out = character()) {
+                                , candidate_rule = c("q_table_order", "p_id_two_groups")) {
 
   candidate_rule <- match.arg(candidate_rule)
-  # VAL-1257: pooled and QC samples take no part in choosing the controls.
-  if (length(left_out)) {
-    data_matrix <- data_matrix[, !colnames(data_matrix) %in% left_out, drop = FALSE]
-    design_matrix <- design_matrix[!rownames(design_matrix) %in% left_out, , drop = FALSE]
-  }
 
   # Without its grouping column the ANOVA has nothing to compare and every feature would score p = 1, so the
   # first rows would be taken (KIT-190). Refused, except under the earlier rule kept for replaying old records.

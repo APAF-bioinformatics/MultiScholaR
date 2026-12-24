@@ -311,18 +311,19 @@ setMethod(
 
             # --- Call Helper ---
             # **ASSUMPTION**: getNegCtrlProtAnovaHelper can handle the data
+            # VAL-1257: pooled and QC samples take no part in choosing the controls.
+            left_out <- omicsExcludedRuns(design_matrix_filtered, sample_id)
             control_indices_assay <- tryCatch(
                 {
                     getNegCtrlProtAnovaHelper(
-                        assay_matrix_filt, # Matrix with features as rows, samples as cols
-                        design_matrix = design_matrix_for_helper,
+                        assay_matrix_filt[, !colnames(assay_matrix_filt) %in% left_out, drop = FALSE],
+                        design_matrix = design_matrix_for_helper[!rownames(design_matrix_for_helper) %in% left_out, , drop = FALSE],
                         grouping_variable = ruv_grouping_variable_final,
                         # Pass the specifically resolved percentage and number for *this* assay
                         percentage_as_neg_ctrl = percentage_to_use_for_assay,
                         num_neg_ctrl = num_neg_ctrl_assay,
                         ruv_qval_cutoff = ruv_qval_cutoff_final,
                         ruv_fdr_method = ruv_fdr_method_final,
-                        left_out = omicsExcludedRuns(design_matrix_filtered, sample_id),
                         # KIT-190 rule (d) (VAL-110, VAL-126); the earlier rule keeps the earlier ranking.
                         candidate_rule = if (identical(getOption("MultiScholaR.ruv_control_grouping", "kept"), "dropped"))
                             "q_table_order" else "p_id_two_groups"
