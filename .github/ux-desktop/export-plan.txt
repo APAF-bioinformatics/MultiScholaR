@@ -1,0 +1,2 @@
+windows: dia-path
+linux: dia-path limpa tmt trx lipid
