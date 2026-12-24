@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session-c: app journeys with the parity audit repairs",
+  "label": "ux2c-h2-app3",
+  "package_commit": "e75118c4a34650ff3c98f3c2aa73fe7261b78d07",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session-e2e.R",
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
