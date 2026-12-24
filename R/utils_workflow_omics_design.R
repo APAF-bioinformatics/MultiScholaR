@@ -1427,6 +1427,18 @@ setOmicsDaBack <- function(workflowData, daStatusKey, enrichmentStatusKey = NULL
     invisible(NULL)
 }
 
+#' A formula-only change is checked against the design before it is asked about or written, as a changed design is.
+#' @return TRUE when the formula cannot be used; the user has been told why.
+#' @noRd
+refuseOmicsDesignFormula <- function(design, configList, label) {
+    errors <- omicsDesignFormulaErrors(design, configList, label)
+    if (!length(errors)) return(FALSE)
+    message <- paste("The design was not saved:", paste(errors, collapse = "; "))
+    logger::log_error(gsub("[{}]", "", message))
+    shiny::showNotification(message, type = "error", duration = 15)
+    TRUE
+}
+
 #' KIT-277 (4.1). On Save, a formula-only change carried through: proteomics records the formula on the head's settings
 #' (the DA tab reads them whenever it is opened); lipidomics and metabolomics send the DA tab's box a bus event and keep
 #' the formula on the head until the next DA run; transcriptomics does nothing the DA reads (a notice says so). The DA is

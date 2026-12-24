@@ -289,6 +289,9 @@ loadProtDesignImportedConfigAndTables <- function(
   groupOrder <- omicsDesignGroupOrder(importedDesign, readOmicsDesignGroupOrder(dirname(designFile)),
     used = FALSE)
   showNotification(groupOrder$note, type = "message", duration = 15)
+  # A formula that does not fit the folder's own design is refused here, as lipidomics and metabolomics refuse it.
+  formulaErrors <- omicsDesignFormulaErrors(importedDesign, workflowData$config_list, "Proteomics")
+  if (length(formulaErrors)) stop(paste(formulaErrors, collapse = "; "), call. = FALSE)
   list(
     importedDesign = importedDesign,
     importedDataCln = readTabular(dataClnFile),

@@ -214,6 +214,9 @@ runProtDesignBuilderObserverShell <- function(
   if (!later || !verdict %in% c("unchanged", "changed")) return(commit(FALSE))
   # KIT-277 (stage 1): a formula-only change asks and is carried through on Save.
   formula <- if (identical(verdict, "unchanged")) omicsDesignFormulaChange(manager, workflowData, results$config_list)
+  if (!is.null(formula) && refuseOmicsDesignFormula(results$design_matrix, results$config_list, "Proteomics")) {
+    return(invisible(NULL))
+  }
   runOmicsDesignResaveGate(session, verdict, later, commit = commit, unchanged = function() {
     applyOmicsDesignUnchanged(workflowData, results, "differential_expression", quiet = !is.null(formula))
     sourceDir <- experimentPaths$source_dir

@@ -308,6 +308,10 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
     # KIT-277 (stage 1): a formula-only change asks (not transcriptomics, whose analysis does not use it) and is carried
     # through on Save.
     formula <- if (identical(verdict, "unchanged")) omicsDesignFormulaChange(manager, workflowData, results$config_list)
+    if (!is.null(formula) && refuseOmicsDesignFormula(results$design_matrix, results$config_list,
+            omicsDesignRules(config$shell$omic_type)$label)) {
+        return(invisible(NULL))
+    }
     asks <- !is.null(formula) && !identical(config$shell$omic_type, "transcriptomics")
     runOmicsDesignResaveGate(session, verdict, length(omicsDesignLaterStates(manager, stateName)) > 0L,
         commit = function(cut) {
@@ -641,6 +645,11 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         later <- length(omicsDesignLaterStates(manager, stateName)) > 0L
         # KIT-277 (stage 1): a formula-only change asks (not transcriptomics) and is carried through on Save.
         formula <- if (identical(verdict, "unchanged")) omicsDesignFormulaChange(manager, workflowData, imported$config_list)
+        if (!is.null(formula) && refuseOmicsDesignFormula(imported$design_matrix, imported$config_list,
+                omicsDesignRules(config$shell$omic_type)$label)) {
+            shiny::removeNotification("importing_design")
+            return(invisible(NULL))
+        }
         asks <- !is.null(formula) && !identical(config$shell$omic_type, "transcriptomics")
         # AUDIT I01 (b): the working notice is closed before the question (Cancel then leaves nothing behind).
         if (later && (identical(verdict, "changed") || asks)) shiny::removeNotification("importing_design")

@@ -105,11 +105,18 @@ assertOmicsDaDesignValues <- function(design, formula, samples = NULL, sample_co
         paste(listed, collapse = "; ")), class = "omics_da_design_values_missing")
 }
 
-#' The columns a model takes as labels: the label columns and the replicate number, which names a replicate and never
-#' measures anything (numbered 1 to 3 in every group, `+ replicates` in a formula is the paired design). The design
-#' file reader keeps `replicates` as numbers, which the builder counts with. Any other column is used as written.
+#' The columns a model takes as labels (VAL-1259: numbered replicates and donors are labels): the label columns, the
+#' replicate number (numbered 1 to 3 in every group, `+ replicates` in a formula is the paired design) and a column named
+#' for a person, an animal or a pairing, in any capitals and with or without an id ending (`donor_id`, `PatientID`,
+#' `subject.no`). The design file reader keeps numbers as numbers, which the builder counts with. Any other column (age,
+#' dose, time, weight) is used as written.
+#' @param columns Column names of a design.
+#' @return Those a model takes as labels.
 #' @noRd
-OMICS_DESIGN_MODEL_LABEL_COLUMNS <- c(OMICS_DESIGN_LABEL_COLUMNS, "replicates")
+omicsDesignModelLabelColumns <- function(columns) {
+    unit <- "^(donor|patient|subject|participant|individual|animal|mouse|pair|block)([ ._-]?(id|no))?$"
+    columns[columns %in% c(OMICS_DESIGN_LABEL_COLUMNS, "replicates") | grepl(unit, columns, ignore.case = TRUE)]
+}
 
 #' A design table as a model takes it: a label column held as a number, a date or TRUE/FALSE (a project saved
 #' by an earlier version) is turned into text. Text and factor columns are returned as they are. A replay of an
@@ -119,7 +126,7 @@ OMICS_DESIGN_MODEL_LABEL_COLUMNS <- c(OMICS_DESIGN_LABEL_COLUMNS, "replicates")
 #' @noRd
 asOmicsDesignLabels <- function(design) {
     if (identical(getOption("MultiScholaR.design_columns"), "as_read")) return(design)
-    for (column in intersect(OMICS_DESIGN_MODEL_LABEL_COLUMNS, names(design))) {
+    for (column in omicsDesignModelLabelColumns(names(design))) {
         values <- design[[column]]
         if (!is.character(values) && !is.factor(values)) design[[column]] <- as.character(values)
     }
@@ -131,7 +138,7 @@ asOmicsDesignLabels <- function(design) {
 #' @return Column names.
 #' @noRd
 omicsDesignNumberLabelColumns <- function(design, formula) {
-    columns <- intersect(intersect(all.vars(stats::as.formula(formula)), OMICS_DESIGN_MODEL_LABEL_COLUMNS), names(design))
+    columns <- omicsDesignModelLabelColumns(intersect(all.vars(stats::as.formula(formula)), names(design)))
     Filter(function(column) is.numeric(design[[column]]) || inherits(design[[column]], c("Date", "POSIXt")), columns)
 }
 
@@ -458,6 +465,17 @@ omicsDesignFormulaProblem <- function(formulaString, designMatrix, label, detail
             start, paste0("'", missing, "'", collapse = ", ")))
     }
     paste0(start, ": ", detail)
+}
+
+#' The one check of a model formula against a design, for a route that saves or imports a formula without the contrasts'
+#' validation: the same test and words as `validateOmicsDesignContrasts`.
+#' @param design The design table. @param configList The configuration that holds the formula.
+#' @param label The omic as the message names it.
+#' @return Why the formula cannot be used; empty when it can.
+#' @noRd
+omicsDesignFormulaErrors <- function(design, configList, label) {
+    validateOmicsDesignContrasts(design, NULL, list(label = label), resolveOmicsDesignFormula(configList),
+        allowEmpty = TRUE)$errors
 }
 
 #' C1. The contrasts against the design's model matrix under the formula.

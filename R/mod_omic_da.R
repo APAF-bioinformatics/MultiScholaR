@@ -109,7 +109,7 @@ omicDaRuvAssociationTags <- function(lines) {
 #' of the run, in an ungated slot (a formula with covariates has a df without any RUV); warning 2 inside it only with
 #' the gate on.
 #' @noRd
-registerOmicDaPreRunWarnings <- function(output, workflowData, omicType) {
+registerOmicDaPreRunWarnings <- function(output, workflowData, omicType, input = list()) {
     if (omicGuiRuvDesignEnabled(omicType)) {
         output$ruv_association_warning <- shiny::renderUI({
             workflowData$state_update_trigger
@@ -118,7 +118,11 @@ registerOmicDaPreRunWarnings <- function(output, workflowData, omicType) {
     }
     output$da_residual_df_lines <- shiny::renderUI({
         workflowData$state_update_trigger
-        omicDaResidualDfTags(workflowData$state_manager, omicType)
+        # VAL-1259: how each column of numbers in the formula will be used, before Run and on a newly opened project
+        planned <- daPlannedColumnUseLines(workflowData$design_matrix,
+            input$formula_string %||% resolveOmicsDesignFormula(workflowData$config_list))
+        shiny::tagList(if (length(planned)) shiny::tags$div(class = "da-column-use", lapply(planned, shiny::tags$p)),
+            omicDaResidualDfTags(workflowData$state_manager, omicType, said = planned))
     })
     invisible(output)
 }
@@ -135,7 +139,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         shiny::observeEvent(input$load_filtered_session, loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
     }
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
-    registerOmicDaPreRunWarnings(output, workflowData, omicType)
+    registerOmicDaPreRunWarnings(output, workflowData, omicType, input)
     # KIT-407 (VAL-925): the notice on the default test for a contrast whose smaller group is large; per contrast, with the selector.
     if (isTRUE(da$test_choice)) {
         output$da_test_notice <- shiny::renderUI({
@@ -469,6 +473,13 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
         shiny::showNotification("No contrasts defined. Please define contrasts in the design tab.", type = "error", duration = 5)
         return(invisible(NULL))
     }
+    # A formula that cannot be read at all is said in plain words, not as the parser's own message.
+    if (isTRUE(da$model$editable) && inherits(try(stats::as.formula(settings$formula_string), silent = TRUE), "try-error")) {
+        shiny::showNotification(paste(omicsDesignFormulaErrors(workflowData$design_matrix,
+            list(deAnalysisParameters = list(formula_string = settings$formula_string)), "Analysis"), collapse = " "),
+            type = "error", duration = 10)
+        return(invisible(NULL))
+    }
     first <- isTRUE(da$preflight_first)
     refused <- if (first) omicDaPreflight(workflowData, current, contrasts, settings, da, binding, running = FALSE)
     if (!is.null(refused)) return(invisible(refused))
@@ -748,7 +759,7 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
     registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
     registerOmicDaPluginRunGate(session, tab, workflowData)
-    registerOmicDaPreRunWarnings(output, workflowData, omicType)
+    registerOmicDaPreRunWarnings(output, workflowData, omicType, input)
     registerOmicDaRouteWording(session, workflowData)
     omicGuiFunction(da$plugins[["load"]])(input, output, session, tab, workflowData, experimentPaths)
     omicGuiFunction(da$plugins[["run"]])(input, output, session, session$ns, tab, workflowData, experimentPaths,

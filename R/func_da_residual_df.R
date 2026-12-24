@@ -240,20 +240,44 @@ omicsDaResidualDfRecord <- function(fit, design, formula_string, sample_id, grou
 #' @param formula The model formula.
 #' @noRd
 daResidualDfColumnUse <- function(record, design, x, formula) {
-    holds_numbers <- function(column) {
-        values <- trimws(as.character(design[[column]]))
-        values <- values[!is.na(values) & nzchar(values)]
-        length(values) > 0L && !anyNA(suppressWarnings(as.numeric(values)))
-    }
-    # the unwanted-variation factors are the app's own numbers, not a column of the user's: nothing is said about them
-    named <- grep(DA_RESIDUAL_DF_FACTOR_PATTERN, intersect(all.vars(formula), names(design)), value = TRUE, invert = TRUE)
-    columns <- Filter(holds_numbers, named)
+    columns <- daFormulaNumberColumns(design, formula)
     if (!length(columns)) return(record)
     parts <- unlist(strsplit(colnames(x), ":", fixed = TRUE))
     record$number_columns <- lapply(columns, function(column) {
         list(column = column, use = if (column %in% parts) "number" else "labels")
     })
     record
+}
+
+#' The columns of the formula that hold numbers only. The unwanted-variation factors are the app's own numbers, not a
+#' column of the user's: nothing is said about them.
+#' @inheritParams daResidualDfColumnUse
+#' @noRd
+daFormulaNumberColumns <- function(design, formula) {
+    holds_numbers <- function(column) {
+        values <- trimws(as.character(design[[column]]))
+        values <- values[!is.na(values) & nzchar(values)]
+        length(values) > 0L && !anyNA(suppressWarnings(as.numeric(values)))
+    }
+    named <- grep(DA_RESIDUAL_DF_FACTOR_PATTERN, intersect(all.vars(formula), names(design)), value = TRUE, invert = TRUE)
+    Filter(holds_numbers, named)
+}
+
+#' Before a run: how the next analysis will use each column of numbers in the formula, in the words of the run's own
+#' notes. Empty without a design or a formula that can be read.
+#' @param design The session's design table. @param formula The formula text.
+#' @return A character vector.
+#' @noRd
+daPlannedColumnUseLines <- function(design, formula) {
+    if (!is.data.frame(design) || !nrow(design) || !omicsDesignScalarString(formula)) return(character())
+    tryCatch({
+        model <- stats::as.formula(formula)
+        design <- as.data.frame(design)
+        used <- asOmicsDesignLabels(design)
+        daModelNoteLines(list(number_columns = lapply(daFormulaNumberColumns(design, model), function(column) {
+            list(column = column, use = if (is.numeric(used[[column]])) "number" else "labels")
+        })))
+    }, error = function(e) character())
 }
 
 #' The plain notes of one record, shown, recorded and reported: model columns left out because they repeat others
@@ -271,8 +295,9 @@ daModelNoteLines <- function(entry) {
         if (identical(item$use, "labels")) {
             sprintf("'%s' holds numbers and is used as labels: each number is its own level.", item$column)
         } else {
-            sprintf(paste("'%s' is used as a number: the model fits one straight-line effect of it. To use it as labels,",
-                "write its values as text (for example D1, D2) in the design file and import the design again."), item$column)
+            sprintf(paste("'%s' is used as a number: the model fits one straight-line effect of it. If its values are names",
+                "rather than amounts, write them as text (for example donor1, donor2) in the design file and import the",
+                "design again."), item$column)
         }
     }, character(1L)))
 }
@@ -433,7 +458,7 @@ daNoTestTable <- function(fit, coef, treat = FALSE) {
 #' @param lead A sentence put before each plain line (the planned lines say "before the run"), or NULL.
 #' @return A tag, or NULL without entries.
 #' @noRd
-daResidualDfTags <- function(entries, texts, features, batch = FALSE, lead = NULL) {
+daResidualDfTags <- function(entries, texts, features, batch = FALSE, lead = NULL, said = character()) {
     if (!length(entries)) return(NULL)
     several <- length(entries) > 1L
     blocks <- lapply(names(entries), function(name) {
@@ -445,7 +470,7 @@ daResidualDfTags <- function(entries, texts, features, batch = FALSE, lead = NUL
             text <- paste0(prefix, if (i <= plain && i == 1L) lead, lines[[i]])
             if (i <= plain) shiny::tags$p(text) else
                 shiny::tags$p(class = "ruv-design-warning", role = "alert", shiny::tags$strong(text))
-        }), lapply(daModelNoteLines(entry), function(note) shiny::tags$p(paste0(prefix, note))))
+        }), lapply(setdiff(daModelNoteLines(entry), said), function(note) shiny::tags$p(paste0(prefix, note))))
     })
     shiny::tags$div(class = "da-residual-df", `aria-live` = "polite", unlist(blocks, recursive = FALSE))
 }
@@ -467,14 +492,15 @@ daPlannedResidualDfTags <- function(design, formula, features, k = 0L, group_col
 #' The DA tab's lines of the residual degrees of freedom of the run in the head's record (an ungated slot; warning 2 is
 #' added only under the RUV design gate). NULL before a run, without a session owner, or for a record from before KIT-331.
 #' @param manager The bus's state manager. @param omic The tab's omic.
+#' @param said Notes the page already shows above (`daPlannedColumnUseLines`), not repeated.
 #' @noRd
-omicDaResidualDfTags <- function(manager, omic = NULL) {
+omicDaResidualDfTags <- function(manager, omic = NULL, said = character()) {
     if (!inherits(manager, "DIAStateAdapter")) return(NULL)
     record <- tryCatch(buildWorkflowAnalysisRecord(manager), error = function(error) NULL)
     model <- record$analyses$differential_abundance$model
     features <- omicsDesignControlListFeatures(omic %||% "")
     lines <- daResidualDfTags(daResidualDfEntries(model), omicGuiRuvTexts(features), features,
-        batch = omicGuiRuvDesignEnabled(omic))
+        batch = omicGuiRuvDesignEnabled(omic), said = said)
     refused <- daNotEstimableLines(model[["not_estimable", exact = TRUE]])
     if (!length(refused)) return(lines)
     shiny::tagList(lapply(refused, function(line) {

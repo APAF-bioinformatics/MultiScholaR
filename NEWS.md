@@ -2404,6 +2404,8 @@ intended to remain unchanged.
 
 #### Standardized Heatmap Saving
 
+- Differential analysis: a design column named for a donor, patient, subject, participant, individual, animal, mouse, pair or block is read as labels, also when it holds numbers. Numbering replicates, donors or pairs works as labels only when the same number is the same donor or block in every group. The analysis page says before Run how each column of numbers will be used.
+- Saving or importing a design with a model formula that cannot be read, or that names a column the design does not have, is refused with the reason, also when only the formula changed.
 - **Manual Save Requirement**: Heatmaps are now saved manually via a new "Save Heatmap" button in the Heatmap tab, rather than automatically during DE analysis. This allows users to fine-tune clustering and aesthetics before exporting.
 - **Warning Banner**: Added an informative banner to the results tab in all omics modules (Proteomics, Metabolomics, Lipidomics) to remind users that heatmaps must be saved manually.
 - **Reproducibility Artifacts**: The save function now generates:
