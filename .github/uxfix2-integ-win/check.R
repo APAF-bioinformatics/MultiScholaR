@@ -1,0 +1,27 @@
+# Windows check of the shared PDF helper (R/utils_save_figure.R). Run-only; synthetic names.
+suppressMessages({library(ggplot2); library(testthat)})
+source("R/utils_save_figure.R")
+out <- "win-out"; dir.create(out, showWarnings = FALSE)
+s <- parse("tests/testthat/test-save-figure.R", keep.source = FALSE)
+keep <- s[!vapply(s, function(x) grepl("enrichment plot", paste(deparse(x), collapse = " ")), logical(1))]
+file <- file.path(out, "test-save-figure.R"); writeLines(unlist(lapply(keep, deparse)), file)
+result <- as.data.frame(test_file(file, reporter = "summary", stop_on_failure = FALSE))
+row <- data.frame(file = "test-save-figure.R (helper tests)", passed = sum(result$passed), failed = sum(result$failed),
+  errors = sum(result$error), skipped = sum(result$skipped))
+names <- c("\u03b1-tocopherol", "\u03b2-alanine", "Jos\u00e9 \u0394KO", "cafe\u0301 ordinary Protein_AB123")
+p <- ggplot(data.frame(x = c(1.2, 0.8, 0.5, -0.4), n = names), aes(x, reorder(n, x))) + geom_col() + theme_bw() +
+  labs(title = "Top weights: Factor1, proteomics (PC 1 \u00d7 2)", x = "Weight", y = NULL)
+new <- file.path(out, "helper.pdf"); old <- file.path(out, "ggsave-default.pdf")
+saveFigureFile(new, p, width = 7, height = 4, units = "in", dpi = 300, bg = "white")
+suppressWarnings(ggsave(old, p, width = 7, height = 4))
+text <- enc2utf8(paste(pdftools::pdf_text(new), collapse = " "))
+found <- vapply(names, grepl, logical(1), x = text, fixed = TRUE)
+fonts <- pdftools::pdf_fonts(new)
+sink(file.path(out, "checks.txt")); print(sessionInfo()$running); cat("cairo", capabilities("cairo"), "\n")
+cat("names found in the PDF text:", sum(found), "of", length(found), "\n"); print(found); print(fonts)
+cat("page size new / old:\n"); print(pdftools::pdf_pagesize(new)[c("width", "height")]); print(pdftools::pdf_pagesize(old)[c("width", "height")]); sink()
+for (f in c(new, old)) pdftools::pdf_convert(f, "png", dpi = 80, filenames = sub("pdf$", "png", f))
+row <- rbind(row, data.frame(file = "rendered names in the PDF text", passed = sum(found), failed = sum(!found), errors = 0, skipped = 0))
+write.table(row, file.path(out, "tests.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+writeLines(readLines(file.path(out, "checks.txt"))); print(row)
+if (any(row$failed > 0) || any(row$errors > 0)) quit(status = 1)
