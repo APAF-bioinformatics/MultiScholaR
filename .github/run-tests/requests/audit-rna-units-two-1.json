@@ -1,0 +1,26 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: unit files on da plus desktop without this branch",
+  "label": "audit-rna-units-two-1",
+  "package_commit": "e03f0b65e35e918142c13a09ec8c56999ff349f3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-gui-config.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

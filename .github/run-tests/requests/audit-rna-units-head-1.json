@@ -1,0 +1,26 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: unit files on this branch alone and its base",
+  "label": "audit-rna-units-head-1",
+  "package_commit": "1938bc75eff5ac8159bbd811110172b09b154eaf",
+  "base_commit": "caf1066ba5155c95f93caf326a21f6daaafb5370",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-gui-config.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
