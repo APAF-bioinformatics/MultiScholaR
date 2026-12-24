@@ -38,11 +38,81 @@ restartOmicStateHistory <- function(manager) {
         snapshot$current_state <- "initial"
         snapshot$da_results <- snapshot$enrichment_results <- snapshot$design_formula <- NULL
         snapshot$qc_sources <- list()
+        context$normalisation_undone <- FALSE
         publishWorkflowStateHead(context, truncateDIAStepProvenance(snapshot))
     })
     context$kit247_design_compared <- NULL
     context$pending_provenance <- NULL
     invisible(manager)
+}
+
+#' Empty the texts, figures and tables drawn under the given namespaces; each is drawn again when its step has something
+#' new to show. Inputs and rendered controls are left alone. A no-op outside a session.
+#' @param session The calling module's session, or NULL.
+#' @param prefixes Output id prefixes, each ending in "-".
+#' @noRd
+clearOmicOutputs <- function(session, prefixes) {
+    if (!length(prefixes) || !(inherits(session, "session_proxy") || inherits(session, "ShinySession"))) return(invisible(NULL))
+    kinds <- c(".shiny-text-output", ".shiny-plot-output", ".shiny-image-output", ".datatables")
+    selector <- paste(as.vector(outer(sprintf("[id^='%s']", prefixes), kinds, paste0)), collapse = ",")
+    tryCatch(shinyjs::runjs(sprintf("$(\"%s\").empty();", selector)),
+        error = function(e) logger::log_warn(paste("Earlier outputs were not cleared:", conditionMessage(e))))
+    invisible(selector)
+}
+
+#' The Quality Control sub-tab that makes each state, as its module id under the Quality Control module.
+#' @noRd
+omicQcStateTabs <- function(states, omic_type) {
+    tabs <- if (identical(omic_type, "proteomics")) {
+        peptide <- c(qvalue_filtered = "qvalue_filter", protein_peptide_filtered = "protein_peptide_filter",
+            precursor_rollup = "rollup", intensity_filtered = "intensity_filter", sample_filtered = "sample_filter",
+            replicate_filtered = "replicate_filter", imputed = "imputation", log2_matrix = "log2_matrix",
+            peptide_accession_cleaned = "accession_cleanup")
+        protein <- c(protein_s4_created = "rollup", protein_accession_cleaned = "cleanup",
+            protein_intensity_filtered = "intensity_filter", duplicates_removed = "duplicate_removal",
+            protein_replicate_filtered = "replicate_filter", protein_dpc_quant = "dpc_quant",
+            protein_normalised = "normalisation", peptide_count_filtered = "peptide_count")
+        c(stats::setNames(paste0("peptide_qc-", peptide), names(peptide)),
+            stats::setNames(paste0("protein_qc-", protein), names(protein)))[states]
+    } else {
+        shared <- c(intensity_filtered = "intensity", expression_filtered = "filter", duplicates_resolved = "duplicates",
+            samples_removed = "samples", qc_complete = "s4_finalize")
+        shared[sub("^(lipid|metab|trx)_", "", states)]
+    }
+    tabs <- unique(unname(tabs[!is.na(tabs)]))
+    # The before-and-after figures of transcriptomics show every step.
+    if (length(tabs) && identical(omic_type, "transcriptomics")) tabs <- c(tabs, "compare")
+    tabs
+}
+
+#' DIA with limpa: the next step, kept beside the Run button (G3-19). NULL on the other routes and before the run.
+#' @param workflowData The workflow bus.
+#' @param normData The normalisation tab's values.
+#' @noRd
+protNormNextStepText <- function(workflowData, normData) {
+    manager <- workflowData$state_manager
+    if (is.null(manager) || !identical(manager$workflow_type, "DIA_LIMPA") || !isTRUE(normData$normalization_complete)) return(NULL)
+    if (!isTRUE(normData$correlation_filtering_complete)) return("Next: open the 'Correlation Filtering' tab.")
+    if (protNormRuvPendingForDa(workflowData)) return("Next: press 'Compute RUV-III Covariates' on the 'Correlation Filtering' tab.")
+    "Next: open the Differential abundance tab."
+}
+
+#' The next-step line under "Run Normalization & RUV" (inserted, so the shared panel is as it was).
+#' @noRd
+registerProtNormNextStep <- function(output, session, workflowData, normData) {
+    output$next_step <- shiny::renderUI({
+        workflowData$ruv_correction_selected
+        workflowData$state_update_trigger
+        workflowData$tab_status
+        text <- protNormNextStepText(workflowData, normData)
+        if (!is.null(text)) shiny::tags$p(shiny::strong(text))
+    })
+    if (inherits(session, "session_proxy") || inherits(session, "ShinySession")) {
+        session$onFlushed(function() tryCatch(shiny::insertUI(paste0("#", session$ns("run_normalization")), "afterEnd",
+            shiny::uiOutput(session$ns("next_step")), immediate = TRUE, session = session),
+            error = function(e) logger::log_warn(paste("The next-step line was not placed:", conditionMessage(e)))), once = TRUE)
+    }
+    invisible(NULL)
 }
 
 #' Set the open analysis aside before a new import: the state history, the workflow bus, every later tab's mark, and
@@ -66,15 +136,9 @@ restartOmicAnalysis <- function(workflowData, config, session = NULL) {
     workflowData$tab_status <- status
     workflowData$analysis_restart <- (shiny::isolate(workflowData$analysis_restart) %||% 0L) + 1L
     workflowData$state_update_trigger <- Sys.time()
-    if (inherits(session, "session_proxy") || inherits(session, "ShinySession")) {
-        # The texts, figures and tables the later tabs drew for the earlier file; each is drawn again when it has
-        # something new to show. Inputs are left alone.
-        panes <- vapply(config$shell$tabs[-1L], function(tab) paste0(config$shell$omic_type, "_workflow-", tab$module_id, "-"), "")
-        kinds <- c(".shiny-text-output", ".shiny-plot-output", ".shiny-image-output", ".datatables")
-        selector <- paste(as.vector(outer(sprintf("[id^='%s']", panes), kinds, paste0)), collapse = ",")
-        tryCatch(shinyjs::runjs(sprintf("$(\"%s\").empty();", selector)),
-            error = function(e) logger::log_warn(paste("Earlier outputs were not cleared:", conditionMessage(e))))
-    }
+    # The texts, figures and tables the later tabs drew for the earlier file.
+    clearOmicOutputs(session, vapply(config$shell$tabs[-1L], function(tab)
+        paste0(config$shell$omic_type, "_workflow-", tab$module_id, "-"), ""))
     invisible(workflowData)
 }
 
@@ -108,12 +172,58 @@ installReimportGuard <- function(input, session, workflowData, config, observeEv
     }
 }
 
-#' Run `clear` when the analysis is started again (`restartOmicAnalysis`), leaving the tab marks it wrote.
+#' Run `clear` when the analysis is started again (`restartOmicAnalysis`) and, with `step`, when an Undo takes that
+#' step's results away (`markStepsUndone`), leaving the tab marks they wrote.
+#' @param step NULL, or the step as `markStepsUndone` names it (a tab status key).
 #' @noRd
-onOmicAnalysisRestart <- function(workflowData, clear) {
-    shiny::observeEvent(workflowData$analysis_restart, {
+onOmicAnalysisRestart <- function(workflowData, clear, step = NULL) {
+    keeping_marks <- function() {
         status <- workflowData$tab_status
         clear()
         workflowData$tab_status <- status
+    }
+    shiny::observeEvent(workflowData$analysis_restart, keeping_marks(), ignoreInit = TRUE)
+    if (!is.null(step)) shiny::observeEvent(workflowData$analysis_undone, {
+        if (step %in% workflowData$analysis_undone$steps) keeping_marks()
     }, ignoreInit = TRUE)
+}
+
+#' The question before a saved folder of another project replaces the open project's data: asked for a folder that holds
+#' saved data (not a design file alone), lies outside the open project and would replace something.
+#' @param input,session The design module's.
+#' @param workflowData The workflow bus.
+#' @param experimentPaths The omic's project paths (`source_dir` is `<project>/scripts/<omic>`).
+#' @return `function(importPath, proceed)`.
+#' @noRd
+installForeignDesignGuard <- function(input, session, workflowData, experimentPaths, observeEventFn = shiny::observeEvent,
+                                      showModal = shiny::showModal, removeModal = shiny::removeModal) {
+    pending <- NULL
+    observeEventFn(input$foreign_design_confirm, {
+        removeModal()
+        proceed <- pending
+        pending <<- NULL
+        if (is.null(proceed)) return(invisible(NULL))
+        proceed()
+    })
+    function(importPath, proceed) {
+        if (!omicDesignFolderIsForeign(workflowData, experimentPaths, importPath)) return(proceed())
+        pending <<- proceed
+        showModal(shiny::modalDialog(title = "Import data from another project?",
+            sprintf(paste("The folder %s is not in the open project. It holds saved data, a design and settings, which",
+                "replace those of the open project. Files already saved stay in the project folder."), importPath),
+            easyClose = FALSE, footer = shiny::tagList(shiny::modalButton("Keep the current analysis"),
+                shiny::actionButton(session$ns("foreign_design_confirm"), "Import from this folder", class = "btn-warning"))))
+        invisible(NULL)
+    }
+}
+
+#' @noRd
+omicDesignFolderIsForeign <- function(workflowData, experimentPaths, importPath) {
+    source_dir <- experimentPaths$source_dir
+    if (length(source_dir) != 1L || !nzchar(source_dir) || length(importPath) != 1L || !dir.exists(importPath) ||
+        !file.exists(file.path(importPath, "data_cln.tab"))) return(FALSE)
+    if (is.null(shiny::isolate(workflowData$data_tbl)) && !omicAnalysisExists(workflowData)) return(FALSE)
+    project <- if (identical(basename(dirname(source_dir)), "scripts")) dirname(dirname(source_dir)) else source_dir
+    path <- function(x) paste0(normalizePath(x, winslash = "/", mustWork = FALSE), "/")
+    !startsWith(path(importPath), path(project))
 }

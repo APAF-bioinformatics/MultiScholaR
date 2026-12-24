@@ -1262,7 +1262,8 @@ qcUndoDoneText <- function(state) {
 #' @param history The active history after the undo.
 #' @param notify `shiny::showNotification`'s contract.
 #' @noRd
-markStepsUndone <- function(workflowData, history, notify = shiny::showNotification) {
+markStepsUndone <- function(workflowData, history, notify = shiny::showNotification, undone = character(),
+                            session = shiny::getDefaultReactiveDomain()) {
     status <- shiny::isolate(workflowData$tab_status)
     head <- history[[length(history)]]
     normalising <- grepl("(^|_)(itsd_norm|log2|normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|norm_complete|enrichment_completed)$", head)
@@ -1279,9 +1280,41 @@ markStepsUndone <- function(workflowData, history, notify = shiny::showNotificat
     status[[first]] <- "pending"
     for (key in after) status[[key]] <- "disabled"
     workflowData$tab_status <- status
+    clearUndoneStepResults(workflowData, session, head, undone, first, after)
     if (length(lost)) notify(paste0("Run ", paste(unique(unname(names_shown[lost])), collapse = ", "),
         " again: the earlier results no longer match your table."), type = "warning", duration = 15)
     invisible(status)
+}
+
+#' G3-01: nothing of an undone step stays on a page. The sub-tabs of the undone Quality Control states and the pages of
+#' every step after are emptied, and those pages' modules drop what they hold (`onOmicAnalysisRestart`, by step).
+#' @param head The state the table is now at.
+#' @param undone The states that left the history.
+#' @param first,after The step the head is in, and the steps after it (tab status keys).
+#' @noRd
+clearUndoneStepResults <- function(workflowData, session, head, undone, first, after) {
+    normalised <- "(^|_)(itsd_norm|log2|normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|norm_complete)$"
+    manager <- shiny::isolate(workflowData$state_manager)
+    if (any(grepl(normalised, undone)) && !is.null(manager$.context)) manager$.context$normalisation_undone <- TRUE
+    steps <- after
+    # A head part of the way through normalisation leaves nothing of the normalisation to show.
+    if (grepl("(^|_)(itsd_norm|log2)$", head)) steps <- c("normalization", steps)
+    workflowData$analysis_undone <- list(count = (shiny::isolate(workflowData$analysis_undone)$count %||% 0L) + 1L,
+        steps = steps)
+    if (is.null(session)) return(invisible(steps))
+    root <- regmatches(session$ns("x"), regexpr("^[a-z]+_workflow", session$ns("x")))
+    if (!length(root)) return(invisible(steps))
+    omic <- sub("_workflow$", "", root)
+    config <- omicGuiConfig(omic)
+    module <- vapply(config$shell$tabs, `[[`, "", "module_id")
+    names(module) <- vapply(config$shell$tabs, `[[`, "", "status_key")
+    panes <- paste0(root, "-", module[intersect(steps, names(module))], "-")
+    if (identical(first, "quality_control")) {
+        qc <- omicQcStateTabs(undone, omic)
+        if (length(qc)) panes <- c(panes, paste0(root, "-", module[["quality_control"]], "-", qc, "-"))
+    }
+    clearOmicOutputs(session, panes)
+    invisible(steps)
 }
 
 #' Wire one Quality Control Undo button (A1): its label names what it undoes, it says so when there is nothing to
@@ -1311,8 +1344,8 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
             state()
             label <- qcUndoLabel(shiny::isolate(workflowData$state_manager), target)
             none <- identical(label, "Nothing to undo on this tab")
-            # The shared pages keep the name "Revert", which their other texts use.
-            if (!label_button && !none) label <- "Revert"
+            # The shared pages keep their own names, which their other texts use.
+            if (is.character(label_button) && !none) label <- label_button
             if (can_disable) shiny::updateActionButton(session, button_id, label = label, disabled = none) else
                 shiny::updateActionButton(session, button_id, label = label)
         })
@@ -1324,7 +1357,7 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
         before <- history()
         value <- undo()
         after <- history()
-        if (length(after) && length(after) < length(before)) markStepsUndone(workflowData, after)
+        if (length(after) && length(after) < length(before)) markStepsUndone(workflowData, after, undone = setdiff(before, after))
         invisible(value)
     }
     observeEventFn(input[[button_id]], {

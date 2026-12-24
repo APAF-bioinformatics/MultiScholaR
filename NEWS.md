@@ -2,6 +2,10 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * After an Undo, or after importing a new file, the figures, result texts, saved and copied marks and enrichment results of the steps that no longer hold are cleared. Lipidomics, metabolomics and transcriptomics have "Undo last step" under the processing history on Finalize QC, and the refusals name that tab, the button and the step as the history shows it.
+
+ * Importing another project's saved design folder now asks first, naming the folder. DIA with limpa keeps the next step under "Run Normalization & RUV". Two messages that were not true after an Undo or a redone Quality Control now say what happened and what to press.
+
  * Importing a second file after the design was saved now asks first, then starts the analysis again (design, quality control, normalisation and differential analysis are removed from the app; saved files stay).
 
  * Lipidomics, metabolomics and transcriptomics: "Revert" on Quality Control asks first, names the step, stops at the saved design and is off when there is nothing to undo.

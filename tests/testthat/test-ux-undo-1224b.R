@@ -1,0 +1,131 @@
+# UX review round two, lane undo, second part: what an Undo or a new file leaves on the later pages (G3-01, G1-07), the
+# Undo button under the history and the refusals' names (G3-02), limpa's next step (G3-19), two untrue sentences, and the
+# question before another project's saved folder.
+
+test_that("G3-01: the pages of the undone steps are emptied and their modules told", {
+    for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
+        ran <- NULL
+        testthat::local_mocked_bindings(runjs = function(code) ran <<- code, .package = "shinyjs")
+        config <- omicGuiConfig(omic)
+        keys <- vapply(config$shell$tabs, `[[`, "", "status_key")
+        bus <- shiny::reactiveValues(tab_status = stats::setNames(as.list(rep("complete", length(keys))), keys))
+        undone <- if (omic == "proteomics") "protein_replicate_filtered" else
+            paste0(c(lipidomics = "lipid", metabolomics = "metab", transcriptomics = "trx")[[omic]], "_qc_complete")
+        session <- structure(list(ns = function(id) paste0(omic, "_workflow-x-", id)), class = "session_proxy")
+        clearUndoneStepResults(bus, session, "head_state", undone, "quality_control", keys[-(1:3)])
+        for (tab in config$shell$tabs[-(1:3)]) {
+            expect_match(ran, sprintf("[id^='%s_workflow-%s-'] .shiny-text-output", omic, tab$module_id), fixed = TRUE)
+        }
+        expect_match(ran, if (omic == "proteomics") "protein_qc-replicate_filter-'] .shiny-plot-output" else
+            "-qc-s4_finalize-'] .shiny-plot-output", fixed = TRUE)
+        expect_false(grepl(sprintf("[id^='%s_workflow-%s-']", omic, config$shell$tabs[[1L]]$module_id), ran, fixed = TRUE))
+        expect_identical(shiny::isolate(bus$analysis_undone)$steps, keys[-(1:3)])
+    }
+})
+
+test_that("G3-01, G1-07: Summary and Enrichment hold nothing after a new file or an Undo, in every omic", {
+    for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
+        captured <- list()
+        testthat::local_mocked_bindings(onOmicAnalysisRestart = function(workflowData, clear, step = NULL) {
+            captured[[length(captured) + 1L]] <<- list(clear = clear, step = step)
+        })
+        config <- omicGuiConfig(omic)$summary
+        bus <- shiny::reactiveValues(tab_status = list(), state_manager = NULL)
+        shiny::testServer(function(input, output, session) {
+            runOmicSummaryServer(input, output, session, list(), omic, NULL, bus, config)
+        }, {
+            values <- environment(captured[[length(captured)]]$clear)$values
+            values$workflow_args_saved <- values$files_copied <- values$report_generated <- TRUE
+            values$report_path <- "old.docx"
+            for (hook in captured) shiny::isolate(hook$clear())
+            expect_false(shiny::isolate(values$workflow_args_saved))
+            expect_false(shiny::isolate(values$files_copied))
+            expect_false(shiny::isolate(values$report_generated))
+            expect_null(shiny::isolate(values$report_path))
+        })
+        expect_true(all(vapply(captured, function(hook) identical(hook$step, "session_summary"), logical(1))))
+    }
+    tab <- omicEnrichTabState()
+    ran <- shiny::reactiveVal(list(significance_rule = "qvalue"))
+    shiny::isolate({
+        tab$enrichment_results <- "old"
+        tab$analysis_complete <- TRUE
+        tab$enrichment_plots <- list(a = 1)
+        restartOmicEnrichState(tab, ran)
+        expect_null(tab$enrichment_results)
+        expect_false(tab$analysis_complete)
+        expect_identical(tab$enrichment_plots, list())
+        expect_null(ran())
+    })
+})
+
+test_that("G1-07: another project's saved folder is asked about before it replaces the open project's data", {
+    root <- withr::local_tempdir()
+    own <- file.path(root, "one", "scripts", "lipidomics")
+    other <- file.path(root, "two", "scripts", "lipidomics")
+    for (dir in c(own, other)) dir.create(dir, recursive = TRUE)
+    for (dir in c(own, other)) writeLines("x", file.path(dir, "data_cln.tab"))
+    bus <- shiny::reactiveValues(data_tbl = data.frame(x = 1), state_manager = NULL, design_matrix = NULL)
+    paths <- list(source_dir = own)
+    expect_true(omicDesignFolderIsForeign(bus, paths, other))
+    expect_false(omicDesignFolderIsForeign(bus, paths, own))
+    unlink(file.path(other, "data_cln.tab"))
+    expect_false(omicDesignFolderIsForeign(bus, paths, other)) # a design file alone is applied to this project's data
+    writeLines("x", file.path(other, "data_cln.tab"))
+    expect_false(omicDesignFolderIsForeign(shiny::reactiveValues(data_tbl = NULL, state_manager = NULL,
+        design_matrix = NULL), paths, other))
+    shown <- NULL
+    proceeded <- 0L
+    handler <- NULL
+    guard <- installForeignDesignGuard(list(), list(ns = function(id) id), bus, paths,
+        observeEventFn = function(event, expr) handler <<- function() expr, showModal = function(ui) shown <<- as.character(ui),
+        removeModal = function() NULL)
+    guard(other, function() proceeded <<- proceeded + 1L)
+    expect_identical(proceeded, 0L)
+    expect_match(shown, other, fixed = TRUE)
+    expect_match(shown, "Keep the current analysis", fixed = TRUE)
+    handler()
+    expect_identical(proceeded, 1L)
+    guard(own, function() proceeded <<- proceeded + 1L)
+    expect_identical(proceeded, 2L)
+})
+
+test_that("G3-02: the Finalize QC tab has the Undo button under its history", {
+    for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+        html <- as.character(mod_omic_qc_finalize_ui("x", omicGuiConfig(omic)))
+        expect_match(html, "x-undo_last", fixed = TRUE)
+        expect_true(regexpr("x-state_history", html, fixed = TRUE) < regexpr("x-undo_last", html, fixed = TRUE))
+    }
+})
+
+test_that("G3-02: the normalisation refusals name the tab, the button and the step as the history shows it", {
+    texts <- omicNormGuardTexts()
+    for (text in texts[c("qc_revert", "run_revert")]) {
+        expect_match(text, "Quality Control tab, then Finalize QC", fixed = TRUE)
+        expect_match(text, "'Undo last step'", fixed = TRUE)
+        expect_false(grepl("Revert until", text, fixed = TRUE))
+    }
+    expect_identical(omicNormStepName(NULL, "lipid_qc_complete"), "'Quality control finished'")
+})
+
+test_that("G3-19: DIA with limpa keeps the next step on the page", {
+    norm <- list(normalization_complete = TRUE, correlation_filtering_complete = FALSE)
+    bus <- list(state_manager = list(workflow_type = "DIA_LIMPA"))
+    expect_identical(protNormNextStepText(bus, norm), "Next: open the 'Correlation Filtering' tab.")
+    norm$correlation_filtering_complete <- TRUE
+    testthat::local_mocked_bindings(protNormRuvPendingForDa = function(workflowData) TRUE)
+    expect_match(protNormNextStepText(bus, norm), "Compute RUV-III Covariates", fixed = TRUE)
+    testthat::local_mocked_bindings(protNormRuvPendingForDa = function(workflowData) FALSE)
+    expect_identical(protNormNextStepText(bus, norm), "Next: open the Differential abundance tab.")
+    bus$state_manager$workflow_type <- "DIA"
+    expect_null(protNormNextStepText(bus, norm))
+})
+
+test_that("after an Undo or a redone Quality Control the refusals say what happened", {
+    source <- list(class = "LipidomicsAssayData", no_data = "No lipidomics data loaded. Please load a filtered session first.")
+    held <- function(history) list(state_manager = list(getHistory = function() history))
+    expect_match(omicDaNoSourceText(held(c("initial", "lipid_raw_data_s4", "lipid_qc_complete")), source),
+        "press 'Run Normalization Pipeline'", fixed = TRUE)
+    expect_identical(omicDaNoSourceText(held("initial"), source), source$no_data)
+    expect_identical(omicDaNoSourceText(list(state_manager = NULL), source), source$no_data)
+})

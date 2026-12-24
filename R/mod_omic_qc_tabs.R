@@ -702,10 +702,12 @@ mod_omic_qc_finalize_ui <- function(id, config) {
         shiny::fluidRow(
             shiny::column(6, shiny::wellPanel(
                 shiny::h4("QC Processing Summary"),
-                shiny::p("Review the QC processing steps before finalizing. To undo a step, press Revert on that step's tab."),
+                shiny::p(paste("Review the QC processing steps before finalizing. To undo the last step, press 'Undo last step'",
+                    "under the history.")),
                 shiny::hr(),
                 shiny::h5("Processing History"),
                 shiny::uiOutput(ns("state_history")),
+                shiny::actionButton(ns("undo_last"), "Undo last step", class = "btn-warning", icon = shiny::icon("undo")),
                 shiny::hr(),
                 shiny::div(shiny::actionButton(ns("finalize_qc"), "Finalize QC", class = "btn-success", width = "100%",
                     icon = shiny::icon("check"))))),
@@ -725,6 +727,8 @@ mod_omic_qc_finalize_ui <- function(id, config) {
 mod_omic_qc_finalize_server <- function(id, workflow_data, omic_type, experiment_label, config) {
     shiny::moduleServer(id, function(input, output, session) {
         registerOmicQcFinalize(input, output, workflow_data, omic_type, config)
+        registerOmicQcRevertObserver(input, output, "undo_last", workflow_data, "finalize_results",
+            function() output$filter_plot <- shiny::renderPlot(NULL), "Undid the last quality-control step to", "Undo last step")
     })
 }
 

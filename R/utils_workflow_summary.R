@@ -104,15 +104,17 @@ assertWorkflowSummaryHeadFinal <- function(workflowData, omicType) {
     refusal <- withWorkflowStateScope(manager, function() {
         if (omicNormIsTrx(binding)) {
             if (!is.null(trxDaReadMetadata(workflowData))) return(NULL)
-            return(if (is.null(getWorkflowStateReference(manager, "trx_ruvs"))) texts$summary_none else texts$summary_trx)
+            never <- is.null(getWorkflowStateReference(manager, "trx_ruvs")) && !isTRUE(manager$.context$normalisation_undone)
+            return(if (never) texts$summary_none else texts$summary_trx)
         }
         head <- manager$current_state
         if (is.character(head) && length(head) == 1L && omicNormAdopted(manager, head)) {
             return(if (omicDaLoadedStateRefused(binding, head)) sprintf(texts$summary_loaded, head))
         }
         if (omicDaFallbackHeadNormalised(workflowData, binding)) return(NULL)
-        if (is.null(getWorkflowStateReference(manager, paste0(binding$prefix, "_normalized")))) texts$summary_none else
-            texts$summary
+        never <- is.null(getWorkflowStateReference(manager, paste0(binding$prefix, "_normalized"))) &&
+            !isTRUE(manager$.context$normalisation_undone)
+        if (never) texts$summary_none else texts$summary
     })
     if (is.null(refusal)) return(invisible(TRUE))
     rlang::abort(refusal, class = "omic_norm_correlation_input_stale")
@@ -144,7 +146,8 @@ assertProtSummaryHeadFinal <- function(manager) {
         if (isTRUE(table %in% protSummaryDaStates)) return(NULL)
         normalised <- any(vapply(c("normalized", "ruv_corrected", "ruv_covariates"), function(state)
             !is.null(getDIAStateReference(manager, state)), logical(1)))
-        if (normalised) texts$summary_prot else texts$summary_prot_none
+        # After an Undo the undone states are gone from the store, but a normalisation was run.
+        if (normalised || isTRUE(manager$.context$normalisation_undone)) texts$summary_prot else texts$summary_prot_none
     })
     if (is.null(refusal)) return(invisible(TRUE))
     rlang::abort(refusal, class = "omic_norm_correlation_input_stale")

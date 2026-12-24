@@ -875,6 +875,7 @@ registerProtDesignImportConfirmationObserver <- function(
     importDirState = NULL,
     designImported = NULL
 ) {
+  askBeforeForeign <- installForeignDesignGuard(input, session, workflowData, experimentPaths, observeEventFn) # G1-07
   observeEventFn(input$confirm_import, {
     importPath <- if (is_test_mode()) {
       reqFn(input$import_dir_text)
@@ -897,17 +898,20 @@ registerProtDesignImportConfirmationObserver <- function(
 
     removeModalFn()
 
-    runImportObserverShell(
+    selectedFastaPath <- importFastaPath()
+    taxonId <- input$import_taxon_id
+    organismName <- input$import_organism_name
+    askBeforeForeign(importPath, function() runImportObserverShell(
       workflowData = workflowData,
       experimentPaths = experimentPaths,
       importPath = importPath,
-      selectedFastaPath = importFastaPath(),
-      taxonId = input$import_taxon_id,
-      organismName = input$import_organism_name,
+      selectedFastaPath = selectedFastaPath,
+      taxonId = taxonId,
+      organismName = organismName,
       session = session,
       qcTrigger = qcTrigger,
       designImported = designImported
-    )
+    ))
   })
 }
 
