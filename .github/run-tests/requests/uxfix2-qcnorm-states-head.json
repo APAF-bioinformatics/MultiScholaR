@@ -1,0 +1,30 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: state table hashes, head",
+ "label": "uxfix2-qcnorm-states-head",
+ "package_commit": "a0fc07e0ed08caf69512a7be00d0f5ae619abb59",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-capture/state-data.R",
+   "args": [],
+   "env": {
+    "NOT_CRAN": "true"
+   },
+   "out": "ux-out",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
