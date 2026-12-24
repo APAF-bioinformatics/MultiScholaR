@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX audit fix lane da: the three files with updated expectations",
+  "label": "ux-fix2-da last",
+  "package_commit": "df3842d3fd0842f9b2b5e577940eedcbfe872b02",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-gui-config.R",
+    "test-workflow-omics-application-reads.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
