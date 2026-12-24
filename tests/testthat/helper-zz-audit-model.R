@@ -66,7 +66,7 @@ audConfirm <- function(api, lane) api$press(if (audProt(lane)) "design_matrix-co
 audSteps <- function(api, probe, ids = NULL, setup = NULL) {
   all <- names(probe$steps)
   if (is.null(ids)) ids <- all[(match("design", all) + 1L):(match("da", all) - 1L)]
-  ids <- ids[!grepl("refusal|da_load", ids)]
+  ids <- ids[!grepl(if (isTRUE(getOption("aud.noexport"))) "refusal|da_load|export" else "refusal|da_load", ids)]
   for (id in ids) {
     step <- probe$steps[[id]]
     api$set(stats::setNames(list(step$tab), probe$tabs))
@@ -227,6 +227,7 @@ audScenario <- function(lane_id, part) {
     open("D reopened after that edit", NULL, F0)
   }
   if (part == "labels") {
+    withr::local_options(aud.noexport = startsWith(lane_id, "prot"))
     odd <- c("01", "1.0", "1e3", "TRUE", "day 1", "batch10")
     audLane(lane_id, base, "import", function(api, probe) { lane <- probe$lane; start(api, probe); audDesign(api, lane, B, F1); keep$folder <- audFolder(probe) ; aud(lane_id, "| design columns:", paste(names(utils::read.delim(file.path(keep$folder, "design_matrix.tab"))), collapse = ",")) })
     probe <- list(paths = list(source_dir = keep$folder))
@@ -243,6 +244,9 @@ audScenario <- function(lane_id, part) {
         })
       }
       run("odd batch names", function(d) { d$batch <- c("01", "1.0", "1e3", "01")[match(d$batch, c("1", "2", "10"))]; d }, F1)
+      run("batch dates", function(d) { d$batch <- c("2024-01-05", "2024-02-01", "2024-03-09")[match(d$batch, c("1", "2", "10"))]; d }, F1)
+      run("batch plate hyphen", function(d) { d$batch <- c("plate-1", "plate-2", "plate-3")[match(d$batch, c("1", "2", "10"))]; d }, F1)
+      run("batch TRUE and T", function(d) { d$batch <- c("TRUE", "FALSE", "T")[match(d$batch, c("1", "2", "10"))]; d }, F1)
       run("batch two levels", function(d) { d$batch <- ifelse(d$batch == "1", "1", "2"); d }, F1)
       run("batch called NA", function(d) { d$batch <- c("NA", "TRUE", "day 1")[match(d$batch, c("1", "2", "10"))]; d }, F1)
       run("groups one and two", function(d) { d$group <- d$factor1 <- ifelse(d$group == "KO", "2", "1"); d }, F1, contrast = "group2-group1", contrasts_file = "group2-group1")
