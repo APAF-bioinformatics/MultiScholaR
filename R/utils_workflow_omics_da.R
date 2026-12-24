@@ -40,6 +40,14 @@ workflowOmicsInProcessVolcanoPageFactory <- function(binding, manager, experimen
     }
 }
 
+#' The folder the DA tab's session file is read from, or NULL.
+#' @noRd
+omicsDaSessionDir <- function(experiment_paths) {
+    source_dir <- experiment_paths$source_dir
+    if (is.null(source_dir) || !dir.exists(source_dir)) source_dir <- experiment_paths$export_dir
+    source_dir
+}
+
 #' The DA tab's session load (lipid's mod_lipid_da_session_helpers.R:1-690 and metab's mod_metab_da_observer_helpers.R
 #' :446-639, :760-930 at 2269a45f): the session file in the experiment's source directory (else its export directory),
 #' the owner's own export reopened or the file read, the assay check (the configuration's rule and text), a legacy session
@@ -59,8 +67,7 @@ workflowOmicsInProcessVolcanoPageFactory <- function(binding, manager, experimen
 #'   restore: `contrast_choices`, `assay_choices` and `table_assay_choices` (the selectors' choices) and `formula`.
 #' @noRd
 loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_paths, session_load, reading = function() NULL) {
-    source_dir <- experiment_paths$source_dir
-    if (is.null(source_dir) || !dir.exists(source_dir)) source_dir <- experiment_paths$export_dir
+    source_dir <- omicsDaSessionDir(experiment_paths)
     if (is.null(source_dir) || !dir.exists(source_dir)) {
         return(list(status = "missing", message = "Could not find source directory for session data."))
     }
@@ -68,6 +75,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
     if (!file.exists(path)) return(list(status = "missing", message = sprintf("Session file not found: %s", path)))
     reading()
     out <- list(status = "success")
+    replaced <- workflow_data$state_manager
     tryCatch({
         # KIT-071: the owner's own export reopens the owner (the head's state, no file read); any other file is read.
         session_data <- resolveWorkflowOmicsOwnedSession(workflow_data$state_manager, path)
@@ -137,6 +145,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         logger::log_error(sprintf("   Error loading session: %s", conditionMessage(error)))
         out$status <- "error"
         out$message <- conditionMessage(error)
+        out$unchanged <- identical(workflow_data$state_manager, replaced)
         out
     })
 }

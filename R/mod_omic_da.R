@@ -132,13 +132,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
     if ("load_session" %in% names(da$testids)) {
-        # VAL-1254: an omic that offers a choice of session file registers it here.
-        chooser <- if (is.function(da$session_load$register)) da$session_load$register(input, session)
-        shiny::observeEvent(input$load_filtered_session, {
-            chosen <- if (!is.null(chooser)) chooser() else list(ok = TRUE)
-            # KIT-380: a refused typed path loads nothing.
-            if (isTRUE(chosen$ok)) loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, chosen$path)
-        })
+        registerOmicDaSessionLoad(input, session, workflowData, tab, experimentPaths, da, binding)
     }
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
     registerOmicDaPreRunWarnings(output, workflowData, omicType)
@@ -258,8 +252,8 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 #' @noRd
 registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
     output$contrasts_display <- shiny::renderPrint(cat(omicDaContrastsText(workflowData$contrasts_tbl, da$texts)))
-    output$da_status <- shiny::renderPrint(cat(omicDaStatusText(tab$analysis_complete, tab$da_results_list,
-        omicDaLoadedMetadata(tab, workflowData, binding), da$texts)))
+    output$da_status <- shiny::renderPrint(cat(if (isTRUE(tab$analysis_complete))
+        omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else omicDaReadinessText(tab, workflowData, da, binding)))
     if (!isTRUE(da$model$editable)) {
         output[[da$model$output]] <- shiny::renderText({
             workflowData$tab_status
@@ -334,8 +328,11 @@ daVolcanoPageDocument <- function(page) {
 #' The static volcano.
 #' @noRd
 registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da) {
-    output[[da$views$static_volcano$output]] <- shiny::renderPlot(omicDaStaticVolcano(tab$da_results_list, input$volcano_contrast,
-        input$volcano_assay, input$da_q_val_thresh, input$treat_lfc_cutoff, da$views$static_volcano))
+    shown <- shiny::reactive(omicDaStaticVolcano(tab$da_results_list, input$volcano_contrast, input$volcano_assay,
+        input$da_q_val_thresh, input$treat_lfc_cutoff, da$views$static_volcano))
+    output[[da$views$static_volcano$output]] <- shiny::renderPlot(alt = function() omicsVolcanoAlt(shown(),
+        input$volcano_contrast, da$summary$noun, sprintf("at the analysis's threshold (%s)",
+            format(tab$da_results_list$da_q_val_thresh %||% input$da_q_val_thresh))), shown())
     invisible(output)
 }
 
@@ -343,7 +340,15 @@ registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da) {
 #' kept for the cluster summary and Save Heatmap.
 #' @noRd
 registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da, binding) {
-    output$heatmap_plot <- shiny::renderPlot({
+    output$heatmap_plot <- shiny::renderPlot(alt = function() omicsHeatmapAlt(input$heatmap_contrast, input$heatmap_top_n,
+        da$summary$noun), {
+        results <- tab$da_results_list
+        if (!is.null(results) && !is.null(input$heatmap_contrast)) {
+            display <- omicDaMethodDisplay(da, results, binding$long_table)
+            nothing <- omicDaNothingPassesText(results[[binding$long_table]], input$heatmap_contrast, input$heatmap_assay,
+                "significant", input$da_q_val_thresh, 0, display$columns, display$summary$significance_label, display$summary$noun)
+            shiny::validate(shiny::need(is.null(nothing), nothing))
+        }
         state <- omicDaHeatmapState(omicsDaResultsWithRowReader(binding, tab$da_results_list, tab, workflowData),
             input$heatmap_contrast, input$heatmap_assay, input$heatmap_top_n, input$heatmap_clustering, input$heatmap_scaling,
             input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_color_scheme, input$heatmap_show_labels,
@@ -378,13 +383,25 @@ registerOmicDaTableOutputs <- function(output, input, tab, da, binding) {
             # KIT-220 E-7 (I04): transcriptomics' interactive page is coloured at the box too (trxVolcanoWidget's p.value).
             boxConsumers = if (identical(binding$omic_type, "transcriptomics")) "the table filter and both volcano plots" else
                 "the table filter and the static volcano plot"))
+        fell_back <- daQvalueFallbackKeys(results$qvalue_warnings)
+        if (NROW(fell_back)) cat("\n\n", daQvalueRepeatText(daQvalueFallbackNames(fell_back$key, tab$contrasts_available),
+            fell_back$assay), sep = "")
     })
     output$da_results_table <- DT::renderDT({
         results <- tab$da_results_list
         shiny::req(results)
+        display <- omicDaMethodDisplay(da, results, binding$long_table)
+        nothing <- omicDaNothingPassesText(results[[binding$long_table]], input$table_contrast, input$table_assay,
+            input$table_significance, input$da_q_val_thresh, input$treat_lfc_cutoff, display$columns,
+            display$summary$significance_label, display$summary$noun)
+        shiny::validate(shiny::need(is.null(nothing), paste(nothing, "Choose Show: All Results to see every",
+            paste0(sub("s$", "", display$summary$noun), "."))))
+        columns <- display$columns
+        # G3-28: where the annotation column holds lipid classes, the headers say which column is which.
+        if (omicsAnnotationIsClass(results)) columns$headers <- stats::setNames(c("Lipid",
+            sprintf("Class (%s)", omicsDaAnnotationColumn(results))), c(columns$id, columns$label))
         omicDaTableWidget(results[[binding$long_table]], input$table_contrast, input$table_assay, input$table_significance,
-            input$da_q_val_thresh, input$treat_lfc_cutoff, input$table_max_rows,
-            omicDaMethodDisplay(da, results, binding$long_table)$columns, da$table_filter)
+            input$da_q_val_thresh, input$treat_lfc_cutoff, input$table_max_rows, columns, da$table_filter)
     })
     registerOmicDaDownloadOutput(output, tab, da, binding)
 }
@@ -462,6 +479,38 @@ omicDaLoadedStateRefused <- function(binding, state) {
             "_itsd_norm", "_log2"))
 }
 
+#' The state the Run button would test, or why it would not: the loaded session's, else the head's.
+#' KIT-194 (D2, D3, D4 (b1)): the head fallback takes only the normalisation's states made by its last run, and a loaded
+#' session named after a state before normalisation is refused. The status text reads the same answer (G3-06).
+#' @return `list(loaded, current, refusal)`; `refusal` is NULL, `no_data` or `not_normalised`.
+#' @noRd
+omicDaRunData <- function(tab, workflowData, da, binding) {
+    loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
+    current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))
+    if (!is.list(current) || !identical(current$class, da$source$class)) return(list(refusal = "no_data"))
+    normalised <- if (is.null(loaded)) omicDaFallbackHeadNormalised(workflowData, binding) else
+        !omicDaLoadedStateRefused(binding, tab$current_state_name)
+    list(loaded = loaded, current = current, refusal = if (!normalised) "not_normalised")
+}
+
+#' What the status says before a run: ready, naming what Run would test, or not ready and what to do (G3-06).
+#' @return The text.
+#' @noRd
+omicDaReadinessText <- function(tab, workflowData, da, binding) {
+    workflowData$state_update_trigger
+    contrasts <- workflowData$contrasts_tbl
+    data <- tryCatch(omicDaRunData(tab, workflowData, da, binding), error = function(error) {
+        logger::log_warn(sprintf("   The DA tab could not read the head state: %s", conditionMessage(error)))
+        list(refusal = "no_data")
+    })
+    if (!is.null(data$refusal)) return(da$texts[["status_waiting"]])
+    if (is.null(contrasts) || nrow(contrasts) == 0) return(da$texts[["contrasts_none"]])
+    tested <- paste(omicDaContrastsNames(contrasts), collapse = " and ")
+    assays <- data$current$assay_names
+    if (length(assays) && !identical(da$assays, "single")) tested <- paste(tested, "in", paste(assays, collapse = " and "))
+    sub("{tested}", tested, da$texts[["status_ready"]], fixed = TRUE)
+}
+
 # ------------------------------------------------------------------------------------------------
 # The run.
 # ------------------------------------------------------------------------------------------------
@@ -477,20 +526,17 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     # KIT-407 (VAL-925): the test of an omic that offers the choice (a setting only then, so the other omics' are as they were).
     if (isTRUE(da$test_choice)) settings$da_test <- daTestMethod(input$da_test)
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
-    loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
-    current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))
-    if (!is.list(current) || !identical(current$class, da$source$class)) {
+    data <- omicDaRunData(tab, workflowData, da, binding)
+    if (identical(data$refusal, "no_data")) {
         shiny::showNotification(da$source$no_data, type = "error", duration = 5)
         return(invisible(NULL))
     }
-    # KIT-194 (D2, D3, D4 (b1)): the head fallback takes only the normalisation's states made by its last run, and a loaded
-    # session named after a state before normalisation is refused.
-    normalised <- if (is.null(loaded)) omicDaFallbackHeadNormalised(workflowData, binding) else
-        !omicDaLoadedStateRefused(binding, tab$current_state_name)
-    if (!normalised) {
+    if (identical(data$refusal, "not_normalised")) {
         shiny::showNotification(omicNormGuardTexts()$da, type = "error", duration = 10)
         return(invisible(NULL))
     }
+    loaded <- data$loaded
+    current <- data$current
     contrasts <- workflowData$contrasts_tbl
     if (is.null(contrasts) || nrow(contrasts) == 0) {
         shiny::showNotification("No contrasts defined. Please define contrasts in the design tab.", type = "error", duration = 5)
@@ -620,7 +666,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
         assays <- unique(long$assay)
         if (is.null(assays) && single) assays <- names(results$significant_counts)
         shiny::updateSelectInput(session, "volcano_assay", choices = c("Combined", assays),
-            selected = if (single) assays[[1L]] else "Combined")
+            selected = if (length(assays)) assays[[1L]] else "Combined")
         shiny::updateSelectInput(session, "heatmap_assay", choices = c("Combined", assays), selected = "Combined")
         shiny::updateSelectInput(session, "table_assay", choices = c("All", unique(long$assay)), selected = "All")
         logger::log_info(sprintf("   Updated dropdowns: %d contrasts, %d assays", length(contrasts), length(assays)))
@@ -628,7 +674,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
             tableAssayChoices = c("All", unique(long$assay)))
     }
     logger::log_info("   Writing DA results to disk...")
-    export <- if (!is.null(export)) reportWorkflowOmicsDaExport(export, heatmaps = omicDaSavesHeatmaps(da)) else exportOmicDaInProcess(workflowData, experimentPaths, da, binding)
+    export <- if (!is.null(export)) omicDaReportExport(export, experimentPaths, da) else exportOmicDaInProcess(workflowData, experimentPaths, da, binding)
     # KIT-243 (part D): the publication completed on either path, so its marker is cleared.
     if (identical(export$status, "completed")) clearWorkflowDaPublicationPending(experimentPaths)
     invisible(c(choices, list(export = export)))
@@ -662,12 +708,69 @@ exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding) {
             list(), experimentPaths)
     }, error = function(e) list(success = FALSE, message = conditionMessage(e)))
     if (is.function(da$run$export_report)) display <- da$run$export_report(display)
-    reportWorkflowOmicsDaExport(display, shiny::showNotification, heatmaps = omicDaSavesHeatmaps(da))
+    omicDaReportExport(display, experimentPaths, da)
+}
+
+#' The export's notice, naming heat maps only when their files were written (G2-09); a heat map that was expected and is
+#' not on disk is said.
+#' @noRd
+omicDaReportExport <- function(export, experimentPaths, da) {
+    expected <- omicDaSavesHeatmaps(da)
+    graphs <- experimentPaths$publication_graphs_dir
+    written <- expected && (is.null(graphs) || length(list.files(file.path(graphs, "Heatmaps"))) > 0L)
+    reportWorkflowOmicsDaExport(export, shiny::showNotification, heatmaps = written, heatmaps_missing = expected && !written)
 }
 
 # ------------------------------------------------------------------------------------------------
 # The session load and Save Heatmap.
 # ------------------------------------------------------------------------------------------------
+
+#' The load button. With differential results on the page it says that the open file is already loaded, or asks before
+#' replacing the analysis (G2-06); without them it loads at once.
+#' @noRd
+registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experimentPaths, da, binding) {
+    # VAL-1254: an omic that offers a choice of session file registers it here.
+    chooser <- if (is.function(da$session_load$register)) da$session_load$register(input, session)
+    chosen <- function() if (!is.null(chooser)) chooser() else list(ok = TRUE)
+    load <- function(path) loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, path)
+    shiny::observeEvent(input$load_filtered_session, {
+        choice <- chosen()
+        # KIT-380: a refused typed path loads nothing.
+        if (!isTRUE(choice$ok)) return(invisible(NULL))
+        if (is.null(tab$da_results_list)) return(load(choice$path))
+        directory <- omicsDaSessionDir(experimentPaths)
+        file <- if (!is.function(da$session_load$handler)) {
+            if (!is.null(directory)) file.path(directory, da$session_load$file)
+        } else choice$path %||% tryCatch(readDIANativeLatestPath(file.path(directory, "filtered_session_latest.json")),
+            error = function(error) NULL)
+        if (!is.null(file) && workflowSessionExportIsOpen(workflowData$state_manager, file)) {
+            shiny::showNotification("This analysis is already open, so there is nothing to load.", type = "message", duration = 8)
+            return(invisible(NULL))
+        }
+        shiny::showModal(daSessionReplaceModal(session$ns, paste("Loading the saved data replaces the analysis that is open.",
+            "Your differential results on this page will be cleared; the files already saved in the project folder stay.",
+            "Load it?")))
+    })
+    shiny::observeEvent(input$confirm_load_session, {
+        shiny::removeModal()
+        res <- load(chosen()$path)
+        if (identical(res$status, "success")) {
+            tab$da_results_list <- NULL
+            tab$analysis_complete <- FALSE
+            status <- workflowData$tab_status
+            status[[da$status_key]] <- "pending"
+            workflowData$tab_status <- status
+        }
+    })
+}
+
+#' The question before a session load replaces an analysis that has results (every omic with the load button).
+#' @noRd
+daSessionReplaceModal <- function(ns, text) {
+    shiny::modalDialog(title = "Load the saved data?", shiny::p(text), easyClose = TRUE,
+        footer = shiny::tagList(shiny::modalButton("Cancel"),
+            shiny::actionButton(ns("confirm_load_session"), "Load it", class = "btn-primary")))
+}
 
 #' The load button: the core's session load (`loadWorkflowOmicsDaSession`, in the module's reactive domain for the
 #' legacy adoption), then the selectors, the formula and the notices (mod_lipid_da_session_helpers.R at 2269a45f).
@@ -699,7 +802,8 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         shiny::showNotification(res$message %||% "Session loaded successfully!", type = "message",
             duration = if (is.null(res$message)) 3 else 15)
     } else {
-        shiny::showNotification(if (is.function(da$session_load$handler)) res$message else
+        shiny::showNotification(if (is.function(da$session_load$handler)) res$message else if (isTRUE(res$unchanged))
+            paste("The saved session could not be loaded. Your open analysis is unchanged.", res$message) else
             paste("Error loading session:", res$message), type = "error", duration = 10)
     }
     invisible(res)
@@ -841,9 +945,12 @@ registerOmicDaPluginVolcanoOutputs <- function(output, input, tab, experimentPat
         diaDaVolcanoGlimmaView(tab$da_results_list, input$volcano_contrast, input$da_q_val_thresh, tab$current_s4_object,
             experimentPaths$da_output_dir, input$treat_lfc_cutoff)
     })
-    output[[da$views$static_volcano$output]] <- shiny::renderPlot(alt = function() tab$volcano_plot_identity %||% NA_character_,
-        diaDaStaticVolcanoView(tab$da_results_list, input$volcano_contrast, input$da_q_val_thresh, input$treat_lfc_cutoff,
-            input$volcano_show_labels, input$volcano_label_top_n))
+    shown <- shiny::reactive(diaDaStaticVolcanoView(tab$da_results_list, input$volcano_contrast, input$da_q_val_thresh,
+        input$treat_lfc_cutoff, input$volcano_show_labels, input$volcano_label_top_n))
+    output[[da$views$static_volcano$output]] <- shiny::renderPlot(alt = function() omicsVolcanoAlt(shown(),
+        input$volcano_contrast, "proteins", sprintf("at %s < %s and log2 fold change of at least %s",
+            daSignificanceShortLabel(daResultsSignificanceMethod(tab$da_results_list)), format(input$da_q_val_thresh),
+            format(input$treat_lfc_cutoff))), shown())
     invisible(output)
 }
 
@@ -876,7 +983,8 @@ registerOmicDaPluginHeatmapOutputs <- function(output, input, tab, experimentPat
             min_cluster_size = input$heatmap_min_cluster_size
         ), "cp09", "heatmap_input")
     }, ignoreInit = TRUE)
-    output$heatmap_plot <- shiny::renderPlot(diaDaHeatmapView(tab, input$heatmap_contrast, input$heatmap_top_n,
+    output$heatmap_plot <- shiny::renderPlot(alt = function() omicsHeatmapAlt(input$heatmap_contrast, input$heatmap_top_n,
+        "proteins"), diaDaHeatmapView(tab, input$heatmap_contrast, input$heatmap_top_n,
         input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_clustering, input$heatmap_scaling,
         input$heatmap_color_scheme, input$heatmap_show_labels, input$da_q_val_thresh, input$heatmap_tree_cut_method,
         input$heatmap_n_clusters, input$heatmap_cut_height, input$heatmap_min_cluster_size, input$heatmap_show_dendro))

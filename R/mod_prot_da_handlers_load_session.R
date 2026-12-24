@@ -9,7 +9,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
     session_chooser <- registerChooserFilePath(input, session, "session_archive", "session_archive_typed",
       chooserDefaultVolumes, c("tar", "rds"))
   }
-  shiny::observeEvent(input$load_filtered_session, {
+  # G2-06: with differential results on the page the load is asked about first, as for the other omics.
+  load_session <- function() {
     # KIT-380: the box's text is read when the button is clicked; a refused text loads nothing.
     if (!is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
     withDIAStateScope(getDIAActiveManager(), function() {
@@ -318,6 +319,12 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               workflow_data$da_analysis_results_list <- NULL
             }
           }
+          # G2-06: a session that holds no differential results leaves none of the replaced analysis's on the page.
+          if (is.null(manager$.context$snapshot$da_results)) {
+            da_data$da_results_list <- NULL
+            da_data$analysis_complete <- FALSE
+            workflow_data$da_analysis_results_list <- NULL
+          }
           workflow_data$state_update_trigger <- Sys.time()
         })
 
@@ -354,5 +361,15 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
       }
     )
     })
+  }
+  shiny::observeEvent(input$load_filtered_session, {
+    if (is.null(da_data$da_results_list)) return(load_session())
+    shiny::showModal(daSessionReplaceModal(session$ns, paste("Loading the saved data replaces the analysis that is open.",
+      "Differential results that the saved data does not hold are cleared from this page; the files already saved in the",
+      "project folder stay. Load it?")))
+  })
+  shiny::observeEvent(input$confirm_load_session, {
+    shiny::removeModal()
+    load_session()
   })
 }

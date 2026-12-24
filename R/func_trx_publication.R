@@ -127,10 +127,18 @@ trxStagePanels <- function(mats, titles, design) {
 #' @return A list: `panels` (six figures) and `grid` (trxGridFigure).
 #' @noRd
 trxNormStageGrid <- function(log_cpm_raw, log_cpm_tmm, log_cpm_ruvs, design, best_k) {
-    panels <- trxStagePanels(list(raw = log_cpm_raw, tmm = log_cpm_tmm, ruvs = log_cpm_ruvs),
-        list(raw = "Raw logCPM", tmm = "After TMM", ruvs = sprintf("After RUVs (k=%d)", best_k)), design)
+    # Without an unwanted factor nothing was removed, so there are two stages and no RUV column.
+    removed <- best_k > 0L
+    panels <- if (removed) {
+        trxStagePanels(list(raw = log_cpm_raw, tmm = log_cpm_tmm, ruvs = log_cpm_ruvs),
+            list(raw = "Raw logCPM", tmm = "After TMM", ruvs = sprintf("After RUVs (k=%d)", best_k)), design)
+    } else {
+        trxStagePanels(list(raw = log_cpm_raw, tmm = log_cpm_tmm),
+            list(raw = "Before normalisation", tmm = "After TMM normalisation"), design)
+    }
     p <- lapply(panels, `[[`, "plot")
-    grid <- (p$pca_raw | p$pca_tmm | p$pca_ruvs) / (p$rle_raw | p$rle_tmm | p$rle_ruvs) +
+    grid <- (if (removed) (p$pca_raw | p$pca_tmm | p$pca_ruvs) / (p$rle_raw | p$rle_tmm | p$rle_ruvs) else
+        (p$pca_raw | p$pca_tmm) / (p$rle_raw | p$rle_tmm)) +
         patchwork::plot_annotation(title = "Comparison of Transcriptomics Normalization Stages",
             caption = "Top Row: PCA Plots. Bottom Row: RLE Plots.") +
         patchwork::plot_layout(guides = "collect") &
@@ -239,7 +247,17 @@ trxGlimmaInputs <- function(de_annotated, qlf, contrast_name) {
     # KIT-407: a limma-voom fit (MArrayLM) names its genes by the coefficients' rows, a DGELRT by its table's
     genes <- if (inherits(qlf, "MArrayLM")) rownames(qlf$coefficients) else rownames(qlf$table)
     list(anno = glimma_anno[genes, , drop = FALSE], display_columns = c("GeneName", "DisplaySymbol"),
-        main = paste(contrast_name, "(RUVs QL-FTest)"), lfc = 1, fdr = 0.05)
+        main = trxVolcanoTitle(contrast_name, qlf), lfc = 1, fdr = 0.05)
+}
+
+#' The interactive volcano's title, built from the model that was fitted: the test and, only when there are some, the
+#' unwanted-variation factors (`W_1..W_k` of the fit's design).
+#' @noRd
+trxVolcanoTitle <- function(contrast_name, fit) {
+    factors <- sum(grepl("^W_[0-9]+$", colnames(fit$design)))
+    test <- if (inherits(fit, "MArrayLM")) "limma-voom" else "edgeR quasi-likelihood test"
+    if (factors > 0L) test <- paste0(test, ", ", factors, " unwanted-variation factor", if (factors > 1L) "s", " in the model")
+    paste0(contrast_name, " (", test, ")")
 }
 
 #' The notebook's summary text (rmd:756-775): the lines and the grid table appended under them.
