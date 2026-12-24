@@ -845,7 +845,7 @@ e2e_upload_lane_inputs <- function(driver, lane) {
 
     if (identical(lane$import_tool, "custom")) {
       e2e_set_input_and_idle(driver, metab_import("metabolite_id_col_custom"), "Feature.Name")
-      e2e_set_input_and_idle(driver, metab_import("annotation_col_custom"), "")
+      e2e_set_input_and_idle(driver, metab_import("annotation_col_custom"), if (startsWith(lane$fixture_dir, "zz_")) "Compound" else "")
       e2e_set_input_and_idle(driver, metab_import("sample_cols_pattern"), "^(WT|KO)_")
       e2e_set_input_and_idle(driver, metab_import("is_pattern"), "^ITSD|_d[0-9]+$")
       e2e_set_input_and_idle(driver, metab_import("sanitize_names"), FALSE)

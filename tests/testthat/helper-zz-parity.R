@@ -15,9 +15,9 @@ zzStudy <- function(name, omic, seed = 1L, n = c(60L, 50L), assays = c("LCMS_Pos
     is <- sapply(seq_along(samples), function(j) 2^(c(16, 15.5, 15) + load[j] + c(0, 0, 1.2) * (group[j] == "KO") + stats::rnorm(3, 0, c(.03, .04, .3))))
     x <- round(rbind(x, is), 2); colnames(x) <- samples
     id <- c(sprintf("%s%s%03d", prefix, tag, seq_len(k)), paste0("ITSD_", tag, 1:3))
-    if (omic == "lipidomics") data.frame(LipidName = id, LipidClass = rep_len(c("TG", "PC", "PE"), k + 3L), FattyAcid = "16:0", IonType = "[M+H]+",
+    if (omic == "lipidomics") data.frame(LipidName = id, LipidClass = c(rep_len(c("TG", "PC", "PE"), k), rep("ISTD", 3L)), FattyAcid = "16:0", IonType = "[M+H]+",
       BaseRt = 5 + seq_len(k + 3L) / 100, CalcMz = 700 + seq_len(k + 3L), Grade = "A", x, check.names = FALSE) else
-      data.frame(Feature.Name = id, m.z = 100 + seq_len(k + 3L), Retention.Time = 1 + seq_len(k + 3L) / 50, x, check.names = FALSE)
+      data.frame(Feature.Name = id, Compound = c(paste0("Cpd_", seq_len(k)), paste0("ITSD_", seq_len(3L), "_ISTD")), m.z = 100 + seq_len(k + 3L), Retention.Time = 1 + seq_len(k + 3L) / 50, x, check.names = FALSE)
   })
   save <- function(x, f) utils::write.table(x, file.path(dir, f), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
   save(make(n[1], seed, "P"), "a1.txt"); if (length(assays) > 1) save(make(n[2], seed + 100L, "N"), "a2.txt")
@@ -132,7 +132,10 @@ zzApp <- function(omic, root, timeout = 240000L) {
   app$da <- function(driver, q = NULL, lfc = NULL, expect = "complete") {
     e2e_switch_workflow_tab(driver, omic, "de", timeout = timeout)
     if (!is.null(q)) app$set(driver, list(da_q_val_thresh = q), "da"); if (!is.null(lfc)) app$set(driver, list(treat_lfc_cutoff = lfc), "da")
-    e2e_click_da_run(driver, omic, timeout = timeout); e2e_wait_for_step_status(driver, omic, "differential_analysis", expect, timeout = timeout); e2e_wait_for_idle(driver, timeout = timeout)
+    for (try_n in 1:3) { zzClear(driver); e2e_click_da_run(driver, omic, timeout = timeout); Sys.sleep(2); e2e_wait_for_idle(driver, timeout = timeout)
+      done <- tryCatch({ e2e_wait_for_step_status(driver, omic, "differential_analysis", expect, timeout = 60000L); TRUE }, error = function(e) FALSE)
+      if (done) break; cat("!! DA not", expect, "after click", try_n, "\n"); zzNotes(driver, "DA click without a result"); cat("modal:", zzText(driver, ".modal-dialog"), "\n") }
+    if (!done) stop("the differential analysis never finished", call. = FALSE)
   }
   app$values <- function(driver, tag) {
     ask <- list(norm = c("apply_itsd", "itsd_aggregation", "norm_method", "ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_mode", "ruv_grouping_variable", "min_pearson_correlation_threshold"),
