@@ -175,7 +175,7 @@ modal_text <- function(x) js(x, "Array.from(document.querySelectorAll('.modal'))
 # the outputs of a page that still show something, and how often an earlier run's name stands in them
 held <- function(x, label, old_runs) {
   root <- paste0(omic, "_workflow-")
-  panes <- c(design = if (omic == "proteomics") "design_matrix" else "design", tabs$da, tabs$enrich, tabs$summary)
+  panes <- c(design = if (omic == "proteomics") "design_matrix" else "design", tabs$qc, tabs$norm, tabs$da, tabs$enrich, tabs$summary)
   value <- list()
   for (pane in unname(panes)) {
     script <- sprintf("(function(){var out={};Array.from(document.querySelectorAll('[id^=\"%s%s-\"]')).forEach(function(e){if(!/shiny-(text|plot|image)-output|datatables/.test(e.className)){return;}var t=(e.textContent||'').replace(/\\s+/g,' ').trim();var n=e.querySelectorAll('img').length;if(t||n){if(getComputedStyle(e).visibility==='hidden'){out['HIDDEN '+e.id.slice(%d)]={img:n,old:0,text:t.slice(0,60)};return;}var old=0;%s.forEach(function(r){var m=t.match(new RegExp(r+'(?!_b)','g'));old+=m?m.length:0;});out[e.id.slice(%d)]={img:n,old:old,text:t.slice(0,90)};}});return JSON.stringify(out);})()",
@@ -435,7 +435,7 @@ run_case <- function() {
       if (limpa) step("covariates", covariates(x, "first"))
       step("da", analyse(x, "first"))
       step("enrichment", enrich(x, "first"))
-      step("summary", summarise(x, "first", FALSE))
+      step("summary", summarise(x, "first", TRUE))
       old_runs <- h$e2e_read_lane_design(lane)[[1L]]
       held(x, "held-before", old_runs)
       step("foreign folder", foreign(x))
@@ -528,7 +528,11 @@ run_case <- function() {
         y <- context("uxve_makeproject")
         file.copy(list.files(old, full.names = TRUE), y$project_root, recursive = TRUE)
         start(y)
-        tryCatch(stages$setup(y), error = function(e) { shot(y, "old-setup-failed", "project setup on the old folder"); note("setup alerts", visible_alerts(y)); note("setup modals", modal_text(y)); stop_app(y); stop(e) })
+        h$e2e_select_omics(y$driver, omic, timeout = 60000L)
+        h$e2e_complete_project_setup(y$driver, y$label, y$project_root, timeout = 60000L)
+        settle(y, 60)
+        h$e2e_click_testid(y$driver, "btn-reuse-project", timeout = 60000L); settle(y, 180, 4000)
+        shot(y, "old-reopened", "the old project opened again")
         load_session(y, "old"); analyse(y, "old"); table_hashes(y, "session")
         stop_app(y)
       })
