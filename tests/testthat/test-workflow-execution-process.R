@@ -1255,6 +1255,23 @@ test_that("S9 createOutputDir() with a trailing slash puts the backup beside the
     expect_length(list.files(out), 0L)
 })
 
+test_that("S10 the folder a unit was given is the one asked for again, however full the disk is by then", {
+    skip_on_os("windows")
+    skip_if(is.null(workflowPrivateScratch()), "no /var/tmp")
+    config <- list(root = withr::local_tempdir())
+    request <- file.path(withr::local_tempdir(), "a project", "request")
+    full <- FALSE
+    testthat::local_mocked_bindings(workflowScratchWritable = function(folder, bytes = 0) !full)
+    private <- createWorkflowUnitScratch(config, request, "worker")
+    full <- TRUE
+    expect_identical(workflowUnitScratch(config, request, "worker"), private)
+    expect_error(createWorkflowUnitScratch(config, request, "worker"), class = "workflow_execution_unsupported")
+    fallback <- createWorkflowUnitScratch(config, request, "monitor")
+    withr::defer(unlink(c(private, fallback), recursive = TRUE))
+    full <- FALSE
+    expect_identical(workflowUnitScratch(config, request, "monitor"), fallback)
+})
+
 processTestSpacedFolders <- c(plain = "Analyse-data", space = "Analyse data", two = "Analyse  my data",
     accent = "Analyse donn\u00e9es \u00e9")
 

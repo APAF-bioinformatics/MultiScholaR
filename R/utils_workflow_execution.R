@@ -681,14 +681,21 @@ workflowUnitScratch <- function(config, folder, role) {
     canonical <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
     shared <- !is.null(config$scratch_root) && !identical(role, "worker") &&
         identical(canonical(folder), canonical(config$root))
-    base <- if (shared) config$scratch_root else workflowPrivateScratch()
-    if (shared) workflowTouchScratch(base)
-    if (is.null(base)) {
-        base <- tempdir(check = TRUE)
-        if (!identical(role, "worker")) base <- dirname(base)
-    }
     key <- file.path(canonical(folder), role)
-    file.path(base, paste0("msr-", substr(digest::digest(key, algo = "sha256", serialize = FALSE), 1L, 32L)))
+    name <- paste0("msr-", substr(digest::digest(key, algo = "sha256", serialize = FALSE), 1L, 32L))
+    if (shared) {
+        workflowTouchScratch(config$scratch_root)
+        return(file.path(config$scratch_root, name))
+    }
+    fallback <- tempdir(check = TRUE)
+    if (!identical(role, "worker")) fallback <- dirname(fallback)
+    # The teardown asks again for the folder its unit was given: where that exists it is the one, however full the
+    # disk is now.
+    made <- file.path(c(workflowScratchState$own, fallback), name)
+    made <- made[dir.exists(made)]
+    if (length(made)) return(made[[1L]])
+    base <- workflowPrivateScratch()
+    file.path(if (is.null(base)) fallback else base, name)
 }
 
 #' Create a unit's scratch folder (`workflowUnitScratch`). A unit whose folder cannot be made is not started: R would

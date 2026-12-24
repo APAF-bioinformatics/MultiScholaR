@@ -21,9 +21,10 @@ childProcess.spawnSync = (command, args, options) => {
   }
   return spawnSync(command, args, options);
 };
-const { spaceFreeTemp, removeFolder } = require('./temp-folder');
+const { spaceFreeTemp, removeFolder, noteFolder, removeNoted } = require('./temp-folder');
 
 const isWindows = process.platform === 'win32';
+const pauseFor = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'msr-temp-test-'));
 const spacedFolder = path.join(root, 'a user  name é', 'Temp');
 fs.mkdirSync(spacedFolder, { recursive: true });
@@ -80,7 +81,10 @@ test('a start removes nothing that it finds under ProgramData, whatever its name
   fs.mkdirSync(path.join(programData, `${mine}in`));
   link(inside, path.join(programData, `${mine}in`, 'j'));
   const before = fs.readdirSync(programData).sort();
-  spaceFreeTemp({ ...environment(), TMP: root, TEMP: root, ProgramData: programData }, isWindows);
+  // A temporary folder with spaces, so that where its disk has no short names the start makes its folder here.
+  const made = spaceFreeTemp({ ...environment(), ProgramData: programData }, isWindows);
+  if (process.env.MSR_TEMP_TEST_NO_SHORT_NAMES === '1') assert.ok(made && path.dirname(made) === programData, `made: ${made}`);
+  if (made) removeFolder(made);
   assert.ok(whole(top) && whole(inside));
   assert.deepStrictEqual(fs.readdirSync(programData).sort(), before);
 });
@@ -139,4 +143,36 @@ test('a folder whose name cmd would read is removed, and nothing else', () => {
   removeFolder(folder);
   assert.ok(!fs.existsSync(folder));
   assert.ok(fs.existsSync(path.join(parent, 'beside.txt')));
+});
+
+test('a start removes exactly the folders that the note names, and deletes the note once they are gone', () => {
+  const programData = fs.mkdtempSync(path.join(root, 'note-'));
+  const note = path.join(root, 'user data', 'temp-folders.txt');
+  assert.deepStrictEqual(removeNoted(note), []);
+  const [left, other] = ['MultiScholaR-temp-a', 'MultiScholaR-temp-b'].map((name) => path.join(programData, name));
+  for (const folder of [left, other]) fs.mkdirSync(folder);
+  fs.writeFileSync(path.join(left, 'data.tsv'), 'k');
+  const beside = victim('note');
+  noteFolder(note, left);
+  noteFolder(note, beside); // not a folder that the application makes: dropped, and left as it is
+  assert.deepStrictEqual(removeNoted(note), []);
+  assert.ok(!fs.existsSync(left) && fs.existsSync(other) && whole(beside));
+  assert.ok(!fs.existsSync(note));
+});
+
+test('a noted folder that cannot be removed stays in the note', { skip: !isWindows }, () => {
+  const folder = fs.mkdtempSync(path.join(root, 'MultiScholaR-temp-'));
+  const note = path.join(root, 'held.txt');
+  // A process whose working folder it is holds it open.
+  const holder = childProcess.spawn(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'],
+    { cwd: folder, env: { ...process.env, ELECTRON_RUN_AS_NODE: '1' }, stdio: 'ignore' });
+  try {
+    noteFolder(note, folder);
+    pauseFor(2000);
+    assert.deepStrictEqual(removeNoted(note, [200]), [folder]);
+    assert.strictEqual(fs.readFileSync(note, 'utf8'), `${folder}\n`);
+  } finally { holder.kill(); }
+  pauseFor(2000);
+  assert.deepStrictEqual(removeNoted(note), []);
+  assert.ok(!fs.existsSync(note) && !fs.existsSync(folder));
 });
