@@ -18,6 +18,7 @@ createProtImportLocalData <- function(
     import_error = NULL,
     detection_error = NULL,
     format_missing = NULL,
+    format_problem = NULL,
     earlier_import = NULL
   )
 }
@@ -182,6 +183,7 @@ registerProtImportOutputs <- function(
       detectionError = localData$detection_error
     )
     if (length(localData$format_missing)) card_arguments$missing <- localData$format_missing
+    if (!is.null(localData$format_problem)) card_arguments$problem <- localData$format_problem
     if (!is.null(localData$psm_info)) card_arguments$psm <- TRUE
     do.call(buildFormatDetectionUiFn, card_arguments)
   })
@@ -219,14 +221,25 @@ registerProtImportOutputs <- function(
   })
 
   output$data_summary <- renderUiFn({
-    buildDataSummaryUiFn(
+    summary_arguments <- list(
       dataTbl = workflowData$data_tbl,
       setupImportLog = protImportSummaryLogAfterFilter(workflowData$processing_log$setup_import),
       organismPending = isTRUE(localData$waiting_for_organism_selection) || isTRUE(localData$organism_unconfirmed)
     )
+    # With several plexes, a saved design in which they coincide with the groups is said here.
+    if (length(summary_arguments$setupImportLog$tmt_plexes) > 1L && protImportBatchAliased(workflowData$design_matrix)) {
+      summary_arguments$batchAliased <- TRUE
+    }
+    do.call(buildDataSummaryUiFn, summary_arguments)
   })
 
   invisible(output)
+}
+
+#' Whether the saved design's batches cannot be separated from its groups.
+#' @noRd
+protImportBatchAliased <- function(design) {
+  tryCatch(identical(omicBatchDeclaration(as.data.frame(design), "group")$class, "aliased"), error = function(e) FALSE)
 }
 
 registerProtImportObservers <- function(
@@ -254,6 +267,8 @@ registerProtImportObservers <- function(
     confirmOrganismSelectionFn = confirmProtImportOrganismSelection,
     cancelOrganismSelectionFn = cancelProtImportOrganismSelection,
     updateStatusFn = updateProtImportProcessingStatus,
+    inspectChannelsFn = inspectPdTmtChannels,
+    removeModalFn = shiny::removeModal,
     importDataByFormatFn = importProtImportDataByFormat,
     recordImportedDataFn = recordProtImportImportedData,
     importDiannFn = importDIANNData,
@@ -331,7 +346,9 @@ registerProtImportObservers <- function(
 
   # KIT-302 (VAL-593): the import is one function with two triggers. The Import button passes no roll-up options, so a
   # PSM export is refused by the reader; only the confirmation box's button passes the confirmed options.
-  runImport <- function(psmRollup = NULL) {
+  # The question about channels that cannot be read, or sample names repeated over F numbers; the import waits.
+  pending_channels <- new.env(parent = emptyenv())
+  runImport <- function(psmRollup = NULL, unreadChannels = NULL, repeatedPlexes = NULL) {
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
@@ -362,6 +379,17 @@ registerProtImportObservers <- function(
       localData$import_error <- paste(taxon_problem, if (protImportHoldsImport(workflowData))
         "Your earlier import is unchanged." else "Nothing was imported.")
       return(invisible(NULL))
+    }
+
+    if (identical(format, "pd_tmt") && is.null(unreadChannels) && is.null(repeatedPlexes)) {
+      channels <- tryCatch(inspectChannelsFn(search_results_path), error = function(e) NULL)
+      if (!is.null(channels) && (channels$can_drop || channels$can_keep)) {
+        localData$import_error <- NULL
+        pending_channels$question <- list(psmRollup = psmRollup, n = length(channels$columns),
+          repeated = channels$repeated_plexes)
+        showModalFn(buildProtImportChannelModal(channels, session$ns))
+        return(invisible(NULL))
+      }
     }
 
     startProcessingFn(
@@ -402,6 +430,8 @@ registerProtImportObservers <- function(
           messageFn = messageFn
         )
         if (!is.null(psmRollup)) read_arguments$psmRollup <- psmRollup
+        if (!is.null(unreadChannels)) read_arguments$unreadChannels <- unreadChannels
+        if (!is.null(repeatedPlexes)) read_arguments$repeatedPlexes <- repeatedPlexes
         data_import_result <- do.call(readDataWithStatusFn, read_arguments)
         if (is.list(data_import_result) && !is.null(data_import_result$psm_rollup)) {
           recordProtImportPsmRollup(localData, data_import_result$psm_rollup, experimentPaths$source_dir, logInfo)
@@ -542,6 +572,42 @@ registerProtImportObservers <- function(
     reqFn(!is.null(localData$psm_info))
     runImport(psmRollup = readProtImportPsmRollupOptions(input))
   })
+
+  # Nothing is left out, kept under a channel name, or read as separate plexes, without one of these answers.
+  answerChannels <- function(choice, repeats = NULL) {
+    question <- pending_channels$question
+    reqFn(!is.null(question))
+    repeated <- length(question$repeated) > 0L
+    # With both questions in one window, the channel buttons wait for the answer about the repeated names.
+    if (!is.null(choice) && repeated && question$n > 0L) {
+      repeats <- input$tmt_repeats
+      if (!isTRUE(repeats %in% c("different_samples", "same_samples"))) {
+        showNotificationFn("Say first what the columns with the same channel and sample name hold.", type = "warning")
+        return(invisible(NULL))
+      }
+    }
+    pending_channels$question <- NULL
+    removeModalFn()
+    kept <- function() if (protImportHoldsImport(workflowData)) "Your earlier import is unchanged." else "Nothing was imported."
+    if (identical(repeats, "same_samples")) {
+      localData$import_error <- paste(sprintf(paste0("Not imported: you said that %s hold the same samples measured ",
+        "several times. Combine them in Proteome Discoverer, so that each sample has one column, and export the table ",
+        "again."), paste(question$repeated, collapse = ", ")), kept())
+      return(invisible(NULL))
+    }
+    if (is.null(choice) && (is.null(repeats) || question$n > 0L)) {
+      localData$import_error <- paste(if (question$n > 0L) {
+        sprintf("Cancelled: %d channel column(s) cannot be read as they are.", question$n)
+      } else "Cancelled: the question about the repeated sample names was not answered.", kept())
+      return(invisible(NULL))
+    }
+    runImport(psmRollup = question$psmRollup, unreadChannels = choice, repeatedPlexes = repeats)
+  }
+  observeEventFn(input$tmt_keep_channels, answerChannels("keep_unnamed"))
+  observeEventFn(input$tmt_drop_channels, answerChannels("drop"))
+  observeEventFn(input$tmt_cancel_channels, answerChannels(NULL))
+  observeEventFn(input$tmt_repeats_different, answerChannels(NULL, "different_samples"))
+  observeEventFn(input$tmt_repeats_same, answerChannels(NULL, "same_samples"))
 
   observeEventFn(input$confirm_organism, {
     reqFn(input$selected_organism)

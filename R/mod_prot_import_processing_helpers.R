@@ -46,6 +46,8 @@ importProtImportDataByFormat <- function(
     , importPdTmt = importProteomeDiscovererTMTData
     , logError = logger::log_error
     , psmRollup = NULL
+    , unreadChannels = NULL
+    , repeatedPlexes = NULL
 ) {
   # KIT-102 P2: the reading is the core's importProteomicsData; this GUI-side name maps the inputs to its options.
   importProteomicsData(
@@ -57,6 +59,8 @@ importProtImportDataByFormat <- function(
         , use_lfq = input$maxquant_use_lfq
         , filter_contaminants = input$maxquant_filter_contaminants
         , psm_rollup = psmRollup
+        , unread_channels = unreadChannels
+        , repeated_plexes = repeatedPlexes
       )
     , readers = list(
         diann = importDiann
@@ -200,6 +204,7 @@ finalizeProtImportSetupState <- function(
   # For the Data Summary: the quantity read (FragPipe, MaxQuant) and the TMT plexes.
   workflowData$processing_log$setup_import$import_options <- summary$import_options
   workflowData$processing_log$setup_import$tmt_plexes <- summary$tmt_plexes
+  workflowData$processing_log$setup_import$tmt_unused_plexes <- summary$tmt_unused_plexes
 
   invisible(workflowData$processing_log$setup_import)
 }
@@ -356,6 +361,14 @@ snapshotProtImportState <- function(workflowData, localData, experimentPaths = N
   )
 }
 
+#' Delete the temporary file copies of a snapshot that is no longer needed.
+#' @noRd
+dropProtImportSnapshotCopies <- function(snapshot) {
+  copies <- snapshot$copies[!is.na(snapshot$copies)]
+  if (length(copies)) unlink(copies)
+  invisible(NULL)
+}
+
 #' @noRd
 restoreProtImportState <- function(workflowData, localData, snapshot) {
   for (field in PROT_IMPORT_KEPT_FIELDS) workflowData[[field]] <- snapshot$fields[[field]]
@@ -371,6 +384,7 @@ restoreProtImportState <- function(workflowData, localData, snapshot) {
     if (is.na(snapshot$copies[[i]])) unlink(snapshot$files[[i]]) else
       file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)
   }
+  dropProtImportSnapshotCopies(snapshot)
   invisible(workflowData)
 }
 

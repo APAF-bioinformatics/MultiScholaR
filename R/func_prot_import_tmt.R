@@ -31,18 +31,161 @@ readXlsxLogicalAbundanceAsText <- function(data, path) {
 #' @noRd
 PD_TMT_CHANNEL <- "[0-9]+([A-Z]D?)?"
 
+#' Which abundance columns of a protein table can be read: `read` (a channel with a sample name), `unnamed` (a channel
+#' name without a sample name, which can be kept under the channel name) and `channel` (that name, or NA).
+#' @param columns The file's "Abundance: " (or "Abundance.") column names.
+#' @noRd
+pdTmtColumnStatus <- function(columns) {
+  read <- ifelse(grepl("^Abundance: ", columns),
+    grepl(paste0("^Abundance: F[0-9]+: ", PD_TMT_CHANNEL, ", .+$"), columns),
+    grepl(paste0("^Abundance[.]", PD_TMT_CHANNEL, "(_|$)"), columns))
+  pattern <- paste0("^Abundance: (F[0-9]+: )?(", PD_TMT_CHANNEL, "),?[[:space:]]*$")
+  unnamed <- !read & grepl(pattern, columns)
+  channel <- ifelse(unnamed, sub(pattern, "\\2", columns), NA_character_)
+  list(read = as.logical(read), unnamed = as.logical(unnamed), channel = as.character(channel))
+}
+
+#' Why a tab- or semicolon-separated protein table with decimal commas cannot be read; NULL when it has none.
+#' @param path The text file.
+#' @noRd
+pdTmtDecimalCommaText <- function(path) {
+  if (tolower(tools::file_ext(path)) %in% c("xlsx", "zip")) return(NULL)
+  lines <- readLines(path, n = 201L, warn = FALSE)
+  if (length(lines) < 2L) return(NULL)
+  separator <- if (grepl("\t", lines[[1L]])) "\t" else if (grepl(";", lines[[1L]])) ";" else return(NULL)
+  fields <- function(line) gsub("^\"|\"$", "", strsplit(line, separator, fixed = TRUE, useBytes = TRUE)[[1L]])
+  abundance <- which(grepl("^Abundance: |^Abundance[.]", fields(lines[[1L]])))
+  values <- unlist(lapply(lines[-1L], function(line) fields(line)[abundance]))
+  # Exactly three digits after the comma could be a thousands separator.
+  decimal <- grep("^-?[0-9]+,([0-9]{1,2}|[0-9]{4,})$", values, value = TRUE, useBytes = TRUE)
+  if (!length(decimal)) return(NULL)
+  sprintf(paste0("The quantities in %s are written with a decimal comma (for example %s) and its columns are separated ",
+    "by %s. This import reads a decimal point only. Export the table from Proteome Discoverer again with a point as the ",
+    "decimal mark (the Windows number format), or replace the decimal commas with points."),
+    basename(path), decimal[[1L]], if (separator == ";") "semicolons" else "tabs")
+}
+
+#' The F numbers of columns that hold the same channels and sample names again and again: every channel-and-name pair
+#' is in more than one of them. Plexes with general sample names, fractions and repeat injections look alike here.
+#' @param columns The file's "Abundance: " (or "Abundance.") column names.
+#' @return The F numbers, or `character(0)`.
+#' @noRd
+pdTmtRepeatedPlexes <- function(columns) {
+  f <- ifelse(grepl("^Abundance: F[0-9]+:", columns), sub("^Abundance: (F[0-9]+):.*$", "\\1", columns), NA_character_)
+  if (anyNA(f) || length(unique(f)) < 2L || !any(table(f) > 1L)) return(character(0))
+  status <- pdTmtColumnStatus(columns)
+  use <- if (any(status$read)) status$read else status$unnamed
+  pair <- sub(",[[:space:]]*$", "", sub("^Abundance: F[0-9]+: ", "", columns[use]))
+  if (!length(pair) || any(table(pair) < 2L)) return(character(0))
+  unique(f[use])
+}
+
+#' How many rows of a column hold a value: a number other than 0 (Proteome Discoverer writes 0 for "not quantified").
+#' @noRd
+pdTmtRowsWithValues <- function(x) {
+  value <- suppressWarnings(as.numeric(as.character(x)))
+  sum(!is.na(value) & value != 0)
+}
+
+#' The columns of one file that cannot be read as they are, with what the question and the record say about each.
+#' @noRd
+pdTmtLeftOutRows <- function(file, column, unnamed, values, rows) {
+  if (!length(column)) return(list())
+  lapply(seq_along(column), function(i) list(file = file, column = column[[i]],
+    reason = if (unnamed[[i]]) "no sample name" else "not a heading this version reads as a channel",
+    rows_with_values = as.integer(values[[i]]), rows = as.integer(rows)))
+}
+
+#' Look for channels a Proteome Discoverer TMT file holds that cannot be read as they are, before anything is imported,
+#' so that the user can be asked. NULL when there are none (or the file cannot be looked at: the reader then says why).
+#' @param path The selected file (a protein table, a PSMs table, or a zip of them).
+#' @return NULL, or `list(columns, unnamed, can_drop, can_keep, single_channel_plexes, repeated_plexes)`.
+#' @noRd
+inspectPdTmtChannels <- function(path) {
+  files <- path
+  if (tolower(tools::file_ext(path)) == "zip") {
+    directory <- tempfile("tmt-look-")
+    on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+    utils::unzip(path, exdir = directory)
+    files <- selectPdZipMembers(list.files(directory, recursive = TRUE, full.names = TRUE))
+  }
+  left <- list()
+  unnamed_count <- 0L
+  readable <- integer(0)
+  keepable <- integer(0)
+  single <- character(0)
+  repeated <- character(0)
+  for (file in files) {
+    header <- readPdTableHeader(file)
+    psm <- !identical(classifyPdTableHeader(header)$kind, "protein")
+    if (psm) {
+      normalized <- normalizePdHeaderNames(header)
+      is_abundance <- grepl("^abundance: ", normalized)
+      columns <- header[is_abundance]
+      status <- list(read = grepl(PD_PSM_REPORTER_PATTERN, normalized[is_abundance]),
+        unnamed = rep(FALSE, length(columns)))
+    } else {
+      columns <- header[grepl("^Abundance: |^Abundance[.]", header)]
+      columns <- columns[!grepl("^Abundance[.](Ratio|Count)", columns)]
+      status <- pdTmtColumnStatus(columns)
+      repeated <- union(repeated, pdTmtRepeatedPlexes(columns))
+    }
+    readable <- c(readable, sum(status$read))
+    keepable <- c(keepable, sum(status$read | status$unnamed))
+    if (all(status$read)) next
+    unread <- columns[!status$read]
+    if (tolower(tools::file_ext(file)) == "xlsx") {
+      table <- readxl::read_excel(file, col_types = "text")
+      values <- vapply(unread, function(column) pdTmtRowsWithValues(table[[column]]), numeric(1))
+      rows <- nrow(table)
+    } else {
+      table <- vroom::vroom(file, col_select = dplyr::all_of(unread), show_col_types = FALSE,
+        col_types = vroom::cols(.default = "c"), .name_repair = "minimal")
+      values <- vapply(seq_along(unread), function(i) pdTmtRowsWithValues(table[[i]]), numeric(1))
+      rows <- nrow(table)
+    }
+    unnamed_count <- unnamed_count + sum(status$unnamed)
+    left <- c(left, pdTmtLeftOutRows(basename(file), unread, status$unnamed[!status$read], values, rows))
+    if (!psm) {
+      f_number <- function(x) ifelse(grepl("^Abundance: F[0-9]+:", x), sub("^Abundance: (F[0-9]+):.*$", "\\1", x), NA)
+      all_f <- table(f_number(columns))
+      read_f <- f_number(columns[status$read])
+      lone <- names(all_f)[all_f > 1L & vapply(names(all_f), function(f) sum(read_f %in% f) == 1L, logical(1))]
+      if (length(lone)) single <- c(single, sprintf("Only 1 channel of plex %s (%s) can be read by its sample name.",
+        lone, basename(file)))
+    }
+  }
+  # A file of which nothing can be read is refused by the reader: there is nothing to ask about its names.
+  if (!length(left) && !length(repeated)) return(NULL)
+  list(columns = left, unnamed = unnamed_count, can_drop = all(readable > 0L), can_keep = unnamed_count > 0L &&
+    all(keepable > 0L), single_channel_plexes = single, repeated_plexes = repeated)
+}
+
 #' Refuse a protein table when an abundance column cannot be read as a channel with a sample name: the message names
 #' what was read and what was not.
 #' @param columns The file's "Abundance: " (or "Abundance.") column names.
 #' @param file The file's name.
 #' @noRd
 checkPdTmtAbundanceColumns <- function(columns, file) {
-  read <- ifelse(grepl("^Abundance: ", columns),
-    grepl(paste0("^Abundance: F[0-9]+: ", PD_TMT_CHANNEL, ", .+$"), columns),
-    grepl(paste0("^Abundance[.]", PD_TMT_CHANNEL, "(_|$)"), columns))
+  status <- pdTmtColumnStatus(columns)
+  read <- status$read
   if (all(read)) return(invisible(columns))
   quoted <- function(x) paste0("'", x, "'", collapse = ", ")
-  unnamed <- grepl(paste0("^Abundance: (F[0-9]+: )?", PD_TMT_CHANNEL, "[[:space:]]*$"), columns[!read])
+  unnamed <- status$unnamed[!read]
+  # A file with no channel in any heading, or headings another program rewrote, needs other advice than a missing name.
+  if (!any(read) && !any(unnamed)) {
+    channel <- paste0("^Abundance[.: ]+(F[0-9]+[.: ]+)?1(2[6-9]|3[0-5])([NC]D?)?([,._ ]|$)")
+    message <- if (all(grepl("^Abundance[.][.]", columns))) {
+      sprintf(paste0("The %d 'Abundance' headings in %s have dots where Proteome Discoverer writes ':' and spaces, as ",
+        "after the table is saved again from R or another program: %s. Import the table as Proteome Discoverer ",
+        "exported it."), length(columns), file, quoted(columns))
+    } else if (!any(grepl(channel, columns))) {
+      sprintf(paste0("The %d 'Abundance' headings in %s name no TMT channel (126, 127N and so on): %s. This looks like a ",
+        "label-free table. This route reads TMT reporter channels only, and the app has no reader for label-free ",
+        "Proteome Discoverer tables."), length(columns), file, quoted(columns))
+    }
+    if (!is.null(message)) rlang::abort(message, class = "prot_import_tmt_unread_channels", call = NULL)
+  }
   read_text <- if (any(read)) paste0(" Columns that could be read: ", quoted(columns[read]), ".") else ""
   message <- if (all(unnamed)) {
     sprintf(paste0("%d of %d abundance columns in %s have no sample name: %s.%s Enter the sample names in Proteome ",
@@ -72,6 +215,14 @@ checkPdTmtAbundanceColumns <- function(columns, file) {
 #'   (a number in (0, 1]); `interference_cut` is NULL, 50 or 30 (percent isolation interference); `mapping` is NULL (each
 #'   spectrum file is one plex) or a data frame with the columns `spectrum_file` and `plex` that says which spectrum files
 #'   belong to one plex. A missing element takes the default.
+#' @param unread_channels What to do with abundance columns that cannot be read as a channel with a sample name. NULL (the
+#'   default) refuses the file and names them. `"drop"` imports without them. `"keep_unnamed"` keeps a channel that has no
+#'   sample name under its channel name (for example 127N) and imports without the others. What was kept or left out is
+#'   returned in `import_options`.
+#' @param repeated_plexes What to do when every channel-and-name pair of a table is in more than one F number. The
+#'   headings cannot tell plexes with general sample names from the same samples measured several times. NULL (the
+#'   default) refuses the file; `"different_samples"` reads each F number as a plex. Measurements of the same samples are
+#'   not combined here: combine them in Proteome Discoverer and export again.
 #'
 #' @return A list containing three elements:
 #'   \item{data}{A tibble with the processed and reshaped data.}
@@ -89,10 +240,18 @@ checkPdTmtAbundanceColumns <- function(columns, file) {
 #' @importFrom dplyr rename_with select mutate everything
 #' @importFrom stringr str_extract
 #' @export
-importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
+importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_channels = NULL,
+                                            repeated_plexes = NULL) {
+  if (!is.null(repeated_plexes)) repeated_plexes <- match.arg(repeated_plexes, "different_samples")
+  if (!is.null(unread_channels)) unread_channels <- match.arg(unread_channels, c("drop", "keep_unnamed"))
   log_info(paste("Starting Proteome Discoverer TMT import from:", filepath))
   # Which file or F number each batch came from, for the import page.
   plex_info <- list()
+  # What the user's choice kept under a channel name or left out, and F numbers that were not taken as plexes.
+  left_out <- list()
+  kept_unnamed <- character(0)
+  unused_plexes <- list()
+  repeats_read <- FALSE
   
   process_single_file <- function(file_path, batch_name = NULL) {
     log_info(sprintf("Reading file: %s", basename(file_path)))
@@ -139,6 +298,9 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
           class = "prot_import_repeated_protein", call = NULL)
       }
     } else {
+      # With decimal commas the commas can be taken as the column separator: then the column is there, and unseen.
+      comma <- pdTmtDecimalCommaText(file_path)
+      if (!is.null(comma)) rlang::abort(comma, class = "prot_import_non_numeric_quantity", call = NULL)
       stop("Required column 'Accession' not found in file: ", basename(file_path),
            " (also checked Master.Protein.Accessions). Available columns: ",
            paste(head(names(data), 10), collapse = ", "), call. = FALSE)
@@ -156,17 +318,49 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
     abundance_cols_raw <- names(data)[grepl("^Abundance: |^Abundance\\.", names(data))]
     # Ratio and count columns written with dots are not reporter channels.
     abundance_cols_raw <- abundance_cols_raw[!grepl("^Abundance[.](Ratio|Count)", abundance_cols_raw)]
-    # Every channel column is either read or named in a refusal: none is left out without a word.
-    checkPdTmtAbundanceColumns(abundance_cols_raw, basename(file_path))
+    # The plex of a column is its F number. Plexes are counted over every channel column of the file, so that a channel
+    # that is left out does not change what the others are.
+    f_number <- function(x) ifelse(grepl("^Abundance: F[0-9]+:", x),
+      sub("^Abundance: (F[0-9]+):.*$", "\\1", x), NA_character_)
+    all_plex <- f_number(abundance_cols_raw)
+    all_plex <- all_plex[!is.na(all_plex)]
+    # Every channel column is read, or named: in a refusal, or (by the caller's choice) in the import's record.
+    status <- pdTmtColumnStatus(abundance_cols_raw)
+    repeated_f <- pdTmtRepeatedPlexes(abundance_cols_raw)
+    keep_unnamed <- rep(FALSE, length(abundance_cols_raw))
+    if (!all(status$read)) {
+      if (is.null(unread_channels)) checkPdTmtAbundanceColumns(abundance_cols_raw, basename(file_path))
+      if (identical(unread_channels, "keep_unnamed")) keep_unnamed <- status$unnamed
+      used <- status$read | keep_unnamed
+      if (!any(used)) checkPdTmtAbundanceColumns(abundance_cols_raw, basename(file_path))
+      dropped <- abundance_cols_raw[!used]
+      left_out <<- c(left_out, pdTmtLeftOutRows(basename(file_path), dropped, status$unnamed[!used],
+        vapply(dropped, function(column) pdTmtRowsWithValues(data[[column]]), numeric(1)), nrow(data)))
+      kept_unnamed <<- c(kept_unnamed, status$channel[keep_unnamed])
+      data <- data[, setdiff(names(data), dropped), drop = FALSE]
+      abundance_cols_raw <- abundance_cols_raw[used]
+      keep_unnamed <- keep_unnamed[used]
+    }
     normalized_abundance_names <- ifelse(grepl("^Abundance: ", abundance_cols_raw),
       sub(paste0("^Abundance: F[0-9]+: (", PD_TMT_CHANNEL, "), (.+)$"), "\\1_\\3", abundance_cols_raw),
       sub("^Abundance\\.", "", abundance_cols_raw))
-    # The plex of a column is its F number. With several plexes the F number is the batch (owner decision S-4).
-    column_plex <- ifelse(grepl("^Abundance: F[0-9]+:", abundance_cols_raw),
-      sub("^Abundance: (F[0-9]+):.*$", "\\1", abundance_cols_raw), NA_character_)
-    plexes <- unique(column_plex)
+    normalized_abundance_names[keep_unnamed] <- pdTmtColumnStatus(abundance_cols_raw)$channel[keep_unnamed]
+    column_plex <- f_number(abundance_cols_raw)
     # A plex holds two or more channels. A table that gives every column its own F number names no plexes.
-    several_plexes <- length(plexes) > 1L && !anyNA(plexes) && all(table(column_plex) > 1L)
+    several_plexes <- length(unique(all_plex)) > 1L && !anyNA(column_plex) && any(table(all_plex) > 1L)
+    if (several_plexes && length(repeated_f)) {
+      if (is.null(repeated_plexes)) {
+        rlang::abort(sprintf(paste0("%s in %s hold the same channels with the same sample names. The headings cannot ",
+          "tell separate plexes from the same samples measured several times (fractions or repeat injections). If they ",
+          "are different samples, read the file with repeated_plexes = \"different_samples\". Otherwise combine them ",
+          "in Proteome Discoverer and export the table again."), paste(repeated_f, collapse = ", "),
+          basename(file_path)), class = "prot_import_tmt_repeated_names", call = NULL)
+      }
+      repeats_read <<- TRUE
+    }
+    if (!several_plexes && length(unique(all_plex)) > 1L) {
+      unused_plexes[[length(unused_plexes) + 1L]] <<- list(file = basename(file_path), f_numbers = unique(all_plex))
+    }
     # The same channel and sample name in two plexes (a pool, a reference) are two samples: the F number tells them apart.
     if (several_plexes && anyDuplicated(normalized_abundance_names) &&
         !anyDuplicated(paste(column_plex, normalized_abundance_names))) {
@@ -194,8 +388,10 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
         in_batch <- column_batch == label
         plex_info[[length(plex_info) + 1L]] <<- list(batch = label, file = basename(file_path),
           plex = if (several_plexes) column_plex[in_batch][[1L]] else NA_character_,
-          samples = sub(paste0("^Abundance: F[0-9]+: (", PD_TMT_CHANNEL, "), (.+)$"), "\\1 (\\3)",
-            sub("^Abundance\\.", "", abundance_cols_raw[in_batch])))
+          samples = ifelse(keep_unnamed[in_batch],
+            paste(pdTmtColumnStatus(abundance_cols_raw[in_batch])$channel, "(no sample name)"),
+            sub(paste0("^Abundance: F[0-9]+: (", PD_TMT_CHANNEL, "), (.+)$"), "\\1 (\\3)",
+              sub("^Abundance\\.", "", abundance_cols_raw[in_batch]))))
       }
     }
 
@@ -277,7 +473,7 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
         "). Please import one kind at a time."), class = "prot_import_psm_mixed", call = NULL)
     }
     if (identical(unique(member_kinds), "psm")) {
-      return(importPdPsmFiles(files_to_process, psm_rollup))
+      return(importPdPsmFiles(files_to_process, psm_rollup, unread_channels))
     }
     if (!is.null(psm_rollup)) stopPdPsmRollupUnused()
 
@@ -333,7 +529,7 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
     message(sprintf("   Condition FALSE: File is NOT a ZIP archive"))
     # Process a single non-zip file
     if (identical(pdTableKind(filepath), "psm")) {
-      return(importPdPsmFiles(filepath, psm_rollup))
+      return(importPdPsmFiles(filepath, psm_rollup, unread_channels))
     }
     if (!is.null(psm_rollup)) stopPdPsmRollupUnused()
     final_data <- process_single_file(filepath)
@@ -354,6 +550,15 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
   )
   # Only a zip or a table with several plexes has a batch to report.
   if (length(plex_info)) result$tmt_plexes <- plex_info
+  if (length(unused_plexes)) result$tmt_unused_plexes <- unused_plexes
+  if (length(left_out) || length(kept_unnamed)) {
+    result$import_options <- pdTmtChannelRecord(unread_channels, kept_unnamed, left_out)
+  }
+  # The answer that the repeated names are different samples is kept with the import.
+  if (repeats_read) {
+    result$import_options <- c(result$import_options %||% list(format = "pd_tmt"),
+      list(repeated_plexes_choice = repeated_plexes))
+  }
   
   return(result)
 }
@@ -482,6 +687,13 @@ countPdPsmFile <- function(path) {
     c(matches = as.numeric(counts$matches), spectrum_files = as.numeric(counts$spectrum_files))
 }
 
+#' The record of the user's choice about channels that could not be read, kept with the import.
+#' @noRd
+pdTmtChannelRecord <- function(choice, kept_unnamed, left_out) {
+    list(format = "pd_tmt", unread_channels_choice = choice, channels_kept_without_sample_name = as.list(kept_unnamed),
+        channels_left_out = left_out)
+}
+
 #' Read one PSM file into DuckDB and apply the roll-up's row rules there (KIT-302, KIT-162 section 5.1, VAL-606 D2).
 #'
 #' A text file is read by DuckDB, every column as text, with a stored row-order key (`row_number() OVER ()`, which DuckDB
@@ -501,7 +713,7 @@ countPdPsmFile <- function(path) {
 #' @return A list: `spectrum_files` (distinct, in file order), `channels`, `has_q`, `has_interference`, `classify(plexmap,
 #'   options)`, `fetch(plex)`, `fetch_all()`, `extra_by_rn()`, `close()`.
 #' @noRd
-loadPdPsmTable <- function(path, extra_columns = character(), session = NULL, id = 1L) {
+loadPdPsmTable <- function(path, extra_columns = character(), session = NULL, id = 1L, unread_channels = NULL) {
     header <- readPdTableHeader(path)
     normalized <- normalizePdHeaderNames(header)
     raw <- function(name) if (name %in% normalized) header[[match(name, normalized)]] else NA_character_
@@ -512,7 +724,7 @@ loadPdPsmTable <- function(path, extra_columns = character(), session = NULL, id
     }
     reporter_index <- which(grepl(PD_PSM_REPORTER_PATTERN, normalized))
     unread <- header[grepl("^abundance: ", normalized) & !grepl(PD_PSM_REPORTER_PATTERN, normalized)]
-    if (length(unread)) {
+    if (length(unread) && (is.null(unread_channels) || !length(reporter_index))) {
         rlang::abort(paste0(length(unread), " 'Abundance:' column(s) in ", basename(path), " could not be read as a TMT ",
             "channel: ", paste0("'", unread, "'", collapse = ", "), ". Columns that could be read: ",
             if (length(reporter_index)) paste0("'", header[reporter_index], "'", collapse = ", ") else "none",
@@ -636,7 +848,19 @@ SELECT rn, plex, CASE WHEN reason3 IS NULL AND ", cut, " IS NOT NULL AND (interf
         names(out) <- c("rn", extra_columns)
         out
     }
-    list(spectrum_files = spectrum_files, channels = channels, has_q = present[["q"]],
+    # The columns left out by the caller's choice, with the number of matches that have a value in each.
+    left_out <- if (length(unread)) {
+        counted <- if (tolower(tools::file_ext(path)) == "xlsx") {
+            frame <- readxl::read_excel(path, col_types = "text")
+            c(rows = nrow(frame), vapply(unread, function(column) pdTmtRowsWithValues(frame[[column]]), numeric(1)))
+        } else {
+            unlist(DBI::dbGetQuery(connection, paste0("SELECT count(*) AS rows, ", paste0(
+                "count(*) FILTER (WHERE TRY_CAST(", quote_id(unread), " AS DOUBLE) <> 0) AS v", seq_along(unread),
+                collapse = ", "), " FROM ", pdPsmReadCsvSql(connection, path))))
+        }
+        pdTmtLeftOutRows(basename(path), unread, rep(FALSE, length(unread)), counted[-1L], counted[[1L]])
+    } else list()
+    list(left_out = left_out, spectrum_files = spectrum_files, channels = channels, has_q = present[["q"]],
         has_interference = present[["interference"]], classify = classify, fetch = fetch, fetch_all = fetch_all, extra_by_rn = extra_by_rn,
         close = close)
 }
@@ -646,13 +870,14 @@ SELECT rn, plex, CASE WHEN reason3 IS NULL AND ", cut, " IS NOT NULL AND (interf
 #' @param rollup The confirmed options (`resolvePdPsmOptions`).
 #' @return The importer's list with the counts in `psm_rollup`.
 #' @noRd
-importPdPsmFiles <- function(paths, rollup) {
+importPdPsmFiles <- function(paths, rollup, unread_channels = NULL) {
     options <- resolvePdPsmOptions(rollup)
     log_info(sprintf("Peptide-spectrum match export: %d file(s), rolling matches up into protein values", length(paths)))
     tables <- vector("list", length(paths))
     session <- openPdPsmSession()
     on.exit(session$close(), add = TRUE)
-    for (i in seq_along(paths)) tables[[i]] <- loadPdPsmTable(paths[[i]], session = session, id = i)
+    for (i in seq_along(paths)) tables[[i]] <- loadPdPsmTable(paths[[i]], session = session, id = i,
+        unread_channels = unread_channels)
     channels <- tables[[1L]]$channels
     if (!all(vapply(tables, function(table) identical(table$channels, channels), logical(1)))) {
         rlang::abort("The files do not have the same TMT reporter channels, so they cannot be combined.",
@@ -785,5 +1010,7 @@ importPdPsmFiles <- function(paths, rollup) {
         psm_rollup = list(options = echoed, counts = counts)
     )
     result$tmt_plexes <- plex_info
+    left_out <- unlist(lapply(tables, function(table) table$left_out), recursive = FALSE)
+    if (length(left_out)) result$import_options <- pdTmtChannelRecord(unread_channels, character(0), left_out)
     result
 }

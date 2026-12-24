@@ -234,7 +234,9 @@ protImportMissingColumns <- function(headers, format) {
   has <- function(...) any(c(...) %in% headers)
   absent <- function(columns) sprintf("the column '%s'", columns[!columns %in% headers])
   switch(format,
-    "diann" = absent(c("Protein.Group", "Stripped.Sequence", "Run")),
+    "diann" = c(absent(c("Protein.Group", "Stripped.Sequence", "Run")),
+      if (!has("Precursor.Normalised", "Precursor.Quantity"))
+        "a quantity column ('Precursor.Normalised' or 'Precursor.Quantity')"),
     "spectronaut" = absent(c("PG.ProteinGroups", "PG.Quantity", "R.FileName")),
     "pd_tmt" = c(if (!has("Accession", "Master.Protein.Accessions")) "a protein accession column",
       if (!any(grepl("^Abundance: |^Abundance[.]", headers))) "'Abundance:' columns"),
@@ -242,12 +244,58 @@ protImportMissingColumns <- function(headers, format) {
       dotted <- normaliseMaxQuantColumnNames(headers)
       c(if (!any(c("Majority.protein.IDs", "Protein.IDs", "Protein.Ids", "Protein ID") %in% dotted))
           "a protein ID column",
-        if (!any(grepl("^(LFQ[.])?[Ii]ntensity[.]", dotted))) "'Intensity' columns")
+        # The reader takes 'Intensity' and 'LFQ intensity' as MaxQuant writes them, with that capital letter.
+        if (!any(grepl("^(LFQ[.]intensity|Intensity)[.]", dotted))) "'Intensity' columns (written with a capital I)")
     },
     "fragpipe" = c(if (!any(tolower(headers) %in% c("protein id", "protein.id", "protein_id", "protein")))
         "a protein ID column",
       if (!any(grepl("Intensity$", headers, ignore.case = TRUE))) "'Intensity' columns"),
     character())
+}
+
+#' Why the reader would refuse a file that has the columns it needs, for the format card; NULL otherwise.
+#' @param filePath The chosen file. @param format The detected format. @param headers Its column names, when read.
+#' @noRd
+protImportRefusalReason <- function(filePath, format, headers = NULL) {
+  tryCatch({
+    if (identical(format, "fragpipe") && tolower(tools::file_ext(filePath)) != "zip") {
+      column <- headers[tolower(headers) %in% c("protein id", "protein.id", "protein_id", "protein")]
+      if (!length(column)) return(NULL)
+      ids <- vroom::vroom(filePath, col_select = dplyr::all_of(column[[1L]]), col_types = vroom::cols(.default = "c"),
+        show_col_types = FALSE, .name_repair = "minimal")[[1L]]
+      return(protImportRepeatedIdsText(ids))
+    }
+    if (!identical(format, "pd_tmt")) return(NULL)
+    comma <- if (!identical(classifyPdTableHeader(readPdTableHeader(filePath))$kind, "psm")) pdTmtDecimalCommaText(filePath)
+    if (!is.null(comma)) return(comma)
+    channels <- inspectPdTmtChannels(filePath)
+    if (!length(channels$columns)) return(NULL)
+    if (channels$can_drop || channels$can_keep) {
+      return(sprintf("%d channel column(s) cannot be read as they are. 'Process Imported Data' asks what to do with them.",
+        length(channels$columns)))
+    }
+    abundance <- headers[grepl("^Abundance: |^Abundance[.]", headers)]
+    abundance <- abundance[!grepl("^Abundance[.](Ratio|Count)", abundance)]
+    if (!length(abundance)) return("No abundance column can be read as a TMT channel.")
+    tryCatch({
+      checkPdTmtAbundanceColumns(abundance, basename(channels$columns[[1L]]$file))
+      NULL
+    }, error = conditionMessage)
+  }, error = function(e) NULL)
+}
+
+#' The refusal of a FragPipe table with several rows for one protein ID; NULL when each ID is on one row.
+#' @param ids The protein ID column.
+#' @noRd
+protImportRepeatedIdsText <- function(ids) {
+  ids <- as.character(ids)
+  ids <- ids[!is.na(ids) & nzchar(trimws(ids))]
+  repeated <- unique(ids[duplicated(ids)])
+  if (!length(repeated)) return(NULL)
+  sprintf(paste0("This looks like a FragPipe peptide table (several rows per protein): %d protein IDs are on more than ",
+    "one row, for example %s on %d rows. A protein table also has repeated IDs when several protein tables were ",
+    "pasted into one file. Please choose combined_protein.tsv from the same results folder."),
+    length(repeated), repeated[[1L]], sum(ids == repeated[[1L]]))
 }
 
 #' Read configuration without eager pools only in an owned DIA GUI session.
