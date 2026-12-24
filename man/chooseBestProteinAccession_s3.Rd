@@ -27,7 +27,8 @@ chooseBestProteinAccession_s3(
 
 \item{replace_zero_with_na}{Logical, whether to replace zeros with NA (default: TRUE)}
 
-\item{aggregation_method}{Character string aggregation method ("mean", "median", "sum") (default: "mean")}
+\item{aggregation_method}{Character string aggregation method ("mean", "median", "sum") (default: "mean").
+"sum" adds the values as they are; do not use it on log2 values.}
 }
 \value{
 Data frame with cleaned protein IDs and aggregated values

@@ -103,3 +103,9 @@ test_that("the page says how sum combines rows", {
     html <- paste(as.character(mod_prot_qc_protein_cleanup_ui("c")), collapse = " ")
     expect_match(html, "'sum' adds the values on the original scale and takes log2 again", fixed = TRUE)
 })
+
+test_that("sum stops with a plain message when finite values do not give a finite sum", {
+    expect_error(sumLog2Abundance(c(2e4, 3e4)), "not on the log2 scale")
+    expect_identical(sumLog2Abundance(c(3e4, NA)), 3e4)
+    expect_identical(sumLog2Abundance(c(10, 10)), 11)
+})
