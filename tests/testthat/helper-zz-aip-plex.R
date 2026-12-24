@@ -26,7 +26,10 @@ aipRefit <- function(run, label) {
       d <- data.frame(group = factor(design$group), batch = factor(design$batch)); mm <- stats::model.matrix(stats::as.formula(model), d)
       if (qr(mm)$rank < ncol(mm)) { say(basename(w), " ", model, " not full rank"); next }
       fit <- limma::eBayes(limma::contrasts.fit(limma::lmFit(m, mm), limma::makeContrasts(groupKO - groupWT, levels = colnames(mm))), trend = TRUE, robust = TRUE)
-      p <- fit$p.value[, 1L]; q <- tryCatch(qvalue::qvalue(p)$qvalues, error = function(e) rep(NA, length(p)))
+      # The contrast as a coefficient: limma's contrasts.fit is only approximate for proteins with missing values once batch is in the model.
+      d$group <- stats::relevel(d$group, "WT"); exact <- limma::eBayes(limma::lmFit(m, stats::model.matrix(stats::as.formula(sub("0 [+] ", "", model)), d)), trend = TRUE, robust = TRUE)
+      say(basename(w), " ", model, " proteins with a missing value ", sum(rowSums(is.na(m)) > 0L))
+      p <- exact$p.value[, "groupKO"]; q <- tryCatch(qvalue::qvalue(p)$qvalues, error = function(e) rep(NA, length(p)))
       line <- sprintf("%s [%s] n=%d BH<0.05: %d q<0.05: %d", basename(w), model, length(p), sum(stats::p.adjust(p, "BH") < 0.05, na.rm = TRUE), sum(q < 0.05, na.rm = TRUE))
       for (r in names(da)) {
         y <- da[[r]]; pc <- intersect(c("raw_pvalue", "P.Value"), names(y))[[1L]]
