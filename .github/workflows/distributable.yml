@@ -698,6 +698,7 @@ jobs:
           status=0
           # KIT-382: the unit tests of the dialog request checks (built-in runner); a failure does not stop the passes.
           node --test packaging/electron/choose-path.test.js || status=1
+          node --test packaging/electron/messages.test.js || status=1
           lifecycle_pass "test setting off" "" off "" --expect-package-commit "${MSR_PACKAGE_COMMIT:-}" --fault-cases --dialog-cases || status=1
           lifecycle_pass "test setting on" 1 on "" || status=1
           lifecycle_pass "test setting off, ELECTRON_RUN_AS_NODE=1" "" off 1 --expect-run-as-node-variable 1 || status=1
