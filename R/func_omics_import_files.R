@@ -201,7 +201,9 @@ omicsImportDecimalMark <- function(path, delim, layout, columns, force = FALSE) 
     # Every mark of these columns could also separate thousands: the page names one for the user to check.
     kind <- if (identical(result$mark, ",")) "comma" else if (!plain_dot) "dot"
     if (!is.null(kind)) {
-        notes <- lapply(found, function(x) {
+        # Masses, retention times and scores are written with three decimals: a left-out one of these asks nothing.
+        measure <- other & grepl("m/z|m\\.z|mz|mass|mw|rt|retention|score|similarity|s/n|product", tolower(headers))
+        notes <- lapply(found[!(kind == "dot" & measure)], function(x) {
             if (!is.null(x$seen[[kind]]) && is.null(x$seen[[paste0("plain_", kind)]])) {
                 omicsImportNumberNotes(if (kind == "comma") "comma" else "point", x$seen[[kind]]$column,
                     x$seen[[kind]]$value)
