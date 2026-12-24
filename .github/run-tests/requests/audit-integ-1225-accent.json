@@ -1,0 +1,36 @@
+{
+  "requested_by": "Audit of ux-fix2-integration-1224: probes",
+  "label": "audit integration accent",
+  "package_commit": "713ba3dd1ebeec96dba00c3e8e49fe7562db13b9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "MOFA2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "integration",
+        "extra"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out",
+        "AU_ACCENT": "1"
+      },
+      "out": "ux-out/integration/extra",
+      "timeout_minutes": 80
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
