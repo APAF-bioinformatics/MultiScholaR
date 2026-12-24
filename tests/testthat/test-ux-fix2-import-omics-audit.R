@@ -264,8 +264,11 @@ test_that("M3: group columns shown by their headings and other writers' names ar
   other <- c("m.z", "Retention.Time", "row m/z", "Similarity", "Mean", "KO_1")
   expect_identical(other[!omicsNonSampleColumns(other, "msdial")], "KO_1")
   expect_identical(omicsStatisticColumns(list(c("", "\"Average\"", "\"Stdev\"", "1")), 4L), c(FALSE, TRUE, TRUE, FALSE))
-  status <- paste(as.character(omicImportFormatStatus("xcms", 0.9, omicGuiConfig("metabolomics")$import$format_labels)),
-    collapse = "")
+  # By name: the card's arguments differ before and after the merge with the proteomics import lane.
+  arguments <- list(detected_format = "xcms", format_confidence = 0.9, sample_columns = "KO_1",
+    labels = omicGuiConfig("metabolomics")$import$format_labels)
+  status <- paste(as.character(do.call(omicImportFormatStatus,
+    arguments[intersect(names(arguments), names(formals(omicImportFormatStatus)))])), collapse = "")
   expect_match(status, "alert-warning", fixed = TRUE)
   expect_match(status, "has no reader of its own", fixed = TRUE)
 })
