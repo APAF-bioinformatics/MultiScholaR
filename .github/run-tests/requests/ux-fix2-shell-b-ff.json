@@ -1,0 +1,24 @@
+{
+  "requested_by": "shell lane audit corrections: ff",
+  "label": "shell lane audit corrections: ff",
+  "package_commit": "e12ff01d144c346199ceacf23247de1fff92c51e",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell.R",
+    "test-ux-fix2-shell-keys.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

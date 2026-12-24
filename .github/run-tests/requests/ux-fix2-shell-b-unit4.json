@@ -1,0 +1,33 @@
+{
+  "requested_by": "shell lane audit corrections: unit4",
+  "label": "shell lane audit corrections: unit4",
+  "package_commit": "1fad836c7b2da2a2f66101fd7af907ab9e9b44ea",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell.R",
+    "test-ux-fix2-shell-keys.R",
+    "test-ux-fix2-shell-browser.R",
+    "test-kit374-path-warning.R",
+    "test-kit373-setup-busy.R",
+    "test-kit351-save-design-session.R",
+    "test-app-shell-shared.R",
+    "test-ux-fix-import-1222.R",
+    "test-kit341-integration-home.R",
+    "test-integration-gui.R",
+    "test-integration-results.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
