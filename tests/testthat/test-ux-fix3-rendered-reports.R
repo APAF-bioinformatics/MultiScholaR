@@ -55,7 +55,7 @@ ux3_study <- function(kind, ruv, itsd, method) c("Study Parameters", "==========
     paste("  normalisation_method =", method), "",
     if (itsd) c("ITSD Normalization:", "-------------------", "* Applied: Yes", "* Method Type: median",
         "* Aggregation: sum", "* ITSD Removed After Normalization: Yes", ""),
-    if (ruv) c("RUV-III Batch Correction:", "-------------------------", "* Applied: Yes",
+    if (ruv) c("RUV-III Batch Correction:", "-------------------------", "* Status: Applied",
         "* Grouping Variable: group", "* k value: 2", "* Control features: 30", ""),
     if (kind %in% c("dia", "lfq", "tmt")) c("Protein Accession Cleanup:", "--------------------------",
         "Cleanup Applied: Yes", "Delimiter Used: ;", "Aggregation Method: mean", "Proteins Before Cleanup: 389",
@@ -84,6 +84,11 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
         row.names = FALSE)
     if (record) {
         steps <- steps %||% ux3_steps(kind)
+        if (ruv && kind != "trx") {
+            state <- switch(kind, lipid = "lipid_ruv_corrected", metab = "metab_ruv_corrected", "ruv_corrected")
+            steps[[state]] <- ux3_step(state, list(ruv_applied = TRUE, k = 2L, negative_control_percentage = 10,
+                negative_control_count = 30L))
+        }
         if (scenario == "skipped") steps <- lapply(steps, function(step) {
             if (grepl(ux3_optional, step$state)) step$outcomes$skipped <- TRUE
             step
@@ -138,7 +143,9 @@ for (kind in names(ux3_templates)) for (scenario in c("all", "skipped", "undone"
 }
 
 test_that("rendered report: RUV-III, internal standards and no normalisation", {
-    for (kind in c("dia", "lfq", "tmt", "limpa")) ux3_clean(ux3_render(kind, "all", ruv = TRUE), paste(kind, "ruv"))
+    for (kind in c("dia", "lfq", "tmt", "limpa")) {
+        ux3_clean(ux3_render(kind, "all", ruv = TRUE), paste(kind, "ruv"))
+    }
     for (kind in c("lipid", "metab")) ux3_clean(ux3_render(kind, "all", ruv = TRUE, itsd = TRUE), paste(kind, "ruv"))
     for (kind in names(ux3_templates)) ux3_clean(ux3_render(kind, "all", method = "none"), paste(kind, "none"))
 })
