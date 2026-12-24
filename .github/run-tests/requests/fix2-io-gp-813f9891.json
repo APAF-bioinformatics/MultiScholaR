@@ -1,0 +1,34 @@
+{
+ "requested_by": "UX fix round two, import-omics: final head, count-table tests and R CMD check",
+ "label": "fix2-io-gp-813f9891",
+ "package_commit": "813f98912a47249f8b79716c7d8a20dea276c0ba",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-fix2-import-omics.R",
+  "test-ux-fix2-import-omics-app.R",
+  "test-module-ci-trx-import.R",
+  "test-module-ci-trx-app.R",
+  "test-e2e-trx-journey.R",
+  "test-e2e-transcriptomics-screen.R",
+  "test-gui-entry-transcriptomics.R",
+  "test-workflow-omics-import.R",
+  "test-ux-fix2-import-omics-card.R",
+  "test-ux-fix2-import-1224.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
