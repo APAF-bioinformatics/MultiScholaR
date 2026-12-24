@@ -301,7 +301,7 @@ omicsSessionLoadedText <- function(omic_type, saved, normalised = TRUE) {
 #' @param saved_status The exporting session's `tab_status`, or NULL.
 #' @noRd
 tickOmicsSessionSteps <- function(workflowData, saved_status = NULL) {
-    status <- shiny::isolate(workflowData$tab_status)
+    status <- workflowData$tab_status
     if (is.null(status)) return(invisible(NULL))
     for (step in c("setup_import", "design_matrix", "quality_control", "normalization")) {
         status[[step]] <- if (identical(saved_status$normalization, "pending") && step == "normalization") "pending" else "complete"
@@ -401,11 +401,11 @@ adoptTrxSession <- function(imported, workflowData, session, paths, omic_type = 
     metadata <- resolveDIAStateValue(manager$.context, manager$.context$native_metadata_reference)
     restored <- restoreTrxSessionFiles(imported, paths)
     manager$.context$experiment_paths <- paths
-    previous <- shiny::isolate(workflowData$state_manager)
+    previous <- workflowData$state_manager
     replaced_root <- if (inherits(previous, "DIAStateAdapter")) dirname(previous$.context$store$directory)
     # G2-06: tables the replaced owner held would point into a closed store; they are released with it.
     for (field in c("data_tbl", "data_cln", "ruv_normalised_for_da_analysis_obj")) {
-        if (isSavedWorkflowReference(shiny::isolate(workflowData[[field]]))) workflowData[[field]] <- NULL
+        if (isSavedWorkflowReference(workflowData[[field]])) workflowData[[field]] <- NULL
     }
     if (inherits(previous, "DIAStateAdapter")) closeDIAStateAdapter(previous)
     workflowData$state_manager <- attachDIAStateSession(manager, session, workflowData, omic_type = omic_type)
@@ -464,7 +464,7 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             contrast_choices = if (!is.null(contrasts) && nrow(contrasts)) contrasts$friendly_names %||% contrasts$contrasts)
         # Lipidomics and metabolomics: the tab's state name, assays and formula, as their `.rds` load sets them.
         if (!identical(omic_type, "transcriptomics")) {
-            manager <- shiny::isolate(workflowData$state_manager)
+            manager <- workflowData$state_manager
             tab$current_state_name <- manager$current_state
             assay_names <- loaded$metadata$norm_tab$assay_names
             if (!is.null(assay_names)) {
