@@ -284,8 +284,6 @@ setMethod(
 
 
     # Prepare design matrix for limma
-    # VAL-1253: pooled and QC samples are in the plots above and not in the model.
-    theObject <- omicsModelObject(theObject)
 
     rownames(theObject@design_matrix) <- theObject@design_matrix |> dplyr::pull(one_of(theObject@sample_id))
 

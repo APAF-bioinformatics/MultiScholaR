@@ -68,7 +68,7 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
             ),
             shiny::helpText("Minimum groups that must meet the replicate threshold (default: 2)"),
             shiny::helpText("The last QC step, Protein Replicate Filter, uses this number too: it keeps a protein only if it has at least 2 values in each of this many groups."),
-            shiny::helpText("Samples marked as pooled or QC on the Design page are not counted here and are not in the differential analysis. Blank and empty samples are removed when the design is saved. Reference samples count as ordinary samples."),
+            shiny::helpText("Pooled, reference, QC and empty samples count as ordinary groups here and in the differential analysis. Remove empty channels on the Design page (Remove Selected Samples)."),
             # KIT-280 (VAL-354, VAL-365): drafts for the owner's wording pass.
             shiny::helpText("A value at or below the percentile below counts as present: only an absent value counts as missing."),
             shiny::helpText(PROTEIN_DIA_PEPTIDE_FILTER_SENTENCE),

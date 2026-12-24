@@ -386,20 +386,6 @@ initializeProtDesignImportedWorkflowState <- function(
     taxonId,
     organismName
 ) {
-  # VAL-1253: the blank and empty samples a sample_role column names leave the design and the table.
-  settled <- settleOmicsSampleRoles(importedDesign, suggest = FALSE)
-  if (length(settled$removed)) {
-    importedDesign <- settled$design
-    runColumn <- shiny::isolate(workflowData$column_mapping)$run_col %||% "Run"
-    importedDataCln <- importedDataCln[!as.character(importedDataCln[[runColumn]]) %in% names(settled$removed), ]
-    workflowData$config_list <- recordOmicsRemovedSamples(shiny::isolate(workflowData$config_list), settled$removed)
-  }
-  importedContrasts <- omicsOfferedContrasts(importedContrasts, importedDesign)
-  roleNote <- paste(c(omicsImportedSampleRoleNote(importedDesign),
-    if (length(settled$removed)) omicsSampleRoleText(settled$removed, saved = TRUE)), collapse = " ")
-  if (nzchar(roleNote) && !is.null(shiny::getDefaultReactiveDomain())) {
-    shiny::showNotification(roleNote, type = "warning", duration = NULL)
-  }
   workflowData$design_matrix <- importedDesign
   workflowData <- setDIAOwnedPayload(workflowData, "data_cln", importedDataCln)
   workflowData$contrasts_tbl <- importedContrasts

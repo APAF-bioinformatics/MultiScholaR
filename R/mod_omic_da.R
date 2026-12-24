@@ -251,8 +251,7 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 #' (an environment for the MCI fixtures: computed once per session).
 #' @noRd
 registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
-    output$contrasts_display <- shiny::renderPrint(cat(omicsDaSampleRoleNote( # VAL-1253
-        omicDaContrastsText(workflowData$contrasts_tbl, da$texts), workflowData$design_matrix, workflowData$config_list)))
+    output$contrasts_display <- shiny::renderPrint(cat(omicDaContrastsText(workflowData$contrasts_tbl, da$texts)))
     output$da_status <- shiny::renderPrint(cat(omicDaStatusText(tab$analysis_complete, tab$da_results_list,
         omicDaLoadedMetadata(tab, workflowData, binding), da$texts)))
     if (!isTRUE(da$model$editable)) {
@@ -780,9 +779,7 @@ omicDaPluginRunBlocker <- function(workflowData) {
 #' The contrasts and the status, as text (mod_prot_da_handlers_init.R:318-336 at fe97aac1).
 #' @noRd
 registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
-    output$contrasts_display <- shiny::renderText(omicsDaSampleRoleNote( # VAL-1253
-        diaDaContrastsView(tab$contrasts_available, da$texts),
-        if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list))
+    output$contrasts_display <- shiny::renderText(diaDaContrastsView(tab$contrasts_available, da$texts))
     output$da_status <- shiny::renderText(diaDaStatusView(tab$analysis_complete, tab$contrasts_available, da$texts,
         ready = !is.null(tab$current_s4_object), blocker = if (!is.null(workflowData)) omicDaPluginRunBlocker(workflowData)))
     invisible(output)

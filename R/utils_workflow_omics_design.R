@@ -428,8 +428,7 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     formulaString <- resolveOmicsDesignFormula(configList)
     results <- if (prot) {
         manager <- shiny::isolate(workflowData$state_manager)
-        payload <- function() buildProtDesignSaveResultsPayload(designMatrix, character(0), session$data, NULL, configList,
-            formulaString, suggestRoles = FALSE)
+        payload <- function() buildProtDesignSaveResultsPayload(designMatrix, character(0), session$data, NULL, configList, formulaString)
         built <- if (inherits(manager, "DIAStateAdapter")) withDIAStateScope(manager, payload) else payload()
         if (is.list(built) && inherits(manager, "DIAStateAdapter")) {
             built$data_reference <- withDIAStateScope(manager, function() saveDIAOwnedValue(built$data_cln, "design-assigned"))
@@ -438,7 +437,7 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
         built
     } else {
         buildOmicsDesignSavePayload(designMatrix, character(0), session$data, session$column_mapping, NULL, configList,
-            formulaString, idKey = design$id_mapping_key, unmarkedWithoutColumn = FALSE, suggestRoles = FALSE)
+            formulaString, idKey = design$id_mapping_key, unmarkedWithoutColumn = FALSE)
     }
     if (is.null(results)) omicsDesignRefuse("No samples have been assigned to groups in the design file.")
     if (is.character(results)) omicsDesignRefuse(results)
@@ -450,7 +449,7 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     groupOrder <- omicsDesignGroupOrder(results$design_matrix, readOmicsDesignGroupOrder(folder),
         used = !prot && is.function(design$group_levels))
     results$group_order <- groupOrder$levels
-    results$group_order_note <- paste(c(groupOrder$note, omicsImportedSampleRoleNote(results$design_matrix)), collapse = " ")
+    results$group_order_note <- groupOrder$note
     # K359-3: a folder that records no list carries the bus's, so the project folder written at commit matches the session.
     recordedList <- readOmicsDesignControlList(folder)
     results$ruv_control_list <- recordedList %||% shiny::isolate(workflowData$ruv_control_list) %||% character()
@@ -638,16 +637,6 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         writeOmicsDaFormulaIni(sourceDir, imported$config_list, create = TRUE)
     }
     workflowData$column_mapping <- imported$column_mapping
-    # VAL-1253: the blank and empty samples a file's sample_role column names leave the design and the tables.
-    settled <- settleOmicsSampleRoles(imported$design_matrix, suggest = FALSE)
-    if (length(settled$removed)) {
-        imported$design_matrix <- settled$design
-        imported$assay_list <- lapply(imported$assay_list, function(table)
-            table[, !names(table) %in% names(settled$removed), drop = FALSE])
-        imported$config_list <- recordOmicsRemovedSamples(imported$config_list, settled$removed)
-        workflowData$config_list <- imported$config_list
-    }
-    contrasts <- omicsOfferedContrasts(contrasts, imported$design_matrix)
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
     # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
@@ -680,10 +669,8 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     })
     logger::log_info(sprintf("Design import complete: '%s'", design$state_name))
     invisible(list(object = object, n_assays = length(imported$assay_list), n_samples = nrow(imported$design_matrix),
-        group_order_note = paste(c(omicsDesignGroupOrder(imported$design_matrix, imported$group_order,
-            used = is.function(design$group_levels))$note, omicsImportedSampleRoleNote(imported$design_matrix),
-            if (length(settled$removed)) paste(omicsSampleRoleText(settled$removed, saved = TRUE), collapse = " ")),
-            collapse = " ")))
+        group_order_note = omicsDesignGroupOrder(imported$design_matrix, imported$group_order,
+            used = is.function(design$group_levels))$note))
 }
 
 # ------------------------------------------------------------------------------------------------

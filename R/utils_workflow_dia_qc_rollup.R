@@ -446,10 +446,7 @@ computeDIAReferencePeptideGroups <- function(manager, reference, section, parame
     threshold <- NULL
     if (section == "peptideIntensityFiltering") {
         quantity <- args$peptide_quantity_column %||% object@norm_quantity_column
-        values <- if (omicsPooledInThreshold()) materializeDIATable(context, source, quantity, scope = scope)[[quantity]] else {
-            table <- materializeDIATable(context, source, c(object@sample_id, quantity), scope = scope)
-            table[[quantity]][!as.character(table[[object@sample_id]]) %in% omicsExcludedRuns(design, object@sample_id)]
-        }
+        values <- materializeDIATable(context, source, quantity, scope = scope)[[quantity]]
         values <- values[is.finite(values)]
         percentile <- parameters$peptides_intensity_cutoff_percentile
         if (length(percentile) != 1L || !is.finite(percentile) || percentile < 0 || percentile > 100) {
@@ -800,9 +797,7 @@ finishDIAReferencePeptideStep <- function(workflow, checkpoint, state_name, desc
         runs, removed, description)
     config <- handoff$config
     description <- handoff$description
-    # VAL-1253: the two group-based peptide filters name the pooled and QC samples they did not count.
-    result_text <- if (section %in% c("peptideIntensityFiltering", "removePeptidesWithOnlyOneReplicate"))
-        paste0(handoff$text, omicsPooledNoteLine(design, sample)) else handoff$text
+    result_text <- handoff$text
     workflow$qc_params$peptide_qc[[handoff$qc_name]] <- handoff$qc
     prior <- shiny::isolate(workflow$filtering_progress)
     prior_slots <- if (methods::is(prior, "FilteringProgress")) stats::setNames(
@@ -1698,7 +1693,6 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
             sprintf("Proteins remaining: %d\n", protein_count),
             sprintf("Groups required with at least 2 values: %d\n", min_groups),
             sprintf("Grouping variable: %s\n", grouping),
-            omicsPooledNoteLine(template@design_matrix, template@sample_id), # VAL-1253
             sprintf("Parallel cores used: %d\n", 1L),
             sprintf("Output file: %s\n", basename(output_file)),
             "State saved as: 'protein_replicate_filtered'\n",
