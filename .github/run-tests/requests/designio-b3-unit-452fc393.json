@@ -1,0 +1,24 @@
+{
+  "requested_by": "designio-b: unit file with the DIA-into-LFQ import case",
+  "label": "designio-b3-unit-452fc393",
+  "package_commit": "452fc3931230db7afdb637ba12b847387b7abd6c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "tests/testthat/test-ux-fix2-design-folder.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
