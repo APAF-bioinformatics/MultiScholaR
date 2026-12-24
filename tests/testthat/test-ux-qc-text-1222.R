@@ -44,7 +44,7 @@ test_that("A21 a skipped step is announced as skipped with its reason in plain w
   expect_false(grepl("technical_replicate_column_not_declared", qcSkipNotice("Missing value imputation", imputation)))
   expect_null(qcSkipNotice("Protein accession cleanup", "Protein Accession Cleanup Applied Successfully\n Proteins remaining: 5\n"))
   expect_identical(qcSkipNotice("between-sample normalisation", "Between-Sample Normalisation Skipped (none)\n Method: none\n"),
-    "Between-sample normalisation was skipped: you chose None, so the values are carried unchanged.")
+    "Between-sample normalisation was skipped: the method is None (the default for this route), so the values are carried unchanged.")
   expect_identical(qcSkipNotice("missing value imputation", "Missing Value Imputation Skipped\n Skip reason: x.\n"),
     "Missing value imputation was skipped: x.")
 })
@@ -64,7 +64,7 @@ test_that("A21 the in-process accession cleanup toast says skipped", {
 
 test_that("A22 A23 A24 A25 the filter descriptions state the rule the code applies", {
   replicate <- ux_html(mod_prot_qc_protein_replicate_ui("r"))
-  expect_match(replicate, "Keeps a protein only if it has at least 2 values in each of at least 2 groups. Control proteins you supplied are always kept.", fixed = TRUE)
+  expect_match(replicate, "Keeps a protein only if it has at least 2 values in each of at least 2 groups. Control proteins you supplied are kept if they have any value.", fixed = TRUE)
   expect_false(grepl("only one replicate", replicate, fixed = TRUE))
   expect_match(replicate, "this step runs on one core", fixed = TRUE)
   expect_false(grepl("Number of cores for parallel processing", replicate, fixed = TRUE))

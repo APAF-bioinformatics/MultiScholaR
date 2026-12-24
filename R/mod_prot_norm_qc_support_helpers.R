@@ -17,12 +17,19 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
       (!is.null(ruvOptimizationResult$sweep_diagnostic) || is.null(ruvOptimizationResult$separation_metric_used))) {
     result <- ruvOptimizationResult
     num <- function(x, format) if (length(x) == 1L && !is.na(x)) sprintf(format, x) else "not applicable"
+    # F-4: a run can have controls without a recorded share.
+    share <- if (length(result$best_percentage) == 1L && is.na(result$best_percentage) &&
+        sum(result$best_control_genes_index, na.rm = TRUE) > 0) "not recorded" else num(result$best_percentage, "%.1f%%")
     used <- c("RUV used in this run:", "",
-      paste0("* Share of proteins used as controls: ", num(result$best_percentage, "%.1f%%")),
+      paste0("* Share of proteins used as controls: ", share),
       paste0("* Number of factors (k): ", num(result$best_k, "%d")),
       paste0("* Control proteins: ", sum(result$best_control_genes_index, na.rm = TRUE)),
-      paste0("* RUV grouping variable: ", groupingVariable))
-    search <- if (!is.null(result$sweep_diagnostic)) c("", "The control search (it set k only under the Separation rule; otherwise shown for reference):", "",
+      paste0("* RUV grouping variable: ", groupingVariable),
+      # F-5: on DIA with limpa the Separation rule's figures are not in the search block below.
+      if (is.null(result$sweep_diagnostic) && !is.null(result$k_sweep) && isTRUE(result$ruv_applied) &&
+          identical(result$ruv_k_rule, "sweep_bounded")) paste("* The Separation rule set k; its plot is further down on this tab",
+            "while the Separation rule is selected."))
+    search <- if (!is.null(result$sweep_diagnostic)) c("", "The control search (it set k only under the Separation rule without your own control list; otherwise shown for reference):", "",
       paste0("* Best percentage: ", num(result$sweep_diagnostic$best_percentage, "%.1f%%")),
       paste0("* Best k value: ", num(result$sweep_diagnostic$best_k, "%d")),
       paste0("* Separation score: ", num(result$best_separation_score, "%.4f")),
@@ -74,6 +81,17 @@ protNormRuvNotYetText <- function() paste0("No RUV result yet. If you chose a RU
 #' @noRd
 protNormRuvNotUsedText <- function() "RUV was not used in this run (you chose to skip it). Nothing to show here."
 
+#' What the RUV plot and table say for a held result that carries neither (F-2): no control search ran, or, where the
+#' Separation rule ran, where its plot is; NULL when the result has a search of its own, or there is no result.
+#' @noRd
+protNormRuvNoSearchText <- function(ruvOptimizationResult) {
+  if (is.null(ruvOptimizationResult) || !is.null(ruvOptimizationResult$optimization_results) ||
+      !is.null(ruvOptimizationResult$sweep_diagnostic)) return(NULL)
+  if (!is.null(ruvOptimizationResult$k_sweep)) paste0("The Separation rule's plot for this run is\nfurther down on this tab,",
+    "\nwhile the Separation rule is selected.") else
+    "No control search ran in this run,\nso there is nothing to show here."
+}
+
 prepareProtNormOptimizationResultsTable <- function(ruvOptimizationResult) {
   if (isTRUE(ruvOptimizationResult$ruv_skipped)) {
     return(list(hasResults = FALSE, results = data.frame(Message = protNormRuvNotUsedText()), bestPercentage = NULL))
@@ -81,7 +99,8 @@ prepareProtNormOptimizationResultsTable <- function(ruvOptimizationResult) {
   if (is.null(ruvOptimizationResult) || is.null(ruvOptimizationResult$optimization_results)) {
     return(list(
       hasResults = FALSE,
-      results = data.frame(Message = "Run normalization to see optimization results"),
+      results = data.frame(Message = gsub("\n", " ", protNormRuvNoSearchText(ruvOptimizationResult) %||%
+        "Run normalization to see optimization results", fixed = TRUE)),
       bestPercentage = NULL
     ))
   }

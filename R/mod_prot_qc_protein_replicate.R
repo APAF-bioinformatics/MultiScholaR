@@ -35,7 +35,7 @@ mod_prot_qc_protein_replicate_ui <- function(id) {
       shiny::column(4,
         shiny::wellPanel(
           shiny::h4("Keep proteins with at least 2 values in at least 2 groups"),
-          shiny::p("Keeps a protein only if it has at least 2 values in each of at least 2 groups. Control proteins you supplied are always kept."),
+          shiny::p("Keeps a protein only if it has at least 2 values in each of at least 2 groups. Control proteins you supplied are kept if they have any value."),
           shiny::hr(),
           
           shiny::textInput(ns("protein_grouping_variable"), 
