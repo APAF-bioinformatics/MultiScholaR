@@ -1680,7 +1680,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
     template <- qcSetProtected(readDIAExecutionComponents(manager, reference, fields = "design_matrix"), protected)
     min_groups <- as.integer(template@args$removeProteinsWithOnlyOneReplicate$min_groups %||% 2L) # G1-29
     config <- list(grouping_variable = grouping, parallel_cores = as.integer(parameters$parallel_cores %||% 1L),
-        output_file = output_file)
+        output_file = output_file, outcomes = list(replicate_min_groups = min_groups)) # recorded as used
     # The value carries its display text and product field (KIT-015 audit PE-04: one completion shape).
     result <- function(checkpoint, protein_count, execution) {
         qcRecordProtectedProvenance(manager, "protein_replicate_filter", variant, protected)

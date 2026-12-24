@@ -14,7 +14,8 @@
 #' @param seqinr_accession_column Character string specifying the accession column in seqinr_obj
 #' @param delim Character string delimiter used to separate protein groups (default: ";")
 #' @param replace_zero_with_na Logical, whether to replace zeros with NA (default: TRUE)
-#' @param aggregation_method Character string aggregation method ("mean", "median", "sum") (default: "mean")
+#' @param aggregation_method Character string aggregation method ("mean", "median", "sum") (default: "mean").
+#   "sum" adds the values as they are; do not use it on log2 values.
 #'
 #' @return Data frame with cleaned protein IDs and aggregated values
 #'

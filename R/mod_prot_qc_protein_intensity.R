@@ -72,6 +72,7 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
             # KIT-280 (VAL-354, VAL-365): drafts for the owner's wording pass.
             shiny::helpText("A value at or below the percentile below counts as present: only an absent value counts as missing."),
             shiny::helpText(PROTEIN_DIA_PEPTIDE_FILTER_SENTENCE),
+            shiny::helpText(PROTEIN_DIA_ONE_GROUP_SENTENCE),
             
             shiny::hr(),
             

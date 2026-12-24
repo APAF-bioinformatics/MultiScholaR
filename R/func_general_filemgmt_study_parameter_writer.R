@@ -1035,6 +1035,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     parameter$provenance, studyParameterRecordValueText(parameter, step$order)))
             for (parameter in step$parameters) record_lines <- c(record_lines, sprintf("  %s [%s] = %s", parameter$name,
                 parameter$provenance, studyParameterRecordValueText(parameter, step$order)))
+            if (!is.null(step$outcomes$replicate_min_groups)) record_lines <- c(record_lines, sprintf(
+                "  replicate_min_groups [used] = %s", unlist(step$outcomes$replicate_min_groups)))
             record_lines <- c(record_lines, "")
         }
         for (name in names(analysis_record$analyses)) {
