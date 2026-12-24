@@ -1,0 +1,26 @@
+{
+ "requested_by": "qcrules agent: final check",
+ "label": "samplerole-b final 7989ca446",
+ "package_commit": "7989ca44619d353712d686b291ac315a0fb5cc28",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-integration-gui.R",
+  "test-integration-input-lipid-metab.R",
+  "test-ux-g130-sample-role.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
