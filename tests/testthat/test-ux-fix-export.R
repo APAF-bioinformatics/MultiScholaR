@@ -301,6 +301,81 @@ test_that("the report of a second project is rendered from its own folders", {
     expect_identical(rendered, second$lipidomics$source_dir)
 })
 
+# A lipidomics project as the app sets one up, with one result figure that says which project it is from.
+uxfRealProject <- function(name, envir = parent.frame()) {
+    root <- withr::local_tempdir(pattern = name, .local_envir = envir)
+    dirs <- NULL
+    utils::capture.output(dirs <- suppressMessages(setupDirectories(root, "lipidomics", force = TRUE)))
+    dir.create(file.path(dirs$lipidomics$publication_graphs_dir, "Heatmaps"), recursive = TRUE, showWarnings = FALSE)
+    writeLines(name, file.path(dirs$lipidomics$publication_graphs_dir, "Heatmaps", "marker.txt"))
+    dirs
+}
+
+# The app started and stopped again in this R session.
+uxfRunAndStopApp <- function() {
+    app <- run_app(onStart = function() later::later(function() shiny::stopApp(), 0.2))
+    utils::capture.output(suppressMessages(shiny::runApp(app, launch.browser = FALSE, quiet = TRUE)))
+}
+
+# One browser session's Summary & Export tab: Copy to Publication Directory, then Generate Report. Returns the folder
+# the report was made from.
+uxfSummarySession <- function(projectDirs) {
+    rendered <- NULL
+    testthat::local_mocked_bindings(RenderReport = function(omic_type, ...) {
+        rendered <<- getProjectPaths(omic_type)$source_dir
+        NULL
+    }, .package = "MultiScholaR")
+    workflow <- new.env(parent = emptyenv())
+    workflow$design_matrix <- data.frame(Sample_ID = "S1")
+    workflow$contrasts_tbl <- data.frame(contrasts = "B-A")
+    utils::capture.output(suppressWarnings(suppressMessages(shiny::testServer(mod_omic_summary_server,
+        args = list(project_dirs = projectDirs, omic_type = "lipidomics", experiment_label = "uxf",
+            workflow_data = workflow, config = omicGuiConfig("lipidomics")$summary), {
+            session$setInputs(experiment_label = "uxf", description = "d")
+            session$setInputs(copy_to_publication = 1)
+            session$setInputs(generate_report = 1)
+        }))))
+    rendered
+}
+
+uxfMarker <- function(projectDirs) {
+    file <- file.path(projectDirs$lipidomics$results_summary_dir, "Publication_figures", "Heatmaps", "marker.txt")
+    if (file.exists(file)) readLines(file) else "nothing copied"
+}
+
+test_that("a second project in one running app copies and reports from its own folders", {
+    uxfGlobalDirs()
+    first <- uxfRealProject("first")
+    second <- uxfRealProject("second")
+    if (exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)) rm("project_dirs", envir = .GlobalEnv)
+    expect_identical(uxfSummarySession(first), first$lipidomics$source_dir)
+    expect_identical(uxfMarker(first), "first")
+    firstFiles <- list.files(first$lipidomics$results_summary_dir, recursive = TRUE)
+
+    expect_identical(uxfSummarySession(second), second$lipidomics$source_dir)
+    expect_identical(uxfMarker(second), "second")
+    expect_identical(list.files(first$lipidomics$results_summary_dir, recursive = TRUE), firstFiles)
+    expect_identical(uxfMarker(first), "first")
+})
+
+test_that("after the app is stopped and run again in one R session, Copy and Report use the new project", {
+    uxfGlobalDirs()
+    first <- uxfRealProject("first")
+    second <- uxfRealProject("second")
+    if (exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)) rm("project_dirs", envir = .GlobalEnv)
+    uxfRunAndStopApp()
+    expect_identical(uxfSummarySession(first), first$lipidomics$source_dir)
+    firstFiles <- list.files(first$lipidomics$results_summary_dir, recursive = TRUE)
+
+    uxfRunAndStopApp()
+    # Running the app again does not clear the first project's folders from the R session.
+    expect_identical(get("project_dirs", envir = .GlobalEnv), first)
+    expect_identical(uxfSummarySession(second), second$lipidomics$source_dir)
+    expect_identical(uxfMarker(second), "second")
+    expect_identical(list.files(first$lipidomics$results_summary_dir, recursive = TRUE), firstFiles)
+    expect_identical(uxfMarker(first), "first")
+})
+
 test_that("a session file R cannot read is refused in plain words (lipidomics and metabolomics)", {
     root <- withr::local_tempdir()
     writeLines("not a session", file.path(root, "lipid_filtered_session_data_latest.rds"))
