@@ -59,6 +59,32 @@ protDesignSaveSuccessMessage <- function(contrastsTbl, design = NULL) {
     "to choose the comparisons yourself, add them in the Contrasts tab and save again.")
 }
 
+#' Why a proteomics design cannot be saved, or NULL: no source directory, or a comparison naming a term the formula
+#' does not produce (KIT-118, P-10, as lipid and metab check at save; the sample alignment half of that preflight does
+#' not apply, because the builder lists the data's own runs).
+#' @noRd
+protDesignSaveRefusal <- function(results, experimentPaths) {
+  sourceDir <- experimentPaths$source_dir
+  if (is.null(sourceDir) || !dir.exists(sourceDir)) {
+    return("Could not find the source directory to save files. Check experiment paths.")
+  }
+  preflight <- validateOmicsDesignContrasts(
+    designMatrix = results$design_matrix, contrastsTbl = results$contrasts_tbl,
+    rules = list(label = "Proteomics"),
+    formulaString = resolveOmicsDesignFormula(results$config_list), allowEmpty = TRUE
+  )
+  if (isTRUE(preflight$valid)) return(NULL)
+  paste("Invalid proteomics design:", paste(preflight$errors, collapse = "; "))
+}
+
+#' A refused proteomics save: logged, the Processing window closed (KIT-351, K351-01) and the reason shown.
+#' @noRd
+showProtDesignSaveRefusal <- function(msg) {
+  logger::log_error(msg)
+  if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
+  shiny::showNotification(omicsDesignRefusedText(msg), type = "error", duration = 15)
+}
+
 runProtDesignBuilderSaveFlow <- function(
     results,
     workflowData,
@@ -68,29 +94,9 @@ runProtDesignBuilderSaveFlow <- function(
     cut = FALSE
 ) {
   sourceDir <- experimentPaths$source_dir
-  if (is.null(sourceDir) || !dir.exists(sourceDir)) {
-    msg <- "Could not find the source directory to save files. Check experiment paths."
-    logger::log_error(msg)
-    # KIT-351 (K351-01): a refusal closes the Processing window too.
-    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(omicsDesignRefusedText(msg), type = "error", duration = 15)
-    return(FALSE)
-  }
-
-  # KIT-118 (P-10): the contrasts are checked against the design's model matrix before anything is
-  # written, as lipid and metab do at save (`validateOmicsDesignSave`): a contrast naming a term the
-  # formula does not produce is refused here, not later at differential abundance. The sample
-  # alignment half of that preflight does not apply: the builder lists the data's own runs.
-  preflight <- validateOmicsDesignContrasts(
-    designMatrix = results$design_matrix, contrastsTbl = results$contrasts_tbl,
-    rules = list(label = "Proteomics"),
-    formulaString = resolveOmicsDesignFormula(results$config_list), allowEmpty = TRUE
-  )
-  if (!isTRUE(preflight$valid)) {
-    msg <- paste("Invalid proteomics design:", paste(preflight$errors, collapse = "; "))
-    logger::log_error(msg)
-    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(omicsDesignRefusedText(msg), type = "error", duration = 15)
+  msg <- protDesignSaveRefusal(results, experimentPaths)
+  if (!is.null(msg)) {
+    showProtDesignSaveRefusal(msg)
     return(FALSE)
   }
 
@@ -149,7 +155,8 @@ runProtDesignBuilderObserverShell <- function(
     showProcessingModal = NULL,
     hydrateBuilderResults = hydrateProtDesignBuilderResults,
     runBuilderSaveFlow = runProtDesignBuilderSaveFlow,
-    logInfo = logger::log_info
+    logInfo = logger::log_info,
+    saveRefusal = protDesignSaveRefusal
 ) {
   if (is.null(showProcessingModal)) {
     showProcessingModal <- function() {
@@ -170,6 +177,12 @@ runProtDesignBuilderObserverShell <- function(
   }
 
   commit <- function(cut) runOmicsDesignGuardedSave(function() {
+    # G3-04: checked before the session is given the design, so that a refused one is nowhere.
+    refusal <- saveRefusal(results, experimentPaths)
+    if (!is.null(refusal)) {
+      showProtDesignSaveRefusal(refusal)
+      return(invisible(NULL))
+    }
     showProcessingModal()
     logInfo("Received results from design matrix builder module. Now saving to workflow and disk.")
 

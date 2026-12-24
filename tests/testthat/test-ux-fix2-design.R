@@ -267,3 +267,17 @@ test_that("G3-03 a saved, a refused and a cancelled save each give one message",
   expect_false(ran)
   expect_true(any(grepl("The design was not saved.", seen$events, fixed = TRUE)))
 })
+
+test_that("G3-04 a refused proteomics design is not given to the session", {
+  workflow <- new.env(parent = emptyenv())
+  workflow$design_matrix <- "earlier"
+  payload <- module_ci_lipid_design_payload()
+  results <- list(design_matrix = payload$design_matrix, config_list = payload$config_list,
+    contrasts_tbl = data.frame(contrasts = "groupAA-groupWT", friendly_names = "AA_vs_WT",
+      full_format = "AA_vs_WT=groupAA-groupWT"))
+  seen <- uxFix2CaptureEvents()
+  runProtDesignBuilderObserverShell(results, workflow, list(source_dir = withr::local_tempdir()), NULL,
+    showProcessingModal = function() NULL, runBuilderSaveFlow = function(...) stop("not saved"))
+  expect_identical(workflow$design_matrix, "earlier")
+  expect_true(any(grepl("The design was not saved. Invalid proteomics design", seen$events, fixed = TRUE)))
+})

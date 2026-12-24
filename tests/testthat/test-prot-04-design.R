@@ -932,6 +932,7 @@ test_that("runProtDesignBuilderObserverShell shows the processing modal and dele
     experimentPaths = experiment_paths,
     session = session_obj,
     qcTrigger = TRUE,
+    saveRefusal = function(results, experimentPaths) NULL,
     showProcessingModal = function() {
       call_log <<- c(call_log, "modal")
       invisible(NULL)
