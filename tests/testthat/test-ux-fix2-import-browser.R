@@ -425,7 +425,8 @@ test_that("audit in the app: plexes that coincide with the groups are said on th
 test_that("decimal commas in the app: the card and the refusal give the reason", {
   skip_if_no_e2e_browser()
   table <- utils::read.delim(ux2TwoPlexTable(), check.names = FALSE, colClasses = "character")
-  table <- table[c("Accession", grep("^Abundance: ", names(table), value = TRUE))]
+  table <- table[grep("^(Accession|Master[.]Protein[.]Accessions)$|^Abundance: ", names(table))]
+  names(table)[[1L]] <- "Accession"
   table[-1L] <- lapply(table[-1L], function(x) chartr(".", ",", sprintf("%.2f", as.numeric(x))))
   session <- ux2Start("ux2-comma")
   driver <- session$driver
@@ -445,12 +446,14 @@ test_that("VAL-1256 in the app: a plex with a single channel keeps its batch thr
   table <- utils::read.delim(ux2TwoPlexTable(), check.names = FALSE)
   last <- utils::tail(grep("^Abundance: F2: ", names(table)), 1L)
   names(table)[[last]] <- sub("F2:", "F3:", names(table)[[last]], fixed = TRUE)
-  run <- ux2Analyse("ux2-single", ux2Write(table, "single-plex-"), empty_batch = FALSE)
+  path <- ux2Write(table, "single-plex-")
+  run <- ux2Analyse("ux2-single", path, empty_batch = FALSE)
   expect_setequal(run$design$batch, c("F1", "F2", "F3"))
   expect_identical(sum(run$design$batch == "F3"), 1L)
-  written <- list.files(run$root, pattern = "[.](txt|json|md|tsv|tab|log)$", recursive = TRUE, full.names = TRUE)
-  written <- written[file.size(written) < 2e6]
-  term <- unlist(lapply(written, function(file) grep("[+] *batch|batch_in_model", readLines(file, warn = FALSE), value = TRUE)))
-  expect_gt(length(term), 0L)
-  expect_gt(length(run$tables), 0L)
+  shown <- paste(run$driver$get_js("document.body.textContent"), collapse = " ")
+  found <- regmatches(shown, gregexpr(".{0,80}[+] ?batch.{0,40}", shown))[[1L]]
+  ux2Say("ux2-single model on the page: %s", paste(utils::head(found, 3L), collapse = " / "))
+  # The same table with the batch emptied gives another result table: the batch reached the model.
+  without <- ux2Analyse("ux2-single-nobatch", path, empty_batch = TRUE)
+  expect_false(identical(run$tables, without$tables))
 })
