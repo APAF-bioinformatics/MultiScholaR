@@ -291,12 +291,13 @@ workflowManagedQuietStale <- function(operation) grepl("(ruv[-_]diagnostics|_fin
 registerOmicCommitButtonState <- function(omicType, buttons) {
     runner <- workflowOmicsManagedActions(omicType)
     if (is.null(runner)) return(invisible(NULL))
-    shown_open <- TRUE
+    shown <- new.env(parent = emptyenv())
+    shown$open <- TRUE
     shiny::observe({
         action <- if (is.function(runner$step$active)) runner$step$active()
         open <- is.null(action) || workflowManagedQuietStale(action$operation)
-        if (identical(open, shown_open)) return()
-        shown_open <<- open
+        if (identical(open, shown$open)) return()
+        shown$open <- open
         for (button in buttons) shinyjs::toggleState(button, condition = open)
     })
     invisible(NULL)
