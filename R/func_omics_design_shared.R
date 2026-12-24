@@ -76,13 +76,19 @@ omicsDesignColTypes <- function() {
         list(.default = vroom::col_guess())))
 }
 
+#' The columns a model takes as labels: the label columns and the replicate number, which names a replicate and never
+#' measures anything (numbered 1 to 3 in every group, `+ replicates` in a formula is the paired design). The design
+#' file reader keeps `replicates` as numbers, which the builder counts with. Any other column is used as written.
+#' @noRd
+OMICS_DESIGN_MODEL_LABEL_COLUMNS <- c(OMICS_DESIGN_LABEL_COLUMNS, "replicates")
+
 #' A design table as a model takes it: a label column held as a number, a date or TRUE/FALSE (a project saved
 #' by an earlier version) is turned into text. Text and factor columns are returned as they are.
 #' @param design A design table.
 #' @return The design table.
 #' @noRd
 asOmicsDesignLabels <- function(design) {
-    for (column in intersect(OMICS_DESIGN_LABEL_COLUMNS, names(design))) {
+    for (column in intersect(OMICS_DESIGN_MODEL_LABEL_COLUMNS, names(design))) {
         values <- design[[column]]
         if (!is.character(values) && !is.factor(values)) design[[column]] <- as.character(values)
     }

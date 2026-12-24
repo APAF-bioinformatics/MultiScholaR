@@ -159,7 +159,8 @@ daModelResidualDf <- function(design, formula, group_column = "group", batch_col
                               factor_pattern = DA_RESIDUAL_DF_FACTOR_PATTERN, removed_k = 0L,
                               technical_replicate_id = NULL, samples = NULL, planned_k = 0L, replicates_averaged = FALSE) {
     tryCatch({
-        design <- asOmicsDesignLabels(as.data.frame(design))
+        raw <- as.data.frame(design)
+        design <- asOmicsDesignLabels(raw)
         if (!is.null(batch_column)) design <- ruvBatchFactorDesign(design, batch_column)
         model_formula <- stats::as.formula(formula)
         x <- stats::model.matrix(model_formula, stats::model.frame(model_formula, design))
@@ -182,8 +183,8 @@ daModelResidualDf <- function(design, formula, group_column = "group", batch_col
             units <- NULL
             batch_labels <- NULL
         }
-        daModelResidualDfMatrix(x, term_labels, group_column, batch_column, factor_pattern, removed_k, units,
-            batch_labels, planned_k, no_replication)
+        daResidualDfColumnUse(daModelResidualDfMatrix(x, term_labels, group_column, batch_column, factor_pattern,
+            removed_k, units, batch_labels, planned_k, no_replication), raw, x, model_formula)
     }, error = function(e) daResidualDfNotComputable(conditionMessage(e)))
 }
 
@@ -227,9 +228,44 @@ omicsDaResidualDfRecord <- function(fit, design, formula_string, sample_id, grou
         batch_labels <- if (!averaged && !is.null(batch_column) && batch_column %in% names(design)) {
             trimws(as.character(design[rownames(x), batch_column]))
         }
-        daModelResidualDfMatrix(x, term_labels, group_id %||% "group", batch_column, DA_RESIDUAL_DF_FACTOR_PATTERN,
-            removed_k, units, batch_labels, no_replication = no_replication)
+        daResidualDfColumnUse(daModelResidualDfMatrix(x, term_labels, group_id %||% "group", batch_column,
+            DA_RESIDUAL_DF_FACTOR_PATTERN, removed_k, units, batch_labels, no_replication = no_replication),
+            design, x, stats::as.formula(formula_string))
     }, error = function(e) daResidualDfNotComputable(conditionMessage(e)))
+}
+
+#' A record with what the model made of each column of the formula that holds numbers: `labels` (one level per value)
+#' or `number` (a straight line, a model column of the column's own name). Records without such a column are unchanged.
+#' @param record A `daModelResidualDfMatrix` value. @param design The design table as given. @param x The model matrix.
+#' @param formula The model formula.
+#' @noRd
+daResidualDfColumnUse <- function(record, design, x, formula) {
+    holds_numbers <- function(column) {
+        values <- trimws(as.character(design[[column]]))
+        values <- values[!is.na(values) & nzchar(values)]
+        length(values) > 0L && !anyNA(suppressWarnings(as.numeric(values)))
+    }
+    columns <- Filter(holds_numbers, intersect(all.vars(formula), names(design)))
+    if (!length(columns)) return(record)
+    parts <- unlist(strsplit(colnames(x), ":", fixed = TRUE))
+    record$number_columns <- lapply(columns, function(column) {
+        list(column = column, use = if (column %in% parts) "number" else "labels")
+    })
+    record
+}
+
+#' The plain notes of one record, shown, recorded and reported: how each column of numbers was used. DRAFT wording.
+#' @param entry One entry of `daResidualDfEntries`, or a record. @return A character vector.
+#' @noRd
+daModelNoteLines <- function(entry) {
+    vapply(entry$number_columns, function(item) {
+        if (identical(item$use, "labels")) {
+            sprintf("'%s' holds numbers and is used as labels: each number is its own level.", item$column)
+        } else {
+            sprintf(paste("'%s' is used as a number: the model fits one straight-line effect of it. To use it as labels,",
+                "write its values as text (for example D1, D2) in the design file and import the design again."), item$column)
+        }
+    }, character(1L))
 }
 
 #' The records of a DA model record, whichever shape it has: one entry (proteomics), or one per assay (lipidomics,
@@ -315,7 +351,7 @@ daResidualDfReportText <- function(model, texts, features) {
     entries <- daResidualDfEntries(model)
     if (!length(entries)) return("")
     blocks <- vapply(names(entries), function(name) {
-        lines <- paste(daResidualDfLines(entries[[name]], texts, features), collapse = " ")
+        lines <- paste(c(daResidualDfLines(entries[[name]], texts, features), daModelNoteLines(entries[[name]])), collapse = " ")
         if (identical(name, "all")) lines else paste0(name, ": ", lines)
     }, character(1L))
     paste(blocks, collapse = "\n\n")
@@ -395,11 +431,11 @@ daResidualDfTags <- function(entries, texts, features, batch = FALSE, lead = NUL
         lines <- daResidualDfLines(entry, texts, features, batch = batch)
         plain <- if (identical(entry$status, "ok")) 1L + as.integer(!is.null(entry$residual_df_units)) else length(lines)
         prefix <- if (several) paste0(name, ": ")
-        lapply(seq_along(lines), function(i) {
+        c(lapply(seq_along(lines), function(i) {
             text <- paste0(prefix, if (i <= plain && i == 1L) lead, lines[[i]])
             if (i <= plain) shiny::tags$p(text) else
                 shiny::tags$p(class = "ruv-design-warning", role = "alert", shiny::tags$strong(text))
-        })
+        }), lapply(daModelNoteLines(entry), function(note) shiny::tags$p(paste0(prefix, note))))
     })
     shiny::tags$div(class = "da-residual-df", `aria-live` = "polite", unlist(blocks, recursive = FALSE))
 }
