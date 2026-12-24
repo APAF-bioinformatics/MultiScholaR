@@ -201,21 +201,14 @@ mod_prot_design_builder_ui <- function(id) {
                             shiny::p("Reset options allow you to revert changes made during this session."),
                             shiny::div(
                                 style = "margin-top: 15px;",
-                                shiny::selectInput(ns("reset_scope"), "Reset Scope:",
-                                    choices = c(
-                                        "All Changes" = "all",
-                                        "Sample Names Only" = "sample_names",
-                                        "Removed Samples Only" = "removed_samples",
-                                        "Group labels and all assignments" = "factors",
-                                        "Contrasts Only" = "contrasts",
-                                        "Formula Only" = "formula"
-                                    ),
+                                shiny::selectInput(ns("reset_scope"), "What to reset:",
+                                    choices = omicsDesignResetChoices(),
                                     selected = "all"
                                 )
                             ),
                             shiny::div(
                                 style = "margin-top: 15px;",
-                                shiny::actionButton(ns("reset_changes"), "Reset to Initial State",
+                                shiny::actionButton(ns("reset_changes"), "Reset",
                                     class = "btn-warning",
                                     icon = shiny::icon("rotate-left"),
                                     width = "100%"

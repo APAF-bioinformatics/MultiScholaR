@@ -28,3 +28,73 @@ test_that("G1-33 a design saved without comparisons leaves none to reopen", {
     source_dir, file.path(source_dir, "design_matrix_results.rds")))
   expect_false(file.exists(path))
 })
+
+# The lipid builder with a saved design that lacks RES_1 and RES_2, as after a save that removed them.
+uxFix2Builder <- function(code, existing = NULL) {
+  payload <- module_ci_lipid_design_payload(kind = "two_group", layout = "lc_pair")
+  env <- environment()
+  shiny::testServer(mod_lipid_design_builder_server, args = list(data_tbl = function() payload$data_cln,
+    config_list = shiny::reactive(payload$config_list), column_mapping = shiny::reactive(payload$column_mapping),
+    existing_design_matrix = existing), {
+    session$flushReact()
+    eval(code, list2env(list(session = session, output = output), parent = environment()))
+  })
+}
+
+uxFix2Reset <- function(session, scope, n) {
+  session$setInputs(reset_scope = scope)
+  session$setInputs(confirm_reset = n)
+}
+
+test_that("G1-39 All changes and a new import list every imported sample again", {
+  saved <- module_ci_lipid_design_matrix("two_group")
+  short <- saved[!saved$Run %in% "KO_2", ]
+  uxFix2Builder(quote({
+    # The saved, shorter design: the sample left out is listed, without a group.
+    expect_setequal(design_matrix()$Run, c("WT_1", "WT_2", "KO_1", "KO_2"))
+    expect_identical(design_matrix()$group[design_matrix()$Run == "KO_2"], NA_character_)
+    uxFix2Reset(session, "all", 1L)
+    expect_setequal(design_matrix()$Run, c("WT_1", "WT_2", "KO_1", "KO_2"))
+    expect_true(all(is.na(design_matrix()$group)))
+    expect_identical(removed_samples(), character(0))
+  }), existing = shiny::reactive(short))
+})
+
+test_that("P-4 each reset changes exactly what its question lists", {
+  uxFix2Builder(quote({
+    session$setInputs(selected_runs = c("WT_1", "WT_2"), factor1_select = "WT", factor2_select = "",
+      factor3_select = "", replicate_start = 1L, assign_metadata = 1L)
+    session$setInputs(sample_to_rename = "WT_1", new_sample_name = "ctrl_1", rename_sample = 1L)
+    session$setInputs(samples_to_remove = "KO_2", remove_samples = 1L)
+    uxFix2Reset(session, "sample_names", 1L)
+    expect_setequal(design_matrix()$Run, c("WT_1", "WT_2", "KO_1", "KO_2"))
+    expect_identical(design_matrix()$group[design_matrix()$Run == "WT_1"], "WT")
+    expect_identical(removed_samples(), "KO_2")
+    expect_true("WT_1" %in% names(resolveWorkflowOwnedValue(data_cln_reactive(), NULL)$LCMS_Pos))
+    uxFix2Reset(session, "factors", 2L)
+    expect_true(all(is.na(design_matrix()$group)))
+    expect_identical(removed_samples(), "KO_2")
+  }))
+})
+
+test_that("P-4 Undo changes since the last save restores the saved design, renames included", {
+  uxFix2Builder(quote({
+    session$setInputs(selected_runs = c("WT_1", "WT_2"), factor1_select = "WT", factor2_select = "",
+      factor3_select = "", replicate_start = 1L, assign_metadata = 1L)
+    session$setInputs(selected_runs = c("KO_1", "KO_2"), factor1_select = "KO", assign_metadata = 2L)
+    session$setInputs(sample_to_rename = "WT_1", new_sample_name = "ctrl_1", rename_sample = 1L)
+    session$setInputs(contrast_group1 = "KO", contrast_group2 = "WT", add_contrast = 1L)
+    session$setInputs(formula_string = "~ 0 + group", save_results = 1L)
+    saved <- shiny::isolate(session$returned())
+    session$userData$omics_design_saved_lipidomics <- function() list(design_matrix = saved$design_matrix,
+      contrasts_tbl = saved$contrasts_tbl, config_list = saved$config_list)
+    session$setInputs(sample_to_rename = "ctrl_1", new_sample_name = "x", rename_sample = 2L)
+    session$setInputs(samples_to_remove = "KO_2", remove_samples = 1L)
+    uxFix2Reset(session, "last_save", 1L)
+    expect_setequal(design_matrix()$Run, c("ctrl_1", "WT_2", "KO_1", "KO_2"))
+    expect_identical(design_matrix()$group[design_matrix()$Run == "ctrl_1"], "WT")
+    expect_identical(removed_samples(), character(0))
+    expect_true("ctrl_1" %in% names(data_cln_reactive()$LCMS_Pos))
+    expect_identical(nrow(contrasts()), 1L)
+  }))
+})

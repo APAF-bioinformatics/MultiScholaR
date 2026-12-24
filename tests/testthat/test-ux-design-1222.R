@@ -54,8 +54,9 @@ test_that("A7 and A19 the page words match what the code does", {
   expect_identical(unname(extract_experiment("SampleA_T1_Rep1", mode = "range", start = 2, end = 3)), "T1_Rep1")
 })
 
-test_that("B1 the reset text of each scope says what is changed, and the sample names text says assignments clear", {
+test_that("B1 the reset text of each scope says what is changed, and the sample names reset keeps assignments", {
   desc <- uxFn("protDesignResetDescription")
-  expect_match(desc("sample_names"), "clears every group assignment", fixed = TRUE)
+  # Owner decision P-4: "Sample names only" resets the names alone.
+  expect_match(desc("sample_names"), "Groups, replicate numbers, removed samples", fixed = TRUE)
   expect_match(desc("removed_samples"), "Everything else is kept", fixed = TRUE)
 })

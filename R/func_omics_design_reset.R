@@ -1,0 +1,160 @@
+# The design builder's resets (all omics; owner decision P-4): "All changes" returns to the imported sample list,
+# "Undo changes since the last save" is its own choice, and "Sample names only" resets the names alone.
+
+#' The reset choices both builder pages offer (label = value).
+#' @param formula Whether the formula can be edited (transcriptomics' cannot).
+#' @noRd
+omicsDesignResetChoices <- function(formula = TRUE) {
+    choices <- c("All changes: back to the imported sample list" = "all",
+        "Undo changes since the last save" = "last_save", "Sample names only" = "sample_names",
+        "Removed samples only" = "removed_samples", "Group labels and all assignments" = "factors",
+        "Comparisons only" = "contrasts", "Formula only" = "formula")
+    if (formula) choices else choices[choices != "formula"]
+}
+
+#' The renames made so far (names: imported name, values: the name now) after another rename map (old -> new), applied
+#' one name at a time as the design applies it.
+#' @noRd
+omicsDesignComposeRenames <- function(renames, renameMap) {
+    renames <- renames %||% character(0)
+    for (i in seq_along(renameMap)) {
+        old <- names(renameMap)[[i]]
+        original <- names(renames)[renames == old]
+        renames[[if (length(original)) original[[1L]] else old]] <- unname(renameMap[[i]])
+    }
+    renames[names(renames) != renames]
+}
+
+#' Rename runs in the design, the tables and the tracked names through temporary names, so that a swap cannot merge
+#' two samples.
+#' @param renameMap Named character vector, old name -> new name.
+#' @param rename The adapter's rename.
+#' @return A list: `designMatrix`, `assayList`, `sampleNames`.
+#' @noRd
+omicsDesignRenameAll <- function(designMatrix, data, sampleNames, renameMap, rename) {
+    if (!length(renameMap)) return(list(designMatrix = designMatrix, assayList = data, sampleNames = sampleNames))
+    temporary <- paste0("__rename_", seq_along(renameMap), "__")
+    first <- rename(designMatrix, data, sampleNames, stats::setNames(temporary, names(renameMap)))
+    rename(first$designMatrix, first$assayList, first$sampleNames, stats::setNames(unname(renameMap), temporary))
+}
+
+#' The batch column of an imported long table, filled into the initial design as at the builder's start.
+#' @noRd
+protDesignPrefillBatch <- function(state) {
+    source <- state$sample_metadata %||% state$data_cln
+    if (!"Batch" %in% names(source)) return(state)
+    state$design_matrix <- state$design_matrix |>
+        dplyr::left_join(dplyr::distinct(source, Run, Batch), by = "Run") |>
+        dplyr::mutate(batch = dplyr::coalesce(batch, Batch)) |>
+        dplyr::select(-Batch)
+    state
+}
+
+#' The design as the session last saved it (`design_matrix`, `contrasts_tbl`, `config_list`), or NULL. The design tab
+#' registers the reader in `session$userData`; without it the builder's existing design is used.
+#' @noRd
+omicsDesignSavedReader <- function(session, omicType, existingDesignMatrix = NULL, existingContrasts = NULL,
+                                   configList = NULL) {
+    reader <- session$userData[[paste0("omics_design_saved_", omicType)]]
+    saved <- if (is.function(reader)) reader() else shiny::isolate(list(
+        design_matrix = omicsDesignExistingValue(existingDesignMatrix),
+        contrasts_tbl = omicsDesignExistingValue(existingContrasts),
+        config_list = if (is.function(configList)) configList()))
+    if (!is.data.frame(saved$design_matrix) || !"group" %in% names(saved$design_matrix)) return(NULL)
+    saved
+}
+
+#' Whether two design tables hold the same values in the columns both have.
+#' @noRd
+omicsDesignSameTable <- function(x, y) {
+    x <- omicsDesignCanonicalTable(x)
+    y <- omicsDesignCanonicalTable(y)
+    shared <- intersect(names(x), names(y))
+    identical(x[shared], y[shared])
+}
+
+#' Reset the builder by scope. "all", "factors", "contrasts" and "formula" take their values from the imported state,
+#' "sample_names" gives every renamed sample its imported name and changes nothing else, "removed_samples" lists the
+#' removed samples again, and "last_save" restores the design last saved (the imported state when nothing is saved).
+#' @param scope The reset scope.
+#' @param imported The imported state (the adapter's `imported()`), a function of no arguments.
+#' @param saved The saved design (`omicsDesignSavedReader()`), or NULL.
+#' @param state The builder's reactive values.
+#' @param adapter The builder's data adapter.
+#' @param updateFormula Function setting the formula box.
+#' @noRd
+resetOmicsDesignBuilder <- function(scope, imported, saved, state, adapter, updateFormula) {
+    if (scope == "removed_samples") {
+        state$removed_samples(character(0))
+        return(invisible(NULL))
+    }
+    renames <- state$renames() %||% character(0)
+    if (scope == "sample_names") {
+        inverse <- stats::setNames(names(renames), renames)
+        renamed <- omicsDesignRenameAll(state$design_matrix(), adapter$read_data(state$data_cln),
+            state$sample_names(), inverse, adapter$rename)
+        state$design_matrix(renamed$designMatrix)
+        state$data_cln(renamed$assayList)
+        if (!is.null(renamed$sampleNames)) state$sample_names(renamed$sampleNames)
+        removed <- state$removed_samples()
+        hit <- removed %in% names(inverse)
+        removed[hit] <- unname(inverse[removed[hit]])
+        state$removed_samples(removed)
+        state$renames(character(0))
+        return(invisible(NULL))
+    }
+    initial <- imported()
+    if (scope == "last_save" && is.null(saved)) scope <- "all"
+    if (scope != "last_save") {
+        adapter$reset(scope, initial, state, updateFormula)
+        if (scope == "all") state$renames(character(0))
+        return(invisible(NULL))
+    }
+    snapshot <- Filter(function(snapshot) omicsDesignSameTable(snapshot$saved, saved$design_matrix),
+        state$snapshots())
+    snapshot <- if (length(snapshot)) snapshot[[length(snapshot)]]
+    renames <- if (is.null(snapshot)) initial$renames %||% character(0) else snapshot$renames
+    # The tables: the imported ones under the names the save used.
+    state$data_cln(initial$data_reference %||% initial$data_cln)
+    renamed <- omicsDesignRenameAll(initial$design_matrix,
+        if (length(renames)) adapter$read_data(state$data_cln), initial$sample_names, renames, adapter$rename)
+    if (length(renames)) state$data_cln(renamed$assayList)
+    if (!is.null(renamed$sampleNames)) state$sample_names(renamed$sampleNames)
+    if (is.null(snapshot)) {
+        start <- initial
+        start$design_matrix <- renamed$designMatrix
+        start["sample_names"] <- list(renamed$sampleNames)
+        start["data_cln"] <- list(if (!is.null(renamed$sampleNames)) adapter$read_data(state$data_cln))
+        adopted <- adoptOmicsDesignImport(start, saved)
+        snapshot <- adopted
+        snapshot$removed_samples <- setdiff(as.character(adopted$design_matrix$Run),
+            as.character(saved$design_matrix$Run))
+    }
+    state$design_matrix(snapshot$design_matrix)
+    state$removed_samples(snapshot$removed_samples)
+    state$groups(snapshot$groups)
+    state$factors(snapshot$factors)
+    state$contrasts(buildOmicsDesignContrastState(saved$contrasts_tbl))
+    state$renames(renames)
+    updateFormula(saved$config_list[["deAnalysisParameters"]][["formula_string"]] %||% initial$formula)
+    invisible(NULL)
+}
+
+#' An initial state seeded from an existing design, on the data's own samples (all omics): a sample of the data that the
+#' design does not hold is listed without a group, never silently left out, and a row of the design that is not in the
+#' data is left out and named (`left_out`).
+#' @param state The initial state (`design_matrix`, `data_cln`, `sample_names`).
+#' @noRd
+omicsDesignListImportedSamples <- function(state) {
+    if (is.null(state)) return(NULL)
+    runs <- intersect(state$sample_names, unlist(lapply(state$data_cln, names)))
+    design <- state$design_matrix
+    design$Run <- as.character(design$Run)
+    absent <- setdiff(runs, design$Run)
+    state$left_out <- setdiff(design$Run, runs)
+    if (!length(absent) && !length(state$left_out)) return(state)
+    design <- design[design$Run %in% runs, , drop = FALSE]
+    if (length(absent)) design <- dplyr::bind_rows(design, tibble::tibble(Run = absent))
+    state$design_matrix <- design
+    state
+}

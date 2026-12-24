@@ -156,6 +156,11 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     })
     shiny::outputOptions(output, "design_matrix_exists", suspendWhenHidden = FALSE)
 
+    # "Undo changes since the last save" in the builder reads the saved design from here.
+    session$userData[[paste0("omics_design_saved_", config$shell$omic_type)]] <- function() {
+        shiny::isolate(list(design_matrix = workflow_data$design_matrix, contrasts_tbl = workflow_data$contrasts_tbl,
+            config_list = workflow_data$config_list))
+    }
     builder_results <- plugins$builder(workflow_data, config, design_imported)
     registerOmicsDesignControlList(input, output, session, workflow_data, config)
     plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
