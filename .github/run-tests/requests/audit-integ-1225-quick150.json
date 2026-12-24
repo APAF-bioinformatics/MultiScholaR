@@ -1,0 +1,36 @@
+{
+  "requested_by": "Audit of ux-fix2-integration-1224: probes",
+  "label": "audit integration quick 150",
+  "package_commit": "0c2bffa72caa0ca17768bf2cca9fe18896d61f0d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "integration",
+        "extra"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out",
+        "AU_ONLY": "1",
+        "AU_QUICK": "150"
+      },
+      "out": "ux-out/integration/extra",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
