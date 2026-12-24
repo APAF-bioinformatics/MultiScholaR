@@ -524,7 +524,7 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
             text <- switch(as.character(table$selected), technical_replicates = table$texts[["default_technical_replicates"]],
                 batch_in_model = table$texts[["default_batch_in_model"]], supplied_controls = NULL, table$texts[["default_none"]])
             # G3-07: whether the batch the user entered is in the test, for the approach selected.
-            used <- omicNormRuvBatchUseNote(table, input$ruv_design %||% table$selected)
+            used <- NULL
             if (is.null(used)) return(if (!is.null(text)) shiny::helpText(text))
             shiny::tagList(if (!is.null(text)) shiny::helpText(text), shiny::helpText(used))
         })
