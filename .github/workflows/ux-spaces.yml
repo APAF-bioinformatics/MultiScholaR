@@ -1,7 +1,7 @@
 name: UX spaces
 
-# ux-fix-spaces-1224 re-audit: the removal tests with the application's Electron, on head and on 64468adb, and a full
-# disk for the private folder. Test tooling only, on this branch.
+# ux-fix-spaces-1224 review nits: the Electron removal tests on Windows with R and without short names, before the long
+# distributable run. Test tooling only, on this branch.
 
 on:
   push:
@@ -11,8 +11,7 @@ permissions:
   contents: read
 
 env:
-  HEAD_SHA: 3985f86faee0bf5c0bb3b5f77d3adb94b744b78e
-  BASE_SHA: 64468adbe3f59eada9a190280a9394e59cace2f5
+  HEAD_SHA: 604639400e3f9f5525f01f7708655c9784be571a
 
 jobs:
   electron:
@@ -22,46 +21,31 @@ jobs:
       matrix:
         os: [windows-2025, ubuntu-24.04]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     defaults:
       run:
-        shell: bash
+        shell: pwsh
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0
           ref: ${{ env.HEAD_SHA }}
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: cd packaging/electron && npm ci --no-audit --no-fund
-      - name: head, the application's Electron
-        run: |
-          cd packaging/electron
-          ELECTRON_RUN_AS_NODE=1 npx --no-install electron -p "'UXSPACES electron ' + process.versions.electron + ' node ' + process.versions.node"
-          ELECTRON_RUN_AS_NODE=1 npx --no-install electron temp-folder.test.js | tee head.tap; echo "UXSPACES-RESULT head exit ${PIPESTATUS[0]}"
-      - name: the same tests on the code of 64468adb
-        run: |
-          cd packaging/electron
-          git show $BASE_SHA:packaging/electron/temp-folder.js > temp-folder.js
-          ELECTRON_RUN_AS_NODE=1 npx --no-install electron temp-folder.test.js | tee base.tap; echo "UXSPACES-RESULT base exit ${PIPESTATUS[0]}"
-          git checkout -q temp-folder.js
-  full-disk:
-    name: Full disk
-    runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
         with:
-          fetch-depth: 0
-          ref: ${{ env.HEAD_SHA }}
+          r-version: "4.6.1"
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-filelock r-cran-digest r-cran-cli
-          sudo mkdir -p /mnt/full && sudo mount -t tmpfs -o size=4m,mode=1777 tmpfs /mnt/full
-          dd if=/dev/zero of=/mnt/full/fill bs=1k 2>/dev/null || true
-          df /mnt/full; df -i /mnt/full
-          for ref in $BASE_SHA $HEAD_SHA; do
-            git show $ref:R/utils_workflow_execution.R > /tmp/e.R
-            Rscript -e 'e <- new.env(); sys.source("/tmp/e.R", e); r <- tryCatch(e$workflowNewScratchFolder("/mnt/full"), error = function(x) paste("ERROR", conditionMessage(x))); cat("UXSPACES-RESULT full disk", commandArgs(TRUE), ":", if (is.null(r)) "NULL (fallback)" else r, "\n"); cat("UXSPACES left:", list.files("/mnt/full", all.files = TRUE, no.. = TRUE), "\n")' $ref
-            sudo find /mnt/full -mindepth 1 -maxdepth 1 -name 'multischolar*' -exec rm -rf {} +
-          done
+          cd packaging/electron
+          npm ci --no-audit --no-fund
+          $env:ELECTRON_RUN_AS_NODE = '1'
+          if ($IsWindows) {
+            fsutil 8dot3name query $env:SystemDrive
+            fsutil 8dot3name set $env:SystemDrive 1
+            $env:MSR_TEMP_TEST_NO_SHORT_NAMES = '1'
+          }
+          $env:MSR_TEMP_TEST_RSCRIPT = (Get-Command Rscript).Source
+          "Rscript: $env:MSR_TEMP_TEST_RSCRIPT"
+          npx --no-install electron temp-folder.test.js | Tee-Object -FilePath head.tap
+          "UXSPACES-RESULT exit $LASTEXITCODE"
+          if ($IsWindows) { fsutil 8dot3name set $env:SystemDrive 0 }
