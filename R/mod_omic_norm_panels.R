@@ -827,13 +827,9 @@ omicNormRuvLegacyResult <- function(design = "legacy") omicNormRuvDesignResult(d
 #' @noRd
 omicNormSetRuvDesignResult <- function(normData, result, omic = NULL) {
     if (!omicGuiRuvDesignEnabled(omic) || is.null(normData)) return(invisible(NULL))
+    # Test only, to measure the table's colours: a number where the small lane's association is not one.
+    result$assays <- lapply(result$assays, function(x) { if (is.list(x$association)) x$association$ruv_group_association <- 0.4; x })
     normData$ruv_design_result <- result
-    message(paste("UXF8 result |", utils::capture.output(utils::str(list(design = result$design, route = result$route,
-        assays = lapply(result$assays, function(x) x$association)), max.level = 4L)), collapse = "\n"))
-    message(paste("UXF8 rows |", utils::capture.output(print(tryCatch(omicNormRuvAssociationRows(result,
-        list(association_column = "c", result_assay = "a", association_no_limit = "%s", association_detectable = "%s %s",
-            association_not_detectable = "%s %s", association_within_range = "%s %s %s", association_dia_limpa = "%s",
-            association_typed_k_equals = "t")), error = function(e) conditionMessage(e)))), collapse = "\n"))
     invisible(result)
 }
 
