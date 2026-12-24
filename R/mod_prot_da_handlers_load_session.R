@@ -9,10 +9,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
     session_chooser <- registerChooserFilePath(input, session, "session_archive", "session_archive_typed",
       chooserDefaultVolumes, c("tar", "rds"))
   }
-  upload_arrived <- registerSessionUploadGate(input)
   # G2-06: with differential results on the page the load is asked about first, as for the other omics.
   load_session <- function() {
-    if (is.null(session_chooser) && !upload_arrived()) return(invisible(NULL))
     # KIT-380: the box's text is read when the button is clicked; a refused text loads nothing.
     if (!is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
     withDIAStateScope(getDIAActiveManager(), function() {
@@ -375,7 +373,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
   }
   shiny::observeEvent(input$load_filtered_session, {
     if (!is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
-    if (is.null(session_chooser) && !upload_arrived()) return(invisible(NULL))
     source_dir <- experiment_paths$source_dir
     origin <- if (length(source_dir)) sessionOriginQuestion(chosen_file(), sessionProjectName(source_dir), source_dir)
     replaces <- !is.null(da_data$da_results_list)

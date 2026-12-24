@@ -1542,7 +1542,6 @@ omicNormTextPlot <- function(label, size) {
 omicNormItsdSelectionUi <- function(normData, ns) {
     shiny::renderUI({
         shiny::req(normData$assay_names)
-        if (!is.null(normData$itsd_unavailable)) return(shiny::helpText(normData$itsd_unavailable))
         shiny::tagList(purrr::map(normData$assay_names, function(assay_name) {
             safe_name <- gsub("[^A-Za-z0-9]", "_", tolower(assay_name))
             shiny::wellPanel(shiny::h5(paste("Assay:", assay_name)), DT::dataTableOutput(ns(paste0("itsd_table_", safe_name))), shiny::br())
@@ -1550,15 +1549,7 @@ omicNormItsdSelectionUi <- function(normData, ns) {
     })
 }
 
-#' What the ITSD tab says when the open analysis holds no values from before normalisation (DRAFT wording for the owner).
-#' @noRd
-omicNormItsdUnavailableText <- function() {
-    paste("No internal-standard table is shown. It is made from the values before normalisation, and the open analysis",
-        "holds only normalised values. To choose internal standards, import the data again.")
-}
-
-#' The ITSD selection tables, built a page at a time from the values before normalisation (VAL-1254: the head's state, or,
-#' once the head is normalised, the last state before it) (KIT-082; nothing whole kept), and the shown
+#' The ITSD selection tables, built from the head's state a page at a time (KIT-082; nothing whole kept), and the shown
 #' rows' feature ids (`itsd_candidate_ids`, KIT-078: a managed run resolves a selection without the matrix). Synchronous,
 #' so that Run cannot race the selection (mod_lipid_norm_observer_helpers.R:150-230 at f8d4c5fc).
 #' @param config The omic's GUI configuration (its binding and `norm$itsd_table`).
@@ -1567,18 +1558,7 @@ omicNormItsdTables <- function(output, workflowData, normData, config) {
     shiny::req(normData$assay_names)
     shiny::req(workflowData$state_manager)
     binding <- config$binding$binding
-    manager <- workflowData$state_manager
-    before <- NULL
-    normData$itsd_unavailable <- NULL
-    if (inherits(manager, "DIAStateAdapter") && omicNormHeadNormalised(binding, manager)) {
-        before <- omicNormPreNormalisationStep(binding, manager)
-        if (is.null(before)) {
-            normData$itsd_unavailable <- omicNormItsdUnavailableText()
-            normData$itsd_candidate_ids <- NULL
-            return(invisible(NULL))
-        }
-    }
-    shell <- tryCatch(readWorkflowOmicsShell(binding, workflowData$state_manager, before), error = function(e) NULL)
+    shell <- tryCatch(readWorkflowOmicsShell(binding, workflowData$state_manager), error = function(e) NULL)
     if (is.null(shell) || !inherits(shell, binding$class)) return(invisible(NULL))
     id_col <- methods::slot(shell, binding$id_slot)
     annotation_cols <- shell@annotation_id_column
@@ -1594,23 +1574,18 @@ omicNormItsdTables <- function(output, workflowData, normData, config) {
         }
     }
     stored_tables <- tryCatch(readWorkflowOmicsItsdTables(binding, workflowData$state_manager, normData$assay_names,
-        build_page, reference = before), error = function(e) {
+        build_page), error = function(e) {
         logger::log_warn(paste("Could not read the ITSD candidate tables:", conditionMessage(e)))
         NULL
     })
     if (is.null(stored_tables)) return(invisible(NULL))
     selection_tables <- lapply(stats::setNames(normData$assay_names, normData$assay_names), function(assay_name) stored_tables[[assay_name]])
     normData$itsd_candidate_ids <- lapply(selection_tables, function(table) table$feature_id)
-    # VAL-1254: a loaded session's own selection is selected again, so that normalising again uses the same standards.
-    restore <- shiny::isolate(normData$itsd_restore)
-    if (!identical(restore$manager, manager)) restore <- NULL
     purrr::walk(normData$assay_names, function(assay_name) {
         selection_table <- selection_tables[[assay_name]]
-        chosen <- restore$selections[[assay_name]]
         output[[paste0("itsd_table_", gsub("[^A-Za-z0-9]", "_", tolower(assay_name)))]] <- DT::renderDataTable({
             if (is.null(selection_table)) return(NULL)
-            DT::datatable(selection_table,
-                selection = list(mode = "multiple", selected = chosen %||% which(selection_table$is_candidate)),
+            DT::datatable(selection_table, selection = list(mode = "multiple", selected = which(selection_table$is_candidate)),
                 filter = "top", options = list(pageLength = 10, scrollX = TRUE, order = list(list(4, "desc"), list(3, "asc"))),
                 rownames = FALSE) |>
                 DT::formatStyle("is_candidate", backgroundColor = DT::styleEqual(TRUE, "#d4edda")) |>

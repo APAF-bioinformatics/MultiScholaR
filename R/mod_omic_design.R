@@ -213,8 +213,7 @@ omicsDesignServerPlugins <- function(config) {
                     existing_design_matrix = shiny::reactive(workflow_data$design_matrix),
                     existing_contrasts = shiny::reactive(workflow_data$contrasts_tbl),
                     state_owner = function() shiny::isolate(workflow_data$state_manager), config = config,
-                    design_imported = design_imported,
-                    existing_group_order = function() omicsDesignRecordedGroupOrder(workflow_data))
+                    design_imported = design_imported)
             },
             # The DIA table's provider, read by reference (KIT-075/082).
             dia_long = proteomics$builder),

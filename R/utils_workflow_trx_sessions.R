@@ -256,7 +256,6 @@ writeOmicsSessionArchive <- function(omic_type, workflowData, experimentPaths, e
         metadata <- list(omic_type = omic_type, experiment_label = experimentLabel, export_timestamp = Sys.time(),
             config_list = bus$config_list, bus = bus[names(bus) != "config_list"], norm_tab = norm_tab,
             tab_status = shiny::isolate(workflowData$tab_status), project_identity = ensureTrxSessionProject(source_dir),
-            project_name = omicsSessionProjectFolder(source_dir),
             edited_template = trxSessionEditedTemplate(source_dir, omic_type), da_run = !is.null(manager$.context$snapshot$da_results))
         result <- runDIANativeSessionExport(manager, metadata, source_dir, extra_references = references,
             dependencies = files, prepare_outputs = prepare_outputs)
@@ -409,8 +408,6 @@ restoreOmicsNormTabState <- function(workflowData, normData, config) {
     for (field in setdiff(names(held), c("references", "ruv_optimization_results", "ruv_design_result", "ruv_inputs"))) {
         normData[[field]] <- held[[field]]
     }
-    # The internal standards the run selected, for the table this session fills (`omicNormItsdTables`).
-    normData$itsd_restore <- list(manager = shiny::isolate(workflowData$state_manager), selections = held$itsd_selections)
     normData$ruv_optimization_results <- lapply(held$ruv_optimization_results %||% list(), function(result) {
         result$cancor_plot <- trxSessionPlot(result$cancor_plot)
         result
@@ -707,7 +704,6 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     }, add = TRUE)
     metadata <- resolveDIAStateValue(manager$.context, manager$.context$native_metadata_reference)
     settings <- trxSessionDaSettings(manager, omic_type)
-    other_project <- !identical(readTrxSessionProject(paths$source_dir), metadata$project_identity)
     restored <- restoreTrxSessionFiles(imported, paths, replace)
     manager$.context$experiment_paths <- paths
     previous <- shiny::isolate(workflowData$state_manager)
@@ -740,29 +736,7 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     workflowData$session_da_test <- settings$da_test
     workflowData$native_session_restored <- Sys.time()
     workflowData$state_update_trigger <- Sys.time()
-    c(restored, list(metadata = metadata, settings = settings, other_project = other_project))
-}
-
-#' The name of the project a session folder belongs to (a project's session files are in `<project>/scripts/<omic>`).
-#' @noRd
-omicsSessionProjectFolder <- function(source_dir) {
-    basename(dirname(dirname(normalizePath(source_dir, winslash = "/", mustWork = FALSE))))
-}
-
-#' Which project a loaded session was saved in (DRAFT wording for the owner).
-#' @noRd
-omicsSessionFromText <- function(project_name) {
-    if (length(project_name) != 1L || !nzchar(project_name)) return("It was saved in another project.")
-    sprintf("It was saved in another project, '%s'.", project_name)
-}
-
-#' Where the results summary files of a project come from, said after a load has moved files aside: the differential
-#' analysis writes none of them, with or without a load (DRAFT wording for the owner).
-#' @noRd
-omicsSessionSummaryFilesText <- function(omic_type) {
-    paste0("Running the differential analysis does not write the integration file or analysis_record.json: the Session ",
-        "Summary tab writes them when you press 'Save Workflow Arguments'",
-        if (identical(omic_type, "transcriptomics")) " (the integration file needs 'Run RUVIII Export' there first)." else ".")
+    c(restored, list(metadata = metadata, settings = settings))
 }
 
 #' The differential tab's load (`da$session_load$handler`), answering as `loadWorkflowOmicsDaSession` does.
@@ -825,10 +799,6 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             trxSessionRestoredText(loaded$settings, loaded$metadata$norm_tab$ruv_inputs, omic_type),
             if (loaded$moved > 0L) sprintf("%d %s moved out of this project to %s.", loaded$moved,
                 if (loaded$moved == 1L) "file was" else "files were", loaded$folder),
-            if (loaded$moved > 0L) omicsSessionSummaryFilesText(omic_type),
-            # Transcriptomics loads another project's session into an empty project without asking; it says whose it is.
-            if (identical(omic_type, "transcriptomics") && loaded$other_project) omicsSessionFromText(
-                loaded$metadata$project_name),
             if (isTRUE(loaded$metadata$edited_template)) paste("The report template edited in the project this session came",
                 "from does not travel with a session; a report here uses this project's template, or else the app's.")),
             collapse = " ")
@@ -902,13 +872,11 @@ registerTrxDaSessionChooser <- function(input, session, filetypes = "tar") {
         typed <- registerChooserFilePath(input, session, "session_archive", "session_archive_typed",
             chooserDefaultVolumes, filetypes)
     }
-    arrived <- registerSessionUploadGate(input)
     function() {
         if (!is.null(typed)) {
             if (!isTRUE(typed$sync())) return(list(ok = FALSE))
             return(list(ok = TRUE, path = typed$path()))
         }
-        if (!arrived()) return(list(ok = FALSE))
         list(ok = TRUE, path = input$session_archive_standard$datapath)
     }
 }
