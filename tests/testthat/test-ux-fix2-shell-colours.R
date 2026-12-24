@@ -111,6 +111,7 @@ test_that("contrast on every tab of a metabolomics analysis with the RUV design 
   uxfShow(driver, "metabolomics")
   e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = 60000L)
   e2e_set_input_and_idle(driver, norm("norm_method"), "median", timeout = 60000L)
+  e2e_set_input_and_idle(driver, norm("ruv_design"), "groups_all_features", timeout = 60000L)
   e2e_click_testid(driver, "metab-norm-run", timeout = 60000L)
   drawn <- tryCatch({
     driver$wait_for_js("!!document.querySelector('[id$=\"ruv_design_association_table\"] table')", timeout = 240000L)

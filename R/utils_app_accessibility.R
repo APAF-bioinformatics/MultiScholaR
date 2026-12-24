@@ -65,6 +65,14 @@ appAccessibilityCss <- function() {
   body.dark-mode .shiny-notification p, body.dark-mode .shiny-notification h4, body.dark-mode .shiny-notification h5,
   body.dark-mode .shiny-notification label { color: inherit !important; }
 
+  /* G5-16: the small marks beside a setting, the steps not reached yet, a table's Copy, CSV and Excel buttons and its
+     page number (the last two have a light ground of their own). */
+  body.dark-mode .text-muted { color: #a9b4c4; }
+  body.dark-mode div[style*='background-color: white'] .text-muted { color: #5c5c5c; }
+  body.dark-mode .stepper-step.step-pending .stepper-label { color: #9aa8ba; }
+  body.dark-mode div.dt-buttons button.dt-button,
+  body.dark-mode .dataTables_wrapper .dataTables_paginate a.paginate_button.current { color: #212529 !important; }
+
   /* G5-05: text typed into a drop-down, and its arrow. */
   body.dark-mode .selectize-input input { color: #e4e4e4 !important; }
   body.dark-mode .selectize-control.single .selectize-input::after { border-top-color: #e4e4e4 !important; }
