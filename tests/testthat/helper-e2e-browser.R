@@ -684,6 +684,7 @@ e2e_assert_project_dirs_exist <- function(
 }
 
 e2e_seed_report_template <- function(lane, project_base_dir) {
+  if (nzchar(Sys.getenv("AUD_NOSAVE"))) return(invisible(NULL)) # audit: the packaged template
   source <- normalizePath(
     file.path(.e2e_fixture_root(), "report_templates", lane$report_template),
     mustWork = TRUE
@@ -1034,6 +1035,8 @@ e2e_click_da_run <- function(driver, omic, timeout = .E2E_BROWSER_DEFAULT_TIMEOU
 }
 
 e2e_click_summary_action <- function(driver, omic, action) {
+  if (nzchar(Sys.getenv("AUD_NOSAVE")) && identical(action, "save_workflow_args")) return(invisible(NULL)) # audit
+  if (nzchar(Sys.getenv("AUD_NOSAVE")) && identical(action, "export_session")) audit_page(driver)
   prefix <- switch(
     omic,
     proteomics = "prot",
@@ -2234,6 +2237,41 @@ e2e_with_failure_artifacts <- function(
 }
 
 e2e_stop_driver <- function(driver) {
+  if (nzchar(Sys.getenv("AUD_NOSAVE"))) try(audit_page(driver), silent = FALSE)
+  try(audit_dump_hashes(), silent = FALSE)
   e2e_call_driver_method(driver, "stop", required = FALSE)
   invisible(NULL)
+}
+
+
+# Audit only: every table under the test's project folders, by content, before the app stops.
+audit_dump_hashes <- function() {
+  root <- tempdir()
+  files <- sort(list.files(root, pattern = "[.](tsv|tab|csv|xlsx)$", recursive = TRUE))
+  files <- files[grepl("/results/|/results_summary/|/scripts/|/integration/", files)]
+  mask <- function(x) gsub("[0-9]{8}_[0-9]{6}", "<T>", gsub("(native-export|dia-native-import|request)-[A-Za-z0-9]+", "<ID>",
+    gsub(paste0("-", Sys.getpid()), "", x)))
+  for (file in files) {
+    full <- file.path(root, file)
+    hash <- tryCatch(if (grepl("xlsx$", file)) digest::digest(lapply(openxlsx::getSheetNames(full), function(s)
+      openxlsx::read.xlsx(full, sheet = s))) else unname(tools::md5sum(full)), error = function(e) "unreadable")
+    cat("AUDHASH", mask(file), hash, "\n")
+  }
+}
+
+# Audit only: what the page says and what the Word reports hold.
+audit_page <- function(driver) {
+  notes <- tryCatch(driver$get_js("Array.from(document.querySelectorAll('.shiny-notification')).map(e => e.innerText).join(' || ')"),
+    error = function(e) conditionMessage(e))
+  cat("AUDPAGE notes:", gsub("[\r\n]+", " / ", notes), "\n")
+  files <- list.files(tempdir(), pattern = "[.]docx$", recursive = TRUE, full.names = TRUE)
+  for (file in files[!grepl("~", files)]) {
+    folder <- tempfile("docx")
+    utils::unzip(file, "word/document.xml", exdir = folder)
+    xml <- paste(readLines(file.path(folder, "word", "document.xml"), warn = FALSE, encoding = "UTF-8"), collapse = "")
+    text <- gsub("<[^>]+>", "", gsub("</w:p>", " ", xml, fixed = TRUE))
+    at <- regmatches(text, gregexpr("(Error running.{0,120}|The dataset contains.{0,120}|number of assays.{0,60}|.{0,80}RUV.{0,60}not recorded.{0,40}|not recorded.{0,60})", text))[[1L]]
+    cat("AUDDOCX", basename(file), nchar(text), "|", paste(utils::head(at, 6L), collapse = " | "), "\n")
+  }
+  cat("AUDREC", paste(list.files(tempdir(), pattern = "^analysis_record[.]json$", recursive = TRUE), collapse = ", "), "\n")
 }
