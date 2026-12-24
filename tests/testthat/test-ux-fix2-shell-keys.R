@@ -93,13 +93,21 @@ test_that("G5-09: the folder window takes the focus, Escape closes it alone, and
   uxf5Enter(driver)
   Sys.sleep(2)
   expect_false(driver$get_js("document.activeElement === document.body"))
+})
 
-  # The Integration tile of an open project does not say that a click leaves it out.
-  driver$run_js("document.getElementById('metabolomics_box').click();")
+test_that("G1-41: the Integration tile of an open project does not say that a click leaves it out", {
+  skip_if_no_e2e_browser()
+  driver <- uxf5Driver("uxf5-tile")
+  root <- withr::local_tempdir()
+  driver$run_js("document.getElementById('lipidomics_box').click(); document.getElementById('metabolomics_box').click();")
   Sys.sleep(3)
-  driver$run_js("document.querySelector('.sidebar-menu a[data-value=\"home\"]').click();")
-  Sys.sleep(1.5)
   note <- "document.querySelector('.integration-auto-note').innerText"
+  expect_match(driver$get_js(note), "leave it out", fixed = TRUE)
+  e2e_complete_project_setup(driver, "tile", root, timeout = 60000L)
+  driver$wait_for_js("!!document.querySelector('#shiny-tab-lipidomics_tab h2')", timeout = 120000L)
+  Sys.sleep(6)
+  driver$run_js("document.querySelector('.sidebar-menu a[data-value=\"home\"]').click();")
+  Sys.sleep(2)
   expect_match(driver$get_js(note), "Added because you chose two or more omics", fixed = TRUE)
   expect_false(grepl("leave it out", driver$get_js(note), fixed = TRUE))
 })
