@@ -60,8 +60,9 @@ trxDesignGroupLevels <- function(design, factors) {
 #' A refusal's text as the tab shows it: the message and its class.
 #' @noRd
 trxConditionText <- function(error) {
-    # VAL-1253: the condition's class stays with the condition and the log; the page gets the sentence only.
-    trimws(gsub("\\s*\\((trx|multischolar)_[a-z_]+\\)", "", conditionMessage(error)))
+    text <- conditionMessage(error)
+    class <- class(error)[[1L]]
+    if (grepl(class, text, fixed = TRUE)) text else sprintf("%s (%s)", text, class)
 }
 
 #' KIT-093's design validation at save, by name only, against every imported count column except the runs the user
@@ -85,7 +86,8 @@ trxDesignCheck <- function(results, columnMapping) {
                 c("trx_design_group_singleton", "trx_design_invalid", "trx_error"))
         }
         list(valid = TRUE, errors = character())
-    }, trx_error = function(error) list(valid = FALSE, errors = trxConditionText(error)))
+    # VAL-1253: the design page gets the sentence only; the condition's class is not shown.
+    }, trx_error = function(error) list(valid = FALSE, errors = conditionMessage(error)))
 }
 
 #' KIT-104 D10. The QC finalise's alignment for trx: KIT-093's design check (`validateTrxDesign`) on the count table's

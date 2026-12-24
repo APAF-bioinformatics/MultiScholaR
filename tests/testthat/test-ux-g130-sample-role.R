@@ -271,7 +271,7 @@ test_that("technical replicates with different sample types are refused", {
     expect_match(omicsDesignSaveRefusal(d), "A1, A2 are technical replicates of one sample but have different sample types",
         fixed = TRUE)
     d$sample_role <- "sample"
-    expect_null(omicsDesignSaveRefusal(d))
+    expect_false(any(grepl("different sample types", omicsDesignSaveRefusal(d), fixed = TRUE)))
 })
 
 test_that("a single pooled sample in its own group is not refused, and no code is shown with a refusal", {

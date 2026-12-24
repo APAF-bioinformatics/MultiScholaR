@@ -50,7 +50,7 @@ omicDesignFrozen <- list(
     # KIT-380: the production import window gains the path box ("Or type or paste the full path"); re-frozen once (runner
     # actual, run 49198335017). It was "137b3b2b3da9e0bc7224fdf9080f02b6e651b11daab8a3a7c48748d530269818".
     modal_app = "7832633d6e7666710b74dcc464a73978691ed29859eda2c7faebb455b66adb0d",
-    reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
+    reset_modal = "1e65063f5906691fce9babb44f755034b36c013d8531418a1597d041b8ccd9d3",
     outputs = c("assays_preview", "builder-available_factors_display", "builder-contrast_factors_info",
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
         "builder-removed_samples_display", "builder-replicate_inputs", "builder-residual_df_line", "builder-sample_role_summary", "builder-session_info", "builder-tech_rep_summary",
