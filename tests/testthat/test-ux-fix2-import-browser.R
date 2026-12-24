@@ -27,6 +27,9 @@ ux2TwoPlexTable <- function() {
 
 ux2Import <- function(driver, search, format = "auto", fasta) {
   id <- function(x) e2e_input_id("proteomics", "import", x)
+  # The first page of a new project may not be bound yet.
+  e2e_wait_for_js(driver, sprintf("document.querySelector('#%s.shiny-bound-input') !== null",
+    id("search_results_standard")), timeout = 120000L)
   e2e_upload_file(driver, id("search_results_standard"), search)
   e2e_upload_file(driver, id("fasta_file_standard"), fasta)
   e2e_set_input(driver, id("format_override"), format)
