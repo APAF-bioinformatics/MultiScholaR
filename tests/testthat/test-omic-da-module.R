@@ -1158,11 +1158,8 @@ omicDaW1Frozen[["lipid_mismatch"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[error 10 -] Error loading session: Loaded lipid session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"),
-        updates = c(
-            "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
-            "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
-            "de-table_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT"),
+            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Loaded lipid session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"),
+        updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
             normalization = "complete", differential_analysis = "pending"),
@@ -1170,16 +1167,14 @@ omicDaW1Frozen[["lipid_mismatch"]] <- list(
         states = "9e234f5c19e68c52cd7e23174fd5610877747d4c7139c973cdfd63148df840f4",
         tab = c(
             analysis_complete = "FALSE", assays_available = "<NULL>",
-            contrasts_available = "<data.frame 2x3>", current_col_clusters = "<NULL>",
+            contrasts_available = "<NULL>", current_col_clusters = "<NULL>",
             current_heatmap_plot = "<NULL>", current_row_clusters = "<NULL>",
-            current_state_name = "lipid_correlation_filtered", da_results_list = "<NULL>",
+            current_state_name = "<NULL>", da_results_list = "<NULL>",
             formula_from_s4 = "<NULL>"),
         rows = "<NULL>",
         files = c(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "5",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "7",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
             `source/lipid_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)))
@@ -4875,11 +4870,11 @@ test_that("(c) the assay check: lipid compares the session's assay names as a se
     expect_identical(omicDaW1Notes("lipid_reordered", "load_reordered"), loaded)
     expect_identical(omicDaW1Notes("lipid_main", "load"), loaded)
     expect_identical(omicDaW1Notes("metab_main", "load"), loaded)
-    expect_identical(omicDaW1Notes("lipid_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] Error loading session: Loaded lipid",
+    expect_identical(omicDaW1Notes("lipid_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Loaded lipid",
         "session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"))
-    expect_identical(omicDaW1Notes("metab_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] Error loading session: Session",
+    expect_identical(omicDaW1Notes("metab_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Session",
         "assay_names do not match current_s4_object assays: session=LCMS_Pos, LCMS_Neg; object=LCMS_Pos, GCMS"))
-    expect_identical(omicDaW1Notes("metab_reordered", "load_reordered")[[3L]], paste("[error 10 -] Error loading session:",
+    expect_identical(omicDaW1Notes("metab_reordered", "load_reordered")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged.",
         "Session assay_names do not match current_s4_object assays: session=GCMS, LCMS_Pos; object=LCMS_Pos, GCMS"))
 })
 

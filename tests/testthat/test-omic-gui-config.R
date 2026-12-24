@@ -1345,10 +1345,13 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(c(trx$contrast_entries, trx$contrast_entry), c(trxDaContrastEntries, trxDaContrastEntry))
     expect_identical(trx$run$export_report, trxDaExport)
     expect_identical(lipid$preflight, validateLipidDaAnalysisPreflight)
-    expect_identical(lipid$session_load, list(file = "lipid_filtered_session_data_latest.rds", assay_rule = "setequal",
+    expect_identical(lipid$session_load, list(file = "lipid_filtered_session_data_latest.rds",
+        register = registerOmicsDaSessionChooser, chooser = "omicsDaSessionChooser", assay_rule = "setequal",
         assay_omic_type = "lipidomics",
-        assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]"))
-    expect_identical(metab$session_load, list(file = "metab_filtered_session_data_latest.rds", assay_rule = "identical",
+        assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
+        assay_check_first = TRUE))
+    expect_identical(metab$session_load, list(file = "metab_filtered_session_data_latest.rds",
+        register = registerOmicsDaSessionChooser, chooser = "omicsDaSessionChooser", assay_rule = "identical",
         assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
         assay_check_first = TRUE))
     expect_identical(trx$session_load$handler, loadTrxDaSession)

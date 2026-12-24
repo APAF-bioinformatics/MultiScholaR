@@ -3143,7 +3143,9 @@ omicGuiLipidDa <- function() {
         session_load = list(file = "lipid_filtered_session_data_latest.rds", register = registerOmicsDaSessionChooser,
             chooser = "omicsDaSessionChooser", assay_rule = "setequal",
             assay_omic_type = "lipidomics",
-            assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]"),
+            assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
+            # Checked before the session is adopted, as metab's: a refused file leaves the open analysis as it was.
+            assay_check_first = TRUE),
         preflight_first = FALSE,
         download = "lipidomics_da_results_"))
     # KIT-106 W2 moved the preflight to the core (func_omics_design_shared.R); wired at the W2 merge.
@@ -3362,7 +3364,7 @@ omicGuiMetabDa <- function() {
         session_load = list(file = "metab_filtered_session_data_latest.rds", register = registerOmicsDaSessionChooser,
             chooser = "omicsDaSessionChooser", assay_rule = "identical",
             assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
-            # KIT-106 W2 (D7, from W1's captures): metab checks the assays before the session is adopted; lipid after.
+            # KIT-106 W2 (D7, from W1's captures): checked before the session is adopted.
             assay_check_first = TRUE),
         preflight_first = TRUE,
         download = "metabolomics_da_results_"))

@@ -6,6 +6,8 @@
 
  * DRAFT WORDING FOR THE OWNER (VAL-1254). Lipidomics and metabolomics: an analysis continued from a saved session now keeps the earlier steps in its record. 'Export Normalized Data' also saves a complete session file (ending .msdia.tar) beside the .rds files, which are written as before, and 'Load Filtered Session' takes it, or a file you choose. Sessions saved by earlier versions still load; they hold the normalised table only, so their record still starts at the load.
 
+ * DRAFT WORDING FOR THE OWNER (VAL-1254). Lipidomics: a session file whose assay names do not match its data is now refused before anything is loaded, as for metabolomics; the open analysis stays as it was.
+
  * DRAFT WORDING FOR THE OWNER (VAL-1254). After a saved session is loaded, the step bar ticks the steps it holds, the Normalization tab shows the run again (where the session file holds it) and the message says what to press next.
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). RNA-seq: when no unwanted variation was removed, the figures, their titles and the log no longer name RUV.
 
