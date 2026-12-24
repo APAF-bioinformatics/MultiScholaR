@@ -318,6 +318,7 @@ mod_prot_qc_protein_intensity_server <- function(id, workflow_data, experiment_p
     
     protein_intensity_filter_plot <- shiny::reactiveVal(NULL)
     protein_intensity_filter_plot_identity <- shiny::reactiveVal("Protein intensity filtering summary")
+    dropOmicQcOnRestart(workflow_data, output, "protein_qc-intensity_filter", list(protein_intensity_filter_plot), "protein_intensity_filter_results") # G3-01, G1-07
     protein_intensity_filter_plot_value <- protein_intensity_filter_plot
 
     # KIT-015: the managed worker when the session carries a managed application (KIT-008 pattern), else the

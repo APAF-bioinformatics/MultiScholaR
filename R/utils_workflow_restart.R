@@ -47,24 +47,9 @@ restartOmicStateHistory <- function(manager) {
     invisible(manager)
 }
 
-#' Hide what the pages under `prefixes` drew (texts, figures, tables) until the server sends each a value again
-#' (`shiny:value`, which the browser raises for an unchanged value too). The content is not removed: the browser does not
-#' draw an unchanged value twice, so a removed one would stay blank. The list of contrasts is the design's, not a
-#' result, and stays.
-#' @noRd
-clearOmicOutputs <- function(session, prefixes) {
-    if (!length(prefixes) || !(inherits(session, "session_proxy") || inherits(session, "ShinySession"))) return(invisible(NULL))
-    kinds <- c(".shiny-text-output", ".shiny-plot-output", ".shiny-image-output", ".datatables")
-    selector <- paste(as.vector(outer(sprintf("[id^='%s']", prefixes), kinds, paste0)), collapse = ",")
-    script <- paste0("$(\"", selector, "\").not(\"[id$='contrasts_display']\").each(function(){var e=$(this);",
-        "e.css('visibility','hidden').off('shiny:value.undone').one('shiny:value.undone',function(){e.css('visibility','');});});")
-    tryCatch(shinyjs::runjs(script), error = function(e) logger::log_warn(paste("Earlier outputs were not hidden:", conditionMessage(e))))
-    invisible(selector)
-}
-
 #' The Quality Control sub-tab that makes each state, as its module id under the Quality Control module.
 #' @noRd
-omicQcStateTabs <- function(states, omic_type) {
+omicQcStateTabs <- function(states, omic_type = "") {
     tabs <- if (identical(omic_type, "proteomics")) {
         peptide <- c(qvalue_filtered = "qvalue_filter", protein_peptide_filtered = "protein_peptide_filter",
             precursor_rollup = "rollup", intensity_filtered = "intensity_filter", sample_filtered = "sample_filter",
@@ -83,8 +68,31 @@ omicQcStateTabs <- function(states, omic_type) {
     }
     tabs <- unique(unname(tabs[!is.na(tabs)]))
     # The before-and-after figures of transcriptomics show every step.
-    if (length(tabs) && identical(omic_type, "transcriptomics")) tabs <- c(tabs, "compare")
+    if (length(tabs) && any(startsWith(states, "trx_"))) tabs <- c(tabs, "compare")
     tabs
+}
+
+#' G3-01, G1-07: a Quality Control sub-tab lets go of what it drew when the analysis is started again or an Undo takes
+#' its step away. Figures and tables go by the reactive values behind them; the result texts are assigned empty (the next
+#' run assigns them again). Nothing is removed from the browser behind Shiny's back. The tab whose Undo was pressed
+#' keeps its text, which says what was undone.
+#' @param tab The sub-tab as `omicQcStateTabs()` names it.
+#' @param values The tab's `reactiveVal`s behind its figures and tables.
+#' @param texts Output ids the tab's steps assign.
+#' @noRd
+dropOmicQcOnRestart <- function(workflowData, output, tab, values = list(), texts = character()) {
+    session <- shiny::getDefaultReactiveDomain()
+    if (is.null(session)) return(invisible(NULL))
+    drop <- function(keep_text = FALSE) {
+        for (value in values) value(NULL)
+        if (!keep_text) for (id in texts) output[[id]] <- shiny::renderText(NULL)
+    }
+    shiny::observeEvent(workflowData$analysis_restart, drop(), ignoreInit = TRUE)
+    shiny::observeEvent(workflowData$analysis_undone, {
+        undone <- workflowData$analysis_undone
+        if (tab %in% undone$qc) drop(identical(session$ns(""), undone$pressed))
+    }, ignoreInit = TRUE)
+    invisible(NULL)
 }
 
 #' DIA with limpa: the next step, kept beside the Run button (G3-19). NULL on the other routes and before the run.
@@ -129,9 +137,8 @@ OMIC_RESTART_DERIVED <- c("accession_cleanup_results", "da_analysis_results_list
 #' (through `analysis_restart`, which the tabs observe) what the tabs hold and show.
 #' @param workflowData The workflow bus.
 #' @param config An omic GUI configuration (`omicGuiConfig()`).
-#' @param session The import module's session, or NULL.
 #' @noRd
-restartOmicAnalysis <- function(workflowData, config, session = NULL) {
+restartOmicAnalysis <- function(workflowData, config) {
     manager <- shiny::isolate(workflowData$state_manager)
     if (!is.null(manager)) restartOmicStateHistory(manager)
     initial <- omicWorkflowInitialBus(config$shell)
@@ -147,9 +154,6 @@ restartOmicAnalysis <- function(workflowData, config, session = NULL) {
     workflowData$tab_status <- status
     workflowData$analysis_restart <- (shiny::isolate(workflowData$analysis_restart) %||% 0L) + 1L
     workflowData$state_update_trigger <- Sys.time()
-    # The texts, figures and tables the later tabs drew for the earlier file.
-    clearOmicOutputs(session, vapply(config$shell$tabs[-1L], function(tab)
-        paste0(config$shell$omic_type, "_workflow-", tab$module_id, "-"), ""))
     invisible(workflowData)
 }
 
@@ -170,7 +174,7 @@ installReimportGuard <- function(input, session, workflowData, config, observeEv
         proceed <- pending
         pending <<- NULL
         if (is.null(proceed)) return(invisible(NULL))
-        proceed(function() restartOmicAnalysis(workflowData, config, session))
+        proceed(function() restartOmicAnalysis(workflowData, config))
     })
     function(proceed) {
         if (!omicAnalysisExists(workflowData)) return(proceed(function() invisible(NULL)))

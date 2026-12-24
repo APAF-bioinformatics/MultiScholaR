@@ -2,24 +2,26 @@
 # Undo button under the history and the refusals' names (G3-02), limpa's next step (G3-19), two untrue sentences, and the
 # question before another project's saved folder.
 
-test_that("G3-01: the pages of the undone steps are hidden until drawn again and their modules told", {
+test_that("G3-01, audit H3: the modules of the undone steps are told; nothing is removed or hidden in the browser", {
+    testthat::local_mocked_bindings(runjs = function(code) stop("the browser's content was touched"), .package = "shinyjs")
     for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
-        ran <- NULL
-        testthat::local_mocked_bindings(runjs = function(code) ran <<- code, .package = "shinyjs")
-        config <- omicGuiConfig(omic)
-        keys <- vapply(config$shell$tabs, `[[`, "", "status_key")
-        bus <- shiny::reactiveValues(tab_status = stats::setNames(as.list(rep("complete", length(keys))), keys))
+        keys <- vapply(omicGuiConfig(omic)$shell$tabs, `[[`, "", "status_key")
+        bus <- shiny::reactiveValues()
         undone <- if (omic == "proteomics") "protein_replicate_filtered" else
             paste0(c(lipidomics = "lipid", metabolomics = "metab", transcriptomics = "trx")[[omic]], "_qc_complete")
-        session <- structure(list(ns = function(id) paste0(omic, "_workflow-x-", id)), class = "session_proxy")
-        clearUndoneStepResults(bus, session, "head_state", undone, "quality_control", keys[-(1:3)])
-        for (tab in config$shell$tabs[-(1:3)]) {
-            expect_match(ran, sprintf("[id^='%s_workflow-%s-'] .shiny-text-output", omic, tab$module_id), fixed = TRUE)
-        }
-        expect_match(ran, if (omic == "proteomics") "protein_qc-replicate_filter-'] .shiny-plot-output" else
-            "-qc-s4_finalize-'] .shiny-plot-output", fixed = TRUE)
-        expect_false(grepl(sprintf("[id^='%s_workflow-%s-']", omic, config$shell$tabs[[1L]]$module_id), ran, fixed = TRUE))
+        clearUndoneStepResults(bus, "head_state", undone, keys[-(1:3)])
         expect_identical(shiny::isolate(bus$analysis_undone)$steps, keys[-(1:3)])
+    }
+})
+
+test_that("audit H3: an Undo keeps the run's start for Reset to judge; a new file drops it", {
+    for (history in list(c("initial", "lipid_raw_data_s4"), "initial")) {
+        normData <- shiny::reactiveValues(post_filter_obj = "start", post_norm_obj = "made")
+        bus <- shiny::reactiveValues(state_manager = list())
+        testthat::local_mocked_bindings(diaStateHistory = function(manager) history)
+        restartOmicNormState(normData, bus, "lipidomics")
+        expect_identical(shiny::isolate(normData$post_filter_obj), if (length(history) > 1L) "start")
+        expect_null(shiny::isolate(normData$post_norm_obj))
     }
 })
 
@@ -224,4 +226,44 @@ test_that("audit low: the step before the last one is named after the saved desi
     fixture$manager$state_history <- list("initial")
     fixture$manager$current_state <- "initial"
     expect_error(withDIAStateScope(fixture$manager, function() readDIAStateMetadata(fixture$manager)), "there is no table yet")
+})
+
+test_that("G3-01, G1-07: a QC sub-tab drops its figures' values and texts; the tab whose Undo was pressed keeps its text", {
+    bus <- shiny::reactiveValues()
+    server <- function(id) shiny::moduleServer(id, function(input, output, session) {
+        value <- shiny::reactiveVal("drawn")
+        output$said <- shiny::renderText("result of the step")
+        dropOmicQcOnRestart(bus, output, "intensity", list(value), "said")
+    })
+    for (case in c("restart", "undone", "pressed", "other")) {
+        shiny::testServer(server, {
+            session$flushReact()
+            value("drawn")
+            if (case == "restart") bus$analysis_restart <- 1L else
+                bus$analysis_undone <- list(count = 1L, pressed = if (case == "pressed") session$ns(""),
+                    qc = if (case == "other") "filter" else "intensity")
+            session$flushReact()
+            expect_identical(value(), if (case == "other") "drawn", info = case)
+            if (case %in% c("restart", "undone")) expect_null(output$said, info = case) else
+                expect_identical(output$said, "result of the step", info = case)
+        })
+        shiny::isolate({ bus$analysis_restart <- NULL; bus$analysis_undone <- NULL })
+    }
+})
+
+test_that("G3-01: every Quality Control state that can be undone names a sub-tab that drops what it drew", {
+    servers <- c(mget(grep("^mod_prot_qc_(peptide|protein)_[a-z_2]+_server$", ls(asNamespace("MultiScholaR")), value = TRUE),
+        envir = asNamespace("MultiScholaR")), mget(c("registerOmicQcIntensity", "registerOmicQcDuplicates",
+        "registerOmicQcFinalize", "registerOmicQcSamples", "mod_trx_qc_filter_server", "mod_trx_qc_compare_server"),
+        envir = asNamespace("MultiScholaR")))
+    calls <- unlist(lapply(servers, function(f) regmatches(paste(deparse(body(f)), collapse = " "),
+        gregexpr("dropOmicQcOnRestart\\([a-zA-Z_]+, +output, +\"[^\"]+\"", paste(deparse(body(f)), collapse = " ")))[[1L]]))
+    named <- sub(".*\"([^\"]+)\"$", "\\1", calls)
+    peptide <- c("qvalue_filtered", "protein_peptide_filtered", "precursor_rollup", "intensity_filtered", "sample_filtered",
+        "replicate_filtered", "imputed", "log2_matrix", "peptide_accession_cleaned", "protein_s4_created",
+        "protein_accession_cleaned", "protein_intensity_filtered", "duplicates_removed", "protein_replicate_filtered",
+        "protein_dpc_quant", "protein_normalised", "peptide_count_filtered")
+    states <- c(as.vector(outer(c("lipid", "metab", "trx"), c("intensity_filtered", "duplicates_resolved", "samples_removed",
+        "qc_complete"), paste, sep = "_")), "trx_expression_filtered")
+    expect_setequal(setdiff(c(omicQcStateTabs(peptide, "proteomics"), omicQcStateTabs(states)), named), character())
 })

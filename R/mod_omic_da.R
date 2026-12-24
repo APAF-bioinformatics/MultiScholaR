@@ -521,7 +521,8 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     data <- omicDaRunData(tab, workflowData, da, binding)
     if (identical(data$refusal, "no_data")) {
-        shiny::showNotification(omicDaNoSourceText(workflowData, da$source), type = "error", duration = 10)
+        text <- omicDaNoSourceText(workflowData, da$source)
+        shiny::showNotification(text, type = "error", duration = if (identical(text, da$source$no_data)) 5 else 10)
         return(invisible(NULL))
     }
     if (identical(data$refusal, "not_normalised")) {

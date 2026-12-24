@@ -72,7 +72,13 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     panels <- names(norm$panels)
     normData <- omicNormReactiveState()
     addLog <- omicNormAddLog(normData)
-    onOmicAnalysisRestart(workflowData, function() restartOmicNormState(normData, workflowData, omicType), "normalization") # G1-07, G3-01
+    onOmicAnalysisRestart(workflowData, function() {
+        restartOmicNormState(normData, workflowData, omicType)
+        if (identical(omicType, "proteomics")) { # the texts the proteomics steps assign
+            resetProtNormOutputs(output)
+            output$ruv_covariates_summary <- shiny::renderText(NULL)
+        }
+    }, "normalization") # G1-07, G3-01
     getPlotAesthetics <- omicNormPlotAestheticsGetter(input)
     # Fixed assay names are set once (trx: its one count table); otherwise they are read from the head state.
     if (is.null(norm$assay_names)) {
@@ -1333,7 +1339,10 @@ omicNormCorrelationStart <- function(manager, normData, addLog) {
 #' @noRd
 restartOmicNormState <- function(normData, workflowData, omicType) {
     if (identical(omicType, "proteomics")) resetProtNormReactiveState(normData, workflowData)
-    for (field in c("post_filter_obj", "post_itsd_obj", "post_log2_obj", "post_norm_obj", "ruv_corrected_obj")) {
+    # After an Undo the run's start is kept: Reset itself says whether it can still be brought back (KIT-247).
+    manager <- shiny::isolate(workflowData$state_manager)
+    anew <- is.null(manager) || length(tryCatch(diaStateHistory(manager), error = function(e) character())) <= 1L
+    for (field in c(if (anew) "post_filter_obj", "post_itsd_obj", "post_log2_obj", "post_norm_obj", "ruv_corrected_obj")) {
         normData[[field]] <- NULL
     }
     for (field in c("pre_norm_qc_generated", "normalization_complete", "ruv_complete", "ruv_run_stopped",

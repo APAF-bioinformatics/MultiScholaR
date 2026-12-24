@@ -1326,19 +1326,20 @@ markStepsUndone <- function(workflowData, history, notify = shiny::showNotificat
     status[[first]] <- "pending"
     for (key in after) status[[key]] <- "disabled"
     workflowData$tab_status <- status
-    clearUndoneStepResults(workflowData, session, head, undone, first, after)
+    clearUndoneStepResults(workflowData, head, undone, after, pressed = if (!is.null(session)) session$ns(""))
     if (length(lost)) notify(paste0("Run ", paste(unique(unname(names_shown[lost])), collapse = ", "),
         " again: the earlier results no longer match your table."), type = "warning", duration = 15)
     invisible(status)
 }
 
-#' G3-01: nothing of an undone step stays on a page. The sub-tabs of the undone Quality Control states and the pages of
-#' every step after are emptied, and those pages' modules drop what they hold (`onOmicAnalysisRestart`, by step).
+#' G3-01: nothing of an undone step stays on a page. The modules of the undone Quality Control states
+#' (`dropOmicQcOnRestart`) and of every step after (`onOmicAnalysisRestart`) drop what they hold.
 #' @param head The state the table is now at.
 #' @param undone The states that left the history.
-#' @param first,after The step the head is in, and the steps after it (tab status keys).
+#' @param after The steps after the one the head is in (tab status keys).
+#' @param pressed The namespace of the tab whose Undo was pressed, or NULL.
 #' @noRd
-clearUndoneStepResults <- function(workflowData, session, head, undone, first, after) {
+clearUndoneStepResults <- function(workflowData, head, undone, after, pressed = NULL) {
     normalised <- "(^|_)(itsd_norm|log2|normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|norm_complete)$"
     manager <- shiny::isolate(workflowData$state_manager)
     if (any(grepl(normalised, undone)) && !is.null(manager$.context)) manager$.context$normalisation_undone <- TRUE
@@ -1346,20 +1347,8 @@ clearUndoneStepResults <- function(workflowData, session, head, undone, first, a
     # A head part of the way through normalisation leaves nothing of the normalisation to show.
     if (grepl("(^|_)(itsd_norm|log2)$", head)) steps <- c("normalization", steps)
     workflowData$analysis_undone <- list(count = (shiny::isolate(workflowData$analysis_undone)$count %||% 0L) + 1L,
-        steps = steps)
-    if (is.null(session)) return(invisible(steps))
-    root <- regmatches(session$ns("x"), regexpr("^[a-z]+_workflow", session$ns("x")))
-    if (!length(root)) return(invisible(steps))
-    omic <- sub("_workflow$", "", root)
-    config <- omicGuiConfig(omic)
-    module <- vapply(config$shell$tabs, `[[`, "", "module_id")
-    names(module) <- vapply(config$shell$tabs, `[[`, "", "status_key")
-    panes <- paste0(root, "-", module[intersect(steps, names(module))], "-")
-    if (identical(first, "quality_control")) {
-        qc <- omicQcStateTabs(undone, omic)
-        if (length(qc)) panes <- c(panes, paste0(root, "-", module[["quality_control"]], "-", qc, "-"))
-    }
-    clearOmicOutputs(session, panes)
+        steps = steps, pressed = pressed,
+        qc = omicQcStateTabs(undone, if (any(grepl("^(lipid|metab|trx)_", undone))) "" else "proteomics"))
     invisible(steps)
 }
 
