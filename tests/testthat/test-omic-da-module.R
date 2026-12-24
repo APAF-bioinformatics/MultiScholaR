@@ -3297,7 +3297,7 @@ omicDaW1Frozen[["prot_refusals"]] <- list(
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
-        notes = "[error 10 -] Error loading session: No exported session data found. Please export session data from the Normalization tab first.",
+        notes = "[error 10 -] The saved session could not be loaded. No exported session data found. Please export session data from the Normalization tab first.",
         updates = character(0),
         tab_status = c(
             normalization = "complete", differential_expression = "pending", enrichment_analysis = "disabled"),
