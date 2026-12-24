@@ -1,0 +1,35 @@
+{
+  "requested_by": "UX review round two, lane undo part 2: base against head hashes of an ordinary run",
+  "label": "UX undo lane part 2: ordinary run hashes, head, prot_dia_limpa",
+  "package_commit": "93484fd6fde1dcc448e01d2bf02a8a4052626fa9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "ordinary",
+        "prot_dia_limpa"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/ordinary-prot_dia_limpa"
+      },
+      "out": "ux-out/ordinary-prot_dia_limpa",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
