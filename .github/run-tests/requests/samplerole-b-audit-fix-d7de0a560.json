@@ -1,0 +1,28 @@
+{
+  "requested_by": "qcrules agent: sample types, audit corrections (VAL-1253)",
+  "label": "samplerole-b audit fix d7de0a560",
+  "package_commit": "d7de0a56000407c9c222300db407680db19966fd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit128-tech-reps-trx.R",
+    "test-kit274-trx-no-ruv-export.R",
+    "test-module-ci-trx-design.R",
+    "test-omic-design-module.R",
+    "test-omic-summary-module.R",
+    "test-ux-g130-sample-role.R",
+    "test-kit354-trx-reopen-removed-runs.R",
+    "test-workflow-trx-declarations.R",
+    "test-integration-input-transcriptomics.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
