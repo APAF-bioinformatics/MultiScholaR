@@ -192,11 +192,12 @@ table_hashes <- function(x, label) {
   jsonlite::write_json(value[order(names(value))], file.path(out, paste0("hashes-", label, ".json")), auto_unbox = TRUE, pretty = TRUE)
 }
 different_file <- function(x) {
-  runs <- h$e2e_read_lane_design(lane)$Run
+  runs <- as.character(h$e2e_read_lane_design(lane)[[1L]])
+  stopifnot(length(runs) > 0L)
   root <- file.path(tempdir(), "uxve-other-fixtures")
   dir.create(root, showWarnings = FALSE)
   file.copy(file.path(h$.e2e_fixture_root(), lane$fixture_dir), root, recursive = TRUE)
-  for (file in list.files(file.path(root, lane$fixture_dir), "\\.(tsv|csv|txt)$", full.names = TRUE)) {
+  for (file in list.files(file.path(root, lane$fixture_dir), "\\.(tsv|csv|txt|tab)$", full.names = TRUE)) {
     text <- readLines(file, warn = FALSE)
     longest <- runs[order(-nchar(runs))]
     for (i in seq_along(longest)) text <- gsub(longest[[i]], sprintf("\001%d\001", i), text, fixed = TRUE)
@@ -205,6 +206,8 @@ different_file <- function(x) {
   }
   root <- normalizePath(root)
   h$.e2e_fixture_root <- function() root
+  changed <- readLines(h$e2e_lane_seed_path(lane), warn = FALSE)
+  note("different file check", list(renamed_lines_in_seed_file = sum(grepl(paste0(runs[[1L]], "_b"), changed, fixed = TRUE)), first_design_name = h$e2e_read_lane_design(lane)[[1L]][[1L]]))
 }
 # the saved design folder of "another project": a copy of this project's, outside it
 foreign <- function(x) {
@@ -433,7 +436,7 @@ run_case <- function() {
       step("da", analyse(x, "first"))
       step("enrichment", enrich(x, "first"))
       step("summary", summarise(x, "first", FALSE))
-      old_runs <- h$e2e_read_lane_design(lane)$Run
+      old_runs <- h$e2e_read_lane_design(lane)[[1L]]
       held(x, "held-before", old_runs)
       step("foreign folder", foreign(x))
       step("different file", different_file(x))
