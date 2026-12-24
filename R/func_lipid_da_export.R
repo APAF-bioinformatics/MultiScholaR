@@ -205,7 +205,7 @@ outputLipidDaResultsAllContrasts <- function(
                         writeWorkflowOmicsFigure(path, function(target) {
                             plot <- volcano_plot()
                             if (is.null(plot)) return(NULL)
-                            ggplot2::ggsave(target, plot, width = 8, height = 7, dpi = 300)
+                            saveFigureFile(target, plot, width = 8, height = 7, dpi = 300)
                             TRUE
                         }, "lipidomics", content = volcano_content, figure = paste0(volcano_base, "_volcano"),
                             assay = assay_name, type = "volcano", parameters = c(list(q = da_q_val_thresh, lfc = lfc_threshold), method_parameter),
@@ -279,7 +279,7 @@ outputLipidDaResultsAllContrasts <- function(
 
                         # Save PDF
                         heatmap_pdf <- file.path(heatmap_dir, paste0(heatmap_base, "_heatmap.pdf"))
-                        write_heatmap(heatmap_pdf, function(target) grDevices::pdf(target, width = 10, height = 8))
+                        write_heatmap(heatmap_pdf, function(target) openFigurePdf(target, width = 10, height = 8))
                         logger::log_info(sprintf("      Saved heatmap PDF: %s", basename(heatmap_pdf)))
                     } else {
                         logger::log_warn(sprintf(
@@ -343,7 +343,7 @@ outputLipidDaResultsAllContrasts <- function(
                 combined_volcano_pdf <- file.path(volcano_dir, "all_volcano_plots_combined.pdf")
                 writeWorkflowOmicsFigure(combined_volcano_pdf, function(target) {
                     plots <- lapply(all_volcano_plots, function(entry) entry$plot())
-                    grDevices::pdf(target, width = 8, height = 7, onefile = TRUE)
+                    openFigurePdf(target, width = 8, height = 7, onefile = TRUE)
                     tryCatch(purrr::walk(plots, print), finally = grDevices::dev.off())
                     TRUE
                 }, "lipidomics", content = lapply(all_volcano_plots, function(entry) entry$content), figure = "all_volcano_plots_combined",
@@ -368,7 +368,7 @@ outputLipidDaResultsAllContrasts <- function(
                 combined_heatmap_pdf <- file.path(heatmap_dir, "all_heatmaps_combined.pdf")
                 writeWorkflowOmicsFigure(combined_heatmap_pdf, function(target) {
                     plots <- lapply(all_heatmap_plots, function(entry) entry$plot()$plot)
-                    grDevices::pdf(target, width = 10, height = 8, onefile = TRUE)
+                    openFigurePdf(target, width = 10, height = 8, onefile = TRUE)
                     tryCatch(
                         purrr::walk(plots, function(hm) {
                             ComplexHeatmap::draw(hm)
@@ -425,7 +425,7 @@ outputLipidDaResultsAllContrasts <- function(
                         ggplot2::theme(
                             axis.text.x = ggplot2::element_text(angle = 45, hjust = 1)
                         )
-                    ggplot2::ggsave(target, numsig_plot, width = 10, height = 6, dpi = 300)
+                    saveFigureFile(target, numsig_plot, width = 10, height = 6, dpi = 300)
                     TRUE
                 }, "lipidomics", content = combined_numsig, figure = "lipids_num_sig_barplot", type = "numsig", width = 10, height = 6, dpi = 300)
                 logger::log_info(sprintf("   Saved NumSigDE barplot: %s", basename(numsig_png)))

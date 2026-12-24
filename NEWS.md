@@ -2,6 +2,10 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (UX audit, figures). Saved PDF figures keep Greek and other letters that R's standard PDF device wrote as dots (for example "α-tocopherol"), in proteomics, lipidomics, metabolomics, transcriptomics and integration. Where R has Cairo graphics, ordinary letters in these PDFs are now set in the system's sans-serif font instead of Helvetica; size and layout are unchanged.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Numeric identifiers such as 100000 are no longer written as 1e+05. Unequal group sizes no longer lose the before-normalisation columns. The status line says what Run would refuse instead of "Ready".
+
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). RNA-seq: when no unwanted variation was removed, the figures, their titles and the log no longer name RUV.
 
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Lipidomics, metabolomics and transcriptomics: a numeric identifier column no longer stops differential analysis; identifiers are read as labels.
