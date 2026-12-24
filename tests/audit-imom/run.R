@@ -100,18 +100,18 @@ if (part == "chooser") {
   for (omic in "metabolomics") step(omic, run_omic(omic, function(x) {
     type <- function(slot, path) x$raw(paste0(slot, "_typed"), jsonlite::toJSON(path, auto_unbox = TRUE), TRUE)
     parts <- function(path) strsplit(sub("^/", "", path), "/")[[1]]
-    browse <- function(slot, path) x$raw(paste0(slot, "_file"), sprintf('{"files":{"0":%s},"root":"Root"}', jsonlite::toJSON(c("", parts(path)))))
-    say("  roots: ", paste(names(shinyFiles::getVolumes()()), shinyFiles::getVolumes()(), collapse = " "))
-    one <- wr(tab(), "one.tsv"); browse("assay1", one); x$see("Browse: first file")
-    wr(tab(runs, seed = 99), "one.tsv"); browse("assay1", one); x$see("same path, file corrected on disk, chosen again with Browse"); type("assay1", one); x$see("same path as the desktop window gives it")
-    x$process(); x$see("processed"); x$disk("edited in place")
-    two <- wr(tab(paste0(runs, "_neg"), seed = 5), "two.tsv"); type("assay2", two); x$see("second file, other sample names")
-    wr(tab(runs, seed = 5), "two.tsv"); type("assay2", two); x$see("second file corrected in place and loaded again"); x$shot("second_corrected")
-    x$process(); x$see("Process pressed under that card"); x$disk("second corrected")
-    if (label != "base") {
-      browse("assay2", wr(tab(runs, seed = 6), "three.tsv")); x$see("Browse second"); x$click("remove_assay2"); x$see("removed"); browse("assay2", file.path(files, "three.tsv")); x$see("same second file chosen again with Browse after removal"); x$shot("after_removal")
-    }
-    bad <- file.path(files, "bad.txt"); set.seed(1); writeBin(as.raw(sample(0:255, 5000, TRUE)), bad); browse("assay1", bad); x$see("unreadable"); wr(tab(), "bad.txt"); browse("assay1", bad); x$see("same name saved again as text, Browse"); x$shot("bad_again"); type("assay1", bad); x$see("same, desktop window")
+    volumes <- shinyFiles::getVolumes()(); root <- names(volumes)[volumes == "/"][[1]]
+    browse <- function(slot, path) x$raw(paste0(slot, "_file"), sprintf('{"files":{"0":%s},"root":"%s"}', jsonlite::toJSON(c("", parts(path))), root))
+    first <- function(p) utils::read.delim(p, check.names = FALSE)$KO_1[1:2]
+    one <- wr(tab(), "one.tsv"); say("  file one, version 1: ", paste(first(one), collapse = " ")); type("assay1", one); x$see("first file (desktop window)")
+    wr(tab(runs, seed = 99), "one.tsv"); say("  file one, version 2: ", paste(first(one), collapse = " ")); type("assay1", one); x$see("corrected on disk under the same name, chosen again")
+    x$process(); x$see("processed"); x$disk("first edited in place")
+    brw <- wr(tab(c(runs, "Extra")), "brw.tsv"); browse("assay1", brw); x$see("Browse: another first file"); wr(tab(runs), "brw.tsv"); browse("assay1", brw); x$see("Browse: same file after the column was deleted on disk")
+    type("assay1", one)
+    two <- wr(tab(runs, seed = 6), "two.tsv"); browse("assay2", two); x$see("Browse: second file")
+    if (label != "base") { x$click("remove_assay2"); x$see("removed"); browse("assay2", two); x$see("same second file chosen again with Browse after removal"); x$shot("after_removal"); type("assay2", two); x$see("same, desktop window") }
+    bad <- file.path(files, "bad.txt"); set.seed(1); writeBin(as.raw(sample(0:255, 5000, TRUE)), bad); browse("assay1", bad); x$see("unreadable first file with Browse"); x$process(); x$disk("after unreadable")
+    wr(tab(), "bad.txt"); browse("assay1", bad); x$see("same name saved again as text, Browse"); x$shot("bad_again"); type("assay1", bad); x$see("same, desktop window")
   }))
 }
 say("END")
