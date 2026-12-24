@@ -2281,3 +2281,79 @@ test_that("(KIT-314 N-12) classic proteomics: the record of groups_all_features_
     expect_identical(saved$replay$states, unlist(manager$.context$snapshot$state_history))
     expect_identical(as.character(saved$replay$mismatches), character())
 })
+
+# VAL-1257: the count recorded beside a typed k leaves the pooled samples out, as the factor estimate does.
+kit129CountSeen <- function(env = parent.frame()) {
+    seen <- new.env()
+    real <- recordRuvFactorCountBesideUserK
+    testthat::local_mocked_bindings(recordRuvFactorCountBesideUserK = function(values, groups, ...) {
+        seen$calls <- c(seen$calls, list(list(samples = colnames(values), groups = as.character(groups))))
+        real(values, groups, ...)
+    }, .env = env)
+    seen
+}
+
+test_that("(VAL-1257) proteomics: the count beside a typed k does not see pooled samples", {
+    skip_if_not_installed("sva")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    pooled <- c("run_0006", "run_0012")
+    object@design_matrix$sample_role <- ifelse(object@design_matrix$Run %in% pooled, "pooled", "sample")
+    manager <- kit129ProtStore(object = object)
+    source <- getDIAStateReference(manager)
+    seen <- kit129CountSeen()
+    declared <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL))
+    kit129Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalization(manager, source, declared)))
+    expect_length(seen$calls, 1L)
+    expect_setequal(seen$calls[[1L]]$samples, setdiff(object@design_matrix$Run, pooled))
+    expect_length(seen$calls[[1L]]$groups, 10L)
+})
+
+test_that("(VAL-1257) lipidomics and metabolomics: the count beside a typed k does not see pooled samples", {
+    skip_if_not_installed("sva")
+    real <- kit129OmicsObject
+    pooled <- c("S06", "S12")
+    local_mocked <- function(omic = "lipidomics", ...) {
+        object <- real(omic, ...)
+        object@design_matrix$sample_role <- ifelse(object@design_matrix$Sample_ID %in% pooled, "pooled", "sample")
+        object
+    }
+    environment(kit129OmicsOwner) <- list2env(list(kit129OmicsObject = local_mocked), parent = environment(kit129OmicsOwner))
+    for (omic in c("lipidomics", "metabolomics")) {
+        fixture <- kit129OmicsOwner(omic)
+        seen <- kit129CountSeen()
+        kit129Quiet(runWorkflowOmicsReferenceRuv(omicsDeclarationBindings()[[omic]], fixture$owner,
+            kit129OmicsRuvParameters(), list()))
+        expect_length(seen$calls, 2L)
+        for (call in seen$calls) {
+            expect_setequal(call$samples, setdiff(sprintf("S%02d", 1:12), pooled))
+            expect_length(call$groups, 10L)
+        }
+    }
+})
+
+test_that("(VAL-1257) transcriptomics: the count beside a typed k does not see pooled samples", {
+    skip_if_not_installed("sva")
+    fixture <- kit129TrxOwner()
+    owner <- fixture$owner
+    logcpm <- NULL
+    source <- NULL
+    kit129Quiet(withWorkflowStateScope(owner, function() {
+        source <<- getWorkflowStateReference(owner)
+        logcpm <<- trxRunProduct(owner, "trx_tmm_logcpm", source, list())
+    }))
+    real <- trxAssayInputs
+    design <- real(readTrxWorkflowState(owner, source))$design
+    pooled <- design$Run[!duplicated(design$group, fromLast = TRUE)]
+    local_mocked_bindings(trxAssayInputs = function(object) {
+        x <- real(object)
+        x$design$sample_role <- ifelse(x$design$Run %in% pooled, "pooled", "sample")
+        x
+    })
+    seen <- kit129CountSeen()
+    kit129Quiet(withWorkflowStateScope(owner, function() trxRunProduct(owner, "trx_ruv_grid", source,
+        c(list(logcpm = logcpm$reference$entity_id), trxRuvDesignParameters("groups_all_features", 1L, "user")),
+        list(logcpm$reference))))
+    expect_length(seen$calls, 1L)
+    expect_setequal(seen$calls[[1L]]$samples, setdiff(design$Run, pooled))
+    expect_length(seen$calls[[1L]]$groups, nrow(design) - length(pooled))
+})
