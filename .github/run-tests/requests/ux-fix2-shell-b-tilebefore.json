@@ -1,0 +1,23 @@
+{
+  "requested_by": "shell lane: tile sentence test on the rejected head",
+  "label": "shell lane: tile sentence test on the rejected head",
+  "package_commit": "dcc93c9908814a06bdd503cb2816518dfac6c907",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-keys.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
