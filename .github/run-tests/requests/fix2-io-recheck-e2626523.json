@@ -1,0 +1,39 @@
+{
+ "requested_by": "UX fix round two, import-omics: the files that failed, the new tests and the import routes after the repairs",
+ "label": "import-omics recheck",
+ "package_commit": "e2626523cfd54d5f690cba10939d25e5a1866867",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R",
+  "test-gui-entry-transcriptomics.R",
+  "test-kit380-chooser-paths.R",
+  "test-workflow-omics-import.R",
+  "test-kit417-text-sample-columns.R",
+  "test-kit420-maf-sample-columns.R",
+  "test-ux-fix2-import-omics.R",
+  "test-kit342-app-shell.R",
+  "test-module-ci-lipid-import.R",
+  "test-module-ci-metab-import.R",
+  "test-module-ci-trx-import.R",
+  "test-kit410-parity.R",
+  "test-e2e-lipidomics-canonical.R",
+  "test-e2e-metabolomics-lc-gc.R",
+  "test-e2e-trx-journey.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
