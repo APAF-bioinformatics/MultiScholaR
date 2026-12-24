@@ -32,6 +32,18 @@ runFilters <- function(object, type = "LFQ", reps = 2L, groups = 2L) {
     list(ids = manager$getState("protein_intensity_filtered")@protein_quant_table$Protein.Ids, text = text)
 }
 
+findTab <- function(x) {
+    if (is.data.frame(x)) { if ("logFC" %in% names(x)) { if (!"Protein.Ids" %in% names(x)) x$Protein.Ids <- rownames(x); return(x) }; return(NULL) }
+    if (is.list(x)) for (e in x) { r <- findTab(e); if (!is.null(r)) return(r) }
+    NULL
+}
+compareFit <- function(label, tab, own) {
+    if (is.null(tab)) return(say(label, " no table"))
+    p <- intersect(c("raw_pvalue", "P.Value", "PValue"), names(tab))[1L]
+    o <- own[match(tab$Protein.Ids, rownames(own)), ]
+    say(label, ": n ", nrow(tab), "; logFC gap ", signif(max(abs(tab$logFC - o$logFC), na.rm = TRUE), 3), "; P gap ", signif(max(abs(tab[[p]] - o$P.Value), na.rm = TRUE), 3), "; NA own ", sum(is.na(o$P.Value)), " app ", sum(is.na(tab[[p]])))
+}
+
 test_that("U7 the proteomics model against own limma and limpa", {
     skip_if_not_installed("limpa")
     set.seed(7L)
@@ -54,8 +66,7 @@ test_that("U7 the proteomics model against own limma and limpa", {
     for (formula in c("~ 0 + group", "~ 0 + group + batch", "~ 0 + group + factor2")) try_say(paste("U7 limma", formula), {
         object <- protObject(v, d); object@technical_replicate_id <- "tech_rep_group"
         out <- quiet(differentialAbundanceAnalysis(object, contrasts_tbl = contrast["contrasts"], formula_string = formula, treat_lfc_cutoff = 0, eBayes_trend = TRUE, eBayes_robust = TRUE, args_row_id = "Protein.Ids"))
-        out <- if (!is.null(out$contrasts_results)) out else out[[1L]]
-        tab <- out$contrasts_results$results[[1L]]; tab$Protein.Ids <- tab$Protein.Ids %||% rownames(tab)
+        tab <- findTab(out[setdiff(names(out), "theObject")]); if (is.null(tab)) say("names ", paste(names(out), collapse = ","))
         compareFit(paste("U7 limma", formula), tab, own(formula, d[real, ], v[, real]))
         say("U7 colnames ", paste(names(tab), collapse = ","))
     })
@@ -65,8 +76,7 @@ test_that("U7 the proteomics model against own limma and limpa", {
         object <- protObject(el$E, d); object@technical_replicate_id <- "tech_rep_group"
         object@args$limpa_dpc_quant_results <- list(quantified_elist = el)
         out <- quiet(differentialAbundanceAnalysis(object, contrasts_tbl = contrast["contrasts"], formula_string = formula, treat_lfc_cutoff = 0, eBayes_trend = TRUE, eBayes_robust = TRUE, args_row_id = "Protein.Ids"))
-        out <- if (!is.null(out$contrasts_results)) out else out[[1L]]
-        tab <- out$contrasts_results$results[[1L]]; tab$Protein.Ids <- tab$Protein.Ids %||% rownames(tab)
+        tab <- findTab(out[setdiff(names(out), "theObject")]); if (is.null(tab)) say("names ", paste(names(out), collapse = ","))
         compareFit(paste("U7 limpa", formula), tab, own(formula, d[real, ], el[, real], function(y, m) limpa::dpcDE(y, m, plot = FALSE)))
         compareFit(paste("U7 limpa (control: pooled left in)", formula), tab, own(formula, d, el, function(y, m) limpa::dpcDE(y, m, plot = FALSE)))
     })
