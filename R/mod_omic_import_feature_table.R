@@ -49,8 +49,8 @@ omicImportFlatModalInput <- function(input) {
 #' @param config An omic GUI configuration (`omicGuiConfig()`).
 #' @return The preview (`previewOmicsImport()`'s shape).
 #' @noRd
-omicImportFeatureTablePreview <- function(path, config) {
-    config$import$preview(path, import = config$import)
+omicImportFeatureTablePreview <- function(path, config, format = NULL) {
+    config$import$preview(path, import = config$import, format = format)
 }
 
 #' Whether the import offers native file pickers: shinyFiles is installed and the app is not in
@@ -152,8 +152,11 @@ omicImportFileSection <- function(ns, import, use_shiny_files) {
         omicImportAssayPanel(ns, import, "assay1", "Assay Name", import$assay_name, NULL,
             use_shiny_files),
         if (isTRUE(import$second_assay)) {
-            omicImportAssayPanel(ns, import, "assay2", "Assay Name (Optional)", "", "e.g., LCMS_Neg",
-                use_shiny_files)
+            shiny::tagList(
+                omicImportAssayPanel(ns, import, "assay2",
+                    "Name for this second file (needed when you add one, for example LCMS_Neg)", "",
+                    "e.g., LCMS_Neg", use_shiny_files),
+                shiny::uiOutput(ns("assay2_remove")))
         }
     )
 }
@@ -222,6 +225,8 @@ omicImportMappingSection <- function(ns, import) {
     shiny::tagList(
         shiny::h4("Step 3: Column Mapping"),
         shiny::p("Configure column mappings for your data. Dropdowns are auto-populated based on detected format."),
+        # G1-02: why a chosen file was not read; it stays until another file is chosen.
+        shiny::uiOutput(ns("read_error")),
         shiny::conditionalPanel(
             condition = paste0("output['", ns("file_loaded"), "']"),
             shiny::wellPanel(
@@ -253,7 +258,7 @@ omicImportMappingSection <- function(ns, import) {
                 omicImportAuxInputs(ns, import),
                 shiny::hr(),
                 shiny::h5("Detected Sample Columns"),
-                shiny::verbatimTextOutput(ns("sample_columns_display")),
+                shiny::uiOutput(ns("sample_columns_display")),
                 omicImportFormatPanel(ns, TRUE, shiny::hr(), shiny::h5("Available Columns in File"),
                     shiny::verbatimTextOutput(ns("available_columns_display")))
             ),
@@ -279,8 +284,9 @@ omicImportMappingSection <- function(ns, import) {
 omicImportFormatStatus <- function(detected_format, format_confidence, labels) {
     # KIT-342 (M10): an unrecognised file is a notice, not a red failure beside "Validation Passed"; DRAFT wording.
     if (!(detected_format %in% names(labels))) {
-        return(shiny::tags$div(class = "alert alert-warning",
-            "File format not recognised automatically; columns are matched using the format you selected."))
+        return(shiny::tags$div(class = "alert alert-warning", paste("This file's format was not recognised. Every column",
+            "with numbers is taken as a sample, except the columns the app knows. Check the list below and untick",
+            "columns such as m/z and retention time.")))
     }
     confidence_pct <- round(format_confidence * 100)
     color_class <- if (confidence_pct >= 70) "success" else if (confidence_pct >= 40) "warning" else "danger"
@@ -366,9 +372,8 @@ omicImportValidationSummary <- function(validation, import, second = NULL) {
         # KIT-342 (M10): the second assay is checked too and named; DRAFT wording. With one assay the lines are as before.
         counts <- shiny::tags$li(sprintf("%s: %d", import$validation_noun, validation$summary[[import$count_key]]))
         if (!is.null(second)) {
-            counts <- lapply(list(second$first, second), function(one) shiny::tags$li(sprintf("%s, %s: %d%s",
-                one$name, tolower(import$validation_noun), one$validation$summary[[import$count_key]],
-                if (identical(one$name, second$name)) " (preview check)" else "")))
+            counts <- lapply(list(second$first, second), function(one) shiny::tags$li(sprintf("%s, %s: %d",
+                one$name, tolower(import$validation_noun), one$validation$summary[[import$count_key]])))
         }
         return(shiny::tagList(
             shiny::tags$div(class = "alert alert-success", shiny::icon("check-circle"),
@@ -395,16 +400,28 @@ OMIC_IMPORT_NEXT_STEP_TEXT <- paste(
     "You import the data once; each later step has its own button."
 )
 
-#' The completed import's line: format, assays and samples; NULL before the import completes.
+#' The completed import's box: the imported files, format, assays and samples; NULL before the import completes.
+#' @param files The imported files' names, when this session imported them.
+#' @param pending Whether another file or selection has been chosen since (G3-13).
+#' @param loaded Whether that file could be read.
 #' @noRd
-omicImportStatusDisplay <- function(workflow_data, labels = NULL) {
+omicImportStatusDisplay <- function(workflow_data, labels = NULL, files = NULL, pending = FALSE, loaded = TRUE) {
     if (!identical(workflow_data$tab_status$setup_import, "complete")) return(NULL)
     log_info <- workflow_data$processing_log$setup_import
+    samples <- sprintf("%d sample%s", log_info$n_samples, if (log_info$n_samples == 1L) "" else "s")
+    named <- if (length(files)) omicsImportPrintable(paste(files, collapse = " and "))
+    if (isTRUE(pending)) {
+        return(shiny::tags$div(
+            class = "alert alert-warning",
+            sprintf("Imported so far: %s (%s). The file you have just chosen is not imported%s", named %||% "the earlier file",
+                samples, if (isTRUE(loaded)) " yet. Press Process Imported Data." else ".")))
+    }
     shiny::tags$div(
         class = "alert alert-success",
         shiny::icon("check-circle"),
         shiny::tags$strong(" Import Complete"),
         shiny::tags$br(),
+        if (!is.null(named)) shiny::tagList(sprintf("Imported: %s", named), shiny::tags$br()),
         # KIT-342 (T34): the format's own label ("Count table"), not its internal code; DRAFT wording from the label.
         sprintf("Format: %s | Assays: %d | Samples: %d",
             if (log_info$detected_format %in% names(labels)) labels[[log_info$detected_format]] else toupper(log_info$detected_format),
@@ -412,6 +429,37 @@ omicImportStatusDisplay <- function(workflow_data, labels = NULL) {
         shiny::tags$br(),
         OMIC_IMPORT_NEXT_STEP_TEXT
     )
+}
+
+#' The red box of a file that could not be read (G1-02; draft wording for the owner).
+#' @param slot `assay1` or `assay2`. @param file The file's name. @param reason A refusal of the app's own, or NULL.
+#' @noRd
+omicImportReadErrorText <- function(slot, file, reason = NULL) {
+    file <- omicsImportPrintable(file)
+    text <- if (identical(slot, "assay2")) {
+        sprintf("Assay 2 was not read: %s. Choose another file, or remove it to import the first file only.", file)
+    } else if (is.null(reason)) {
+        sprintf(paste("This file was not read: %s. Nothing has been imported from it. Choose another file, or save this",
+            "one again as tab-separated text (.tsv or .txt)."), file)
+    } else {
+        sprintf("This file was not read: %s. Nothing has been imported from it.", file)
+    }
+    c(text, reason)
+}
+
+#' The first assay's sample names that the second file lacks, and the second's that the first lacks, as the card's
+#' errors and warnings (G2-17): the import uses the first file's sample names for both.
+#' @noRd
+omicImportSampleNameLines <- function(samples, second_data, second_samples, file1, file2) {
+    missing <- setdiff(samples, names(second_data))
+    extra <- setdiff(second_samples, samples)
+    listed <- function(x) paste(x, collapse = ", ")
+    list(
+        errors = if (length(missing)) sprintf(paste("These samples are in %s but not in %s: %s. Rename the sample columns",
+            "so that both files match, then load the file again. The import will stop until this is corrected."),
+            file1, file2, listed(missing)) else character(),
+        warnings = if (length(extra)) sprintf("These columns are in %s but not in %s and will not be imported as samples: %s.",
+            file2, file1, listed(extra)) else character())
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -459,9 +507,11 @@ processOmicImportFeatureTable <- function(workflow_data, request, config, comple
         complete()
         invisible(list(status = "success", payload = payload))
     }, error = function(error) {
-        logError(paste("Error processing import:", conditionMessage(error)))
+        # G2-07: cell values in a message are made safe to show.
+        message <- omicsImportPrintable(conditionMessage(error))
+        logError(gsub("[{}]", "", paste("Error processing import:", message)))
         removeNotification(working)
-        showNotification(paste("Error:", conditionMessage(error)), type = "error", duration = 10)
+        showNotification(paste("Error:", message), type = "error", duration = 10)
         invisible(list(status = "error", error = error))
     })
 }
@@ -506,13 +556,36 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     ids <- import$inputs
     outputs <- import$outputs
     local_data <- shiny::reactiveValues(assay1_file = NULL, assay1_data = NULL, assay1_import_result = NULL,
-        assay2_file = NULL, assay2_data = NULL, assay2_import_result = NULL, detected_format = NULL, format_confidence = NULL, all_headers = NULL)
+        assay2_file = NULL, assay2_data = NULL, assay2_import_result = NULL, detected_format = NULL, format_confidence = NULL, all_headers = NULL,
+        assay1_shown = NULL, assay2_shown = NULL, assay1_error = NULL, assay2_error = NULL, unticked = character(),
+        autofilled_name = "", imported_paths = NULL, imported_files = NULL)
     slots <- if (isTRUE(import$second_assay)) c("assay1", "assay2") else "assay1"
 
+    # G1-02: nothing of an earlier file stays when a file cannot be read.
+    clear_first <- function() {
+        for (name in c("assay1_file", "assay1_data", "assay1_import_result", "detected_format", "format_confidence",
+            "all_headers")) local_data[[name]] <- NULL
+        shiny::updateSelectInput(session, ids[["id_col"]], choices = character(), selected = character())
+        shiny::updateSelectInput(session, "annotation_col", choices = character(), selected = character())
+        shiny::updateTextInput(session, "is_pattern", value = "")
+    }
+    # G2-07: the app's own refusals are shown; a reader's raw text goes neither into the page nor into the log.
+    read_failed <- function(slot, path, error) {
+        name <- local_data[[paste0(slot, "_shown")]]
+        reason <- if (inherits(error, "omics_import_unreadable")) {
+            gsub(basename(path), omicsImportPrintable(name), conditionMessage(error), fixed = TRUE)
+        }
+        local_data[[paste0(slot, "_error")]] <- omicImportReadErrorText(slot, name, reason)
+        logger::log_error(gsub("[{}]", "", sprintf("A file was not read (%s): %s", paste(slot, class(error)[[1L]]),
+            omicsImportPrintable(name))))
+    }
     load_preview <- function() {
         shiny::req(local_data$assay1_file)
+        path <- local_data$assay1_file
+        local_data$assay1_error <- NULL
+        local_data$unticked <- character()
         tryCatch({
-            preview <- omicImportFeatureTablePreview(local_data$assay1_file, config)
+            preview <- omicImportFeatureTablePreview(path, config, shiny::isolate(input$vendor_format))
             local_data$all_headers <- preview$headers
             local_data$detected_format <- preview$detected_format
             local_data$format_confidence <- preview$format_confidence
@@ -528,31 +601,63 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             logger::log_info(sprintf("Imported assay 1: %d rows, %d columns, format: %s",
                 nrow(preview$assay_data), ncol(preview$assay_data), preview$detected_format))
         }, error = function(error) {
-            message <- paste("Error importing data:", conditionMessage(error))
-            logger::log_error(message)
-            shiny::showNotification(message, type = "error")
+            read_failed("assay1", path, error)
+            clear_first()
         })
     }
     # KIT-342 (M10): the second assay is read for the check only; the import itself reads the file as before.
     load_second_preview <- function() {
+        path <- local_data$assay2_file
+        local_data$assay2_error <- NULL
+        local_data$assay2_data <- NULL
+        local_data$assay2_import_result <- NULL
         tryCatch({
-            preview <- omicImportFeatureTablePreview(local_data$assay2_file, config)
+            preview <- omicImportFeatureTablePreview(path, config, shiny::isolate(input$vendor_format))
             local_data$assay2_data <- preview$assay_data
             local_data$assay2_import_result <- preview$import_result
-        }, error = function(error) {
-            local_data$assay2_data <- NULL
-            logger::log_warn(paste("Could not read assay 2 for the check:", conditionMessage(error)))
-        })
+        }, error = function(error) read_failed("assay2", path, error))
     }
-    select_file <- function(slot, path) {
+    # G1-11: a second file without a name is named after the file.
+    name_second <- function() {
+        typed <- shiny::isolate(input$assay2_name)
+        if (!is.null(typed) && nzchar(typed) && !identical(typed, local_data$autofilled_name)) return()
+        name <- gsub("[^A-Za-z0-9_-]+", "_", tools::file_path_sans_ext(local_data$assay2_shown))
+        local_data$autofilled_name <- name
+        shiny::updateTextInput(session, "assay2_name", value = name)
+    }
+    select_file <- function(slot, path, shown = basename(path)) {
         # KIT-342 (T33): the file list's root "/" gave "//home/..."; a Windows path is left as it is.
         if (identical(.Platform$OS.type, "unix")) path <- sub("^/{2,}", "/", path)
         local_data[[paste0(slot, "_file")]] <- path
-        output[[paste0(slot, "_path")]] <- shiny::renderText(path)
+        local_data[[paste0(slot, "_shown")]] <- shown
+        output[[paste0(slot, "_path")]] <- shiny::renderText(omicsImportPrintable(path))
         # KIT-380: the path box shows the chosen file, whichever way it was chosen.
         if (omicImportUsesShinyFiles()) shiny::updateTextInput(session, paste0(slot, "_typed"), value = path)
-        if (identical(slot, "assay1")) load_preview() else load_second_preview()
+        if (identical(slot, "assay1")) {
+            load_preview()
+        } else {
+            name_second()
+            load_second_preview()
+        }
     }
+    remove_second <- function() {
+        for (name in c("assay2_file", "assay2_shown", "assay2_data", "assay2_import_result", "assay2_error")) {
+            local_data[[name]] <- NULL
+        }
+        local_data$autofilled_name <- ""
+        output$assay2_path <- shiny::renderText(NULL)
+        shiny::updateTextInput(session, "assay2_name", value = "")
+        if (omicImportUsesShinyFiles()) shiny::updateTextInput(session, "assay2_typed", value = "") else shinyjs::reset("assay2_file_std")
+    }
+    shiny::observeEvent(input$remove_assay2, remove_second())
+    output$assay2_remove <- shiny::renderUI({
+        shiny::req(local_data$assay2_file)
+        shiny::actionLink(session$ns("remove_assay2"), "Remove second file")
+    })
+    # G1-03: a format that was not recognised is read with the chosen format's reader, so a new choice reads it again.
+    shiny::observeEvent(input$vendor_format, {
+        if (identical(local_data$detected_format, "unknown")) load_preview()
+    }, ignoreInit = TRUE)
 
     if (omicImportUsesShinyFiles()) {
         # KIT-380: the user's home folder leads the default places.
@@ -574,7 +679,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                     files <- shinyFiles::parseFilePaths(volumes, chosen)
                     if (nrow(files) > 0) select_file(slot, as.character(files$datapath[1]))
                 }, error = function(error) {
-                    logger::log_error(paste("Error parsing file path:", conditionMessage(error)))
+                    logger::log_error(gsub("[{}]", "", paste("Error parsing file path:", omicsImportPrintable(conditionMessage(error)))))
                 })
             })
         })
@@ -582,8 +687,9 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         for (slot in slots) local({
             slot <- slot
             shiny::observeEvent(input[[paste0(slot, "_file_std")]], {
-                path <- omicImportStandardFilePath(input[[paste0(slot, "_file_std")]])
-                if (!is.null(path)) select_file(slot, path)
+                chosen <- input[[paste0(slot, "_file_std")]]
+                path <- omicImportStandardFilePath(chosen)
+                if (!is.null(path)) select_file(slot, path, as.character(chosen$name[1] %||% basename(path)))
             })
         })
     }
@@ -592,17 +698,29 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         input[[ids[["id_col"]]]], input[[ids[["id_col_custom"]]]]))
     annotation_col <- shiny::reactive(resolveOmicsImportColumn(names(local_data$assay1_data),
         input$vendor_format, input$annotation_col, input$annotation_col_custom))
-    sample_columns <- shiny::reactive({
+    # The columns that would be imported as samples, before the user's unticking. For a count table: every column but
+    # the id, the name and the known non-sample columns, as chosen now.
+    counts <- identical(config$shell$omic_type, "transcriptomics")
+    candidate_columns <- shiny::reactive({
         shiny::req(local_data$assay1_data)
+        if (counts) {
+            others <- setdiff(names(local_data$assay1_data), c(id_col(), annotation_col()))
+            return(others[!omicsNonSampleColumns(others, "counts")])
+        }
         resolveOmicsImportSampleColumns(local_data$assay1_data, input$vendor_format, input$sample_cols_pattern,
             local_data$assay1_import_result, if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS)
     })
+    sample_columns <- shiny::reactive(setdiff(candidate_columns(), local_data$unticked))
+    shiny::observeEvent(input$sample_tick, {
+        local_data$unticked <- setdiff(shiny::isolate(candidate_columns()), input$sample_tick)
+    }, ignoreNULL = FALSE, ignoreInit = TRUE)
 
     # KIT-417: whether the first file's sample columns are the reader's (not a custom pattern that selected columns).
     samples_from_reader <- shiny::reactive({
         shiny::req(local_data$assay1_data)
         !(identical(input$vendor_format, "custom") && isTRUE(nzchar(input$sample_cols_pattern)) &&
-            any(grepl(input$sample_cols_pattern, names(local_data$assay1_data), ignore.case = TRUE)))
+            isTRUE(tryCatch(any(grepl(input$sample_cols_pattern, names(local_data$assay1_data), ignore.case = TRUE)),
+                error = function(e) FALSE, warning = function(w) FALSE)))
     })
 
     output$file_loaded <- shiny::reactive(!is.null(local_data$assay1_data))
@@ -620,9 +738,26 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         shiny::req(local_data$assay1_data)
         omicImportColumnStatus(local_data$assay1_data, input$annotation_col, import$status_modes$annotation)
     })
-    output$sample_columns_display <- shiny::renderText({
-        shiny::req(local_data$assay1_import_result)
-        omicImportColumnPreviewText(local_data$assay1_import_result$sample_columns, max_columns = 10)
+    output$sample_columns_display <- shiny::renderUI({
+        shiny::req(local_data$assay1_data)
+        candidates <- candidate_columns()
+        selected <- setdiff(candidates, shiny::isolate(local_data$unticked))
+        others <- setdiff(names(local_data$assay1_data), candidates)
+        pattern <- if (identical(input$vendor_format, "custom")) input$sample_cols_pattern
+        unmatched <- isTRUE(nzchar(pattern)) && !any(tryCatch(
+            grepl(pattern, names(local_data$assay1_data), ignore.case = TRUE), error = function(e) FALSE))
+        shiny::tagList(
+            if (unmatched) shiny::div(class = "alert alert-warning", "No column name matches this pattern."),
+            shiny::p(shiny::textOutput(session$ns("sample_count"), inline = TRUE)),
+            shiny::div(style = "max-height: 220px; overflow-y: auto;",
+                shiny::checkboxGroupInput(session$ns("sample_tick"), NULL, choices = candidates, selected = selected)),
+            if (length(others)) shiny::p(sprintf("Not used as samples: %s.", omicsImportPrintable(
+                paste(others, collapse = ", "), 4000L))))
+    })
+    output$sample_count <- shiny::renderText({
+        n <- length(sample_columns())
+        sprintf("%d sample column%s will be imported. Untick any column that is not a sample, for example group averages.",
+            n, if (n == 1L) "" else "s")
     })
     output$available_columns_display <- shiny::renderText({
         shiny::req(local_data$all_headers)
@@ -638,26 +773,49 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         omicImportColumnStatus(local_data$assay1_data, input$annotation_col_custom,
             import$status_modes$annotation_custom)
     })
+    output$read_error <- shiny::renderUI({
+        boxes <- Filter(Negate(is.null), list(local_data$assay1_error, local_data$assay2_error))
+        lapply(boxes, function(lines) shiny::div(class = "alert alert-danger", lapply(lines, shiny::p)))
+    })
     output$validation_summary <- shiny::renderUI({
         shiny::req(local_data$assay1_data)
         shiny::req(id_col())
         first <- import$validate_mapping(local_data$assay1_data, id_col(), sample_columns())
         second <- NULL
         second_notice_source <- NULL
+        errors <- character()
+        warnings <- character()
+        if (counts) {
+            name <- annotation_col()
+            if (is.null(name) || !nzchar(name)) {
+                warnings <- "No gene-name column was found. Your gene IDs will be used as names."
+            } else if (!identical(name, id_col()) && name %in% names(local_data$assay1_data) &&
+                !trxColumnHoldsText(local_data$assay1_data[[name]]) &&
+                all(omicsImportNumberCells(stats::na.omit(local_data$assay1_data[[name]])))) {
+                warnings <- sprintf("%s holds numbers and looks like a sample. Choose the column with gene names.",
+                    omicsImportPrintable(name))
+            }
+        }
+        # G2-17: the second file is checked as the import checks it.
+        if (isTRUE(import$second_assay) && !is.null(local_data$assay2_file)) {
+            if (!isTRUE(nzchar(input$assay2_name))) errors <- OMICS_IMPORT_SECOND_UNNAMED
+            if (!is.null(local_data$assay2_error)) errors <- c(errors, local_data$assay2_error[[1L]])
+        }
         if (isTRUE(import$second_assay) && !is.null(local_data$assay2_data) && isTRUE(nzchar(input$assay2_name))) {
             second_samples <- resolveOmicsImportSampleColumns(local_data$assay2_data, input$vendor_format,
                 input$sample_cols_pattern, local_data$assay2_import_result,
                 if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS)
             second_notice_source <- list(result = local_data$assay2_import_result, samples = second_samples)
-            second <- list(name = input$assay2_name,
-                validation = import$validate_mapping(local_data$assay2_data, id_col(), second_samples),
-                first = list(name = input$assay1_name, validation = first))
-            # KIT-342 (F4): the check reads assay 2 through the preview with assay 1's ID column, not through the
-            # import's reader; a problem there is a warning that does not turn the card red. DRAFT wording.
-            if (!isTRUE(second$validation$valid)) {
-                first$warnings <- c(first$warnings, paste0("Preview check of ", second$name, ": ",
-                    paste(second$validation$errors, collapse = "; "), " The import itself is not blocked."))
-                second <- NULL
+            names_check <- omicImportSampleNameLines(sample_columns(), local_data$assay2_data, second_samples,
+                omicsImportPrintable(local_data$assay1_shown), omicsImportPrintable(local_data$assay2_shown))
+            validation <- import$validate_mapping(local_data$assay2_data, id_col(),
+                intersect(sample_columns(), names(local_data$assay2_data)))
+            errors <- c(errors, names_check$errors,
+                if (!isTRUE(validation$valid)) paste0(input$assay2_name, ": ", validation$errors))
+            warnings <- c(warnings, names_check$warnings)
+            if (isTRUE(validation$valid)) {
+                second <- list(name = input$assay2_name, validation = validation,
+                    first = list(name = input$assay1_name, validation = first))
             }
         }
         # KIT-417 (VAL-943, VAL-944; DRAFT wording): the columns a vendor reader left out of the samples, and the sample cells
@@ -665,14 +823,24 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         notice <- omicImportTextColumnLines(local_data$assay1_import_result, sample_columns(), samples_from_reader())
         if (!is.null(second_notice_source)) {
             notice <- c(notice, omicImportTextColumnLines(second_notice_source$result, second_notice_source$samples, FALSE,
-                paste0(basename(local_data$assay2_file), ": ")))
+                paste0(local_data$assay2_shown, ": ")))
         }
+        first$errors <- c(first$errors, errors)
+        first$valid <- isTRUE(first$valid) && !length(errors)
+        first$warnings <- c(first$warnings, warnings)
         if (length(notice)) {
-            if (isTRUE(first$valid)) first$warnings <- c(first$warnings, notice) else first$errors <- c(first$errors, notice)
+            notice <- omicsImportPrintable(notice)
+            if (first$valid) first$warnings <- c(first$warnings, notice) else first$errors <- c(first$errors, notice)
         }
         omicImportValidationSummary(first, import, second)
     })
-    output$import_status <- shiny::renderUI(omicImportStatusDisplay(workflow_data, import$format_labels))
+    output$import_status <- shiny::renderUI(omicImportStatusDisplay(workflow_data, import$format_labels,
+        local_data$imported_files,
+        !is.null(local_data$imported_paths) &&
+            !identical(c(local_data$assay1_file, local_data$assay2_file), local_data$imported_paths),
+        !is.null(local_data$assay1_data) && is.null(local_data$assay2_error)))
+    # G1-02: Process stays off until a table is loaded.
+    shiny::observe(shinyjs::toggleState("process_import", condition = !is.null(local_data$assay1_data)))
 
     shiny::observeEvent(input$process_import, {
         shiny::req(local_data$assay1_data)
@@ -683,10 +851,15 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             detected_format = local_data$detected_format, id_col = id_col(), annotation_col = annotation_col(),
             sample_columns = sample_columns(), sanitize_names = input$sanitize_names, is_pattern = input$is_pattern,
             experiment_paths = experiment_paths, negative_handling = input$negative_handling,
+            excluded_columns = local_data$unticked,
             is_flag_col = local_data$assay1_import_result$is_flag_col,
             text_sample_columns = local_data$assay1_import_result$text_sample_columns,
             text_cells_read_as_missing = local_data$assay1_import_result$text_cells_read_as_missing)
-        processOmicImportFeatureTable(workflow_data, request, config, complete)
+        outcome <- processOmicImportFeatureTable(workflow_data, request, config, complete)
+        if (identical(outcome$status, "success")) {
+            local_data$imported_paths <- c(local_data$assay1_file, local_data$assay2_file)
+            local_data$imported_files <- c(local_data$assay1_shown, local_data$assay2_shown)
+        }
     })
     invisible(NULL)
 }
