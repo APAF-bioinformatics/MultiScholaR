@@ -1,0 +1,37 @@
+{
+ "requested_by": "UX audit fix lane da: final head with the state-guard and KIT-305 files, against staging",
+ "label": "ux2da-final-guards",
+ "package_commit": "4a2c216f2fa3c4c8430f1f33e0fe3c094af6228a",
+ "base_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+ "tools_ref": "",
+ "tests": [
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R",
+  "test-gui-entry-proteomics.R",
+  "test-gui-entry-transcriptomics.R",
+  "test-kit212-da-current.R",
+  "test-kit305-ruv-failed-run-stops.R",
+  "test-module-ci-lipid-da.R",
+  "test-module-ci-metab-da.R",
+  "test-omic-da-head-fallback.R",
+  "test-omic-da-module.R",
+  "test-omics-norm-state-guards.R",
+  "test-ux-fix2-da-busy.R",
+  "test-ux-fix2-da-no-samples.R",
+  "test-ux-fix2-da-ready.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
