@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX fix designio: the same app test on the base code",
+ "label": "designio-failfirst-app-d12ba873",
+ "package_commit": "d12ba8739f3e7b32190ccd13fb889c724b4eef18",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix-model.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-e2e-ux-fix-model.R": 150
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

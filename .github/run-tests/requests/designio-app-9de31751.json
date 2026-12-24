@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX fix designio: app runs, test reading the export message and the limpa route",
+ "label": "designio-app-9de31751",
+ "package_commit": "9de31751d705395eebae9ffd94765a53548deef2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix-model.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-e2e-ux-fix-model.R": 150
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
