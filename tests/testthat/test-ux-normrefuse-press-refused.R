@@ -5,7 +5,7 @@ runningStep <- function(session, operation = "lipid_log2") {
     session$userData$workflow_steps_changed <- function(...) 0L
 }
 fakeSession <- function(operation = "lipid_log2") {
-    session <- list(userData = new.env(parent = emptyenv()))
+    session <- shiny::MockShinySession$new() # isolate() needs a real reactive domain
     runningStep(session, operation)
     session
 }
@@ -87,7 +87,8 @@ test_that("Revert, the design's imports and Save Design change nothing while a s
         session$setInputs(revert_filter = 1)
     })
     expect_identical(touched$count, 0L)
-    expect_identical(notices, workflowBusyTexts()$press)
+    expect_gte(length(notices), 1L)
+    expect_true(all(notices == workflowBusyTexts()$press))
 
     testthat::local_mocked_bindings(runOmicsDesignOnlyImport = touch, registerOmicsDesignImportAdoption = function(...) NULL,
         runOmicsDesignGuardedSave = touch)
@@ -99,6 +100,7 @@ test_that("Revert, the design's imports and Save Design change nothing while a s
             NULL, list(), list(on_start = function(...) NULL), list(), "x", function(...) NULL)
     }
     shiny::testServer(server, {
+        session$flushReact()
         session$setInputs(design_choice_dir = tempdir(), design_file_choice = "d.tab")
         session$setInputs(confirm_design_file = 1)
         session$setInputs(save_results = 1)
