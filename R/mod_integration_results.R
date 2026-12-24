@@ -423,8 +423,10 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             }
             display <- saved$display
             if (is.null(display)) return(NULL)
+            note <- saveFigurePdfNote(display$figures)
             shiny::div(class = "alert alert-success", sprintf(texts[["save_done"]], format(display$saved_at, "%Y-%m-%d %H:%M"),
-                length(display$tables), display$tables_dir, length(display$figures), display$plots_dir))
+                length(display$tables), display$tables_dir, length(display$figures), display$plots_dir),
+                if (!is.null(note)) shiny::p(note))
         })
         results
     })

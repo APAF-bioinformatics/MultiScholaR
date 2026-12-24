@@ -440,8 +440,9 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             if (isTRUE(saved$failed)) {
                 return(integrationRefusalUi(sprintf(texts[["save_refused"]], saved$sentence), saved$detail, texts = texts))
             }
+            note <- saveFigurePdfNote(saved$figures)
             shiny::div(class = "alert alert-success", sprintf(texts[["enrich_saved"]], length(saved$tables), length(saved$figures),
-                saved$tables_dir, saved$plots_dir),
+                saved$tables_dir, saved$plots_dir), if (!is.null(note)) shiny::p(note),
                 if (isTRUE(workflow_data$integration_model_stale)) shiny::p(texts[["enrich_saved_stale"]]))
         })
         shiny::reactive(state$run)
