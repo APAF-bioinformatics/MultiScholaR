@@ -175,6 +175,25 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
     paths
 }
 
+#' The design files an import leaves in the project, as a builder save does: the reports and the publication copy read
+#' `design_matrix.tab` and `contrast_strings.tab` from the source directory. A folder imported from the source directory
+#' itself already holds them. A failed write is a warning.
+#' @noRd
+writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, contrasts) {
+    if (is.null(sourceDir) || !dir.exists(sourceDir)) return(invisible(NULL))
+    target <- file.path(sourceDir, "design_matrix.tab")
+    if (!is.null(designFile) && identical(normalizePath(designFile, mustWork = FALSE), normalizePath(target, mustWork = FALSE))) {
+        return(invisible(NULL))
+    }
+    tryCatch({
+        utils::write.table(as.data.frame(designMatrix), target, sep = "\t", row.names = FALSE, quote = FALSE)
+        if (!is.null(contrasts) && nrow(contrasts) > 0L) {
+            writeLines(contrasts$contrasts, file.path(sourceDir, "contrast_strings.tab"))
+        }
+    }, error = function(e) logger::log_warn(paste("Design files not written to the project:", e$message)))
+    invisible(NULL)
+}
+
 #' C8. Commit a builder result, in the contract's order: the source directory, the omic's preflight
 #' (`design$validate(results, columnMapping)`), the bus (design, owner binding at import, the held
 #' tables, contrasts, configuration), the artifacts, the object (`design$build_object`), the owner
@@ -664,6 +683,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     }
     manager$saveState(state_name = design$state_name, s4_data_object = object,
         config_object = workflowData$config_list, description = importConfig$state_description)
+    writeOmicsImportedDesignFiles(sourceDir, imported$design_file, workflowData$design_matrix, imported$contrasts_tbl)
     tryCatch({
         importConfig$qc_baseline(theObject = object, step_name = "1_Raw_Data", omics_type = design$label_lower,
             return_grid = FALSE, overwrite = TRUE)

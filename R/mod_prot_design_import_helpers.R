@@ -386,6 +386,16 @@ initializeProtDesignImportedWorkflowState <- function(
     taxonId,
     organismName
 ) {
+  # A project started from "Import Existing Design" has imported no data: its session owner is bound here, to the
+  # folder's type, before anything is saved (without that no session file can be made). A design the save refuses
+  # is left to the checkpoint's refusal, with the owner unbound.
+  savedType <- workflowData$config_list$globalParameters$workflow_type
+  keyed <- as.data.frame(importedDesign)
+  if (all(c("group", "replicates") %in% names(keyed))) keyed$tech_rep_group <- paste(keyed$group, keyed$replicates, sep = "_")
+  if (!is.null(savedType) && nzchar(as.character(savedType)[1L]) &&
+      is.null(omicsDesignSaveRefusal(keyed, unmarkedWithoutColumn = FALSE))) {
+    bindWorkflowOmicsOwnerAtImport(workflowData, savedType, NULL)
+  }
   workflowData$design_matrix <- importedDesign
   workflowData <- setDIAOwnedPayload(workflowData, "data_cln", importedDataCln)
   workflowData$contrasts_tbl <- importedContrasts
@@ -570,6 +580,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     fasta = appliedFasta))
   rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
     workflowData$config_list, workflowData$ruv_control_list)
+  writeOmicsImportedDesignFiles(experimentPaths$source_dir, importArtifacts$designFile,
+    shiny::isolate(workflowData$design_matrix), importedArtifacts$importedContrasts)
   didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
   # KIT-368: the builder adopts the imported design, in the group order the folder records (or first appearance).
   signalOmicsDesignImported(designImported, workflowData, importedArtifacts$importedGroupOrder)

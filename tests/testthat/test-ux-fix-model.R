@@ -263,6 +263,8 @@ for (omic in c("lipidomics", "metabolomics")) local({
         expect_match(paste(readLines(path), collapse = ""), "{}", fixed = TRUE)
       })
       expect_false(inherits(run$result, "error"), info = paste(empty, collapse = "+"))
+      expect_true(all(file.exists(file.path(fixture$paths$source_dir, c("design_matrix.tab", "contrast_strings.tab")))),
+        info = paste(empty, collapse = "+"))
       expect_identical(tail(fixture$workflow$state_manager$getHistory(), 1L),
         sprintf("%s_raw_data_s4", if (omic == "lipidomics") "lipid" else "metab"), info = paste(empty, collapse = "+"))
     }
@@ -281,4 +283,51 @@ test_that("a design folder whose object cannot be built leaves the page as it wa
     suppressWarnings(suppressMessages(commitOmicsDesignImport(fixture$workflow, imported, fixture$paths$source_dir, config)))
   }), "cannot build")
   expect_identical(designImportRefusalWritten(fixture), before)
+})
+
+# A project started from "Import Existing Design" has imported no data: the import binds the pending session owner to the
+# folder's type, so the states and a session file can be made.
+for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT")) local({
+  type <- type
+  test_that(sprintf("the folder import binds the pending session owner to the folder's type (%s)", type), {
+    folder <- .uxm_folder(.uxm_design(), type = type)
+    data <- utils::read.delim(file.path(folder, "data_cln.tab"))
+    if (type %in% c("DIA", "DIA_LIMPA")) {
+      data$Precursor.Id <- paste0(data$Protein.Ids, "AAK2")
+      data$Precursor.Charge <- 2L
+      data$Stripped.Sequence <- paste0(data$Protein.Ids, "AAK")
+      data$Precursor.Quantity <- data$Intensity
+    } else if (type == "TMT") data$Abundance <- data$Intensity
+    utils::write.table(data, file.path(folder, "data_cln.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+    writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+    source_dir <- withr::local_tempdir()
+    file.copy(system.file("config", "config.ini", package = "MultiScholaR"), file.path(source_dir, "config.ini"))
+    session <- omicsOwnerSession()
+    workflow <- new.env(parent = emptyenv())
+    workflow$state_manager <- createDIASessionOwner(workflow, list(source_dir = source_dir), session)
+    expect_true(isDIASessionOwnerPending(workflow$state_manager))
+    shiny::withReactiveDomain(session, suppressMessages({
+      artifacts <- loadProtDesignImportedConfigAndTables(workflow, list(source_dir = source_dir),
+        file.path(folder, "design_matrix.tab"), file.path(folder, "data_cln.tab"), file.path(folder, "contrast_strings.tab"),
+        readConfig = function(file) readConfigFile(file, create_workers = FALSE), showNotification = function(...) NULL)
+      initializeProtDesignImportedWorkflowState(workflow, artifacts$importedDesign, artifacts$importedDataCln,
+        artifacts$importedContrasts, 9606L, "Homo sapiens")
+      state <- buildProtDesignStateCheckpoint(workflow, type, "Import", validateColumnMapping = TRUE)
+    }))
+    manager <- workflow$state_manager
+    expect_false(isDIASessionOwnerPending(manager))
+    expect_identical(manager$.context$store$identity$workflow_id, type)
+    expect_identical(manager$workflow_type, type)
+    expect_identical(tail(manager$getHistory(), 1L), state)
+  })
+})
+
+test_that("the design files of a folder imported from the project's own directory are left as they are", {
+  source_dir <- withr::local_tempdir()
+  design <- file.path(source_dir, "design_matrix.tab")
+  writeLines("Run\tgroup\nS1\tA", design)
+  writeOmicsImportedDesignFiles(source_dir, design, data.frame(Run = "S1", group = "A", tech_rep_group = "A_1"),
+    data.frame(contrasts = "groupA-groupB"))
+  expect_identical(readLines(design), c("Run\tgroup", "S1\tA"))
+  expect_false(file.exists(file.path(source_dir, "contrast_strings.tab")))
 })
