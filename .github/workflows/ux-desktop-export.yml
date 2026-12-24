@@ -411,6 +411,9 @@ jobs:
           "UX_APP=$($exe.FullName)" >> $env:GITHUB_ENV
           "UX_APPDIR=$($exe.Directory.FullName)" >> $env:GITHUB_ENV
           "UX_WORK=$env:RUNNER_TEMP\uxwork" >> $env:GITHUB_ENV
+      - name: "No short names on the system volume (the spaced temporary folder of route spc)"
+        if: ${{ matrix.route == 'spc' }}
+        run: fsutil 8dot3name set $env:SystemDrive 1
       - name: "Attempt 1"
         id: a1
         if: ${{ always() && steps.app.outcome == 'success' }}

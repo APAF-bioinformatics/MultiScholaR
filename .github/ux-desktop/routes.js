@@ -12,7 +12,7 @@ const { sleep, log, shot, key, WIN } = L;
 const ROUTE = process.argv[2];
 const E2E = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'e2e');
 const LANES = JSON.parse(fs.readFileSync(path.join(E2E, 'manifest.json'), 'utf8')).lanes;
-const LANE_ID = { big: 'prot_dia_limpa', dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
+const LANE_ID = { spc: 'metab_lc', big: 'prot_dia_limpa', dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
   'dia-stuck': 'prot_dia', 'lfq-stuck': 'prot_lfq', 'dia-path': 'prot_dia',
   'path-space': 'prot_dia', 'path-accent': 'prot_dia' };
 let lane; let omic; let short; let W; let STEP; let TABSET; let TAB;
@@ -36,7 +36,7 @@ const I = (x) => `[id="${x}"]`;
 const HOME = os.homedir();
 const DOWN = path.join(HOME, 'Downloads');
 // path-space and path-accent split dia-path's two characters: a space only, a non-ASCII letter only.
-const FOLDER = { lfq: 'Analyse data', tmt: 'Analyse  my data', metab: 'Analyse data', lipid: 'Analyse data', trx: 'Analyse data', limpa: 'Analyse data', 'dia-path': 'Analyse données é', 'path-space': 'Analyse data', 'path-accent': 'Analyse-données' };
+const FOLDER = { spc: 'Analyse data', lfq: 'Analyse data', tmt: 'Analyse  my data', metab: 'Analyse data', lipid: 'Analyse data', trx: 'Analyse data', limpa: 'Analyse data', 'dia-path': 'Analyse données é', 'path-space': 'Analyse data', 'path-accent': 'Analyse-données' };
 const PROJECTS = path.join(L.WORK, 'projects', FOLDER[ROUTE] || (ROUTE === 'big' ? 'Analyse data' : ROUTE));
 const LABEL = 'evidence';
 const BASE = path.join(PROJECTS, LABEL);
@@ -544,9 +544,42 @@ async function bigRoute() {
   }
 }
 
+// Review nits (FIX-SOP 6): a project in a folder with spaces through import, steps and closing in the installed
+// application; on Windows also with a temporary folder that has spaces and no short name, after a killed application.
+const SPACED_TEMP = 'C:\\msr temp folder\\a b';
+const noteFile = () => path.join(path.dirname(L.logsDir()), 'temp-folders.txt');
+function leftovers(tag) {
+  const list = (d, re) => { try { return fs.readdirSync(d).filter((n) => re.test(n)); } catch (e) { return []; } };
+  log('leftovers', tag, { programData: WIN ? list(process.env.ProgramData, /^MultiScholaR-temp-/) : [], note: WIN && fs.existsSync(noteFile()) ? fs.readFileSync(noteFile(), 'utf8') : null,
+    varTmp: WIN ? [] : list('/var/tmp', /^multischolar-tmp-/), tmp: list(os.tmpdir(), /^msr-/), spacedTemp: WIN ? list(SPACED_TEMP, /./) : [],
+    inProject: L.tree(PROJECTS, 4000).filter((f) => /-scratch\/|msr-[0-9a-f]{32}/.test(f)).slice(0, 20) });
+}
+const tempEvents = (tag) => log('temp events', tag, L.shellEvents().filter((e) => /temp-folder/.test(e.event || '')));
+async function spcRoute() {
+  let env = {};
+  if (WIN) {
+    fs.mkdirSync(SPACED_TEMP, { recursive: true });
+    env = { TMP: SPACED_TEMP, TEMP: SPACED_TEMP };
+    leftovers('before-first-start');
+    await L.start([], env);
+    tempEvents('first-start'); leftovers('first-start');
+    L.killAll(); await sleep(5000);
+    leftovers('after-kill');
+  }
+  page = (await L.start([], env)).page;
+  tempEvents('start'); leftovers('started');
+  await step('setup', setup); await step('import', importData); await step('design', design);
+  await step('qc', qc); leftovers('after-qc');
+  await step('normalise', normalise); leftovers('after-normalise');
+  workerLogs();
+  log('project tree', L.tree(PROJECTS, 4000).slice(0, 200));
+  await L.stop(); await sleep(8000);
+  tempEvents('closed'); leftovers('closed');
+}
+
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE === 'big' ? bigRoute() : ROUTE.startsWith('path-') ? pathRoute() : ROUTE.endsWith('-stuck') ? stuckRoute() : fullRoute());
+  await (ROUTE === 'spc' ? spcRoute() : ROUTE === 'big' ? bigRoute() : ROUTE.startsWith('path-') ? pathRoute() : ROUTE.endsWith('-stuck') ? stuckRoute() : fullRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
 }, ROUTE === 'big' ? 70 : 41);
