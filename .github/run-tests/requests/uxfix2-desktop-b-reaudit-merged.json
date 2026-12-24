@@ -1,0 +1,34 @@
+{
+  "requested_by": "UX round two, desktop lane: re-audit items",
+  "label": "uxfix2-desktop-b-reaudit-merged",
+  "package_commit": "ced8475f722fabe6090232bc86e8b2294a411ae6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-desktop.R",
+    "test-ux-save-all.R",
+    "test-omic-da-module.R",
+    "test-app-shell-shared.R",
+    "test-kit351-save-design-session.R",
+    "test-kit373-setup-busy.R",
+    "test-kit374-path-warning.R",
+    "test-ux-fix-import-1222.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 120,
+    "test-prot-norm-core.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
