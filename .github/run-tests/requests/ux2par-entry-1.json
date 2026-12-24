@@ -1,0 +1,25 @@
+{
+  "requested_by": "G1-35 (8) parity: load messages and step ticks, entry oracles and proteomics app",
+  "label": "ux2-session-parity entry",
+  "package_commit": "b00d56e290fed23144ee4d9b798be57e6d5cc446",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-lipidomics.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
