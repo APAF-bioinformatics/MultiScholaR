@@ -313,6 +313,16 @@ formatProtEnrichStringDbSummaryText <- function(stringdbResults) {
   )
 }
 
+#' The sentence of the results tab the shown run did not use (G3-35; DRAFT).
+#' @param used The method of the run whose results are shown, or NULL. @param which The tab's service.
+#' @return The sentence, or NULL for the tab the run used (and before a run).
+#' @noRd
+omicEnrichUnusedTabMessage <- function(used, which) {
+  if (is.null(used) || identical(used, which)) return(NULL)
+  name <- if (identical(used, "gprofiler2")) "g:Profiler" else "clusterProfiler"
+  sprintf("This run used %s, so this tab is empty. The results are in the %s tab.", name, name)
+}
+
 #' The text of an empty results tab once a run has finished (KIT-345, P08; DRAFT): names the method that did produce results,
 #' or says the run found no terms. NULL before a run (the tab's own "Run analysis first").
 #' @param tab The tab's reactive values.
@@ -343,7 +353,8 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
                                                   formatRoundFn = DT::formatRound,
                                                   catFn = cat,
                                                   gprofilerResultsTable = NULL,
-                                                  emptyMessage = NULL) {
+                                                  emptyMessage = NULL,
+    unusedMessage = NULL) {
   pager <- new.env(parent = emptyenv())
   renderDtFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
@@ -353,6 +364,7 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
     directionFilterNow <- protEnrichRenderValue(directionFilter)
     gprofilerResultsTableNow <- protEnrichRenderValue(gprofilerResultsTable)
     pager$read <- NULL
+    if (!is.null(protEnrichRenderValue(unusedMessage))) return(NULL) # G3-35: said once, at the top of the tab
     if (is.null(gprofilerResultsNow) || nrow(gprofilerResultsNow) == 0) {
       return(datatableFn(data.frame(
         Message = protEnrichRenderValue(emptyMessage) %||% "No gprofiler2 results available. Run analysis first."
@@ -430,7 +442,8 @@ renderProtEnrichGprofilerPlot <- function(analysisComplete,
                                           renderPlotlyFn = plotly::renderPlotly,
                                           plotLyFn = plotly::plot_ly,
                                           addTextFn = plotly::add_text,
-                                          notTested = NULL) {
+                                          notTested = NULL,
+    unusedMessage = NULL) {
   renderPlotlyFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
     # inside the render expression, so every render re-evaluates them (a value read in the enclosing frame would be
@@ -448,6 +461,10 @@ renderProtEnrichGprofilerPlot <- function(analysisComplete,
           showlegend = FALSE
         )
     }
+
+    # G3-35: the tab the run did not use shows its sentence and no figure.
+    unusedNow <- protEnrichRenderValue(unusedMessage)
+    if (!is.null(unusedNow)) shiny::validate(shiny::need(FALSE, unusedNow))
 
     if (!analysisCompleteNow) {
       return(buildPlaceholderPlot("Run enrichment analysis first"))
@@ -500,7 +517,8 @@ renderProtEnrichClusterProfilerPlot <- function(analysisComplete,
                                                 renderPlotlyFn = plotly::renderPlotly,
                                                 plotLyFn = plotly::plot_ly,
                                                 addTextFn = plotly::add_text,
-                                                notTested = NULL) {
+                                                notTested = NULL,
+    unusedMessage = NULL) {
   renderPlotlyFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
     # inside the render expression, so every render re-evaluates them (a value read in the enclosing frame would be
@@ -518,6 +536,10 @@ renderProtEnrichClusterProfilerPlot <- function(analysisComplete,
           showlegend = FALSE
         )
     }
+
+    # G3-35: the tab the run did not use shows its sentence and no figure.
+    unusedNow <- protEnrichRenderValue(unusedMessage)
+    if (!is.null(unusedNow)) shiny::validate(shiny::need(FALSE, unusedNow))
 
     if (!analysisCompleteNow) {
       return(buildPlaceholderPlot("Run enrichment analysis first"))
@@ -570,7 +592,8 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
                                                         formatRoundFn = DT::formatRound,
                                                         catFn = cat,
                                                         clusterprofilerResultsTable = NULL,
-                                                        emptyMessage = NULL) {
+                                                        emptyMessage = NULL,
+    unusedMessage = NULL) {
   pager <- new.env(parent = emptyenv())
   renderDtFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
@@ -580,6 +603,7 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
     directionFilterNow <- protEnrichRenderValue(directionFilter)
     clusterprofilerResultsTableNow <- protEnrichRenderValue(clusterprofilerResultsTable)
     pager$read <- NULL
+    if (!is.null(protEnrichRenderValue(unusedMessage))) return(NULL) # G3-35: said once, at the top of the tab
     if (is.null(clusterprofilerResultsNow) || nrow(clusterprofilerResultsNow) == 0) {
       return(datatableFn(data.frame(
         Message = protEnrichRenderValue(emptyMessage) %||% "No clusterProfileR results available. Run analysis first."

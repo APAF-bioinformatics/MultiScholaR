@@ -517,7 +517,11 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   shiny::observeEvent(input$run_enrichment_analysis,
     runOmicEnrichAnalysis(input, tab, workflowData, experimentPaths, config, ran, session = session,
       background = background))
-  registerOmicEnrichResultOutputs(output, input, tab, workflowData, config)
+  unused <- function(service) {
+    if (!isTRUE(tab$analysis_complete)) return(NULL)
+    omicEnrichUnusedTabMessage(run_method(ran())$method, service)
+  }
+  registerOmicEnrichResultOutputs(output, input, tab, workflowData, config, unused)
   # KIT-167: the 2 x 2 counts, the unmapped download and the taxon pre-fill, only when the group offers the choice.
   if (!is.null(config$id_column$mapped)) registerReferenceMappingEnrichOutputs(input, output, session, workflowData)
   output$download_enrichment_results <- shiny::downloadHandler(
@@ -850,14 +854,15 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
 #' Each configured service's table and summary, then its plot (the STRING-DB placeholder's plot last), in today's order.
 #' The reactive reads are passed as accessors and read inside the render expressions (KIT-064, roar BUG-08).
 #' @noRd
-registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, config) {
+registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, config, unused = function(service) NULL) {
   services <- config$services
   if ("gprofiler2" %in% services) {
     output$gprofiler_results_table <- renderProtEnrichGprofilerResultsTable(
       gprofilerResults = function() tab$gprofiler_results,
       directionFilter = function() input$gprofiler_direction_filter,
       gprofilerResultsTable = function() tab$gprofiler_results_table,
-      emptyMessage = function() omicEnrichEmptyTabMessage(tab, "gprofiler2"))
+      emptyMessage = function() omicEnrichEmptyTabMessage(tab, "gprofiler2"),
+      unusedMessage = function() unused("gprofiler2"))
     output$gprofiler_summary_stats <- shiny::renderText(formatProtEnrichGprofilerSummaryText(
       gprofilerResults = tab$gprofiler_results, directionFilter = input$gprofiler_direction_filter,
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list,
@@ -868,7 +873,8 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
       clusterprofilerResults = function() tab$clusterprofiler_results,
       directionFilter = function() input$clusterprofiler_direction_filter,
       clusterprofilerResultsTable = function() tab$clusterprofiler_results_table,
-      emptyMessage = function() omicEnrichEmptyTabMessage(tab, "clusterprofiler"))
+      emptyMessage = function() omicEnrichEmptyTabMessage(tab, "clusterprofiler"),
+      unusedMessage = function() unused("clusterprofiler"))
     output$clusterprofiler_summary_stats <- shiny::renderText(formatProtEnrichClusterProfilerSummaryText(
       clusterprofilerResults = tab$clusterprofiler_results, directionFilter = input$clusterprofiler_direction_filter,
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list,
@@ -881,7 +887,8 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
       enrichmentResultsFull = function() tab$enrichment_results_full,
       rawContrast = raw_contrast,
       directionFilter = function() input$gprofiler_direction_filter,
-      notTested = function() tab$enrichment_not_tested) # KIT-215
+      notTested = function() tab$enrichment_not_tested, # KIT-215
+      unusedMessage = function() unused("gprofiler2"))
   }
   if ("clusterprofiler" %in% services) {
     output$clusterprofiler_plot <- renderProtEnrichClusterProfilerPlot(
@@ -889,7 +896,8 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
       enrichmentResultsFull = function() tab$enrichment_results_full,
       rawContrast = raw_contrast,
       directionFilter = function() input$clusterprofiler_direction_filter,
-      notTested = function() tab$enrichment_not_tested) # KIT-215
+      notTested = function() tab$enrichment_not_tested, # KIT-215
+      unusedMessage = function() unused("clusterprofiler"))
   }
   invisible(output)
 }
