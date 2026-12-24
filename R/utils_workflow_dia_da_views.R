@@ -338,8 +338,8 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                     if ((counts$not_tested_ruv %||% 0) > 0) sprintf("Not tested (%s): %d", diaDaRuvReason(daResultsList$model$model), counts$not_tested_ruv),
                     sprintf("Fold-change cutoff: %.2f", lfcCutoff), note,
                     # G1-26: the selected comparison's q-value fallback, beside the table
-                    if (length(selectDIAContrastReference(daResultsList, tableContrast)$qvalue_warnings))
-                        daQvalueRepeatText(tableContrast, NA_character_)), collapse = "\n"))
+                    if (length(tryCatch(selectDIAContrastReference(daResultsList, tableContrast)$qvalue_warnings,
+                        error = function(error) NULL))) daQvalueRepeatText(tableContrast, NA_character_)), collapse = "\n"))
             }
             if (!is.null(daResultsList$da_proteins_long)) {
                 # Filter for selected contrast
@@ -413,7 +413,7 @@ diaDaDownloadContent <- function(daResultsList, file, manager = getDIAActiveMana
     columns <- if (is.null(before)) columns[!startsWith(columns, "raw.")] else
         sub("^raw\\.", "log2_before_normalisation.", columns)
     noted <- any(vapply(results, function(result) length(result$qvalue_warnings) > 0L, logical(1)))
-    if (noted) columns <- append(columns, "q_value_note", after = match("fdr_qvalue", columns, nomatch = length(columns)))
+    if (noted && !"q_value_note" %in% columns) columns <- append(columns, "q_value_note", after = match("fdr_qvalue", columns, nomatch = length(columns)))
     first <- TRUE
     reason <- NULL
     for (result in results) {

@@ -2306,7 +2306,7 @@ writeWorkflowOmicsDaDownload <- function(binding, manager, manifest, columns, fi
     first <- TRUE
     # G1-26: with any q-value fallback in the run every table gets the note column, filled on the affected ones.
     noted <- any(vapply(manifest$results, function(entry) length(unlist(entry$qvalue_warnings)) > 0L, logical(1)))
-    if (noted) columns <- append(columns, c(q_value_note = "character"), after = match("fdr_qvalue", names(columns), nomatch = length(columns)))
+    if (noted && !"q_value_note" %in% names(columns)) columns <- append(columns, c(q_value_note = "character"), after = match("fdr_qvalue", names(columns), nomatch = length(columns)))
     for (assay in manifest$assays) for (entry in manifest$results) {
         if (is.null(entry$products$da_contrast)) next
         table <- hydrateSavedWorkflowEntity(manager$.context$store, entry$products$da_contrast)$value$assays[[assay]][["table"]]
