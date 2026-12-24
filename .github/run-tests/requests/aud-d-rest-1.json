@@ -1,0 +1,38 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: aud-d-rest-1",
+  "label": "aud-d-rest-1",
+  "package_commit": "ad41bd2575ecb1b2233a86c46c06bd8c2f938fe0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-transcriptomics-screen.R",
+    "test-kit129-run-path.R",
+    "test-kit315-lipid-metab-ruv-panel.R",
+    "test-kit334-no-ruv-default.R",
+    "test-kit358-wide-reopen-removed-runs.R",
+    "test-kit373-setup-busy.R",
+    "test-kit412-uniprot-background.R",
+    "test-lipid-13a-design-module-characterization.R",
+    "test-module-ci-trx-app.R",
+    "test-omic-gui-config.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-annotation-uniprot-empty.R",
+    "test-trx-publication.R",
+    "test-ux-fix-model.R",
+    "test-workflow-ui-shared.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 100,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
