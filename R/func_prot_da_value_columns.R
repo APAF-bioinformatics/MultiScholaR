@@ -18,6 +18,7 @@ labelProtDaBeforeColumns <- function(long, before = NULL, id_column = NULL) {
     raw <- grep("^raw\\.", names(long), value = TRUE)
     if (!length(raw)) return(list(table = long, reason = NULL))
     dropped <- list(table = long[, setdiff(names(long), raw), drop = FALSE], reason = PROT_DA_NO_BEFORE_REASON)
+    message("DABEFORE label before_null=", is.null(before), " id_column=", paste(id_column, collapse = ","), " names=", paste(utils::head(names(long), 4), collapse = ","))
     if (is.null(before) || !all(c("numerator", "denominator") %in% names(long)) || !id_column %in% names(long)) return(dropped)
     groups <- unique(as.character(c(long$numerator, long$denominator)))
     samples <- vapply(sub("^raw\\.", "", raw), function(name) {
@@ -28,6 +29,7 @@ labelProtDaBeforeColumns <- function(long, before = NULL, id_column = NULL) {
         NA_character_
     }, character(1L))
     rows <- match(as.character(long[[id_column]]), as.character(before$table[[before$id_column]]))
+    message("DABEFORE match samples=", paste(utils::head(samples, 4), collapse = ","), " na=", sum(is.na(samples)), " rows_na=", sum(is.na(rows)), "/", length(rows))
     if (anyNA(samples) || anyNA(rows)) return(dropped)
     for (i in seq_along(raw)) long[[raw[[i]]]] <- before$table[[samples[[i]]]][rows]
     names(long)[match(raw, names(long))] <- sub("^raw\\.", "log2_before_normalisation.", raw)
@@ -51,13 +53,16 @@ protDaStateBeforeNormalisation <- function(manager) {
 #' @noRd
 protDaBeforeNormalisation <- function(manager) {
     state <- protDaStateBeforeNormalisation(manager)
+    message("DABEFORE class=", paste(class(manager), collapse = ","), " history=", paste(if (inherits(manager, "DIAStateAdapter")) diaStateHistory(manager), collapse = ","), " state=", state %||% "NULL")
     if (is.null(state)) return(NULL)
     tryCatch(withDIAStateScope(manager, function() {
         reference <- getDIAStateReference(manager, state)
         object <- readDIAExecutionComponents(manager, reference, fields = "protein_quant_table")
+        message("DABEFORE read ", nrow(object@protein_quant_table), "x", paste(utils::head(names(object@protein_quant_table), 6), collapse = ","), " id=", paste(object@protein_id_column, collapse = ","))
         list(table = as.data.frame(object@protein_quant_table), id_column = object@protein_id_column)
     }), error = function(e) {
         logger::log_warn(paste("The protein table before normalisation could not be read:", conditionMessage(e)))
+        message("DABEFORE error ", conditionMessage(e))
         NULL
     })
 }
