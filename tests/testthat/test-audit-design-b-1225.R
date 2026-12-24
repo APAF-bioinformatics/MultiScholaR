@@ -328,7 +328,7 @@ aud_test("P-case-variants", {
   results <- list(); renames <- list(none = NULL, `another sample's name in the other case` = "sample", `a data column's name in the other case` = "column")
   for (kind in names(renames)) aud_try(kind, aud_new(aud_lane, "import", function(a) {
     a$fill(); x <- a$groups[[1L]][[1L]]; y <- a$groups[[2L]][[2L]]
-    t1 <- as.data.frame(a$bus_table("data_cln")[[1L]]); id <- setdiff(names(t1), a$runs())[[1L]]; swap_case <- function(v) if (identical(toupper(v), v)) tolower(v) else toupper(v)
+    t1 <- as.data.frame(a$bus_table("data_tbl")[[1L]]); id <- setdiff(names(t1), a$runs())[[1L]]; swap_case <- function(v) if (identical(toupper(v), v)) tolower(v) else toupper(v)
     to <- switch(renames[[kind]] %||% "none", none = x, sample = swap_case(y), column = swap_case(id)); if (!identical(to, x)) { a$rename(x, to); a$notes(kind) }
     a$save(kind); a$truth(kind, a$reference); ids <- names(a$probe$steps); go <- ids[(match("design", ids) + 1L):match("da", ids)]
     for (step in go[!grepl("refusal", go)]) { s <- a$probe$steps[[step]]; if (!is.null(s$tab)) a$api$set(stats::setNames(list(s$tab), a$probe$tabs))

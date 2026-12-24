@@ -40,7 +40,8 @@ aua_norm <- function(app) { o <- app$omic; d <- app$driver; t <- 300000L
   e2e_wait_for_step_status(d, o, "quality_control", "complete", timeout = t)
   if (o == "transcriptomics") { e2e_switch_workflow_tab(d, o, "norm", timeout = t); e2e_click_testid(d, "trx-norm-run", timeout = t) } else if (o == "metabolomics") e2e_run_metab_normalization_export(d, timeout = t) else if (o == "lipidomics") e2e_run_lipid_normalization_export(d, timeout = t) else e2e_run_prot_normalization_export(d, timeout = t)
   e2e_wait_for_step_status(d, o, "normalization", "complete", timeout = t); e2e_wait_for_idle(d, timeout = t); aua(o, "normalised:", .uxd_notes(app, "norm")) }
-aua_da <- function(app, when) { o <- app$omic; d <- app$driver; t <- 300000L; unlink(app$paths$da_output_dir, recursive = TRUE); dir.create(app$paths$da_output_dir)
+app_now <- new.env()
+aua_da <- function(app, when) { app_now$app <- app; o <- app$omic; d <- app$driver; t <- 300000L; unlink(app$paths$da_output_dir, recursive = TRUE); dir.create(app$paths$da_output_dir)
   if (o == "transcriptomics") { e2e_switch_workflow_tab(d, o, "de", timeout = t); e2e_click_testid(d, "trx-da-run", timeout = t) } else if (o == "metabolomics") e2e_run_metab_da(d, timeout = t) else if (o == "lipidomics") e2e_run_lipid_da(d, timeout = t) else e2e_run_prot_da(d, timeout = t)
   try(e2e_wait_for_step_status(d, o, "differential_analysis", "complete", timeout = t)); e2e_wait_for_idle(d, timeout = t); Sys.sleep(5); aua(o, when, "DA says:", .uxd_notes(app, when))
   files <- list.files(app$paths$da_output_dir, "\\.tsv$", recursive = TRUE, full.names = TRUE); aua(o, when, "files:", basename(files))
@@ -50,6 +51,9 @@ aua_compare <- function(omic, when, got, truth, now) {
   both <- intersect(names(truth), names(got)); aua(omic, when, "tables in both:", length(both), "of", length(truth), "and", length(got))
   back <- function(x) { hit <- lapply(names(now), function(n) grepl(paste0("(^|[._ ])", now[[n]], "([._ ]|$)"), x)); out <- x
     for (i in seq_along(now)) out[hit[[i]]] <- sub(now[[i]], paste0("@", names(now)[[i]], "@"), x[hit[[i]]], fixed = TRUE); gsub("@", "", out, fixed = TRUE) }
+  if (omic == "proteomics") for (f in both) { a <- truth[[f]]; b <- got[[f]]; b <- b[match(paste(a[[1L]], a$comparison), paste(b[[1L]], b$comparison)), ]
+    for (n in grep("^(raw|log2norm)[.]", names(b), value = TRUE)) { same <- names(a)[vapply(names(a), function(m) is.numeric(a[[m]]) && startsWith(m, sub("[.].*", ".", n)) && isTRUE(all.equal(a[[m]], b[[n]], tolerance = 1e-8)), NA)]; aua(omic, when, n, "holds the values the reference calls", same) }
+    d <- .uxd_design_file(app_now$app); aua(omic, when, "design order:", paste(d$Run, d$group, d$replicates, sep = ":")) }
   for (f in both) { a <- truth[[f]]; b <- got[[f]]; plain <- names(b); names(b) <- back(names(b)); id <- names(a)[[1L]]
     key <- function(t) do.call(paste, t[intersect(c(id, grep("^(assay|comparison|contrast|gene_id|lipid_id|metabolite_id|Name|Protein.Ids)$", names(a), value = TRUE)), names(t))])
     aua(omic, when, f, "same columns after naming back:", setequal(names(a), names(b)), "| same rows:", setequal(key(a), key(b)))
