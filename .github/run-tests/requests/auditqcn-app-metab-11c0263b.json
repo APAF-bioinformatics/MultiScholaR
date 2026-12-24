@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the quality-control and normalisation lane: synthetic app runs",
+  "label": "UX qcnorm audit: app-metab",
+  "package_commit": "11c0263b72b6f28ad90bc34c251c16d09417bb05",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-app",
+        "metab_lc",
+        "noanno-panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-app-metab_lc-noanno-panel"
+      },
+      "out": "ux-out/audit-app-metab_lc-noanno-panel",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
