@@ -1,0 +1,28 @@
+{
+  "requested_by": "UX round two, desktop lane: re-audit items",
+  "label": "uxfix2-desktop-b-e2e-2dc2e594-b",
+  "package_commit": "2dc2e594d5c29cf50bd2520ab7fd5f3bd6aaa44d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-transcriptomics-screen.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 120,
+    "test-prot-norm-core.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
