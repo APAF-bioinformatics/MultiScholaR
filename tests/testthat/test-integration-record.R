@@ -887,6 +887,9 @@ test_that("UX audit M3: the record, report and study parameters of an out-of-dat
     expect_match(read("analysis_record.json"), "model_table_changed", fixed = TRUE)
     expect_match(read("integration_report.docx"), sentence, fixed = TRUE)
     expect_match(read("study_parameters.txt"), sentence, fixed = TRUE)
+    model <- openxlsx::read.xlsx(file.path(paths$study_report_dir, "analysis_record.xlsx"), sheet = "integration_model",
+        check.names = FALSE)
+    expect_identical(sum(grepl(sentence, model[[2L]], fixed = TRUE)), 1L)
 })
 
 test_that("UX audit M3: an enrichment of an out-of-date model ticks nothing and is named; co-regulation says so", {

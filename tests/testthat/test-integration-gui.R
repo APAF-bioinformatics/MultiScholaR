@@ -1231,3 +1231,35 @@ test_that("group names alike but for punctuation are asked about only when one o
     one$aligned$samples$lipid_runs[[1L]] <- ""
     expect_identical(integrationPairingChecks(one, texts)$spelled, character())
 })
+
+# A match confirmed earlier and no longer in use does not stay under its name.
+test_that("confirming without an uploaded match sets an earlier match file aside", {
+    samples <- data.frame(biological_sample = c("a", "b"), group = c("x", "y"), stringsAsFactors = FALSE)
+    match <- data.frame(omic = "proteomics", run = "r1", biological_sample = "a", stringsAsFactors = FALSE)
+    dir <- withr::local_tempdir()
+    with <- integrationSaveConfirmed(samples, match, dir)
+    before <- readBin(with$sample_match, "raw", file.size(with$sample_match))
+    without <- integrationSaveConfirmed(samples, NULL, dir)
+    expect_null(without$sample_match)
+    expect_false(file.exists(file.path(dir, "integration_sample_match.tsv")))
+    earlier <- file.path(dir, "integration_sample_match_earlier.tsv")
+    expect_identical(readBin(earlier, "raw", file.size(earlier)), before)
+    # A folder in the way of the earlier file's new name: nothing is confirmed and both files stay.
+    again <- integrationSaveConfirmed(samples, match, dir)
+    design <- readLines(again$design)
+    unlink(earlier)
+    dir.create(file.path(earlier, "x"), recursive = TRUE)
+    expect_error(integrationSaveConfirmed(samples[1L, ], NULL, dir), class = "integration_file_not_saved")
+    expect_identical(readLines(again$design), design)
+    expect_true(file.exists(again$sample_match))
+})
+
+# The reason a pairing was not tested is one line, so that it stays in its row of the saved table.
+test_that("the reason a pairing was not tested holds no line break", {
+    withr::local_options(cli.width = 40L)
+    values <- data.frame(biological_sample = paste0("s", 1:4), group = c("a", "a", "b", "b"), Factor1 = c(1, 2, 3, 5),
+        stringsAsFactors = FALSE)
+    table <- integrationPairingAssociation(values, "Factor1", stats::setNames(c("1", "1", "2", "2"), values$biological_sample))
+    expect_match(table$reason, "exactly one sample of each group in each batch", fixed = TRUE)
+    expect_false(grepl("\n", table$reason, fixed = TRUE))
+})

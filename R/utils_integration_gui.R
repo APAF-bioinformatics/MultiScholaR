@@ -2220,7 +2220,9 @@ integrationRefusalUi <- function(sentence, detail = NULL, class = "alert alert-d
 }
 
 #' Save a confirmed table: the design and, with an uploaded match, the match, both or neither (audit N1). Each is written
-#' beside its place first; when one cannot be moved into place, the other goes back to what it was.
+#' beside its place first; when one cannot be moved into place, the other goes back to what it was. A table confirmed
+#' without a match keeps an earlier match file under another name (`integration_sample_match_earlier.tsv`), so that the
+#' folder does not show a match that is not in use.
 #' @param samples The aligned sample table. @param match The canonical match, or NULL. @param dir The folder.
 #' @return `list(design, sample_match)`; a failure is signalled as `integration_file_not_saved` with the file's name.
 #' @noRd
@@ -2255,6 +2257,14 @@ integrationSaveConfirmed <- function(samples, match, dir) {
             }
             failed(basename(targets[[i]]), "the file cannot be replaced")
         }
+    }
+    stale <- file.path(dir, "integration_sample_match.tsv")
+    if (is.null(match) && file.exists(stale) &&
+        !suppressWarnings(file.rename(stale, file.path(dir, "integration_sample_match_earlier.tsv")))) {
+        for (j in seq_along(targets)) {
+            if (had[[j]]) file.copy(old[[j]], targets[[j]], overwrite = TRUE) else unlink(targets[[j]])
+        }
+        failed(basename(stale), "the earlier file cannot be set aside")
     }
     list(design = targets[[1L]], sample_match = if (length(targets) > 1L) targets[[2L]])
 }

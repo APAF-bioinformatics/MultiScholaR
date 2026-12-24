@@ -479,7 +479,9 @@ integrationPairingAssociation <- function(values, factors, batch, tested = TRUE,
         lapply(factors, row, perm = NULL, reason = batch_reason)
     } else {
         tryCatch(lapply(factors, function(name) row(name, integrationWithinMediumPermutation(values[[name]], sample_batch, group))),
-            integration_pairing_refused = function(condition) lapply(factors, row, perm = NULL, reason = conditionMessage(condition)))
+            integration_pairing_refused = function(condition) lapply(factors, row, perm = NULL,
+                # One line: the condition's message is wrapped, and a break would split the saved table's row.
+                reason = gsub("[[:space:]]+", " ", conditionMessage(condition))))
     }
     out <- do.call(rbind, rows)
     done <- out$status == "tested" & !is.na(out$p_value)

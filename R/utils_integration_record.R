@@ -136,6 +136,7 @@ integrationRecordTexts <- function() {
             "than four samples per factor and advises no more than about %d."),
         # The methods paragraph (KIT-142), each sentence from the record's values.
         # %d: data sets, omics; %s: the list of data sets.
+        model_table_changed_field = "Sample table changed after training",
         methods_table_changed = paste("The sample table was changed after this model was trained: the model and everything",
             "reported from it here are for the earlier table."),
         methods_inputs = "%d data sets from %d omics were combined: %s.",
@@ -1060,6 +1061,11 @@ integrationRecordTables <- function(record, texts = integrationRecordTexts()) {
             if (length(unlist(model$seeds))) sprintf(texts[["model_seeds_value"]], length(unlist(model$seeds)),
                 paste(unlist(model$seeds), collapse = ", ")) else texts[["not_recorded"]],
             text(model$model_file_sha256), text(model$model_file_bytes), text(model$entity_id), text(model$identity_sha256))))
+    # A record saved while the model was out of date says so in the workbook too.
+    if (isTRUE(as.logical(s(block$model_table_changed)))) {
+        model_table <- rbind(model_table, stats::setNames(data.frame(texts[["model_table_changed_field"]],
+            texts[["methods_table_changed"]], stringsAsFactors = FALSE), names(model_table)))
+    }
     variance <- integrationRecordFrame(model$variance_total)
     variance <- if (nrow(variance)) data.frame(variance$view, sprintf("%.2f", as.numeric(variance$r2_percent)),
         stringsAsFactors = FALSE) else data.frame(character(), character())
