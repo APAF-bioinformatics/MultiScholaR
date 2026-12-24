@@ -1,6 +1,6 @@
 library(testthat)
 
-# The export and copy buttons in the running app (DIA, MaxQuant LFQ, lipidomics): what the page says and what is on disk.
+# The export and copy buttons in the running app (DIA, DIA limpa, MaxQuant LFQ, TMT, lipidomics): what the page says and what is on disk.
 # Lines starting `UXF` are the page's own texts.
 
 .uxf_notes <- function(driver) {
@@ -51,13 +51,20 @@ library(testthat)
     e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
     guiEntryInstallUniprotCache(paths)
     e2e_upload_lane_inputs(driver, lane)
+    if (identical(lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(driver,
+      e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
     e2e_click_process_import(driver, "proteomics")
     e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
     e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
     e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
-    if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 180000L) else
-      e2e_run_prot_protein_qc(driver, timeout = 120000L)
-    e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
+    if (identical(lane_id, "prot_dia_limpa")) {
+      e2e_run_prot_dia_limpa_qc(driver, timeout = 180000L)
+      e2e_wait_for_r6_state(driver, "proteomics", "peptide_count_filtered", timeout = 60000L)
+    } else {
+      if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 180000L) else
+        e2e_run_prot_protein_qc(driver, timeout = 120000L)
+      e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
+    }
 
     e2e_switch_workflow_tab(driver, "proteomics", "normalization")
     e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 60000L)
@@ -92,21 +99,35 @@ library(testthat)
     expect_equal(as.matrix(table[, samples]), as.matrix(written[rows, samples]), ignore_attr = TRUE)
     cat("UXF", lane_id, "S4 file:", class(object)[[1L]], nrow(table), "proteins,", length(samples), "samples\n")
 
-    e2e_click_norm_export(driver, "proteomics")
-    expect_no_error(.uxf_wait_note(driver, "exported successfully"))
-    e2e_run_prot_da(driver, timeout = 240000L)
+    # The session export button is never pressed, nor its file loaded: the copy must work without it.
+    pointer <- file.path(paths$source_dir, "filtered_session_latest.json")
+    expect_false(file.exists(pointer))
+    e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
+    e2e_wait_for_selector(driver, "prot-tab-da", timeout = 240000L)
+    e2e_click_da_run(driver, "proteomics")
+    e2e_click_optional_input_id(driver, e2e_input_id("proteomics", "da", "acknowledge_qvalue_warning"), timeout = 240000L)
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 240000L)
 
     e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
     e2e_wait_for_selector(driver, "prot-tab-session-summary", timeout = 120000L)
     e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "summary", "experiment_label"), case_id, timeout = 60000L)
+    e2e_seed_report_template(lane, app$base)
     e2e_click_summary_action(driver, "proteomics", "save_workflow_args")
     e2e_wait_for_idle(driver, timeout = 240000L)
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
-    status <- .uxf_copy_status(driver, "proteomics", "[OK]", timeout = 240000L)
+    status <- .uxf_copy_status(driver, "proteomics", "[", timeout = 240000L)
     expect_match(status, "Files copied to publication directory successfully [OK]", fixed = TRUE)
+    expect_true(file.exists(pointer))
+    expect_true(file.exists(file.path(paths$results_summary_dir, "Publication_tables", "filtered_session.msdia.tar")))
     expect_false(dir.exists(file.path(paths$publication_graphs_dir, "Heatmap")))
     expect_true(dir.exists(file.path(paths$results_summary_dir, "Publication_figures", "Volcano_Plots")))
+
+    e2e_click_summary_action(driver, "proteomics", "generate_report")
+    e2e_wait_for_selector(driver, "prot-summary-download-report", timeout = 240000L)
+    report <- e2e_get_download(driver, e2e_input_id("proteomics", "summary", "download_report"),
+      artifact_dir = e2e_case_artifact_dir(case_id), filename = paste0("downloaded-", lane$report_template))
+    e2e_assert_file_nonempty(report)
+    cat("UXF", lane_id, "report:", basename(report), file.size(report), "bytes\n")
 
     # Something really missing is named.
     unlink(file.path(paths$publication_graphs_dir, "NumSigDaMolecules"), recursive = TRUE)
@@ -118,6 +139,14 @@ library(testthat)
 
 test_that("UXF DIA: S4 download, early presses and the copy message in the app", {
   .uxf_proteomics_lane("prot_dia")
+})
+
+test_that("UXF DIA limpa: S4 download, early presses, copy and report without the session export", {
+  .uxf_proteomics_lane("prot_dia_limpa")
+})
+
+test_that("UXF TMT: S4 download, early presses, copy and report without the session export", {
+  .uxf_proteomics_lane("prot_tmt")
 })
 
 test_that("UXF MaxQuant LFQ: S4 download, early presses and the copy message in the app", {

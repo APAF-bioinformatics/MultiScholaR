@@ -127,12 +127,155 @@ test_that("an export pressed before the correlation filter, or again after a new
     expect_identical(notes, uxfStepText)
 })
 
-test_that("copying before any session was exported names the button to press", {
-    root <- withr::local_tempdir()
-    error <- tryCatch(copyDIANativeSessionArtifact(root, file.path(root, "filtered_session.msdia.tar")),
-        error = function(e) e)
-    expect_identical(conditionMessage(error), paste("Nothing was copied: this project has no exported session yet. On the",
-        "Normalization tab, press 'Export Filtered Data Session', then press 'Copy to Publication Directory' again."))
+# A finished proteomics analysis on which the export button was never pressed, and its publication copy. The bus gets
+# the normalisation tab's export as the tab registers it.
+uxfFinished <- function(envir = parent.frame()) {
+    fixture <- uxfOwner(envir)
+    norm <- new.env(parent = emptyenv())
+    uxfNormalise(fixture, norm)
+    uxfSkipCorrelation(fixture, norm)
+    fixture$norm <- norm
+    fixture$workflow$export_session_for_copy <- function() protNormCoreQuiet(
+        protNormExportSessionForCopy(uxfSettings, fixture$workflow, norm, fixture$paths))
+    fixture
+}
+
+uxfSessionCopy <- function(fixture, ensure = TRUE) {
+    paths <- uxfPaths(parent.frame())
+    paths$source_dir <- fixture$paths$source_dir
+    if (ensure) protNormCoreQuiet(protSummaryEnsureSessionFile(fixture$workflow, fixture$paths$source_dir))
+    named <- withDIAStateScope(fixture$manager, function() uxfCopy("proteomics", paths))
+    list(named = grep("Session file", named, value = TRUE, fixed = TRUE),
+        file = file.path(paths$results_summary_dir, "Publication_tables", "filtered_session.msdia.tar"))
+}
+
+uxfSessionText <- function(why) sprintf(paste("Session file to reopen this analysis (%s. Press 'Export Filtered Data",
+    "Session' on the Normalization tab, then 'Copy to Publication Directory' again)"), why)
+
+test_that("the copy of a finished analysis makes the session file itself", {
+    uxfShiny()
+    fixture <- uxfFinished()
+    pointer <- file.path(fixture$paths$source_dir, "filtered_session_latest.json")
+    expect_false(file.exists(pointer))
+    before <- uxfHead(fixture)
+    out <- uxfSessionCopy(fixture)
+    expect_identical(out$named, character())
+    expect_true(file.exists(out$file))
+    expect_identical(uxfHead(fixture), before)
+    if (file.exists(out$file)) {
+        expect_identical(digest::digest(file = out$file, algo = "sha256"), jsonlite::read_json(pointer)$sha256)
+    }
+})
+
+test_that("an export older than the current table is replaced, or named and not copied", {
+    uxfShiny()
+    fixture <- uxfFinished()
+    pointer <- file.path(fixture$paths$source_dir, "filtered_session_latest.json")
+    uxfSessionCopy(fixture)
+    first <- jsonlite::read_json(pointer)
+    uxfNormalise(fixture, fixture$norm)
+    uxfSkipCorrelation(fixture, fixture$norm)
+
+    stale <- uxfSessionCopy(fixture, ensure = FALSE)
+    expect_identical(stale$named, uxfSessionText("the last one is older than the current table"))
+    expect_false(file.exists(stale$file))
+
+    fresh <- uxfSessionCopy(fixture)
+    expect_identical(fresh$named, character())
+    expect_true(file.exists(fresh$file))
+    expect_false(identical(jsonlite::read_json(pointer)$generation, first$generation))
+})
+
+test_that("a session file that cannot be made is named, and the rest is copied", {
+    uxfShiny()
+    fixture <- uxfFinished()
+    fixture$workflow$export_session_for_copy <- function() stop("no space left on device")
+    out <- uxfSessionCopy(fixture)
+    expect_identical(out$named, uxfSessionText("none could be made"))
+    expect_false(file.exists(out$file))
+})
+
+test_that("a damaged record of the last export is reported and not overwritten by the copy", {
+    uxfShiny()
+    fixture <- uxfFinished()
+    pointer <- file.path(fixture$paths$source_dir, "filtered_session_latest.json")
+    writeLines("{ not json", pointer)
+    out <- uxfSessionCopy(fixture)
+    expect_identical(out$named, uxfSessionText("the record of the last one cannot be read"))
+    expect_false(file.exists(out$file))
+    expect_identical(readLines(pointer), "{ not json")
+
+    # The button the message names repairs it.
+    protNormCoreQuiet(fixture$workflow$export_session_for_copy())
+    repaired <- uxfSessionCopy(fixture)
+    expect_identical(repaired$named, character())
+    expect_true(file.exists(repaired$file))
+})
+
+# Two projects' lipidomics folders, each with a study-parameters file that says which project it is.
+uxfProject <- function(name, envir = parent.frame()) {
+    paths <- uxfPaths(envir)
+    paths$base_dir <- dirname(paths$source_dir)
+    writeLines(name, file.path(paths$source_dir, "study_parameters.txt"))
+    list(lipidomics = paths)
+}
+
+uxfGlobalDirs <- function(envir = parent.frame()) {
+    had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)
+    old <- if (had) get("project_dirs", envir = .GlobalEnv)
+    withr::defer(if (had) assign("project_dirs", old, envir = .GlobalEnv) else if (exists("project_dirs",
+        envir = .GlobalEnv, inherits = FALSE)) rm("project_dirs", envir = .GlobalEnv), envir = envir)
+}
+
+uxfProjectCopy <- function(projectDirs) {
+    config <- omicGuiConfig("lipidomics")$summary
+    out <- NULL
+    utils::capture.output(suppressWarnings(suppressMessages(out <- copyWorkflowSummaryResults(config, list(
+        design_matrix = data.frame(Sample_ID = "S1"), contrasts_tbl = data.frame(contrasts = "B-A")), projectDirs,
+        "lipidomics", "uxf", "d", argsSaved = TRUE, notify = function(...) NULL))))
+    out
+}
+
+uxfCopied <- function(projectDirs) file.path(projectDirs$lipidomics$results_summary_dir, "Study_report",
+    "study_parameters.txt")
+
+test_that("an omic added after the first copy can copy", {
+    uxfGlobalDirs()
+    later <- uxfProject("this project")
+    assign("project_dirs", list(proteomics = list()), envir = .GlobalEnv)
+    out <- uxfProjectCopy(later)
+    expect_null(out$error)
+    expect_true(file.exists(uxfCopied(later)))
+})
+
+test_that("a second project in one R session copies from and into its own folders", {
+    uxfGlobalDirs()
+    first <- uxfProject("first project")
+    second <- uxfProject("second project")
+    assign("project_dirs", first, envir = .GlobalEnv)
+    uxfProjectCopy(second)
+    expect_false(file.exists(uxfCopied(first)))
+    expect_true(file.exists(uxfCopied(second)))
+    if (file.exists(uxfCopied(second))) expect_identical(readLines(uxfCopied(second)), "second project")
+})
+
+test_that("the report of a second project is rendered from its own folders", {
+    uxfGlobalDirs()
+    first <- uxfProject("first project")
+    second <- uxfProject("second project")
+    assign("project_dirs", first, envir = .GlobalEnv)
+    config <- omicGuiConfig("lipidomics")$summary
+    template <- if (is.function(config$report$template)) config$report$template(list()) else config$report$template
+    dir.create(file.path(second$lipidomics$base_dir, "scripts", "lipidomics"), recursive = TRUE)
+    writeLines("---", file.path(second$lipidomics$base_dir, "scripts", "lipidomics", template))
+    rendered <- NULL
+    utils::capture.output(suppressWarnings(suppressMessages(renderWorkflowSummaryReport(config, list(), second,
+        "lipidomics", "uxf", notify = function(...) NULL, progress = function(...) NULL,
+        renderFn = function(omic_type, ...) {
+            rendered <<- getProjectPaths(omic_type)$source_dir
+            NULL
+        }, exportRecordFn = function(...) NULL))))
+    expect_identical(rendered, second$lipidomics$source_dir)
 })
 
 test_that("a session file R cannot read is refused in plain words (lipidomics and metabolomics)", {
