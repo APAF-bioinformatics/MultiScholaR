@@ -488,16 +488,22 @@ test_that("after a report without a Save, the next Copy does not publish the ear
     dirs$proteomics$study_report_dir <- file.path(dirs$proteomics$results_summary_dir, "Study_report")
     published <- file.path(dirs$proteomics$study_report_dir, "study_parameters.txt")
     method <- function(file) any(grepl("quantile", readLines(file, warn = FALSE)))
+    # Save was never pressed: no settings file before the report, none after it, also when the report fails
     expect_null(uxaCopy(fixture, dirs)$error)
-    before <- readLines(source)
+    expect_false(file.exists(source))
     uxaReport(fixture, dirs)
     expect_true(method(published))
-    expect_identical(readLines(source), before)
+    expect_false(file.exists(source))
     uxaReport(fixture, dirs, render = function() stop("render failed"))
-    expect_identical(readLines(source), before)
+    expect_false(file.exists(source))
+    # a settings file that was there is put back as it was
+    writeLines("Study Parameters", source)
+    uxaReport(fixture, dirs)
+    expect_identical(readLines(source), "Study Parameters")
+    unlink(source)
     uxaNormaliseWith(fixture, norm, "none")
     expect_null(uxaCopy(fixture, dirs)$error)
-    expect_false(method(published))
+    expect_false(file.exists(published) && method(published))
     archives <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
     folder <- withr::local_tempdir()
     utils::untar(archives[which.max(file.mtime(archives))], exdir = folder)
@@ -612,4 +618,90 @@ test_that("a Copy whose session file cannot be published leaves no extra archive
     copy <- uxaCopy(fixture, dirs)
     expect_null(copy$error)
     expect_identical(archives(), before)
+})
+
+# The installed application's findings on a reopened session and on what the page says.
+
+test_that("a session file brings back the protein counts that study_parameters.txt states", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxaNormaliseWith(fixture, norm, "quantile")
+    fixture$workflow$protein_counts <- list(after_qc_filtering = 40L, after_ruv_filtering = 39L, final_for_de = 38L)
+    uxaExport(fixture, norm)
+    archive <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
+    session <- new.env(parent = emptyenv())
+    session$userData <- new.env(parent = emptyenv())
+    session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
+    workflow <- new.env(parent = emptyenv())
+    workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
+    imported <- protNormCoreQuiet(openDIANativeSession(archive, fixture$paths$source_dir))
+    protNormCoreQuiet(adoptDIANativeSession(imported, workflow, session, fixture$paths$source_dir, fixture$paths))
+    withr::defer(closeDIAStateAdapter(workflow$state_manager))
+    expect_identical(workflow$protein_counts, fixture$workflow$protein_counts)
+    expect_true("* Final proteins for DE analysis: 38" %in%
+        studyParameterProteinCountLines(workflow$protein_counts, list()))
+})
+
+test_that("with Save never pressed, neither Copy nor the report says the arguments were saved", {
+    uxfShiny()
+    uxfGlobalDirs()
+    project <- uxfRealProject("report")
+    report <- withr::local_tempfile(fileext = ".docx")
+    writeLines("r", report)
+    testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(fallbackWritten = TRUE,
+            error = NULL, optional = list(), failed = list()),
+        renderWorkflowSummaryReport = function(...) list(path = report), .package = "MultiScholaR")
+    # the mock session has neither of these two
+    testthat::local_mocked_bindings(outputOptions = function(...) invisible(NULL),
+        showNotification = function(...) invisible(NULL), .package = "shiny")
+    utils::capture.output(suppressWarnings(suppressMessages(shiny::testServer(mod_omic_summary_server,
+        args = list(project_dirs = project, omic_type = "lipidomics", experiment_label = "uxa",
+            workflow_data = new.env(parent = emptyenv()), config = omicGuiConfig("lipidomics")$summary), {
+            session$setInputs(experiment_label = "uxa", description = "d")
+            session$setInputs(copy_to_publication = 1)
+            expect_false(grepl("Arguments saved", output$session_summary, fixed = TRUE))
+            expect_match(output$session_summary, "Arguments not saved", fixed = TRUE)
+            session$setInputs(generate_report = 1)
+            expect_false(grepl("Arguments saved", output$session_summary, fixed = TRUE))
+            expect_match(output$session_summary, "Report generated [OK]", fixed = TRUE)
+            expect_false(isTRUE(session$returned$workflow_args_saved))
+        }))))
+})
+
+test_that("the RUVIII figure is missing only when the export that makes it was run", {
+    failures <- list(list(display_name = "RUVIII Before and After .png"),
+        list(display_name = "RUVIII Before and After .pdf"), list(display_name = "Volcano Plots"))
+    names_of <- function(x) vapply(x, `[[`, "", "display_name")
+    manager <- list(.context = list(snapshot = list(exports = list())))
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        trxSummaryIntegrationRequires = function(...) "trx_ruviii_export",
+        workflowRecordExportIsCurrent = function(snapshot, export) isTRUE(export$current), .package = "MultiScholaR")
+    due <- function(manager) names_of(workflowSummaryDueFailures(failures, list(state_manager = manager), "transcriptomics"))
+    expect_identical(due(manager), "Volcano Plots")
+    manager$.context$snapshot$exports$trx_ruviii_export <- list(current = TRUE)
+    expect_identical(due(manager), names_of(failures))
+    testthat::local_mocked_bindings(trxSummaryIntegrationRequires = function(...) NULL, .package = "MultiScholaR")
+    expect_identical(due(manager), "Volcano Plots")
+})
+
+test_that("E1: the same differential analysis run again after reopening a session is still the saved analysis", {
+    helpers <- new.env(parent = environment())
+    for (e in parse(testthat::test_path("test-kit243-summary-current-outputs.R"))) {
+        if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, helpers)
+    }
+    testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL), .package = "shiny")
+    fixture <- helpers$k212Prot()
+    helpers$k212ProtDa(fixture)
+    record <- function(manager) withWorkflowStateScope(manager, function() buildWorkflowAnalysisRecord(manager))
+    saved <- record(fixture$manager)
+    helpers$k212Export(fixture, fixture$norm)
+    archive <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
+    again <- helpers$k212Reopen(archive[[length(archive)]])
+    again$paths[c("da_output_dir", "publication_graphs_dir")] <- fixture$paths[c("da_output_dir", "publication_graphs_dir")]
+    again$workflow$contrasts_tbl <- fixture$workflow$contrasts_tbl
+    helpers$k212ProtDa(again)
+    current <- record(again$manager)
+    expect_identical(current$analyses$differential_abundance$model, saved$analyses$differential_abundance$model)
+    expect_identical(workflowSummarySaveIdentity(current), workflowSummarySaveIdentity(saved))
 })
