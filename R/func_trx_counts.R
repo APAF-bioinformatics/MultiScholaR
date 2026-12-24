@@ -101,14 +101,17 @@ proposeTrxGeneIdColumn <- function(data) {
 }
 
 #' The gene-name column to propose: `GeneName`, else the first other column in which fewer than half of the filled
-#' cells are numbers; `""` when there is none (a column of counts is a sample, G1-10).
+#' cells are numbers, else another gene-ID column; `""` when there is none (a column of counts is a sample, G1-10).
 #' @noRd
 proposeTrxGeneNameColumn <- function(data, id) {
     if ("GeneName" %in% names(data)) return("GeneName")
     for (column in setdiff(names(data), id)) {
         if (trxColumnHoldsText(data[[column]])) return(column)
     }
-    ""
+    # A second gene-ID column is kept as the names: left without a role it would not be saved with the counts.
+    others <- setdiff(names(data), id)
+    gene <- others[tolower(others) %in% OMICS_GENE_ID_NAMES]
+    if (length(gene)) gene[[1L]] else ""
 }
 
 #' Whether fewer than half of a column's filled cells are numbers.

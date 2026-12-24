@@ -460,3 +460,27 @@ test_that("A deleted file and an empty set of ticks are each said plainly at Pro
     expect_null(mapping())
   })
 })
+
+test_that("N1: the page shows the line to check for the first and for the second file", {
+  skip_if_not(workflowOwnerCapable())
+  first <- audit_write(audit_position(), "posn.txt")
+  second <- audit_write(audit_position(), "pair.txt")
+  audit_server("metabolomics", function(session, choose, columns, mapping, text) {
+    columns()
+    choose(first)
+    line <- "Numbers are read with a decimal comma: 1,234 in column KO_1 is read as 1.234. Check that this is right."
+    expect_match(text("validation_summary"), line, fixed = TRUE)
+    session$setInputs(assay2_file_std = data.frame(name = "pair.txt", size = file.size(second), type = "text/plain",
+      datapath = second), assay2_name = "B")
+    expect_match(text("validation_summary"), paste0("pair.txt: ", line), fixed = TRUE)
+  })
+})
+
+test_that("N2: a second gene-ID column of numbers is kept as the names when there is no column of names", {
+  x <- audit_table("GeneID", whole = TRUE)
+  x$Name <- 7000L + seq_len(8)
+  names(x)[2] <- "EntrezID"
+  preview <- previewTrxCountsImport(audit_write(x, "entrez.tsv"))
+  expect_identical(preview$updates$annotation$selected, "EntrezID")
+  expect_identical(preview$import_result$sample_columns, audit_samples)
+})
