@@ -7,7 +7,7 @@ test_that("full matrix", {
     p <- zzPaths(root, "AudOne"); d <- zzStart("AudOne", root); drivers$a <- d
     zzImport(d, x); zzDesign(d, x, k, controls = TRUE); design <- utils::read.delim(file.path(p$source, "design_matrix.tab")); zz("design head:", paste(utils::capture.output(print(utils::head(design, 3))), collapse = " / "))
     zzQc(d, remove = 3L)
-    zzNorm(d); zzStatus(d, "uninterrupted norm")
+    zzNorm(d, "supplied_controls"); zzStatus(d, "uninterrupted norm"); zz("uninterrupted summary:", substr(zzText(d, zzId("norm", "ruv_design_summary")), 1, 500))
     one <- zzExport(d, p, "export after norm"); zzDa(d, "uninterrupted"); two <- zzExport(d, p, "export after DA")
     ra <- zzSummary(d, "AudOne", "uninterrupted"); a <- zzCollectSafe(p, ra, labels); three <- zzExport(d, p, "export after summary"); e2e_stop_driver(d)
     saveRDS(a, file.path(root, "a.rds"))

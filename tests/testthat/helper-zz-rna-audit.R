@@ -70,7 +70,8 @@ zzQc <- function(d, remove = NULL) {
 zzNorm <- function(d, ruv = NULL) { zzTab(d, "norm"); Sys.sleep(2)
   if (!is.null(ruv)) e2e_set_input_and_idle(d, zzId("norm", "ruv_design"), ruv, timeout = zzT)
   zz("ruv_design selected:", d$get_value(input = zzId("norm", "ruv_design")))
-  e2e_click_testid(d, "trx-norm-run", timeout = zzT); zzStep(d, "normalization"); e2e_wait_for_idle(d, timeout = zzT) }
+  e2e_click_testid(d, "trx-norm-run", timeout = zzT); Sys.sleep(8); e2e_wait_for_idle(d, timeout = zzT); zzNotes(d, "norm pressed")
+  tryCatch(e2e_wait_for_step_status(d, "transcriptomics", "normalization", "complete", timeout = 90000L), error = function(e) { zzStatus(d, "norm failed"); zz("norm log:", substr(zzText(d, zzId("norm", "norm_log")), 1, 800)); stop(e) }); e2e_wait_for_idle(d, timeout = zzT) }
 zzExport <- function(d, p, tag) { zzTab(d, "norm"); before <- list.files(p$source, pattern = "[.]msdia[.]tar$")
   e2e_click_testid(d, "trx-norm-export-session", timeout = zzT); until <- Sys.time() + 120; new <- character()
   while (!length(new) && Sys.time() < until) { Sys.sleep(1); new <- setdiff(list.files(p$source, pattern = "[.]msdia[.]tar$"), before) }
@@ -79,10 +80,10 @@ zzExport <- function(d, p, tag) { zzTab(d, "norm"); before <- list.files(p$sourc
 zzLoad <- function(d, archive = NULL, tag = "load") { zzTab(d, "de")
   if (!is.null(archive)) { e2e_upload_file(d, zzId("da", "session_archive_standard"), archive); e2e_wait_for_idle(d, timeout = zzT) }
   e2e_click_testid(d, "trx-da-load-session", timeout = zzT); Sys.sleep(3); e2e_wait_for_idle(d, timeout = zzT)
-  zzNotes(d, tag); zzStatus(d, tag); zz(tag, "TEST SELECTED:", d$get_value(input = zzId("da", "da_test"))) }
+  zzNotes(d, tag); zzStatus(d, tag); zz(tag, "TEST SELECTED:", d$get_value(input = zzId("da", "da_test"))); zzTab(d, "norm"); Sys.sleep(3); zz(tag, "RUV OPTION SELECTED:", d$get_value(input = zzId("norm", "ruv_design")), "| summary:", substr(zzText(d, zzId("norm", "ruv_design_summary")), 1, 500)); zzTab(d, "de") }
 zzDa <- function(d, tag) { zzTab(d, "de"); Sys.sleep(2); zz(tag, "TEST RUN:", d$get_value(input = zzId("da", "da_test"))); e2e_click_testid(d, "trx-da-run", timeout = zzT); zzStep(d, "differential_analysis"); e2e_wait_for_idle(d, timeout = zzT) }
 zzSummary <- function(d, label, tag) { s <- function(i) zzId("summary", i); zzTab(d, "summary"); e2e_wait_for_selector(d, "trx-tab-summary", timeout = zzT)
-  e2e_click_testid(d, "trx-summary-ruviii-export", timeout = zzT); Sys.sleep(2); e2e_wait_for_output_text(d, s("ruviii_status"), "M = |no |not ", timeout = zzT)
+  e2e_click_testid(d, "trx-summary-ruviii-export", timeout = zzT); Sys.sleep(2); e2e_wait_for_output_text(d, s("ruviii_status"), "complete|M = |no |not |No ", timeout = zzT)
   zz(tag, "ruviii:", zzText(d, s("ruviii_status")))
   e2e_set_input_and_idle(d, s("experiment_label"), label, timeout = zzT); e2e_set_input_and_idle(d, s("description"), "audit", timeout = zzT)
   for (b in c("save-args", "copy-publication", "generate-report")) { e2e_click_testid(d, paste0("trx-summary-", b), timeout = 600000L); e2e_wait_for_idle(d, timeout = 600000L); zzNotes(d, paste(tag, b)) }
