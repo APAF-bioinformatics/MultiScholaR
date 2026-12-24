@@ -1,0 +1,24 @@
+{
+ "requested_by": "UX fix round two, import-omics: the page shows the line to check",
+ "label": "fix2-io-nfin-5127c3ce",
+ "package_commit": "5127c3ce9ec1f520d57d147a70c75ffde7a1becd",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-audit.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
