@@ -1,0 +1,28 @@
+{
+  "requested_by": "VAL-1254: the pinned UI and summary files that failed on the first head, and the session test, on the final head",
+  "label": "ux2-rna-session pins",
+  "package_commit": "998727be93e0d5c35ccfab1bad39f1fe5353dbc8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-summary-module.R",
+    "test-module-ci-trx-da.R",
+    "test-ux-fix-trx-session.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-omic-da-module.R": 90,
+    "test-omic-summary-module.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
