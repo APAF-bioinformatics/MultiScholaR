@@ -1,0 +1,24 @@
+{
+  "requested_by": "shell-b browser, after handler fix",
+  "label": "shell-b browser, after handler fix",
+  "package_commit": "52e4ee0a89f73bbbe80b98b16fcba4d478f76909",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-browser.R",
+    "test-kit351-save-design-session.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
