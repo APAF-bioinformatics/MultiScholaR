@@ -203,7 +203,11 @@ library(testthat)
       e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 180000L)
       e2e_switch_workflow_tab(driver, omic, "norm", timeout = 120000L)
       e2e_wait_for_idle(driver, timeout = 120000L)
-      note <- .uxd_text(app)
+      # The sentence is filled by the server after the tab is shown; print what the section holds.
+      try(app$driver$wait_for_js("!!Array.from(document.querySelectorAll('[id$=ruv_default_note]')).filter(function(e) { return e.textContent.trim().length > 0; }).length", timeout = 60000), silent = TRUE)
+      cat("UXD", omic, "RUV sentence:", .uxd_text(app, "[id$=ruv_default_note]"), "\n")
+      cat("UXD", omic, "RUV section:", substr(.uxd_text(app, ".ruv-design"), 1L, 3000L), "\n")
+      note <- .uxd_text(app, "[id$=ruv_default_note]")
       expect_match(note, "You entered a batch, but the approach selected here does not use it.", fixed = TRUE)
       cat("UXD", omic, "Normalization tab says the batch is unused:",
         grepl("You entered a batch, but", note, fixed = TRUE), "\n")
