@@ -404,7 +404,9 @@ trxRuvDesignOperation <- function(binding, first_pass = FALSE, batch = FALSE) {
                 choice$separation_plot <- ggplot2::ggplotGrob(stripProtNormQcPlotOwners(separated$plot))
             }
             if (user) {
-                beside <- recordRuvFactorCountBesideUserK(log_cpm, as.character(x$design$group))
+                # VAL-1257: the count is made, as the factors are, on the ordinary samples.
+                ordinary <- trxOrdinary(x$counts, x$design)
+                beside <- recordRuvFactorCountBesideUserK(log_cpm[, ordinary$columns, drop = FALSE], as.character(ordinary$design$group))
                 choice$k_record[c("k_estimate", "k_estimate_reason")] <- beside[c("k_estimate", "k_estimate_reason")]
                 choice$k_record$k_seed <- beside$seed
                 choice$k_estimate <- beside$estimate

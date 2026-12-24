@@ -1461,6 +1461,8 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                     design_samples <- as.character(design_frame[[object@sample_id]])
                     for (assay in names(assays)) {
                         values <- omicsRuvAssayValues(assays[[assay]], methods::slot(object, slots$id), design_samples, assay)
+                        # VAL-1257: the count is made, as the factors are, on the ordinary samples.
+                        values <- values[, omicsOrdinarySamples(colnames(values), design_frame, object@sample_id), drop = FALSE]
                         rows <- design_frame[match(colnames(values), design_samples), , drop = FALSE]
                         technical <- resolveProtTechnicalReplicateBlock(rows, object@group_id, object@technical_replicate_id)
                         beside <- recordRuvFactorCountBesideUserK(values, rows[[grouping]], seed,

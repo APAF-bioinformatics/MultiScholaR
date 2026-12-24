@@ -524,11 +524,13 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     # seed the count was (or would be) made with.
                     ruv_result$ruv_k_seed <- as.integer(parameters$ruv_k_seed %||% RUV_FACTOR_COUNT_SEED)
                     if (identical(parameters$ruv_k_rule, "user")) {
-                        samples <- as.character(normalized@design_matrix[[normalized@sample_id]])
-                        technical <- resolveProtTechnicalReplicateBlock(normalized@design_matrix, normalized@group_id,
+                        # VAL-1257: the count is made, as the factors are, on the ordinary samples.
+                        estimating <- omicsOrdinaryRows(normalized@design_matrix)
+                        samples <- as.character(estimating[[normalized@sample_id]])
+                        technical <- resolveProtTechnicalReplicateBlock(estimating, normalized@group_id,
                             normalized@technical_replicate_id)
                         beside <- recordRuvFactorCountBesideUserK(as.matrix(normalized@protein_quant_table[, samples, drop = FALSE]),
-                            normalized@design_matrix[[parameters$grouping]], ruv_result$ruv_k_seed,
+                            estimating[[parameters$grouping]], ruv_result$ruv_k_seed,
                             units = if (isTRUE(technical$technical)) technical$block)
                         ruv_result$ruv_k_estimate <- beside$k_estimate
                         ruv_result$ruv_k_estimate_reason <- beside$k_estimate_reason
