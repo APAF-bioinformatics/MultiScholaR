@@ -1,0 +1,26 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: aud-d-head-prot_dia-2",
+  "label": "aud-d-head-prot_dia-2",
+  "package_commit": "ad41bd2575ecb1b2233a86c46c06bd8c2f938fe0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "prot_dia"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
