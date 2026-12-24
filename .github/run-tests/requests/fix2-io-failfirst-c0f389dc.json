@@ -1,0 +1,24 @@
+{
+ "tools_ref": "",
+ "base_commit": "none",
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "shards": 1,
+ "requested_by": "UX fix round two, lane import-omics: the new tests on the base, expected to fail",
+ "label": "import-omics fail-first",
+ "package_commit": "c0f389dce7f89a41e8b956111115cfef7bac92cb",
+ "tests": [
+  "test-ux-fix2-import-omics.R"
+ ]
+}

@@ -1,0 +1,28 @@
+{
+ "tools_ref": "",
+ "base_commit": "none",
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-fix2-import/run.R",
+   "out": "ux-fix2-out",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "shards": 1,
+ "requested_by": "UX fix round two, lane import-omics: the real app for the import repairs",
+ "label": "import-omics real app",
+ "package_commit": "85f060196547b76fc4e09e39be64daa62394f318",
+ "tests": []
+}
