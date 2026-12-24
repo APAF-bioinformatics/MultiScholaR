@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session c: omics and transcriptomics session journeys in the app",
+  "label": "ux2c-app",
+  "package_commit": "6cd47348460a7c2b15e35aac9b438539158d2ae3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session-e2e.R",
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
