@@ -6,6 +6,7 @@
  * Lipidomics and metabolomics, changes results where affected: internal standards are searched in the annotation column, or in the ID column when there is no annotation column, by the same rule everywhere. The page, the analysis record and the report say how many standards were found in each assay and that internal-standard normalisation was not applied where none was found. With the method None and no standard found, the app asks before running.
  * RUV approaches: the 'Tier' column is now 'Advice', with a word in every row, and the section says to keep the default if you are not sure.
  * All omics: the end of quality control and the report name every step that was not applied; finishing with no filter applied, or going on without the 1 % limit on DIA, asks first.
+ * DIA and DIA with limpa: the Q-value filter can be applied after later steps. It is applied to the imported table, the steps done since the import leave the analysis, and the result names them so that you can apply them again.
  * All omics: the quality-control tabs say which steps are done and what each filter will do with your design.
  * RUV plots no longer mark a best percentage where none was chosen, and a RUV approach that is not available keeps your earlier choice.
  * Pages with nothing to show say why, in place of blank plots or lines meant for another step.
