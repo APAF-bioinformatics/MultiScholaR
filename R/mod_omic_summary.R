@@ -226,7 +226,9 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
             shiny::showNotification("Please enter an experiment label before generating the report.", type = "warning")
         } else if (!isTRUE(values$files_copied) && !is.null(copied$error)) {
             shiny::showNotification(paste("The report was not made: the last copy to the publication directory stopped.",
-                "Reason:", copied$error), type = "warning", duration = 10)
+                "Reason:", copied$error,
+                "Then press 'Copy to Publication Directory' again before generating the report."), type = "warning",
+                duration = 10)
         } else if (!isTRUE(values$files_copied)) {
             shiny::showNotification(paste("Please copy the results to the publication directory before generating the report",
                 "(Copy to Publication Directory)."), type = "warning")

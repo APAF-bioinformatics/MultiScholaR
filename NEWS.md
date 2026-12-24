@@ -12,6 +12,10 @@
  * Reports print the branch and commit only when they are recorded.
  * DRAFT WORDING FOR THE OWNER (report, FASTA). The protein annotation sentence names the supplied FASTA file and its header format instead of a standard database.
  * RNA-seq reports show no "Figure not available" line for a figure that was never due, and a RUV run with k = 0 is described as adding no factor.
+ * A report is no longer made without its settings when study_parameters.txt is open in another program: the page names the file and says to close it and make the report again.
+ * The message about an outdated Save now names the enrichment analysis, and after a stopped copy the Report button says to copy again.
+ * study_parameters.txt no longer lists a default normalisation method or RUV-III k that the analysis did not use.
+ * Transcriptomics: the copy log no longer marks the RUVIII before-and-after figure as failed when the export that makes it was not run.
  * Proteomics: when a differential analysis is run again with settings used before, its record keeps the replicate correlation and replicate decision of that analysis, not of the last one run.
  * Proteomics: opening a session file names a project file as differing, or a file as not restored, only when the session file holds that file.
  * The summary page no longer says "Arguments saved" after the analysis has changed since the Save.
