@@ -93,7 +93,7 @@ makeMetabQcS4CharacterizationData <- function(label = "qc_s4_fixture") {
 # committed under the history's states; the finalise commits the head's record under the QC state.
 makeMetabQcS4WorkflowHarness <- function(
   current_s4 = makeMetabQcS4CharacterizationData(),
-  history = c("import_complete", "duplicates_resolved", "itsd_applied"),
+  history = c("import_complete", "metab_duplicates_resolved", "itsd_applied"),
   env = parent.frame()
 ) {
   workflow_data <- new.env(parent = emptyenv())

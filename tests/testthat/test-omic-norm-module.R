@@ -1834,10 +1834,10 @@ test_that("W5 (D7): the export's progress and summary time are each omic's", {
     expect_true(as.POSIXct(metab$summary_time) > as.POSIXct(metab$session_time))
 })
 
-# D7 (W5): a managed correlation's failure on the worker. Lipid's tab logs it and closes the working notification; metab's
-# also shows it as an error notification. Driven through each public server with a runner whose actions fail. Passes
-# before and after.
-test_that("W5 (D7): a failed managed correlation is notified on metab's tab only", {
+# D7 (W5): a managed correlation's failure on the worker. Both tabs log it, close the working notification and show it
+# as an error notification (lipid's since the correlation refusal). Driven through each public server with a runner whose
+# actions fail.
+test_that("W5 (D7): a failed managed correlation is notified on the lipid and metab tabs", {
     skip_if_not(workflowOwnerCapable())
     failed_correlation <- function(omic) {
         spec <- omicNormSpec(omic)
@@ -1867,11 +1867,11 @@ test_that("W5 (D7): a failed managed correlation is notified on metab's tab only
     lipid <- failed_correlation("lipid")
     expect_identical(lipid$log, c("Applying correlation filter (threshold: 0.5 )",
         "ERROR in correlation filtering: kit105: the worker refused the correlation"))
-    expect_identical(lipid$notes, "[default] Applying correlation filter...")
+    expect_identical(lipid$notes, c("[default] Applying correlation filter...",
+        "[error] Error: kit105: the worker refused the correlation"))
     metab <- failed_correlation("metab")
     expect_identical(metab$log, lipid$log)
-    expect_identical(metab$notes, c("[default] Applying correlation filter...",
-        "[error] Error: kit105: the worker refused the correlation"))
+    expect_identical(metab$notes, lipid$notes)
 })
 
 # ------------------------------------------------------------------------------------------------

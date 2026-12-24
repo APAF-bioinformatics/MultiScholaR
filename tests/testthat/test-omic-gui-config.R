@@ -941,7 +941,7 @@ test_that("the norm group holds today's values for lipid and metab, trx has one 
         complete = "Export complete", steps = FALSE), summary_time = "session"))
     expect_identical(metab$export[c("progress", "summary_time")], list(progress = list(gather = "Gathering data...",
         complete = character(0), steps = TRUE), summary_time = "written"))
-    expect_false(lipid$managed_correlation_notify)
+    expect_true(lipid$managed_correlation_notify)
     expect_true(metab$managed_correlation_notify)
     # The ITSD selection table calls the omic's core builder with its id-column argument (D8).
     testthat::local_mocked_bindings(
