@@ -10,7 +10,7 @@ test('start and engine-stop messages name both log files and no internal words',
   for (const box of [texts.startFailure('stopped', 'R exited', FILES), texts.startFailure('timeout', '', FILES),
     texts.startFailure('other', 'MultiScholaR needs "which".', FILES), texts.engineStopped(FILES)]) {
     const all = `${box.message}\n${box.detail}`;
-    for (const file of FILES) assert.ok(all.includes(file), all);
+    for (const name of ['shell-a.log', 'r-a.log']) assert.ok(all.includes(`\n${name}`), all);
     assert.doesNotMatch(all, /exit \d|R exited|send us/);
   }
 });

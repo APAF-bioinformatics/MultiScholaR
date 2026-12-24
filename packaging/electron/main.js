@@ -561,6 +561,7 @@ function watchPage(contents) {
     const arm = () => {
       asked.timer = setTimeout(async () => {
         if (waiting !== asked || pageGone) return;
+        if (closeAsking) { arm(); return; } // one question at a time
         asked.box = new AbortController();
         const choice = await askBox(texts.NOT_ANSWERING, ['Wait', CLOSE, RESTART], { cancelId: 0, signal: asked.box.signal });
         if (waiting !== asked || asked.box.signal.aborted) return;
@@ -603,7 +604,8 @@ function pageState() {
 }
 
 async function confirmClose() {
-  const question = texts.closeQuestion(await pageState());
+  const state = await pageState();
+  const question = texts.closeQuestion(state);
   if (question !== null) {
     const { buttons, ...box } = question;
     record('close-question', { message: box.message });
@@ -611,7 +613,13 @@ async function confirmClose() {
     if (choice !== null && choice !== buttons[1]) return;
   }
   closeConfirmed = true;
-  if (mainWindow) mainWindow.close();
+  if (!mainWindow) return;
+  if (state !== null) {
+    mainWindow.close();
+  } else {
+    saveWindow();
+    mainWindow.destroy(); // a page that does not answer cannot take part in an ordinary close
+  }
 }
 
 // The close button, Alt+F4, File > Exit or Quit and Ctrl+Q all pass here (a quit closes the windows).
