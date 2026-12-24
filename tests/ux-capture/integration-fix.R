@@ -51,7 +51,7 @@ uxIntegrationFixStages <- function() {
       h$e2e_click_testid(d, "tile-integration", timeout = 60000L)
       h$e2e_complete_project_setup(d, x$label, x$project_root, timeout = 60000L)
       quick <- Sys.getenv("AU_QUICK")
-      if (nzchar(quick)) d$run_js(sprintf("window.auN=0;window.auQ=setInterval(function(){var b=document.getElementById('integration_workflow-import-rescan');if(b&&b.offsetParent&&!document.querySelector('.modal.in,.modal.show,#shiny-modal')){clearInterval(window.auQ);var k=0;var go=function(){b.click();window.auN++;if(++k<3){setTimeout(go,%s);}};setTimeout(go,%s);}},5);", quick, quick))
+      if (nzchar(quick)) d$run_js(sprintf("window.auN=0;window.auQ=setInterval(function(){var b=document.getElementById('integration_workflow-import-rescan');if(b&&b.offsetParent&&!document.querySelector('.modal.in,.modal.show,#shiny-modal')){clearInterval(window.auQ);var k=0;var go=function(){b.click();window.auN++;if(++k<%s){setTimeout(go,%s);}};setTimeout(go,%s);}},5);", Sys.getenv("AU_PRESSES", "3"), quick, quick))
       h$e2e_click_testid(d, "btn-reuse-project", timeout = 60000L)
       uxIdle(d, duration = 3000, timeout = 180000L)
       if (nzchar(quick)) fixNote(x, NA, "AU presses of Search again made", d$get_js("''+window.auN"))
@@ -208,5 +208,14 @@ uxIntegrationFixStages <- function() {
       fixNote(x, NA, "AU results status, second model", fixText(x, "integration-results-advisories"))
     }
   )
-  if (nzchar(Sys.getenv("AU_ONLY"))) all["setup"] else all
+  double <- list(au_double = function(x) {
+    stopifnot(file.rename(file.path(x$held, "metabolomics"), file.path(fixBase(x), "integration", "metabolomics")))
+    x$driver$run_js("var b=document.getElementById('integration_workflow-import-rescan');b.click();setTimeout(function(){b.click();},180);")
+    Sys.sleep(3); uxIdle(x$driver, duration = 3000, timeout = 120000L)
+    auTicks(x, "AU a new omic, Search again pressed twice 180 ms apart")
+    fixNote(x, NA, "AU choice", fixText(x, "integration-import-choice"))
+    uxShot(x$driver, "au_double", "after a double press", force = TRUE)
+    fixClick(x, "integration-import-commit"); fixNote(x, NA, "AU import status", fixText(x, "integration-import-status"))
+  })
+  if (nzchar(Sys.getenv("AU_DOUBLE"))) c(all["setup"], double) else if (nzchar(Sys.getenv("AU_ONLY"))) all["setup"] else all
 }
