@@ -1265,3 +1265,25 @@ test_that("the reason a pairing was not tested holds no line break", {
     expect_match(table$reason, "3,628,800 arrangements", fixed = TRUE)
     expect_false(grepl("\n", table$reason, fixed = TRUE))
 })
+
+# Owner, 25 December: where the RNA rule is set, and in the record, the source of its cut-off is said.
+test_that("the RNA expression cut-off says it was calibrated on bacterial RNA and is used for every organism", {
+    sentence <- "calibrated on bacterial RNA data and is used for every organism."
+    expect_match(integrationGuiTexts()[["help_min_expression"]], sentence, fixed = TRUE)
+    expect_match(integrationRecordTexts()[["methods_min_expression"]], sentence, fixed = TRUE)
+    html <- as.character(htmltools::renderTags(integrationModelSettingsUi(shiny::NS("x"),
+        integrationMofaParameterSpec()["min_expression"]))$html)
+    expect_match(html, sentence, fixed = TRUE)
+})
+
+# Owner, 25 December: the integration entries of the release notes carry no DRAFT mark.
+test_that("the release notes of the integration carry no DRAFT mark", {
+    news <- testthat::test_path("..", "..", "NEWS.md")
+    testthat::skip_if_not(file.exists(news), "NEWS.md is read from the source tree")
+    lines <- grep("DRAFT WORDING", readLines(news, encoding = "UTF-8"), value = TRUE)
+    keys <- c("audit K445P-17", "VAL-1227", "VAL-1226", "VAL-1215 (3)", "(U-1)", "Figure 6 audit", "VAL-1206, APP-0",
+        "KIT-361", "KIT-436", "KIT-439", "KIT-438", "KIT-433", "KIT-443 PRE-2", "KIT-429", "KIT-413", "KIT-349", "KIT-348",
+        "KIT-357", "KIT-352", "KIT-323", "The normalisation progress")
+    # The head of an entry names its ticket; later mentions of a ticket belong to other entries.
+    expect_identical(keys[vapply(keys, function(key) any(grepl(key, substr(lines, 1L, 140L), fixed = TRUE)), NA)], character())
+})
