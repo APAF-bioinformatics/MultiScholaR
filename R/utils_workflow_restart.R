@@ -221,7 +221,7 @@ installForeignDesignGuard <- function(input, session, workflowData, experimentPa
 omicDesignFolderIsForeign <- function(workflowData, experimentPaths, importPath) {
     source_dir <- experimentPaths$source_dir
     if (length(source_dir) != 1L || !nzchar(source_dir) || length(importPath) != 1L || !dir.exists(importPath) ||
-        !file.exists(file.path(importPath, "data_cln.tab"))) return(FALSE)
+        !any(file.exists(file.path(importPath, c("data_cln.tab", "assay_manifest.txt"))))) return(FALSE)
     if (is.null(shiny::isolate(workflowData$data_tbl)) && !omicAnalysisExists(workflowData)) return(FALSE)
     project <- if (identical(basename(dirname(source_dir)), "scripts")) dirname(dirname(source_dir)) else source_dir
     path <- function(x) paste0(normalizePath(x, winslash = "/", mustWork = FALSE), "/")
