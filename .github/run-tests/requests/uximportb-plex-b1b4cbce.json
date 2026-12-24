@@ -1,0 +1,27 @@
+{
+  "requested_by": "UX fix2 import-prot round 2: the TMT plex rule (single-channel plex through to the model) on the final head",
+  "label": "uximportb-plex-b1b4cbce",
+  "package_commit": "b1b4cbce4758cf86761ce900fbba4322e0c1cdf7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-1224.R",
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
