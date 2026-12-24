@@ -10,6 +10,7 @@
 #' @noRd
 fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_col = "Run", group_id = NULL,
                                  technical_replicate_id = NULL, ruv_removed_k = 0L) {
+    assertOmicsDaDesignValues(design_matrix, formula_string, colnames(data), sample_id_col)
     # Prepare design matrix with sample IDs as rownames
     dm <- asOmicsDesignLabels(design_matrix)
     if (sample_id_col %in% colnames(dm)) {
@@ -505,6 +506,8 @@ runLipidsDA <- function(
 
     # Extract object slots
     assay_list <- theObject@lipid_data
+    assertOmicsDaDesignValues(theObject@design_matrix, formula_string,
+        unlist(lapply(theObject@lipid_data, names), use.names = FALSE), theObject@sample_id)
     design_matrix <- theObject@design_matrix
     sample_id_col <- theObject@sample_id
     group_col <- theObject@group_id

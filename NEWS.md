@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (UX review). A sample with no value in a design column that the model formula uses (for example an empty batch) was left out of the differential analysis without a word. The analysis now stops before fitting and names the samples and the column (proteomics, including DIA with limpa, lipidomics, metabolomics, transcriptomics). Results of an earlier project where this happened used fewer samples than the design lists.
  * DRAFT WORDING FOR THE OWNER (UX review). The proteomics Design page no longer stops when an imported design has a numeric batch column and the data has a Batch column.
  * DRAFT WORDING FOR THE OWNER (UX review C-new-5). A proteomics project started with "Import Existing Design" can now make a session file ("Export Filtered Data Session"), which loads again. All four design imports now also leave design_matrix.tab and contrast_strings.tab in the project, so the report of such a project no longer says "Design matrix file not found" and holds its sentence on the model tested (lipidomics and metabolomics too).
  * DRAFT WORDING FOR THE OWNER (UX review G2-13). A saved lipidomics or metabolomics design folder with no annotation column, or no internal-standard pattern, now opens with "Import Existing Design" (it stopped with "Error during import: missing value where TRUE/FALSE needed"). A folder that cannot be read whole now leaves the page as it was.

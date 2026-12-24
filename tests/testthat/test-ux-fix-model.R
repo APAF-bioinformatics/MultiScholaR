@@ -339,3 +339,67 @@ test_that("an imported design's numeric batch column merges with the data's Batc
   expect_identical(merge(design, assignments)$batch, c("1", "2", "10"))
   expect_identical(merge(data.frame(Run = c("S1", "S2"), batch = c("", "x")), assignments)$batch, c("", "x"))
 })
+
+# A sample with no value in a column the formula uses is not left out without a word: every engine stops before fitting
+# with a sentence naming the sample and the column.
+.uxm_gap <- function(value = NA) {
+  design <- .uxm_design()
+  design$batch <- as.character(design$batch)
+  design$batch[c(3L, 9L)] <- value
+  design
+}
+.uxm_gap_text <- "no value in 'batch' for S3, S9, and the model formula uses that column"
+
+test_that("the lipid and metabolite engines stop on a design value that is missing", {
+  values <- .uxm_values()
+  for (fit in list(fitLipidDaAssayModel, fitMetabDaAssayModel)) {
+    for (value in list(NA, "", "  ")) {
+      expect_error(fit(values, .uxm_gap(value), .uxm_batched), .uxm_gap_text, class = "omics_da_design_values_missing")
+    }
+    # A column the formula does not use, and a sample that is not in the data, stop nothing.
+    expect_s4_class(suppressMessages(fit(values, .uxm_gap(), "~ 0 + group")), "MArrayLM")
+    expect_s4_class(suppressMessages(fit(values[, -c(3L, 9L)], .uxm_gap(), .uxm_batched)), "MArrayLM")
+  }
+})
+
+test_that("the proteomics engines and their preflight stop on a design value that is missing", {
+  values <- .uxm_values()
+  design <- .uxm_gap()
+  rownames(design) <- design$Run
+  for (engine in list(runTestsContrasts, runProtRuvModelContrasts)) {
+    expect_error(suppressMessages(engine(values, "groupKO-groupWT", design, .uxm_batched)), .uxm_gap_text,
+      class = "omics_da_design_values_missing")
+  }
+  quant <- data.frame(Protein.Ids = rownames(values), values)
+  object <- methods::new("ProteinQuantitativeData", protein_quant_table = quant, protein_id_column = "Protein.Ids",
+    design_matrix = .uxm_gap(), sample_id = "Run", group_id = "group", technical_replicate_id = "replicates", args = list())
+  contrasts <- data.frame(contrasts = "groupKO-groupWT")
+  expect_error(validateProtDaModelAndContrasts(object, .uxm_batched, contrasts), .uxm_gap_text,
+    class = "omics_da_design_values_missing")
+  expect_no_error(validateProtDaModelAndContrasts(object, "~ 0 + group", contrasts))
+})
+
+test_that("the transcriptomics model stops on a design value that is missing", {
+  design <- .uxm_gap()
+  rownames(design) <- design$Run
+  expect_error(trxDaModelMatrix(design, "~ 0 + group + batch"), .uxm_gap_text, class = "omics_da_design_values_missing")
+})
+
+for (omic in c("lipidomics", "metabolomics")) local({
+  omic <- omic
+  test_that(sprintf("the %s analysis stops before fitting on a design value that is missing", omic), {
+    lipid <- identical(omic, "lipidomics")
+    object <- if (lipid) module_ci_lipid_da_object() else module_ci_metab_da_object()
+    binding <- if (lipid) lipidomicsDeclarationBinding else metabolomicsDeclarationBinding
+    contrasts <- (if (lipid) module_ci_lipid_da_contrasts else module_ci_metab_da_contrasts)("multi_group")
+    design <- object@design_matrix
+    design$batch <- "b1"
+    design$batch[[2L]] <- NA
+    object@design_matrix <- design
+    said <- sprintf("no value in 'batch' for %s, and the model formula uses that column", design[[object@sample_id]][[2L]])
+    expect_error(binding$da_preflight(object, contrasts, "~ 0 + group + batch"), said, fixed = TRUE)
+    run <- if (lipid) runLipidsDA else runMetabolitesDA
+    expect_error(suppressMessages(run(object, contrasts_tbl = contrasts, formula_string = "~ 0 + group + batch")), said,
+      fixed = TRUE)
+  })
+})

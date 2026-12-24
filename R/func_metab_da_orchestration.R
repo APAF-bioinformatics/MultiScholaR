@@ -190,6 +190,8 @@ runMetabolitesDA <- function(
 
     # Extract object slots
     assay_list <- theObject@metabolite_data
+    assertOmicsDaDesignValues(theObject@design_matrix, formula_string,
+        unlist(lapply(theObject@metabolite_data, names), use.names = FALSE), theObject@sample_id)
     design_matrix <- theObject@design_matrix
     sample_id_col <- theObject@sample_id
     group_col <- theObject@group_id

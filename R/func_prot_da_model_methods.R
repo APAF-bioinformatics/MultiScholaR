@@ -334,6 +334,8 @@ setMethod(
       # KIT-314: a state that declares a batch carries it in the model as a fixed term (the named column, never a W).
       batch_column <- theObject@args$ruvCovariates$ruv_batch_column
       if (!is.null(batch_column)) formula_used <- protRuvBatchModel(theObject, formula_used, batch_column)
+      assertOmicsDaDesignValues(theObject@design_matrix, formula_used, colnames(limpa_results$quantified_elist$E),
+        theObject@sample_id)
       design_for_dpcde <- model.matrix(as.formula(formula_used),
         ruvBatchFactorDesign(asOmicsDesignLabels(theObject@design_matrix), batch_column))
       samples_in_model <- rownames(design_for_dpcde)

@@ -191,6 +191,8 @@ daAnalysisWrapperFunction <- function(
       stop("FATAL: The quantified_elist is missing from the object's args. It should have been created by proteinMissingValueImputationLimpa.")
     }
 
+    assertOmicsDaDesignValues(theObject@design_matrix, formula_string, colnames(y_elist_filtered$E), theObject@sample_id)
+
     # Create design matrix for dpcDA
     design_matrix_for_dpcde <- model.matrix(as.formula(formula_string), asOmicsDesignLabels(theObject@design_matrix))
 

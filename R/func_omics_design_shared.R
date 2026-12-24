@@ -76,6 +76,35 @@ omicsDesignColTypes <- function() {
         list(.default = vroom::col_guess())))
 }
 
+#' Stop before a differential analysis when a sample that is in the data has no value in a design column the model
+#' formula uses: `model.matrix()` would leave the sample out without a word. A replay of an analysis recorded before
+#' design columns were read as labels runs as it ran.
+#' @param design A design table (before `asOmicsDesignLabels()`).
+#' @param formula The model formula, as text or a formula.
+#' @param samples The samples of the data; NULL, or none of the design's, checks every design row.
+#' @param sample_column The design's sample column; NULL or absent takes the row names.
+#' @return TRUE invisibly, or an error of class `omics_da_design_values_missing` naming the samples and the columns.
+#' @noRd
+assertOmicsDaDesignValues <- function(design, formula, samples = NULL, sample_column = NULL) {
+    if (identical(getOption("MultiScholaR.design_columns"), "as_read")) return(invisible(TRUE))
+    design <- as.data.frame(design)
+    ids <- as.character(if (!is.null(sample_column) && sample_column %in% names(design)) design[[sample_column]] else
+        rownames(design))
+    used <- if (any(ids %in% samples)) ids %in% samples else rep(TRUE, length(ids))
+    columns <- intersect(all.vars(stats::as.formula(formula)), names(design))
+    empty <- lapply(stats::setNames(nm = columns), function(column) {
+        value <- design[[column]]
+        ids[used & (is.na(value) | !nzchar(trimws(as.character(value))))]
+    })
+    empty <- empty[lengths(empty) > 0L]
+    if (!length(empty)) return(invisible(TRUE))
+    listed <- vapply(names(empty), function(column) sprintf("no value in '%s' for %s", column,
+        paste(empty[[column]], collapse = ", ")), character(1))
+    rlang::abort(sprintf(paste("The differential analysis was not run: the design has %s, and the model formula uses",
+        "that column. Give these samples a value on the Design page, or take the column out of the formula."),
+        paste(listed, collapse = "; ")), class = "omics_da_design_values_missing")
+}
+
 #' A design table as a model takes it: a label column held as a number, a date or TRUE/FALSE (a project saved
 #' by an earlier version) is turned into text. Text and factor columns are returned as they are.
 #' @param design A design table.
@@ -1227,7 +1256,12 @@ validateLipidDaAnalysisPreflight <- function(
         formulaString = formulaString,
         allowEmpty = FALSE
     )
-    errors <- c(alignment$errors, contrastValidation$errors)
+    values <- tryCatch({
+        assertOmicsDaDesignValues(currentS4@design_matrix, formulaString,
+            unlist(lapply(currentS4@lipid_data, names), use.names = FALSE), currentS4@sample_id)
+        NULL
+    }, omics_da_design_values_missing = function(e) conditionMessage(e), error = function(e) NULL)
+    errors <- c(alignment$errors, contrastValidation$errors, values)
     warnings <- c(alignment$warnings, contrastValidation$warnings)
 
     list(

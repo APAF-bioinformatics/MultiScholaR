@@ -556,6 +556,7 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
     eBayes_trend = FALSE, eBayes_robust = FALSE, group_id = "group", technical_replicate_id = "replicates",
     exact = TRUE, batch_column = NULL) {
   formula <- stats::as.formula(formula_string)
+  assertOmicsDaDesignValues(design_matrix, formula_string, colnames(data))
   design_matrix <- ruvBatchFactorDesign(asOmicsDesignLabels(design_matrix), batch_column)
   design_m <- stats::model.matrix(formula, stats::model.frame(formula, design_matrix))
   data_subset <- data[, rownames(design_m), drop = FALSE]
@@ -659,6 +660,7 @@ runTestsContrasts <- function(data,
 
   # Create formula and design matrix
   ff <- as.formula(formula_string)
+  assertOmicsDaDesignValues(design_matrix, formula_string, colnames(data))
   design_matrix <- asOmicsDesignLabels(design_matrix)
   mod_frame <- model.frame(ff, design_matrix)
   design_m <- model.matrix(ff, mod_frame)
