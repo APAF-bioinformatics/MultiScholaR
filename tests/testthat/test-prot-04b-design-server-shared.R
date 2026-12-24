@@ -225,7 +225,7 @@ w6ProtDesignFrozen <- list(
   # UX review A7/A19/A38 (design package): help and label wording, reset text; digests from run-tests 50937314277.
   frame = "c324bc0f5f99cc00dc6c8578ca30b4711c49d81750915706276635ab31b0b9e4",
   builder = "2232901cc0d8fedcf4e38b5ee5abe9f70db1e4adc40e353db76b6663874fdf09",
-  reset_modal = "b3228fd656ec6e71fa3017e1d6051e1648eb0c2b133108a3db16cf6bf7cedca0",
+  reset_modal = "51e68310ef77ed1bb6978392e1a1481aa0d295ba3dbf32afd2f766f8121b7cd0",
   # 2026-12-25 (UX audit, lane design): reset choices and design-page texts changed; frame and builder re-frozen.
   # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.
   # KIT-369/387/384 changed its text only (the organism prefill falls back to 9606 here); digest from run 49185436610.
