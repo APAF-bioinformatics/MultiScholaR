@@ -30,8 +30,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { case: failfirst, sha: ebc6d27910af72a3971f20a8461a390358715265 }
-          - { case: fix, sha: 6010fc8cb4d7ac24520182baa214904317fd7aa0 }
+          - { case: failfirst, sha: 3cd8a4b65242068d1094d60e7b2834e06c6a5df0 }
     defaults:
       run:
         shell: pwsh
@@ -104,8 +103,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { case: failfirst, sha: ebc6d27910af72a3971f20a8461a390358715265 }
-          - { case: fix, sha: 6010fc8cb4d7ac24520182baa214904317fd7aa0 }
+          - { case: failfirst, sha: 3cd8a4b65242068d1094d60e7b2834e06c6a5df0 }
     env:
       R_LIBS_USER: /nonexistent-user-library
       R_LIBS_SITE: /nonexistent-site-library
