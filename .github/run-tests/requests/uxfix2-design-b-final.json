@@ -1,0 +1,37 @@
+{
+  "requested_by": "UX fix lane design, audit corrections: the re-frozen files on the final head",
+  "label": "uxfix2-design-b-final",
+  "package_commit": "696b3b4b9f9fdcd3e9b0680f47379268ddc36f09",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-norm-module.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-omic-design-module.R",
+    "test-applets-direct-shared.R",
+    "test-ux-fix2-design.R",
+    "test-kit368-builder-adopts-import.R",
+    "test-module-ci-trx-design.R",
+    "test-omics-design-core.R",
+    "test-ux-design-1222.R",
+    "test-module-ci-manifest.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
