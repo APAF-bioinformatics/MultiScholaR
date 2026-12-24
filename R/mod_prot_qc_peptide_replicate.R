@@ -226,6 +226,7 @@ mod_prot_qc_peptide_replicate_server <- function(id, workflow_data, omic_type, e
     
     replicate_plot <- shiny::reactiveVal(NULL)
     replicate_plot_identity <- shiny::reactiveVal("Peptide replicate support filtering summary")
+    dropOmicQcOnRestart(workflow_data, output, "peptide_qc-replicate_filter", list(replicate_plot), "replicate_results") # G3-01, G1-07
 
     # KIT-014: the managed worker when the session carries a managed application (KIT-008 pattern), else the
     # same registered declaration in process.

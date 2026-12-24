@@ -72,7 +72,13 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     panels <- names(norm$panels)
     normData <- omicNormReactiveState()
     addLog <- omicNormAddLog(normData)
-    onOmicAnalysisRestart(workflowData, function() restartOmicNormState(normData, workflowData, omicType), "normalization") # G1-07, G3-01
+    onOmicAnalysisRestart(workflowData, function() {
+        restartOmicNormState(normData, workflowData, omicType)
+        if (identical(omicType, "proteomics")) { # the texts the proteomics steps assign
+            resetProtNormOutputs(output)
+            output$ruv_covariates_summary <- shiny::renderText(NULL)
+        }
+    }, "normalization") # G1-07, G3-01
     getPlotAesthetics <- omicNormPlotAestheticsGetter(input)
     # Fixed assay names are set once (trx: its one count table); otherwise they are read from the head state.
     if (is.null(norm$assay_names)) {
