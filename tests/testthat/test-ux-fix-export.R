@@ -396,6 +396,14 @@ test_that("the proteomics copy lists no heat map when none was saved, and copies
     expect_true(file.exists(file.path(paths$results_summary_dir, "Publication_figures", "Heatmap", "prot_B_A_heatmap.png")))
 })
 
+test_that("before a differential analysis its figures are not listed as files that could not be copied", {
+    figures <- c("Interactive Volcano Plots", "Num Sig DA Molecules", "Volcano Plots")
+    paths <- uxfPaths()
+    expect_false(any(figures %in% uxfCopy("proteomics", paths)))
+    openxlsx::write.xlsx(data.frame(logFC = 1), file.path(paths$da_output_dir, "de_B-A_long_annot.xlsx"))
+    expect_true(all(figures %in% uxfCopy("proteomics", paths)))
+})
+
 test_that("lipidomics and metabolomics: a missing heat map is not a failed copy; the page says none is included", {
     for (omic in c("lipidomics", "metabolomics")) {
         paths <- uxfPaths()

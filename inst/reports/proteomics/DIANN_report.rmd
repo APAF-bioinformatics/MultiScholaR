@@ -1724,7 +1724,7 @@ cat("*Figure 3: Volcano plots of differentially expressed proteins one per compa
 enrichment_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots")
 enrichment_ran <- dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
 # A run that saved no plot (no significant term) is still a run: the record's enrichment step says so.
-enrichment_recorded <- MultiScholaR:::reportEnrichmentRecorded(report_source_dir)
+enrichment_recorded <- MultiScholaR:::reportEnrichmentRecorded(get0("report_source_dir", ifnotfound = NULL))
 cat("# GO Enrichment Analysis
 
 ")

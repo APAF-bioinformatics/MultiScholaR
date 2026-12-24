@@ -366,6 +366,7 @@ write_results <- function(data, filename) {
 #' @return TRUE or FALSE (FALSE also without a record).
 #' @noRd
 reportEnrichmentRecorded <- function(source_dir) {
+    if (is.null(source_dir)) return(FALSE)
     path <- file.path(source_dir, "analysis_record.json")
     if (!file.exists(path)) return(FALSE)
     record <- jsonlite::read_json(path, simplifyVector = FALSE)

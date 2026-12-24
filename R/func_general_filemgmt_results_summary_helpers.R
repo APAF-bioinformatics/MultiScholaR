@@ -378,6 +378,12 @@ copyToResultsSummary <- function(omic_type,
         ), if (heatmap_saved) list(
             list(source = heatmap_dir, dest = "Publication_figures/Heatmap", is_dir = TRUE, display_name = "Interactive Heatmaps")
         ))
+        # Before a differential analysis its figures were never made: that is not a failed copy.
+        if (!workflowSummaryHasDaResults(current_paths, omic_type)) {
+            da_figures <- c("Interactive Volcano Plots", "Num Sig DA Molecules", "Volcano Plots")
+            files_to_copy <- Filter(function(spec) !spec$display_name %in% da_figures || dir.exists(spec$source),
+                files_to_copy)
+        }
     } else if (dir.exists(current_paths$pathway_dir) &&
         length(list.files(current_paths$pathway_dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)) > 0) {
         files_to_copy <- c(files_to_copy, list(
