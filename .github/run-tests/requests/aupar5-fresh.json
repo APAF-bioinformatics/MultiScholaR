@@ -1,0 +1,21 @@
+{
+  "requested_by": "Audit of the session parity repair: a run after a load writes the tables itself; synthetic data",
+  "label": "aupar5-fresh",
+  "package_commit": "ec623e871b01422248d3787afa3abc65778e49f8",
+  "base_commit": "none",
+  "tests": [
+    "test-zz-parity-fresh-lipid.R",
+    "test-zz-parity-fresh-metab.R",
+    "test-zz-parity-fresh-lfq.R",
+    "test-zz-parity-fresh-tmt.R",
+    "test-zz-parity-fresh-dia.R",
+    "test-zz-parity-fresh-limpa.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
