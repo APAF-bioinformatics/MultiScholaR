@@ -1,0 +1,23 @@
+{
+  "requested_by": "shell lane: list the files of a FragPipe journey, head, browser did not start the first time",
+  "label": "shell lane: list the files of a FragPipe journey, head, browser did not start the first time",
+  "package_commit": "8cbffdfe32b81bedee5b5b8f7c4491fa72f972f1",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-fpfiles.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
