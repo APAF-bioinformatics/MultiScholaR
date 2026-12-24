@@ -1,0 +1,24 @@
+{
+  "requested_by": "Report sentences: new test on the base (expected to fail)",
+  "label": "uxfix2-reports-ff-r1",
+  "package_commit": "490d5f316c59a35c6e95e5b451fa4188f6d6b972",
+  "base_commit": "4161733d90330e65958b61326129bf66573b22d2",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-report-sentences.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit266-limpa-combined-qc-figure.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
