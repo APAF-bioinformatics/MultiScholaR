@@ -33,6 +33,11 @@ shell2Harness <- function(envir = parent.frame()) {
       invisible(NULL)
     },
     removeModal = function(...) invisible(NULL),
+    # The server calls the imported removeNotification(), so it is replaced here as well as in shiny.
+    removeNotification = function(id, ...) {
+      seen$removed <- c(seen$removed, id)
+      invisible(NULL)
+    },
     .env = envir
   )
   testthat::local_mocked_bindings(
@@ -200,7 +205,7 @@ test_that("G4-06: a new label must be a folder name; an earlier project with ano
     expect_null(values$project_base_dir)
     expect_match(shell2Html(output$experiment_label_problem), "names a folder", fixed = TRUE)
     expect_identical(list.files(base), character())
-    dir.create(file.path(base, "old:name", "scripts"), recursive = TRUE)
+    dir.create(file.path(base, "old:name", "scripts", "lipidomics"), recursive = TRUE)
     session$setInputs(experiment_label = "old:name", confirm_setup = 2)
     session$flushReact()
     expect_identical(values$project_base_dir, file.path(base, "old:name"))
@@ -347,7 +352,7 @@ test_that("G3-31: folders that were not made for an added omic are reported, and
 test_that("G4-05: two omics added together are named in the plural; an existing project is not 'to be created'", {
   seen <- shell2Harness()
   base <- withr::local_tempdir()
-  dir.create(file.path(base, "old", "results"), recursive = TRUE)
+  dir.create(file.path(base, "old", "scripts", "metabolomics"), recursive = TRUE)
   withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
     session$setInputs(experiment_label = "old", project_dir = base)
     expect_identical(output$project_path_preview, paste("A project is already at:", file.path(base, "old")))
