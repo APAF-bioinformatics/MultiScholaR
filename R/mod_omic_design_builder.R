@@ -79,6 +79,8 @@ omicsDesignBatchControls <- function(ns) {
         shiny::textInput(ns("batch_value"), "Batch, plate or plex (optional):"),
         shiny::helpText("Give the selected samples the batch, plate or plex they were run in. Either every sample has one",
             "or none does. Assign with the box empty to remove it from the selected samples."),
+        shiny::helpText("To adjust the test for it, choose 'Use the batch you entered in the model' on the",
+            "Normalization tab."),
         shiny::actionButton(ns("assign_batch"), "Assign batch"))
 }
 

@@ -293,3 +293,16 @@ test_that("G3-05 both builder pages show the same texts", {
   }
   expect_false(grepl("New Factor Name|Start Underscore Index", wide))
 })
+
+test_that("G3-07 the pages say whether the entered batch is in the model", {
+  expect_match(as.character(htmltools::renderTags(omicsDesignBatchControls(shiny::NS("b")))$html),
+    "Use the batch you entered in the model", fixed = TRUE)
+  unused <- "You entered a batch, but the approach selected here does not use it."
+  declared <- list(options = list(list(id = "none"), list(id = "batch_in_model")))
+  expect_identical(omicNormRuvBatchUseNote(declared, "none"), unused)
+  expect_null(omicNormRuvBatchUseNote(declared, "batch_in_model"))
+  expect_null(omicNormRuvBatchUseNote(list(options = list(list(id = "none"))), "none"))
+  testthat::local_mocked_bindings(omicGuiRuvBatchOptionsEnabled = function() TRUE)
+  tmt <- list(options = list(list(id = "none")), selected_with_batch = "batch_in_model")
+  expect_match(omicNormRuvBatchUseNote(tmt, "none"), "more than one TMT plex", fixed = TRUE)
+})
