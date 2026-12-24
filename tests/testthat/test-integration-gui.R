@@ -901,7 +901,6 @@ test_that("UX G1-12: the pairing is explained above the table, the runs are name
     checks <- integrationPairingChecks(preview, texts)
     expect_identical(checks$missing, sprintf(texts[["pairing_missing_omic"]], "Lipidomics", "A_3"))
     expect_identical(checks$missing_samples, 1L)
-    expect_identical(checks$numbers, sprintf(texts[["pairing_numbers_item"]], "A_2", "Proteomics p_A_2, Lipidomics l_A_3"))
     expect_identical(checks$run_names, sprintf(texts[["pairing_run_name_item"]], "p_A_1", "Proteomics", "A_1",
         "Lipidomics", "B_1"))
     html <- as.character(integrationPairingWarningsUi(preview, texts))
@@ -1080,4 +1079,94 @@ test_that("UX G5-20: the integration boxes are announced and its figures carry w
     source <- paste(deparse(body(mod_integration_results_server)), collapse = " ")
     expect_identical(lengths(regmatches(source, gregexpr("renderPlot\\(", source))),
         lengths(regmatches(source, gregexpr("alt = ", source))))
+})
+
+# Audit of the integration repairs, B1 and M2: accented sample names reach the confirmation in every encoding read.
+test_that("UX audit B1 M2: an accented sample table is confirmed from UTF-8, Windows-1252 and UTF-16; a guess is shown", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    texts <- integrationGuiTexts()
+    accented <- "Jos\u00e9_1"
+    for (encoding in c("UTF-8", "windows-1252", "UTF-16LE")) {
+        project <- intGuiProject()
+        bus <- intGuiImported(project$paths)
+        table <- integrationSampleMatchTemplate(integrationImportedObject(shiny::isolate(bus$state_manager), "inputs"))
+        table$biological_sample <- sub("^KO", "Jos\u00e9", table$biological_sample)
+        text <- paste0(paste(c(paste(names(table), collapse = "\t"), do.call(paste, c(table, sep = "\t"))), collapse = "\n"), "\n")
+        upload <- file.path(project$root, "accented.txt")
+        bytes <- iconv(text, "UTF-8", encoding, toRaw = TRUE)[[1L]]
+        writeBin(c(if (encoding == "UTF-16LE") as.raw(c(255, 254)), bytes), upload)
+        shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = bus, paths = project$paths), {
+            session$flushReact()
+            session$setInputs(match_upload = data.frame(name = "accented.txt", size = file.size(upload), type = "text/plain",
+                datapath = upload, stringsAsFactors = FALSE))
+            shown <- gsub("&#39;", "'", output$match_status$html)
+            expect_match(shown, sprintf(texts[["match_unconfirmed"]], texts[["confirm_button"]]), fixed = TRUE, info = encoding)
+            expect_identical(grepl("not Unicode", shown, fixed = TRUE), encoding == "windows-1252", info = encoding)
+            if (encoding == "windows-1252") expect_match(shown, accented, fixed = TRUE)
+            session$setInputs(confirm = 1)
+            expect_true(accented %in% bus$integration_alignment$samples$biological_sample, info = encoding)
+            expect_false(grepl("not confirmed yet", output$match_status$html, fixed = TRUE), info = encoding)
+        })
+    }
+})
+
+# Audit M1 and N4: run numbers that differ are not a doubt; a group spelled two ways is.
+test_that("UX audit M1 N4: run-order numbers raise no warning, and a differently spelled group is named", {
+    texts <- integrationGuiTexts()
+    samples <- data.frame(biological_sample = c("KO_1", "KO_2", "ko_1", "ko_2"), group = c("KO", "KO", "ko", "ko"),
+        protein_runs = c("p_KO_1_003", "p_KO_2_001", "", ""), lipid_runs = c("l_KO_1_001", "l_KO_2_003", "r1", "r2"),
+        stringsAsFactors = FALSE)
+    preview <- list(aligned = list(samples = samples), views = c("protein", "lipid"),
+        replicates = data.frame(view = c("protein", "lipid"), omic = c("proteomics", "lipidomics")))
+    checks <- integrationPairingChecks(preview, texts)
+    expect_null(checks$numbers)
+    expect_identical(checks$spelled, "KO, ko")
+    html <- as.character(integrationPairingWarningsUi(preview, texts))
+    expect_match(html, "differ only in capitals", fixed = TRUE)
+    expect_match(texts[["align_pairing"]], "cannot detect every wrong pairing", fixed = TRUE)
+})
+
+# Audit N1: the design and the match are written together or not at all.
+test_that("UX audit N1: when the match file cannot be replaced the earlier design file stays", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intGuiProject()
+    bus <- intGuiImported(project$paths)
+    dir <- project$paths$multiomic_inputs_dir
+    table <- integrationSampleMatchTemplate(integrationImportedObject(shiny::isolate(bus$state_manager), "inputs"))
+    table$biological_sample <- sub("^KO", "CASE", table$biological_sample)
+    upload <- file.path(project$root, "edited.tsv")
+    utils::write.table(table, upload, sep = "\t", quote = FALSE, row.names = FALSE)
+    shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        session$setInputs(confirm = 1)
+        before <- readLines(file.path(dir, "integration_design.tsv"))
+        session$setInputs(match_upload = data.frame(name = "edited.tsv", size = file.size(upload), type = "text/plain",
+            datapath = upload, stringsAsFactors = FALSE))
+        blocked <- file.path(dir, "integration_sample_match.tsv")
+        dir.create(blocked)
+        session$setInputs(confirm = 2)
+        expect_match(output$confirm_status$html, "integration_sample_match.tsv", fixed = TRUE)
+        expect_identical(readLines(file.path(dir, "integration_design.tsv")), before)
+        expect_null(bus$integration_alignment)
+        unlink(blocked, recursive = TRUE)
+        session$setInputs(confirm = 3)
+        expect_true(file.exists(blocked))
+        expect_false(identical(readLines(file.path(dir, "integration_design.tsv")), before))
+        expect_length(list.files(dir, "^[.]writing", all.files = TRUE), 0L)
+    })
+})
+
+# Audit N2 and N5: the question names a model only when there is one, and its "Import again" turns the button off.
+test_that("UX audit N2 N5: without a model the question names none, and accepting it turns Import off", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intGuiProject()
+    bus <- intGuiConfirmed(project$paths)
+    asked <- new.env(parent = emptyenv())
+    testthat::local_mocked_bindings(showModal = function(ui, ...) asked$dialog <- as.character(ui), .package = "shiny")
+    shiny::testServer(mod_integration_import_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        session$setInputs(views = bus$integration_scan$views$view, import = 1)
+    })
+    expect_false(grepl("model", asked$dialog, fixed = TRUE))
+    expect_match(asked$dialog, "b.disabled = true", fixed = TRUE)
 })

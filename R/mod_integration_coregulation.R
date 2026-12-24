@@ -682,9 +682,11 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             toggle("top_n", filter_available())
         })
         output$filter_note <- shiny::renderUI({
+            # Audit M3: the factor filter reads the trained model; a model of an earlier table is said to be one.
+            stale <- if (!is.null(workflow_data$integration_model)) integrationStaleModelUi(workflow_data, texts)
             current <- result()
-            if (!usable(current) || isTRUE(current$settings$filter$available)) return(NULL)
-            shiny::p(sprintf(texts[["cor_view_factor_unavailable"]], current$settings$filter$reason))
+            if (!usable(current) || isTRUE(current$settings$filter$available)) return(stale)
+            shiny::tagList(stale, shiny::p(sprintf(texts[["cor_view_factor_unavailable"]], current$settings$filter$reason)))
         })
 
         view_layout <- shiny::reactive({

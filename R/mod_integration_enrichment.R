@@ -343,6 +343,8 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             workflow_data$integration_enrichment <- list(model = workflow_data$integration_model$reference$entity_id,
                 entry = integrationEnrichmentKey(run$entry$factor, run$entry$view, run$entry$database, run$entry$settings$test,
                     run$entry$settings$adjust_ruv_factors))
+            # Audit M3: an enrichment of an earlier table's model does not tick the step.
+            if (isTRUE(shiny::isolate(workflow_data$integration_model_stale))) return()
             status <- shiny::isolate(workflow_data$tab_status)
             status$integration_enrichment <- "complete"
             workflow_data$tab_status <- status
@@ -394,8 +396,8 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             }
             run <- state$run
             if (is.null(run)) return(NULL)
-            shiny::div(class = "alert alert-success", lapply(integrationEnrichmentSummary(run$run$value, texts, run$entry),
-                shiny::p))
+            shiny::tagList(integrationStaleModelUi(workflow_data, texts), shiny::div(class = "alert alert-success",
+                lapply(integrationEnrichmentSummary(run$run$value, texts, run$entry), shiny::p)))
         })
         output$terms <- DT::renderDT({
             run <- state$run
@@ -439,7 +441,8 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                 return(integrationRefusalUi(sprintf(texts[["save_refused"]], saved$sentence), saved$detail, texts = texts))
             }
             shiny::div(class = "alert alert-success", sprintf(texts[["enrich_saved"]], length(saved$tables), length(saved$figures),
-                saved$tables_dir, saved$plots_dir))
+                saved$tables_dir, saved$plots_dir),
+                if (isTRUE(workflow_data$integration_model_stale)) shiny::p(texts[["enrich_saved_stale"]]))
         })
         shiny::reactive(state$run)
     })

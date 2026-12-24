@@ -139,12 +139,17 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                 class = "integration_results_refused"))
         })
         known_factors <- shiny::reactiveVal(NULL)
+        fresh_model <- FALSE
         usable <- function(value) !is.null(value) && !inherits(value, "integration_results_refused")
         # A new model (or none, after a new import): its results are not saved yet.
         shiny::observeEvent(workflow_data$integration_model, {
             saved$display <- NULL
             saved$error <- NULL
             workflow_data$integration_results <- NULL
+            # Audit N3: a new model shows all its factors; a choice made for the earlier one is not carried over.
+            fresh_model <<- TRUE
+            known_factors(NULL)
+            shiny::updateSelectInput(session, "param_factors_shown", selected = "all")
         }, ignoreNULL = FALSE, ignoreInit = TRUE)
         shiny::observe({
             value <- results()
@@ -157,7 +162,8 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                 known_factors(value$factors)
                 shiny::updateSelectInput(session, "param_factors_shown", choices = stats::setNames(c("all", value$factors),
                     c(texts[["choice_factors_shown_all"]], value$factors)),
-                    selected = if (is.null(value$settings_note)) shiny::isolate(input$param_factors_shown) %||% "all" else "all")
+                    selected = if (!fresh_model && is.null(value$settings_note)) shiny::isolate(input$param_factors_shown) %||% "all" else "all")
+                fresh_model <<- FALSE
             }
         })
         # The factor and data set the weights show: the chosen ones while they are the model's, else the first.

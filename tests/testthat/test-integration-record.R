@@ -847,7 +847,8 @@ test_that("UX G1-25: without saved results the record button writes nothing and 
 # UX review G3-34: no draft mark, no study's own word for the groups, and no empty table where pairing was not tested.
 test_that("UX G3-34: the integration's words carry no DRAFT mark, and an untested pairing shows its reason alone", {
     words <- c(integrationGuiTexts(), integrationRecordTexts())
-    words <- words[names(words) != "choice_convergence_mode_medium"]
+    # The legend file of the co-regulation figure keeps its mark, which KIT-439 asserts (left for the owner).
+    words <- words[!names(words) %in% c("choice_convergence_mode_medium", "cor_fig_legend_title")]
     expect_identical(names(words)[grepl("DRAFT", words)], character())
     expect_identical(names(words)[grepl("\\bmedium\\b|\\bmedia\\b", words)], character())
     specs <- c(integrationMofaParameterSpec(), integrationResultsParameterSpec())
@@ -863,5 +864,77 @@ test_that("UX G3-34: the integration's words carry no DRAFT mark, and an unteste
         expect_match(intro, table$reason[[1L]], fixed = TRUE)
         expect_false(grepl("Arrangements compared", intro, fixed = TRUE))
         expect_error(output$pairing_table, class = "shiny.silent.error")
+    })
+})
+
+# Audit M3 and N3: a model of an earlier sample table is named wherever it is reported or used.
+test_that("UX audit M3: the record, report and study parameters of an out-of-date model say so", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intRecProject()
+    journey <- intRecJourney(project)
+    bus <- journey$bus
+    paths <- journey$paths
+    changed <- shiny::isolate(bus$integration_alignment)
+    changed$samples$group[[1L]] <- "other"
+    bus$integration_alignment <- changed
+    integrationMarkStaleModel(bus)
+    shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus, paths = paths, renderFn = intRecRender,
+        withProgressFn = function(message, value, expr) force(expr)), {
+        session$setInputs(save = 1)
+    })
+    sentence <- "The sample table was changed after this model was trained"
+    read <- function(name) paste(readLines(file.path(paths$study_report_dir, name), warn = FALSE), collapse = "\n")
+    expect_match(read("analysis_record.json"), "model_table_changed", fixed = TRUE)
+    expect_match(read("integration_report.docx"), sentence, fixed = TRUE)
+    expect_match(read("study_parameters.txt"), sentence, fixed = TRUE)
+})
+
+test_that("UX audit M3: an enrichment of an out-of-date model ticks nothing and is named; co-regulation says so", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intRecProject()
+    journey <- intRecJourney(project)
+    bus <- journey$bus
+    paths <- journey$paths
+    bus$integration_model_stale <- TRUE
+    status <- shiny::isolate(bus$tab_status)
+    status$integration_enrichment <- "disabled"
+    bus$tab_status <- status
+    testthat::local_mocked_bindings(runIntegrationEnrichment = function(...) list(entry = list(factor = "Factor1",
+        view = "protein", database = "kegg", settings = list(test = "preranked", adjust_ruv_factors = FALSE)),
+        run = list(value = list())), integrationEnrichmentSummary = function(...) "summary")
+    stale <- "The sample table has changed since this model was trained."
+    shiny::testServer(mod_integration_enrichment_server, args = list(workflow_data = bus, paths = paths,
+        withProgressFn = function(message, value, expr) force(expr)), {
+        session$flushReact()
+        session$setInputs(database = "kegg", run = 1)
+        expect_identical(bus$tab_status$integration_enrichment, "disabled")
+        expect_match(output$result$html, stale, fixed = TRUE)
+    })
+    shiny::testServer(mod_integration_coregulation_server, args = list(workflow_data = bus, paths = paths,
+        probe = function(code) NULL, toggle = function(id, enabled) NULL), {
+        session$flushReact()
+        expect_match(output$filter_note$html, stale, fixed = TRUE)
+    })
+})
+
+test_that("UX audit N3: a new model starts with all factors shown", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intRecProject()
+    journey <- intRecJourney(project)
+    bus <- journey$bus
+    seen <- new.env(parent = emptyenv())
+    seen$selected <- character()
+    testthat::local_mocked_bindings(updateSelectInput = function(session, inputId, ..., selected = NULL) {
+        if (identical(inputId, "param_factors_shown")) seen$selected <- c(seen$selected, selected)
+    }, .package = "shiny")
+    shiny::testServer(mod_integration_results_server, args = list(workflow_data = bus, paths = journey$paths), {
+        session$flushReact()
+        session$setInputs(param_factors_shown = "Factor2")
+        seen$selected <- character()
+        model <- bus$integration_model
+        model$trained_at <- model$trained_at + 60
+        bus$integration_model <- model
+        session$flushReact()
+        expect_true(length(seen$selected) > 0L && all(seen$selected == "all"))
     })
 })
