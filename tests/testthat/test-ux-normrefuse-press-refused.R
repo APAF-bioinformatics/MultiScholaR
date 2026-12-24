@@ -90,8 +90,10 @@ test_that("Revert, the design's imports and Save Design change nothing while a s
     expect_gte(length(notices), 1L)
     expect_true(all(notices == workflowBusyTexts()$press))
 
+    # The builder's other registrations need the whole design state, and an observer that errors ends the test session.
     testthat::local_mocked_bindings(runOmicsDesignOnlyImport = touch, registerOmicsDesignImportAdoption = function(...) NULL,
-        runOmicsDesignGuardedSave = touch)
+        registerOmicsDesignSelectionInputs = function(...) NULL, registerOmicsDesignOutputs = function(...) NULL,
+        registerOmicsDesignEdits = function(...) NULL, runOmicsDesignGuardedSave = touch)
     notices <- character()
     server <- function(input, output, session) {
         runningStep(session)
