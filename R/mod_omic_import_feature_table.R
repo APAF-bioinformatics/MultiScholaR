@@ -920,9 +920,6 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         # Named after what is drawn, so the same page is the same text.
         drawing$id <- substr(rlang::hash(list(local_data$reads, candidates, added)), 1L, 12L)
         shiny::tagList(
-            # Sent with the boxes' own values, so the server knows which drawing they come from.
-            shiny::div(style = "display: none;",
-                shiny::textInput(session$ns("tick_drawing"), NULL, value = drawing$id)),
             if (unmatched) shiny::div(class = "alert alert-warning", "No column name matches this pattern."),
             shiny::p(shiny::textOutput(session$ns("sample_count"), inline = TRUE)),
             # `data-read` makes the boxes be drawn again after every read, also when the list itself is the same.
