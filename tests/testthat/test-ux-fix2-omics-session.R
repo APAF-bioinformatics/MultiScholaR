@@ -181,6 +181,7 @@ test_that("a lipidomics session is not loaded into a project that holds a differ
   dir.create(other, recursive = TRUE)
   writeLines("another analysis", file.path(other, "design_matrix.tab"))
   writeLines("another analysis", file.path(other, "contrast_strings.tab"))
+  writeLines(strrep("a", 64), file.path(other, "session_project_id.txt"))
   writeLines("another design", file.path(exported$source_dir, "design_matrix.tab"))
   omicsSessionExport(case, exported$workflow, exported$source_dir)
   omicsParityLoad(case, list.files(exported$source_dir, full.names = TRUE), file.path(root, "b"))

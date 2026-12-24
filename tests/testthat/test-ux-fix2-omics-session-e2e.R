@@ -220,14 +220,15 @@ library(testthat)
     finish(second, labels[["second"]])
     e2e_assert_no_error_notifications(second)
 
-    tables <- lapply(paths, function(p) {
+    ran <- paths[c("first", "second")]
+    tables <- lapply(ran, function(p) {
       files <- list.files(p$da_output_dir, pattern = "[.]tsv$", recursive = TRUE)
       stats::setNames(tools::md5sum(file.path(p$da_output_dir, files)), files)
     })
     expect_true(length(tables$first) > 0L)
     expect_identical(names(tables$second), names(tables$first))
     expect_identical(unname(tables$second), unname(tables$first))
-    steps <- lapply(paths, function(p) {
+    steps <- lapply(ran, function(p) {
       record <- jsonlite::read_json(file.path(p$source_dir, "analysis_record.json"), simplifyVector = FALSE)
       vapply(record$steps, function(step) step$operation, "")
     })

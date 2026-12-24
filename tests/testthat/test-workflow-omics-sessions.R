@@ -82,7 +82,9 @@ omicsSessionOpen <- function(case, workflow, da, session_file, session) {
       dir.create(directory)
       file.copy(session_file, file.path(directory, config$da$session_load$file))
     }
-    result <- loadWorkflowOmicsDaSession(config$binding$binding, workflow, da, list(source_dir = directory), config$da$session_load)
+    # Work that was not exported is asked about (test-ux-fix2-session-h2.R); here the answer is yes.
+    result <- loadWorkflowOmicsDaSession(config$binding$binding, workflow, da, list(source_dir = directory), config$da$session_load,
+        replace = TRUE)
     result$errorMessage <- result$message
     result
   })

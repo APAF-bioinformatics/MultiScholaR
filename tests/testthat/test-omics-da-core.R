@@ -87,7 +87,8 @@ omicsDaCoreFeature <- function(omic, state = TRUE, session_file = TRUE, session_
 omicsDaCoreLoad <- function(fixture) {
     notes <- character()
     out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
-        fixture$bus, fixture$tab, fixture$paths, fixture$session_load, reading = function() notes <<- c(notes, "reading"))))
+        fixture$bus, fixture$tab, fixture$paths, fixture$session_load, reading = function() notes <<- c(notes, "reading"),
+        replace = TRUE))) # the question before it is test-ux-fix2-session-h2.R's
     out$notes <- notes
     out
 }
