@@ -173,6 +173,11 @@ undo_everything <- function(x, label = "all-undone") {
 run_case <- function() {
   x <- context(paste0("uxve_", gsub("-", "_", case)))
   on.exit(stop_app(x))
+  if (identical(case, "keys")) {
+    sys.source(file.path("tests", "ux-verify-e", "keys.R"), envir = globalenv())
+    step("start", start(x))
+    return(step("keys", keys_run(x)))
+  }
   step("prepare", prepare(x))
   switch(case,
     # dia-25 as written: correlation filter, one step undone and done again stricter, covariates at once, then the test
