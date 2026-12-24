@@ -1,0 +1,21 @@
+{
+  "requested_by": "UX fix2 integration lane: later-entry tests split so the 10-failure cap hides none, on base",
+  "label": "uxfix2 integration fail-first split",
+  "package_commit": "84753eafb7e0d870b9469e979a6e6c6a8c266f9e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-uxff-a.R",
+    "test-uxff-b.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
