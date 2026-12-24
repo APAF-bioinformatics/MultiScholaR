@@ -504,22 +504,63 @@ function logFiles() {
 }
 
 // One box; resolves with the pressed button's label. "Open the logs folder" opens it and asks again. With the
-// lifecycle log set no box is opened (the answer is null).
+// lifecycle log set no box is opened (the answer is null). One box at a time (audit minor 5): a box of a higher rank
+// takes the open one's place (which then resolves with REPLACED), any other waits until the open one is answered.
+const RANK = { info: 0, hang: 1, close: 2, stopped: 3 };
+const REPLACED = Symbol('replaced');
+let openBox = null; // { rank, control, done }
+let ending = false; // no further box once the application is ending
+
 async function askBox(box, buttons, options = {}) {
   record('box', { title: box.title, message: box.message, buttons });
   if (testLog) return null;
-  for (;;) {
-    const config = { type: 'warning', noLink: true, ...box, buttons, defaultId: 0, ...options };
-    const result = mainWindow ? await dialog.showMessageBox(mainWindow, config) : await dialog.showMessageBox(config);
-    if (buttons[result.response] !== OPEN_LOGS) return buttons[result.response];
-    await shell.openPath(app.getPath('logs'));
-    if (config.signal && config.signal.aborted) return null;
+  const { rank = RANK.info, signal, ...rest } = options;
+  while (openBox && rank <= openBox.rank) {
+    if (rank === RANK.stopped) return REPLACED; // one "stopped" box says it
+    await openBox.done;
   }
+  if (ending) return REPLACED;
+  if (signal && signal.aborted) return null;
+  if (openBox) openBox.control.abort();
+  const control = new AbortController();
+  if (signal) signal.addEventListener('abort', () => control.abort());
+  let finish;
+  const mine = { rank, control, done: new Promise((resolve) => { finish = resolve; }) };
+  openBox = mine;
+  try {
+    for (;;) {
+      const config = { type: 'warning', noLink: true, ...box, buttons, defaultId: 0, ...rest, signal: control.signal };
+      const result = mainWindow ? await dialog.showMessageBox(mainWindow, config) : await dialog.showMessageBox(config);
+      if (!control.signal.aborted && buttons[result.response] !== OPEN_LOGS) return buttons[result.response];
+      if (!control.signal.aborted) await shell.openPath(app.getPath('logs'));
+      if (control.signal.aborted) return REPLACED;
+    }
+  } finally {
+    if (openBox === mine) openBox = null;
+    finish();
+  }
+}
+
+// Audit minor 4: a termination signal (log-out, shutdown, kill) is not a person at the window, so there is no
+// question; R and its workers are stopped as on an ordinary close.
+function onTerminate() {
+  record('terminate-signal');
+  closeConfirmed = true;
+  quitting = true;
+  ending = true;
+  if (openBox) openBox.control.abort();
+  if (!mainWindow) {
+    app.quit();
+    return;
+  }
+  saveWindow();
+  mainWindow.destroy(); // window-all-closed stops R
 }
 
 // G6-01: restart or close. window-all-closed stops R before the application ends; the new start follows.
 function endApplication(restart) {
   closeConfirmed = true;
+  ending = true;
   if (restart && !relaunching) {
     relaunching = true;
     app.relaunch();
@@ -535,18 +576,21 @@ const CLOSE = 'Close MultiScholaR';
 async function engineStoppedBox() {
   if (engineStoppedShown) return;
   engineStoppedShown = true;
-  const choice = await askBox(texts.engineStopped(logFiles()), [RESTART, CLOSE, OPEN_LOGS], { cancelId: 1 });
-  endApplication(choice === RESTART);
+  const choice = await askBox(texts.engineStopped(logFiles()), [RESTART, CLOSE, OPEN_LOGS],
+    { cancelId: 1, rank: RANK.stopped });
+  if (choice !== REPLACED) endApplication(choice === RESTART);
 }
 
 async function pageStoppedBox() {
-  const choice = await askBox(texts.PAGE_STOPPED, [RESTART, CLOSE, OPEN_LOGS], { cancelId: 1 });
-  if (choice !== null) endApplication(choice === RESTART);
+  const choice = await askBox(texts.PAGE_STOPPED, [RESTART, CLOSE, OPEN_LOGS], { cancelId: 1, rank: RANK.stopped });
+  if (choice !== null && choice !== REPLACED) endApplication(choice === RESTART);
 }
 
 // G6-01: a page that stops answering is noticed by asking it something small every 5 s. Chromium's own 'unresponsive'
 // needs input and was not raised in the runs. The box closes by itself when the page answers again.
 const HANG_AFTER_MS = 30000;
+
+let lastProjectDir = null; // for "Open the project folder" while the page does not answer
 
 function watchPage(contents) {
   let waiting = null;
@@ -563,7 +607,8 @@ function watchPage(contents) {
         if (waiting !== asked || pageGone) return;
         if (closeAsking) { arm(); return; } // one question at a time
         asked.box = new AbortController();
-        const choice = await askBox(texts.NOT_ANSWERING, ['Wait', CLOSE, RESTART], { cancelId: 0, signal: asked.box.signal });
+        const choice = await askBox(texts.NOT_ANSWERING, ['Wait', CLOSE, RESTART], { cancelId: 0, signal: asked.box.signal,
+          rank: RANK.hang });
         if (waiting !== asked || asked.box.signal.aborted) return;
         if (choice === CLOSE || choice === RESTART) endApplication(choice === RESTART);
         else arm();
@@ -575,7 +620,10 @@ function watchPage(contents) {
       if (asked.box) asked.box.abort();
       if (waiting === asked) waiting = null;
     };
-    contents.executeJavaScript('1').then(done, done);
+    contents.executeJavaScript('(window.msrDesktop || {}).projectDir || null').then((folder) => {
+      lastProjectDir = folder;
+      done();
+    }, done);
   }, 5000);
 }
 
@@ -609,7 +657,7 @@ async function confirmClose() {
   if (question !== null) {
     const { buttons, ...box } = question;
     record('close-question', { message: box.message });
-    const choice = await askBox(box, buttons, { type: 'question', cancelId: 0 });
+    const choice = await askBox(box, buttons, { type: 'question', cancelId: 0, rank: RANK.close });
     if (choice !== null && choice !== buttons[1]) return;
   }
   closeConfirmed = true;
@@ -691,11 +739,15 @@ function watchDownload(item) {
 
 async function openProjectFolder() {
   const state = await pageState();
-  let folder = state && state.projectDir;
+  let folder = state ? state.projectDir : lastProjectDir;
   try { if (!folder || !fs.statSync(folder).isDirectory()) folder = null; } catch (error) { folder = null; }
   record('open-project-folder', { found: Boolean(folder) });
   if (folder) await shell.openPath(folder);
-  else await askBox({ title: 'No project folder', message: 'No project folder has been set up yet. Start an analysis on the Home page first.' }, ['OK'], { type: 'info' });
+  else {
+    const message = state ? 'No project folder has been set up yet. Start an analysis on the Home page first.'
+      : 'MultiScholaR is not answering, so the project folder is not known yet. Try again in a moment.';
+    await askBox({ title: 'No project folder', message }, ['OK'], { type: 'info' });
+  }
 }
 
 // ------------------------------------------------------------------- window
@@ -966,6 +1018,8 @@ if (!app.requestSingleInstanceLock()) {
     });
     pruneLogs();
     buildMenu();
+    // Registered once Electron is ready: it replaces Chromium's handler, which would ask the closing question.
+    if (!isWindows) process.on('SIGTERM', onTerminate);
     try {
       const probe = probeLauncher();
       record('probe', probe);
