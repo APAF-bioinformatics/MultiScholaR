@@ -1,0 +1,16 @@
+{
+  "requested_by": "Audit of the session parity repair: a repeated normalisation with RUV on the da parent; synthetic data",
+  "label": "aupar4-base",
+  "package_commit": "f56ab001848f21d902291a8047447e69092472db",
+  "base_commit": "none",
+  "tests": [
+    "test-zz-parity-again-lipid.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
