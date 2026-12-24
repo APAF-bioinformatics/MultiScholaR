@@ -1,0 +1,34 @@
+{
+ "requested_by": "UX fix model: the files the affected run failed, on the corrected head",
+ "label": "model2-fix-85edf0da",
+ "package_commit": "85edf0da9156cf02631d0a418937675de33c9a0d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-da-module.R",
+  "test-omics-design-core.R",
+  "test-omics-design-import-refusal.R",
+  "test-ux-fix-model.R",
+  "test-kit314-batch-declaration.R",
+  "test-module-ci-prot-da.R",
+  "test-prot-07b-da-handlers-compat.R",
+  "test-kit277-resave-carried-through.R",
+  "test-e2e-ux-fix-model.R"
+ ],
+ "shards": 9,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-e2e-ux-fix-model.R": 150
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
