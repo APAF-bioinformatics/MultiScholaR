@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux fix2 session c: dump the DA tab captures at the trial merge with lane da b",
+  "label": "ux2c-dump-da",
+  "package_commit": "3d5eed8ebac07536c34c4a18208a967e1c199526",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-da-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-da",
+        "test-omic-da-module.R",
+        "MULTISCHOLAR_KIT106_W1_DUMP"
+      ],
+      "env": {},
+      "out": "out-da",
+      "out_pattern": "(\\.dump|\\.txt|\\.tsv)$",
+      "timeout_minutes": 50
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
