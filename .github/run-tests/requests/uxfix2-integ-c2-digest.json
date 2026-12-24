@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX fix2 integration lane: the re-frozen design digest file",
+  "label": "uxfix2 integration c2-digest",
+  "package_commit": "7031575356a958ab2bd4cfc57958b983cf2fc0d5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-04b-design-server-shared.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
