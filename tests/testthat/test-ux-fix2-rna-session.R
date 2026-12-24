@@ -38,7 +38,7 @@ tree <- function(paths) {
     files <- files[!grepl("dia-native|workflow-e|workflow-export", files)]
     if (length(files)) stats::setNames(tools::md5sum(file.path(paths[[name]], files)), paste(name, files, sep = "/"))
   }))
-  found[order(names(found))]
+  if (length(found)) found[order(names(found))] else character()
 }
 travelling <- function(archive) {
   directory <- withr::local_tempdir()
@@ -77,44 +77,45 @@ test_that("B1: the settings of the saved differential analysis go back on the ta
   root <- withr::local_tempdir()
   exported <- trx_fix$project(root)
   runTrxReferenceDaAnalysis(exported$owner, getWorkflowStateReference(exported$owner),
-    list(da_q_val_thresh = 0.1, treat_lfc_cutoff = 0, da_test = "wilcoxon"), exported$workflow$contrasts_tbl)
+    list(da_q_val_thresh = 0.1, treat_lfc_cutoff = 0, da_test = "limma_voom"), exported$workflow$contrasts_tbl)
   trx_fix$trxSessionExport(exported)
   empty <- trx_fix$trxSessionEmptyProject(file.path(root, "empty"))
   loaded <- load_into(empty, archive_of(exported))
   expect_identical(loaded$status, "success", info = loaded$message)
   sent <- empty$session$userData$sent_inputs
-  expect_identical(sent$da_test, "wilcoxon")
+  expect_identical(sent$da_test, "limma_voom")
   expect_equal(sent$da_q_val_thresh, 0.1)
   expect_equal(sent$treat_lfc_cutoff, 0)
-  expect_match(loaded$message, "Wilcoxon rank-sum test (significance threshold 0.1)", fixed = TRUE)
+  expect_match(loaded$message, "limma-voom (significance threshold 0.1)", fixed = TRUE)
   expect_match(readLines(file.path(exported$source_dir, "filtered_session_summary.txt")), "had been run", all = FALSE)
 })
 
 test_that("B1: a test the user chose survives a session load; without one the recommendation runs", {
   trx_fix$trxSessionSkip()
-  testthat::local_mocked_bindings(trxDaRecommendation = function(...) list(test = "wilcoxon"),
+  recommended <- "wilcoxon"
+  testthat::local_mocked_bindings(trxDaRecommendation = function(...) list(test = recommended),
     trxDaRunRecorded = function(manager) FALSE)
   sent <- character()
   testthat::local_mocked_bindings(updateSelectInput = function(session, inputId, ..., selected = NULL) {
     sent <<- c(sent, selected)
   }, .package = "shiny")
   for (chose in c(TRUE, FALSE)) {
+    recommended <- "wilcoxon"
     bus <- shiny::reactiveValues(state_update_trigger = NULL, contrasts_tbl = NULL, state_manager = "first",
       native_session_restored = NULL)
     shiny::testServer(function(input, output, session) registerOmicDaTestRecommendation(input, session, bus), {
       session$flushReact()
-      session$setInputs(da_test = "edgeR_QL")
-      session$setInputs(da_test = "wilcoxon")
+      session$setInputs(da_test = "edgeR_QL") # what the page reports first
+      session$setInputs(da_test = "wilcoxon") # the echo of the recommendation
       if (chose) session$setInputs(da_test = "limma_voom")
       sent <<- character()
-      session$setInputs(da_test = if (chose) "limma_voom" else "edgeR_QL")
+      recommended <<- "edgeR_QL" # the loaded design is recommended another test
       bus$state_manager <- "second"
       bus$native_session_restored <- Sys.time()
-      if (!chose) session$setInputs(da_test = "edgeR_QL")
       bus$state_update_trigger <- Sys.time()
       session$flushReact()
     })
-    expect_identical(sent, if (chose) character() else "wilcoxon", info = paste("user chose:", chose))
+    expect_identical(sent, if (chose) character() else "edgeR_QL", info = paste("user chose:", chose))
   }
 })
 
@@ -306,6 +307,8 @@ test_that("a wrong path and a newer file format each have their own sentence", {
   exported <- trx_fix$project(root)
   trx_fix$trxSessionExport(exported)
   empty <- trx_fix$trxSessionEmptyProject(file.path(root, "empty"))
+  staged <- function() list.files(empty$paths$source_dir, all.files = TRUE, no.. = TRUE, pattern = "dia-native")
+  before <- staged()
   missing <- load_into(empty, file.path(root, "no-such-file.msdia.tar"))
   expect_match(missing$message, "There is no file at ")
   newer <- load_into(empty, crafted(archive_of(exported), function(directory, manifest) {
@@ -313,5 +316,28 @@ test_that("a wrong path and a newer file format each have their own sentence", {
     manifest
   }))
   expect_identical(newer$message, trxSessionRefusalTexts()$newer)
-  expect_length(list.files(empty$paths$source_dir, all.files = TRUE, no.. = TRUE, pattern = "dia-native"), 0L)
+  expect_identical(staged(), before)
+})
+
+test_that("a loaded Normalization tab is exported again with its figures", {
+  trx_fix$trxSessionSkip()
+  testthat::skip_if_not_installed("cowplot")
+  root <- withr::local_tempdir()
+  exported <- trx_fix$project(root, ruv = TRUE)
+  figure <- stripProtNormQcPlotOwners(ggplot2::ggplot(data.frame(x = 1:2, y = 1:2), ggplot2::aes(x, y)) +
+    ggplot2::geom_point())
+  normData <- list2env(list(ruv_optimization_results = list(counts = list(cancor_plot = figure, best_k = 1))))
+  held <- trxSessionNormTab(normData)
+  exported$workflow$trx_session_norm_tab <- held
+  restoreTrxNormTabState(exported$workflow, normData, list(binding = list(binding = transcriptomicsDeclarationBinding)))
+  expect_s3_class(normData$ruv_optimization_results$counts$cancor_plot, "ggplot")
+  again <- trxSessionNormTab(normData)
+  expect_identical(again$ruv_optimization_results, held$ruv_optimization_results)
+
+  messages <- character()
+  testthat::local_mocked_bindings(showNotification = function(ui, ...) messages <<- c(messages, ui), .package = "shiny")
+  normData$normalization_complete <- TRUE
+  exportOmicNormSession(list(), exported$workflow, exported$paths, "session test", normData, function(...) NULL,
+    list(binding = list(binding = transcriptomicsDeclarationBinding), norm = omicGuiTrxNorm()))
+  expect_match(paste(messages, collapse = " "), "Session saved")
 })
