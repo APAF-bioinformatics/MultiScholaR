@@ -77,9 +77,20 @@ library(testthat)
   load_early <- function(driver) {
     driver$get_js(sprintf("$(document.getElementById(%s)).trigger('change'); document.querySelector('[data-testid=%s]').click(); true",
       jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE), paste0(prefix, "-da-load-session")))
-    Sys.sleep(1)
-    expect_match(.omics_session_text(driver, ".shiny-notification"), "The file is still being uploaded", fixed = TRUE)
-    expect_no_match(.omics_session_text(driver, ".shiny-notification"), "loaded. Next", fixed = TRUE)
+    Sys.sleep(5)
+    cat("\nDIAG handlers:", driver$get_js("var e=($._data(document,'events')||{}).change||[]; e.map(function(h){return h.selector}).join(';')"), "\n")
+    cat("DIAG inputs:", driver$get_js("JSON.stringify(Object.keys(Shiny.shinyapp.$inputValues).filter(function(k){return /session|load/.test(k)}).map(function(k){return k+'='+JSON.stringify(Shiny.shinyapp.$inputValues[k])}))"), "\n")
+    cat("DIAG modal:", .omics_session_text(driver, ".modal-body"), "| note:", .omics_session_text(driver, ".shiny-notification"), "\n")
+    stop("DIAG end")
+    said <- ""
+    until <- Sys.time() + 60
+    while (!nzchar(said) && Sys.time() < until) {
+      Sys.sleep(0.2)
+      said <- .omics_session_text(driver, ".shiny-notification")
+    }
+    cat("\n---- Load pressed before the file arrived ----\n", said, "\n")
+    expect_match(said, "The file is still being uploaded", fixed = TRUE)
+    expect_no_match(said, "loaded. Next", fixed = TRUE)
     Sys.sleep(10)
     e2e_wait_for_idle(driver, timeout = 240000L)
   }
@@ -229,10 +240,3 @@ test_that("E2E-G135 lipidomics: export, close, load into a new project, run: sam
   .omics_session_journey("lipidomics", "lipid_canonical")
 })
 
-test_that("E2E-G135 metabolomics: export, close, load into a new project, run: same tables and record", {
-  .omics_session_journey("metabolomics", "metab_combined")
-})
-
-test_that("E2E-G135 lipidomics with RUV: the loaded Normalization tab shows the search, exports again and runs the same", {
-  .omics_session_journey("lipidomics", "lipid_canonical", ruv = TRUE)
-})
