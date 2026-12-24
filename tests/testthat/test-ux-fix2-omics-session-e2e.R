@@ -98,7 +98,8 @@ library(testthat)
   on.exit(e2e_stop_driver(second), add = TRUE)
   e2e_with_failure_artifacts(second, labels[["second"]], {
     e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
-    expect_match(load_file(second, archive), "comes from another project")
+    question <- load_file(second, archive)
+    expect_match(question, "comes from another project")
     e2e_wait_for_step_status(second, omic, "normalization", "complete", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)
     for (step in c("setup_import", "design_matrix", "quality_control")) {
@@ -110,6 +111,14 @@ library(testthat)
     e2e_switch_workflow_tab(second, omic, "norm", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)
     cat("\n---- normalisation tab ----\n", .omics_session_text(second, ".tab-pane.active"), "\n")
+    # The loaded tab holds the run: it can be exported again.
+    e2e_click_norm_export(second, omic)
+    until <- Sys.time() + 300
+    while (!file.exists(file.path(paths$second$source_dir, "filtered_session_latest.json"))) {
+      if (Sys.time() > until) stop("Timed out waiting for the loaded tab's export", call. = FALSE)
+      Sys.sleep(1)
+    }
+    e2e_wait_for_idle(second, timeout = 240000L)
     e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
     finish(second, labels[["second"]])
     e2e_assert_no_error_notifications(second)

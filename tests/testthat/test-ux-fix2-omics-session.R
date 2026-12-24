@@ -83,3 +83,30 @@ for (omic in c("lipidomics", "metabolomics")) {
     expect_match(stale$notes, "Session of 2026-10-28", fixed = TRUE)
   })
 }
+
+test_that("the Normalization tab of a loaded session holds the run: its tables, flags and figures", {
+  skip_if_not(workflowOwnerCapable())
+  case <- omicsSessionCase("lipidomics")
+  root <- withr::local_tempdir()
+  source_dir <- file.path(root, "a", "source")
+  dir.create(source_dir, recursive = TRUE)
+  workflow <- omicsSessionWorkflow(case, source_dir, omicsOwnerSession())
+  held <- omicsSessionNormData(case)
+  held$post_norm_obj <- getWorkflowStateReference(workflow$state_manager)
+  held$ruv_optimization_results <- list(assay1 = list(best_k = 2L,
+    cancor_plot = ggplot2::ggplot(data.frame(x = 1:2, y = 1:2), ggplot2::aes(x, y)) + ggplot2::geom_point()))
+  omicsSessionLipidExport(workflow, source_dir, held)
+
+  loaded <- omicsParityLoad(case, list.files(source_dir, full.names = TRUE), file.path(root, "b"))
+  normData <- new.env()
+  restoreOmicsNormTabState(loaded$workflow, normData, omicGuiConfig(case$omic))
+  expect_true(normData$normalization_complete)
+  expect_true(normData$correlation_filtering_complete)
+  expect_identical(normData$assay_names, held$assay_names)
+  expect_identical(normData$ruv_optimization_results$assay1$best_k, 2L)
+  expect_s3_class(normData$ruv_optimization_results$assay1$cancor_plot, "ggplot")
+  # The reference is one of the loaded owner's, so the tab's guards pass and Reset has its table.
+  expect_identical(normData$post_norm_obj$entity_id, getWorkflowStateReference(loaded$workflow$state_manager)$entity_id)
+  expect_true(assertOmicNormHeadIsResult(config <- omicGuiConfig(case$omic)$binding$binding, loaded$workflow$state_manager,
+    normData, "export"))
+})
