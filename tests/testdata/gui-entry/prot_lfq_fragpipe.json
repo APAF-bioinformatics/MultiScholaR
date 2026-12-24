@@ -2861,8 +2861,8 @@
       "artifacts": {
         "<store entries>": {
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-<ID>": 1,
-          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules-<ID>": 1,
+          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-base-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-contrasted-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-protein-counts-<ID>": 5,
@@ -3122,8 +3122,8 @@
       "artifacts": {
         "<store entries>": {
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-<ID>": 1,
-          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules-<ID>": 1,
+          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-base-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-contrasted-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-protein-counts-<ID>": 5,
@@ -3384,8 +3384,8 @@
       "artifacts": {
         "<store entries>": {
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-<ID>": 1,
-          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules-<ID>": 1,
+          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-base-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-contrasted-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-protein-counts-<ID>": 5,
@@ -3653,8 +3653,8 @@
       "artifacts": {
         "<store entries>": {
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-<ID>": 1,
-          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules-<ID>": 1,
+          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-base-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-contrasted-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-protein-counts-<ID>": 5,
@@ -3937,8 +3937,8 @@
       "artifacts": {
         "<store entries>": {
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-<ID>": 1,
-          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules-<ID>": 1,
+          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-base-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-contrasted-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-protein-counts-<ID>": 5,
@@ -4231,8 +4231,8 @@
       "artifacts": {
         "<store entries>": {
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-<ID>": 1,
-          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules-<ID>": 1,
+          "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/DA-contrast-output-num_sig_da_molecules_first_go-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-base-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-contrasted-fit-<ID>": 1,
           "scripts/proteomics/.dia-native-<ID>/.workflow-entities/entities/dia-protein-counts-<ID>": 5,

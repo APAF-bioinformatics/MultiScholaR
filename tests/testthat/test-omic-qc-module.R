@@ -705,7 +705,7 @@ test_that("W6 F104-04: trx's shared finalise reads a structural shell (no validi
     history <- owner$getHistory()
     expect_identical(history, c("initial", "trx_raw_data_s4", "trx_qc_complete"))
     expect_identical(fixture$workflow$tab_status$quality_control, "complete")
-    expect_identical(held$text, omicQcFinalizeText(sum(meta$assay_rows), NULL, history, config))
+    expect_identical(held$text, omicQcFinalizeText(sum(meta$assay_rows), NULL, history, config, "transcriptomics"))
     expect_identical(notes$notes, "[message] QC complete! Proceed to Normalization.")
 })
 

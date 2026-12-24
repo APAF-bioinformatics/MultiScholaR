@@ -1908,12 +1908,16 @@ test_that("KIT-110 W3 (D3): the frame registers each omic's outputs: lipid's and
         "ruv_k_separation_plot"))
     for (omic in c("lipidomics", "metabolomics")) {
         expect_identical(omicNormRegisteredAtStart(omic, omicGuiConfig(omic)$norm),
-            sort(c(omicNormFrozenUi[[if (omic == "lipidomics") "lipid" else "metab"]]$outputs, ruv_later)), info = omic)
+            # G3-10: the route's method note is in every UI and registered by proteomics' server only.
+            sort(setdiff(c(omicNormFrozenUi[[if (omic == "lipidomics") "lipid" else "metab"]]$outputs, ruv_later),
+                "norm-norm_method_note")), info = omic)
     }
     # Trx: the stage grid for two assay rows (P-21), its labels, the log and the RUV QC; the RUV renderers once the
     # grid has results (W1 (b-trx): 34 outputs before, 37 after).
     expect_identical(omicNormRegisteredAtStart("transcriptomics", omicGuiConfig("transcriptomics")$norm),
         sort(paste0("norm-", c(omicNormImageIds, omicNormLabelIds, "norm_log", "ruv_qc_ui",
+            # G3-21 (the next step) and G4-13 (the approach selected, and what applies it)
+            "norm_next_step", "ruv_apply_hint", "ruv_design_now",
             # KIT-312 (control list), KIT-129 (RUV design panel, k estimate and separation), KIT-316 (diagnostics D1 to D8)
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_default_note", "ruv_design_association_table", "ruv_design_summary",
             "ruv_diag_assay1", paste0(c("ruv_diag_d2", "ruv_diag_d3", "ruv_diag_d3_batch", "ruv_diag_d4", "ruv_diag_d5",
@@ -2031,7 +2035,9 @@ test_that("KIT-120 W3: the frame's UI under a group with its own texts, S4 downl
         "METRIC HELP", "PENALTY HELP", "ADAPTIVE HELP", "MANUAL K HELP", "SKIP HELP", "SKIP ALTERNATIVE HELP",
         "Run Normalization &amp; RUV", "Export Filtered Data Session", "EXPORT HELP", "Export S4 compatibility RDS", "S4 HELP",
         "Filtering Progression Summary", "POST NORM HELP", "% Proteins as Negative Controls:")) {
-        expect_identical(lengths(regmatches(html, gregexpr(text, html, fixed = TRUE))), 1L, info = text)
+        # G5-14: a slider's label also names its number box (aria-label).
+        times <- if (identical(text, "% Proteins as Negative Controls:")) 2L else 1L
+        expect_identical(lengths(regmatches(html, gregexpr(text, html, fixed = TRUE))), times, info = text)
     }
     for (text in c("Run Normalization Pipeline", "Export Normalized Data", "Auto-optimization runs independently",
         "Number of unwanted variation factors to remove")) {

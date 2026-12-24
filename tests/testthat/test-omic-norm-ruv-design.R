@@ -801,7 +801,9 @@ test_that("(fourth pass item 2) on a design with technical replicates the panel 
         updates <<- list()
         session$setInputs(ruv_design = "groups_all_features")
         expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
-        expect_identical(notices[[1L]], paste(table$texts[["not_available"]], table$texts[["technical_replicates_declared"]]))
+        # G2-31: there is no earlier choice to keep, so the default is said to be selected.
+        expect_identical(notices[[1L]], paste(table$texts[["not_available"]], table$texts[["technical_replicates_declared"]],
+            "The default is selected."))
         # the same state again: nothing is shown again
         updates <<- list()
         bus$state_update_trigger <- 2
