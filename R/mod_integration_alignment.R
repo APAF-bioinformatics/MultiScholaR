@@ -80,6 +80,11 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 integration_refused = function(error) {
                     structure(list(refusal = integrationAlignmentRefusal(error, summary$views, texts),
                         detail = conditionMessage(error)), class = "integration_alignment_refused")
+                },
+                # UX review G2-11: any other failure is said on the tab; the session is kept.
+                error = function(error) {
+                    structure(list(refusal = sprintf(texts[["align_refused"]], texts[["refusal_other"]]),
+                        detail = conditionMessage(error)), class = "integration_alignment_refused")
                 })
         })
         usable <- function(value) !is.null(value) && !inherits(value, "integration_alignment_refused")
@@ -153,6 +158,9 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             }, integration_refused = function(error) {
                 match_error(integrationRefusalText(error, texts))
                 NULL
+            }, error = function(error) {
+                match_error(integrationRefusalText(error, texts))
+                NULL
             })
             if (is.null(table)) return()
             match_table(table)
@@ -195,20 +203,33 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             value <- tryCatch(integrationAlignmentPreview(integrationImportedObject(manager, INTEGRATION_PREVIEW_FIELDS),
                 summary$views, match_table(), manager = manager),
                 integration_refused = function(error) list(text = integrationAlignmentRefusal(error, summary$views, texts),
+                    detail = conditionMessage(error)),
+                error = function(error) list(text = sprintf(texts[["align_refused"]], texts[["refusal_other"]]),
                     detail = conditionMessage(error)))
             if (!is.null(value[["text", exact = TRUE]])) {
                 confirm_error(value)
                 return()
             }
             dir <- paths$multiomic_inputs_dir %||% file.path(paths$results_dir, "multiomic_inputs")
-            file <- integrationSaveDesign(value$aligned$samples, dir)
-            confirmed <- list(samples = value$aligned$samples,
-                view_summary = value$aligned$view_summary, parameters = value$parameters,
-                manifests = summary$manifests, file = file, confirmed_at = Sys.time())
-            # KIT-063 item A: the match the model will use is saved beside the design.
-            if (!is.null(value$parameters$sample_match_table)) {
-                confirmed$sample_match_file <- integrationSaveSampleMatch(value$parameters$sample_match_table, dir)
-            }
+            # UX review G2-11: a file that cannot be written (open in another program) is said; nothing is confirmed.
+            writing <- "integration_design.tsv"
+            confirmed <- tryCatch({
+                file <- integrationSaveDesign(value$aligned$samples, dir)
+                confirmed <- list(samples = value$aligned$samples,
+                    view_summary = value$aligned$view_summary, parameters = value$parameters,
+                    manifests = summary$manifests, file = file, confirmed_at = Sys.time())
+                # KIT-063 item A: the match the model will use is saved beside the design.
+                if (!is.null(value$parameters$sample_match_table)) {
+                    writing <- "integration_sample_match.tsv"
+                    confirmed$sample_match_file <- integrationSaveSampleMatch(value$parameters$sample_match_table, dir)
+                }
+                confirmed
+            }, error = function(error) {
+                confirm_error(list(text = sprintf(texts[["design_not_saved"]], writing, texts[["confirm_button"]]),
+                    detail = conditionMessage(error)))
+                NULL
+            })
+            if (is.null(confirmed)) return()
             workflow_data$integration_alignment <- confirmed
             integrationMarkStaleModel(workflow_data)
             tab_status <- workflow_data$tab_status

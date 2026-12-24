@@ -452,6 +452,12 @@ integrationGuiTexts <- function() {
         match_rows_empty = "%d rows name neither a run nor a sample name; they are ignored.",
         # %s: the reason.
         match_refused = "The uploaded table cannot be used. %s",
+        # UX review G2-11.
+        match_not_text = paste("This is not a plain text table. In Excel choose Save As, then 'Text (Tab delimited) (*.txt)',",
+            "and upload that file."),
+        # %s: the file, then the button's label.
+        design_not_saved = paste("The sample table could not be saved. Close %s if it is open in another program, then press",
+            "'%s' again."),
         refusal_sample_match_invalid = paste("Check that the table has the columns omic, run and biological_sample, that",
             "every run listed has a biological sample, and that each run appears only once."),
         # %d: runs (Model tab, the settings the confirmed table fixed).
@@ -1884,10 +1890,37 @@ integrationAlignmentPreview <- function(object, views, match = NULL, manager = N
 #' @return A data frame.
 #' @noRd
 integrationReadSampleMatch <- function(path) {
-    tryCatch(utils::read.delim(path, colClasses = "character", check.names = FALSE, na.strings = character(),
-        stringsAsFactors = FALSE, quote = "", comment.char = ""),
+    tryCatch({
+        # UX review G2-11: UTF-8, UTF-16 (Excel's "Unicode Text") and Windows-1252 (Excel's "Text (Tab delimited)" on
+        # Windows) are read; anything else is not a plain text table.
+        utf8 <- integrationUploadedText(readBin(path, "raw", n = file.size(path)))
+        if (is.na(utf8)) integrationGuiRefuse(integrationGuiTexts()[["match_not_text"]], "integration_sample_match_invalid")
+        plain <- tempfile(fileext = ".tsv")
+        on.exit(unlink(plain), add = TRUE)
+        writeBin(charToRaw(utf8), plain)
+        utils::read.delim(plain, colClasses = "character", check.names = FALSE, na.strings = character(),
+            stringsAsFactors = FALSE, quote = "", comment.char = "",
+            encoding = if (isTRUE(l10n_info()[["UTF-8"]])) "unknown" else "UTF-8")
+    }, integration_refused = function(error) stop(error),
         error = function(error) integrationRefuse(sprintf("the sample match file cannot be read as a tab-separated table: %s",
             conditionMessage(error)), "integration_sample_match_invalid"))
+}
+
+#' The uploaded file's bytes as UTF-8 text without a byte-order mark (UX review G2-11): UTF-16 by its byte-order mark,
+#' else UTF-8 when valid, else Windows-1252.
+#' @return One string, or NA when the bytes are not text.
+#' @noRd
+integrationUploadedText <- function(bytes) {
+    mark <- as.integer(utils::head(bytes, 2L))
+    text <- if (identical(mark, c(255L, 254L)) || identical(mark, c(254L, 255L))) {
+        iconv(list(bytes[-(1:2)]), if (mark[[1L]] == 255L) "UTF-16LE" else "UTF-16BE", "UTF-8")
+    } else if (!any(bytes == as.raw(0L))) {
+        plain <- rawToChar(bytes)
+        if (validUTF8(plain)) plain else iconv(plain, "windows-1252", "UTF-8")
+    } else {
+        NA_character_
+    }
+    if (is.na(text)) NA_character_ else sub("^\xef\xbb\xbf", "", text, useBytes = TRUE)
 }
 
 #' What an uploaded sample match does, in words (KIT-063 item A): runs given another biological sample, and the rows

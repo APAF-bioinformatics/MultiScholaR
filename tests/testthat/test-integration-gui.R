@@ -957,3 +957,47 @@ test_that("UX G1-37: importing again over a confirmed table or a model asks firs
     })
     expect_match(as.character(mod_integration_import_ui("x")), "b.disabled = true", fixed = TRUE)
 })
+
+# UX review G2-11: a sample table that is not UTF-8, and a design file that cannot be written, keep the session.
+test_that("UX G2-11: UTF-16 and Windows-1252 sample tables are read, a non-text file is refused, a locked file is said", {
+    texts <- integrationGuiTexts()
+    text <- "omic\trun\tsaved_biological_sample\tbiological_sample\nproteomics\tp1\tA_1\tJos\u00e9_1\n"
+    write <- function(bytes, env = parent.frame()) {
+        path <- withr::local_tempfile(.local_envir = env)
+        writeBin(bytes, path)
+        path
+    }
+    plain <- integrationReadSampleMatch(write(charToRaw(enc2utf8(text))))
+    expect_identical(plain$biological_sample, "Jos\u00e9_1")
+    for (bytes in list(
+        c(as.raw(c(255, 254)), iconv(text, "UTF-8", "UTF-16LE", toRaw = TRUE)[[1L]]),
+        c(as.raw(c(254, 255)), iconv(text, "UTF-8", "UTF-16BE", toRaw = TRUE)[[1L]]),
+        iconv(text, "UTF-8", "windows-1252", toRaw = TRUE)[[1L]],
+        c(as.raw(c(239, 187, 191)), charToRaw(enc2utf8(text))))) {
+        expect_identical(integrationReadSampleMatch(write(bytes)), plain)
+    }
+    refused <- expect_error(integrationReadSampleMatch(write(as.raw(c(80, 75, 3, 4, 0, 0, 7)))),
+        class = "integration_sample_match_invalid")
+    expect_identical(integrationRefusalText(refused, texts)$sentence, texts[["match_not_text"]])
+
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intGuiProject()
+    bus <- intGuiImported(project$paths)
+    # A folder where the design file goes: the write fails, as it does while another program holds the file.
+    blocked <- file.path(project$paths$multiomic_inputs_dir, "integration_design.tsv")
+    dir.create(blocked, recursive = TRUE)
+    upload <- write(as.raw(c(80, 75, 3, 4, 0, 0, 7)))
+    shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        session$setInputs(match_upload = data.frame(name = "t.txt", size = 7, type = "text/plain", datapath = upload,
+            stringsAsFactors = FALSE))
+        expect_match(gsub("&#39;", "'", output$match_status$html), texts[["match_not_text"]], fixed = TRUE)
+        session$setInputs(confirm = 1)
+        expect_match(gsub("&#39;", "'", output$confirm_status$html),
+            sprintf(texts[["design_not_saved"]], "integration_design.tsv", texts[["confirm_button"]]), fixed = TRUE)
+        expect_null(bus$integration_alignment)
+        unlink(blocked, recursive = TRUE)
+        session$setInputs(confirm = 2)
+        expect_false(is.null(bus$integration_alignment))
+    })
+})
