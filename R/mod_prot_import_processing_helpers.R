@@ -12,7 +12,7 @@ buildProtImportProcessingModal <- function(ns, initialStatus = "Initializing..."
           )
         , shiny::tags$div(
             id = ns("processing_status_text")
-            , role = "status", style = "font-size: 16px;"
+            , style = "font-size: 16px; color: #333;"
             , initialStatus
           )
         , shiny::tags$div(
