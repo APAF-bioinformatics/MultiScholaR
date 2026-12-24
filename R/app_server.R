@@ -288,6 +288,7 @@ app_server <- function(input, output, session) {
     project_base_dir = NULL,
     initialized_omics = character() # Track which modules have been spun up
   )
+  registerDesktopState(session, values) # G1-36: what the desktop window asks about before it closes
 
   # KIT-373: when each setup started, so the log (the file testers send) shows where the time goes after "Continue".
   # The logger stamps whole seconds, so each line also carries the seconds since Continue to 0.1 s.
