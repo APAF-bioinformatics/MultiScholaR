@@ -30,6 +30,7 @@ e <- new.env(parent = asNamespace("MultiScholaR"))
 setwd("tests/testthat")
 for (h in list.files(".", "^helper.*\\.R$")) try(sys.source(h, e), silent = TRUE)
 s <- readLines("test-integration-record.R"); p <- tempfile(); writeLines(s[seq_len(grep("^test_that\\(", s)[1L] - 1L)], p); sys.source(p, e)
+e$intRecData <- function() file.path(tree, "tests", "testdata", "integration")
 facts <- function(manager) withWorkflowStateScope(manager, function() {
   x <- manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]
   value <- hydrateSavedWorkflowEntity(manager$.context$store, x$reference)$value
