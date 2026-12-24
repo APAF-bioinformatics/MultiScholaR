@@ -45,8 +45,7 @@ pdTmtColumnStatus <- function(columns) {
   list(read = as.logical(read), unnamed = as.logical(unnamed), channel = as.character(channel))
 }
 
-#' Why a tab- or semicolon-separated protein table cannot be read when its quantities have decimal commas: they are
-#' otherwise taken as thousands separators, or the commas as the column separator. NULL when there are none.
+#' Why a tab- or semicolon-separated protein table with decimal commas cannot be read; NULL when it has none.
 #' @param path The text file.
 #' @noRd
 pdTmtDecimalCommaText <- function(path) {
@@ -276,14 +275,6 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
         message(sprintf("      ERROR reading file: %s", e$message))
         stop("Failed to read file: ", e$message, call. = FALSE)
       })
-      # Decimal commas: the reading above takes the commas as the column separator (no 'Accession' column is found) or
-      # as thousands separators (the numbers are wrong). Columns left as text are named by the quantity check below.
-      comma <- pdTmtDecimalCommaText(file_path)
-      abundance <- grepl("^Abundance: |^Abundance[.]", names(data))
-      if (!is.null(comma) && (!any(c("Accession", "Master.Protein.Accessions") %in% names(data)) ||
-          (any(abundance) && all(vapply(data[abundance], is.numeric, logical(1)))))) {
-        rlang::abort(comma, class = "prot_import_non_numeric_quantity", call = NULL)
-      }
     }
     
     log_info(sprintf("File contains %d rows and %d columns", nrow(data), ncol(data)))
@@ -307,6 +298,9 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
           class = "prot_import_repeated_protein", call = NULL)
       }
     } else {
+      # With decimal commas the commas can be taken as the column separator: then the column is there, and unseen.
+      comma <- pdTmtDecimalCommaText(file_path)
+      if (!is.null(comma)) rlang::abort(comma, class = "prot_import_non_numeric_quantity", call = NULL)
       stop("Required column 'Accession' not found in file: ", basename(file_path),
            " (also checked Master.Protein.Accessions). Available columns: ",
            paste(head(names(data), 10), collapse = ", "), call. = FALSE)

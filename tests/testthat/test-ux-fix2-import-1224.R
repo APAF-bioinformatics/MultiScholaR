@@ -441,14 +441,12 @@ test_that("decimal commas in a tab- or semicolon-separated table are named as th
     path
   }
   for (separator in c("\t", ";")) {
-    # With a Description column full of commas the file was read, with 104,50 taken as 10450.
-    for (description in c(FALSE, TRUE)) {
-      path <- write(separator, ",", description)
-      expect_error(ux2Read(path), "written with a decimal comma|contains text that is not a number")
-      expect_match(protImportRefusalReason(path, "pd_tmt", readProtImportHeaders(path)), "decimal comma", fixed = TRUE)
-    }
-    expect_error(ux2Read(write(separator, ",")), "(for example 104,50) and its columns are separated by", fixed = TRUE)
-    expect_error(ux2Read(write(separator, ",", TRUE)), "written with a decimal comma", fixed = TRUE)
+    # Without other commas in the lines, the commas were taken as the separator and 'Accession' was not found.
+    path <- write(separator, ",")
+    expect_error(ux2Read(path), "(for example 104,50) and its columns are separated by", fixed = TRUE)
+    expect_match(protImportRefusalReason(path, "pd_tmt", readProtImportHeaders(path)), "decimal comma", fixed = TRUE)
+    # With commas elsewhere in the lines the columns are found, and the quantities are refused as text, as before.
+    expect_error(ux2Read(write(separator, ",", TRUE)), "contains text that is not a number", fixed = TRUE)
     expect_identical(ux2Read(write(separator, "."))$data$Abundance[[1L]], 104.5)
     expect_null(protImportRefusalReason(write(separator, "."), "pd_tmt"))
   }

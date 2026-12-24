@@ -421,3 +421,21 @@ test_that("audit in the app: plexes that coincide with the groups are said on th
   ux2Say("coincide summary: %s", ux2Text(driver, summary))
   expect_match(ux2Text(driver, summary), "cannot be separated (for example", fixed = TRUE)
 })
+
+test_that("decimal commas in the app: the card and the refusal give the reason", {
+  skip_if_no_e2e_browser()
+  table <- utils::read.delim(ux2TwoPlexTable(), check.names = FALSE, colClasses = "character")
+  table <- table[c("Accession", grep("^Abundance: ", names(table), value = TRUE))]
+  table[-1L] <- lapply(table[-1L], function(x) chartr(".", ",", sprintf("%.2f", as.numeric(x))))
+  session <- ux2Start("ux2-comma")
+  driver <- session$driver
+  ux2Import(driver, ux2Write(table, "comma-"), "auto", ux2Fasta())
+  card <- ux2Text(driver, e2e_input_id("proteomics", "import", "format_detection"))
+  ux2Say("comma card: %s", card)
+  expect_match(card, "written with a decimal comma", fixed = TRUE)
+  ux2Press(driver)
+  shown <- ux2Text(driver, e2e_input_id("proteomics", "import", "import_status"))
+  ux2Say("comma status: %s", shown)
+  expect_match(shown, "written with a decimal comma", fixed = TRUE)
+  expect_no_match(shown, "Required column", fixed = TRUE)
+})
