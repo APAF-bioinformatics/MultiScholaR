@@ -1,0 +1,82 @@
+{
+  "requested_by": "Independent re-audit of the UX shell repair: audit-shell-b-1224-g1-head",
+  "label": "audit-shell-b-1224-g1-head",
+  "package_commit": "73a70c50cb52e5212686ed1e1b5d035268d23c18",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "lipid_canonical",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/lipid_canonical/contrast",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "metab_lc",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/metab_lc/contrast",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "metab_combined",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/metab_combined/contrast",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "trx_screen",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/trx_screen/contrast",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "ruv_metab",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/ruv_metab/contrast",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
