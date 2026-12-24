@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX fix2 integration lane: the two files touched by the last commit",
+  "label": "uxfix2 integration head r5",
+  "package_commit": "847cdf4cdec9930499aa94b8bf8da000871df27c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-record.R",
+    "test-kit439-coregulation-export.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
