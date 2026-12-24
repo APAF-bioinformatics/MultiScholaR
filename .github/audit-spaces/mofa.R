@@ -6,7 +6,7 @@ local({
     say("MOFA capability ", paste(names(unlist(integrationMofaCapability())), unlist(integrationMofaCapability()), collapse = " | "))
     hashes <- character()
     kept <- list()
-    for (label in c("plain-1", "plain-2", "plain-3", "space 1", "space  2", "\u00e9 3")) tryCatch({
+    for (label in if (nzchar(Sys.getenv("AUDIT_LABELS"))) strsplit(Sys.getenv("AUDIT_LABELS"), ",")[[1L]] else c("plain-1", "plain-2", "space 1")) tryCatch({
         root <- file.path(base, label); dir.create(root, recursive = TRUE)
         source_dir <- file.path(root, "scripts", "integration"); dir.create(source_dir, recursive = TRUE)
         for (omic in omics) { d <- file.path(root, "integration", omic); dir.create(d, recursive = TRUE)
@@ -22,7 +22,7 @@ local({
         started <- Sys.time()
         id <- runWorkflowAction(INTEGRATION_MODEL_OPERATION, list(state = checked$source), checked$request, owner, reservation = reservation)
         dir <- owner$job$paths$request_dir
-        scratch <- workflowUnitScratch(app$config, dir, "worker")
+        scratch <- if (exists("workflowUnitScratch")) workflowUnitScratch(app$config, dir, "worker") else file.path(dir, "worker-scratch")
         done <- await(owner, scratch)
         logs <- list.files(app$config$root, "[.]log$", full.names = TRUE)
         if (!identical(done$status, "complete")) say("MOFA ", encodeString(label), " FAILED ", done$status, " ", done$error, " ",

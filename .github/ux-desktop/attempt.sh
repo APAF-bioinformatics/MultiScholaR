@@ -25,6 +25,8 @@ if [ "$RUNNER_OS" = Linux ]; then
   sampler=$!
   timeout -k 10 2500 dbus-run-session -- node "$here/routes.js" "$route" || echo "ended with $?"
   sleep 8; kill $sampler; sed 's/^/AUDIT SAMPLE /' "$UX_OUT/scratch-peaks.txt"
+  sudo find /var/tmp/multischolar-tmp-* /tmp/Rtmp* -maxdepth 2 -printf 'AUDIT LEFT %M %u %s %p\n' 2>/dev/null | head -40
+  (cd "$UX_WORK/projects" && find . -type f -size -200M -print0 | sort -z | xargs -0 sha256sum) > "$UX_OUT/hashes.txt"; sed 's/^/AUDIT HASH /' "$UX_OUT/hashes.txt" | grep -vE '\.(rds|lock)$|/\.workflow-(entities|export)/' | head -900
 else
   timeout -k 10 2500 node "$here/routes.js" "$route" || echo "ended with $?"
 fi

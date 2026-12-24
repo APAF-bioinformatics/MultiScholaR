@@ -14,3 +14,6 @@ for (label in c("Analyse-data", "d\u00e0ta \u00c5", "d\u00e0ta\u00c5", "Analyse\
     E$workflowProcessForget(unit)
 }, error = function(e) say(encodeString(label), " ERROR ", conditionMessage(e)))
 say("tempdir ", tempdir(), " mode ", format(file.info(tempdir())$mode))
+own <- E$workflowPrivateScratch(); say("private folder ", own, " mode ", format(file.info(own)$mode))
+old <- paste0("/var/tmp/", E$workflowScratchPrefix(), "old"); dir.create(old); Sys.setFileTime(old, Sys.time() - 3600)
+say("swept ", E$sweepWorkflowPrivateScratch(), "; own folder there ", dir.exists(own))

@@ -17,13 +17,13 @@ local({
         owner <- newWorkflowExecutionController(manager, app)
         runWorkflowAction("precursor_rollup", list(state = getDIAStateReference(manager)), list(), owner)
         dir <- owner$job$paths$request_dir
-        scratch <- workflowUnitScratch(app$config, dir, "worker")
+        scratch <- if (exists("workflowUnitScratch")) workflowUnitScratch(app$config, dir, "worker") else file.path(dir, "worker-scratch")
         done <- await(owner, scratch)
         logs <- list.files(app$config$root, "[.]log$", full.names = TRUE)
         say("STEP ", label, " chars ", nchar(dir), " outside ", !startsWith(scratch, dir), " status ", done$status, " sha ",
             if (identical(done$status, "complete")) substr(digest::digest(manager$getState()@peptide_data, algo = "sha256"), 1, 16) else
             paste("-", done$error, paste(unlist(lapply(logs, readLines, warn = FALSE)), collapse = " / ")),
-            " scratch left ", dir.exists(scratch), " peak bytes ", scratch_peak$bytes)
+            " mode ", format(file.info(app$config$root)$mode), " project files sha ", projectSha(parent), " scratch left ", dir.exists(scratch), " peak bytes ", scratch_peak$bytes)
         closeWorkflowExecutionController(owner); closeDIAStateAdapter(manager)
     }, error = function(e) say("STEP ", label, " ERROR ", conditionMessage(e)))
     say("left in the session's folder: ", paste(msrFolders(), collapse = " "), ".")

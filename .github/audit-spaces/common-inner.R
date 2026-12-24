@@ -25,3 +25,6 @@ await <- function(owner, scratch, seconds = 1500) {
     }
 }
 msrFolders <- function() c(list.files(tempdir(), "^msr-", full.names = TRUE), list.files(dirname(tempdir()), "^msr-", full.names = TRUE))
+# Every data table the step left in the project, by content (parquet and tsv; the stores' own metadata carries times and ids).
+projectSha <- function(root) { f <- list.files(root, "[.](parquet|tsv|csv)$", recursive = TRUE, full.names = TRUE, all.files = TRUE)
+    paste(length(f), substr(digest::digest(sort(vapply(f, function(x) digest::digest(file = x, algo = "sha256"), "")) |> unname(), algo = "sha256"), 1, 12)) }

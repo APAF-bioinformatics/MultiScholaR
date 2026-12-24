@@ -40,13 +40,17 @@ jobs:
           done | tee -a "$GITHUB_OUTPUT"
 
   linux:
-    name: "Linux ${{ matrix.route }}"
+    name: "Linux ${{ matrix.route }} ${{ matrix.code }}"
     needs: plan
     if: needs.plan.outputs.linux != '[]'
     strategy:
       fail-fast: false
       matrix:
-        route: ${{ fromJSON(needs.plan.outputs.linux) }}
+        include:
+          - {route: dia, code: fix, sha: 64468adbe3f59eada9a190280a9394e59cace2f5}
+          - {route: dia, code: base, sha: 13051d9baad30f2ca1444f19b6cde3cde6cae1d7}
+          - {route: dia-path, code: fix, sha: 64468adbe3f59eada9a190280a9394e59cace2f5}
+          - {route: tmt, code: fix, sha: 64468adbe3f59eada9a190280a9394e59cace2f5}
     runs-on: ubuntu-22.04
     timeout-minutes: 200
     env:
@@ -56,6 +60,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: ${{ matrix.sha }}
       - name: Paths; the build container where the runner is not Ubuntu 22.04
         run: |
           {
@@ -90,7 +95,7 @@ jobs:
         run: |
           echo "packaging/package-commit.sh sha256 $(sha256sum packaging/package-commit.sh | cut -d' ' -f1)"
           source packaging/package-commit.sh
-          package_tree_checks "$GITHUB_SHA"
+          package_tree_checks "$(git rev-parse HEAD)"
           result=$(package_commit_rule HEAD "origin/$RELEASE_LINE")
           package_commit="${result%% *}"
           on_release_line="${result##* }"
@@ -189,6 +194,8 @@ jobs:
           dest="$(echo "$XDG_DATA_HOME"/multischolar/*)"
           rm -rf "$RUNNER_TEMP/unpack"
           { echo "XDG_DATA_HOME=$XDG_DATA_HOME"; echo "UX_APP=$dest/multischolar"; echo "UX_APPDIR=$dest"; echo "UX_WORK=$RUNNER_TEMP/uxwork"; echo "UX_ARCHIVE=$ARCHIVE"; } >> "$GITHUB_ENV"
+      - name: "The driver"
+        run: git fetch -q origin "$GITHUB_REF_NAME" && git checkout -q FETCH_HEAD -- .github/ux-desktop .github/audit-spaces
       - name: "Attempt 1"
         id: a1
         if: ${{ always() && steps.app.outcome == 'success' }}
@@ -203,7 +210,7 @@ jobs:
         if: ${{ always() && steps.app.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ux-export-linux-${{ matrix.route }}-a1
+          name: ux-export-linux-${{ matrix.route }}-${{ matrix.code }}-a1
           path: ux-out/
           retention-days: 7
           if-no-files-found: ignore
@@ -221,7 +228,7 @@ jobs:
         if: ${{ always() && steps.app.outcome == 'success' && steps.a1.outputs.again == 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ux-export-linux-${{ matrix.route }}-a2
+          name: ux-export-linux-${{ matrix.route }}-${{ matrix.code }}-a2
           path: ux-out/
           retention-days: 7
           if-no-files-found: ignore
@@ -239,7 +246,7 @@ jobs:
         if: ${{ always() && steps.app.outcome == 'success' && steps.a2.outputs.again == 'true' }}
         uses: actions/upload-artifact@v4
         with:
-          name: ux-export-linux-${{ matrix.route }}-a3
+          name: ux-export-linux-${{ matrix.route }}-${{ matrix.code }}-a3
           path: ux-out/
           retention-days: 7
           if-no-files-found: ignore

@@ -13,7 +13,13 @@ while time.time() < end:
                 try:
                     os.mkdir(f); os.chmod(f, 0o777); print('AUDIT PLANT made first:', f, 'for', root.decode(), flush=True)
                 except FileExistsError: print('AUDIT PLANT too late:', f, flush=True)
-                for _ in range(600):
+                import subprocess
+                for d in [x for x in os.listdir('/var/tmp') if x.startswith('multischolar-tmp-')]:
+                    d = '/var/tmp/' + d
+                    for what, act in (('list', lambda: os.listdir(d)), ('rename', lambda: os.rename(d, d + 'x')), ('mkdir inside', lambda: os.mkdir(d + '/' + os.path.basename(f))), ('rmdir', lambda: os.rmdir(d))):
+                        try: act(); print('AUDIT PLANT', what, d, 'WORKED', flush=True)
+                        except OSError as e: print('AUDIT PLANT', what, d, e.strerror, flush=True)
+                for _ in range(300):
                     r = [x for x in os.listdir(f) if x.startswith('Rtmp')]
                     if r: break
                     time.sleep(0.1)

@@ -3,7 +3,7 @@ import glob, os, time
 peak = {}
 last = time.time()
 while True:
-    for d in glob.glob('/tmp/Rtmp*/msr-*') + glob.glob('/var/tmp/msr-*'):
+    for d in glob.glob('/tmp/Rtmp*/msr-*') + glob.glob('/var/tmp/multischolar-tmp-*/msr-*'):
         files = []
         for r, _, n in os.walk(d):
             for f in n:
@@ -16,5 +16,5 @@ while True:
         with open(os.environ['SAMPLE_OUT'], 'w') as o:
             print('folders seen', len(peak), 'largest', max([p[0] for p in peak.values()], default=0), file=o)
             for d, p in sorted(peak.items(), key=lambda x: -x[1][0]): print(p[0], os.path.basename(d), p[1], file=o)
-            print('present now', glob.glob('/tmp/Rtmp*/msr-*') + glob.glob('/var/tmp/msr-*'), file=o)
+            print('present now', glob.glob('/tmp/Rtmp*/msr-*') + glob.glob('/var/tmp/multischolar-tmp-*/msr-*'), file=o)
     time.sleep(0.1)
