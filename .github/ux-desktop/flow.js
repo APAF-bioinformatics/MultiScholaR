@@ -145,23 +145,29 @@ async function qc(page, stopBefore) {
       await page.set(id.qc(tabs), sub);
       await L.sleep(500);
       if (stopBefore === action) return id.qc(action);
-      await timed(sub, async () => { await page.clickId(id.qc(action)); await L.sleep(1500); await page.idle(3000, 600000); });
+      await timed(sub, async () => { await page.clickId(id.qc(action)); await L.sleep(1500); await page.idle(3000, 600000); await clear(page); });
       await page.notes(sub);
     }
   }
   return null;
 }
+// a step's "Applying ..." notice stays until it has finished; a button pressed before that is refused
+async function clear(page) {
+  await L.sleep(1500);
+  await page.waitFor("!Array.from(document.querySelectorAll('.shiny-notification')).some(n=>/^\\W*Applying /.test(n.innerText.trim()))", 300000, 'the running step');
+}
 async function norm(page) {
   await tab(page, 'normalization');
   await page.waitFor("document.querySelector('[data-testid=\"prot-tab-normalization\"]')", 90000, 'the normalisation page');
   await L.sleep(25000); await page.idle(4000, 600000); // the tab first draws its own figures
-  await timed('normalisation', async () => { await page.testid('prot-norm-run'); await L.sleep(30000); await page.idle(4000, 600000); });
+  await clear(page);
+  await timed('normalisation', async () => { await page.testid('prot-norm-run'); await L.sleep(30000); await page.idle(4000, 600000); await clear(page); });
   await page.notes('after normalisation');
   await page.set(id.norm('norm_qc_tabs'), 'Correlation Filtering');
   await page.set(id.norm('min_pearson_correlation_threshold'), 0.5);
-  await page.clickId(id.norm('apply_correlation_filter')); await L.sleep(20000); await page.idle(4000, 300000);
+  await page.clickId(id.norm('apply_correlation_filter')); await L.sleep(20000); await page.idle(4000, 300000); await clear(page);
   await page.notes('after correlation filter');
-  await page.clickId(id.norm('apply_ruv_covariates')); await L.sleep(30000); await page.idle(4000, 300000);
+  await page.clickId(id.norm('apply_ruv_covariates')); await L.sleep(30000); await page.idle(4000, 300000); await clear(page);
   await page.notes('after RUV');
   await page.testid('prot-norm-export-session'); await L.sleep(10000); await page.idle(4000, 300000);
   await page.notes('after export');

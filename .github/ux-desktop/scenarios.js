@@ -289,7 +289,10 @@ async function download(page, tag, press) {
   const saveWindow = (w) => /save|^https?:/i.test(w.title); // Linux titles the window with the download address
   const dialog = L.windows().find(saveWindow);
   log(tag, 'save window', dialog ? dialog.title : 'none seen');
-  if (dialog) { key('enter'); await sleep(7000); shot(`r07-${tag}-2-after-save`); }
+  if (dialog) {
+    // Linux: Return does not press Save from the automated keyboard, so the Save button is pressed with the mouse
+    if (WIN) key('enter'); else { const d = L.windows().find(saveWindow); L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); }
+    await sleep(7000); shot(`r07-${tag}-2-after-save`); }
   await sleep(2000);
   const added = [...listing()].filter((f) => !before.has(f));
   log(tag, 'new files', added.map(inspect));
@@ -324,7 +327,7 @@ S.full = async () => {
       const frame = `document.querySelector('[id="${F.id.da('volcano_glimma')}"] iframe')`;
       const found = await page.eval(`(()=>{const f=${frame};if(!f||!f.contentDocument)return null;return Array.from(f.contentDocument.querySelectorAll('button,a,div.vega-actions a,select,option')).map(e=>(e.innerText||'').trim()).filter(Boolean).slice(0,40)})()`);
       log('volcano controls', found);
-      const at = await page.eval(`(()=>{const f=${frame};if(!f)return null;f.scrollIntoView({block:'start'});const b=Array.from(f.contentDocument.querySelectorAll('button')).find(e=>/save/i.test(e.innerText));if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),o=f.getBoundingClientRect();return {x:o.left+r.left+r.width/2,y:o.top+r.top+r.height/2,label:b.innerText.trim()}})()`);
+      const at = await page.eval(`(()=>{const f=${frame};if(!f)return null;f.scrollIntoView({block:'start'});const b=Array.from(f.contentDocument.querySelectorAll('button')).find(e=>/save plot/i.test(e.innerText));if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),o=f.getBoundingClientRect();return {x:o.left+r.left+r.width/2,y:o.top+r.top+r.height/2,label:b.innerText.trim()}})()`);
       log('save-plot button', at);
       if (at) {
         const press = async (p) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }); };
