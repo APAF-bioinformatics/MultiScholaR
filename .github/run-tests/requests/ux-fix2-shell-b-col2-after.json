@@ -1,0 +1,29 @@
+{
+  "requested_by": "shell lane: contrast of every page, after",
+  "label": "shell lane: contrast of every page, after",
+  "package_commit": "aebdcd6fe8e330619fb4b9f3ec7de10cefb49196",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-colours.R",
+    "test-ux-fix2-shell-pages-lipid.R",
+    "test-ux-fix2-shell-pages-metab.R",
+    "test-ux-fix2-shell-pages-trx.R",
+    "test-ux-fix2-shell-pages-dia.R",
+    "test-ux-fix2-shell-pages-limpa.R",
+    "test-ux-fix2-shell-pages-tmtlfq.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

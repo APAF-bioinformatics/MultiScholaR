@@ -1,0 +1,23 @@
+{
+  "requested_by": "shell lane: intensity and RUV tables, base",
+  "label": "shell lane: intensity and RUV tables, base",
+  "package_commit": "d1521bcf8d1e1fb4c2a3e0d58969b88d62311275",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-colours.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
