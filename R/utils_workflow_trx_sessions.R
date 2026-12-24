@@ -203,7 +203,12 @@ markTrxSessionExported <- function(workflowData, session = shiny::getDefaultReac
 #' the run did with the design. A figure is kept as its drawn form, which carries no live objects.
 #' @noRd
 trxSessionNormTab <- function(normData) {
-    drawn <- function(plot) if (inherits(plot, "ggplot")) ggplot2::ggplotGrob(stripProtNormQcPlotOwners(plot)) else plot
+    # A figure a load has put back is kept as the form it was saved in, so a loaded tab is exported again unchanged.
+    drawn <- function(plot) {
+        kept <- attr(plot, "session_grob", exact = TRUE)
+        if (!is.null(kept)) return(kept)
+        if (inherits(plot, "ggplot")) ggplot2::ggplotGrob(stripProtNormQcPlotOwners(plot)) else plot
+    }
     grid <- lapply(shiny::isolate(normData$ruv_optimization_results), function(result) {
         result$cancor_plot <- drawn(result$cancor_plot)
         result
@@ -216,7 +221,12 @@ trxSessionNormTab <- function(normData) {
 
 #' A kept figure as the tab's renderers draw it.
 #' @noRd
-trxSessionPlot <- function(plot) if (inherits(plot, "grob")) cowplot::ggdraw() + cowplot::draw_grob(plot) else plot
+trxSessionPlot <- function(plot) {
+    if (!inherits(plot, "grob")) return(plot)
+    figure <- cowplot::ggdraw() + cowplot::draw_grob(plot)
+    attr(figure, "session_grob") <- plot
+    figure
+}
 
 #' Export the transcriptomics session (the `norm$export$handler`; the tab has checked that the head is the last
 #' normalisation's).

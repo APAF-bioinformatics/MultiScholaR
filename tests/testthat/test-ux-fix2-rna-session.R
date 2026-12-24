@@ -315,3 +315,26 @@ test_that("a wrong path and a newer file format each have their own sentence", {
   expect_identical(newer$message, trxSessionRefusalTexts()$newer)
   expect_length(list.files(empty$paths$source_dir, all.files = TRUE, no.. = TRUE, pattern = "dia-native"), 0L)
 })
+
+test_that("a loaded Normalization tab is exported again with its figures", {
+  trx_fix$trxSessionSkip()
+  testthat::skip_if_not_installed("cowplot")
+  root <- withr::local_tempdir()
+  exported <- trx_fix$project(root, ruv = TRUE)
+  figure <- stripProtNormQcPlotOwners(ggplot2::ggplot(data.frame(x = 1:2, y = 1:2), ggplot2::aes(x, y)) +
+    ggplot2::geom_point())
+  normData <- list2env(list(ruv_optimization_results = list(counts = list(cancor_plot = figure, best_k = 1))))
+  held <- trxSessionNormTab(normData)
+  exported$workflow$trx_session_norm_tab <- held
+  restoreTrxNormTabState(exported$workflow, normData, list(binding = list(binding = transcriptomicsDeclarationBinding)))
+  expect_s3_class(normData$ruv_optimization_results$counts$cancor_plot, "ggplot")
+  again <- trxSessionNormTab(normData)
+  expect_identical(again$ruv_optimization_results, held$ruv_optimization_results)
+
+  messages <- character()
+  testthat::local_mocked_bindings(showNotification = function(ui, ...) messages <<- c(messages, ui), .package = "shiny")
+  normData$normalization_complete <- TRUE
+  exportOmicNormSession(list(), exported$workflow, exported$paths, "session test", normData, function(...) NULL,
+    list(binding = list(binding = transcriptomicsDeclarationBinding), norm = omicGuiTrxNorm()))
+  expect_match(paste(messages, collapse = " "), "Session saved")
+})
