@@ -216,6 +216,7 @@ completeProtImportSuccessState <- function(
   # pending). Its notification is not used: the modal closes and the success text shows below, after the log lines.
   # KIT-250: while the organism dialog is open the import is not complete; Confirm completes it.
   waiting <- isTRUE(localData$waiting_for_organism_selection)
+  workflowData$import_stamp <- basename(tempfile("import-")) # G1-36: a new import is work that was not exported
   if (waiting) {
     updated_status <- workflowData$tab_status
     updated_status$setup_import <- "incomplete"

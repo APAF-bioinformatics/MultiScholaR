@@ -13,7 +13,7 @@ test_that("G6-11: a folder that cannot lock is a problem, a disk without hard li
   expect_false(setupLockWorks("x", runFn = function(...) list(status = 3L)))
 })
 
-test_that("G6-11: an existing project is never refused, its own folder is judged, and a missing link only warns", {
+test_that("G6-11: a folder without file locks refuses a new and an existing project, a missing link only warns", {
   root <- withr::local_tempdir()
   base <- file.path(root, "old")
   dir.create(base)
@@ -22,13 +22,19 @@ test_that("G6-11: an existing project is never refused, its own folder is judged
   new <- setupFolderVerdict(root, file.path(root, "new"), problemFn = no_lock, linksFn = function(folder) TRUE)
   expect_match(new$refusal, "cannot work in this folder")
   old <- setupFolderVerdict(root, base, problemFn = no_lock, linksFn = function(folder) TRUE)
-  expect_null(old$refusal)
-  expect_match(old$warnings, "may not work")
+  expect_match(old$refusal, "cannot open this project here")
+  expect_match(old$refusal, "Copy the project to this computer's own disk and open it there")
   expect_identical(seen, c(root, base))
+  unwritable <- setupFolderVerdict(root, base, problemFn = function(folder) "files cannot be written in it",
+    linksFn = function(folder) TRUE)
+  expect_null(unwritable$refusal)
+  expect_match(unwritable$warnings, "may not work")
   exfat <- setupFolderVerdict(root, file.path(root, "new"), problemFn = function(folder) NULL,
     linksFn = function(folder) FALSE)
   expect_null(exfat$refusal)
   expect_match(exfat$warnings, "new DIA and DIA with limpa imports do not work")
+  expect_match(exfat$warnings, "exported DIA session can be loaded and analysed here, but peptide quality control does not work")
+  expect_match(exfat$warnings, "copy the project to this computer's own disk")
 })
 
 test_that("G6-11: only a DIA import is refused on a disk without hard links", {
@@ -160,6 +166,35 @@ test_that("G6-08: a figure and a table saved from the interactive volcano are na
     c("volcano_plot", "expression_plot", "volcano_table"), format(Sys.Date()), c("png", "svg", "csv")))
 })
 
+test_that("G6-08: the saved name keeps every alphabet and the plus sign, and carries the assay", {
+  skip_if_not_installed("chromote")
+  skip_if_not_installed("Glimma")
+  save_tools <- paste(readLines(system.file("htmlwidgets/lib/GlimmaV2/saveTools.js", package = "Glimma")), collapse = "\n")
+  page <- paste0("<html><head><script>window.names = []; function saveAs(blob, name) { window.names.push(name); }",
+    "</script></head><body><div id=\"controls\">volcano</div><script>", save_tools, "\n",
+    "var view = { toImageURL: function() { return Promise.resolve('data:text/plain,x'); } };",
+    "HTMLAnchorElement.prototype.dispatchEvent = function() { window.names.push(this.getAttribute('download')); };",
+    "addSavePlotButton(document.getElementById('controls'), view, view);</script></body></html>")
+  local_mocked_bindings(isDIAResultManifest = function(...) TRUE, resolveDIAInteractiveVolcanoAsset = function(...) page,
+    daResultsSignificanceMethod = function(...) "storey")
+  frame <- generateProtDAVolcanoPlotGlimma(list(), selected_contrast = "α+β_vs_Ω=a-b",
+    fdr_column = "fdr_qvalue")
+  evaluate <- desktopTestPage(paste0("<!doctype html><html><body><div id=\"proteomics_workflow-differential_expression-v\">",
+    as.character(htmltools::tagAppendAttributes(frame, `data-assay` = "LC+MS neg")), "</div></body></html>"))
+  inside <- "document.querySelector('iframe').contentWindow"
+  press <- function(label) {
+    evaluate(paste0("Array.from(", inside, ".document.querySelectorAll('a')).find(a => a.innerText === '", label,
+      "').click()"))
+    Sys.sleep(1)
+  }
+  press("Summary plot (PNG)")
+  press("Expression plot (SVG)")
+  evaluate(paste0(inside, ".saveJSONArrayToCSV([{ a: 1 }])"))
+  names <- unlist(evaluate(paste0(inside, ".names")))
+  expect_identical(names, sprintf("proteomics_%s_LC+MS_neg_α+β_vs_Ω_%s.%s",
+    c("volcano_plot", "expression_plot", "volcano_table"), format(Sys.Date()), c("png", "svg", "csv")))
+})
+
 test_that("G6-08: a table's CSV button names the file after the table, and the window keeps its title", {
   skip_if_not_installed("chromote")
   evaluate <- desktopTestPage(paste0("<html><head><title>MultiScholaR</title></head><body>",
@@ -227,6 +262,43 @@ test_that("G1-36: a new import and a changed design are asked about again", {
   reimported <- bus
   reimported$import_stamp <- "import-2"
   expect_length(desktopUnsavedWork(list(lipidomics = reimported), session$userData$exported_work), 1L)
+})
+
+test_that("G1-36: comparisons saved after an export are work that was not exported", {
+  manager <- WorkflowState$new()
+  manager$saveState("normalised", 1, list(), "normalised")
+  bus <- list(state_manager = manager, tab_status = list(setup_import = "complete", normalization = "complete"),
+    contrasts_tbl = data.frame(contrasts = "B-A"))
+  session <- list(userData = new.env())
+  markSessionExported(bus, session)
+  expect_length(desktopUnsavedWork(list(lipidomics = bus), session$userData$exported_work), 0L)
+  bus$contrasts_tbl <- data.frame(contrasts = c("B-A", "C-A"))
+  expect_length(desktopUnsavedWork(list(lipidomics = bus), session$userData$exported_work), 1L)
+})
+
+test_that("G1-36: a second proteomics import is stamped, so it does not count as exported", {
+  bus <- new.env()
+  bus$processing_log <- list(setup_import = list(n_proteins = 1))
+  import <- function() {
+    completeProtImportSuccessState(bus, list(), list(data = data.frame(a = 1), import_summary = list()), "diann",
+      complete = function(notify) list(), removeModal = function() NULL, showNotification = function(...) NULL,
+      messageFn = function(...) NULL)
+    bus$import_stamp
+  }
+  first <- import()
+  expect_type(first, "character")
+  expect_false(identical(first, import()))
+})
+
+test_that("G6-11: the hard-link warning is taken away on an import that needs no hard links, and not on a DIA one", {
+  removed <- character()
+  local_mocked_bindings(removeNotification = function(id, ...) removed <<- c(removed, id), .package = "shiny")
+  session <- list(sendNotification = function(...) NULL)
+  clearProtHardLinkWarning("diann", "DIA", session)
+  expect_length(removed, 0L)
+  clearProtHardLinkWarning("fragpipe", "DIA", session)
+  expect_identical(removed, "setup_folder_links")
+  expect_match(PROT_IMPORT_NO_HARD_LINKS_TEXT, "Close MultiScholaR, start it again")
 })
 
 test_that("G1-36: an import is stamped on the omic's bus", {

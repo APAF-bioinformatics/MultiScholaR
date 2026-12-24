@@ -356,6 +356,7 @@ registerProtImportObservers <- function(
       showNotificationFn(PROT_IMPORT_NO_HARD_LINKS_TEXT, type = "error", duration = NULL)
       return(invisible(NULL))
     }
+    clearProtHardLinkWarning(format, input$dia_route, session)
 
     startProcessingFn(
       searchResultsPath = search_results_path,
@@ -558,10 +559,20 @@ registerProtImportObservers <- function(
   invisible(TRUE)
 }
 
-# DRAFT wording for the owner.
+# DRAFT wording for the owner. The project's folder is fixed once the analysis has started (KIT-351), hence the restart.
 PROT_IMPORT_NO_HARD_LINKS_TEXT <- paste("MultiScholaR cannot import DIA data into this project, because its disk",
-  "cannot create hard links (USB drives in exFAT or FAT32 format): nothing was imported, so start a new project on",
-  "this computer's own disk.")
+  "cannot create hard links (USB drives in exFAT or FAT32 format): nothing was imported. Close MultiScholaR, start it",
+  "again and make a new project on this computer's own disk.")
+
+#' G6-11. Take away the setup warning about hard links once an import that needs none is started.
+#' @noRd
+clearProtHardLinkWarning <- function(format, dia_route, session) {
+  type <- workflowTypeForImportFormat(format, dia_route = dia_route %||% "DIA")
+  if (!isTRUE(type %in% c("DIA", "DIA_LIMPA")) && is.function(session$sendNotification)) {
+    shiny::removeNotification("setup_folder_links", session = session)
+  }
+  invisible(NULL)
+}
 
 #' G6-11. Whether an import is a DIA import into a project whose disk cannot publish its tables.
 #' @param format Detected import format.
