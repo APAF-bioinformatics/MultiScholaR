@@ -1,0 +1,3 @@
+linux:
+windows: full offline
+# attempt 3 for runs 7 and 13 on Windows
