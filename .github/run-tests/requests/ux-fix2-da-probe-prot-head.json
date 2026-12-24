@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX audit fix lane da: proteomics app probe again (probe waited on a wrong step name)",
+  "label": "ux-fix2-da-probe-prot-head",
+  "package_commit": "447098ff9f93faa2d7862759a52276a1433d5076",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-da-app-prot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
