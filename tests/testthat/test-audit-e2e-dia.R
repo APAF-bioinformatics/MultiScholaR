@@ -31,6 +31,7 @@ test_that("DIA: some steps undone or skipped, a sample removed, correlation filt
     aud_gone(driver, "proteomics", "intensity_filtered")
     apply("peptide_qc", "Sample Quality", "peptide_qc-sample_filter-apply_sample_filter", "sample_filtered",
       list("peptide_qc-sample_filter-min_peptides_per_sample" = 855))
+    apply("peptide_qc", "Imputation", "peptide_qc-imputation-apply_imputation", "imputed")
     e2e_set_input_and_idle(driver, qc("qc_tabs_lfq"), "Protein QC", timeout = T)
     apply("protein_qc", "IQ Protein Rollup", "protein_qc-rollup-apply_iq_rollup", "protein_s4_created")
     e2e_switch_workflow_tab(driver, "proteomics", "normalization")
