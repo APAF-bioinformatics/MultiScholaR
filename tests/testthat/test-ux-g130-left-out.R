@@ -91,14 +91,18 @@ test_that("RNA RUV factors (RUVs and RUVg): the estimate does not see pooled sam
     skip_if_not_installed("EDASeq")
     case <- leftOutCounts()
     control <- names(which(case$controls))
+    # Pooled samples stay in the upper-quartile normalisation of the counts, so the comparison estimates on the ordinary
+    # samples of the same normalised counts.
+    at <- match(case$ordinary, case$design$Run)
     for (method in c("RUVs", "RUVg")) {
-        fit <- function(runs) {
-            counts <- case$counts[, runs]
-            log_cpm <- log2(sweep(counts, 2L, colSums(counts), "/") * 1e6 + 1)
-            leftOutQuiet(trxRuvFactors(counts, log_cpm, case$design[match(runs, case$design$Run), ], control, 2L, method))
-        }
-        full <- as.matrix(fit(case$design$Run)$W)
-        ordinary <- as.matrix(fit(case$ordinary)$W)
+        log_cpm <- log2(sweep(case$counts, 2L, colSums(case$counts), "/") * 1e6 + 1)
+        full <- as.matrix(leftOutQuiet(trxRuvFactors(case$counts, log_cpm, case$design, control, 2L, method))$W)
+        rownames(full) <- case$design$Run
+        uq <- leftOutQuiet(trxUpperQuartileCounts(case$counts))[, case$ordinary]
+        ordinary <- leftOutQuiet(if (method == "RUVs") {
+            RUVSeq::RUVs(uq, control, 2L, RUVSeq::makeGroups(as.character(case$design$group[at])))
+        } else RUVSeq::RUVg(uq, control, 2L))$W
+        rownames(ordinary) <- case$ordinary
         expect_equal(abs(centred(full, case$ordinary)), abs(centred(ordinary, case$ordinary)), ignore_attr = TRUE,
             info = method)
         expect_true(all(is.finite(full[case$pooled, ])), info = method)
