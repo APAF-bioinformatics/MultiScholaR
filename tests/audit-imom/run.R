@@ -246,4 +246,22 @@ if (part == "slow") {
       t0 <- Sys.time(); z$js(sprintf("(function(){document.getElementById('%s').click();return 1;})()", z$id("process_import"))); Sys.sleep(1); wait("Process", t0) }
   }))
 }
+
+if (part == "race") {
+  brief <- function(x, what) { x$idle(2); say(what, " | ", x$ticks(), " | ", x$js(sprintf("(document.getElementById('%s')||{innerText:''}).innerText", x$id("sample_count")))) }
+  step("trx", run_omic("transcriptomics", function(x) {
+    ok <- wr(tab(id = "GeneID", counts = TRUE, name = "GeneName"), "ok.tsv"); ok2 <- wr(tab(id = "GeneID", counts = TRUE, name = "GeneName", seed = 5), "ok2.tsv")
+    for (i in 1:4) { x$upload(ok); setv2(x, "annotation_col", "KO_1"); brief(x, paste(i, "name = KO_1")); x$upload(ok2); brief(x, paste(i, "next file, nothing unticked by the user")) }
+    x$shot("race_trx"); quick2(x); x$disk("race")
+    x$upload(ok); setv2(x, "annotation_col", "KO_1"); setv2(x, "annotation_col", "GeneName"); brief(x, "name = KO_1, then GeneName again")
+    setv2(x, "lipid_id_col", "KO_2"); brief(x, "id = KO_2"); setv2(x, "lipid_id_col", "GeneID"); brief(x, "id = GeneID again")
+    setv2(x, "lipid_id_col", "KO_2"); x$upload(ok2); brief(x, "id = KO_2, next file")
+    a <- lines("byid.tsv", c("KO_1\tKO_2", "a\t1", "b\t2")); x$upload(a); brief(x, "table whose first column is KO_1"); x$upload(ok); brief(x, "then the usual table"); quick2(x); x$disk("after byid")
+  }))
+  step("metab", run_omic("metabolomics", function(x) {
+    p <- wr(tab(), "a.tsv"); p2 <- wr(tab(seed = 5), "b.tsv")
+    for (i in 1:3) { x$upload(p); setv2(x, "annotation_col", "KO_1"); brief(x, paste(i, "name = KO_1")); x$upload(p2); brief(x, paste(i, "next file")) }
+    setv2(x, "metabolite_id_col", "KO_2"); brief(x, "id = KO_2"); x$upload(p); brief(x, "next file"); quick2(x); x$disk("race metab")
+  }))
+}
 say("END")
