@@ -1,0 +1,21 @@
+{
+  "requested_by": "UX normrefuse-b: final handler tests; head column = 731c4ea2 (fail-first), base column = the fixed head",
+  "label": "uxnormrefuseb final-handler",
+  "package_commit": "59d8e08beebd649d2a378645041eab9268b9617f",
+  "base_commit": "a5ee1635082ba5d3209ecfe3aa6e8c98ae677ff4",
+  "tools_ref": "59d8e08beebd649d2a378645041eab9268b9617f",
+  "tests": [
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
