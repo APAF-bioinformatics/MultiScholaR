@@ -1,0 +1,34 @@
+{
+  "requested_by": "UX fix2 shell lane: correction pass, affected files and check",
+  "label": "UX fix2 shell lane: correction pass, affected files and check",
+  "package_commit": "cc4e2cbedefbf56463dfe9f2db2b110a8dd5ac6d",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell.R",
+    "test-ux-fix2-shell-browser.R",
+    "test-ux-fix-import-1222.R",
+    "test-omic-norm-module.R",
+    "test-integration-gui.R",
+    "test-kit240-integration-default.R",
+    "test-kit351-save-design-session.R",
+    "test-kit342-app-shell.R",
+    "test-kit344-plot-display.R",
+    "test-kit373-setup-busy.R",
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-lipidomics-canonical.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
