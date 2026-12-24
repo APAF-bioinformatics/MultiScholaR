@@ -158,6 +158,9 @@ uxStageShippedRuv <- function(omic, tab, run_testid) {
     if (!identical(omic, "transcriptomics")) {
       module <- if (identical(omic, "proteomics")) "norm" else tab
       h$e2e_set_input_and_idle(x$driver, h$e2e_input_id(omic, module, "norm_qc_tabs"), "Correlation Filtering", timeout = uxTimeout)
+      # A threshold that would remove every sample: the refusal is read on the page before the filter is skipped.
+      try(h$e2e_set_input_and_idle(x$driver, h$e2e_input_id(omic, module, "min_pearson_correlation_threshold"), 1, timeout = uxTimeout))
+      try(h$e2e_click_input_id(x$driver, h$e2e_input_id(omic, module, "apply_correlation_filter"), timeout = uxTimeout))
       h$e2e_click_input_id(x$driver, h$e2e_input_id(omic, module, "skip_correlation_filter"), timeout = uxTimeout)
       h$e2e_click_norm_export(x$driver, omic)
     }
