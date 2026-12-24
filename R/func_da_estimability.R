@@ -1,0 +1,100 @@
+# VAL-1258 (owner): a comparison the fitted model cannot estimate is not tested; it is named, with the reason, and the
+# other comparisons of the run are tested. The judgement is the comparison's own (is it a combination of the model
+# matrix's rows?), not the rank of the design. It is made on the design: a comparison the design can estimate but one
+# feature, with missing values, cannot is left as before.
+
+#' The comparisons of `contrasts` the model matrix `x` can estimate, and the others with the reason.
+#' @param x The model matrix of the fit (samples in rows). @param contrasts Comparison strings (`name=expression` or
+#'   the expression). @param design The design table, its rows the samples. @param formula The model formula.
+#' @param names The names the comparisons are shown under, or NULL.
+#' @return `list(contrasts, not_estimable)`: the comparisons kept, and one `list(contrast, comparison, reason)` for each
+#'   other. Nothing is judged where the matrix has full column rank or the comparisons cannot be read (the fit says why).
+#' @noRd
+daSplitEstimableContrasts <- function(x, contrasts, design, formula, names = NULL) {
+    all_kept <- list(contrasts = contrasts, not_estimable = list())
+    if (!is.matrix(x) || !length(x)) return(all_kept)
+    rank <- qr(x)$rank
+    if (rank == ncol(x)) return(all_kept)
+    weights <- tryCatch(makeOmicsContrasts(contrasts, colnames(x)), error = function(e) NULL)
+    if (is.null(weights) || anyNA(weights) || ncol(weights) != length(contrasts)) return(all_kept)
+    estimable <- function(matrix, weight) qr(rbind(matrix, weight))$rank == qr(matrix)$rank
+    refused <- which(!vapply(seq_along(contrasts), function(i) estimable(x, weights[, i]), logical(1L)))
+    if (!length(refused)) return(all_kept)
+    if (is.null(names)) names <- ifelse(grepl("=", contrasts, fixed = TRUE), trimws(sub("=.*$", "", contrasts)),
+        trimws(gsub("\\bgroup", "", contrasts)))
+    list(contrasts = contrasts[-refused], not_estimable = lapply(refused, function(i) {
+        list(contrast = contrasts[[i]], comparison = names[[i]],
+            reason = daNotEstimableReason(x, weights[, i], design, formula, estimable))
+    }))
+}
+
+#' Why one comparison cannot be estimated: the first term of the formula without which it can be.
+#' @noRd
+daNotEstimableReason <- function(x, weight, design, formula, estimable) {
+    used <- base::names(which(weight != 0))
+    grouped <- used[startsWith(used, "group") & !grepl(":", used, fixed = TRUE)]
+    levels_of <- sub("^group", "", grouped)
+    subject <- if (length(levels_of) >= 2L) paste(paste(utils::head(levels_of, -1L), collapse = ", "), "and",
+        utils::tail(levels_of, 1L)) else "the groups of this comparison"
+    unknown <- sprintf("the samples do not determine the difference between %s under this model formula", subject)
+    model_formula <- tryCatch(stats::as.formula(formula), error = function(e) NULL)
+    if (is.null(model_formula)) return(unknown)
+    design <- asOmicsDesignLabels(as.data.frame(design))
+    full <- tryCatch(stats::model.matrix(model_formula, stats::model.frame(model_formula, design)), error = function(e) NULL)
+    if (is.null(full)) return(unknown)
+    term_of <- c("(Intercept)", attr(stats::terms(model_formula), "term.labels"))[attr(full, "assign") + 1L]
+    term_of <- term_of[match(colnames(x), colnames(full))]
+    for (term in setdiff(unique(term_of[!is.na(term_of)]), c("(Intercept)", "group"))) {
+        removed <- !is.na(term_of) & term_of == term
+        if (any(weight[removed] != 0) || !estimable(x[, !removed, drop = FALSE], weight[!removed])) next
+        label <- if (identical(term, "batch")) "the batch" else sprintf("'%s'", term)
+        values <- design[[term]]
+        if (length(levels_of) >= 2L && !is.null(values) && !is.numeric(values) && "group" %in% base::names(design)) {
+            side <- function(sign) unique(values[design$group %in% levels_of[sign * weight[grouped] > 0]])
+            if (!length(intersect(side(1), side(-1)))) {
+                return(sprintf("%s were never measured in the same %s, so their difference cannot be separated from %s",
+                    subject, if (identical(term, "batch")) "batch" else paste("level of", label), label))
+            }
+        }
+        return(sprintf("the difference between %s cannot be separated from %s", subject, label))
+    }
+    unknown
+}
+
+#' One sentence for each comparison a model could not estimate.
+#' @param refused A list of `list(comparison, reason)`. @return A character vector. DRAFT wording.
+#' @noRd
+daNotEstimableLines <- function(refused) {
+    unique(vapply(refused, function(item) {
+        sprintf("The comparison %s was not tested: %s.", as.character(item$comparison), as.character(item$reason))
+    }, character(1L)))
+}
+
+#' Stop when no comparison is left.
+#' @noRd
+daAbortWhenNoneEstimable <- function(split) {
+    if (length(split$contrasts) || !length(split$not_estimable)) return(invisible(split))
+    rlang::abort(paste(daNotEstimableLines(split$not_estimable), collapse = " "), class = "da_no_estimable_comparison",
+        not_estimable = split$not_estimable)
+}
+
+#' `daSplitEstimableContrasts` from the design table and the formula, before anything is fitted: the model matrix the
+#' routes build (a declared batch is a term of it). Where it cannot be built, nothing is judged (the fit says why).
+#' @inheritParams daSplitEstimableContrasts
+#' @param batch_column The declared batch column, or NULL.
+#' @noRd
+daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NULL, names = NULL) {
+    all_kept <- list(contrasts = contrasts, not_estimable = list())
+    built <- tryCatch({
+        design <- asOmicsDesignLabels(as.data.frame(design))
+        if (!is.null(batch_column)) {
+            design <- ruvBatchFactorDesign(design, batch_column)
+            if (!batch_column %in% all.vars(stats::as.formula(formula))) formula <- paste(formula, "+", batch_column)
+        }
+        model_formula <- stats::as.formula(formula)
+        list(x = stats::model.matrix(model_formula, stats::model.frame(model_formula, design)), design = design,
+            formula = formula)
+    }, error = function(e) NULL)
+    if (is.null(built)) return(all_kept)
+    daSplitEstimableContrasts(built$x, contrasts, built$design, built$formula, names)
+}

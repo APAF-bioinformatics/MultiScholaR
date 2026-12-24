@@ -2020,6 +2020,14 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
             }
+            # VAL-1258: a comparison the model cannot estimate is not tested; it is named with the reason
+            refused <- daSplitEstimableDesign(da_design(object), parameters$formula, contrast,
+                object@args$ruvBatchDeclaration$ruv_batch_column, parameters$friendly_name)$not_estimable
+            if (length(refused)) {
+                accepted$errors <- stats::setNames(rep(list(daNotEstimableLines(refused)), length(assays)), names(assays))
+                accepted$model$not_estimable <- lapply(refused, `[`, c("comparison", "reason"))
+                return(accepted)
+            }
             products <- list()
             for (assay in names(assays)) {
                 input <- binding$da_assay_input(assays[[assay]], assay, design, object@sample_id,
@@ -2142,6 +2150,14 @@ omicsDaContrastDeclaredOperation <- function(binding) {
             }, error = function(e) conditionMessage(e))
             if (!is.null(preflight)) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
+                return(accepted)
+            }
+            # VAL-1258: a comparison the model cannot estimate is not tested; it is named with the reason
+            refused <- daSplitEstimableDesign(da_design(object), parameters$formula, contrast,
+                object@args$ruvBatchDeclaration$ruv_batch_column, parameters$friendly_name)$not_estimable
+            if (length(refused)) {
+                accepted$errors <- stats::setNames(rep(list(daNotEstimableLines(refused)), length(assays)), names(assays))
+                accepted$model$not_estimable <- lapply(refused, `[`, c("comparison", "reason"))
                 return(accepted)
             }
             products <- list()
@@ -3076,6 +3092,8 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
         residual[[assay]] <- residual[[assay]] %||% entry$model$da_residual_df[[assay]]
     }
     if (length(residual)) model$da_residual_df <- residual
+    not_estimable <- unlist(lapply(results, function(entry) entry$model$not_estimable), recursive = FALSE, use.names = FALSE)
+    if (length(not_estimable)) model$not_estimable <- unique(not_estimable)
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,

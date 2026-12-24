@@ -584,8 +584,18 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     logger::log_info("   DA analysis completed successfully")
     # KIT-076: a failed contrast fails alone; the run says so instead of a table that is silently missing.
     if (length(results$failed_contrasts) > 0) {
-        shiny::showNotification(sprintf("%s failed for: %s", omicDaTerm(da, TRUE), paste(names(results$failed_contrasts), collapse = ", ")),
-            type = "warning", duration = NULL)
+        # VAL-1258: a comparison the model cannot estimate is named with its reason; other failures by name
+        refused <- vapply(results$failed_contrasts, function(errors) {
+            all(startsWith(as.character(unlist(errors)), "The comparison "))
+        }, logical(1))
+        if (any(refused)) {
+            shiny::showNotification(paste(unique(as.character(unlist(results$failed_contrasts[refused]))), collapse = " "),
+                type = "warning", duration = NULL)
+        }
+        if (any(!refused)) {
+            shiny::showNotification(sprintf("%s failed for: %s", omicDaTerm(da, TRUE),
+                paste(names(results$failed_contrasts)[!refused], collapse = ", ")), type = "warning", duration = NULL)
+        }
     }
     choices <- list()
     long <- results[[long_table]]

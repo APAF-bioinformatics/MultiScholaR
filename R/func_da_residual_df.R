@@ -254,18 +254,25 @@ daResidualDfColumnUse <- function(record, design, x, formula) {
     record
 }
 
-#' The plain notes of one record, shown, recorded and reported: how each column of numbers was used. DRAFT wording.
+#' The plain notes of one record, shown, recorded and reported: model columns left out because they repeat others
+#' (VAL-1258), and how each column of numbers was used (VAL-1259). DRAFT wording.
 #' @param entry One entry of `daResidualDfEntries`, or a record. @return A character vector.
 #' @noRd
 daModelNoteLines <- function(entry) {
-    vapply(entry$number_columns, function(item) {
+    repeated <- as.character(unlist(entry$redundant_columns))
+    left_out <- if (length(repeated)) {
+        sprintf(paste("The model column%s %s repeat%s what the other columns of the model already hold, so %s left out",
+            "of the fit."), if (length(repeated) > 1L) "s" else "", paste(sprintf("'%s'", repeated), collapse = ", "),
+            if (length(repeated) > 1L) "" else "s", if (length(repeated) > 1L) "they were" else "it was")
+    }
+    c(left_out, vapply(entry$number_columns, function(item) {
         if (identical(item$use, "labels")) {
             sprintf("'%s' holds numbers and is used as labels: each number is its own level.", item$column)
         } else {
             sprintf(paste("'%s' is used as a number: the model fits one straight-line effect of it. To use it as labels,",
                 "write its values as text (for example D1, D2) in the design file and import the design again."), item$column)
         }
-    }, character(1L))
+    }, character(1L)))
 }
 
 #' The records of a DA model record, whichever shape it has: one entry (proteomics), or one per assay (lipidomics,
@@ -349,12 +356,13 @@ daResidualDfBatchLines <- function(tracking, texts) {
 #' @noRd
 daResidualDfReportText <- function(model, texts, features) {
     entries <- daResidualDfEntries(model)
-    if (!length(entries)) return("")
+    refused <- daNotEstimableLines(model[["not_estimable", exact = TRUE]])
+    if (!length(entries)) return(paste(refused, collapse = "\n\n"))
     blocks <- vapply(names(entries), function(name) {
         lines <- paste(c(daResidualDfLines(entries[[name]], texts, features), daModelNoteLines(entries[[name]])), collapse = " ")
         if (identical(name, "all")) lines else paste0(name, ": ", lines)
     }, character(1L))
-    paste(blocks, collapse = "\n\n")
+    paste(c(blocks, refused), collapse = "\n\n")
 }
 
 #' The same, from the folder that holds `analysis_record.json` (what a report template has): "" without a readable record.
@@ -461,9 +469,15 @@ daPlannedResidualDfTags <- function(design, formula, features, k = 0L, group_col
 omicDaResidualDfTags <- function(manager, omic = NULL) {
     if (!inherits(manager, "DIAStateAdapter")) return(NULL)
     record <- tryCatch(buildWorkflowAnalysisRecord(manager), error = function(error) NULL)
-    entries <- daResidualDfEntries(record$analyses$differential_abundance$model)
+    model <- record$analyses$differential_abundance$model
     features <- omicsDesignControlListFeatures(omic %||% "")
-    daResidualDfTags(entries, omicGuiRuvTexts(features), features, batch = omicGuiRuvDesignEnabled(omic))
+    lines <- daResidualDfTags(daResidualDfEntries(model), omicGuiRuvTexts(features), features,
+        batch = omicGuiRuvDesignEnabled(omic))
+    refused <- daNotEstimableLines(model[["not_estimable", exact = TRUE]])
+    if (!length(refused)) return(lines)
+    shiny::tagList(lapply(refused, function(line) {
+        shiny::tags$p(class = "ruv-design-warning", role = "alert", shiny::tags$strong(line))
+    }), lines)
 }
 
 #' Does a model with unwanted-variation factors leave no residual degree of freedom between the biological units of a
