@@ -1,0 +1,25 @@
+{
+  "requested_by": "report audit: probe of report sentences with real managers and odd names",
+  "label": "audrep probe1",
+  "package_commit": "17ecdebd40aaa93c170b611f34dea1a59031887f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-reports-probe.R",
+    "test-e2e-ux-report-probe.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
