@@ -328,7 +328,7 @@ test_that("a loaded Normalization tab is exported again with its figures", {
     ggplot2::geom_point())
   normData <- list2env(list(ruv_optimization_results = list(counts = list(cancor_plot = figure, best_k = 1))))
   held <- trxSessionNormTab(normData)
-  exported$workflow$trx_session_norm_tab <- held
+  exported$workflow$session_norm_tab <- held
   restoreTrxNormTabState(exported$workflow, normData, list(binding = list(binding = transcriptomicsDeclarationBinding)))
   expect_s3_class(normData$ruv_optimization_results$counts$cancor_plot, "ggplot")
   again <- trxSessionNormTab(normData)
