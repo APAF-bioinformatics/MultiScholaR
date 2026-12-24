@@ -24,7 +24,7 @@ fixClick <- function(x, testid, long = 600000L) {
 }
 fixUpload <- function(x, path) {
   args <- list(path)
-  names(args) <- "integration_workflow-integration_alignment-match_upload"
+  names(args) <- "integration_workflow-alignment-match_upload"
   do.call(x$driver$upload_file, c(args, list(wait_ = FALSE)))
   Sys.sleep(4)
   uxIdle(x$driver, duration = 3000, timeout = 120000L)
@@ -38,14 +38,19 @@ uxIntegrationFixStages <- function() {
       uxSeedIntegrationProject(x)
       x$held <- file.path(tempdir(), paste0("held-", sample(1e6, 1L)))
       dir.create(x$held)
-      file.rename(file.path(fixBase(x), "integration", "metabolomics"), file.path(x$held, "metabolomics"))
-      uxIntegrationStages()$setup(x)
+      stopifnot(file.rename(file.path(fixBase(x), "integration", "metabolomics"), file.path(x$held, "metabolomics")))
+      d <- x$driver
+      h$e2e_wait_for_selector(d, "tile-integration", timeout = 60000L)
+      h$e2e_click_testid(d, "tile-integration", timeout = 60000L)
+      h$e2e_complete_project_setup(d, x$label, x$project_root, timeout = 60000L)
+      h$e2e_click_testid(d, "btn-reuse-project", timeout = 60000L)
+      uxIdle(d, duration = 3000, timeout = 180000L)
       fixTab(x, "import")
     },
     searched_again = function(x) {
       before <- fixText(x, "integration-import-omics")
       fixTab(x, "alignment")
-      file.rename(file.path(x$held, "metabolomics"), file.path(fixBase(x), "integration", "metabolomics"))
+      stopifnot(file.rename(file.path(x$held, "metabolomics"), file.path(fixBase(x), "integration", "metabolomics")))
       fixTab(x, "import")
       after <- fixText(x, "integration-import-omics")
       fixNote(x, !fixHas(before, "etabolomics") && fixHas(after, "etabolomics"), "G3-32 omic found on reopening the tab", after)
@@ -97,7 +102,7 @@ uxIntegrationFixStages <- function() {
       fixNote(x, !fixHas(body, "DRAFT"), "G3-34 no DRAFT on Results")
       fixNote(x, !fixHas(body, "integration-results-"), "G3-42 no test names on Results")
       every <- fixText(x, "integration-results-advisories")
-      x$driver$run_js("(function(){var s=$('#integration_workflow-integration_results-param_factors_shown')[0]; if(s.selectize){s.selectize.setValue('Factor2');}else{$(s).val('Factor2').trigger('change');}})();")
+      x$driver$run_js("(function(){var s=$('#integration_workflow-results-param_factors_shown')[0]; if(s.selectize){s.selectize.setValue('Factor2');}else{$(s).val('Factor2').trigger('change');}})();")
       Sys.sleep(5)
       uxIdle(x$driver, duration = 5000, timeout = 300000L)
       one <- fixText(x, "integration-results-advisories")
@@ -108,7 +113,7 @@ uxIntegrationFixStages <- function() {
     },
     enrichment = function(x) {
       fixTab(x, "enrichment")
-      x$driver$run_js("(function(){var e=$('#integration_workflow-integration_enrichment-database')[0]; if(e.selectize){e.selectize.setValue('kegg');}else if(e.tagName==='SELECT'){$(e).val('kegg').trigger('change');}else{$(e).find('input[value=kegg]').click();}})();")
+      x$driver$run_js("(function(){var e=$('#integration_workflow-enrichment-database')[0]; if(e.selectize){e.selectize.setValue('kegg');}else if(e.tagName==='SELECT'){$(e).val('kegg').trigger('change');}else{$(e).find('input[value=kegg]').click();}})();")
       Sys.sleep(4)
       uxIdle(x$driver, duration = 3000, timeout = 120000L)
       fixClick(x, "integration-enrichment-run")
@@ -126,7 +131,7 @@ uxIntegrationFixStages <- function() {
       fixNote(x, fixHas(bar, "Sample Matching") && fixHas(bar, "Enrichment (optional)"), "G3-33 step names", bar)
       green <- x$driver$get_js("(function(){var e=document.querySelector('[data-testid=\"integration-record-status\"] .alert-success');return e?getComputedStyle(e).backgroundColor:'';})()")
       fixNote(x, identical(green, "rgb(0, 112, 60)"), "G5-20 darker green", green)
-      role <- x$driver$get_js("document.getElementById('integration_workflow-integration_record-record_status').getAttribute('role')")
+      role <- x$driver$get_js("document.getElementById('integration_workflow-record-record_status').getAttribute('role')")
       fixNote(x, identical(role, "status"), "G5-20 status role", as.character(role))
       alts <- x$driver$get_js("Array.from(document.querySelectorAll('[data-testid^=\"integration-tab-results\"] img')).map(function(i){return i.getAttribute('alt');}).join(' | ')")
       fixNote(x, fixHas(alts, "Variance explained"), "G5-20 figures carry words", alts)
@@ -145,7 +150,7 @@ uxIntegrationFixStages <- function() {
     },
     changed_table = function(x) {
       fixTab(x, "alignment")
-      file <- x$driver$get_download("integration_workflow-integration_alignment-match_download")
+      file <- x$driver$get_download("integration_workflow-alignment-match_download")
       table <- utils::read.delim(file, colClasses = "character", check.names = FALSE, na.strings = character(), quote = "")
       rows <- table$omic == "lipidomics"
       one <- rows & table$saved_biological_sample == "KO_1"
