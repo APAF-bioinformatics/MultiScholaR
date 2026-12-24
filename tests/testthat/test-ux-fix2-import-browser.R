@@ -367,7 +367,7 @@ test_that("audit in the app: repeated plexes are asked about; a late failure kee
   expect_match(ux2Text(driver, summary), "Number of runs: 10", fixed = TRUE)
 
   builder <- function(x) e2e_input_id("proteomics", "design", paste0("builder-", x))
-  page <- function() driver$get_js("(document.getElementById('shiny-tab-proteomics') || {}).textContent || ''")
+  page <- function() paste(driver$get_js("document.body.textContent"), collapse = " ")
   e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
   e2e_wait_for_selector(driver, "prot-tab-design", timeout = 60000L)
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = 60000L)
@@ -381,8 +381,9 @@ test_that("audit in the app: repeated plexes are asked about; a late failure kee
   before <- listed()
 
   e2e_switch_workflow_tab(driver, "proteomics", "setup_import")
+  # A settings file that stops the import after the new table has been read.
   bad <- file.path(tempdir(), "bad.ini")
-  writeLines("k = v", bad)
+  writeLines(c("[globalParameters]", "number_of_cpus = several"), bad)
   ux2Import(driver, ux2Write(table, "second-"), "auto", ux2Fasta())
   e2e_upload_file(driver, e2e_input_id("proteomics", "import", "config_file_standard"), bad)
   ux2Press(driver)

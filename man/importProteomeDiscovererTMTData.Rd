@@ -4,7 +4,12 @@
 \alias{importProteomeDiscovererTMTData}
 \title{Import Proteome Discoverer TMT Data}
 \usage{
-importProteomeDiscovererTMTData(filepath, psm_rollup = NULL, unread_channels = NULL)
+importProteomeDiscovererTMTData(
+  filepath,
+  psm_rollup = NULL,
+  unread_channels = NULL,
+  repeated_plexes = NULL
+)
 }
 \arguments{
 \item{filepath}{Path to the Proteome Discoverer exported .xlsx, .csv, or .tsv file, or a .zip of such files (one per

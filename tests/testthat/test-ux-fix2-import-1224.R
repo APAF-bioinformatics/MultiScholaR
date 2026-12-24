@@ -345,7 +345,13 @@ test_that("audit: the Design page is not built again for the table it already sh
   built <- 0L
   table <- data.frame(Run = "a")
   tick <- 0L
-  observer <- registerProtDesignInitialStateSyncObserver(input = list(), session = NULL,
+  # The project has a state owner, as in the app.
+  owner <- structure(list(.context = new.env()), class = "DIAStateAdapter")
+  register <- registerProtDesignInitialStateSyncObserver
+  environment(register) <- list2env(list(getDIAActiveManager = function() owner,
+    withDIAStateScope = function(manager, fn) fn(), getDIAReactiveReference = function(x) x()),
+    parent = environment(register))
+  observer <- register(input = list(), session = NULL,
     initialState = function() list(design_matrix = data.frame(Run = "a")), dataTbl = function() table,
     designMatrix = function(x) built <<- built + 1L, dataClnReactive = function(x) NULL, groups = function(x) NULL,
     factors = function(x) NULL, contrasts = function(x) NULL, removedSamples = function(x) NULL,
