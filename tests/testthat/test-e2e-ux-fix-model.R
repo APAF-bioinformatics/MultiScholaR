@@ -41,7 +41,7 @@ library(testthat)
 }
 
 # The design with groups, batches 1, 2, 3 (by replicate, so balanced over the groups), the contrast and the formula.
-.uxm_design <- function(app, lane) {
+.uxm_design <- function(app, lane, unbatched = character()) {
   driver <- app$driver
   builder <- function(input) e2e_input_id(app$omic, "design", paste0("builder-", input))
   design <- e2e_read_lane_design(lane)
@@ -63,7 +63,8 @@ library(testthat)
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = 60000L)
   }
   for (value in 1:3) {
-    e2e_set_selectize_values(driver, builder("selected_runs"), names(batch)[batch == value], timeout = 60000L)
+    e2e_set_selectize_values(driver, builder("selected_runs"), setdiff(names(batch)[batch == value], unbatched),
+      timeout = 60000L)
     e2e_set_input_and_idle(driver, builder("batch_value"), as.character(value), timeout = 60000L)
     e2e_click_input_id(driver, builder("assign_batch"), timeout = 60000L)
   }
