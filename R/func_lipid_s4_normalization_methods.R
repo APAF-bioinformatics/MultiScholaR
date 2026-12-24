@@ -270,6 +270,8 @@ setMethod(
                     dplyr::mutate(dplyr::across(dplyr::everything(), ~ stringr::str_detect(as.character(.), itsd_regex))) |>
                     # Row is ITSD if pattern matches in *any* of the specified columns
                     purrr::reduce(`|`)
+                # A blank annotation cell matches nothing; left as NA, its row would drop out of both parts below.
+                itsd_rows_logical <- itsd_rows_logical %in% TRUE
 
                 if (!any(itsd_rows_logical, na.rm = TRUE)) {
                     notApplied("no_standard_matched", sprintf(

@@ -91,3 +91,15 @@ for (class in guxClasses) {
         expect_identical(params$itsd_normalization$used_per_assay, "LCMS_Pos 0 (internal-standard normalisation was not applied)")
     })
 }
+
+test_that("the page names the standards of the last run per assay, and says when there was only one", {
+    rows <- function(ids) list(annotation = rep("ISTD", length(ids)), identifier = ids)
+    itsd <- list(applied_per_assay = list(A = TRUE, B = TRUE), counts_per_assay = list(A = 2L, B = 1L),
+        rows_used = list(A = rows(c("IS_1", "IS_2")), B = rows("IS_3")), id_column = "ID")
+    lines <- omicsItsdPageLines(itsd, "none")
+    words <- omicsItsdRowWords(itsd$rows_used$A, "ID")
+    expect_identical(lines[[1L]], paste0("A: 2 internal standards used, then removed from the data: ",
+        paste(words, collapse = "; "), "."))
+    expect_identical(lines[[2L]], paste0("B: every sample was scaled to a single internal standard, ",
+        omicsItsdRowWords(itsd$rows_used$B, "ID"), ", which was then removed from the data."))
+})

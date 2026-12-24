@@ -346,7 +346,7 @@ setMethod(
     # Create PC1 boxplot
     pc1_box <- ggplot(pca_data, aes(x = !!sym(grouping_variable), y = PC1, fill = !!sym(grouping_variable))) +
       geom_boxplot(notch = FALSE, outlier.shape = NA) +
-      geom_point() +
+      geom_point(position = ggplot2::position_jitter(width = 0.2, height = 0, seed = 1L)) +
       theme_bw() +
       labs(
         title = title,
@@ -371,7 +371,7 @@ setMethod(
     # Create PC2 boxplot
     pc2_box <- ggplot(pca_data, aes(x = !!sym(grouping_variable), y = PC2, fill = !!sym(grouping_variable))) +
       geom_boxplot(notch = FALSE, outlier.shape = NA) +
-      geom_point() +
+      geom_point(position = ggplot2::position_jitter(width = 0.2, height = 0, seed = 1L)) +
       theme_bw() +
       labs(
         x = "",

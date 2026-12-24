@@ -632,11 +632,17 @@ protNormLimpaNoticeMode <- function(input, workflowData, settings) {
   mode <- tryCatch(protNormDiaRuvDesignMode(omicNormRuvDesignChoice(omicNormRuvInput(input, workflowData),
     omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")), error = function(e) NULL)
   mode <- mode %||% settings$ruv_mode %||% "covariates"
+  # A repeated Run can leave the RUV-III result of the same data in place: then it has run.
+  state <- tryCatch(workflowData$state_manager$current_state, error = function(e) NULL)
+  if (!identical(mode, "skip") && isTRUE(state %in% c("ruv_covariates", "ruv_corrected"))) return("done")
   if (!identical(mode, "skip")) return(mode)
   if (protNormRuvFailed(workflowData)) "limpa_none_failed" else "limpa_none"
 }
 
 buildProtNormCompletionNotification <- function(ruvMode) {
+  if (ruvMode == "done") {
+    return("Normalisation stage ready (DIA with limpa). The RUV-III step has already run for these data.")
+  }
   if (ruvMode == "covariates") {
     # KIT-345 (P05; DRAFT): RUV has not run at this step.
     return("Normalisation stage ready (DIA with limpa). RUV-III has not run yet: apply or skip the correlation filter, then press \"Compute RUV-III Covariates\".")

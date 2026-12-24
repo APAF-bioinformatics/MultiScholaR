@@ -86,13 +86,23 @@ qcStepsReportSentence <- function(record_path) {
 #' Whether the step may run now on DIA: without the Q-value filter the user is asked once per press (owner decision S-8),
 #' and the press that answers goes on. Any state that cannot be read asks nothing.
 #' @param session The module's session. @param workflow_data The workflow bus. @param confirm_id The modal button's id.
+#' @param evidence TRUE for Protein Evidence: after a precursor rollup made without the Q-value filter the table no longer
+#'   holds what that step counts, so the question says so and offers no way on.
 #' @return TRUE to run the step now.
 #' @noRd
-qcQvalueLimitApplied <- function(session, workflow_data, confirm_id) {
+qcQvalueLimitApplied <- function(session, workflow_data, confirm_id, evidence = FALSE) {
     manager <- workflow_data$state_manager
     route <- toupper(as.character(tryCatch(manager$workflow_type, error = function(e) NULL) %||% "")[1L])
     history <- tryCatch(as.character(unlist(manager$getHistory())), error = function(e) NULL)
     if (!isTRUE(route %in% c("DIA", "DIA_LIMPA")) || !length(history) || "qvalue_filtered" %in% history) return(TRUE)
+    if (evidence && "precursor_rollup" %in% history) {
+        shiny::showModal(shiny::modalDialog(title = "Protein Evidence cannot run yet",
+            shiny::p("The precursor rollup was applied without the Q-value filter, so the table no longer holds the",
+                "identifications this step counts."),
+            shiny::p("To run it: apply the Q-Value Filter (Q-Value Filter tab), then the Precursor Rollup again, then this step."),
+            footer = shiny::modalButton("Go back")))
+        return(FALSE)
+    }
     shiny::showModal(shiny::modalDialog(title = "Q-value filter not applied",
         shiny::p("The Q-value filter has not been applied, so identifications above its 1 % limit stay in the results."),
         shiny::p("To apply it, go back and use the Q-Value Filter tab."),

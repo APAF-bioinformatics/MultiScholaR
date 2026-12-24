@@ -1,6 +1,6 @@
 # G3-27: the PCA says how many features it is drawn from and labels its axes as a share of the variance.
 test_that("the caption gives the numbers used and cautions when they are too few", {
-  expect_identical(pcaFeatureCaption(1L, 10L, 0.9), paste0("Drawn from the 1 most variable of 10 features (top 10% by ",
+  expect_identical(pcaFeatureCaption(1L, 10L, 0.9), paste0("Drawn from the 1 most variable of 10 features (top 10% by\n",
     "coefficient of variation).\nToo few features for a PCA; read it with care."))
   expect_identical(pcaFeatureCaption(12L, 12L, 0), "Drawn from all 12 features.")
 })
