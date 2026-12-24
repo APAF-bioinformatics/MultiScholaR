@@ -1,0 +1,28 @@
+{
+  "requested_by": "shell lane: the merge with the desktop lane, affected tests and R CMD check",
+  "label": "shell lane: the merge with the desktop lane, affected tests and R CMD check",
+  "package_commit": "5796807a07e97c92cc41ad6323e617e2b177338a",
+  "base_commit": "50e435ba1b465ee4e35ee651e854545058ee5e57",
+  "tools_ref": "",
+  "tests": [
+    "test-app-shell-shared.R",
+    "test-kit373-setup-busy.R",
+    "test-kit374-path-warning.R",
+    "test-ux-fix2-desktop.R",
+    "test-ux-fix2-shell-browser.R",
+    "test-ux-fix2-shell.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
