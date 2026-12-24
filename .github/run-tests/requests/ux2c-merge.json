@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux fix2 session c: trial merge with lane da b, session and DA tests",
+  "label": "ux2c-merge",
+  "package_commit": "3d5eed8ebac07536c34c4a18208a967e1c199526",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-c.R",
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix2-rna-session.R",
+    "test-ux-fix-trx-session.R",
+    "test-workflow-omics-sessions.R",
+    "test-ux-fix2-da-session-origin.R",
+    "test-omic-da-module.R",
+    "test-omics-da-core.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 35,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
