@@ -8,7 +8,11 @@
     RMDir "$LOCALAPPDATA\MultiScholaR"
     Delete "$LOCALAPPDATA\multischolar-updater\installer.exe"
     RMDir "$LOCALAPPDATA\multischolar-updater"
-    IfSilent msr_un_said
+    ; The one-click uninstaller turns itself silent after its own question, so IfSilent cannot tell: look for /S.
+    ${GetParameters} $R0
+    ClearErrors
+    ${GetOptions} $R0 "/S" $R1
+    IfErrors 0 msr_un_said
     MessageBox MB_OK|MB_ICONINFORMATION "MultiScholaR was removed.$\r$\n$\r$\nYour project folders were not touched. Settings and logs stay in $APPDATA\MultiScholaR; you can delete that folder."
     msr_un_said:
   ${endIf}
