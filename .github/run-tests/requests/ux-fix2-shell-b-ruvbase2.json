@@ -1,0 +1,23 @@
+{
+  "requested_by": "shell lane: RUV table probe on the base, typed k in the box that is read",
+  "label": "shell lane: RUV table probe on the base, typed k in the box that is read",
+  "package_commit": "5ba6f83dfdbe7f890ddad92e38376186eb7f57c3",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-ruv.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
