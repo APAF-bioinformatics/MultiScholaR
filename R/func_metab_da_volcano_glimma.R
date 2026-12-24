@@ -153,6 +153,9 @@ generateMetabDAVolcanoPlotGlimma <- function(
     # Prepare volcano plot annotation table with Inf/NaN protection.
     # Zero FDR values stand in at a tenth of the smallest positive FDR; when no positive FDR exists
     # the floor is .Machine$double.xmin (KIT-069, roar BUG-17: min(numeric(0)) is Inf and dropped every row).
+    # G2-10: a feature with no value in a compared group was not tested; it is left out of the plot and counted below it.
+    tested <- omicDaTestedRows(contrast_data)
+    contrast_data <- tested$data
     positive_fdr <- contrast_data[[fdr_col]][is.finite(contrast_data[[fdr_col]]) & contrast_data[[fdr_col]] > 0]
     zero_fdr_floor <- if (length(positive_fdr) > 0) min(positive_fdr) * 0.1 else .Machine$double.xmin
     volcano_tab <- contrast_data |>
@@ -175,11 +178,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
                 abs(logFC_safe) < 1 & fdr_safe < as.double(da_q_val_thresh) ~ "Sig., |logFC| < 1",
                 TRUE ~ "Not sig."
             ),
-            display_name = ifelse(
-                !is.na(metabolite_name) & metabolite_name != "",
-                metabolite_name,
-                metabolite_id
-            )
+            display_name = omicsDaFeatureLabels(metabolite_id, metabolite_name, omicsAnnotationIsClass(da_results_list))
         ) |>
         # FINAL Inf/NaN scrub for plotting columns
         dplyr::filter(!is.na(logFC_safe), !is.nan(logFC_safe), !is.infinite(logFC_safe)) |>
@@ -203,7 +202,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
     sample_cols <- intersect(colnames(assay_data), theObject@design_matrix[[theObject@sample_id]])
 
     counts_mat <- as.matrix(assay_data[, sample_cols, drop = FALSE])
-    rownames(counts_mat) <- assay_data[[theObject@metabolite_id_column]]
+    rownames(counts_mat) <- omicsIdsAsText(assay_data[[theObject@metabolite_id_column]])
 
     # Protect Glimma Javascript from crashing due to NA/NaN/Inf in counts matrix
     # KIT-172: on log2 values a 0 is a measured value of 1, so the page says where these cells are drawn.
@@ -214,7 +213,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
     }
 
     # Get groups
-    dm <- theObject@design_matrix
+    dm <- as.data.frame(theObject@design_matrix)
     rownames(dm) <- dm[[theObject@sample_id]]
     groups <- dm[sample_cols, theObject@group_id]
 
@@ -257,8 +256,8 @@ generateMetabDAVolcanoPlotGlimma <- function(
     rownames(clean_anno) <- as.character(volcano_tab$metabolite_id)
 
     # 3. Prepare status vector (1 = Up, -1 = Down, 0 = Not Sig)
-    status_vec <- ifelse(volcano_tab$significant == "Up", 1,
-                    ifelse(volcano_tab$significant == "Down", -1, 0))
+    status_vec <- ifelse(volcano_tab$significant %in% "Up", 1,
+                    ifelse(volcano_tab$significant %in% "Down", -1, 0))
 
 
     # Generate Glimma widget
@@ -288,6 +287,10 @@ generateMetabDAVolcanoPlotGlimma <- function(
             if (missing_drawn_at_zero) {
                 glimma_widget <- htmlwidgets::prependContent(glimma_widget,
                     htmltools::tags$p(class = "help-block", omicGuiLog2Texts()[["volcano_missing"]]))
+            }
+            if (tested$untested > 0L) {
+                glimma_widget <- htmlwidgets::appendContent(glimma_widget,
+                    htmltools::tags$p(class = "help-block", omicDaUntestedText(tested$untested, "metabolite")))
             }
 
             logger::log_info("--- Exiting generateMetabDAVolcanoPlotGlimma (success) ---")

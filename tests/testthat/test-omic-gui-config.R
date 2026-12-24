@@ -1363,15 +1363,17 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
         list(valid = FALSE, errors = "refused"))
     expect_identical(preflight_args, list(designMatrix = object@design_matrix, assayList = object@metabolite_data,
         contrastsTbl = contrasts, formulaString = "~ 0 + group", sampleIdCol = object@sample_id, groupCol = object@group_id,
-        requireContrasts = TRUE))
+        requireContrasts = TRUE, columnMapping = list(metabolite_id_col = object@metabolite_id_column,
+            annotation_col = object@annotation_id_column)))
     # The texts, the download and proteomics' plugins.
     for (da in list(lipid, metab)) {
-        expect_identical(da$texts, c(status_ready = "Data loaded. Ready to run analysis.",
-            status_waiting = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+        expect_identical(da$texts, c(status_ready = "Ready. Press 'Run Differential Abundance' to test {tested}.",
+            status_waiting = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."))
     }
-    expect_identical(trx$texts[c("status_ready", "status_waiting")], rep("Ready. The analysis runs on the normalised counts.", 2) |>
-        stats::setNames(c("status_ready", "status_waiting")))
+    expect_identical(trx$texts[c("status_ready", "status_waiting")], c(status_ready = paste("Ready. Press 'Run Differential Expression'",
+        "to test {tested}. The test uses your filtered read counts and allows for sequencing depth (TMM factors)."),
+        status_waiting = "Not ready: run the normalisation first."))
     expect_identical(prot$texts, c(status_waiting = "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
         status_not_ready = "[NOT READY] No data is loaded yet.\nFinish the Normalization tab, then come back here.",
         status_ready_n = "[READY] %s will be tested.\nPress 'Run DA Analysis' to start.",

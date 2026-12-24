@@ -227,6 +227,8 @@ protNormFrameServer <- function(input, output, session, context) {
   if (inherits(session, c("ShinySession", "session_proxy", "MockShinySession"))) {
     installWorkflowOmicsActions(session, workflowData, "proteomics", experimentLabel, experimentPaths)
   }
+  # Apply and Skip save at the press, which would make a running step's result outdated.
+  registerOmicCommitButtonState("proteomics", c("apply_correlation_filter", "skip_correlation_filter"))
   output$export_s4_compatibility <- protNormS4DownloadHandler(workflowData, normData, experimentPaths, omicType, experimentLabel)
   shiny::observeEvent(workflowData$native_session_restored, {
     restoreProtNormTabState(session, workflowData, normData)

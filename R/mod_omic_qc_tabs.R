@@ -42,7 +42,7 @@ omicQcTabTitle <- function(config, component) {
 #' The QC progress figure's output: a grob or gtable drawn, a ggplot printed (the lipid sub-tabs' `filter_plot`).
 #' @noRd
 registerOmicQcPlotOutput <- function(output, plot) {
-    output$filter_plot <- shiny::renderPlot({
+    output$filter_plot <- shiny::renderPlot(alt = "Charts of what remains after each quality control step so far.", {
         drawn <- plot()
         shiny::req(drawn)
         if (inherits(drawn, "grob") || inherits(drawn, "gtable")) {
@@ -675,12 +675,13 @@ registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
 
     output$is_summary <- shiny::renderUI(omicQcItsdSummaryUi(metrics()))
     output$is_viz_tabs <- shiny::renderUI(omicQcItsdTabsUi(metrics(), session$ns))
-    output$cv_plot <- shiny::renderPlot({
+    output$cv_plot <- shiny::renderPlot(alt = "Chart of the coefficient of variation of each internal standard.", {
         shown <- metrics()
         shiny::req(shown)
         omicsItsdCvPlot(shown)
     })
-    output$intensity_plot <- shiny::renderPlot({
+    output$intensity_plot <- shiny::renderPlot(
+        alt = "Chart of the intensity of each internal standard in each sample.", {
         shown <- long()
         shiny::req(shown)
         omicsItsdIntensityPlot(shown)

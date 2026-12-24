@@ -181,7 +181,7 @@ trxPageCounts <- function(page, runs, id_column) {
     m <- as.matrix(page[, runs, drop = FALSE])
     # as.matrix of a frame with no rows is logical; the template's output types are the counts'.
     if (!nrow(m)) storage.mode(m) <- "double"
-    rownames(m) <- page[[id_column]]
+    rownames(m) <- omicsIdsAsText(page[[id_column]])
     m
 }
 
@@ -1103,7 +1103,7 @@ trxStageMatrix <- function(manager, source, stage, x) {
 trxSaveFigure <- function(plot, directory, name, width, height) {
     dir.create(directory, recursive = TRUE, showWarnings = FALSE)
     for (extension in c(".png", ".pdf")) {
-        ggplot2::ggsave(file.path(directory, paste0(name, extension)), plot, width = width, height = height, dpi = 300)
+        saveFigureFile(file.path(directory, paste0(name, extension)), plot, width = width, height = height, dpi = 300)
     }
     # KIT-131: the PNG device on Windows writes nothing, and says nothing, from 260 characters.
     checkWorkflowFigureFiles(file.path(directory, paste0(name, c(".png", ".pdf"))), "a figure was drawn but its file was not written")
@@ -1160,8 +1160,10 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         design <- trxFigureDesign(x)
         stats <- list(pca = trxPcaStats(mat, design), rle = trxRleStats(mat, design))
         directory <- omicsStagedPublicationDir(request, "gene_qc_dir")
-        ggplot2::ggsave(file.path(directory, paste0("trx_", stage, "_pca.png")), trxPcaPlot(stats$pca, paste("PCA:", stage)), width = 7, height = 6, dpi = 150)
-        ggplot2::ggsave(file.path(directory, paste0("trx_", stage, "_rle.png")), trxRlePlot(stats$rle, paste("RLE:", stage)), width = 9, height = 6, dpi = 150)
+        # The last stage of a run without an unwanted factor removed nothing; its title says so (the file name is unchanged).
+        shown <- if (identical(stage, "ruvs") && !any(startsWith(names(x$design), "W_"))) "after TMM (no unwanted variation removed)" else stage
+        saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), trxPcaPlot(stats$pca, paste("PCA:", shown)), width = 7, height = 6, dpi = 150)
+        saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), trxRlePlot(stats$rle, paste("RLE:", shown)), width = 9, height = 6, dpi = 150)
         checkWorkflowFigureFiles(file.path(directory, paste0("trx_", stage, c("_pca.png", "_rle.png"))), "a figure was drawn but its file was not written")
         list(saved = TRUE, stats = saveWorkflowStateValue(manager$.context, stats, "trx-qc-stats", codec = "rds"))
     })
@@ -1526,7 +1528,7 @@ trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay,
     # KIT-407 (VAL-925): the limma-voom fit is limma's moderated fit of one coefficient, drawn with Glimma's limma method
     # and limma's own BH status; the default's DGELRT is drawn as before.
     if (inherits(entry$qlf, "MArrayLM")) {
-        return(glimmaReadableLabels(Glimma::glimmaVolcano(entry$qlf, coef = 1L, main = sub("RUVs QL-FTest", "limma-voom", inputs$main, fixed = TRUE),
+        return(glimmaReadableLabels(Glimma::glimmaVolcano(entry$qlf, coef = 1L, main = inputs$main,
             anno = inputs$anno, display.columns = c("DisplaySymbol", "AdjPValue"),
             status = limma::decideTests(entry$qlf, adjust.method = "BH", p.value = da_q_val_thresh)[, 1L])))
     }
@@ -1539,7 +1541,8 @@ trxVolcanoWidget <- function(da_results_list, selected_contrast, selected_assay,
 trxFinalPca <- function(object, color = "group", shape = NULL) {
     x <- trxAssayInputs(object)
     k <- sum(startsWith(names(x$design), "W_"))
-    trxPcaPlot(trxPcaStats(trxStateCorrectedLogCpm(x), trxFigureDesign(x)), sprintf("PCA: After RUVs (k=%d)", k), group_col = color %||% "group")
+    title <- if (k > 0L) sprintf("PCA: After RUVs (k=%d)", k) else "PCA: After TMM normalisation (no unwanted variation removed)"
+    trxPcaPlot(trxPcaStats(trxStateCorrectedLogCpm(x), trxFigureDesign(x)), title, group_col = color %||% "group")
 }
 
 #' The filtering metrics of a state (the binding's `filtering_metrics`): genes, and per run the library size and the genes

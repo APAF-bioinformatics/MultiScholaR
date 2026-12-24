@@ -57,6 +57,8 @@ createLipidomicsAssayData <- function(
     stopifnot(is.data.frame(design_matrix))
     # Add more checks as needed...
 
+    lipid_data <- lapply(lipid_data, omicsIdColumnsAsText, columns = c(lipid_id_column, annotation_id_column))
+
     obj <- new("LipidomicsAssayData",
         lipid_data = lipid_data,
         lipid_id_column = lipid_id_column,

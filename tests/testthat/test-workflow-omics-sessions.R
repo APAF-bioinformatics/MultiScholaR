@@ -282,6 +282,66 @@ for (omic in c("lipidomics", "metabolomics")) {
     expect_error(resolveWorkflowOmicsOwnedSession(double$state_manager, wrong), class = "saved_entity_scope")
   })
 
+  test_that(sprintf("G2-06: adopting a %s session releases the import tables held in the replaced owner", omic), {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    source_dir <- file.path(root, "source"); dir.create(source_dir)
+    session <- shiny::MockShinySession$new()
+    workflow <- omicsSessionWorkflow(case, source_dir, session)
+    for (field in c("data_tbl", "data_cln")) {
+      shiny::withReactiveDomain(session, setWorkflowOmicsBusTables(workflow, field, methods::slot(case$object, case$slot)))
+    }
+    expect_true(isSavedWorkflowReference(workflow$data_tbl))
+    file <- file.path(source_dir, omicGuiConfig(omic)$da$session_load$file)
+    saveRDS(omicsSessionLegacyList(case), file)
+    replaced <- workflow$state_manager
+    result <- omicsSessionOpen(case, workflow, new.env(), file, session)
+    expect_identical(result$status, "success")
+    expect_false(identical(workflow$state_manager, replaced))
+    # reading a table the replaced owner held ended the app; now nothing is held
+    expect_null(shiny::withReactiveDomain(session, getWorkflowOmicsBusTables(workflow, "data_tbl")))
+    expect_null(shiny::withReactiveDomain(session, getWorkflowOmicsBusTables(workflow, "data_cln")))
+  })
+
+  test_that(sprintf("G2-06: the %s owner knows that its own export is the open analysis", omic), {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    source_dir <- file.path(root, "source"); dir.create(source_dir)
+    session <- shiny::MockShinySession$new()
+    workflow <- omicsSessionWorkflow(case, source_dir, session)
+    shiny::withReactiveDomain(session, omicsSessionExport(case, workflow, source_dir))
+    file <- file.path(source_dir, omicGuiConfig(omic)$da$session_load$file)
+    expect_true(workflowSessionExportIsOpen(workflow$state_manager, file))
+    workflow$state_manager$saveState("changed_after_export", omicsSessionCase(omic)$object, list(changed = TRUE), "a later table")
+    other <- case$object
+    methods::slot(other, case$slot)[[1L]] <- methods::slot(other, case$slot)[[1L]][-1L, ]
+    workflow$state_manager$saveState("changed_again", other, list(), "a smaller table")
+    expect_false(workflowSessionExportIsOpen(workflow$state_manager, file))
+  })
+
+  test_that(sprintf("G2-06: with results on the %s page the load is asked about, not done", omic), {
+    calls <- new.env(); calls$loaded <- 0L; calls$modal <- character()
+    testthat::local_mocked_bindings(loadOmicDaSession = function(...) {
+      calls$loaded <- calls$loaded + 1L
+      list(status = "success")
+    })
+    testthat::local_mocked_bindings(showModal = function(ui, ...) calls$modal <- c(calls$modal, as.character(ui)),
+      removeModal = function(...) invisible(NULL), .package = "shiny")
+    tab <- shiny::reactiveValues(da_results_list = list(a = 1), analysis_complete = TRUE)
+    workflow <- shiny::reactiveValues(state_manager = NULL, tab_status = list(da = "complete"))
+    shiny::testServer(function(input, output, session) {
+      registerOmicDaSessionLoad(input, session, workflow, tab, list(), list(status_key = "da", session_load = list(file = "f.rds")), NULL)
+    }, {
+      session$setInputs(load_filtered_session = 1L)
+      expect_identical(calls$loaded, 0L)
+      expect_match(calls$modal, "Your differential results on this page will be cleared", all = FALSE)
+      session$setInputs(confirm_load_session = 1L)
+      expect_identical(calls$loaded, 1L)
+      expect_null(shiny::isolate(tab$da_results_list))
+      expect_identical(shiny::isolate(workflow$tab_status)$da, "pending")
+    })
+  })
+
   test_that(sprintf("KIT-071: the %s summary's final state is the head's", omic), {
     skip_if_not(workflowOwnerCapable())
     root <- withr::local_tempdir()

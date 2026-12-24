@@ -1343,7 +1343,7 @@ writeRuvFactorsDesignFigure <- function(d6, texts, path) {
         return(NULL)
     }
     size <- ruvFactorsDesignSize(d6)
-    ggplot2::ggsave(path, plotRuvFactorsDesign(d6, texts), width = size$width, height = size$height, dpi = size$dpi, limitsize = FALSE)
+    saveFigureFile(path, plotRuvFactorsDesign(d6, texts), width = size$width, height = size$height, dpi = size$dpi, limitsize = FALSE)
     if (!file.exists(path)) checkWorkflowFigureFiles(path, "a figure was drawn but its file was not written")
     path
 }
