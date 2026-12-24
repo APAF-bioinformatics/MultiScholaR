@@ -1,0 +1,25 @@
+{
+ "requested_by": "Audit of the differential analysis repairs: the real app, lipidomics and metabolomics",
+ "label": "audit-da-app-1",
+ "package_commit": "dfd8093320291bd39784fda6dfacf91d3071d8e0",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-da-app-default.R",
+  "test-zz-da-app-wide.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
