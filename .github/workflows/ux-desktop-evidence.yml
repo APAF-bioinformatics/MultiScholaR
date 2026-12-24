@@ -227,7 +227,7 @@ jobs:
         env:
           UX_OUT: ${{ github.workspace }}/ux-out/g3
         run: |
-          mkdir -p "$UX_OUT"; bash .github/ux-desktop/run-group.sh closewindow quitmenu quitkeys enginedies_step
+          mkdir -p "$UX_OUT"; bash .github/ux-desktop/run-group.sh closewindow quitmenu quitkeys enginedies_step closeimport quitimport
       - name: "Check what will be uploaded (g3)"
         if: ${{ always() }}
         run: python3 .github/ux-desktop/guard.py ux-out
@@ -501,7 +501,7 @@ jobs:
         timeout-minutes: 55
         run: |
           $env:UX_OUT = "$env:GITHUB_WORKSPACE\ux-out\g3"; New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          pwsh -NoProfile -File .github\ux-desktop\run-group.ps1 closewindow quitmenu quitkeys enginedies_step
+          pwsh -NoProfile -File .github\ux-desktop\run-group.ps1 closewindow quitmenu quitkeys enginedies_step closeimport quitimport
       - name: "Check what will be uploaded (g3)"
         if: ${{ always() }}
         run: python .github/ux-desktop/guard.py ux-out

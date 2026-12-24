@@ -9,9 +9,10 @@ for item in "$@"; do
   echo "=============== $item"
   source "$here/display.sh" 1920 1080
   if [ "$item" = offline ]; then
-    sudo unshare --net -- bash -c 'ip link set lo up && exec sudo -E -u "$0" env PATH="$1" HOME="$2" UX_OFFLINE=1 UX_MINUTES=20 timeout -k 10 1300 dbus-run-session -- "$3" "$4/scenarios.js" full' \
-      "$(id -un)" "$PATH" "$HOME" "$(command -v node)" "$here" || echo "$item ended with $?"
-    for f in "$UX_OUT"/full*; do [ -e "$f" ] && mv "$f" "${f/\/full/\/offline}"; done
+    # its own folder, so that it cannot overwrite the online run's files
+    mkdir -p "$UX_OUT/offline"
+    sudo -E unshare --net -- bash -c 'ip link set lo up && exec sudo -E -u "$0" env PATH="$1" HOME="$2" UX_OUT="$5" UX_OFFLINE=1 UX_MINUTES=20 timeout -k 10 1300 dbus-run-session -- "$3" "$4/scenarios.js" full' \
+      "$(id -un)" "$PATH" "$HOME" "$(command -v node)" "$here" "$UX_OUT/offline" || echo "$item ended with $?"
   else
     timeout -k 10 1500 dbus-run-session -- node "$here/$script" "$name" || echo "$item ended with $?"
   fi

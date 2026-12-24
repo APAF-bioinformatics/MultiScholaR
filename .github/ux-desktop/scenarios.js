@@ -293,14 +293,15 @@ async function download(page, tag, press) {
   await press();
   await sleep(6000);
   shot(`r07-${tag}-1-after-press`); L.logWindows(`${tag} after press`);
-  const dialog = L.windows().find((w) => /save/i.test(w.title));
+  const saveWindow = (w) => /save|^https?:/i.test(w.title); // Linux titles the window with the download address
+  const dialog = L.windows().find(saveWindow);
   log(tag, 'save window', dialog ? dialog.title : 'none seen');
   if (dialog) { key('enter'); await sleep(7000); shot(`r07-${tag}-2-after-save`); }
   await sleep(2000);
   const added = [...listing()].filter((f) => !before.has(f));
   log(tag, 'new files', added.map(inspect));
   await page.notes(`${tag} after download`);
-  if (L.windows().some((w) => /save/i.test(w.title))) { key('esc'); await sleep(1000); }
+  if (L.windows().some(saveWindow)) { key('esc'); await sleep(1000); }
 }
 S.full = async () => {
   const offline = process.env.UX_OFFLINE === '1';
@@ -421,6 +422,25 @@ async function toRunningStepNoWait(page, dir, label, data) {
   await page.eval(`document.querySelector('[id="${action}"]').click()`);
 }
 // File > Quit (Windows labels the item Exit) through the menu, during the same step.
+// Runs 3 again, during the import: its "Processing Data" window shows that a step is running (the Quality
+// Control buttons of closewindow/quitmenu do not show that). kind: 'x' the window's close button, 'quit' File > Quit.
+async function closeDuringImport(prefix, folder, kind) {
+  screenSize(1920, 1080);
+  const data = F.bigData();
+  const dir = projects(folder);
+  const { state, page } = await L.start();
+  await F.home(page);
+  await F.setup(page, 'importing', dir);
+  F.uniprotCache(dir, 'importing');
+  await F.importFields(page, data);
+  await page.eval("document.querySelector('[data-testid=\"prot-import-process\"]').click()");
+  await beforeClose(prefix, page, dir);
+  if (kind === 'x') L.closeWindow();
+  else { L.focusApp(); await sleep(500); key('alt'); await sleep(500); key('down'); await sleep(900); shot(`${prefix}-menu-open`); key('enter'); }
+  await observeClose(prefix, state, dir);
+}
+S.closeimport = () => closeDuringImport('r03-ix', 'r03d', 'x');
+S.quitimport = () => closeDuringImport('r03-iq', 'r03e', 'quit');
 S.quitmenu = async () => {
   screenSize(1920, 1080);
   const data = F.bigData();
