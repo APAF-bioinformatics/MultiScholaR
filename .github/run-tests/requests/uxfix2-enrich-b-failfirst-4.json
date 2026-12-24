@@ -1,0 +1,21 @@
+{
+  "requested_by": "ux-fix2 enrich lane: third pass tests on the code before them",
+  "label": "ux-fix2 enrich failfirst 4",
+  "package_commit": "fdf7d2eb76143c4478e490a628e6e4ca32e0e2a6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-enrich.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
