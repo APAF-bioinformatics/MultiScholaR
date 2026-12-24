@@ -1,0 +1,20 @@
+{
+  "requested_by": "Independent audit of ux-fix-wrapup-1224: the undo probe again, its late DA case waiting for the worker's written result (the first watched a folder name no longer used)",
+  "label": "audwrap-undo-5a85be65",
+  "package_commit": "5a85be65440bac0e86340ed8495d175106d8fdaf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-undo-delta.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
