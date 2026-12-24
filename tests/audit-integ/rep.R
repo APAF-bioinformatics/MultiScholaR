@@ -1,0 +1,8 @@
+f <- if (file.exists("R/utils_save_figure.R")) "R/utils_save_figure.R" else "utils_save_figure.R"; source(f); suppressMessages(library(ggplot2))
+works <- function() isTRUE(unname(capabilities("cairo"))) && nzchar(suppressWarnings(grDevices::grSoftVersion()[["cairo"]]))
+setwd(commandArgs(TRUE)[1]); p <- ggplot(data.frame(x=1,y=1),aes(x,y))+geom_point()
+cat("capabilities", capabilities("cairo"), "works", works(), "version", suppressWarnings(grDevices::grSoftVersion()[["cairo"]]), "\n")
+x <- tryCatch(saveFigureFile("asis.pdf",p,width=4,height=3),error=conditionMessage,warning=function(w) NULL); suppressWarnings(saveFigureFile("asis.pdf",p,width=4,height=3)); graphics.off()
+cat("as is: written", file.exists("asis.pdf"), "| note", is.null(saveFigurePdfNote("asis.pdf")), "| files", list.files(), "\n")
+suppressWarnings(saveFigureFile("fix.pdf",p,width=4,height=3,cairo=works())); openFigurePdf("fix2.pdf",cairo=works()); print(p); graphics.off()
+cat("repair: written", file.exists("fix.pdf"), file.exists("fix2.pdf"), "| note", !is.null(saveFigurePdfNote("fix.pdf",cairo=works())), "\n")

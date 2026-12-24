@@ -18,13 +18,11 @@ jobs:
         with:
           r-version: '4.6.1'
           use-public-rspm: true
-      - run: install.packages(c("ggplot2", "ragg", "svglite", "pdftools"))
+      - run: install.packages(c("ggplot2"))
         shell: Rscript {0}
       - run: |
-          mkdir -p "audit out/p" "audit out/q"
-          Rscript tests/audit-integ/save-probe.R "audit out/p"
-          echo ----
-          Rscript tests/audit-integ/save-noload.R "audit out/q"
+          mkdir -p "audit out/r"
+          Rscript tests/audit-integ/rep.R "audit out/r"
         shell: bash
       - uses: actions/upload-artifact@v4
         if: always()
