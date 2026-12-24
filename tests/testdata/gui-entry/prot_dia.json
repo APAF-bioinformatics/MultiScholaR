@@ -3799,7 +3799,7 @@
         },
         {
           "type": "error",
-          "message": "Error loading session: No exported session data found. Please export session data from the Normalization tab first."
+          "message": "The saved session could not be loaded. No exported session data found. Please export session data from the Normalization tab first."
         }
       ],
       "refusal_check": {

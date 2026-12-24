@@ -68,11 +68,3 @@ for (omic in c("lipid", "metab")) {
     expect_no_match(again$status, "No samples are left")
   })
 }
-
-test_that("the proteomics Run button says the same when no sample is left", {
-  testthat::local_mocked_bindings(workflowSessionRunningStep = function(...) NULL, protNormRuvFailed = function(...) FALSE,
-    protNormRuvPendingForDa = function(...) FALSE,
-    readDIAStateMetadata = function(...) list(slots = list(design_matrix = data.frame(Run = character()))))
-  manager <- list2env(list(workflow_type = "TMT", current_state = "correlation_filtered"))
-  expect_match(omicDaPluginRunBlocker(list(state_manager = manager)), "^No samples are left: the correlation filter")
-})

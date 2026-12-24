@@ -4627,8 +4627,8 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Ready. Press 'Run Differential Expression' to test Sera_vs_RPMI. The test uses your filtered read counts and allows for sequencing depth (TMM factors). It also adjusts for 2 unwanted factors from the normalisation.",
-            da_summary_stats = "<req>", da_test_notice = "<NULL>", download_da_results = "<download>",
+            da_status = "Ready. Press 'Run Differential Expression' to test Sera_vs_RPMI. The test uses your filtered read counts and allows for sequencing depth (TMM factors). It also adjusts for 2 unwanted factors from the normalisation.", da_summary_stats = "<req>",
+            da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",

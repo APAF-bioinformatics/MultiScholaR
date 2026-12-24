@@ -67,13 +67,6 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       return(invisible(NULL))
     }
 
-    if (omicDaNoSamples(da_data$current_s4_object)) {
-      text <- omicDaNoSamplesText(workflow_data$state_manager$current_state)
-      logger::log_warn(paste("A differential analysis was refused:", text))
-      shiny::showNotification(text, type = "error", duration = NULL)
-      return(invisible(NULL))
-    }
-
     if (is.null(da_data$current_s4_object)) {
       shiny::showNotification(
         "Error in DA analysis: no filtered protein data is loaded.",
