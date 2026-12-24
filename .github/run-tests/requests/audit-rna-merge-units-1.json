@@ -1,0 +1,29 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: unit files on the merge of da, desktop and this branch",
+  "label": "audit-rna-merge-units-1",
+  "package_commit": "4d547af134689ca8a4ae700487f5c039010334aa",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session.R",
+    "test-omic-da-module.R",
+    "test-omic-gui-config.R",
+    "test-workflow-native-session.R",
+    "test-omic-norm-module.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
