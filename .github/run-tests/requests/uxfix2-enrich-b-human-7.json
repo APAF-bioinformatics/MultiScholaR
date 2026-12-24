@@ -1,0 +1,34 @@
+{
+  "requested_by": "ux-fix2 enrich lane: what Load Filtered Session brings back after Use Existing Project",
+  "label": "ux-fix2 enrich way back, button state",
+  "package_commit": "858474f5b8089fcaf5778299430fb2f7f5361549",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "real_human",
+        "journey"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/real_human/journey",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

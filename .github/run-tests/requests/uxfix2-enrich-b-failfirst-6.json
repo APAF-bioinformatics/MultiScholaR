@@ -1,0 +1,21 @@
+{
+  "requested_by": "ux-fix2 enrich lane: Run button state test on the code before it",
+  "label": "ux-fix2 enrich failfirst 6",
+  "package_commit": "924c2f525bb705dc70dc0301dc4ad85d5db6b019",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-enrich.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
