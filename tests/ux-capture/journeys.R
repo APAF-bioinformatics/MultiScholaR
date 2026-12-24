@@ -131,6 +131,13 @@ uxStageShippedRuv <- function(omic, tab, run_testid) {
     h$e2e_click_testid(x$driver, run_testid, timeout = 600000L)
     uxIdle(x$driver, duration = 3000, timeout = 600000L)
     uxShot(x$driver, "ruv_as_shipped_run", "pressed Run Normalization with the shipped defaults", force = TRUE)
+    # outside transcriptomics the step is complete only once the normalised data are exported (as the lanes' helpers do)
+    if (!identical(omic, "transcriptomics")) {
+      module <- if (identical(omic, "proteomics")) "norm" else tab
+      h$e2e_set_input_and_idle(x$driver, h$e2e_input_id(omic, module, "norm_qc_tabs"), "Correlation Filtering", timeout = uxTimeout)
+      h$e2e_click_input_id(x$driver, h$e2e_input_id(omic, module, "skip_correlation_filter"), timeout = uxTimeout)
+      h$e2e_click_norm_export(x$driver, omic)
+    }
   }
 }
 
