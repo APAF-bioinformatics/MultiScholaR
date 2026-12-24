@@ -1,0 +1,29 @@
+{
+  "requested_by": "UX fix2 integration lane: affected files after the one correction pass",
+  "label": "uxfix2 integration head r3",
+  "package_commit": "7aec5e372274972f97a853fd48f1579160d9a366",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-gui.R",
+    "test-integration-record.R",
+    "test-omic-design-module.R",
+    "test-applets-direct-shared.R",
+    "test-kit439-coregulation-export.R",
+    "test-integration-sample-match.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
