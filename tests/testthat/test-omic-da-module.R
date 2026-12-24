@@ -297,7 +297,7 @@ omicDaW1FrozenUi <- list(
             `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
     # VAL-1254: trx gained the session load with its chooser; digest, ids, labels, help and defaults re-frozen.
     trx = list(
-        html = "bcb9949bd4913488b3f8583552bd8bfa6ddfb38997da63510593aad35e5fd5c5",
+        html = "adce81c7c333b3d131d29ad8a08c34c33b065cc8c8bdf3610e75d7ce9787198b",
         inputs = c(
             "de-da_q_val_thresh", "de-da_results_tabs", "de-da_test", "de-download_da_results",
             "de-load_filtered_session", "de-run_da_analysis", "de-session_archive", "de-session_archive_typed",
@@ -322,7 +322,7 @@ omicDaW1FrozenUi <- list(
             "\n        Each gene's counts are compared between your groups with the test you choose (the app pre-selects one for your design and says why), and the\n        false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the\n        unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.\n        No test is applied to the size of the fold change.\n      ",
             "Contrasts defined in design matrix",
             "Without a choice, the last session exported in this project is loaded.",
-            "Load the data you exported after normalisation, to start the differential expression analysis."),
+            "Only needed to continue an analysis you saved earlier."),
         choices = list(
             `de-da_test` = c(
                 "edgeR_QL=edgeR quasi-likelihood F-test selected", "limma_voom=limma-voom",

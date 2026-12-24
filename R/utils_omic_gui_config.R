@@ -3623,7 +3623,7 @@ omicGuiTrxDa <- function() {
         # VAL-1254 (P-1): the session load of the other omics; the file is the native session archive.
         session_load = list(handler = loadTrxDaSession, register = registerTrxDaSessionChooser,
             chooser = "trxDaSessionChooser",
-            help = "Load the data you exported after normalisation, to start the differential expression analysis."),
+            help = "Only needed to continue an analysis you saved earlier."),
         model = list(editable = FALSE, heading = "Model", output = "formula_display",
             # KIT-407: the first help sentence names the chosen test (DRAFT WORDING FOR THE OWNER).
             help = c("Each gene's counts are compared between your groups with the test you choose (the app pre-selects one for your design and says why), and the",
