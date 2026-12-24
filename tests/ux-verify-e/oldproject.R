@@ -1,0 +1,18 @@
+# A project made by an earlier tag, then opened by the package of this tree: oldproject.R <tag> <lane>
+a <- commandArgs(trailingOnly = TRUE); tag <- a[[1L]]; lane <- a[[2L]]
+out <- normalizePath(Sys.getenv("MULTISCHOLAR_UX_CAPTURE_DIR", "ux-out"), mustWork = FALSE)
+dir.create(out, recursive = TRUE, showWarnings = FALSE); out <- normalizePath(out)
+keep <- file.path(tempdir(), "uxve-old-project")
+old <- file.path(dirname(tempdir()), paste0("uxve-tree-", tag))
+system2("git", c("fetch", "origin", "tag", tag, "--no-tags"))
+stopifnot(system2("git", c("worktree", "add", "--detach", old, tag)) == 0L)
+file.copy(c("tests/ux-capture", "tests/ux-verify-e"), file.path(old, "tests"), recursive = TRUE)
+library_dir <- file.path(tempdir(), "uxve-old-library"); dir.create(library_dir)
+rscript <- file.path(R.home("bin"), "Rscript")
+paths <- paste(c(library_dir, .libPaths()), collapse = .Platform$path.sep)
+stopifnot(system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-test-load", paste0("--library=", library_dir), old), env = paste0("R_LIBS=", paths)) == 0L)
+here <- getwd()
+setwd(old)
+system2(rscript, c("tests/ux-verify-e/run.R", "makeproject", lane), env = c(paste0("R_LIBS=", paths), paste0("UXVE_KEEP=", keep), paste0("MULTISCHOLAR_UX_CAPTURE_DIR=", file.path(out, "made"))))
+setwd(here)
+system2(rscript, c("tests/ux-verify-e/run.R", "openproject", lane), env = c(paste0("UXVE_KEEP=", keep), paste0("MULTISCHOLAR_UX_CAPTURE_DIR=", file.path(out, "opened"))))
