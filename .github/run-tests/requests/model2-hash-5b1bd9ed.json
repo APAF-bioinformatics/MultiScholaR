@@ -1,0 +1,29 @@
+{
+ "requested_by": "UX fix model: identical-result probes, corrected head against 85443b74 with the same probes",
+ "label": "model2-hash-5b1bd9ed",
+ "package_commit": "5b1bd9ed8a653b26aefe283776c1fef9b9914e69",
+ "base_commit": "acf2116592ee89eb9e65e122b8fed27ee90ac6e8",
+ "tools_ref": "",
+ "tests": [
+  "test-zzaud-same-lipid-canonical.R",
+  "test-zzaud-same-metab-lc.R",
+  "test-zzaud-same-prot-dia-limpa.R",
+  "test-zzaud-same-prot-dia.R",
+  "test-zzaud-same-prot-lfq.R",
+  "test-zzaud-same-prot-tmt.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
