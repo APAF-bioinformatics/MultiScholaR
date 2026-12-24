@@ -26,7 +26,7 @@ leftOutCase <- function(seed = 5L, n = 120L) {
 leftOutProtein <- function(case, runs = case$design$Run) {
     design <- case$design[match(runs, case$design$Run), ]
     methods::new("ProteinQuantitativeData",
-        protein_quant_table = data.frame(Protein.Ids = rownames(case$values), case$values[, runs], check.names = FALSE),
+        protein_quant_table = data.frame(Protein.Ids = rownames(case$values), case$values[, runs], check.names = FALSE, row.names = NULL),
         protein_id_column = "Protein.Ids", design_matrix = design, sample_id = "Run", group_id = "group",
         technical_replicate_id = "tech_rep_group", args = list())
 }
