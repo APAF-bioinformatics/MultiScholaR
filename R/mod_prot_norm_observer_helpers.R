@@ -310,7 +310,9 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     # VAL-1254: the RUV options of the run go back on the tab, so that a second run is the same run. A session saved
     # before they were kept leaves the tab as it is.
     normData$ruv_run_inputs <- metadata$ruv_run_inputs
-    if (length(metadata$ruv_run_inputs)) normData$ruv_restore <- list(values = metadata$ruv_run_inputs, at = Sys.time())
+    restore <- metadata$ruv_run_inputs
+    restore$min_pearson_correlation_threshold <- metadata$correlation_threshold %||% restore$min_pearson_correlation_threshold
+    if (length(restore)) normData$ruv_restore <- list(values = restore, at = Sys.time())
     normData$plot_refresh_trigger <- normData$plot_refresh_trigger + 1L
     # KIT-216 (I04): the selector is preset only with one of its own choices (a DIA-with-limpa archive states the
     # protein QC step's method, which the classic selector may not offer).

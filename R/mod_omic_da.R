@@ -727,7 +727,11 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
     # VAL-1254: an omic that offers a choice of session file registers it here.
     chooser <- if (is.function(da$session_load$register)) da$session_load$register(input, session)
     chosen <- function() if (!is.null(chooser)) chooser() else list(ok = TRUE)
-    load <- function(path) loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, path)
+    load <- function(path, ask = NULL) {
+        loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, path, ask = ask,
+            open_project = experiment_label)
+    }
+    asked <- NULL # the file the question was about
     shiny::observeEvent(input$load_filtered_session, {
         choice <- chosen()
         # KIT-380: a refused typed path loads nothing.
@@ -746,24 +750,34 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
             return(invisible(NULL))
         }
         origin <- sessionOriginQuestion(path, experiment_label, directory)
-        if (!replaces && is.null(origin)) return(load(choice$path))
-        shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin, if (replaces) paste(
-            "Loading the saved data replaces the analysis that is open.",
-            "Your differential results on this page will be cleared; the files already saved in the project folder stay."),
-            "Load it?"), collapse = " ")))
+        # Asked only once the load has found that it may go ahead and moves nothing; where files would be moved it asks
+        # about that instead, and a refused file asks nothing.
+        load(choice$path, ask = if (replaces || !is.null(origin)) function() {
+            asked <<- choice$path
+            shiny::removeNotification("loading_session")
+            shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin, if (replaces) paste(
+                "Loading the saved data replaces the analysis that is open.",
+                "Your differential results on this page will be cleared; the files already saved in the project folder stay."),
+                "Load it?"), collapse = " ")))
+            TRUE
+        })
     })
     shiny::observeEvent(input$confirm_load_session, {
         shiny::removeModal()
-        replaces <- !is.null(tab$da_results_list)
-        res <- load(chosen()$path)
-        if (replaces && identical(res$status, "success")) {
-            tab$da_results_list <- NULL
-            tab$analysis_complete <- FALSE
-            status <- workflowData$tab_status
-            status[[da$status_key]] <- "pending"
-            workflowData$tab_status <- status
-        }
+        if (identical(load(asked)$status, "success")) clearOmicDaResults(workflowData, tab, da)
     })
+}
+
+#' The results on the page are of the analysis a load has replaced.
+#' @noRd
+clearOmicDaResults <- function(workflowData, tab, da) {
+    if (is.null(shiny::isolate(tab$da_results_list))) return(invisible(NULL))
+    tab$da_results_list <- NULL
+    tab$analysis_complete <- FALSE
+    status <- shiny::isolate(workflowData$tab_status)
+    status[[da$status_key]] <- "pending"
+    workflowData$tab_status <- status
+    invisible(NULL)
 }
 
 #' The question before a session load replaces an analysis that has results (every omic with the load button).
@@ -777,18 +791,24 @@ daSessionReplaceModal <- function(ns, text) {
 #' The load button: the core's session load (`loadWorkflowOmicsDaSession`, in the module's reactive domain for the
 #' legacy adoption), then the selectors, the formula and the notices (mod_lipid_da_session_helpers.R at 2269a45f).
 #' @noRd
-loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, binding, chosen = NULL, replace = FALSE) {
+loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, binding, chosen = NULL, replace = FALSE,
+    ask = NULL, open_project = NULL) {
     logger::log_info("=== LOAD FILTERED SESSION BUTTON CLICKED ===")
     reading <- function() shiny::showNotification("Loading filtered session...", id = "loading_session", duration = NULL)
     res <- if (is.function(da$session_load$handler)) {
         do.call(da$session_load$handler, c(list(session, workflowData, tab, experimentPaths, chosen, reading),
             if (replace) list(replace = TRUE)))
-    } else loadOmicsSessionFile(session, binding, workflowData, tab, experimentPaths, da$session_load, chosen, reading)
+    } else {
+        loadOmicsSessionFile(session, binding, workflowData, tab, experimentPaths, da$session_load, chosen, reading,
+            replace = replace, ask = ask, open_project = open_project)
+    }
+    if (identical(res$status, "asked")) return(invisible(res))
     # VAL-1254: a load that would set files of this project aside asks first (`loadTrxDaSession`).
     if (identical(res$status, "confirm")) {
         shiny::removeNotification("loading_session")
         askOmicDaSessionReplace(session, res$message, function() {
-            loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, chosen, replace = TRUE)
+            loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, chosen, replace = TRUE,
+                open_project = open_project)
         })
         return(invisible(res))
     }
@@ -808,6 +828,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     }
     if (!is.null(res$formula)) shiny::updateTextAreaInput(session, "formula_string", value = res$formula)
     shiny::removeNotification("loading_session")
+    if (identical(res$status, "success")) clearOmicDaResults(workflowData, tab, da)
     if (identical(res$status, "success")) {
         shiny::showNotification(res$message %||% "Session loaded successfully!", type = "message",
             duration = if (is.null(res$message)) 3 else 15)

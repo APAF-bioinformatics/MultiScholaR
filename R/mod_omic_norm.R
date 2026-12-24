@@ -735,6 +735,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     omicNormStoppedNotice(normData)
     shiny::req(normData$ruv_complete || normData$normalization_complete)
     threshold <- input$min_pearson_correlation_threshold
+    normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold # kept by a session
     addLog(paste("Applying correlation filter (threshold:", threshold, ")"))
     shiny::showNotification("Applying correlation filter...", id = "corr_working", duration = NULL)
     binding <- config$binding$binding

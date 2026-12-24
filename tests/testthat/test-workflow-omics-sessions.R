@@ -321,7 +321,9 @@ for (omic in c("lipidomics", "metabolomics")) {
 
   test_that(sprintf("G2-06: with results on the %s page the load is asked about, not done", omic), {
     calls <- new.env(); calls$loaded <- 0L; calls$modal <- character()
-    testthat::local_mocked_bindings(loadOmicDaSession = function(...) {
+    testthat::local_mocked_bindings(loadOmicDaSession = function(..., ask = NULL) {
+      # The load asks through `ask` once it may go ahead.
+      if (!is.null(ask) && ask()) return(list(status = "asked"))
       calls$loaded <- calls$loaded + 1L
       list(status = "success")
     })

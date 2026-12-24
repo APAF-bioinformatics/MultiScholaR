@@ -160,6 +160,8 @@ buildItsdSelectionTable <- function(
         annotation_cols <- intersect(potential_anno_cols, colnames(assay_data))
     }
 
+    # An assay with no annotation column records none (NA or a name it does not hold): the identifier is searched.
+    annotation_cols <- intersect(annotation_cols, colnames(assay_data))
     if (length(annotation_cols) == 0) {
         annotation_cols <- metabolite_id_col
     }

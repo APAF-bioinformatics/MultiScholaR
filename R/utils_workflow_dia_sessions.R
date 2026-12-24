@@ -2007,7 +2007,8 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         source <- describeDIANativeFile(dependency$path)
         if (file.exists(target)) {
             if (!identical(describeDIANativeFile(target), source)) {
-                cli::cli_abort("native restore conflicts with project files; choose a fresh project",
+                cli::cli_abort(paste("This project already holds a file that differs from the one in the session",
+                    "({basename(target)}), so the session was not loaded. Load it into an empty project."),
                     class = "saved_entity_conflict")
             }
         } else copies[[target]] <- list(source = dependency$path, description = source, root = root)

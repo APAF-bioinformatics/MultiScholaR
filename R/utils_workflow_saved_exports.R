@@ -138,17 +138,19 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
             list(features = n_features, samples = n_samples)
         }) |> purrr::set_names(names(assays))
     }
+    # What the run used; the tab's controls only where no run is recorded.
+    used <- function(name) normData$ruv_run_inputs[[name]] %||% input[[name]]
     session <- c(list(
         r6_current_state_name = current_state_name, current_s4_object = if (!managed) current_s4,
         contrasts_tbl = workflowData$contrasts_tbl, design_matrix = workflowData$design_matrix, config_list = workflowData$config_list,
         itsd_selections = normData$itsd_selections, ruv_optimization_results = normData$ruv_optimization_results,
         correlation_results = normData$correlation_results, assay_names = normData$assay_names,
         export_timestamp = exportTimestamp, omic_type = binding$omic_type, experiment_label = experimentLabel,
-        normalization_method = input$norm_method, ruv_mode = omicNormEffectiveRuvMode(omicNormRuvInput(input, workflowData), binding$omic_type), itsd_applied = input$apply_itsd,
-        itsd_aggregation = if (isTRUE(input$apply_itsd)) input$itsd_aggregation else NA,
+        normalization_method = used("norm_method"), ruv_mode = omicNormEffectiveRuvMode(omicNormRuvInput(input, workflowData), binding$omic_type), itsd_applied = used("apply_itsd"),
+        itsd_aggregation = if (isTRUE(used("apply_itsd"))) used("itsd_aggregation") else NA,
         # KIT-172: the offset the log step used (the record's; the tab no longer renders the field).
         log_offset = omicNormRecordedLog2Offset(manager, binding$prefix) %||% input$log_offset %||% NA,
-        correlation_threshold = input$min_pearson_correlation_threshold, ruv_grouping_variable = input$ruv_grouping_variable,
+        correlation_threshold = used("min_pearson_correlation_threshold"), ruv_grouping_variable = used("ruv_grouping_variable"),
         feature_counts = feature_counts),
         stats::setNames(list(workflowData[[export$counts_field]]), export$counts_field),
         list(qc_params = workflowData$qc_params, normalization_complete = normData$normalization_complete,

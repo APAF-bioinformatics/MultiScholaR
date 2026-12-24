@@ -542,6 +542,8 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
     if (!is.null(normData)) shiny::observeEvent(normData$ruv_restore, {
         values <- normData$ruv_restore$values
         for (id in names(values)) session$sendInputMessage(id, list(value = values[[id]]))
+        # Used up once the saved design shows: a later choice of design gets its own default rule.
+        if (is.null(values$ruv_design) || identical(shiny::isolate(input$ruv_design), values$ruv_design)) normData$ruv_restore <- NULL
     }, priority = -10)
     shiny::observeEvent(input$ruv_design, {
         table <- shown_table()$table
@@ -559,6 +561,7 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         if (identical(restore$ruv_design, input$ruv_design) && !is.null(restore$ruv_k_rule)) {
             session$sendInputMessage("ruv_k_rule", list(value = restore$ruv_k_rule))
         }
+        if (identical(restore$ruv_design, input$ruv_design)) normData$ruv_restore <- NULL
     })
     invisible(NULL)
 }
@@ -1085,7 +1088,8 @@ omicNormRuvInput <- function(input, workflowData) {
 #' @noRd
 omicNormRuvInputValues <- function(input) {
     values <- if (inherits(input, "reactivevalues")) shiny::isolate(shiny::reactiveValuesToList(input)) else input
-    keys <- grep("^(ruv_(design|k|k_rule|k_user|k_seed|mode|percentage|grouping_variable|estimation_counts)|auto_percentage_.*|k_penalty_weight)$",
+    keys <- grep(paste0("^(ruv_(design|k|k_rule|k_user|k_seed|mode|percentage|grouping_variable|estimation_counts)|auto_percentage_.*|",
+            "k_penalty_weight|norm_method|apply_itsd|itsd_aggregation|log_offset|min_pearson_correlation_threshold)$"),
         names(values), value = TRUE)
     Filter(function(value) is.atomic(value) && length(value) == 1L && !is.na(value), values[keys])
 }

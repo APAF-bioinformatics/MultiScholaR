@@ -494,11 +494,15 @@ tickOmicsSessionSteps <- function(workflowData, saved_status = NULL) {
 #' The sentences a refused session is answered with (DRAFT wording for the owner).
 #' @noRd
 trxSessionRefusalTexts <- function(omic_type = "transcriptomics") {
+    endings <- if (identical(omic_type, "transcriptomics")) ".msdia.tar)" else ".msdia.tar or .rds)"
     list(
         none = paste("No exported session was found in this project folder. Press 'Export Normalized Data' on the",
-            "Normalization tab first, or choose a saved session file (ending .msdia.tar) above."),
-        damaged = paste("This is not a complete MultiScholaR session file, so it was not loaded. The open project is",
-            "unchanged. Choose another file ending .msdia.tar, or export the session again."),
+            "Normalization tab first, or choose a saved session file (ending", endings, "above."),
+        damaged = paste("The session file could not be read as a complete MultiScholaR session, so it was not loaded. The",
+            "open project is unchanged. Check the free disk space. Then choose another file ending", endings,
+            "or export the session again."),
+        empty = paste("This saved file holds no data table of an analysis, so it was not loaded. The open project is",
+            "unchanged. Choose another saved session file."),
         other = paste0("This session file was saved from %s, not from ", omic_type, ", so it was not loaded. The open ",
             "project is unchanged. Choose a ", omic_type, " session file."),
         busy = "A step is still running. Press 'Load Filtered Session' again when it has finished.",
@@ -534,9 +538,9 @@ openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptom
         }, logical(1)))
         # A cut file and a full disk both stop the unpacking; what the unpacking reported tells them apart.
         logs <- list.files(setdiff(staged(), before), pattern = "[.]log$", full.names = TRUE)
-        full <- any(grepl("no space left|permission denied|read-only file system|disk quota",
+        full <- any(grepl("no space left|permission denied|read-only file system|disk quota|disk full|write error|wrote only|cannot write",
             c(reason, unlist(lapply(logs, readLines, warn = FALSE))), ignore.case = TRUE))
-        refuse(trxSessionRefusalTexts()[[if (newer) "newer" else if (full) "write" else "damaged"]])
+        refuse(trxSessionRefusalTexts(omic_type)[[if (newer) "newer" else if (full) "write" else "damaged"]])
     })
     workflow <- imported$manager$.context$store$identity$workflow_id
     if (!identical(workflow, toupper(omic_type))) {
@@ -633,6 +637,60 @@ newTrxSessionReplacedFolder <- function(source_dir) {
     folder
 }
 
+#' What a project holds of an analysis outside the folders that travel with a session, and Copy or the report still read:
+#' the results summary, the integration inputs, the enrichment figures and the filtering figures of the run folder
+#' written after `saved`.
+#' @return Character, `<area>/<relative path>`, named by the full path.
+#' @noRd
+omicsSessionOutsideFiles <- function(paths, omic_type, saved) {
+    under <- function(directory, area) {
+        if (!length(directory)) return(character())
+        files <- list.files(directory, recursive = TRUE, all.files = TRUE)
+        stats::setNames(sprintf("%s/%s", area, files), file.path(directory, files))
+    }
+    grids <- if (length(paths$time_dir)) list.files(paths$time_dir, pattern = "_combined_plots[.](png|pdf)$", full.names = TRUE)
+    grids <- grids[file.mtime(grids) > saved]
+    integration <- under(paths$integration_dir, "integration")
+    c(under(paths$results_summary_dir, "results_summary"), under(paths$pathway_dir, "enrichment"),
+        integration[grepl(sprintf("^integration/%s(_|/)", omic_type), integration)],
+        stats::setNames(sprintf("run/%s", basename(grids)), grids))
+}
+
+#' The files a load of an `.rds` sets aside. It holds no files, so every differential analysis result, publication figure
+#' and copy made of them goes, and of the quality control and filtering figures those written after the file was saved.
+#' @noRd
+omicsRdsReplacedFiles <- function(paths, omic_type, saved) {
+    files <- trxSessionFolderFiles(trxSessionRoots(paths))
+    area <- sub("/.*", "", files)
+    qc <- area %in% c("gene_qc", "lipid_qc", "metabolite_qc")
+    c(files[area %in% c("da", "publication_graphs") | qc & file.mtime(names(files)) > saved],
+        omicsSessionOutsideFiles(paths, omic_type, saved))
+}
+
+#' Move files into a new folder for replaced files; all or none.
+#' @param files `<area>/<relative path>`, named by the full path.
+#' @return `list(folder, rollback)`.
+#' @noRd
+setAsideOmicsSessionFiles <- function(files, source_dir) {
+    folder <- newTrxSessionReplacedFolder(source_dir)
+    moved <- character()
+    rollback <- function() {
+        for (path in moved) file.rename(file.path(folder, files[[path]]), path)
+        if (!length(list.files(folder, recursive = TRUE, all.files = TRUE))) unlink(folder, recursive = TRUE)
+        invisible(NULL)
+    }
+    completed <- FALSE
+    on.exit(if (!completed) rollback(), add = TRUE)
+    for (path in names(files)) {
+        aside <- file.path(folder, files[[path]])
+        dir.create(dirname(aside), recursive = TRUE, showWarnings = FALSE)
+        if (!suppressWarnings(file.rename(path, aside))) cli::cli_abort("cannot set aside {.file {path}}", class = "saved_entity_write")
+        moved <- c(moved, path)
+    }
+    completed <- TRUE
+    list(folder = folder, rollback = rollback)
+}
+
 #' Copy the session's files into the project. With `replace`, the files of the project's analysis that the session does not
 #' hold byte for byte (tables, figures, summaries) are moved first into `replaced_by_session_load_<time>/` of the source
 #' folder, complete and never overwritten. On a failure the project is put back.
@@ -640,7 +698,7 @@ newTrxSessionReplacedFolder <- function(source_dir) {
 #' @param paths The omic's project folders.
 #' @return `list(moved, folder, rollback)`; `rollback()` puts the project back.
 #' @noRd
-restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type = "transcriptomics") {
+restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type = "transcriptomics", saved = Sys.time()) {
     roots <- trxSessionRoots(paths)
     if (is.null(roots$source)) cli::cli_abort("the project has no source folder", class = "saved_entity_scope")
     targets <- trxSessionTargets(imported, roots)
@@ -668,10 +726,9 @@ restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type =
         files <- trxSessionFolderFiles(roots)
         found <- trxSessionProjectFiles(roots, targets)
         for (path in c(found$different, found$derived)) set_aside(path, files[[path]])
-        # The copies the Summary and the integration made of the replaced results.
-        for (path in list.files(paths$results_summary_dir %||% character(), recursive = TRUE, full.names = TRUE)) {
-            set_aside(path, file.path("results_summary", substring(path, nchar(paths$results_summary_dir) + 2L)))
-        }
+        # The copies the Summary and the integration made of the replaced results, and the figures Copy takes elsewhere.
+        outside <- omicsSessionOutsideFiles(paths, omic_type, saved)
+        for (path in names(outside)) set_aside(path, outside[[path]])
     }
     for (entry in targets) {
         expected <- describeDIANativeFile(entry$source)
@@ -688,7 +745,7 @@ restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type =
         }
     }
     # What the integration would still read of a replaced analysis: the omic's files in `integration/` and its input folder.
-    if ((replace || length(moved)) && length(paths$integration_dir)) {
+    if (!replace && length(moved) && length(paths$integration_dir)) {
         files <- c(list.files(paths$integration_dir, pattern = paste0("^", omic_type, "_")),
             file.path(omic_type, list.files(file.path(paths$integration_dir, omic_type), recursive = TRUE)))
         files <- files[file.exists(file.path(paths$integration_dir, files)) &
@@ -762,7 +819,7 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     metadata <- resolveDIAStateValue(manager$.context, manager$.context$native_metadata_reference)
     settings <- trxSessionDaSettings(manager, omic_type)
     other_project <- !identical(readTrxSessionProject(paths$source_dir), metadata$project_identity)
-    restored <- restoreTrxSessionFiles(imported, paths, replace, omic_type)
+    restored <- restoreTrxSessionFiles(imported, paths, replace, omic_type, metadata$export_timestamp %||% Sys.time())
     manager$.context$experiment_paths <- paths
     previous <- shiny::isolate(workflowData$state_manager)
     fields <- unique(c("state_manager", "data_tbl", "data_cln", "ruv_normalised_for_da_analysis_obj", "config_list",
@@ -823,7 +880,7 @@ omicsSessionSummaryFilesText <- function(omic_type) {
 #' @return `status` ("missing", "error", "confirm" or "success"), `message`, `contrast_choices`.
 #' @noRd
 loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen = NULL, reading = function() NULL,
-    replace = FALSE, omic_type = "transcriptomics") {
+    replace = FALSE, omic_type = "transcriptomics", ask = NULL) {
     tryCatch({
         runner <- workflowOmicsManagedActions(omic_type)
         if (!is.null(runner) && !is.null(shiny::isolate(runner$step$active()))) {
@@ -839,7 +896,7 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
         }
         reading()
         archive <- chosen %||% tryCatch(readDIANativeLatestPath(pointer),
-            error = function(error) rlang::abort(trxSessionRefusalTexts()$damaged, class = "trx_session_refused"))
+            error = function(error) rlang::abort(trxSessionRefusalTexts(omic_type)$damaged, class = "trx_session_refused"))
         imported <- openTrxSessionArchive(archive, source_dir, omic_type)
         keep <- FALSE
         on.exit(if (!keep) {
@@ -848,11 +905,7 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             removeDIAReplacedSessionFolder(extracted, NULL, experimentPaths)
         }, add = TRUE)
         metadata <- resolveDIAStateValue(imported$manager$.context, imported$manager$.context$native_metadata_reference)
-        # The rule on a project that holds other work is transcriptomics'; lipidomics and metabolomics load as before, moving
-        # the files that differ aside.
-        rule <- if (identical(omic_type, "transcriptomics")) {
-            trxSessionLoadRule(imported, metadata, workflowData, experimentPaths)
-        } else "load"
+        rule <- trxSessionLoadRule(imported, metadata, workflowData, experimentPaths)
         if (identical(rule, "different")) {
             rlang::abort(trxSessionRefusalTexts()$different, class = "trx_session_refused")
         }
@@ -862,6 +915,8 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
                 "replaced_by_session_load in %s. Work that was not exported is lost. Load it?"),
                 format(metadata$export_timestamp, "%Y-%m-%d %H:%M"), source_dir)))
         }
+        # The tab's own question, where nothing is moved (`registerOmicDaSessionLoad`).
+        if (!replace && !is.null(ask) && isTRUE(ask())) return(list(status = "asked"))
         keep <- TRUE # `adoptTrxSession` owns it from here
         loaded <- adoptTrxSession(imported, workflowData, session, experimentPaths, replace = identical(rule, "confirm"),
             omic_type = omic_type)
@@ -875,7 +930,7 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
                 identical(omic_type, "transcriptomics") || !identical(loaded$metadata$tab_status$normalization, "pending"),
                 if (loaded$other_project) loaded$metadata$project_name %||% ""),
             trxSessionRestoredText(loaded$settings, loaded$metadata$norm_tab$ruv_inputs, omic_type),
-            if (loaded$moved > 0L) sprintf("%d %s moved out of this project to %s.", loaded$moved,
+            if (loaded$moved > 0L) sprintf("%d %s moved aside into %s.", loaded$moved,
                 if (loaded$moved == 1L) "file was" else "files were", loaded$folder),
             if (loaded$moved > 0L) omicsSessionSummaryFilesText(omic_type),
             if (isTRUE(loaded$metadata$edited_template)) paste("The report template edited in the project this session came",

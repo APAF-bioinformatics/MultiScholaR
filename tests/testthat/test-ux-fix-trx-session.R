@@ -230,7 +230,7 @@ test_that("a damaged or foreign session file is refused in a sentence and the op
   loaded <- shiny::isolate(loadTrxDaSession(exported$session, exported$workflow, new.env(), exported$paths,
     replace = TRUE))
   expect_identical(loaded$status, "success", info = loaded$message)
-  expect_match(loaded$message, "files? (was|were) moved out of this project to ")
+  expect_match(loaded$message, "files? (was|were) moved aside into ")
   aside <- list.files(exported$source_dir, pattern = "^replaced_by_session_load_", full.names = TRUE)
   expect_identical(readLines(file.path(aside, "source", "design_matrix.tab")), "changed after the export")
 })
