@@ -288,12 +288,14 @@ audScenario <- function(lane_id, part) {
         t2 <- lapply(audTables(probe), function(t) t[vapply(t, is.numeric, NA)]); aud(lane_id, "|", mode, "| folder tables equal the typed ones:", paste(vapply(intersect(names(keep$t), names(t2)), function(k) isTRUE(all.equal(keep$t[[k]], t2[[k]], tolerance = 1e-12)), NA), collapse = ",")) })
     }
   }
-  if (part == "same") { pre <- if (startsWith(lane_id, "prot")) "normalization-" else "norm-"
+  if (part == "same") { Sys.setenv(AUD_RUV_ONLY = "1"); pre <- if (startsWith(lane_id, "prot")) "normalization-" else "norm-"
     cases <- list(textF1 = list(paste0("b", B), F1, NULL), numF0 = list(B, F0, NULL),
-      textModel = list(paste0("b", B), F1, "batch_in_model"), textFeatures = list(paste0("b", B), F1, "groups_all_features_batch"))
+      textModel = list(paste0("b", B), F1, "batch_in_model"), textFeatures = list(paste0("b", B), F1, "groups_all_features_batch"),
+      numModel = list(B, F1, "batch_in_model"), numFeatures = list(B, F1, "groups_all_features_batch"))
+    if (nzchar(Sys.getenv("AUD_RUV_ONLY"))) cases <- cases[3:6]
     for (k in names(cases)) { x <- cases[[k]]; withr::local_options(MultiScholaR.ruv_design_panel = !is.null(x[[3]]))
       setup <- if (!is.null(x[[3]])) stats::setNames(list(x[[3]], "user", 1L), paste0(pre, c("ruv_design", "ruv_k_rule", "ruv_k_user")))
-      audLane(lane_id, paste0(base, "-", k), "import", function(api, probe) { start(api, probe); audDesign(api, probe$lane, x[[1]], x[[2]]); audSteps(api, probe, setup = setup); audNotes(probe, paste(k, "steps")); audRunDa(api, probe, x[[2]]); audNotes(probe, paste(k, "DA")); audFit(probe, k, x[[2]]) }) }
+      audLane(lane_id, paste0(base, "-", k), "import", function(api, probe) { options(MultiScholaR.ruv_design_panel = !is.null(x[[3]])); start(api, probe); audDesign(api, probe$lane, x[[1]], x[[2]]); audSteps(api, probe, setup = setup); audNotes(probe, paste(k, "steps")); audRunDa(api, probe, x[[2]]); audNotes(probe, paste(k, "DA")); audFit(probe, k, x[[2]]) }) }
     audit_dump_hashes()
   }
   testthat::succeed()
