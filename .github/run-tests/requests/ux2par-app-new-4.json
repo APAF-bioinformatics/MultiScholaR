@@ -1,0 +1,23 @@
+{
+  "requested_by": "G1-35 parity: lipid/metab app journey, now also exporting from the loaded tab",
+  "label": "ux2-session-parity",
+  "package_commit": "58bedb97ada6de5ab6f633e8b6f3bf2d40435d52",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
