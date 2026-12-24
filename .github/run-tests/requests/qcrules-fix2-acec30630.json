@@ -1,0 +1,23 @@
+{
+  "requested_by": "qcrules agent: audit corrections (VAL-1248, VAL-1249)",
+  "label": "qcrules audit corrections 2 acec30630",
+  "package_commit": "acec30630ee9810b2ec204d53f5d67d72e94655a",
+  "base_commit": "a594ffa841ef46dec04ce4d13abf9f8cd2e946f6",
+  "tools_ref": "",
+  "tests": [
+    "test-kit322-control-list-accession-cleanup.R",
+    "test-omic-qc-module.R",
+    "test-ux-g115-accession-sum.R",
+    "test-ux-g129-replicate-filter-groups.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
