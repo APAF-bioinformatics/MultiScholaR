@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX normrefuse-b: save-figure after merging da-b fb0e88d0",
+  "label": "uxnormrefuseb savefig",
+  "package_commit": "cb5a6f84a622a68ef79c877a61bf35a899cfeb1f",
+  "base_commit": "fb0e88d01ae267bf3c3d6349c362543caed4efdb",
+  "tools_ref": "cb5a6f84a622a68ef79c877a61bf35a899cfeb1f",
+  "tests": [
+    "test-save-figure.R",
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
