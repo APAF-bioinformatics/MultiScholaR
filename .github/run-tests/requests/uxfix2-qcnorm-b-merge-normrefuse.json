@@ -1,0 +1,28 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: throwaway merge with the normrefuse lane",
+ "label": "uxfix2-qcnorm-b-merge-normrefuse",
+ "package_commit": "ab5ca8978fbd6f639857e37da6e6b82da8e46d25",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-norm-module.R",
+  "test-trx-norm-module.R",
+  "test-ux-g132-qc-not-applied.R",
+  "test-ux-normrefuse-commit-buttons.R",
+  "test-val1184-d3-stale-diagnostics.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
