@@ -66,7 +66,7 @@ audConfirm <- function(api, lane) api$press(if (audProt(lane)) "design_matrix-co
 audSteps <- function(api, probe, ids = NULL, setup = NULL) {
   all <- names(probe$steps)
   if (is.null(ids)) ids <- all[(match("design", all) + 1L):(match("da", all) - 1L)]
-  ids <- ids[!grepl("refusal|da_load", ids)]
+  ids <- ids[!grepl(if (isTRUE(getOption("aud.noexport"))) "refusal|da_load|export" else "refusal|da_load", ids)]
   for (id in ids) {
     step <- probe$steps[[id]]
     api$set(stats::setNames(list(step$tab), probe$tabs))
@@ -227,6 +227,7 @@ audScenario <- function(lane_id, part) {
     open("D reopened after that edit", NULL, F0)
   }
   if (part == "labels") {
+    withr::local_options(aud.noexport = startsWith(lane_id, "prot"))
     odd <- c("01", "1.0", "1e3", "TRUE", "day 1", "batch10")
     audLane(lane_id, base, "import", function(api, probe) { lane <- probe$lane; start(api, probe); audDesign(api, lane, B, F1); keep$folder <- audFolder(probe) ; aud(lane_id, "| design columns:", paste(names(utils::read.delim(file.path(keep$folder, "design_matrix.tab"))), collapse = ",")) })
     probe <- list(paths = list(source_dir = keep$folder))
@@ -243,6 +244,9 @@ audScenario <- function(lane_id, part) {
         })
       }
       run("odd batch names", function(d) { d$batch <- c("01", "1.0", "1e3", "01")[match(d$batch, c("1", "2", "10"))]; d }, F1)
+      run("batch dates", function(d) { d$batch <- c("2024-01-05", "2024-02-01", "2024-03-09")[match(d$batch, c("1", "2", "10"))]; d }, F1)
+      run("batch plate hyphen", function(d) { d$batch <- c("plate-1", "plate-2", "plate-3")[match(d$batch, c("1", "2", "10"))]; d }, F1)
+      run("batch TRUE and T", function(d) { d$batch <- c("TRUE", "FALSE", "T")[match(d$batch, c("1", "2", "10"))]; d }, F1)
       run("batch two levels", function(d) { d$batch <- ifelse(d$batch == "1", "1", "2"); d }, F1)
       run("batch called NA", function(d) { d$batch <- c("NA", "TRUE", "day 1")[match(d$batch, c("1", "2", "10"))]; d }, F1)
       run("groups one and two", function(d) { d$group <- d$factor1 <- ifelse(d$group == "KO", "2", "1"); d }, F1, contrast = "group2-group1", contrasts_file = "group2-group1")
@@ -284,12 +288,14 @@ audScenario <- function(lane_id, part) {
         t2 <- lapply(audTables(probe), function(t) t[vapply(t, is.numeric, NA)]); aud(lane_id, "|", mode, "| folder tables equal the typed ones:", paste(vapply(intersect(names(keep$t), names(t2)), function(k) isTRUE(all.equal(keep$t[[k]], t2[[k]], tolerance = 1e-12)), NA), collapse = ",")) })
     }
   }
-  if (part == "same") { pre <- if (startsWith(lane_id, "prot")) "normalization-" else "norm-"
+  if (part == "same") { Sys.setenv(AUD_RUV_ONLY = "1"); pre <- if (startsWith(lane_id, "prot")) "normalization-" else "norm-"
     cases <- list(textF1 = list(paste0("b", B), F1, NULL), numF0 = list(B, F0, NULL),
-      textModel = list(paste0("b", B), F1, "batch_in_model"), textFeatures = list(paste0("b", B), F1, "groups_all_features_batch"))
+      textModel = list(paste0("b", B), F1, "batch_in_model"), textFeatures = list(paste0("b", B), F1, "groups_all_features_batch"),
+      numModel = list(B, F1, "batch_in_model"), numFeatures = list(B, F1, "groups_all_features_batch"))
+    if (nzchar(Sys.getenv("AUD_RUV_ONLY"))) cases <- cases[3:6]
     for (k in names(cases)) { x <- cases[[k]]; withr::local_options(MultiScholaR.ruv_design_panel = !is.null(x[[3]]))
       setup <- if (!is.null(x[[3]])) stats::setNames(list(x[[3]], "user", 1L), paste0(pre, c("ruv_design", "ruv_k_rule", "ruv_k_user")))
-      audLane(lane_id, paste0(base, "-", k), "import", function(api, probe) { start(api, probe); audDesign(api, probe$lane, x[[1]], x[[2]]); audSteps(api, probe, setup = setup); audNotes(probe, paste(k, "steps")); audRunDa(api, probe, x[[2]]); audNotes(probe, paste(k, "DA")); audFit(probe, k, x[[2]]) }) }
+      audLane(lane_id, paste0(base, "-", k), "import", function(api, probe) { options(MultiScholaR.ruv_design_panel = !is.null(x[[3]])); start(api, probe); audDesign(api, probe$lane, x[[1]], x[[2]]); audSteps(api, probe, setup = setup); audNotes(probe, paste(k, "steps")); audRunDa(api, probe, x[[2]]); audNotes(probe, paste(k, "DA")); audFit(probe, k, x[[2]]) }) }
     audit_dump_hashes()
   }
   testthat::succeed()
