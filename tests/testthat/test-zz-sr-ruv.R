@@ -43,7 +43,8 @@ ruvObject <- function(values) {
     runs <- colnames(values)
     design <- data.frame(Run = runs, group = c(A = "A", B = "B", P = "Pool")[substr(runs, 1L, 1L)], replicates = runs,
         stringsAsFactors = FALSE)
-    table <- data.frame(Protein.Ids = rownames(values), values, check.names = FALSE, stringsAsFactors = FALSE)
+    table <- data.frame(Protein.Ids = rownames(values), values, check.names = FALSE, stringsAsFactors = FALSE,
+        row.names = NULL)
     ProteinQuantitativeData(protein_quant_table = table, design_matrix = design, sample_id = "Run", group_id = "group",
         technical_replicate_id = "replicates", protein_id_column = "Protein.Ids",
         protein_id_table = data.frame(Protein.Ids = rownames(values), stringsAsFactors = FALSE), args = list())

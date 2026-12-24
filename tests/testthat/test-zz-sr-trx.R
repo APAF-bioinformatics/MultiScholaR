@@ -77,6 +77,8 @@ test_that("probe: sample types in the app, RNA counts", {
         message("PROBE trx list before save: ", list_text())
         message("PROBE trx panel before save: ", srAll(driver, "[id$=sample_role_summary]"))
         e2e_click_input_id(driver, builder("save_results"), timeout = timeout)
+        Sys.sleep(10)
+        message("PROBE trx after save: ", srAll(driver, ".shiny-notification"))
         e2e_wait_for_step_status(driver, "transcriptomics", "design_matrix", "complete", timeout = timeout)
         saved <- utils::read.delim(file.path(source_dir, "design_matrix.tab"))
         message("PROBE trx design_matrix.tab: ", paste(saved[[1L]], saved$group, saved$sample_role, sep = "/", collapse = "; "))
