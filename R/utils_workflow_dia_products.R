@@ -1022,7 +1022,51 @@ DIA_AFTER_QC_STATES <- c(DIA_NORMALISATION_TAB_STATES, "ruv_covariates", "enrich
 diaQcTableState <- function(manager) {
     history <- diaStateHistory(manager)
     after <- which(history %in% DIA_AFTER_QC_STATES)
+    if (length(after) && after[[1L]] == 1L) return("initial")
     history[[if (length(after)) after[[1L]] - 1L else length(history)]]
+}
+
+#' Whether the normalised table in the history was made from a table that is not the Quality Control tab's: every step
+#' undone before the normalisation ("initial"), or another recorded input (a project of an earlier version, G1-06). An
+#' old session adopted without any Quality Control state is as it was.
+#' @param manager Session owner.
+#' @param input The recorded normalisation input, or NULL (then only the first case can be told).
+#' @return TRUE or FALSE.
+#' @noRd
+diaNormalisationStale <- function(manager, input = NULL) {
+    if (!usesDIAReferenceStates(manager)) return(FALSE)
+    after <- intersect(diaStateHistory(manager), DIA_AFTER_QC_STATES)
+    if (!length(after)) return(FALSE)
+    if (identical(diaQcTableState(manager), "initial")) return(!all(vapply(after, function(state)
+        isTRUE(manager$.context$snapshot$step_provenance[[state]]$adopted), logical(1))))
+    diaNormalisedAnotherTable(manager, input)
+}
+
+#' Set a stale normalisation (`diaNormalisationStale`) aside when its project is loaded: the history goes back to the
+#' Quality Control tab's table and the results made from the other table are dropped, so that nothing can report them
+#' and "Run Normalization & RUV" takes the current table. Saved files stay.
+#' @param manager Session owner.
+#' @param input The recorded normalisation input, or NULL.
+#' @return NULL, or the notice to show.
+#' @noRd
+discardDIAStaleNormalisation <- function(manager, input) {
+    if (!diaNormalisationStale(manager, input)) return(invisible(NULL))
+    floor <- diaQcTableState(manager)
+    selectDIAStateReference(manager, floor)
+    context <- manager$.context
+    snapshot <- context$snapshot
+    snapshot$da_results <- snapshot$enrichment_results <- NULL
+    snapshot$qc_sources$pre_normalization <- NULL
+    publishDIAStateHead(context, snapshot)
+    context$normalisation_undone <- TRUE
+    context$native_extra_references[c("normalization_input_reference", "normalized_protein_obj", "ruv_normalized_obj",
+        "correlation_filtered")] <- NULL
+    lead <- paste("The normalised table saved in this project was made from a table that had since been undone in Quality",
+        "Control, so it and the results made from it have been set aside. The saved files are still in the project folder.")
+    paste(lead, if (identical(floor, "initial")) paste("All Quality Control steps had been undone: press 'Save Design' on",
+        "the Design Matrix tab, do the Quality Control steps, run the normalisation, then run the differential analysis",
+        "again.") else paste("Open the Normalization tab and press 'Run Normalization & RUV', apply or skip the",
+        "correlation filter, then run the differential analysis again."))
 }
 
 #' Whether the table a normalisation recorded as its input is another table than the Quality Control tab's (G1-06).
@@ -1099,7 +1143,8 @@ diaNormalizationSource <- function(manager, norm_data) {
         getDIAStateReference(manager, "protein_replicate_filtered") %||% getDIAStateReference(manager)
     if (!usesDIAReferenceStates(manager)) return(today())
     # G1-06: with every step undone, the remembered table is not the user's table any more.
-    if (identical(manager$current_state, "initial")) abortDIANoQcTable()
+    if (identical(diaQcTableState(manager), "initial") && (identical(manager$current_state, "initial") ||
+        diaNormalisationStale(manager))) abortDIANoQcTable()
     if (manager$current_state %in% DIA_NORMALISATION_TAB_STATES) return(guardDIANormalizationSource(manager, today()))
     head <- getDIAStateReference(manager)
     spec <- readDIALineageRecord(manager, head)
