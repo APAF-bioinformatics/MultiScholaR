@@ -69,6 +69,23 @@ assertProtNormExportHeadCurrent <- function(manager, result) {
   })
 }
 
+#' The normalisation tab's session export as the Summary's copy uses it: the export button's own refusals and workflow,
+#' without its messages.
+#' @return The export workflow's value; an error that says why when the button would refuse.
+#' @noRd
+protNormExportSessionForCopy <- function(input, workflowData, normData, experimentPaths) {
+  withDIAStateScope(workflowData$state_manager, function() {
+    if (!canProtNormExportFilteredSession(normData$correlation_filtering_complete,
+      getDIAOwnedInput(normData, "correlation_filtered_obj"))) {
+      rlang::abort(protNormCorrelationStepText(), class = "prot_norm_export_too_early")
+    }
+    if (protNormRuvFailed(workflowData)) rlang::abort(protNormRuvFailedTexts()$export)
+    assertProtNormExportHeadCurrent(workflowData$state_manager, normData$correlation_filtered_obj)
+    runProtNormExportSessionWorkflow(workflowData = workflowData, normData = normData, input = input,
+      sourceDir = resolveProtNormExportSourceDir(experimentPaths))
+  })
+}
+
 resolveProtNormExportSourceDir <- function(
   experimentPaths,
   dirExistsFn = dir.exists

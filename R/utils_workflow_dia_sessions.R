@@ -2160,6 +2160,27 @@ readDIANativeLatestArtifact <- function(pointer_path) {
     list(path = path, description = actual)
 }
 
+#' Whether the project's last exported session file describes the current table.
+#' @param manager The session's owner; NULL (nothing to compare with) is taken as current.
+#' @param source_dir Directory holding the native latest pointer.
+#' @return "current"; "older" (made before the table last changed); "missing" (none was made); "damaged" (its record
+#'   or the file it names cannot be read).
+#' @noRd
+diaNativeSessionFileState <- function(manager, source_dir) {
+    if (is.null(manager)) return("current")
+    pointer <- file.path(source_dir, "filtered_session_latest.json")
+    if (!file.exists(pointer)) return("missing")
+    generation <- tryCatch({
+        readDIANativeLatestArtifact(pointer)
+        jsonlite::read_json(pointer)$generation
+    }, error = function(e) {
+        logger::log_error(logger::skip_formatter(paste("Exported session record:", conditionMessage(e))))
+        e
+    })
+    if (inherits(generation, "error")) return("damaged")
+    if (identical(generation, manager$.context$head$entity_id)) "current" else "older"
+}
+
 #' Copy a completed portable native session for an included file consumer.
 #' @param source_dir Directory containing the completed native latest pointer.
 #' @param destination Explicit archive filename, never an S4 RDS filename.
@@ -2170,11 +2191,6 @@ copyDIANativeSessionArtifact <- function(source_dir, destination) {
         cli::cli_abort("native artifact requires an archive filename", class = "saved_entity_path")
     }
     pointer <- file.path(source_dir, "filtered_session_latest.json")
-    if (!file.exists(pointer)) {
-        rlang::abort(paste("Nothing was copied: this project has no exported session yet. On the Normalization tab, press",
-            "'Export Filtered Data Session', then press 'Copy to Publication Directory' again."),
-            class = "saved_entity_corrupt")
-    }
     artifact <- readDIANativeLatestArtifact(pointer)
     source <- artifact$path
     root <- normalizePath(dirname(destination), winslash = "/", mustWork = TRUE)

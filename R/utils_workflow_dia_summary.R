@@ -156,6 +156,30 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
   }, prot_norm_correlation_input_stale = function(e) texts$export_stale)
 }
 
+#' Before the publication copy: the session file is made, or brought up to date, when the project has none for the
+#' current table, so that the copy does not depend on the optional export button. The Summary's refresh is tried first
+#' (an earlier export of this application session), then the normalisation tab's own export
+#' (`export_session_for_copy`). A record that cannot be read is left as it is, so that the copy reports it. A failure is
+#' logged; the copy then names the session file as not copied.
+#' @param workflowData The workflow bus.
+#' @param sourceDir The project's source directory.
+#' @return NULL invisibly.
+#' @noRd
+protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
+  manager <- workflowData$state_manager
+  if (!isDIANativeSession(manager) || is.null(sourceDir)) return(invisible(NULL))
+  wanted <- function() diaNativeSessionFileState(manager, sourceDir) %in% c("missing", "older")
+  attempt <- function(make) {
+    tryCatch(make(), error = function(e) {
+      logger::log_warn(logger::skip_formatter(paste("Session file not made:", cli::ansi_strip(conditionMessage(e)))))
+    })
+  }
+  if (wanted()) attempt(function() protSummaryRefreshArchive(workflowData, sourceDir))
+  export <- workflowData$export_session_for_copy
+  if (wanted() && is.function(export)) attempt(export)
+  invisible(NULL)
+}
+
 #' The head's lineage (K061-1): the current state, then each record's `previous_state`, until a state without a
 #' reference, a repeated name (a state committed again on itself is stepped past, U-1), a state stored as a whole
 #' legacy object (its record NULL) or one of `until`.

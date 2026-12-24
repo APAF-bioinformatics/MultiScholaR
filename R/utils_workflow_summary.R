@@ -611,11 +611,9 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         if (is.null(contrastsTbl) && file.exists(file.path(paths$source_dir, "contrasts_tbl.tab"))) {
             contrastsTbl <- readr::read_tsv(file.path(paths$source_dir, "contrasts_tbl.tab"), show_col_types = FALSE)
         }
+        if (identical(omicType, "proteomics")) protSummaryEnsureSessionFile(workflowData, paths$source_dir)
         if (!is.null(config$copy$gate)) config$copy$gate()
-        if (!exists("project_dirs", envir = .GlobalEnv, inherits = config$copy$inherits)) {
-            catFn("SESSION SUMMARY: Setting project_dirs in global environment\n")
-            assign("project_dirs", projectDirs, envir = .GlobalEnv)
-        }
+        useWorkflowProjectDirs(config, projectDirs, catFn)
         # P-30 route B: the copy's workbook transients are freed by R but kept by the allocator, so its free pages are
         # returned once the copy has returned or failed. `copyToResultsSummary` itself is unchanged for notebook callers.
         # KIT-219 (VAL-187): only the files the current enrichment made are copied; NULL (a manager that is not a
@@ -714,6 +712,20 @@ reclaimWorkflowSummaryCopyMemory <- function() {
     }))
 }
 
+#' The global `project_dirs`, which the copy and the report templates read, set to this project's folders at every
+#' press: it can be left over from before an omic was added, or from an earlier project of this R session.
+#' @param config The omic's summary configuration (`copy$inherits` as in the lookup it replaces).
+#' @param projectDirs The current project's folders by omic.
+#' @return NULL invisibly.
+#' @noRd
+useWorkflowProjectDirs <- function(config, projectDirs, catFn = cat) {
+    if (!identical(get0("project_dirs", envir = .GlobalEnv, inherits = config$copy$inherits), projectDirs)) {
+        catFn("SESSION SUMMARY: Setting project_dirs in global environment\n")
+        assign("project_dirs", projectDirs, envir = .GlobalEnv)
+    }
+    invisible(NULL)
+}
+
 #' Generate the report: the template (`report$template`, a file name or the route's resolver), ensured in the project's
 #' `scripts/<omic>/` (copied from the package's `reports/<dir>/`, else downloaded from GitHub), then the exported
 #' `RenderReport`, then the analysis record bundle (before or after the success notice, `report$record_after_success`).
@@ -749,6 +761,7 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         return(invisible(list(path = NULL, template = NULL, templateSource = NULL, bundleError = NULL)))
     }
     report <- config$report
+    useWorkflowProjectDirs(config, projectDirs, catFn)
     within("Generating report...", {
         # KIT-108 W4: proteomics shows the route's detection first; its resolver returns the template with the route's
         # details (`templateFilename`).

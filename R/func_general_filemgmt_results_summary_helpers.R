@@ -459,8 +459,23 @@ copyToResultsSummary <- function(omic_type,
         if (isDIANativeSession(getDIAActiveManager())) {
             files_to_copy <- Filter(\(entry) !entry$source %in% c(ruv_rds_path, norm_rds_path),
                 files_to_copy)
-            copyDIANativeSessionArtifact(current_paths$source_dir,
-                file.path(current_paths$results_summary_dir, "Publication_tables", "filtered_session.msdia.tar"))
+            session_target <- file.path(current_paths$results_summary_dir, "Publication_tables", "filtered_session.msdia.tar")
+            session_state <- diaNativeSessionFileState(getDIAActiveManager(), current_paths$source_dir)
+            if (identical(session_state, "current")) {
+                copyDIANativeSessionArtifact(current_paths$source_dir, session_target)
+            } else {
+                # an absent, older or unreadable session file is named, never copied as the current one
+                why <- switch(session_state,
+                    missing = "none could be made",
+                    older = "the last one is older than the current table",
+                    damaged = "the record of the last one cannot be read")
+                failed_copies[[length(failed_copies) + 1]] <- list(type = "session_file",
+                    source = file.path(current_paths$source_dir, "filtered_session_latest.json"),
+                    destination = session_target,
+                    display_name = sprintf(paste("Session file to reopen this analysis (%s. Press 'Export Filtered Data",
+                        "Session' on the Normalization tab, then 'Copy to Publication Directory' again)"), why),
+                    error = session_state)
+            }
         }
         # KIT-273 (VAL-317 (2), VAL-332): on DIA with limpa the matrix (RUV-III correction) or the design with the factors
         # (RUV-III covariates) the current differential analysis used, written from the store by that analysis's own record.

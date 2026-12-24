@@ -231,6 +231,10 @@ protNormFrameServer <- function(input, output, session, context) {
   shiny::observeEvent(workflowData$native_session_restored, {
     restoreProtNormTabState(session, workflowData, normData)
   }, ignoreInit = TRUE)
+  # The Summary's copy makes the session file through this tab's own export when the project has none.
+  workflowData$export_session_for_copy <- function() {
+    protNormExportSessionForCopy(input, workflowData, normData, experimentPaths)
+  }
   getPlotAesthetics <- context$plot_aesthetics
   getRuvGroupingVariable <- \() getProtNormRuvGroupingVariable(input$ruv_grouping_variable)
   generators <- protNormQcGenerators(workflowData, normData, experimentPaths, getPlotAesthetics)
