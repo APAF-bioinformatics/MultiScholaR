@@ -4506,12 +4506,32 @@ omicSummaryW1Selected <- if (nzchar(Sys.getenv("MULTISCHOLAR_KIT108_W1_CASES")))
     intersect(strsplit(Sys.getenv("MULTISCHOLAR_KIT108_W1_CASES"), ",", fixed = TRUE)[[1L]], omicSummaryW1Cases)
 } else omicSummaryW1Cases
 
+# One text differs from the frozen captures since: a report refused after a copy that stopped now gives that copy's
+# reason, where it asked for a copy. The reason is the frozen copy step's own "Copy error:" notice; nothing else of the
+# captures changes.
+omicSummaryW1RefusedReport <- function(frozen) {
+    asked <- paste("[warning 5 -] Please copy the results to the publication directory before generating the report",
+        "(Copy to Publication Directory).")
+    stopped <- NULL
+    for (step in names(frozen)) {
+        notes <- frozen[[step]]$notes
+        error <- grep("Copy error: ", notes, fixed = TRUE, value = TRUE)
+        if (length(error)) stopped <- sub("^.*?Copy error: ", "", error[[1L]], perl = TRUE)
+        if (any(grepl("Publication files copied", notes, fixed = TRUE))) stopped <- NULL
+        if (!is.null(stopped) && asked %in% notes) {
+            frozen[[step]]$notes[notes == asked] <- paste("[warning 10 -] The report was not made: the last copy to the",
+                "publication directory stopped. Reason:", stopped)
+        }
+    }
+    frozen
+}
+
 for (case in omicSummaryW1Selected) {
     local({
         name <- case
         test_that(sprintf("(b) %s: the outputs, notifications, progress, reactive values, calls, global and files of each step are today's", name), {
             actual <- omicSummaryW1Case(name)
-            expected <- omicSummaryW1Frozen[[name]]
+            expected <- omicSummaryW1RefusedReport(omicSummaryW1Frozen[[name]])
             expect_named(actual, names(expected))
             for (step in names(expected)) {
                 expect_named(actual[[step]], names(expected[[step]]), info = paste(name, step))
