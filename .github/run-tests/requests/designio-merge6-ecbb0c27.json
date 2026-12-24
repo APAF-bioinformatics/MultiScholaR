@@ -1,0 +1,34 @@
+{
+  "requested_by": "UX fix designio: comparisons file and folder renames, with the affected tests",
+  "label": "designio-merge6-ecbb0c27",
+  "package_commit": "ecbb0c277d0a8b1436b3df07ab570d61b1b03db3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-model.R",
+    "test-ux-fix-model-replay.R",
+    "test-omics-design-core.R",
+    "test-omics-design-import-refusal.R",
+    "test-kit222-replicate-keys.R",
+    "test-omic-gui-config.R",
+    "test-module-ci-lipid-design.R",
+    "test-module-ci-prot-da.R",
+    "test-kit351-save-design-session.R",
+    "test-kit350-design-only-import.R",
+    "test-e2e-ux-fix-designio.R"
+  ],
+  "shards": 11,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

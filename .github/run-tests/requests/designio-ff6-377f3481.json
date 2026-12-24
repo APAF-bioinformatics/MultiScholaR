@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX fix designio: the two new tests before their repair (expected to fail)",
+  "label": "designio-ff6-377f3481",
+  "package_commit": "377f34813880b69acfd289c5b37829c3f97cdf94",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-model.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
