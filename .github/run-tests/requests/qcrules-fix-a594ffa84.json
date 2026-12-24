@@ -1,0 +1,24 @@
+{
+  "requested_by": "qcrules lane: the two re-frozen files, the three new ones and R CMD check after the correction",
+  "label": "qcrules-fix-a594ffa84",
+  "package_commit": "a594ffa841ef46dec04ce4d13abf9f8cd2e946f6",
+  "base_commit": "caf1066ba5155c95f93caf326a21f6daaafb5370",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-qc-module.R",
+    "test-prot-05d-norm-module-characterization.R",
+    "test-ux-g115-accession-sum.R",
+    "test-ux-g129-replicate-filter-groups.R",
+    "test-ux-g130-special-samples-text.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
