@@ -1,0 +1,20 @@
+{
+  "requested_by": "Audit of ux-fix-export-1224: probes on the branch versus its base",
+  "label": "audit-export-probes-1",
+  "package_commit": "01358e2531a0102fd1866e67069b2a61fceca43b",
+  "base_commit": "83245fcd2501b5ece99acaef32873f81e148ad26",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export-probes.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

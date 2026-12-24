@@ -1,0 +1,32 @@
+{
+  "requested_by": "Audit of ux-fix-export-1224: tables written by the app in every omic, by content, branch versus base",
+  "label": "audit-export-hash-1",
+  "package_commit": "01358e2531a0102fd1866e67069b2a61fceca43b",
+  "base_commit": "83245fcd2501b5ece99acaef32873f81e148ad26",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-proteomics-enrichment.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-trx-journey.R": 120,
+    "test-e2e-proteomics-dia-limpa.R": 120
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
