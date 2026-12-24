@@ -60,7 +60,7 @@ const snapshot = () => { const m = files(PROJECTS); files(DOWN, m); files(HOME, 
 const rel = (p) => (p.startsWith(PROJECTS) ? p.slice(PROJECTS.length + 1) : p.startsWith(HOME) ? `~${p.slice(HOME.length)}` : p).replace(/\\/g, '/');
 function changed(before) {
   const out = [];
-  for (const [p, v] of snapshot()) if (before.get(p) !== v && !/\.config|\.cache|\.local|\.pki|\.bash|\.Xauth/.test(p)) out.push(p);
+  for (const [p, v] of snapshot()) if (before.get(p) !== v && !/ntuser|[\\/]Recent$|\.config|\.cache|\.local|\.pki|\.bash|\.Xauth/.test(p)) out.push(p);
   return out;
 }
 function rlogLines() {
@@ -194,7 +194,7 @@ async function download(tag, button, sel) {
     if (dialog && L.windows().some((w) => w.id === dialog.id)) { r.windowStayed = true; key('esc'); await sleep(1500); }
     fs.mkdirSync(stash, { recursive: true });
     r.stashed = [];
-    for (const p of c.filter((x) => x.startsWith(DOWN) || path.dirname(x) === HOME)) { try { const to = path.join(stash, `${nn}-${path.basename(p)}`); fs.renameSync(p, to); r.stashed.push(to); } catch (e) { /* */ } }
+    for (const p of c.filter((x) => x.startsWith(DOWN) || path.dirname(x) === HOME)) { try { const to = path.join(stash, `${nn}-${path.basename(p)}`); fs.copyFileSync(p, to); fs.unlinkSync(p); r.stashed.push(to); } catch (e) { log('not moved', path.basename(p), e.code || e.message); } }
   } catch (e) { r.result = `driver: ${e.message}`; shot(`p${nn}-${tag}-${button}`); }
   record(r);
   return r;
@@ -714,6 +714,28 @@ async function saveOrderRoute() {
   await sp('saved', 'save', 300000);
   await copyReport('saved');
 }
+// Windows: the S4 file read back (the other runs could not move it from Downloads), and the analysis run seen to end.
+async function s4Windows(lanes) {
+  for (const laneId of lanes) {
+    use(laneId);
+    PROJECTS = path.join(L.WORK, 'projects', `${ROUTE}-${laneId}-s4w`); BASE = path.join(PROJECTS, LABEL);
+    log('VARIANT', laneId, 's4w');
+    try {
+      L.killAll(); await sleep(2000);
+      cacheFor();
+      await start();
+      await step('setup', setup); await pipeline();
+      await step('analyse', () => analyse(false));
+      await sleep(90000); await settle();
+      log('DA files', laneId, L.tree(path.join(BASE, 'results', 'proteomics', 'da_proteins'), 40));
+      await s4(laneId);
+      await sleep(30000);
+      log('R alive after S4', laneId, L.rProcs().map((p) => p.pid), L.shellEvents().filter((e) => /r-exited|render-process-gone/.test(JSON.stringify(e))).length);
+    } catch (e) { log('VARIANT FAILED', laneId, e.message.slice(0, 400)); shot(`variant-${laneId}-s4w-failed`); }
+    try { await L.stop(); } catch (e) { L.killAll(); }
+    L.saveAppLogs(`${laneId}-s4w`);
+  }
+}
 // The S4 press, each in a fresh app start after the same presses as in the run where the engine ended.
 async function s4Repeat() {
   const k0 = Number(ROUTE.slice(-1));
@@ -773,7 +795,7 @@ async function pathRoute() {
 
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? Promise.resolve() : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
+  await (ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? s4Windows(ROUTE === 'lipid-save' ? ['prot_lfq', 'prot_dia_limpa'] : ['prot_dia', 'prot_tmt']) : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
 }, 85);
