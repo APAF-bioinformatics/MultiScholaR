@@ -84,3 +84,12 @@ test_that("the proteomics blocker and status say that a step is running, and rec
     action(NULL)
     expect_null(blocker())
 })
+
+test_that("lipid, metabolite and RNA Run does not wait for its own omic's quiet picture, and waits for another's", {
+    running <- list(label = "lipidomics step", operation = "lipid_final_pca")
+    testthat::local_mocked_bindings(workflowSessionRunningStep = function(session) running)
+    expect_null(omicDaHoldingStep(NULL, "lipidomics"))
+    expect_identical(omicDaHoldingStep(NULL, "metabolomics"), running)
+    running <- list(label = "lipidomics step", operation = "lipid_norm")
+    expect_identical(omicDaHoldingStep(NULL, "lipidomics"), running)
+})

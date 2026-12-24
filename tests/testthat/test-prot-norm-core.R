@@ -1721,8 +1721,8 @@ test_that("KIT-111 W3 (R5): a click while the tab's action runs waits for it; a 
             session$setInputs(run_normalization = 3)
         }, beginWorkflowGUIAction = function(application, manager, operation, publication)
             cli::cli_abort("another heavy action is active", class = "workflow_execution_busy"), .package = "MultiScholaR")
-        expect_identical(log$notes, c("[error 15] another heavy action is active",
-            "[error 10] Error in normalization: another heavy action is active"))
+        refused <- "Another step is still running, so nothing was done. Press the button again when it has finished."
+        expect_identical(log$notes, c(paste("[error NULL]", refused), paste("[error 10] Error in normalization:", refused)))
         expect_identical(fixture$manager$current_state, "normalized")
         expect_length(probe$actions, 6L)
     })))

@@ -63,3 +63,8 @@ test_that("an existing proteomics design is read back with its identifiers as wr
   read <- eval(formals(loadProtDesignImportedConfigAndTables)$readTabular, environment(loadProtDesignImportedConfigAndTables))
   expect_identical(read(file)$Protein.Group, numericIdText)
 })
+
+test_that("the MaxLFQ roll-up reads its protein accessions back as text", {
+  body <- paste(deparse(computeDIAReferenceIQRollup), collapse = " ")
+  expect_match(body, "omicsIdColumnsAsText(read_fn(iqOutputFile", fixed = TRUE)
+})

@@ -4618,7 +4618,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Not ready: run the normalisation first.", da_summary_stats = "<req>",
+            da_status = "Ready. Press 'Run Differential Expression' to test Sera_vs_RPMI. The test uses your filtered read counts and allows for sequencing depth (TMM factors).", da_summary_stats = "<req>",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -5468,7 +5468,7 @@ test_that("KIT-112 W3 (F112-02): a click while the runner's action runs is refus
     expect_identical(captures$held$notes, c(omicDaK112Working, omicDaK112RunnerNotes[[1L]]))
     click <- captures$click
     expect_identical(click$operations, character(0))
-    expect_identical(click$notes, c(omicDaK112Working, "[warning 5 -] A proteomics step action is already running",
+    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL -] The differential analysis is already running. Its result will appear on this page.",
         "remove da_working"))
     expect_identical(click$requests, 1L)
     expect_identical(click$history, "<unchanged>")
@@ -5494,7 +5494,7 @@ test_that("KIT-112 W3 (F112-02): a click while the publication runs is refused b
     expect_identical(captures$run$operations, c("DA-contrast-output", "da_publication"))
     click <- captures$click
     expect_identical(click$operations, character(0))
-    expect_identical(click$notes, c(omicDaK112Working, "[warning 5 -] A DA publication action is already running",
+    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL -] The differential analysis is already running. Its result will appear on this page.",
         "remove da_working"))
     # Nothing committed: the changed q-value's arguments are not on the head.
     expect_identical(click$requests, 1L)

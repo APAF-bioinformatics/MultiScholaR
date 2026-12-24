@@ -4223,7 +4223,7 @@
         "proteomics_workflow-differential_expression-contrasts_display": "groupKO-groupWT",
         "proteomics_workflow-differential_expression-da_residual_df_lines": "<NULL>",
         "proteomics_workflow-differential_expression-da_results_table": "<req>",
-        "proteomics_workflow-differential_expression-da_status": "[READY] 1 comparison will be tested.\nPress 'Run DA Analysis' to start.",
+        "proteomics_workflow-differential_expression-da_status": "[NOT READY] Finish the Normalization tab first (run it, then apply or skip the correlation filter).",
         "proteomics_workflow-differential_expression-da_summary_stats": "<req>",
         "proteomics_workflow-differential_expression-download_da_results": "<download>",
         "proteomics_workflow-differential_expression-heatmap_plot": "<req>",
