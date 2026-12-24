@@ -1,0 +1,27 @@
+{
+  "requested_by": "Report sentences: shipped report templates of the four proteomics lanes, printed (rerun, test mechanics)",
+  "label": "uxfix2-reports-app-r2",
+  "package_commit": "304e1c85a4e607c68e2437ca99cc7dcff516503a",
+  "base_commit": "4161733d90330e65958b61326129bf66573b22d2",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-report-probe.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-ux-report-probe.R": 90,
+    "test-e2e-trx-journey.R": 60
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
