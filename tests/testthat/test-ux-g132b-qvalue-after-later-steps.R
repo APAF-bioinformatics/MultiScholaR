@@ -26,7 +26,7 @@ g132bRollup <- function(workflow) {
     suppressMessages(withWorkflowStateScope(workflow$state_manager, function() runPeptideRollupApplyStep(workflow)))
 }
 
-g132bHistory <- function(workflow) as.character(unlist(workflow$state_manager$getHistory()))
+g132bHistory <- function(workflow) setdiff(as.character(unlist(workflow$state_manager$getHistory())), "initial")
 
 test_that("the Q-value filter runs after a later step, on the imported table, and names what to apply again", {
     for (route in c("DIA", "DIA_LIMPA")) {

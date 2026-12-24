@@ -333,7 +333,8 @@ test_that("plotPca methods preserve validation, helper payloads, and current fil
                              shape_variable = NULL,
                              label_column = "",
                              title = "",
-                             geom.text.size = 8) {
+                             geom.text.size = 8,
+                             values_scale = NULL) {
       helper_calls[[length(helper_calls) + 1L]] <<- list(
         matrix = frozen_protein_matrix_pca,
         design_matrix = design_matrix,

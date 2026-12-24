@@ -98,7 +98,8 @@ plotPcaHelper <- function(
   shape_variable = NULL,
   label_column = NULL,
   title = NULL,
-  geom.text.size = 8
+  geom.text.size = 8,
+  values_scale = NULL
 ) {
   plotPcaCalls[[length(plotPcaCalls) + 1]] <<- list(
     data = data,
