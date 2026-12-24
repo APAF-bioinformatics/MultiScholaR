@@ -248,3 +248,49 @@ test_that("the DIA-limpa fit takes a batch held as a number as a label (limpa's 
   expect_identical(result$da_model$da_residual_df$residual_df, 8L)
   expect_equal(table$raw_pvalue, unname(fit$p.value[, 1L]))
 })
+
+test_that("a refill of the proteomics box takes the configured formula and leaves a typed one alone", {
+  object <- module_ci_prot_da_object()
+  selected_tab <- shiny::reactiveVal(NULL)
+  bus <- shiny::reactiveValues(state_manager = list(current_state = "normalized", getState = function(state) object),
+    state_update_trigger = NULL, design_formula_saved = NULL, contrasts_tbl = NULL,
+    config_list = list(deAnalysisParameters = list(formula_string = .uxm_batched)))
+  box <- character()
+  testthat::local_mocked_bindings(updateTextAreaInput = function(session, inputId, value = NULL, ...) {
+    box <<- c(box, value)
+  }, showNotification = function(...) NULL, .package = "shiny")
+
+  shiny::testServer(function(input, output, session) {
+    da_data <- shiny::reactiveValues()
+    da_server_init_handlers(input, output, session, da_data, bus, selected_tab)
+  }, {
+    session$setInputs(formula_string = "~ 0 + group")
+    selected_tab("da")
+    session$flushReact()
+    # The box holds the configured formula, not the saved object's older one.
+    expect_identical(box, .uxm_batched)
+    # Normalisation run again: nothing was saved since, so the box (perhaps edited) is not written.
+    bus$state_update_trigger <- Sys.time()
+    session$flushReact()
+    selected_tab("qc")
+    session$flushReact()
+    selected_tab("da")
+    session$flushReact()
+    expect_identical(box, .uxm_batched)
+    # A design saved again, with the same formula, writes it.
+    countOmicsDesignFormula(bus, .uxm_batched)
+    bus$state_update_trigger <- Sys.time() + 1
+    session$flushReact()
+    expect_identical(box, c(.uxm_batched, .uxm_batched))
+  })
+})
+
+test_that("with no configured formula the proteomics box takes the saved object's", {
+  written <- character()
+  testthat::local_mocked_bindings(updateTextAreaInput = function(session, inputId, value = NULL, ...) {
+    written <<- c(written, value)
+  }, .package = "shiny")
+  showProtDaFormula(NULL, shiny::reactiveValues(), shiny::reactiveValues(config_list = list()),
+    list(deAnalysisParameters = list(formula_string = "~ 0 + group + batch")))
+  expect_identical(written, "~ 0 + group + batch")
+})
