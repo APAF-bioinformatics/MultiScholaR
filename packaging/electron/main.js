@@ -24,6 +24,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { checkChoosePathCall, dialogOptions } = require('./choose-path');
+const { spaceFreeTemp } = require('./temp-folder');
 
 const isWindows = process.platform === 'win32';
 const resources = app.isPackaged ? process.resourcesPath : __dirname;
@@ -49,6 +50,7 @@ if (testLog) app.disableHardwareAcceleration(); // the runners have no GPU
 let shellLog = null;
 let rProcess = null;
 let rExited = false;
+let madeTempFolder = null; // a temporary folder made for R (temp-folder.js), removed on quit
 // The Linux launcher (packaging/linux/Rscript) exits 69 when the host has no /usr/bin/which (decision M25).
 let rExitCode = null;
 const MISSING_WHICH = 'MultiScholaR needs the program "which" (/usr/bin/which), which this computer does not have. '
@@ -242,10 +244,14 @@ function freePort() {
 }
 
 function startR(port, runFolder, probe) {
+  const env = rEnvironment(probe, runFolder);
+  // Before the log is opened: where no usable temporary folder can be had, the start stops with the reason.
+  madeTempFolder = spaceFreeTemp(env, isWindows);
+  if (madeTempFolder) record('temp-folder', { folder: madeTempFolder });
   const rscript = isWindows ? path.join(runtime, 'R', 'bin', 'Rscript.exe') : path.join(runtime, 'bin', 'Rscript');
   const rLog = fs.createWriteStream(path.join(app.getPath('logs'), `r-${startedAt}.log`), { flags: 'a' });
   rProcess = spawn(rscript, ['--vanilla', entryScript, String(port), runFolder, String(process.pid)], {
-    env: rEnvironment(probe, runFolder),
+    env,
     cwd: runFolder,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
@@ -288,6 +294,11 @@ function startR(port, runFolder, probe) {
   });
   rProcess.stderr.on('data', (chunk) => rLog.write(chunk));
   record('r-started', { pid: rProcess.pid, rscript, port, runFolder });
+}
+
+function removeTempFolder() {
+  if (!madeTempFolder) return;
+  try { fs.rmSync(madeTempFolder, { recursive: true, force: true }); } catch (error) { /* in use */ }
 }
 
 // Stops the R process tree: Linux, the process group, then SIGKILL after 5 s; Windows,
@@ -670,6 +681,7 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true;
     record('window-closed');
     await stopR();
+    removeTempFolder();
     record('quit', { rExited });
     app.quit();
   });
@@ -703,6 +715,7 @@ if (!app.requestSingleInstanceLock()) {
       record('error', { message: String(error) });
       quitting = true;
       await stopR();
+      removeTempFolder();
       if (!testLog) dialog.showErrorBox('MultiScholaR could not start', `${error.message}\n\nDetails are in the log:\n${app.getPath('logs')}`);
       app.exit(1);
     }

@@ -660,6 +660,43 @@ workflowProcessForget <- function(unit) {
     invisible(NULL)
 }
 
+#' The folder a unit's `TMPDIR` names, and its working directory (KIT-131): `<folder>/<role>-scratch`, beside the
+#' request, so what a stopped unit leaves is the project's and is deleted with the request. R stops at start-up
+#' (`'R_TempDir' contains space`) when that path holds white space, so a project or run folder with a space gets a folder
+#' under the session's temporary folder instead, which R itself guarantees to be free of white space (on Windows by its
+#' short name). A worker's goes under `tempdir()`, which R also removes when the session ends. An application or monitor
+#' unit can outlive the process that launched it, so its folder goes beside that process's `tempdir()`. A systemd unit
+#' counts the files of a RAM-backed `/tmp` against its memory limit, so there `/var/tmp` is used. The name is derived
+#' from `folder`, so the teardown finds it again and no two requests share one. Nothing is published from a scratch
+#' folder by a rename, so a different disk does not change how results are published.
+#' @param config Frozen managed application configuration.
+#' @param folder The folder holding the unit's request.
+#' @param role Entry role.
+#' @return The scratch folder's path; it is not created.
+#' @noRd
+workflowUnitScratch <- function(config, folder, role) {
+    scratch <- file.path(folder, paste0(role, "-scratch"))
+    if (!grepl("[[:space:]]", scratch)) return(scratch)
+    base <- tempdir(check = TRUE)
+    if (!identical(role, "worker")) base <- dirname(base)
+    if (!workflowPlainLauncher(config) && grepl("^/tmp(/|$)", base) && file.access("/var/tmp", 2L) == 0L) base <- "/var/tmp"
+    key <- file.path(normalizePath(folder, winslash = "/", mustWork = FALSE), role)
+    file.path(base, paste0("msr-", substr(digest::digest(key, algo = "sha256", serialize = FALSE), 1L, 32L)))
+}
+
+#' Create a unit's scratch folder (`workflowUnitScratch`). A unit whose folder cannot be made is not started: R would
+#' fall back to another temporary folder or stop at start-up.
+#' @inheritParams workflowUnitScratch
+#' @return The folder's path.
+#' @noRd
+createWorkflowUnitScratch <- function(config, folder, role) {
+    scratch <- workflowUnitScratch(config, folder, role)
+    dir.create(scratch, showWarnings = FALSE, mode = "0700")
+    if (!dir.exists(scratch))
+        cli::cli_abort("cannot create the temporary folder {scratch}", class = "workflow_execution_unsupported")
+    scratch
+}
+
 #' Start a worker for the plain launcher (KIT-131): the same entry point, request file and environment values as the
 #' systemd unit, as a child of the controller. The bindings are not enforced. The memory cap is enforced on Windows by
 #' a Job Object (KIT-431); elsewhere it is recorded as not enforced.
@@ -675,8 +712,7 @@ workflowProcessForget <- function(unit) {
 workflowLaunchProcess <- function(config, unit, role, expression, path, hash, deadline, cap = NULL) {
     if (!identical(role, "worker")) cli::cli_abort("the plain launcher starts workers only",
         class = "workflow_execution_unsupported")
-    scratch <- file.path(dirname(path), paste0(role, "-scratch"))
-    dir.create(scratch, showWarnings = FALSE)
+    scratch <- createWorkflowUnitScratch(config, dirname(path), role)
     environment <- c(R_LIBS = paste(unique(c(config$library, .libPaths())), collapse = .Platform$path.sep),
         OMP_NUM_THREADS = "1", OPENBLAS_NUM_THREADS = "1", MKL_NUM_THREADS = "1",
         DUCKPLYR_FALLBACK_AUTOUPLOAD = "0", DUCKPLYR_FALLBACK_COLLECT = "0", TMPDIR = scratch,
@@ -1623,8 +1659,7 @@ workflowLaunchService <- function(config, unit, role, path, hash, cap = NULL, bi
     if (!is.null(cap)) args <- c(args, paste0("--property=MemoryMax=", sprintf("%.0f", cap)), "--property=OOMPolicy=kill")
     if (length(binds)) args <- c(args, paste0("--property=BindsTo=", paste(binds, collapse = " ")),
         paste0("--property=After=", paste(binds, collapse = " ")))
-    scratch <- file.path(dirname(path), paste0(role, "-scratch"))
-    dir.create(scratch, showWarnings = FALSE)
+    scratch <- createWorkflowUnitScratch(config, dirname(path), role)
     args <- c(args, paste0("--setenv=TMPDIR=", scratch))
     if (role == "worker") {
         passed <- workflowWorkerOptionEnvironment()
@@ -1739,6 +1774,11 @@ closeWorkflowManagedApplication <- function(app) {
     if (identical(app$config$mode, "gui")) {
         writeWorkflowExecutionMessage(file.path(app$config$root,
             "application-monitor-done.rds"), list(schema = 1L))
+        # A run folder with a space put the application's own scratch outside it (`workflowUnitScratch`).
+        if (!workflowPlainLauncher(app$config)) {
+            scratch <- workflowUnitScratch(app$config, app$config$root, "application")
+            if (!startsWith(scratch, paste0(app$config$root, "/"))) unlink(scratch, recursive = TRUE)
+        }
     }
     app$closed <- TRUE
     if (!is.null(failure)) stop(failure)
@@ -2426,9 +2466,11 @@ finishWorkflowExecutionJob <- function(owner, status) {
         if (plain) workflowProcessForget(job$worker_unit)
     })
     roles <- if (job$monitor_borrowed) "worker" else c("worker", "monitor")
-    if (valid_store) for (role in roles) {
-        scratch <- file.path(job$paths$request_dir, paste0(role, "-scratch"))
-        if (dir.exists(scratch) && !nzchar(Sys.readlink(scratch))) unlink(scratch, recursive = TRUE)
+    for (role in roles) {
+        scratch <- workflowUnitScratch(owner$application$config, job$paths$request_dir, role)
+        # One inside a request folder that no longer belongs to this project stays; one outside it is this session's.
+        if ((valid_store || !startsWith(scratch, paste0(job$paths$request_dir, "/"))) && dir.exists(scratch) &&
+            !nzchar(Sys.readlink(scratch))) unlink(scratch, recursive = TRUE)
     }
     new_entities <- if (valid_store) setdiff(list.files(file.path(owner$manager$.context$store$directory,
         "entities")), job$existing_entities) else character()

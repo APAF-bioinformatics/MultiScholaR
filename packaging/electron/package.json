@@ -24,6 +24,7 @@
     "files": [
       "main.js",
       "choose-path.js",
+      "temp-folder.js",
       "preload.js",
       "package.json"
     ],
