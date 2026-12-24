@@ -79,7 +79,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     newer <- omicsSessionLegacyList(case)
     saveRDS(newer, file.path(exported$source_dir, latest))
     stale <- omicsParityLoad(case, list.files(exported$source_dir, full.names = TRUE), file.path(root, "stale"))
-    expect_identical(as.character(unlist(stale$workflow$state_manager$getHistory())), case$states[[2]])
+    expect_identical(as.character(unlist(stale$workflow$state_manager$getHistory())), c("initial", case$states[[2]]))
     expect_match(stale$notes, "Session of 2026-10-28", fixed = TRUE)
   })
 }
