@@ -114,4 +114,22 @@ if (part == "chooser") {
     wr(tab(), "bad.txt"); browse("assay1", bad); x$see("same name saved again as text, Browse"); x$shot("bad_again"); type("assay1", bad); x$see("same, desktop window")
   }))
 }
+if (part == "names") {
+  val <- function(x, i) x$js(sprintf("JSON.stringify([$('#%s').val(), Shiny.shinyapp.$inputValues['%s'], Array.from(document.getElementById('%s').options).map(function(o){return o.value;}), document.getElementById('%s').selectize ? Object.keys(document.getElementById('%s').selectize.options) : 'plain'])", x$id(i), x$id(i), x$id(i), x$id(i), x$id(i)))
+  quick <- function(x) { x$js("(function(){document.querySelectorAll('.shiny-notification-close').forEach(function(e){e.click();});return 1;})()"); Sys.sleep(1)
+    x$js(sprintf("(function(){window.__n='';window.__t=setInterval(function(){document.querySelectorAll('.shiny-notification').forEach(function(e){if(window.__n.indexOf(e.innerText)<0){window.__n+=' || '+e.innerText;}});},100);document.getElementById('%s').click();return 1;})()", x$id("process_import"))); Sys.sleep(8); say("  [all notices after Process] ", x$js("window.__n")) }
+  setv <- function(x, i, v) tryCatch(h$e2e_set_input_and_idle(x$d, x$id(i), v, timeout = 20000L), error = function(e) say("set failed ", i, " ", substr(conditionMessage(e), 1, 200)))
+  step("trx", run_omic("transcriptomics", function(x) {
+    named <- wr(tab(id = "GeneID", counts = TRUE, name = "GeneName"), "named.tsv"); t <- tab(id = "GeneID", counts = TRUE); t$Name <- NULL; plain <- wr(t, "plain.tsv")
+    x$upload(named); x$see("with names"); say("  [name choice] ", val(x, "annotation_col")); quick(x); x$see("imported"); x$disk("named")
+    x$upload(plain); x$see("then without names"); say("  [name choice] ", val(x, "annotation_col")); x$shot("plain_after_named"); quick(x); x$see("processed"); x$disk("plain after named")
+    setv(x, "annotation_col", ""); x$see("(None) chosen by hand"); say("  [name choice] ", val(x, "annotation_col")); quick(x); x$see("processed 2"); x$disk("plain after (None)")
+    setv(x, "annotation_col", "KO_1"); x$see("a sample chosen as gene name"); setv(x, "annotation_col", ""); x$see("back to none"); quick(x); x$disk("back to none")
+  }))
+  step("metab", run_omic("metabolomics", function(x) {
+    s <- tab(c("Reference_1", "Reference_2", "Refill_1", "RT", "KO_1", "KO_2")); t <- tab(); t$Name <- NULL
+    x$upload(wr(tab(), "named.tsv")); say("  [name choice] ", val(x, "annotation_col")); x$upload(wr(t, "plain.tsv")); say("  [name choice] ", val(x, "annotation_col")); quick(x); x$see("table without names after one with names"); x$disk("metab plain")
+    x$upload(wr(s, "reference.tsv")); setv(x, "vendor_format", "custom"); setv(x, "metabolite_id_col_custom", "Alignment ID"); setv(x, "annotation_col_custom", "Name"); setv(x, "sample_cols_pattern", "^(Ref|RT|KO)"); x$see("added back by pattern"); quick(x); x$see("done"); x$disk("reference pattern")
+  }))
+}
 say("END")
