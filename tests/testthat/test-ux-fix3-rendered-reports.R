@@ -1,0 +1,231 @@
+# Every report template, rendered to Word and read back as text, with: every step run; the optional steps skipped; a step
+# undone; no analysis record. The records are the steps of synthetic-data runs of the application
+# (tests/testdata/ux-fix3/records.json), completed by hand where a run did not have a step.
+
+ux3_templates <- list(dia = c("proteomics", "DIANN_report.rmd"), limpa = c("proteomics", "DIANN_limpa_report.rmd"),
+    lfq = c("proteomics", "LFQ_report.rmd"), tmt = c("proteomics", "TMT_report.rmd"),
+    lipid = c("lipidomics", "lipidomics_report.rmd"), metab = c("metabolomics", "metabolomics_report.rmd"),
+    trx = c("transcriptomics", "transcriptomics_report.rmd"))
+
+ux3_param <- function(name, value) list(name = name, value = list(type = typeof(value), value = value, length = 1L))
+ux3_step <- function(state, outcomes = list(), ..., description = "Applied") list(state = state, operation = state,
+    description = description, outcomes = outcomes, parameters = unname(Map(ux3_param, names(list(...)), list(...))))
+
+ux3_steps <- function(kind) {
+    records <- jsonlite::read_json(testthat::test_path("..", "testdata", "ux-fix3", "records.json"),
+        simplifyVector = FALSE)
+    base <- if (kind %in% c("lfq", "tmt")) list(ux3_step("protein_s4_initial", transform = "log2(x); 0 missing"),
+        ux3_step("protein_intensity_filtered"), ux3_step("duplicates_removed"), ux3_step("protein_replicate_filtered"),
+        ux3_step("normalized"), ux3_step("correlation_filtered")) else records[[if (kind == "limpa") "dia" else kind]]
+    names(base) <- vapply(base, `[[`, "", "state")
+    if (!kind %in% c("dia", "limpa", "lfq", "tmt")) return(base)
+    accession <- ux3_step("protein_accession_cleaned", list(protein_groups_before = 389L, protein_groups_after = 389L,
+        cleanup_applied = TRUE), delimiter = ";", aggregation_method = "mean")
+    extra <- list(intensity_filtered = ux3_step("intensity_filtered", peptides_intensity_cutoff_percentile = 1L,
+            strict_mode = FALSE, min_reps_per_group = 2L, min_groups = 2L),
+        protein_peptide_filtered = ux3_step("protein_peptide_filtered", num_peptides_per_protein_thresh = 2L,
+            num_peptidoforms_per_protein_thresh = 2L),
+        replicate_filtered = ux3_step("replicate_filtered", replicate_group_column = "group"),
+        protein_accession_cleaned = accession,
+        protein_intensity_filtered = ux3_step("protein_intensity_filtered"),
+        duplicates_removed = ux3_step("duplicates_removed"),
+        protein_replicate_filtered = ux3_step("protein_replicate_filtered"))
+    if (kind %in% c("dia", "limpa")) base[names(extra)] <- extra else base$protein_accession_cleaned <- accession
+    if (identical(kind, "limpa")) {
+        base$protein_s4_created <- base$imputed <- base$protein_accession_cleaned <- NULL
+        base$peptide_accession_cleaned <- ux3_step("peptide_accession_cleaned", list(protein_groups_before = 389L,
+            protein_groups_after = 380L, cleanup_applied = TRUE))
+        base$protein_dpc_quant <- ux3_step("protein_dpc_quant")
+    } else if (identical(kind, "dia")) {
+        base$protein_s4_created$outcomes$dropped_samples <- list("KO_[9]")
+    }
+    order <- c("raw_data_s4", "protein_s4_initial", "qvalue_filtered", "precursor_rollup", "intensity_filtered",
+        "protein_peptide_filtered", "sample_filtered", "replicate_filtered", "peptide_accession_cleaned", "imputed",
+        "protein_dpc_quant", "protein_s4_created", "protein_accession_cleaned", "protein_intensity_filtered",
+        "duplicates_removed", "protein_replicate_filtered", "normalized", "correlation_filtered")
+    base[intersect(order, names(base))]
+}
+
+ux3_optional <- "intensity_filtered|peptide_filtered|sample_filtered|replicate_filtered|imputed|accession_cleaned|duplicate|correlation_filtered|expression_filtered"
+
+ux3_study <- function(kind, ruv, itsd, method) c("Study Parameters", "================", "", "Basic Information:",
+    "-----------------", "Workflow Name: synthetic", "Description: synthetic", "", "Workflow Parameters:",
+    "-------------------", "", "  Parameters from Final S4 Object:", "  --------------------------------",
+    "[deAnalysisParameters]", "  formula_string = ~ 0 + group", "[normaliseBetweenSamples]",
+    paste("  normalisation_method =", method), "",
+    if (itsd) c("ITSD Normalization:", "-------------------", "* Applied: Yes", "* Method Type: median",
+        "* Aggregation: sum", "* ITSD Removed After Normalization: Yes", ""),
+    if (ruv) c("RUV-III Batch Correction:", "-------------------------", "* Status: Applied",
+        "* Grouping Variable: group", "* k value: 2", "* Control features: 30", ""),
+    if (kind %in% c("dia", "lfq", "tmt")) c("Protein Accession Cleanup:", "--------------------------",
+        "Cleanup Applied: Yes", "Delimiter Used: ;", "Aggregation Method: mean", "Proteins Before Cleanup: 389",
+        "Proteins After Cleanup: 389", ""),
+    # the settings groups the writer appends; one has the title of an earlier section
+    "Additional Configuration Parameters:", "-----------------------------------", "Protein Accession Cleanup:",
+    "  Delimiter: ;", "", "Contrasts:", "----------", "  KO_vs_WT=groupKO-groupWT")
+
+ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cyclicloess", steps = NULL,
+                       record = !identical(scenario, "norecord")) {
+    spec <- ux3_templates[[kind]]
+    omic <- spec[[1L]]
+    root <- tempfile("ux3-")
+    paths <- list(base_dir = root)
+    for (name in c("results_dir", "results_summary_dir", "publication_graphs_dir", "time_dir", "qc_dir",
+        "da_output_dir", "pathway_dir", "feature_qc_dir", "protein_qc_dir")) paths[[name]] <- file.path(root, name)
+    paths$source_dir <- file.path(root, "scripts", omic)
+    paths$qc_figures_dir <- file.path(paths$results_summary_dir, "QC_figures")
+    paths$publication_figures_dir <- file.path(paths$results_summary_dir, "Publication_figures")
+    paths$publication_tables_dir <- file.path(paths$results_summary_dir, "Publication_tables")
+    for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    writeLines(ux3_study(kind, ruv, itsd, method), file.path(paths$source_dir, "study_parameters.txt"))
+    runs <- paste0(rep(c("KO_", "WT_"), each = 3L), 1:3)
+    utils::write.table(data.frame(Run = runs, group = rep(c("KO", "WT"), each = 3L), replicates = rep(1:3, 2L),
+        tech_rep_group = runs), file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", quote = FALSE,
+        row.names = FALSE)
+    if (record) {
+        steps <- steps %||% ux3_steps(kind)
+        if (ruv && kind != "trx") {
+            state <- switch(kind, lipid = "lipid_ruv_corrected", metab = "metab_ruv_corrected", "ruv_corrected")
+            steps[[state]] <- ux3_step(state, list(ruv_applied = TRUE, k = 2L, negative_control_percentage = 10,
+                negative_control_count = 30L))
+        }
+        if (scenario == "skipped") steps <- lapply(steps, function(step) {
+            if (grepl(ux3_optional, step$state)) step$outcomes$skipped <- TRUE
+            step
+        })
+        if (scenario == "undone") steps <- steps[!grepl(ux3_optional, names(steps))]
+        analyses <- list(differential_abundance = list(model = list(model = if (kind == "trx") "edgeR_QL" else "limma", eBayes_trend = TRUE,
+            eBayes_robust = TRUE, treat_applied = FALSE)))
+        jsonlite::write_json(list(steps = unname(steps), analyses = analyses),
+            file.path(paths$source_dir, "analysis_record.json"), auto_unbox = TRUE, null = "null", digits = NA)
+    }
+    template <- system.file("reports", omic, spec[[2L]], package = "MultiScholaR")
+    if (!nzchar(template)) template <- testthat::test_path("..", "..", "inst", "reports", omic, spec[[2L]])
+    file.copy(template, file.path(paths$source_dir, spec[[2L]]))
+    had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)
+    old <- if (had) get("project_dirs", envir = .GlobalEnv)
+    on.exit(if (had) assign("project_dirs", old, envir = .GlobalEnv) else rm("project_dirs", envir = .GlobalEnv))
+    assign("project_dirs", stats::setNames(list(paths), omic), envir = .GlobalEnv)
+    out <- NULL
+    log <- utils::capture.output(suppressWarnings(suppressMessages(
+        out <- RenderReport(omic, "synthetic", rmd_filename = spec[[2L]], output_format = "word_document"))))
+    if (is.null(out)) return(structure(character(), log = utils::tail(log, 30L)))
+    plain <- tempfile(fileext = ".md")
+    rmarkdown::pandoc_convert(normalizePath(out), to = "plain", output = plain, options = "--wrap=none")
+    lines <- readLines(plain, warn = FALSE, encoding = "UTF-8")
+    if (nzchar(Sys.getenv("UX3_PRINT"))) cat(paste0("UX3|", kind, "-", scenario, "| ", lines[nzchar(trimws(lines))]),
+        sep = "\n")
+    lines
+}
+
+ux3_clean <- function(lines, label) {
+    expect_true(length(lines) > 0L, info = paste(c(label, attr(lines, "log")), collapse = "\n"))
+    text <- paste(lines, collapse = "\n")
+    for (bad in c("'NA'", "\u2018NA\u2019", "''", "\u2018\u2019", "\"\"", "\u201c\u201d", "\\bNULL\\b", "= NA\\b", ": NA\\b",
+        "\\ba adjusted\\b", "\\(not recorded\\)%", "Error running")) {
+        expect_false(grepl(bad, text, perl = TRUE), info = paste(label, "has", bad, ":",
+            paste(grep(bad, lines, value = TRUE, perl = TRUE), collapse = " / ")))
+    }
+    sentences <- trimws(unlist(strsplit(lines[nzchar(trimws(lines))], "(?<=[.])\\s+(?=[A-Z])", perl = TRUE)))
+    sentences <- sentences[nchar(sentences) > 60L]
+    expect_identical(unique(sentences[duplicated(sentences)]), character(), info = label)
+}
+
+for (kind in names(ux3_templates)) for (scenario in c("all", "skipped", "undone", "norecord")) {
+    # a transcriptomics report is not rendered without its record
+    if (kind == "trx" && scenario == "norecord") next
+    local({
+        kind <- kind
+        scenario <- scenario
+        test_that(paste("rendered report:", kind, scenario), ux3_clean(ux3_render(kind, scenario),
+            paste(kind, scenario)))
+    })
+}
+
+test_that("rendered report: RUV-III, internal standards and no normalisation", {
+    for (kind in c("dia", "lfq", "tmt", "limpa")) {
+        ux3_clean(ux3_render(kind, "all", ruv = TRUE), paste(kind, "ruv"))
+    }
+    for (kind in c("lipid", "metab")) ux3_clean(ux3_render(kind, "all", ruv = TRUE, itsd = TRUE), paste(kind, "ruv"))
+    for (kind in names(ux3_templates)) ux3_clean(ux3_render(kind, "all", method = "none"), paste(kind, "none"))
+})
+
+test_that("rendered report: transcriptomics with manual RUVs and with k = 0", {
+    steps <- ux3_steps("trx")
+    manual <- steps
+    manual$trx_ruvs$outcomes[c("ruv_mode", "percentage_min", "percentage_max", "percentage_step", "k_penalty_weight",
+        "max_acceptable_k", "separation_score", "composite_score")] <- NULL
+    manual$trx_ruvs$outcomes$ruv_mode <- "manual"
+    ux3_clean(ux3_render("trx", "all", steps = manual), "trx manual")
+    ux3_clean(ux3_render("trx", "undone", steps = manual), "trx manual, filter undone")
+    zero <- steps
+    design <- Filter(function(option) !identical(option$id, "none"), MultiScholaR:::omicGuiRuvTableTrx()$options)[[1L]]
+    zero$trx_ruvs$outcomes <- list(k = 0L, ruv_applied = FALSE, ruv_design = design$id,
+        ruv_k_rule = names(MultiScholaR:::omicGuiRuvKRules())[[1L]], ruv_not_applied_reason = "the rule found no factor")
+    ux3_clean(ux3_render("trx", "all", steps = zero), "trx k = 0")
+})
+
+test_that("the accession paragraph reads the record, and a returning heading does not empty the first section", {
+    for (kind in c("dia", "lfq", "tmt")) for (record in c(TRUE, FALSE)) {
+        text <- paste(ux3_render(kind, if (record) "all" else "norecord"), collapse = " ")
+        expect_match(text, "separated by .;. delimiters", info = paste(kind, record))
+        expect_match(text, "using the .mean. method", info = paste(kind, record))
+        expect_match(text, "did not change \\(389\\)", info = paste(kind, record))
+    }
+})
+
+test_that("the DIA report names the samples the roll-up left out", {
+    text <- paste(ux3_render("dia", "all"), collapse = " ")
+    expect_match(text, "One sample had too few peptides to quantify at the protein roll-up", fixed = TRUE)
+    expect_match(text, "KO_[9]", fixed = TRUE)
+})
+
+test_that("a DIA report without a record does not state the roll-up or the batch checks as facts", {
+    text <- paste(ux3_render("dia", "norecord"), collapse = " ")
+    expect_match(text, "How protein quantities were calculated is not recorded", fixed = TRUE)
+    expect_match(text, "Which batch-effect checks were run is not recorded", fixed = TRUE)
+    expect_no_match(text, "were checked for batch effects")
+})
+
+test_that("RUVs on genes: \"filtered\" only when the expression filter is recorded as applied", {
+    applied <- paste(ux3_render("trx", "all"), collapse = " ")
+    undone <- paste(ux3_render("trx", "undone"), collapse = " ")
+    expect_match(applied, "percentage of the filtered genes", fixed = TRUE)
+    expect_match(undone, "percentage of the genes", fixed = TRUE)
+    expect_no_match(undone, "filtered genes")
+})
+
+test_that("the import transformation sentence follows the recorded transformation", {
+    facts <- function(transform) list(complete = TRUE, states = "protein_s4_initial",
+        steps = list(ux3_step("protein_s4_initial", transform = transform)))
+    expect_match(MultiScholaR:::reportImportLog2Text(facts("log2(x); 0 missing")), "zero was read as a missing value")
+    old <- MultiScholaR:::reportImportLog2Text(facts("log2(x + 1)"))
+    expect_match(old, "1 was added", fixed = TRUE)
+    expect_no_match(old, "missing")
+})
+
+test_that("internal standards without a record are not recorded; eBayes settings come from the record", {
+    for (kind in c("lipid", "metab")) {
+        none <- paste(ux3_render(kind, "norecord"), collapse = " ")
+        expect_match(none, "Whether internal standard normalisation was applied is not recorded", fixed = TRUE)
+        all <- paste(ux3_render(kind, "all"), collapse = " ")
+        expect_match(all, "A trended and robust empirical Bayes analysis was performed", fixed = TRUE)
+        expect_no_match(all, "trended and robust settings is not recorded")
+    }
+})
+
+test_that("the metabolomics publication copy takes the significant-metabolite counts", {
+    root <- tempfile("ux3-copy-")
+    paths <- list(base_dir = root)
+    for (name in c("source_dir", "results_dir", "results_summary_dir", "publication_graphs_dir", "time_dir", "qc_dir",
+        "da_output_dir", "pathway_dir", "feature_qc_dir", "protein_qc_dir")) paths[[name]] <- file.path(root, name)
+    for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    counts <- file.path(paths$publication_graphs_dir, "NumSigDeMolecules")
+    dir.create(counts)
+    writeLines("contrast\tup_regulated\tdown_regulated", file.path(counts, "metabolites_num_sig_de_molecules.tab"))
+    testthat::local_mocked_bindings(getProjectPaths = function(...) paths, .package = "MultiScholaR")
+    utils::capture.output(suppressWarnings(suppressMessages(copyToResultsSummary("metabolomics", "ux3",
+        force = TRUE))))
+    expect_true(file.exists(file.path(paths$results_summary_dir, "Publication_tables",
+        "da_metabolomics_num_sig_de_molecules.tab")))
+})

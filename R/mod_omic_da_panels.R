@@ -507,10 +507,18 @@ omicDaDownloadHandler <- function(readResults, longTable, download, downloadHand
     downloadHandlerFactory(filename = function() paste0(download$stem, Sys.Date(), ".", download$extension),
         content = function(file) {
             results <- omicDaDownloadData(readResults(), longTable)
+            if (is.null(results)) omicDaNothingToDownload()
             reqFn(results)
             if (is.function(results)) return(results(file))
             utils::write.csv(results, file, row.names = FALSE)
         })
+}
+
+#' Say on the page that 'Download All Results' was pressed before there is anything to download.
+#' @noRd
+omicDaNothingToDownload <- function() {
+    shiny::showNotification("There are no results to download yet. Run the differential analysis first.",
+        type = "warning", duration = 10)
 }
 
 #' What the download writes: a managed tab's writer (KIT-082: it holds no per-sample columns), else its long table.

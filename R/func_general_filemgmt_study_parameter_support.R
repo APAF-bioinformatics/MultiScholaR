@@ -344,7 +344,27 @@ buildWorkflowRuvOptimizationLines <- function(ruv_optimization_result, s4_params
 # `ruvIII_C_Varying`, `deAnalysisParameters`) stay: the report takes its method values from them.
 #' @noRd
 studyParameterUnusedSections <- list(DIA_LIMPA = c("removePeptidesWithOnlyOneReplicate", "peptideMissingValueImputation",
-    "removeProteinsWithOnlyOneReplicate", "ruvParameters"))
+    "removeProteinsWithOnlyOneReplicate", "ruvParameters"), DIA = c("limpaDpcQuant", "limpaProteinNormalisation"),
+    LFQ = c("limpaDpcQuant", "limpaProteinNormalisation"), TMT = c("limpaDpcQuant", "limpaProteinNormalisation"))
+
+#' The configuration holds a default normalisation method and RUV-III k, also for steps a run did not run or ran with
+#' other values. The printed blocks state what the step recorded, or no line.
+#' @param sections Sections to print (the object's arguments or the bus configuration).
+#' @param recorded The sections that hold what the steps recorded, the object's arguments first.
+#' @return `sections`.
+#' @noRd
+studyParameterUsedValues <- function(sections, recorded) {
+    method <- recorded$normaliseBetweenSamplesFn$normalisation_method %||%
+        recorded$normaliseBetweenSamples$normalisation_method
+    for (name in intersect(c("normaliseBetweenSamples", "limpaProteinNormalisation"), names(sections))) {
+        sections[[name]]$method <- method
+    }
+    if ("ruvIII_C_Varying" %in% names(sections)) {
+        sections$ruvIII_C_Varying$ruv_number_k <- recorded$ruvIII_C_VaryingFn$ruv_number_k %||%
+            recorded$ruv_correction_applied$k
+    }
+    sections
+}
 
 #' The route's workflow type as the configuration records it.
 #' @param ... Lists that may hold a `globalParameters` section (the object's arguments, the bus configuration).
@@ -402,6 +422,24 @@ studyParameterProteinCountLines <- function(counts, record) {
         if (known(final)) paste("* Final proteins for DE analysis:", final))
     if (!length(lines)) return(character(0))
     c("Protein Filtering Summary:", "-------------------------", lines, "")
+}
+
+#' The accession cleanup as the analysis record holds it, for a run whose results did not reach the writer (the
+#' worker's peptide cleanup): the last cleanup step's outcome, parameters and counts.
+#' @param record The analysis record, or NULL.
+#' @return A list shaped as the cleanup results, or NULL without a cleanup step that says whether it was applied.
+#' @noRd
+studyParameterRecordCleanup <- function(record) {
+    steps <- Filter(function(step) isTRUE(step$state %in% c("protein_accession_cleaned", "peptide_accession_cleaned")),
+        record$steps %||% list())
+    if (!length(steps)) return(NULL)
+    step <- steps[[length(steps)]]
+    applied <- reportAccessionApplied(list(step = step))
+    if (is.na(applied)) return(NULL)
+    parameter <- function(name) reportStepParameter(list(step = step), name) %||% "N/A"
+    list(cleanup_applied = applied, aggregation_method = parameter("aggregation_method"),
+        delimiter_used = parameter("delimiter"), proteins_before = step$outcomes$protein_groups_before,
+        proteins_after = step$outcomes$protein_groups_after)
 }
 
 #' A cleanup count of the accession cleanup (KIT-324): the results' `proteins_*` (the protein-level cleanup), else the

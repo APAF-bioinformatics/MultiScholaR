@@ -208,8 +208,7 @@ test_that("KIT-227 E2: a skipped RUV is not attributed to dataset constraints (L
         text <- k227Case(name, k227ProtSkip)$method
         expect_false(k227Has(text, "due to dataset constraints"), info = name)
         expect_true(k227Has(text, "was not applied"), info = name)
-        expect_true(k227Has(text, paste("RUV-III batch correction was not applied. The analysis proceeded directly with",
-            "normalised data for differential abundance analysis.")), info = name)
+        expect_true(k227Has(text, "RUV-III batch correction was not applied."), info = name)
     }
     for (name in k227Omics) {
         for (lines in list(k227OmicSection(status = "Not Applied", grouping = NULL, assays = character()),
@@ -217,8 +216,7 @@ test_that("KIT-227 E2: a skipped RUV is not attributed to dataset constraints (L
             text <- k227Case(name, lines)$method
             expect_false(k227Has(text, "due to dataset constraints"), info = name)
             expect_true(k227Has(text, "was not applied"), info = name)
-            expect_true(k227Has(text, paste("RUV-III batch correction was not applied. The analysis proceeded directly with",
-                "normalized data for differential abundance analysis.")), info = name)
+            expect_true(k227Has(text, "RUV-III batch correction was not applied."), info = name)
         }
     }
 })
@@ -341,6 +339,10 @@ k227TrxText <- function(outcomes, side = "head") {
     steps <- Filter(function(step) identical(step$operation, "trx_ruvs"), record$steps)
     env$ruv <- steps[[length(steps)]]$outcomes
     env$no_ruv <- identical(env$ruv$ruv_applied, FALSE)
+    # The head template also reads whether the RUV step is in the record (it is, here); the base chunk ignores this.
+    env$ruv_recorded <- TRUE
+    # declared edit: "filtered genes" now needs the expression filter in the record (the base chunk ignores this)
+    env$facts <- list(complete = TRUE, states = "trx_expression_filtered", steps = list(list()))
     # The template's `value` (Project Setup chunk), verbatim.
     env$value <- function(x, digits = 4) if (is.null(x)) "not recorded" else if (is.numeric(x)) format(round(x, digits)) else as.character(x)
     exprs <- k227Exprs(k227Path("transcriptomics", "transcriptomics_report.rmd", side), "ruv-text")
@@ -365,7 +367,7 @@ test_that("KIT-227 E8: a manual transcriptomics RUVs is not described as a grid 
 # --- G1: the default text is byte-identical to the base templates' -------------------------------------------------------
 
 # KIT-272 (declared edit of G1, by substitution on the base side; the frozen base copies are untouched): the RUV-applied
-# Results bullets and the Methods phrase about Figure 1's panels d to f changed by design (the owner's decisions VAL-316
+# Results bullets changed by design (the owner's decisions VAL-316
 # (7) and VAL-332). File-local copies of the constants of test-kit272-prot-box-panel-text.R, never sourced.
 k272OldBullet <- "\u2022 Density plots (panels d-f): the distribution of protein intensities per sample."
 k272NewBullet <- paste0("\u2022 Principal component scores by group (panels d-f): for each experimental group, a box plot of the ",
@@ -377,42 +379,6 @@ k272OldPca <- "\u2022 Principal component analysis (panels a-c): samples plotted
 k272NewPca <- paste0("\u2022 Principal component analysis (panels a-c): samples plotted on the first two principal components of the ",
     "log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ",
     "ratio of standard deviation to mean of their log2 values; coloured by experimental group.")
-# KIT-280 (declared edit, ticket section 6): a report made without an analysis record no longer states the earlier
-# filter sentence ("Intensities below the Nth percentile ... were treated as missing"): it states that the rule is not
-# recorded. The base templates' rendered sentence (percentile 1; the line wrap differs by template) is substituted.
-k280OldFilterSentence <- function(name) if (identical(name, "DIANN")) paste0("Intensities below the 1st percentile of all \n",
-    "intensities in the table were treated as missing.") else paste0("Intensities below the \n",
-    "1st percentile of all intensities in the table were treated as missing.")
-k280NewFilterSentence <- paste("Whether intensities at or below the 1st percentile of all intensities counted as missing in",
-    "this filter is not recorded for this analysis.")
-
-# KIT-408 (declared edit, ticket "Oracles likely to move"): the LFQ import paragraph follows the recorded input role. The
-# harness label is "maxquant" and its records hold no inputs, so the base text prints the MaxQuant paragraph where the
-# head prints the sentence that names no search engine (raw base text, matched exactly once, LFQ only).
-k408OldLfqImport <- paste0("Protein-group quantification was imported from the MaxQuant proteinGroups export. ",
-    "The LFQ intensity columns were used: MaxQuant's label-free quantification normalises peptide intensities across ",
-    "samples and reports one LFQ intensity per protein group and sample; a zero LFQ intensity denotes a missing value. ",
-    "Rows flagged as potential contaminants or reverse (decoy) hits were removed at import.")
-k408NewLfqImport <- paste0("Protein-level label-free quantification was imported from the search engine's protein export, ",
-    "one quantity per protein and sample, with missing values kept as missing. ",
-    "The search engine is not recorded for this analysis.")
-
-# KIT-416 (declared edit): the TMT import paragraph follows the recorded roll-up and import role; these records hold only
-# steps, so head prints the paragraph that names no route (raw base text, hard wraps and trailing spaces, matched once).
-k416OldTmtImport <- paste0("Protein-level quantification data was imported from Proteome Discoverer TMT \n",
-    "workflow output. The data contains isobaric tag-based (TMT) quantification \n",
-    "values for identified proteins across all samples. TMT-based quantification \n",
-    "provides relative abundance measurements through reporter ion intensities in \n",
-    "MS/MS spectra, with proteins already quantified at the protein level by the \n",
-    "upstream Proteome Discoverer workflow.")
-k416NewTmtImport <- paste0("Quantification data was imported from Proteome Discoverer TMT output; the data contains isobaric ",
-    "tag-based (TMT) reporter-ion abundances for identified proteins across all samples. Whether the protein values came ",
-    "from the Proteome Discoverer protein table or were rolled up from peptide-spectrum matches by MultiScholaR is not ",
-    "recorded for this analysis.")
-
-k272OldMethod <- "density boxplots"
-k272NewMethod <- "box plots of the principal component scores"
-
 #' `text` with the one `old` replaced by `new`, after asserting that `old` is there exactly once
 k272Substitute <- function(text, old, new) {
     expect_identical(lengths(regmatches(text, gregexpr(old, text, fixed = TRUE))), 1L, info = old)
@@ -423,6 +389,7 @@ test_that("KIT-227 G1: Automatic on the group column prints the base text byte f
     proteomics_cases <- list(
         file_only = list(lines = c(k227ProtAuto, k227ProtCounts), record = NULL),
         default_record = list(lines = c(k227ProtAuto, k227ProtCounts), record = k227ProtRecord()))
+    changes <- jsonlite::read_json(testthat::test_path("..", "testdata", "kit227", "method-changes.json"))
     for (name in c(k227Proteomics, "DIANN_limpa")) {
         for (case in names(proteomics_cases)) {
             spec <- proteomics_cases[[case]]
@@ -432,15 +399,15 @@ test_that("KIT-227 G1: Automatic on the group column prints the base text byte f
             expect_true(k227Has(head$method, "an automatic optimisation process was run"), info = info)
             expect_true(k227Has(head$method, "provided the best separation of biological groups"), info = info)
             # KIT-236 (declared edit (a), extended from its G0c): DIA with limpa without a DPC engine no longer prints
-            # the "Technical replicate averaging" paragraph; every other byte of the method text is the base's.
+            # the "Technical replicate averaging" paragraph.
             base_method <- if (identical(name, "DIANN_limpa")) sub(paste0("(?s)\\*\\*Technical replicate averaging\\*\\*\n\n",
                 ".*?\\(Oberg et al\\., 2008\\)\\.\n\n"), "", base$method, perl = TRUE) else base$method
-            base_method <- k272Substitute(base_method, k272OldMethod, k272NewMethod)
-            if (identical(name, "LFQ")) base_method <- k272Substitute(base_method, k408OldLfqImport, k408NewLfqImport)
-            if (identical(name, "TMT")) base_method <- k272Substitute(base_method, k416OldTmtImport, k416NewTmtImport)
-            if (identical(case, "file_only") && name %in% k227Proteomics) base_method <- k272Substitute(base_method,
-                k280OldFilterSentence(name), k280NewFilterSentence)
-            expect_identical(head$method, base_method, info = info)
+            # Declared edit (report sentences read from the record): each changed sentence of the method text, old and new,
+            # is listed in the file; every other byte is the base's.
+            for (change in changes[[paste(name, case, sep = "-")]]) {
+                base_method <- k272Substitute(base_method, change$old, change$new)
+            }
+            expect_identical(as.character(head$method), as.character(base_method), info = info)
             base_results <- k272Substitute(base$results, k272OldBullet, k272NewBullet)
             base_results <- k272Substitute(base_results, k272OldPca, k272NewPca)
             expect_identical(head$results, base_results, info = info)
