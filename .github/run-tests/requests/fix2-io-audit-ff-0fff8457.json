@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX fix round two, import-omics audit corrections: new tests on the rejected commit (they must fail)",
+ "label": "import-omics audit fail-first",
+ "package_commit": "0fff845707b90dd86e3a72a9f199aaf9a7dec818",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-fix2-import-omics-app.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
