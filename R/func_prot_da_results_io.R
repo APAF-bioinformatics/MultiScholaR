@@ -289,6 +289,11 @@ outputDaAnalysisResults <- function(
     return(NULL)
   }
 
+  # G1-14: these results carry no values before normalisation, so `raw.*` (a copy of `log2norm.*`) is left out
+  labelled <- labelProtDaBeforeColumns(da_proteins_long)
+  da_proteins_long <- labelled$table
+  if (!is.null(labelled$reason)) message(labelled$reason)
+
   vroom::vroom_write(
     da_proteins_long,
     file.path(

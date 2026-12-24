@@ -60,6 +60,12 @@ setMethod(
       contrast_result <- readDIAContrastOutput(contrast_result)
 
       if (!is.null(contrast_result$da_proteins_long)) {
+        # G1-14: the values before normalisation, under their own name (the app passes them; a script gets no columns)
+        labelled <- labelProtDaBeforeColumns(contrast_result$da_proteins_long,
+          theObject@args$outputDaResultsAllContrasts$before_normalisation, args_row_id)
+        contrast_result$da_proteins_long <- labelled$table
+        if (!is.null(labelled$reason)) message(paste("   outputDaResultsAllContrasts:", labelled$reason))
+
         # Clean contrast name for safe filename
         safe_contrast_name <- gsub("[^A-Za-z0-9_-]", "_", contrast_name)
 
