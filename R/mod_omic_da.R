@@ -304,6 +304,27 @@ omicDaVolcanoPageFrame <- function(page) {
     htmltools::tagAppendAttributes(page, sandbox = "allow-scripts allow-same-origin allow-downloads")
 }
 
+#' G6-15. Glimma's "Save Plot" entries are `<a href="#">` without `preventDefault`. In a frame made from `srcdoc` the
+#' address `#` is the application's own page, so a press also loaded the application inside the volcano's place. This
+#' script, added to the frame's page, keeps such a link from being followed; its own click handler still runs.
+#' @param page The page's HTML.
+#' @return The HTML with the script before `</body>`, or at the end when there is none.
+#' @noRd
+daVolcanoPageDocument <- function(page) {
+    guard <- paste0("<script>document.addEventListener('click', function(event) {",
+        "var link = event.target && event.target.closest && event.target.closest('a[href=\"#\"]');",
+        "if (link) event.preventDefault(); }, true);</script>")
+    found <- gregexpr("</body>", page, fixed = TRUE, useBytes = TRUE)[[1L]]
+    at <- found[[length(found)]]
+    if (at < 0L) return(paste0(page, guard))
+    bytes <- charToRaw(page)
+    head <- rawToChar(bytes[seq_len(at - 1L)])
+    tail <- rawToChar(bytes[at:length(bytes)])
+    result <- paste0(head, guard, tail)
+    Encoding(result) <- "UTF-8"
+    result
+}
+
 #' The static volcano.
 #' @noRd
 registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da) {
@@ -769,6 +790,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     if (!is.null(res$formula)) shiny::updateTextAreaInput(session, "formula_string", value = res$formula)
     shiny::removeNotification("loading_session")
     if (identical(res$status, "success")) {
+        markSessionExported(workflowData) # the loaded work is the file's
         shiny::showNotification("Session loaded successfully!", type = "message", duration = 3)
     } else {
         shiny::showNotification(if (isTRUE(res$unchanged)) paste("The saved session could not be loaded. Your open analysis is unchanged.",

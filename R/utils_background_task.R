@@ -123,10 +123,13 @@ backgroundTaskReadProgress <- function(dir) {
 #' @noRd
 backgroundTaskPromise <- function(task, interval = 0.25) {
     promises::promise(function(resolve, reject) {
+        session <- shiny::getDefaultReactiveDomain()
+        sendDesktopStep(session, task$dir, TRUE)
         poll <- function() {
             if (task$is_alive()) {
                 later::later(poll, interval)
             } else {
+                sendDesktopStep(session, task$dir, FALSE)
                 resolve(tryCatch(task$collect(),
                     error = function(e) list(status = "crashed", message = conditionMessage(e))))
             }
