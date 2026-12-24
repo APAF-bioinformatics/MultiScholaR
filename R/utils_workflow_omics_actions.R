@@ -808,7 +808,7 @@ reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification
         # M03: lipidomics and metabolomics write their heatmaps with the results; transcriptomics does not (draft wording).
         notify(if (isTRUE(heatmaps)) "DA results saved to disk (tables, volcano plots, heatmaps)" else
             "DA results saved to disk (tables and volcano plots)", type = "message", duration = 5)
-        if (isTRUE(heatmaps_missing)) notify("The heatmap could not be drawn, so it was not saved.", type = "warning", duration = NULL)
+        if (isTRUE(heatmaps_missing)) notify("No heatmap was saved: nothing passes the threshold, or it could not be drawn. The log gives the reason.", type = "warning", duration = NULL)
         return(list(status = "completed", success = TRUE))
     }
     message <- export$message %||% "the export reported no success"

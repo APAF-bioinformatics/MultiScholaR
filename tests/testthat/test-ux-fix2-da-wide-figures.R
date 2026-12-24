@@ -54,7 +54,7 @@ test_that("G2-09: the saved-files notice names heat maps only when their files a
     da <- list(tabs = list(heatmap = TRUE))
     omicDaReportExport(list(success = TRUE), list(publication_graphs_dir = graphs), da)
     expect_identical(seen, c("DA results saved to disk (tables and volcano plots)",
-        "The heatmap could not be drawn, so it was not saved."))
+        "No heatmap was saved: nothing passes the threshold, or it could not be drawn. The log gives the reason."))
     dir.create(file.path(graphs, "Heatmaps"))
     file.create(file.path(graphs, "Heatmaps", "B_vs_A_heatmap.png"))
     seen <- character()
