@@ -245,7 +245,9 @@ daResidualDfColumnUse <- function(record, design, x, formula) {
         values <- values[!is.na(values) & nzchar(values)]
         length(values) > 0L && !anyNA(suppressWarnings(as.numeric(values)))
     }
-    columns <- Filter(holds_numbers, intersect(all.vars(formula), names(design)))
+    # the unwanted-variation factors are the app's own numbers, not a column of the user's: nothing is said about them
+    named <- grep(DA_RESIDUAL_DF_FACTOR_PATTERN, intersect(all.vars(formula), names(design)), value = TRUE, invert = TRUE)
+    columns <- Filter(holds_numbers, named)
     if (!length(columns)) return(record)
     parts <- unlist(strsplit(colnames(x), ":", fixed = TRUE))
     record$number_columns <- lapply(columns, function(column) {
