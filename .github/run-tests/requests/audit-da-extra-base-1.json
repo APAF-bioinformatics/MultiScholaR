@@ -1,0 +1,34 @@
+{
+ "requested_by": "Audit of the differential analysis repairs: synthetic studies through the module servers, files and page texts",
+ "label": "audit-da-extra-base-1",
+ "package_commit": "d16302067e65fa2240df8ef1c8ccf22662c7de5d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/run.R",
+   "args": [
+    "trx_plain",
+    "trx_none",
+    "trx_numnone",
+    "lipid_plain",
+    "metab_plain"
+   ],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
