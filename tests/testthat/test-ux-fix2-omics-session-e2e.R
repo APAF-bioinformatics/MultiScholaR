@@ -82,7 +82,15 @@ library(testthat)
     if (!grepl("[[:alpha:]]", question)) {
       cat("\n---- no question: notices ----\n", .omics_session_text(driver, ".shiny-notification"), "\n")
       cat("\n---- no question: chooser ----\n", .omics_session_text(driver, ".tab-pane.active"), "\n")
-      cat("\n---- no question: window log ----\n", utils::tail(utils::capture.output(print(driver$get_logs())), 200), sep = "\n")
+      logs <- utils::capture.output(print(driver$get_logs()))
+      cat("\n---- no question: load lines of the window log ----\n",
+        utils::tail(grep("LOAD|[Ll]oad(ed|ing)? |[Ss]ession file|[Ee]rror|Warning|session_archive|uploadEnd|uploadInit", logs,
+          value = TRUE), 120), sep = "\n")
+      cat("\n---- no question: chosen file ----\n")
+      print(tryCatch(driver$get_value(input = input("da", "session_archive_standard"))$name, error = conditionMessage))
+      cat("\n---- no question: page heading ----\n", .omics_session_text(driver, ".content-header"),
+        driver$get_js(sprintf("(document.getElementById(%s)||{}).offsetParent!==null",
+          jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE))), "\n")
     }
     driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
       jsonlite::toJSON(input("da", "confirm_load_session"), auto_unbox = TRUE)))
