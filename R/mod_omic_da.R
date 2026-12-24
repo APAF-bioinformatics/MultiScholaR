@@ -746,6 +746,9 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
             return(invisible(NULL))
         }
         origin <- sessionOriginQuestion(path, experiment_label, directory)
+        logger::log_info(logger::skip_formatter(paste("DIAG load: chosen", deparse(choice$path), "| path", deparse(path),
+            "| exists", isTRUE(file.exists(path)), "| open", experiment_label, "| origin", deparse(origin),
+            "| replaces", replaces, "| read", paste(deparse(tryCatch(readSessionFileOrigin(path), error = conditionMessage)), collapse = ""))))
         if (!replaces && is.null(origin)) return(load(choice$path))
         shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin, if (replaces) paste(
             "Loading the saved data replaces the analysis that is open.",

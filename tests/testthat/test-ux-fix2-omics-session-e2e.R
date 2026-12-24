@@ -84,8 +84,9 @@ library(testthat)
       cat("\n---- no question: chooser ----\n", .omics_session_text(driver, ".tab-pane.active"), "\n")
       logs <- utils::capture.output(print(driver$get_logs()))
       cat("\n---- no question: load lines of the window log ----\n",
-        utils::tail(grep("LOAD|[Ll]oad(ed|ing)? |[Ss]ession file|[Ee]rror|Warning|session_archive|uploadEnd|uploadInit", logs,
+        utils::tail(grep("DIAG|LOAD|[Ll]oad(ed|ing)? |[Ss]ession file|[Ee]rror|Warning|session_archive|uploadEnd|uploadInit", logs,
           value = TRUE), 120), sep = "\n")
+      cat("\n---- no question: modals ----\n", paste(driver$get_js("Array.from(document.querySelectorAll('.modal')).map(function(m){return m.id+' '+m.className+' '+m.innerText.slice(0,200)}).join(' || ')")), "\n")
       cat("\n---- no question: chosen file ----\n")
       print(tryCatch(driver$get_value(input = input("da", "session_archive_standard"))$name, error = conditionMessage))
       cat("\n---- no question: page heading ----\n", .omics_session_text(driver, ".content-header"),
