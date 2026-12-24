@@ -1,2 +1,2 @@
-windows: path-space path-accent
-linux: path-space path-accent
+windows: limpa
+linux:
