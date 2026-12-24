@@ -65,6 +65,13 @@ async function startAnother(page, label, picture) {
   await sleep(1000);
   shot(`${picture}-question`);
   await page.notes(`${picture} question`);
+  // The first button: the window closes, the project stays.
+  await page.eval(`document.querySelector('#shiny-modal [data-dismiss=modal]').click()`);
+  await sleep(2000);
+  check(await page.eval("window.msrOldPage===true && !document.getElementById('shiny-modal') && document.querySelectorAll('#dynamic_tabs .tab-pane').length>0"), `${picture}: "Go on with" keeps the project open`);
+  await page.testid('btn-start-analysis');
+  await page.waitFor(`(document.getElementById('shiny-modal')||{textContent:''}).textContent.indexOf('The project ${label} is open')>=0`, 600000, 'the question again');
+  await sleep(1000);
   await page.eval(`document.querySelector('[data-testid="btn-start-other-project"]').click()`);
   await page.waitFor("!window.msrOldPage && window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected() && document.getElementById('proteomics_box') && document.getElementById('log_terminal_ui') && document.getElementById('log_terminal_ui').children.length>0", 180000, 'the fresh Home page');
   await sleep(8000);

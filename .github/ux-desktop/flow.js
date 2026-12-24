@@ -107,7 +107,7 @@ async function importFields(page, data) {
 }
 async function importData(page, data) {
   await importFields(page, data);
-  await timed('import', async () => { await page.testid('prot-import-process'); await L.sleep(3000); await page.idle(4000, 600000); });
+  await step(page, 'import', () => page.testid('prot-import-process'));
   await page.notes('after import');
 }
 async function design(page) {
@@ -146,7 +146,7 @@ async function qc(page, stopBefore) {
       await page.set(id.qc(tabs), sub);
       await L.sleep(500);
       if (stopBefore === action) return id.qc(action);
-      await timed(sub, async () => { await page.clickId(id.qc(action)); await L.sleep(3000); await page.idle(3000, 600000); await clear(page); });
+      await step(page, sub, () => page.clickId(id.qc(action)));
       await page.notes(sub);
     }
   }
@@ -154,44 +154,42 @@ async function qc(page, stopBefore) {
 }
 // a step's "Applying ..." notice stays until it has finished; a button pressed before that is refused
 // The application's R log stops growing when R has done everything it was asked; a press made before that waits in line.
-async function settle(page) {
-  const size = () => fs.existsSync(L.logsDir()) ? fs.readdirSync(L.logsDir()).filter((f) => f.startsWith('r-')).reduce((n, f) => n + fs.statSync(path.join(L.logsDir(), f)).size, 0) : 0;
-  let last = -1; let quiet = 0; const end = Date.now() + 600000;
-  while (quiet < 9 && Date.now() < end) {
-    await L.sleep(5000);
-    const now = size();
-    quiet = now === last ? quiet + 1 : 0;
-    last = now;
-  }
-  log('settled', `${((Date.now() - end + 600000) / 1000).toFixed(0)} s`);
-}
-async function clear(page) {
-  await settle(page);
-  await L.sleep(1500);
+const units = () => (fs.existsSync(L.logsDir()) ? fs.readdirSync(L.logsDir()).filter((f) => f.startsWith('r-')).reduce((n, f) => n + (fs.readFileSync(path.join(L.logsDir(), f), 'utf8').match(/managed unit /g) || []).length, 0) : 0);
+let baseProcs = null;
+// Press one step and wait until it has finished: it has started (a managed unit is logged, or three minutes passed
+// without one: a step of the app's own process), no R process beyond the app's is left, and the page is idle.
+async function step(page, what, press) {
+  if (baseProcs === null) baseProcs = L.rProcs().length;
+  const before = units();
+  const t = Date.now();
+  await press();
+  while (units() === before && Date.now() - t < 180000) await L.sleep(2000);
+  let quiet = 0;
+  while (quiet < 4 && Date.now() - t < 900000) { await L.sleep(5000); quiet = L.rProcs().length <= baseProcs ? quiet + 1 : 0; }
+  await page.idle(5000, 600000);
   await page.waitFor("!Array.from(document.querySelectorAll('.shiny-notification')).some(n=>/^\\W*Applying /.test(n.innerText.trim()))", 300000, 'the running step');
+  log('step done', what, `${((Date.now() - t) / 1000).toFixed(0)} s, units ${units() - before}, R processes ${L.rProcs().length}/${baseProcs}`);
 }
 async function norm(page) {
   await tab(page, 'normalization');
   await page.waitFor("document.querySelector('[data-testid=\"prot-tab-normalization\"]')", 90000, 'the normalisation page');
   await L.sleep(25000); await page.idle(4000, 600000); // the tab first draws its own figures
-  await clear(page);
-  await timed('normalisation', async () => { await page.testid('prot-norm-run'); await L.sleep(30000); await page.idle(4000, 600000); await clear(page); });
+  await step(page, 'normalisation', () => page.testid('prot-norm-run'));
   await page.notes('after normalisation');
   await page.set(id.norm('norm_qc_tabs'), 'Correlation Filtering');
   await page.set(id.norm('min_pearson_correlation_threshold'), 0.5);
-  await page.clickId(id.norm('apply_correlation_filter')); await L.sleep(20000); await page.idle(4000, 300000); await clear(page);
+  await step(page, 'correlation filter', () => page.clickId(id.norm('apply_correlation_filter')));
   await page.notes('after correlation filter');
-  if (await page.has(id.norm('apply_ruv_covariates'))) { await page.clickId(id.norm('apply_ruv_covariates')); await L.sleep(30000); await page.idle(4000, 300000); await clear(page); await page.notes('after RUV'); }
-  await page.testid('prot-norm-export-session'); await L.sleep(10000); await page.idle(4000, 300000);
+  if (await page.has(id.norm('apply_ruv_covariates'))) { await step(page, 'RUV', () => page.clickId(id.norm('apply_ruv_covariates'))); await page.notes('after RUV'); }
+  await step(page, 'export', () => page.testid('prot-norm-export-session'));
   await page.notes('after export');
 }
 async function da(page) {
   await tab(page, 'da');
   await page.waitFor("document.querySelector('[data-testid=\"prot-tab-da\"]')", 90000, 'the DA page');
   await page.testid('prot-da-load-session'); await page.idle(3000, 180000);
-  await timed('differential analysis', async () => { await page.testid('prot-da-run'); await L.sleep(3000); await page.idle(5000, 600000); });
-  await clear(page);
-  if (await page.has(id.da('acknowledge_qvalue_warning'))) { await page.clickId(id.da('acknowledge_qvalue_warning')); await page.idle(5000, 600000); await clear(page); }
+  await step(page, 'differential analysis', () => page.testid('prot-da-run'));
+  if (await page.has(id.da('acknowledge_qvalue_warning'))) await step(page, 'differential analysis, acknowledged', () => page.clickId(id.da('acknowledge_qvalue_warning')));
   await page.notes('after DA');
 }
 async function report(page, label) {
@@ -200,7 +198,7 @@ async function report(page, label) {
   await page.set(id.sum('experiment_label'), label);
   await page.set(id.sum('description'), 'synthetic evidence run');
   for (const action of ['save-args', 'copy-publication']) { await page.testid(`prot-summary-${action}`); await page.idle(3000, 180000); await page.notes(action); }
-  await timed('report', async () => { await page.testid('prot-summary-generate-report'); await L.sleep(3000); await page.idle(8000, 600000); });
+  await step(page, 'report', () => page.testid('prot-summary-generate-report'));
   await page.notes('after report');
 }
 
