@@ -1,0 +1,46 @@
+{
+  "requested_by": "UX review round two, lane undo: correction pass, the files that failed plus the undo tests, head vs base, R CMD check",
+  "label": "UX undo lane: correction pass",
+  "package_commit": "5e5d650feb453ed53b82cffc8784a004ae4d134b",
+  "base_commit": "caf1066ba5155c95f93caf326a21f6daaafb5370",
+  "tools_ref": "",
+  "tests": [
+    "test-kit207-summary-head-guard.R",
+    "test-kit212-da-current.R",
+    "test-kit228-integration-input-refused-save.R",
+    "test-kit243-summary-current-outputs.R",
+    "test-kit247-design-resave.R",
+    "test-kit341-sample-qc.R",
+    "test-lipid-01g-qc-duplicates-module-characterization.R",
+    "test-lipid-01k-qc-intensity-shared.R",
+    "test-metab-01q-qc-intensity-module-characterization.R",
+    "test-metab-01u-qc-duplicates-module-characterization.R",
+    "test-module-ci-lipid-qc.R",
+    "test-module-ci-metab-qc.R",
+    "test-module-ci-trx-qc.R",
+    "test-omic-qc-module.R",
+    "test-omics-norm-state-guards.R",
+    "test-prot-norm-core.R",
+    "test-ux-qc-a2-hidden-tab-browser.R",
+    "test-ux-qc-revert-1222.R",
+    "test-ux-undo-1224-steps.R",
+    "test-ux-undo-1224-table.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-prot-norm-core.R": 90
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
