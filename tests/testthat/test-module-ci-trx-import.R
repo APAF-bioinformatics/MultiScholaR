@@ -68,7 +68,7 @@ test_that("MCI-026.2 the import refuses each KIT-040 invalid fixture and shows K
     expect_identical(fixture$workflow$state_manager$.context$store$identity$workflow_id, "PENDING")
     # The check itself refuses by the class, with no rounding.
     table <- utils::read.delim(file.path(module_ci_trx_fixture(name), "counts.tsv"), check.names = FALSE, stringsAsFactors = FALSE)
-    expect_error(checkTrxImportCounts(list(counts = table), "GeneID", "GeneName"), class = refused[[name]])
+    expect_error(checkTrxImportCounts(list(counts = table), "GeneID", "GeneName"), class = paste0("trx_", name))
   }
 })
 
