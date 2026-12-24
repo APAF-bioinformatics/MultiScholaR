@@ -1,0 +1,34 @@
+{
+  "requested_by": "UX audit verifier B: does one page per omic (throwaway trial) break the app shell or browser tests",
+  "label": "uxverify-b menu repair tests",
+  "package_commit": "a110c8705c618cb16b49c45b71d3e8945cee741a",
+  "base_commit": "13051d9baad30f2ca1444f19b6cde3cde6cae1d7",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-cross-omic.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-transcriptomics-screen.R",
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-trx-journey.R",
+    "test-app-shell-shared.R",
+    "test-kit342-app-shell.R",
+    "test-workflow-server-shared.R",
+    "test-ux-wrapup-1224.R",
+    "test-e2e-test-mode-integration.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
