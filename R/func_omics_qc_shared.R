@@ -345,16 +345,21 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
         }
         if (nrow(found) == 0) next
         logger::log_info(paste("Found IS in column:", if (assay_flagged) id_column else search))
+        ids <- as.character(found$is_id)
+        labels <- if (chosen) omicsItsdLabels(assay_data, ids, id_column, search) else ids
+        found$is_id <- labels
+        if (chosen) found <- found[order(found$is_id), , drop = FALSE]
         found$assay <- assay_name
         metrics_by_assay[[assay_name]] <- found
         sample_columns <- itsd$quant(assay_data, sample_columns = design_columns)$sample_names
         if (length(sample_columns) == 0) next
-        rows <- assay_data[[id_column]] %in% found$is_id
+        rows <- as.character(assay_data[[id_column]]) %in% ids
         if (!any(rows)) next
         long <- tidyr::pivot_longer(assay_data[rows, c(id_column, sample_columns), drop = FALSE],
             cols = dplyr::all_of(sample_columns), names_to = "Sample", values_to = "Intensity")
         long$assay <- assay_name
         names(long)[1] <- "IS_ID"
+        if (chosen) long$IS_ID <- labels[match(as.character(long$IS_ID), ids)]
         long_by_assay[[assay_name]] <- long
     }
     none <- setdiff(names(searched), names(metrics_by_assay))
@@ -381,6 +386,17 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
     list(metrics = metrics, long_data = if (length(long_by_assay) > 0) do.call(rbind, long_by_assay),
         result_text = paste(c(result_text, none_text, if (!use_flag && !identical(pattern, regex) && !is.na(regex) && nzchar(regex))
             sprintf("Normalisation uses the pattern given at import (%s), not the one typed here.", regex)), collapse = "\n"), total = total, pattern = pattern, metrics_by_assay = metrics_by_assay)
+}
+
+#' The names the internal standards are listed under when they were chosen in the annotation column (S-5): the
+#' annotation when one standard alone carries it, else the annotation with the feature ID, so that each keeps its CV.
+#' @param table The assay's chosen rows. @param ids The feature ids, as text. @param id_column,annotation The columns.
+#' @return One label per id.
+#' @noRd
+omicsItsdLabels <- function(table, ids, id_column, annotation) {
+    named <- as.character(table[[annotation]])[match(ids, as.character(table[[id_column]]))]
+    plain <- !is.na(named) & nzchar(named) & !named %in% named[duplicated(named)]
+    ifelse(plain, named, omicsItsdRowWords(data.frame(annotation = named, identifier = ids), id_column))
 }
 
 #' The internal standards a declared flag column named at import (KIT-326), per assay: `args$internal_standard_ids`,

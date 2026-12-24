@@ -51,7 +51,9 @@ for (class in guxClasses) {
             })
             found <- kit172Quiet(analyzeWorkflowOmicsItsd(binding, fx$owner, NULL, config$qc$itsd))
             # The tab gives one CV per standard, also when the standards share an annotation.
-            expect_identical(sort(found$metrics$is_id), sprintf("IS_%d", 1:5), info = paste("tab", annotation))
+            id <- methods::slot(object, if (class == "lipid") "lipid_id_column" else "metabolite_id_column")
+            names_shown <- if (annotation) sprintf("ISTD (%s IS_%d)", id, 1:5) else sprintf("IS_%d", 1:5)
+            expect_identical(sort(found$metrics$is_id), names_shown, info = paste("tab", annotation))
             expect_match(found$result_text, "Total IS detected: 5", fixed = TRUE, info = paste("tab", annotation))
             expect_identical(unname(omicsItsdCountBeforeRun(binding, fx$owner, NULL, NULL)), 5L)
         }

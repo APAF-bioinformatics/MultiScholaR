@@ -29,7 +29,7 @@ test_that("a typed number is used by a button clicked at once; text that is no n
         code = "Enter", windowsVirtualKeyCode = 13, text = if (event == "keyDown") "\r" else "")
     shown <- function() app$get_js("document.querySelector('input.slider-number').value")
     used <- function(n) {
-        app$wait_for_js(sprintf("document.getElementById('used').textContent.trim().split(' ').length === %d", n), timeout = 20000)
+        app$wait_for_js(sprintf("document.getElementById('used').textContent.trim().split(' ').filter(Boolean).length === %d", n), timeout = 20000)
         strsplit(trimws(app$get_js("document.getElementById('used').textContent")), " ")[[1L]][[n]]
     }
     type("30"); click()
