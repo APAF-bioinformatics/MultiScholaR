@@ -46,6 +46,7 @@ importProtImportDataByFormat <- function(
     , importPdTmt = importProteomeDiscovererTMTData
     , logError = logger::log_error
     , psmRollup = NULL
+    , unreadChannels = NULL
 ) {
   # KIT-102 P2: the reading is the core's importProteomicsData; this GUI-side name maps the inputs to its options.
   importProteomicsData(
@@ -57,6 +58,7 @@ importProtImportDataByFormat <- function(
         , use_lfq = input$maxquant_use_lfq
         , filter_contaminants = input$maxquant_filter_contaminants
         , psm_rollup = psmRollup
+        , unread_channels = unreadChannels
       )
     , readers = list(
         diann = importDiann
@@ -200,6 +202,7 @@ finalizeProtImportSetupState <- function(
   # For the Data Summary: the quantity read (FragPipe, MaxQuant) and the TMT plexes.
   workflowData$processing_log$setup_import$import_options <- summary$import_options
   workflowData$processing_log$setup_import$tmt_plexes <- summary$tmt_plexes
+  workflowData$processing_log$setup_import$tmt_unused_plexes <- summary$tmt_unused_plexes
 
   invisible(workflowData$processing_log$setup_import)
 }

@@ -211,3 +211,78 @@ test_that("G3-40: only a positive whole number is taken as a taxonomy number", {
   expect_match(formatProtEnrichAnalysisMethodText(list(supported = FALSE, method = "clusterProfiler",
     species_name = "Taxon 999999")), "KEGG and Reactome are not tested", fixed = TRUE)
 })
+
+ux2Gappy <- function(env = parent.frame()) {
+  ux2File(c(ux2Abundance("F1", c("126", "127N"), c("KO_1", "WT_1")), "Abundance: F1: 128N",
+    ux2Abundance("F2", c("126", "127N"), c("KO_2", "WT_2")), "Abundance: F2: 129-X, B"), env = env)
+}
+
+test_that("round 2: without an answer a file with unreadable channels is refused; the caller's answer is followed and recorded", {
+  path <- ux2Gappy()
+  expect_error(ux2Read(path), class = "prot_import_tmt_unread_channels")
+  drop <- suppressWarnings(suppressMessages(importProteomeDiscovererTMTData(path, unread_channels = "drop")))
+  expect_setequal(unique(drop$data$Run), c("126_KO_1", "127N_WT_1", "126_KO_2", "127N_WT_2"))
+  expect_false(any(c("Abundance: F1: 128N", "Abundance: F2: 129-X, B") %in% names(drop$data)))
+  expect_identical(vapply(drop$import_options$channels_left_out, `[[`, "", "column"),
+    c("Abundance: F1: 128N", "Abundance: F2: 129-X, B"))
+  expect_identical(drop$import_options$channels_left_out[[1L]]$rows_with_values, 4L)
+  expect_identical(drop$import_options$unread_channels_choice, "drop")
+
+  keep <- suppressWarnings(suppressMessages(importProteomeDiscovererTMTData(path, unread_channels = "keep_unnamed")))
+  expect_true("128N" %in% keep$data$Run)
+  expect_identical(unlist(keep$import_options$channels_kept_without_sample_name), "128N")
+  expect_identical(unique(keep$data$Batch[keep$data$Run == "128N"]), "F1")
+  expect_length(keep$import_options$channels_left_out, 1L)
+})
+
+test_that("round 2: a left-out channel does not change the plexes, and a plex with one readable channel is named", {
+  path <- ux2File(c(ux2Abundance("F1", c("126", "127N"), c("KO_1", "WT_1")), ux2Abundance("F2", "126", "KO_2"),
+    "Abundance: F2: 127N"))
+  result <- suppressWarnings(suppressMessages(importProteomeDiscovererTMTData(path, unread_channels = "drop")))
+  batches <- unique(result$data[c("Run", "Batch")])
+  expect_identical(batches$Batch, c("F1", "F1", "F2"))
+  expect_match(ux2Html(buildProtImportTmtPlexUi(result$tmt_plexes)), "only one channel of this plex was read", fixed = TRUE)
+  seen <- inspectPdTmtChannels(path)
+  expect_match(seen$single_channel_plexes, "Only 1 channel of plex F2", fixed = TRUE)
+  expect_identical(seen$columns[[1L]]$rows_with_values, 4L)
+  expect_true(seen$can_drop && seen$can_keep)
+})
+
+test_that("round 2: nothing readable and nothing named is not asked about; all unnamed can be kept but not dropped", {
+  none <- inspectPdTmtChannels(ux2File(c("Abundance: F1: 129-X, A", "Abundance: F1: 130-X, B")))
+  expect_false(none$can_drop || none$can_keep)
+  unnamed <- inspectPdTmtChannels(ux2File(c("Abundance: F1: 126", "Abundance: F1: 127N")))
+  expect_true(unnamed$can_keep)
+  expect_false(unnamed$can_drop)
+  expect_null(inspectPdTmtChannels(ux2File(ux2Abundance("F1", c("126", "127N"), c("A", "B")))))
+})
+
+test_that("round 2: a PSM table with an unreadable reporter column is asked about and follows the answer", {
+  psm <- function() {
+    table <- kit302PlantedPsms()
+    table[["Abundance: 127ND-x"]] <- "5"
+    kit302WritePsm(table, tempfile(fileext = ".txt"))
+  }
+  path <- psm()
+  expect_error(suppressMessages(importProteomeDiscovererTMTData(path, psm_rollup = list())),
+    class = "prot_import_psm_incomplete")
+  result <- suppressMessages(importProteomeDiscovererTMTData(path, psm_rollup = list(), unread_channels = "drop"))
+  expect_identical(result$import_options$channels_left_out[[1L]]$column, "Abundance: 127ND-x")
+  expect_identical(result$import_options$channels_left_out[[1L]]$rows_with_values,
+    result$import_options$channels_left_out[[1L]]$rows)
+  expect_identical(inspectPdTmtChannels(path)$columns[[1L]]$column, "Abundance: 127ND-x")
+})
+
+test_that("round 2: F numbers not taken as plexes are stated on the page", {
+  result <- ux2Read(ux2File(c(ux2Abundance("F1", "126", "KO_1"), ux2Abundance("F2", "127N", "WT_1"))))
+  html <- ux2Html(buildProtImportUnusedPlexUi(result$tmt_unused_plexes))
+  expect_match(html, "carry 2 different F numbers (F1, F2)", fixed = TRUE)
+  expect_match(html, "enter the plex as the batch in Design Matrix, Assign Metadata", fixed = TRUE)
+})
+
+test_that("round 2: a refused second import shows no success message under its own", {
+  html <- ux2Html(buildProtImportStatusUi(FALSE, data.frame(x = 1), "pd_tmt", "protein",
+    importError = "The new file was not imported: x. Your earlier import is unchanged."))
+  expect_match(html, "Your earlier import is unchanged.", fixed = TRUE)
+  expect_false(grepl("Data imported successfully", html, fixed = TRUE))
+})

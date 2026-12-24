@@ -750,7 +750,9 @@ importProteomicsData <- function(
         use_lfq = options$use_lfq %||% TRUE,
         filter_contaminants = options$filter_contaminants %||% TRUE
       ),
-      "pd_tmt" = if (is.null(options$psm_rollup)) {
+      "pd_tmt" = if (!is.null(options$unread_channels)) {
+        readers$pd_tmt(filepath = path, psm_rollup = options$psm_rollup, unread_channels = options$unread_channels)
+      } else if (is.null(options$psm_rollup)) {
         readers$pd_tmt(filepath = path)
       } else {
         readers$pd_tmt(filepath = path, psm_rollup = options$psm_rollup)

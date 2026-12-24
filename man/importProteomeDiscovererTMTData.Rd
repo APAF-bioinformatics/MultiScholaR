@@ -4,7 +4,7 @@
 \alias{importProteomeDiscovererTMTData}
 \title{Import Proteome Discoverer TMT Data}
 \usage{
-importProteomeDiscovererTMTData(filepath, psm_rollup = NULL)
+importProteomeDiscovererTMTData(filepath, psm_rollup = NULL, unread_channels = NULL)
 }
 \arguments{
 \item{filepath}{Path to the Proteome Discoverer exported .xlsx, .csv, or .tsv file, or a .zip of such files (one per
@@ -16,6 +16,11 @@ by the declared roll-up (KIT-302).}
 (a number in (0, 1]); \code{interference_cut} is NULL, 50 or 30 (percent isolation interference); \code{mapping} is NULL (each
 spectrum file is one plex) or a data frame with the columns \code{spectrum_file} and \code{plex} that says which spectrum files
 belong to one plex. A missing element takes the default.}
+
+\item{unread_channels}{What to do with abundance columns that cannot be read as a channel with a sample name. NULL (the
+default) refuses the file and names them. \code{"drop"} imports without them. \code{"keep_unnamed"} keeps a channel that has no
+sample name under its channel name (for example 127N) and imports without the others. What was kept or left out is
+returned in \code{import_options}.}
 }
 \value{
 A list containing three elements:

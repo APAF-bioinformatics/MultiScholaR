@@ -254,6 +254,8 @@ registerProtImportObservers <- function(
     confirmOrganismSelectionFn = confirmProtImportOrganismSelection,
     cancelOrganismSelectionFn = cancelProtImportOrganismSelection,
     updateStatusFn = updateProtImportProcessingStatus,
+    inspectChannelsFn = inspectPdTmtChannels,
+    removeModalFn = shiny::removeModal,
     importDataByFormatFn = importProtImportDataByFormat,
     recordImportedDataFn = recordProtImportImportedData,
     importDiannFn = importDIANNData,
@@ -331,7 +333,9 @@ registerProtImportObservers <- function(
 
   # KIT-302 (VAL-593): the import is one function with two triggers. The Import button passes no roll-up options, so a
   # PSM export is refused by the reader; only the confirmation box's button passes the confirmed options.
-  runImport <- function(psmRollup = NULL) {
+  # The question about channels that cannot be read as they are; the import waits for its answer.
+  pending_channels <- new.env(parent = emptyenv())
+  runImport <- function(psmRollup = NULL, unreadChannels = NULL) {
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
@@ -362,6 +366,16 @@ registerProtImportObservers <- function(
       localData$import_error <- paste(taxon_problem, if (protImportHoldsImport(workflowData))
         "Your earlier import is unchanged." else "Nothing was imported.")
       return(invisible(NULL))
+    }
+
+    if (identical(format, "pd_tmt") && is.null(unreadChannels)) {
+      channels <- tryCatch(inspectChannelsFn(search_results_path), error = function(e) NULL)
+      if (!is.null(channels) && (channels$can_drop || channels$can_keep)) {
+        localData$import_error <- NULL
+        pending_channels$question <- list(psmRollup = psmRollup, n = length(channels$columns))
+        showModalFn(buildProtImportChannelModal(channels, session$ns))
+        return(invisible(NULL))
+      }
     }
 
     startProcessingFn(
@@ -402,6 +416,7 @@ registerProtImportObservers <- function(
           messageFn = messageFn
         )
         if (!is.null(psmRollup)) read_arguments$psmRollup <- psmRollup
+        if (!is.null(unreadChannels)) read_arguments$unreadChannels <- unreadChannels
         data_import_result <- do.call(readDataWithStatusFn, read_arguments)
         if (is.list(data_import_result) && !is.null(data_import_result$psm_rollup)) {
           recordProtImportPsmRollup(localData, data_import_result$psm_rollup, experimentPaths$source_dir, logInfo)
@@ -542,6 +557,23 @@ registerProtImportObservers <- function(
     reqFn(!is.null(localData$psm_info))
     runImport(psmRollup = readProtImportPsmRollupOptions(input))
   })
+
+  # Nothing is left out, and nothing kept under a channel name, without one of these answers.
+  answerChannels <- function(choice) {
+    question <- pending_channels$question
+    reqFn(!is.null(question))
+    pending_channels$question <- NULL
+    removeModalFn()
+    if (is.null(choice)) {
+      localData$import_error <- paste0(sprintf("Cancelled: %d channel column(s) cannot be read as they are. ", question$n),
+        if (protImportHoldsImport(workflowData)) "Your earlier import is unchanged." else "Nothing was imported.")
+      return(invisible(NULL))
+    }
+    runImport(psmRollup = question$psmRollup, unreadChannels = choice)
+  }
+  observeEventFn(input$tmt_keep_channels, answerChannels("keep_unnamed"))
+  observeEventFn(input$tmt_drop_channels, answerChannels("drop"))
+  observeEventFn(input$tmt_cancel_channels, answerChannels(NULL))
 
   observeEventFn(input$confirm_organism, {
     reqFn(input$selected_organism)

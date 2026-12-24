@@ -38,9 +38,9 @@ buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType,
       shiny::tags$br(),
       OMIC_IMPORT_NEXT_STEP_TEXT # KIT-385 (DRAFT)
     )
-    # The plain success box when there is nothing to add (its output is unchanged).
+    # A refused, failed or cancelled import shows its own message alone; the earlier import is still in the summary.
     if (is.null(errorBox)) return(success)
-    return(shiny::tagList(errorBox, success))
+    return(errorBox)
   }
 
   errorBox
@@ -84,7 +84,9 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
     shiny::h4("Data Summary"),
     do.call(shiny::tags$ul, listItems),
     buildProtImportQuantityUi(summaryInfo$import_options),
-    buildProtImportTmtPlexUi(summaryInfo$tmt_plexes)
+    buildProtImportTmtPlexUi(summaryInfo$tmt_plexes),
+    buildProtImportUnusedPlexUi(summaryInfo$tmt_unused_plexes),
+    buildProtImportChannelRecordUi(summaryInfo$import_options)
   )
 }
 
@@ -122,13 +124,70 @@ buildProtImportTmtPlexUi <- function(plexes) {
   }
   lines <- vapply(plexes, function(p) {
     origin <- if (one_table) "" else paste0(" = ", p$file, if (!is.na(p$plex)) paste0(", ", p$plex))
-    paste0("Batch ", p$batch, origin, " (", length(p$samples), " channels): ", paste(p$samples, collapse = ", "))
+    count <- if (length(p$samples) == 1L) "1 channel; only one channel of this plex was read" else
+      paste(length(p$samples), "channels")
+    paste0("Batch ", p$batch, origin, " (", count, "): ", paste(p$samples, collapse = ", "))
   }, character(1))
   shiny::tags$div(class = "alert alert-warning",
     shiny::tags$strong(heading),
     do.call(shiny::tags$ul, lapply(lines, shiny::tags$li)),
     paste("Check them in Design Matrix, Assign Metadata. The batch is part of the default model. To leave it out,",
       "select all samples there, empty the box 'Batch, plate or plex' and press 'Assign batch'."))
+}
+
+#' One line for a channel column that cannot be read as it is.
+#' @noRd
+protImportChannelLine <- function(channel) {
+  sprintf("'%s' (%s): %s; values in %s of %s rows", channel$column, channel$file, channel$reason,
+    format(channel$rows_with_values, big.mark = ","), format(channel$rows, big.mark = ","))
+}
+
+#' The question before an import with channels that cannot be read as they are.
+#' @param channels `inspectPdTmtChannels()`'s value. @param ns The module's namespace function.
+#' @noRd
+buildProtImportChannelModal <- function(channels, ns) {
+  others <- length(channels$columns) - channels$unnamed
+  keep <- if (channels$can_keep) shiny::actionButton(ns("tmt_keep_channels"), paste0(
+    sprintf(if (channels$unnamed == 1L) "Keep %d unnamed channel under its channel name" else
+      "Keep %d unnamed channels under their channel names", channels$unnamed),
+    if (others > 0L) sprintf(", without the other %d", others) else ""), class = "btn-primary")
+  shiny::modalDialog(
+    title = sprintf("%d channel column(s) cannot be read as they are", length(channels$columns)),
+    shiny::p("A channel that holds values is probably a real sample. Nothing is imported until you choose."),
+    do.call(shiny::tags$ul, lapply(channels$columns, function(x) shiny::tags$li(protImportChannelLine(x)))),
+    lapply(channels$single_channel_plexes, shiny::p),
+    footer = shiny::tagList(
+      keep,
+      if (channels$can_drop) shiny::actionButton(ns("tmt_drop_channels"), "Import without these channels"),
+      shiny::actionButton(ns("tmt_cancel_channels"), "Cancel")),
+    easyClose = FALSE)
+}
+
+#' What the user's answer kept under a channel name or left out, on the Data Summary.
+#' @param options The import's `import_options`.
+#' @noRd
+buildProtImportChannelRecordUi <- function(options) {
+  kept <- unlist(options$channels_kept_without_sample_name)
+  left <- options$channels_left_out
+  if (!length(kept) && !length(left)) return(NULL)
+  shiny::tags$div(class = "alert alert-warning",
+    if (length(kept)) shiny::tags$p(sprintf(paste0("Kept under the channel name, because there was no sample name, as ",
+      "you chose: %s. Give each its group in Design Matrix."), paste(kept, collapse = ", "))),
+    if (length(left)) shiny::tagList(
+      shiny::tags$strong(sprintf("Left out of this import, as you chose: %d channel column(s).", length(left))),
+      do.call(shiny::tags$ul, lapply(left, function(x) shiny::tags$li(protImportChannelLine(x))))))
+}
+
+#' F numbers that were seen in a file's headings but not entered as the batch.
+#' @param unused A list of `list(file, f_numbers)`, or NULL.
+#' @noRd
+buildProtImportUnusedPlexUi <- function(unused) {
+  if (!length(unused)) return(NULL)
+  lines <- lapply(unused, function(x) shiny::tags$p(sprintf(paste0("The column headings of %s carry %d different F ",
+    "numbers (%s), but not each of them covers two or more channels, so they were not entered as the batch."),
+    x$file, length(x$f_numbers), paste(x$f_numbers, collapse = ", "))))
+  shiny::tags$div(class = "alert alert-warning", lines, shiny::tags$p(paste("If your samples were measured in separate",
+    "TMT plexes, enter the plex as the batch in Design Matrix, Assign Metadata.")))
 }
 
 #' The format card: judged by what the format's reader needs from the column names, not by a score.
