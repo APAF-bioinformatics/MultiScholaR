@@ -488,6 +488,7 @@ S.enginedies_step = async () => {
 S.disk = async () => {
   screenSize(1920, 1080);
   const disk = process.env.UX_DISK; const root = process.env.UX_PROJECT_ROOT;
+  fs.mkdirSync(root, { recursive: true }); // the application asks for a folder that exists
   const { page } = await L.start();
   await F.home(page);
   let stage = 'setup';
