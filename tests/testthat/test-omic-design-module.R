@@ -35,16 +35,16 @@ omicDesignCaptureEvents <- function(env = parent.frame()) {
 omicDesignFrozen <- list(
     # KIT-389 (DRAFT line in the control-features box): lipid_frame, trx_frame and metab_frame re-frozen once; digests
     # from run-tests 49196506392. Were e41600576bb8..., bae8af3836a4... and ffd6a7c2a2bf...
-    lipid_frame = "0897809710a4a3d75e483a81a94e42d9b4bc9557a3bd63c4781f2a9552981026",
+    lipid_frame = "af82347f7ca4b0ee601aa9e48fcc28d77938e244264066c5636fd14d7c8f4fba",
     # GUI audit R5, item 2 (P-12; user, 2026-11-11), re-frozen once: trx's two builder texts name transcriptomics. The
     # frame (which holds the builder) was "32e9a8da7eaa7bdf516456f77bce804b1f3b7967e8f2f6e78e62b398c4ef2b07"; trx's
     # builder was lipid's `builder`. The test below shows the two texts are the only difference from lipid's builder.
     # KIT-401 (DRAFT text), re-frozen once from the runner actuals (run 49196606571): the Technical Replicates paragraph.
     # Were "bae8af38..." (frame) and "44f80655..." (builder).
     # KIT-389 + KIT-401 merged tree (merge-20261214c): trx_frame to be re-frozen from the runner actual (was KIT-401's 2aa65363...).
-    trx_frame = "2e8a0b06fe8ab73319acbd77c351b81c27ce83c1c908947d62b3e6ff87784068",
-    trx_builder = "8455238028a87b72f51a0ddbf25e113cd6e3cc2f30474b9cbc71fd6a4aa1d43e",
-    builder = "ebb4a935d26c930ba474eb98773c51d6b17bb1631bcde64fc9e0390092c9f102",
+    trx_frame = "b4ccc6dd4006d1813116d387b9ba1faf11d3941dbb501aeef6e71919fcabbf11",
+    trx_builder = "048ee2612199ed71aa915cf7961eac683358ba20dbcaa016cea9c38263af5ba6",
+    builder = "38b241845fb64d5dc97bdd6ac1feb5e3979a212a6f9d31510c18848659c50740",
     # KIT-350: the import modal's sentence names the design-file-only import (digests from the runner actuals, run 48463537857).
     modal_test = "bd1c000f934e977f700bf69aac3725252509dc2c495d8b9d669334ffed0bc4be",
     # KIT-380: the production import window gains the path box ("Or type or paste the full path"); re-frozen once (runner
@@ -53,12 +53,12 @@ omicDesignFrozen <- list(
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
     outputs = c("assays_preview", "builder-available_factors_display", "builder-contrast_factors_info",
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
-        "builder-removed_samples_display", "builder-replicate_inputs", "builder-residual_df_line", "builder-session_info", "builder-tech_rep_summary",
+        "builder-removed_samples_display", "builder-replicate_inputs", "builder-residual_df_line", "builder-sample_role_summary", "builder-session_info", "builder-tech_rep_summary",
         "contrasts_preview", "data_available", "design_matrix_exists", "design_matrix_preview", "import_dir_path",
         "ruv_control_list_count"),
     # KIT-103 W5: the metab design files at de2d891c.
-    metab_frame = "79b380448d1343d80b06f1cd9c6158f1cd1920478d93fbcfc2267701a47d167f",
-    metab_builder = "f5f6955717d252acc95480bf12014506673f5811a896d331f9feb38bb5c25f4a",
+    metab_frame = "c65b43a497c33f3b7e54bac39826641eee13211b3f05e628085f8829b998bad6",
+    metab_builder = "b3581ba5c0c119529dc16d1bad1c64ab372cc8d6f75a5c3f5027ecfc3cf5f896",
     metab_modal_test = "0d134fe74226ff30c545796c8068c77487a5843db1ee47b27602d426738ff7b6",
     # KIT-380: as modal_app, re-frozen once (run 49198335017). It was
     # "8356c58873cbbbe2817c03b88875aec461f07d77e4d4a36a30ad983694c408fc".

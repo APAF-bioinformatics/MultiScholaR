@@ -53,8 +53,14 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
   protected_ids = NULL,
   min_groups = 2L
 ) {
+  # VAL-1253: pooled and QC samples are not counted by the filter's decision; their values stay in the table.
+  id_name <- rlang::as_name(rlang::enquo(sample_id_tbl_sample_id_column))
+  excluded_runs <- omicsExcludedRuns(samples_id_tbl, id_name)
+  run_name <- rlang::as_name(rlang::enquo(input_table_sample_id_column))
+  counted_table <- if (length(excluded_runs)) input_table[!as.character(input_table[[run_name]]) %in% excluded_runs, ] else input_table
+
   # Count technical replicates locally unless a real multidplyr cluster is supplied.
-  prepared_table <- input_table |>
+  prepared_table <- counted_table |>
     left_join(samples_id_tbl, by = join_by({{ input_table_sample_id_column }} == {{ sample_id_tbl_sample_id_column }})) |>
     dplyr::filter(!is.na({{ quantity_column }})) |>
     group_by({{ replicate_group_column }}, {{ protein_id_column }})
@@ -96,7 +102,7 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
       ungroup() |>
       dplyr::count({{ protein_id_column }}, name = ".n_values")
     complete_proteins <- values_per_protein |>
-      dplyr::filter(.data$.n_values == dplyr::n_distinct(dplyr::pull(input_table, {{ input_table_sample_id_column }}))) |>
+      dplyr::filter(.data$.n_values == dplyr::n_distinct(dplyr::pull(counted_table, {{ input_table_sample_id_column }}))) |>
       dplyr::pull({{ protein_id_column }})
     rescued_ids <- as.character(dplyr::pull(rescued, {{ protein_id_column }}))
     kept_by_exemption <- qcKeptByExemption(rescued_ids, intersect(rescued_ids, as.character(complete_proteins)))
@@ -263,6 +269,10 @@ removeRowsWithMissingValuesPercentHelper <- function(
   } else {
     0
   }
+
+  # VAL-1253: pooled and QC samples are not counted by the filter's decision.
+  excluded_runs <- omicsExcludedRuns(design_matrix, sample_id_str)
+  if (length(excluded_runs)) abundance_long <- abundance_long[!abundance_long[[sample_id_str]] %in% excluded_runs, , drop = FALSE]
 
   # 5. Count samples per group
   count_values_per_group <- abundance_long |>

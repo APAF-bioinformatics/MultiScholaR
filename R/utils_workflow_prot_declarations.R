@@ -292,6 +292,8 @@ computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parame
         new_value = percentile, env = env)
     groupwise <- object@args[[section]]$groupwise_percentage_cutoff
     max_groups <- object@args[[section]]$max_groups_percentage_cutoff
+    pooledDesign <- object@design_matrix # VAL-1253
+    pooledSampleId <- object@sample_id
     removeRowsWithMissingValuesPercentFn <- removeRowsWithMissingValuesPercent
     filtered <- removeRowsWithMissingValuesPercentFn(object)
     # G1-29: the Protein Replicate Filter, run later, requires this many groups. Recorded only when it is not the
@@ -332,6 +334,7 @@ computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parame
         "Max groups % cutoff: 0.000% (strict - all groups must pass)\n",
         sprintf("Intensity cutoff percentile: %.1f%%\n", percentile),
         marked_line,
+        omicsPooledNoteLine(pooledDesign, pooledSampleId),
         "State saved as: 'protein_intensity_filtered'\n") else paste(
         "Protein Intensity Filter Applied Successfully\n",
         "============================================\n",
@@ -343,6 +346,7 @@ computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parame
         sprintf("Max groups %% cutoff: %.3f%% (calculated)\n", max_groups),
         sprintf("Intensity cutoff percentile: %.1f%%\n", percentile),
         marked_line,
+        omicsPooledNoteLine(pooledDesign, pooledSampleId),
         "State saved as: 'protein_intensity_filtered'\n")
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "protein_intensity_filtered",

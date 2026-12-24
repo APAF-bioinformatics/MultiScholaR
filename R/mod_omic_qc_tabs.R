@@ -335,8 +335,9 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
                 table <- omicsQcCountsTable(result$value$counts)
                 stats(table)
                 plot(omicQcDrawn(figure))
-                output$filter_results <- shiny::renderText(omicQcIntensityText(table, percentile, proportion, texts,
-                    binding$prefix))
+                pooled <- omicsPooledNoteLine(shiny::isolate(workflow_data$design_matrix)) # VAL-1253
+                output$filter_results <- shiny::renderText(paste0(omicQcIntensityText(table, percentile, proportion, texts,
+                    binding$prefix), if (nzchar(pooled)) "\n\n", pooled))
                 noun <- binding$feature_noun
                 logger::log_info(paste(paste0(toupper(substr(noun, 1L, 1L)), substring(noun, 2L)),
                     "intensity filter applied: removed", sum(table$Removed), paste0(noun, "s")))

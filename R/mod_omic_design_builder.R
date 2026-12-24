@@ -64,6 +64,7 @@ mod_omic_design_builder_ui <- function(id, config) {
                     shiny::h5("Defined Contrasts"),
                     shiny::uiOutput(ns("defined_contrasts_display")))),
             shiny::column(8,
+                omicsSampleRolePanel(ns),
                 shiny::wellPanel(
                     shiny::h4(design$matrix_heading),
                     DT::DTOutput(ns("data_table"))),
@@ -544,6 +545,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     registerOmicsDesignImportAdoption(session, initialState, state, adapter, designImported)
     proxyDataTable <- DT::dataTableProxy("data_table")
     registerOmicsDesignSelectionInputs(input, session, state)
+    registerOmicsSampleRoleObservers(input, output, session, state)
     registerOmicsDesignOutputs(input, output, session, proxyDataTable, state, builderTexts, replicateTestid)
     registerOmicsDesignEdits(input, session, state, adapter)
     shiny::observeEvent(input$reset_changes, {
@@ -579,8 +581,11 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             shiny::showNotification(finalResult, type = "error", duration = NULL)
             return(NULL)
         }
+        roles <- omicsBuilderSampleRoles(state$design_matrix(), state$removed_samples())
         setResult(finalResult)
         shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
+        if (length(roles)) shiny::showNotification(paste(omicsSampleRoleText(roles, saved = TRUE), collapse = " "),
+            type = "warning", duration = NULL)
     })))
     invisible(NULL)
 }
@@ -808,7 +813,9 @@ registerOmicsDesignSelectionInputs <- function(input, session, state) {
             state$factor_selects_clear(FALSE)
         }
         for (inputId in names(selected)) {
-            choices <- c("", if (startsWith(inputId, "factor")) currentFactors else currentGroups)
+            # VAL-1253: a group of pooled or QC samples only is not offered for a comparison.
+            choices <- c("", if (startsWith(inputId, "factor")) currentFactors else
+                omicsComparableGroups(currentGroups, state$design_matrix(), state$removed_samples()))
             shiny::updateSelectInput(session, inputId, choices = choices, selected = selected[[inputId]])
         }
     })
