@@ -651,7 +651,7 @@ setMethod(
             }
             theObject@args$ITSDNormalization$method_type <- "average_centered"
             theObject@args$ITSDNormalization$itsd_aggregation <- tolower(itsd_aggregation)
-            if (search_id && all(is.na(itsd_pattern_columns))) itsd_pattern_columns <- metabolite_id_col
+            if (search_id && !use_manual_itsd && all(is.na(itsd_pattern_columns))) itsd_pattern_columns <- metabolite_id_col
             theObject@args$ITSDNormalization$itsd_pattern_columns <- itsd_pattern_columns # Record actual columns used (potentially default)
             theObject@args$ITSDNormalization$removed_itsd <- remove_itsd_after_norm
             theObject@args$ITSDNormalization$timestamp <- Sys.time()

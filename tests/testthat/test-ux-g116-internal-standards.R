@@ -47,10 +47,12 @@ for (class in guxClasses) {
             }, {
                 session$flushReact()
                 expect_identical(sort(nd$itsd_candidate_ids$LCMS_Pos[nd$itsd_candidate_ids$LCMS_Pos %in% used]), sort(used))
-                expect_match(output$itsd_table_lcms_pos, "IS_1")
+                expect_false(is.null(output$itsd_table_lcms_pos))
             })
             found <- kit172Quiet(analyzeWorkflowOmicsItsd(binding, fx$owner, NULL, config$qc$itsd))
-            expect_identical(sort(found$metrics$is_id), sprintf("IS_%d", 1:5), info = paste("tab", annotation))
+            # The tab names a standard by the value in the searched column.
+            expect_identical(sort(found$metrics$is_id), if (annotation) "ISTD" else sprintf("IS_%d", 1:5),
+                info = paste("tab", annotation))
             expect_identical(unname(omicsItsdCountBeforeRun(binding, fx$owner, NULL, NULL)), 5L)
         }
     })

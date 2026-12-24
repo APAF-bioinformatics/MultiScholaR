@@ -281,13 +281,12 @@ k214SortedTable <- function(table) {
   out
 }
 
-# The internal-standard metrics the QC tab shows, from the rule: the first of the id, annotation and name columns in
-# which `pattern` matches; per matched value the pooled values of its rows over `columns`, missing removed: mean, and
+# The internal-standard metrics the QC tab shows, from the rule (S-5): the annotation column, or the id column when there
+# is none; per matched value the pooled values of its rows over `columns`, missing removed: mean, and
 # sd / mean x 100 (two values or more).
 k214OracleItsd <- function(table, object, pattern, columns) {
-  itsd <- k214Config(object)$qc$itsd
-  search <- unique(c(k214IdColumn(object), object@annotation_id_column, itsd$name_columns))
-  search <- search[search %in% names(table)]
+  annotation <- object@annotation_id_column
+  search <- if (isTRUE(annotation %in% names(table))) annotation else k214IdColumn(object)
   used <- Filter(function(column) any(grepl(pattern, as.character(table[[column]]))), search)
   if (!length(used)) return(NULL)
   keys <- as.character(table[[used[[1L]]]])
