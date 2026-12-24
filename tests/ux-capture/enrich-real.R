@@ -406,3 +406,35 @@ uxRealYeastStages <- function() {
       uxEnrShot(x, "y11_reopened_gprofiler_tab", "its g:Profiler tab", tab = "gprofiler2")
     })))
 }
+# ---- AUDIT (branch audit-enrich-b-1224 only) -------------------------------------------------------------------------
+auNote <- function(...) cat(paste0(...), "\n", file = file.path(.ux$dir, "audit.txt"), append = TRUE, sep = "")
+auBase <- function(x) h$e2e_project_base_dir(x$project_root, x$label)
+auDir <- function(x) file.path(auBase(x), "results", "proteomics", "pathway_enrichment")
+auList <- function(x, name) { files <- list.files(dirname(auDir(x)), "enrichment", recursive = TRUE); files <- grep("^pathway", files, value = TRUE)
+  auNote("## FILES ", name, "\n", paste(files, tools::md5sum(file.path(dirname(auDir(x)), files)), collapse = "\n")) }
+auRun <- function(x, name, did, ..., contrast = NULL) { if (...length()) uxEnrSet(x, ...); uxEnrRun(x, name, did); if (!is.null(contrast)) uxEnrSet(x, selected_contrast = contrast)
+  uxTexts(x$driver, name); uxZip(x, name); uxView(x$driver, name); auList(x, name) }
+auLook <- function(x, name) { d <- x$driver; uxIdle(d, duration = 2500, timeout = 120000L)
+  st <- d$get_js(sprintf("(function(){var e=document.getElementById(%s);return !e?'absent':((e.offsetParent?'shown ':'hidden ')+((e.disabled||e.classList.contains('disabled')||e.getAttribute('disabled')!==null)?'OFF':'on'));})()", uxJ(uxEnrId("run_enrichment_analysis"))))
+  auNote("## LOOK ", name, " | Run: ", st, " | contrast: ", d$get_js(sprintf("String((document.getElementById(%s)||{}).value)", uxJ(uxEnrId("selected_contrast")))), "\n", gsub("\n+", " / ", d$get_js(sprintf("(document.getElementById(%s)||{}).innerText||''", uxJ(uxEnrId("enrichment_status"))))), "\nnotes: ", paste(uxNotes(d), collapse = " || ")) ; uxView(d, name) }
+auDaTab <- function(x) { h$e2e_switch_workflow_tab(x$driver, "proteomics", "differential_expression", timeout = uxTimeout); uxIdle(x$driver, duration = 3000, timeout = 120000L) }
+auPress <- function(x, label) { r <- x$driver$get_js(sprintf("(function(){var b=Array.from(document.querySelectorAll('button,a.btn')).filter(function(e){return e.offsetParent&&(e.innerText||'').trim()===%s;})[0];if(!b){return 'absent';}var off=b.disabled||b.classList.contains('disabled');b.click();return off?'disabled':'pressed';})()", uxJ(label)))
+  Sys.sleep(3); auNote("press ", label, ": ", r, " | ", paste(uxNotes(x$driver), collapse = " || ")); uxIdle(x$driver, duration = 8000, timeout = 300000L); auNote("after ", label, ": ", paste(uxNotes(x$driver), collapse = " || "), " | da_status: ", gsub("\n+", " / ", x$driver$get_js(sprintf("(document.getElementById(%s)||{}).innerText||''", uxJ(h$e2e_input_id("proteomics", "da", "da_status")))))) }
+auDaAgain <- function(x) { uxAsShipped(FALSE); tryCatch(h$e2e_run_prot_da(x$driver, timeout = uxTimeout), error = function(e) auNote("DA wait: ", conditionMessage(e))); Sys.sleep(25); uxAsShipped(TRUE) }
+uxAuditC <- function() { mode <- file.path(tempdir(), "gp-mode"); say <- function(m) { writeLines(m, mode); auNote("### service mode ", m) }
+  one <- function(m) function(x) { say(m); auRun(x, paste0("m_", m), paste("service answers:", m)); auLook(x, paste0("m_", m)) }
+  s <- uxEnrBase(uxEnrLane("human", c("KO_vs_WT", "DRUG_vs_WT", "SHAM_vs_WT")))
+  c(s[c("setup", "import")], uxGoOn(list(n0 = function(x) { .ux$active <- TRUE; .ux$deadline <- 0; uxEnrTab(x); auLook(x, "n0_after_import") })), s[c("design", "qc")], s["norm"], uxGoOn(list(
+    n1 = function(x) { uxAsShipped(TRUE); uxEnrTab(x); auLook(x, "n1_normalised_no_da"); uxZip(x, "n1") },
+    n2 = function(x) { auDaTab(x); auPress(x, "Load Filtered Session"); uxView(x$driver, "n2_loaded"); uxEnrTab(x); auLook(x, "n2_after_load_same_session") },
+    n3 = function(x) { uxAsShipped(FALSE) })), s["da"], uxGoOn(list(
+    d1 = function(x) { uxEnrTab(x); auLook(x, "d1_after_da"); for (t in c("normalization", "quality_control", "session_summary")) { h$e2e_switch_workflow_tab(x$driver, "proteomics", t, timeout = uxTimeout); uxIdle(x$driver, duration = 1500, timeout = 60000L) }; uxEnrTab(x); auLook(x, "d1_after_switching") },
+    start = function(x) { say("503"); system(sprintf("sudo nohup python3 tests/ux-capture/audit-gp-server.py %s %s > /dev/null 2>&1 &", mode, file.path(.ux$dir, "gp-server.log"))); uxHost(TRUE); Sys.sleep(3); uxEnrSet(x, selected_contrast = "KO_vs_WT") },
+    m503 = one("503"), gost503 = one("gost503"), both = one("both"), null = one("null"), gost = one("gost"), second = one("second"), empty = one("empty"),
+    real = function(x) { uxHost(FALSE); Sys.sleep(65); auRun(x, "r1_real", "the real service"); auLook(x, "r1_real") },
+    both2 = function(x) { say("both"); uxHost(TRUE); Sys.sleep(5); auRun(x, "r2_both_after_real", "outage with a good result on the page"); auLook(x, "r2_both_after_real"); uxHost(FALSE); Sys.sleep(65) },
+    cancel = function(x) { uxEnrRun(x, "r3_cancel", "Run, then Cancel", cancel_after = 2); auLook(x, "r3_after_cancel") },
+    da2 = function(x) { auDaAgain(x); uxEnrTab(x); auLook(x, "r4_after_second_da"); auRun(x, "r4_run", "Run after the second differential analysis"); auLook(x, "r4_run") },
+    norm2 = function(x) { uxAsShipped(FALSE); h$e2e_run_prot_normalization_export(x$driver, timeout = 600000L); uxAsShipped(TRUE); uxEnrTab(x); auLook(x, "r5_after_new_norm"); uxEnrRun(x, "r5_run", "Run after new normalisation"); auLook(x, "r5_run"); auDaAgain(x); uxEnrTab(x); auLook(x, "r6_after_da"); auRun(x, "r6_run", "Run after its differential analysis") },
+    reopen = function(x) { uxEnrReopen(x); auLook(x, "o1_reopened"); auDaTab(x); auPress(x, "Load Filtered Session"); uxView(x$driver, "o2_loaded"); uxEnrTab(x); auLook(x, "o2_after_load"); auDaTab(x); auPress(x, "Run DA Analysis"); Sys.sleep(20); uxEnrTab(x); auLook(x, "o3_after_da"); auRun(x, "o4_run", "Run in the reopened project"); auLook(x, "o4_run") }))) }
+uxRealHumanStages <- uxAuditC
