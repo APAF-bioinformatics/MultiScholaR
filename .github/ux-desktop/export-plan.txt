@@ -1,0 +1,2 @@
+windows: dia limpa lfq tmt metab lipid trx dia-stuck lfq-stuck dia-path
+linux: dia limpa lfq tmt metab lipid trx dia-stuck lfq-stuck dia-path
