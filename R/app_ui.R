@@ -18,9 +18,8 @@
 #' the final wording).
 #' @noRd
 disconnectNoticeText <- function() {
-  paste("The connection to the analysis engine was lost. Result files already written are in your project folder,",
-    "but the open analysis cannot be continued. Close MultiScholaR and start it again. If you exported a session on the",
-    "Normalization tab, you can load it on the differential analysis tab.")
+  paste("The connection to the analysis engine was lost. Any work up to the last completed step is saved in your",
+    "project folder. Close MultiScholaR and start it again.")
 }
 
 #' KIT-351. Plain JavaScript (no dependency): on `shiny:disconnected` a visible box is added above Shiny's grey overlay.
@@ -29,9 +28,8 @@ disconnectNoticeScript <- function() {
   paste0(
     "(function() {\n",
     "  function arm() {\n",
-    "    window.Shiny.addCustomMessageHandler('msr-fresh-start', function(message) { window.msrFreshStart = true; });\n",
     "    window.jQuery(document).on('shiny:disconnected', function() {\n",
-    "      if (window.msrFreshStart || document.getElementById('msr-disconnect-box')) return;\n",
+    "      if (document.getElementById('msr-disconnect-box')) return;\n",
     "      var box = document.createElement('div');\n",
     "      box.id = 'msr-disconnect-box';\n",
     "      box.setAttribute('role', 'alert');\n",
@@ -42,7 +40,7 @@ disconnectNoticeScript <- function() {
     "      document.body.appendChild(box);\n",
     "    });\n",
     "  }\n",
-    "  if (window.jQuery && window.Shiny) { arm(); } else { document.addEventListener('DOMContentLoaded', arm); }\n",
+    "  if (window.jQuery) { arm(); } else { document.addEventListener('DOMContentLoaded', arm); }\n",
     "})();\n"
   )
 }
@@ -56,7 +54,7 @@ disconnectNoticeScript <- function() {
 #' @rawNamespace import(shinyjs, except = runExample)
 #' @noRd
 app_ui <- function(request) {
-  page <- dashboardPage(
+  dashboardPage(
     dashboardHeader(
       title = "MultiScholaR",
       # Dark mode toggle in header
@@ -75,7 +73,7 @@ app_ui <- function(request) {
     dashboardSidebar(
       shiny::div(
         style = "text-align: center; padding: 10px;",
-        shiny::tags$img(src = "www/MultiScholaR_v2.png", alt = "MultiScholaR", style = "width: 80%; height: auto;")
+        shiny::tags$img(src = "www/MultiScholaR_v2.png", style = "width: 80%; height: auto;")
       ),
       testid(
         sidebarMenu(
@@ -735,7 +733,6 @@ app_ui <- function(request) {
         }
       "))
       ),
-      appAccessibilityHead(),
       shinydashboard::tabItems(
         # Home tab with omics selection
         shinydashboard::tabItem(
@@ -744,7 +741,7 @@ app_ui <- function(request) {
             column(
               12,
               h2("Welcome to MultiScholaR Interactive Workflow"),
-              p("Choose what you want to analyse, then press Start Analysis. You will give the analysis a name and choose a folder."),
+              p("Select the type(s) of omics data you want to analyze:"),
               br()
             )
           ),
@@ -757,7 +754,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('proteomics')",
                   h3(shiny::icon("dna"), "Proteomics"),
-                  p("The main report of DIA-NN or Spectronaut (DIA), or the protein table of FragPipe or MaxQuant (label-free) or Proteome Discoverer (TMT). You also need the FASTA file of your search.")
+                  p("Analyze protein abundance data from DIA-NN or similar tools")
                 ),
                 "tile-proteomics"
               )
@@ -770,7 +767,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('metabolomics')",
                   h3(shiny::icon("flask"), "Metabolomics"),
-                  p("Peak tables from MS-DIAL, or another table with one row per metabolite and one column per sample.")
+                  p("Process and analyze metabolite profiling data")
                 ),
                 "tile-metabolomics"
               )
@@ -783,7 +780,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('transcriptomics')",
                   h3(shiny::icon("chart-line"), "Transcriptomics"),
-                  p("One table of RNA-seq read counts: gene ID, gene name and one column per sample.")
+                  p("Analyze gene expression data from RNA-seq")
                 ),
                 "tile-transcriptomics"
               )
@@ -798,7 +795,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('lipidomics')",
                   h3(shiny::icon("oil-can"), "Lipidomics"),
-                  p("Peak tables from MS-DIAL or LipidSearch, or another table with one row per lipid and one column per sample.")
+                  p("Comprehensive lipid profiling and analysis")
                 ),
                 "tile-lipidomics"
               )
@@ -831,13 +828,7 @@ app_ui <- function(request) {
                   icon = shiny::icon("play")
                 ),
                 "btn-start-analysis"
-              ),
-              testid(
-                actionButton("use_earlier_project", "Use the folder of an earlier project", width = "100%",
-                  icon = shiny::icon("folder-open"), style = "margin-top: 8px;"),
-                "btn-use-earlier-project"
-              ),
-              shiny::uiOutput("home_project")
+              )
             )
           ),
 
@@ -855,7 +846,7 @@ app_ui <- function(request) {
         ),
 
         # Dynamic tab items will be added here
-        testid(uiOutput("dynamic_tabs", class = "tab-content", `aria-live` = "off"), "dynamic-tabs-container")
+        testid(uiOutput("dynamic_tabs"), "dynamic-tabs-container")
       ),
 
       # Log Terminal UI
@@ -947,6 +938,4 @@ app_ui <- function(request) {
     ")))
     )
   )
-  attr(page, "lang") <- "en"
-  page
 }
