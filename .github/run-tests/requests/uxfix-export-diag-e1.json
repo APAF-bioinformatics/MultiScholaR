@@ -1,0 +1,24 @@
+{
+ "requested_by": "Diagnostic: which part of the saved-record identity changes after reopening and rerunning the DA",
+ "label": "uxfix-export-diag-e1",
+ "package_commit": "1870d76f55fb8fc66bb8a60f8af21014c5e81c74",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-diag-e1.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90
+ },
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
