@@ -29,18 +29,11 @@ registerProtDesignInitialStateSyncObserver <- function(
     resultRv = NULL,
     resetAllTick = function() NULL
 ) {
-    shown <- NULL
     observer <- observeFn({
         withDIAStateScope(getDIAActiveManager(), function() {
         restored <- NULL
-        # A failed import puts the same table back: what is assigned but not yet saved on the Design page stays.
-        context <- if (inherits(getDIAActiveManager(), "DIAStateAdapter")) getDIAActiveManager()$.context
-        table_shown <- if (!is.null(context)) list(getDIAReactiveReference(dataTbl), resetAllTick())
-        if (!is.null(table_shown) && identical(table_shown, shown) && is.null(context$design_adoption_pending) &&
-            is.null(context$peptide_design_restore)) return(invisible(NULL))
         state <- initialState()
         reqFn(state)
-        shown <<- table_shown
         manager <- getDIAActiveManager()
         if (inherits(manager, "DIAStateAdapter")) {
             reference <- getDIAReactiveReference(dataTbl)
