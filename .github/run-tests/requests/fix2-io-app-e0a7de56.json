@@ -1,0 +1,28 @@
+{
+ "requested_by": "UX fix round two, import-omics: lipid and count routes in the app (first run timed out after metabolomics), entry lanes recorded",
+ "label": "import-omics app 2 and entry lanes",
+ "package_commit": "e0a7de56b5b6e7539ee3efa676b60118a56b143c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/ux-fix2-import/run.R",
+   "out": "ux-fix2-out",
+   "timeout_minutes": 60
+  }
+ ]
+}
