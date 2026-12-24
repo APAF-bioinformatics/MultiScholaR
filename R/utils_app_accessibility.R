@@ -28,8 +28,8 @@ appAccessibilityCss <- function() {
   body.dark-mode div[style*='background-color: #e8f4fd'],
   body.dark-mode div[style*='background-color: #f0fff4'],
   body.dark-mode div[style*='background-color: #fef5e7'] { color: #212529; }
-  body.dark-mode .table-striped > tbody > tr:nth-of-type(odd),
-  body.dark-mode .table-hover > tbody > tr:hover { background-color: #1f2f55; }
+  body.dark-mode .table-striped:not([style*='background-color']) > tbody > tr:nth-of-type(odd),
+  body.dark-mode .table-hover:not([style*='background-color']) > tbody > tr:hover { background-color: #1f2f55; }
   body.dark-mode table.dataTable tbody tr[style*='background-color: rgb(255, 243, 205)'],
   body.dark-mode table.dataTable tbody tr[style*='background-color: rgb(255, 243, 205)'] > td {
     background-color: #fff3cd !important;
@@ -55,8 +55,8 @@ appAccessibilityCss <- function() {
   .alert-success, .callout.callout-success { background-color: #1e7b45 !important; border-color: #1e7b45 !important; color: #fff !important; }
   .alert-warning, .callout.callout-warning { background-color: #8a5a00 !important; border-color: #8a5a00 !important; color: #fff !important; }
   .alert-danger, .callout.callout-danger { background-color: #b33a2b !important; border-color: #b33a2b !important; color: #fff !important; }
-  .alert p, .alert h4, .alert h5, .alert label, .alert .help-block, .alert a, .callout p,
-  body.dark-mode .alert p, body.dark-mode .alert h4, body.dark-mode .alert h5, body.dark-mode .alert .help-block {
+  :is(.alert-info, .alert-success, .alert-warning, .alert-danger) :is(p, h4, h5, label, .help-block, a, .text-muted),
+  .callout:is(.callout-info, .callout-success, .callout-warning, .callout-danger) p {
     color: #fff !important;
   }
   body.dark-mode .nav > li:not(.active) > a { color: #e4e4e4 !important; }
@@ -97,6 +97,7 @@ appAccessibilityCss <- function() {
   }
   .integration-auto-note { display: none; }
   .omic-selection-box.selected.auto .integration-auto-note { display: block; }
+  body.msr-project-open .msr-before-project { display: none; }
 
   /* G5-10: the open entry of the left menu. */
   #dynamic_menu > li.active > a, .sidebar-menu > li.active > a { box-shadow: inset 3px 0 0 #7fc4ff; }
@@ -220,11 +221,62 @@ appAccessibilityScript <- function() {
       });
     }
 
+    // G5-09: the folder window is not a window of the page library. It gets the focus and keeps it (the setup window
+    // behind it would take it back), with a role and a name; the focus returns to the button that opened it.
+    var folderOpener = null;
+    function folderWindow() {
+      var open = document.querySelector('.sF-modalContainer.in');
+      if (!open) {
+        if (folderOpener && !document.querySelector('.sF-modalContainer')) {
+          if (document.contains(folderOpener)) folderOpener.focus();
+          folderOpener = null;
+        }
+        return;
+      }
+      if (open.getAttribute('role') === 'dialog') return;
+      folderOpener = document.activeElement;
+      open.setAttribute('role', 'dialog');
+      open.setAttribute('aria-modal', 'true');
+      var title = open.querySelector('.modal-title');
+      open.setAttribute('aria-label', title ? title.textContent.trim() : 'Choose a folder');
+      open.setAttribute('tabindex', '-1');
+      open.addEventListener('focusin', function(e) { e.stopPropagation(); });
+      open.addEventListener('keydown', function(e) {
+        if (e.key !== 'Tab') return;
+        var stops = Array.from(open.querySelectorAll('button, input, select, a[href], [tabindex]')).filter(function(x) {
+          return !x.disabled && x.tabIndex >= 0 && x.offsetParent !== null;
+        });
+        if (!stops.length) return;
+        var at = stops.indexOf(document.activeElement);
+        var next = e.shiftKey ? (at <= 0 ? stops.length - 1 : at - 1) : (at < 0 || at === stops.length - 1 ? 0 : at + 1);
+        e.preventDefault();
+        stops[next].focus();
+      });
+      open.focus();
+    }
+
+    // G5-09: what had the focus is gone or hidden (a window closed onto another page, a message closed). The focus goes
+    // to the heading of the page shown, so that Tab goes on from there.
+    function focusLost() {
+      var at = document.activeElement;
+      return !at || at === document.body || at.getClientRects().length === 0;
+    }
+    function focusPage() {
+      if (!focusLost() || document.querySelector('.modal.in, .modal.show, .sF-modalContainer')) return;
+      var pane = Array.from(document.querySelectorAll('.tab-pane[id^=shiny-tab-]')).find(function(p) {
+        return p.getClientRects().length > 0;
+      });
+      var heading = pane && pane.querySelector('h2');
+      if (!heading) return;
+      if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+      heading.focus();
+    }
+
     var pending = false;
     function schedule() {
       if (pending) return;
       pending = true;
-      window.setTimeout(function() { pending = false; markPage(); announce(); }, 50);
+      window.setTimeout(function() { pending = false; markPage(); announce(); folderWindow(); }, 50);
     }
 
     function start() {
@@ -239,18 +291,39 @@ appAccessibilityScript <- function() {
         { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'style'] });
       schedule();
 
+      var outside = null;
+      document.addEventListener('focusin', function(e) {
+        if (!e.target.closest('.shiny-notification, .modal, .sF-modalContainer')) outside = e.target;
+      });
+
       // Enter and Space press the tiles and the close mark of a message.
       document.addEventListener('keydown', function(e) {
         var el = e.target;
         if ((e.key === 'Enter' || e.key === ' ') && el.matches &&
             el.matches('.omic-selection-box[role=button], .shiny-notification-close')) {
           e.preventDefault();
+          if (e.repeat) return;
           el.click();
+          // The message goes after its fade: then the next message's mark, or where the focus was before.
+          if (el.classList.contains('shiny-notification-close')) window.setTimeout(function() {
+            if (!focusLost()) return;
+            var mark = document.querySelector('.shiny-notification-close');
+            if (mark) mark.focus();
+            else if (outside && document.contains(outside) && outside.getClientRects().length) outside.focus();
+            else focusPage();
+          }, 700);
         }
       });
       // G5-09: Escape means Cancel in a window that only asks. Windows without such a button stay open.
       document.addEventListener('keydown', function(e) {
         if (e.key !== 'Escape') return;
+        var folder = document.querySelector('.sF-modalContainer');
+        if (folder) {
+          e.preventDefault();
+          var close = folder.querySelector('#sF-cancelButton');
+          if (close && folder.classList.contains('in')) close.click();
+          return;
+        }
         var modal = document.getElementById('shiny-modal');
         if (!modal) return;
         var cancel = modal.querySelector('.modal-footer [data-dismiss=modal], .modal-footer [data-bs-dismiss=modal], .modal-footer .msr-cancel');
@@ -279,9 +352,13 @@ appAccessibilityScript <- function() {
         window.setTimeout(function() {
           if (!document.querySelector('.modal.in, .modal.show') && opener && document.contains(opener) &&
               opener.offsetParent !== null && !opener.disabled) opener.focus();
+          else focusPage();
         }, 50);
       });
-      window.jQuery(document).on('shown.bs.tab', schedule);
+      window.jQuery(document).on('shown.bs.tab', function() {
+        schedule();
+        window.setTimeout(focusPage, 300);
+      });
       // G4-07: the log header says whether the box is open.
       window.jQuery(document).on('click', '#log-terminal-header', function() {
         var wrapper = document.getElementById('log-terminal-wrapper');

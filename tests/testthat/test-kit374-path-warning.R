@@ -59,6 +59,7 @@ kit374Harness <- function(windows = TRUE, long_paths = FALSE, default_dir = NULL
     },
     setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
       seen$setup_calls <- seen$setup_calls + 1L
+      dir.create(file.path(base_dir, "results", "proteomics"), recursive = TRUE, showWarnings = FALSE)
       list(proteomics = list(base_dir = file.path(base_dir, "proteomics"),
         source_dir = file.path(base_dir, "scripts", "proteomics"),
         results_dir = file.path(base_dir, "results", "proteomics")))
