@@ -1258,7 +1258,10 @@ omicNormCorrelationStart <- function(manager, normData, addLog) {
 #' @noRd
 restartOmicNormState <- function(normData, workflowData, omicType) {
     if (identical(omicType, "proteomics")) resetProtNormReactiveState(normData, workflowData)
-    for (field in c("post_filter_obj", "post_itsd_obj", "post_log2_obj", "post_norm_obj", "ruv_corrected_obj")) {
+    # After an Undo the run's start is kept: Reset itself says whether it can still be brought back (KIT-247).
+    manager <- shiny::isolate(workflowData$state_manager)
+    anew <- is.null(manager) || length(tryCatch(diaStateHistory(manager), error = function(e) character())) <= 1L
+    for (field in c(if (anew) "post_filter_obj", "post_itsd_obj", "post_log2_obj", "post_norm_obj", "ruv_corrected_obj")) {
         normData[[field]] <- NULL
     }
     for (field in c("pre_norm_qc_generated", "normalization_complete", "ruv_complete", "ruv_run_stopped",

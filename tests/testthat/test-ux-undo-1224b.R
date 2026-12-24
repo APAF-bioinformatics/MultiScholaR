@@ -2,24 +2,26 @@
 # Undo button under the history and the refusals' names (G3-02), limpa's next step (G3-19), two untrue sentences, and the
 # question before another project's saved folder.
 
-test_that("G3-01: the pages of the undone steps are hidden until drawn again and their modules told", {
+test_that("G3-01, audit H3: the modules of the undone steps are told; nothing is removed or hidden in the browser", {
+    testthat::local_mocked_bindings(runjs = function(code) stop("the browser's content was touched"), .package = "shinyjs")
     for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
-        ran <- NULL
-        testthat::local_mocked_bindings(runjs = function(code) ran <<- code, .package = "shinyjs")
-        config <- omicGuiConfig(omic)
-        keys <- vapply(config$shell$tabs, `[[`, "", "status_key")
-        bus <- shiny::reactiveValues(tab_status = stats::setNames(as.list(rep("complete", length(keys))), keys))
+        keys <- vapply(omicGuiConfig(omic)$shell$tabs, `[[`, "", "status_key")
+        bus <- shiny::reactiveValues()
         undone <- if (omic == "proteomics") "protein_replicate_filtered" else
             paste0(c(lipidomics = "lipid", metabolomics = "metab", transcriptomics = "trx")[[omic]], "_qc_complete")
-        session <- structure(list(ns = function(id) paste0(omic, "_workflow-x-", id)), class = "session_proxy")
-        clearUndoneStepResults(bus, session, "head_state", undone, "quality_control", keys[-(1:3)])
-        for (tab in config$shell$tabs[-(1:3)]) {
-            expect_match(ran, sprintf("[id^='%s_workflow-%s-'] .shiny-text-output", omic, tab$module_id), fixed = TRUE)
-        }
-        expect_match(ran, if (omic == "proteomics") "protein_qc-replicate_filter-'] .shiny-plot-output" else
-            "-qc-s4_finalize-'] .shiny-plot-output", fixed = TRUE)
-        expect_false(grepl(sprintf("[id^='%s_workflow-%s-']", omic, config$shell$tabs[[1L]]$module_id), ran, fixed = TRUE))
+        clearUndoneStepResults(bus, "head_state", undone, keys[-(1:3)])
         expect_identical(shiny::isolate(bus$analysis_undone)$steps, keys[-(1:3)])
+    }
+})
+
+test_that("audit H3: an Undo keeps the run's start for Reset to judge; a new file drops it", {
+    for (history in list(c("initial", "lipid_raw_data_s4"), "initial")) {
+        normData <- shiny::reactiveValues(post_filter_obj = "start", post_norm_obj = "made")
+        bus <- shiny::reactiveValues(state_manager = list())
+        testthat::local_mocked_bindings(diaStateHistory = function(manager) history)
+        restartOmicNormState(normData, bus, "lipidomics")
+        expect_identical(shiny::isolate(normData$post_filter_obj), if (length(history) > 1L) "start")
+        expect_null(shiny::isolate(normData$post_norm_obj))
     }
 })
 
