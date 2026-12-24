@@ -305,6 +305,8 @@ processEnrichments <- function(da_results,
 
   message("--- RUNNING processEnrichments VERSION [Timestamp: ", Sys.time(), "] ---")
 
+  checkEnrichmentCutoffs(up_cutoff, down_cutoff) # G1-18
+
   # KIT-325 (VAL-714): the column that decided significance in the DA tables (Storey's q-value for a table with no record)
   significance_column <- daEnrichmentColumn(da_results@da_data)
 
@@ -316,7 +318,6 @@ processEnrichments <- function(da_results,
   if (!is.logical(exclude_iea)) {
     stop("exclude_iea must be a logical value (TRUE or FALSE)")
   }
-  checkEnrichmentCutoffs(up_cutoff, down_cutoff) # G1-18
 
   # Common model organisms lookup
   supported_organisms <- tibble::tribble(

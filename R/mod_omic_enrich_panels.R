@@ -42,7 +42,8 @@ formatEnrichmentPValueColumns <- function(table, columns) {
     "function(data, type) {",
     "  if (data === null || data === '' || isNaN(Number(data))) return data;",
     "  var x = Number(data);",
-    "  return x !== 0 && Math.abs(x) < 0.001 ? x.toExponential(2) : String(Number(x.toPrecision(3)));",
+    "  var shown = x !== 0 && Math.abs(x) < 0.001 ? x.toExponential(2) : String(Number(x.toPrecision(3)));",
+    "  return type === 'display' ? '<span style=\\'white-space:nowrap\\'>' + shown + '</span>' : shown;",
     "}"))
   table$x$options$columnDefs <- c(table$x$options$columnDefs,
     list(list(targets = match(columns, names(table$x$data)) - 1L, render = render)))
