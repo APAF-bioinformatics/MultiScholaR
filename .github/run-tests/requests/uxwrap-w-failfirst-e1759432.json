@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX wrap-up audit correction: fail-first of the W-1/W-2 tests on the code of c9d8424b",
+  "label": "uxwrap-w-failfirst-e1759432",
+  "package_commit": "e17594325d26471f04a0e51c78743c57ecfc81a6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-wrapup-1224.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
