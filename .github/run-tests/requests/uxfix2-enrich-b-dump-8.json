@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux-fix2 enrich lane: write the five proteomics entry oracles",
+  "label": "ux-fix2 enrich frozen dump 8",
+  "package_commit": "23a6bc671e992a3369d60ede12cd3d79e08132ee",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/dump-frozen.R",
+      "args": [],
+      "env": {},
+      "out": "ux-out",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
