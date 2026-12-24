@@ -7,7 +7,9 @@ readyStatus <- function(da, input = list(), test_refusal = NULL, contrasts = c("
   workflowData <- list(state_manager = list(), contrasts_tbl = data.frame(contrasts = contrasts, friendly_names = contrasts))
   da <- utils::modifyList(list(texts = c(status_ready = "Ready to test {tested}.", status_waiting = "Waiting.",
     contrasts_none = "None."), model = list(editable = TRUE), assays = "several"), da)
-  omicDaReadinessText(list(), workflowData, da, list(da_test_refusal = test_refusal), input)
+  binding <- list(da_test_refusal = test_refusal)
+  if (!"input" %in% names(formals(omicDaReadinessText))) return(omicDaReadinessText(list(), workflowData, da, binding))
+  omicDaReadinessText(list(), workflowData, da, binding, input)
 }
 
 test_that("an invalid preflight is said before the press, not 'Ready'", {
