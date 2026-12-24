@@ -1,0 +1,61 @@
+{
+ "requested_by": "UX review round two, lane undo part 2: real-app second import and undo clearing",
+ "label": "UX undo lane: second import (same and other file) and Undo, trx_screen",
+ "package_commit": "21128a2dac99af8e4dbf804e2487311f8b581d5e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "reimport2",
+    "trx_screen"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/reimport2-trx_screen"
+   },
+   "out": "ux-out/reimport2-trx_screen",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "reimportsame",
+    "trx_screen"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/reimportsame-trx_screen"
+   },
+   "out": "ux-out/reimportsame-trx_screen",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "undoclear",
+    "trx_screen"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/undoclear-trx_screen"
+   },
+   "out": "ux-out/undoclear-trx_screen",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
