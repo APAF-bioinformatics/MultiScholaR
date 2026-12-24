@@ -1,0 +1,29 @@
+{
+  "requested_by": "VAL-1254: final head: session test, trx summary pins, real-app browser",
+  "label": "ux2-rna-session final",
+  "package_commit": "6f2f10ad57da8969135b5d4daa3a81fa57fa0c96",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session.R",
+    "test-omic-summary-module.R",
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix-trx-session-e2e.R": 90,
+    "test-omic-summary-module.R": 90
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

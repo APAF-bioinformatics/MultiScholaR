@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1254: merge probe with da and desktop: exported signal after export and load",
+  "label": "ux2-rna-session probe",
+  "package_commit": "c02665450e7c035b456888c80fed13a9bbd0eb5c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

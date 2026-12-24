@@ -1,0 +1,23 @@
+{
+  "requested_by": "The trx browser journey fails on a merge probe (no QC filter button): which lane head shows it",
+  "label": "ux2-rna-session attr-da",
+  "package_commit": "7adc4736b4f1a5b5df9f6ce97efe058c24619bc0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
