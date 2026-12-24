@@ -12,7 +12,7 @@ const { sleep, log, shot, key, WIN } = L;
 const ROUTE = process.argv[2];
 const E2E = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'e2e');
 const LANES = JSON.parse(fs.readFileSync(path.join(E2E, 'manifest.json'), 'utf8')).lanes;
-const LANE_ID = { 'nr-metab': 'metab_lc', 'nr-lipid': 'lipid_canonical', dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
+const LANE_ID = { 'nr-trx': 'trx_screen', 'nr-metab': 'metab_lc', 'nr-lipid': 'lipid_canonical', dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
   'dia-stuck': 'prot_dia', 'lfq-stuck': 'prot_lfq', 'dia-path': 'prot_dia',
   'path-space': 'prot_dia', 'path-accent': 'prot_dia',
   'dia-re': 'prot_dia', 'limpa-re': 'prot_dia_limpa', 'lfq-re': 'prot_lfq', 'tmt-re': 'prot_tmt', 'metab-re': 'metab_lc', 'lipid-re': 'lipid_canonical',
@@ -757,6 +757,28 @@ async function browserStart(dir) {
 const SKIP = () => `[id="${nid('skip_correlation_filter')}"]`;
 const plotState = () => page.eval(`(()=>{const e=document.getElementById(${JSON.stringify(nid('final_qc_plot'))});if(!e)return 'no plot output';const i=e.querySelector('img');return i?'picture '+String(i.src.length):'no picture: '+e.innerText.slice(0,200)})()`);
 const progressShown = () => page.eval("!!document.querySelector('.shiny-progress-notification, .shiny-progress-container')");
+// A click on a greyed-out button does nothing: what a user does then is wait for it and press it.
+async function pressWhenOpen(sel, r) {
+  r.control = await state(sel);
+  if (r.control.disabled) {
+    const t = Date.now();
+    await page.waitFor(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});return !!e&&!e.disabled&&!e.classList.contains('disabled')})()`, 180000, 'the button to open again');
+    r.greyedFor = (Date.now() - t) / 1000;
+  }
+  await page.eval(`document.querySelector(${JSON.stringify(sel)}).click()`);
+}
+// Transcriptomics. D: Apply Filter, sub-tab Finalize QC, "Finalize QC" i seconds after the Apply. S: 30 s after the filter's figures.
+async function trxPresses(arm, i, r) {
+  await goTab('qc'); await watchNotes();
+  const t0 = Date.now();
+  await page.eval(`document.querySelector('[data-testid="trx-qc-apply-filter"]').click()`);
+  if (arm === 'S') { await sleep(8000); await settle(600000, 4000); await sleep(30000); }
+  await page.eval(`document.querySelector('[id="${qcId('trx_qc_tabs')}"] a[data-value="Finalize QC"]').click()`);
+  if (arm === 'D') await sleep(Math.max(0, 1000 * i - (Date.now() - t0)));
+  r.pressedAt = (Date.now() - t0) / 1000;
+  await pressWhenOpen(`[id="${qcId('s4_finalize-finalize_qc')}"]`, r);
+  await sleep(3000); await settle(600000, 5000); await sleep(20000); await settle(600000, 5000);
+}
 async function oneRun(mode, arm, i) {
   const r = { mode, omic, arm, i };
   const dir = path.join(L.WORK, 'nr', `${mode}-${arm}-${i}`);
@@ -766,7 +788,14 @@ async function oneRun(mode, arm, i) {
   try {
     if (mode === 'app') { L.killAll(); fs.rmSync(L.logsDir(), { recursive: true, force: true }); await start(); close = async () => { await L.stop(); }; }
     else close = await browserStart(dir);
-    await setup(); await importData(); await design(); await qc();
+    await setup(); await importData(); await design();
+    if (omic === 'transcriptomics') {
+      await trxPresses(arm, i, r);
+      r.notes = await readNotes();
+      r.screen = await page.eval(SCREEN).catch(() => 'page does not answer');
+      shot(`nr-${mode}-${arm}-${i}`);
+    } else {
+    await qc();
     await goTab('norm'); await sleep(5000); await settle(600000, 4000);
     await page.set(nid('apply_itsd'), false); await page.set(nid('norm_method'), 'none'); await page.set(nid('ruv_mode'), 'skip');
     await watchNotes();
@@ -791,25 +820,25 @@ async function oneRun(mode, arm, i) {
       await page.set(nid('norm_qc_tabs'), 'Correlation Filtering');
       if (arm === 'S') { await page.waitFor(`document.getElementById(${JSON.stringify(nid('final_qc_plot'))})?.querySelector('img')`, 180000, 'the final PCA picture'); await sleep(10000); }
     }
-    r.control = await state(SKIP());
     r.plotAtPress = await plotState();
-    await page.eval(`document.querySelector(${JSON.stringify(SKIP())}).click()`);
+    await pressWhenOpen(SKIP(), r);
     await sleep(3000); await settle(600000, 5000); await sleep(30000); await settle(600000, 5000);
     r.plotAfter = await plotState();
     r.notes = await readNotes();
     r.screen = await page.eval(SCREEN).catch(() => 'page does not answer');
     shot(`nr-${mode}-${arm}-${i}`);
+    }
   } catch (e) { r.driver = e.message.slice(0, 400); shot(`nr-${mode}-${arm}-${i}-failed`); }
   const lines = mode === 'app' ? rlogLines() : (fs.existsSync(path.join(dir, 'r-output.log')) ? fs.readFileSync(path.join(dir, 'r-output.log'), 'utf8').split(/\r?\n/) : []);
   r.log = lines.filter((l) => /managed action|Error applying|changed while|skip|superseded|_norm_complete/i.test(l)).map((l) => l.slice(0, 300)).slice(-30);
   r.refused = JSON.stringify([r.notes, r.log]).includes('changed while the step ran');
   try { if (close) await close(); } catch (e) { log('close', e.message); }
   fs.appendFileSync(path.join(L.OUT, 'nr.txt'), `${JSON.stringify(r)}\n`);
-  log('NR', mode, omic, arm, String(i), 'refused', String(r.refused), r.driver || '', JSON.stringify(r.control || null), r.plotAtPress || '', JSON.stringify(r.notes || []).slice(0, 900));
+  log('NR', mode, omic, arm, String(i), 'refused', String(r.refused), r.driver || '', JSON.stringify(r.control || null), String(r.greyedFor || ''), r.plotAtPress || '', JSON.stringify(r.notes || []).slice(0, 900));
   fs.rmSync(dir, { recursive: true, force: true });
 }
 async function countRoute() {
-  for (const mode of ['app']) for (let i = 1; i <= 10; i += 1) await oneRun(mode, process.env.NR_ARM, i);
+  for (const mode of (process.env.NR_MODES || 'app').split(' ')) for (let i = 1; i <= 10; i += 1) await oneRun(mode, process.env.NR_ARM, i);
 }
 
 L.scenario(ROUTE, async () => {

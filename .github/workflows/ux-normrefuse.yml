@@ -29,8 +29,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        route: [nr-metab, nr-lipid]
-        arm: [F]
+        route: [nr-metab, nr-lipid, nr-trx]
+        arm: [F, D, S]
+        exclude:
+          - { route: nr-metab, arm: S }
+          - { route: nr-lipid, arm: S }
+          - { route: nr-trx, arm: F }
     runs-on: ubuntu-22.04
     timeout-minutes: 300
     env:
@@ -179,6 +183,7 @@ jobs:
         shell: bash
         env:
           NR_ARM: ${{ matrix.arm }}
+          NR_MODES: app
         run: |
           set +e
           export UX_OUT="$GITHUB_WORKSPACE/ux-out/a1"; mkdir -p "$UX_OUT"
