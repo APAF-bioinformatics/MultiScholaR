@@ -183,8 +183,14 @@ test_that("a damaged or foreign session file is refused in a sentence and the op
   writeBin(bytes[seq_len(length(bytes) %/% 2L)], cut)
   text <- file.path(root, "text.msdia.tar")
   writeLines("not a session", text)
+  # Bytes inside the largest member (not a tar header or padding, where a change alters nothing that is read).
   changed <- file.path(root, "changed.msdia.tar")
-  at <- length(bytes) %/% 3L + 0:63
+  listing_lines <- system2("tar", c("--list", "--verbose", "--block-number", "--file", shQuote(archive)), stdout = TRUE)
+  fields <- strsplit(grep("^block [0-9]+: -", listing_lines, value = TRUE), " +")
+  size <- vapply(fields, function(x) as.numeric(x[[5L]]), 0)
+  block <- vapply(fields, function(x) as.numeric(sub(":", "", x[[2L]])), 0)
+  stopifnot(max(size) > 128)
+  at <- (block[[which.max(size)]] + 1) * 512 + 32 + seq_len(64L)
   writeBin(replace(bytes, at, as.raw(255L - as.integer(bytes[at]))), changed)
   for (file in c(cut, text, changed)) {
     loaded <- shiny::isolate(loadTrxDaSession(open$session, open$workflow, new.env(), open$paths, chosen = file))
