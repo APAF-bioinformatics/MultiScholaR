@@ -468,11 +468,14 @@ test_that("a report refused after a stopped copy says why, and a report without 
 test_that("a settings file that cannot be written is named on the page", {
     paths <- uxfProject("held")
     notes <- character()
+    unlink(file.path(paths$lipidomics$source_dir, "study_parameters.txt"))
+    dir.create(file.path(paths$lipidomics$source_dir, "study_parameters.txt"))
     utils::capture.output(suppressWarnings(suppressMessages(saveWorkflowSummaryParameters(
         omicGuiConfig("lipidomics")$summary, new.env(), paths, "lipidomics", "uxf", "d",
         notify = function(message, ...) notes <<- c(notes, message), done = function(saved) NULL,
         failed = function(error) NULL,
-        createWorkflowArgsFn = function(...) stop("cannot open the connection")))))
+        # R's message is in the session's language: the file itself is asked whether it can be written.
+        createWorkflowArgsFn = function(...) stop("kann Datei nicht oeffnen")))))
     expect_true(paste0("The session could not be saved: the settings file study_parameters.txt in ",
         paths$lipidomics$source_dir, " was not written. If it is open in another program, close it, then press ",
         "'Save Workflow Arguments' again.") %in% notes)
