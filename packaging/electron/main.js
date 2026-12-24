@@ -504,39 +504,37 @@ function logFiles() {
 }
 
 // One box; resolves with the pressed button's label. "Open the logs folder" opens it and asks again. With the
-// lifecycle log set no box is opened (the answer is null). One box at a time (audit minor 5): a box of a higher rank
-// takes the open one's place (which then resolves with REPLACED), any other waits until the open one is answered.
-const RANK = { info: 0, hang: 1, close: 2, stopped: 3 };
-const REPLACED = Symbol('replaced');
-let openBox = null; // { rank, control, done }
+// lifecycle log set no box is opened (the answer is null). One box at a time (audit minor 5): a box waits until the open
+// one is answered. An open box cannot be closed from here: the system's box on Linux does not obey the abort signal. Not
+// shown, and resolving with DROPPED: a second "stopped" box, and the closing question while the "not answering" box,
+// which offers closing itself, is open.
+const DROPPED = Symbol('dropped');
+let openBox = null; // { kind, done }
 let ending = false; // no further box once the application is ending
 
 async function askBox(box, buttons, options = {}) {
   record('box', { title: box.title, message: box.message, buttons });
   if (testLog) return null;
-  const { rank = RANK.info, signal, ...rest } = options;
-  while (openBox && rank <= openBox.rank) {
-    if (rank === RANK.stopped) return REPLACED; // one "stopped" box says it
+  const { kind = 'other', ...rest } = options;
+  while (openBox) {
+    if (kind === 'stopped' && openBox.kind === 'stopped') return DROPPED;
+    if (kind === 'close' && openBox.kind === 'hang') return DROPPED;
     await openBox.done;
   }
-  if (ending) return REPLACED;
-  if (signal && signal.aborted) return null;
-  if (openBox) openBox.control.abort();
-  const control = new AbortController();
-  if (signal) signal.addEventListener('abort', () => control.abort());
+  if (ending) return DROPPED;
+  if (rest.signal && rest.signal.aborted) return null; // the page answered while this box waited
   let finish;
-  const mine = { rank, control, done: new Promise((resolve) => { finish = resolve; }) };
-  openBox = mine;
+  openBox = { kind, done: new Promise((resolve) => { finish = resolve; }) };
   try {
     for (;;) {
-      const config = { type: 'warning', noLink: true, ...box, buttons, defaultId: 0, ...rest, signal: control.signal };
+      const config = { type: 'warning', noLink: true, ...box, buttons, defaultId: 0, ...rest };
       const result = mainWindow ? await dialog.showMessageBox(mainWindow, config) : await dialog.showMessageBox(config);
-      if (!control.signal.aborted && buttons[result.response] !== OPEN_LOGS) return buttons[result.response];
-      if (!control.signal.aborted) await shell.openPath(app.getPath('logs'));
-      if (control.signal.aborted) return REPLACED;
+      if (buttons[result.response] !== OPEN_LOGS) return buttons[result.response];
+      await shell.openPath(app.getPath('logs'));
+      if (config.signal && config.signal.aborted) return null;
     }
   } finally {
-    if (openBox === mine) openBox = null;
+    openBox = null;
     finish();
   }
 }
@@ -548,7 +546,6 @@ function onTerminate() {
   closeConfirmed = true;
   quitting = true;
   ending = true;
-  if (openBox) openBox.control.abort();
   if (!mainWindow) {
     app.quit();
     return;
@@ -577,13 +574,13 @@ async function engineStoppedBox() {
   if (engineStoppedShown) return;
   engineStoppedShown = true;
   const choice = await askBox(texts.engineStopped(logFiles()), [RESTART, CLOSE, OPEN_LOGS],
-    { cancelId: 1, rank: RANK.stopped });
-  if (choice !== REPLACED) endApplication(choice === RESTART);
+    { cancelId: 1, kind: 'stopped' });
+  if (choice !== DROPPED) endApplication(choice === RESTART);
 }
 
 async function pageStoppedBox() {
-  const choice = await askBox(texts.PAGE_STOPPED, [RESTART, CLOSE, OPEN_LOGS], { cancelId: 1, rank: RANK.stopped });
-  if (choice !== null && choice !== REPLACED) endApplication(choice === RESTART);
+  const choice = await askBox(texts.PAGE_STOPPED, [RESTART, CLOSE, OPEN_LOGS], { cancelId: 1, kind: 'stopped' });
+  if (choice !== null && choice !== DROPPED) endApplication(choice === RESTART);
 }
 
 // G6-01: a page that stops answering is noticed by asking it something small every 5 s. Chromium's own 'unresponsive'
@@ -608,7 +605,7 @@ function watchPage(contents) {
         if (closeAsking) { arm(); return; } // one question at a time
         asked.box = new AbortController();
         const choice = await askBox(texts.NOT_ANSWERING, ['Wait', CLOSE, RESTART], { cancelId: 0, signal: asked.box.signal,
-          rank: RANK.hang });
+          kind: 'hang' });
         if (waiting !== asked || asked.box.signal.aborted) return;
         if (choice === CLOSE || choice === RESTART) endApplication(choice === RESTART);
         else arm();
@@ -657,7 +654,7 @@ async function confirmClose() {
   if (question !== null) {
     const { buttons, ...box } = question;
     record('close-question', { message: box.message });
-    const choice = await askBox(box, buttons, { type: 'question', cancelId: 0, rank: RANK.close });
+    const choice = await askBox(box, buttons, { type: 'question', cancelId: 0, kind: 'close' });
     if (choice !== null && choice !== buttons[1]) return;
   }
   closeConfirmed = true;
