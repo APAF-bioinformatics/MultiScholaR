@@ -67,6 +67,7 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
               width = "100%"
             ),
             shiny::helpText("Minimum groups that must meet the replicate threshold (default: 2)"),
+            shiny::helpText("The last QC step, Protein Replicate Filter, uses this number too: it keeps a protein only if it has at least 2 values in each of this many groups."),
             # KIT-280 (VAL-354, VAL-365): drafts for the owner's wording pass.
             shiny::helpText("A value at or below the percentile below counts as present: only an absent value counts as missing."),
             shiny::helpText(PROTEIN_DIA_PEPTIDE_FILTER_SENTENCE),

@@ -1077,6 +1077,10 @@ workflowReplayRuleMarkers <- list(
     # counted such a value as missing and wrote no mark ("missing"). The row is the last one at the time of writing.
     threshold_values_in_filter = list(option = "MultiScholaR.missing_filter_threshold_rule", current = "present",
         earlier = "missing"),
+    # G1-29 (VAL-1248): the protein replicate filter requires values in as many groups as the Protein Intensity Filter's
+    # "Min Groups Required" ("intensity_filter"); records made before required 2 whatever it was ("two").
+    replicate_filter_groups = list(option = "MultiScholaR.replicate_filter_groups", current = "intensity_filter",
+        earlier = "two"),
     # KIT-313 (VAL-550, VAL-554 O-5): the first-pass controls of the design first_pass_nulls are the features that changed
     # least, at most the declared share of them, and the joint check of the factors against the groups may refuse
     # ("least_changed_share"); records made before kept the 75 percent outside the 25 percent most significant and never

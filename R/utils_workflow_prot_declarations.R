@@ -288,6 +288,13 @@ computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parame
     max_groups <- object@args[[section]]$max_groups_percentage_cutoff
     removeRowsWithMissingValuesPercentFn <- removeRowsWithMissingValuesPercent
     filtered <- removeRowsWithMissingValuesPercentFn(object)
+    # G1-29: the Protein Replicate Filter, run later, requires this many groups. Recorded only when it is not the
+    # replicate filter's own 2, so that the default leaves the object as before; a step replayed from an earlier
+    # record records nothing.
+    groups_marker <- workflowReplayRuleMarkers$replicate_filter_groups
+    if (!strict && parameters$min_groups != 2 &&
+        !identical(getOption(groups_marker$option), groups_marker$earlier))
+        filtered@args$removeProteinsWithOnlyOneReplicate$min_groups <- as.integer(parameters$min_groups)
     # KIT-280 (VAL-365 Q1): the proteins kept with a value at or below the threshold are marked, once here and not in the
     # kernel, so that the clean-up after RUV never recomputes it. The threshold is that of the table before the filter. A
     # step replayed under the earlier threshold rule writes no mark, so that it reproduces its recorded digests.
@@ -515,7 +522,9 @@ diaProteinIntensityFilterOperation <- function(protected = FALSE) {
         # rounded-percentage comparison (`workflowReplayRuleMarkers`). KIT-280 (VAL-354): a value at or below the intensity
         # threshold counts as present and the step marks the proteins kept with one; a recorded step without
         # `threshold_values_in_filter` replays with the earlier rule and writes no mark.
-        fixed = list(missing_value_comparison = "counts", threshold_values_in_filter = "present"))
+        # G1-29: a recorded step without `replicate_filter_groups` replays with the replicate filter's fixed 2.
+        fixed = list(missing_value_comparison = "counts", threshold_values_in_filter = "present",
+            replicate_filter_groups = "intensity_filter"))
 }
 
 #' The duplicate-protein removal as a declaration (KIT-015): unit feature group by the active protein key

@@ -40,6 +40,7 @@ removeEmptyRows <- function(input_table, col_pattern, row_id) {
 #' @export
 #' @param input_table,samples_id_tbl,input_table_sample_id_column,sample_id_tbl_sample_id_column,replicate_group_column,protein_id_column,quantity_column,core_utilisation Runtime inputs used by this function; see the usage section for accepted values.
 #' @param protected_ids Optional. Protein identifiers kept whatever the rules decide (the user's supplied RUV controls), unless they have no value in any sample. Without it, no protein is exempt.
+#' @param min_groups Number of groups in which a protein needs at least two values to be kept (default 2).
 removeProteinsWithOnlyOneReplicateHelper <- function(
   input_table,
   samples_id_tbl,
@@ -49,7 +50,8 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
   protein_id_column = Protein.Ids,
   quantity_column = Protein.Normalised,
   core_utilisation,
-  protected_ids = NULL
+  protected_ids = NULL,
+  min_groups = 2L
 ) {
   # Count technical replicates locally unless a real multidplyr cluster is supplied.
   prepared_table <- input_table |>
@@ -69,13 +71,14 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
       ungroup()
   }
 
-  ## Need to have two or more replicates in at least two groups to be included
+  ## Need to have two or more replicates in at least `min_groups` groups to be included (G1-29: 2 unless the
+  ## Protein Intensity Filter's "Min Groups Required" was changed)
   proteins_in_two_or_more_groups_with_two_or_more_replicates <- num_tech_reps_per_sample_and_protein |>
     dplyr::filter(counts > 1) |>
     group_by({{ protein_id_column }}) |>
     summarise(num_groups = n()) |>
     ungroup() |>
-    dplyr::filter(num_groups > 1) |>
+    dplyr::filter(num_groups >= min_groups) |>
     dplyr::select(-num_groups) |>
     distinct()
 
