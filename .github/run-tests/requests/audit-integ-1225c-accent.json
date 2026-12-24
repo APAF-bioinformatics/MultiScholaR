@@ -1,0 +1,36 @@
+{
+  "requested_by": "Audit of ux-fix2-integration-1224: probes",
+  "label": "audit integration third accent",
+  "package_commit": "924befd6752b63566179a6b13b666b9fdaeaddb8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "MOFA2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "integration",
+        "extra"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out",
+        "AU_ACCENT3": "1"
+      },
+      "out": "ux-out/integration/extra",
+      "timeout_minutes": 80
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
