@@ -1,0 +1,31 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: affected files after the capture update",
+ "label": "uxfix2-qcnorm-b-fixed",
+ "package_commit": "aacf490ad79772c229ccfef6eeaf14b9b2c6f536",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-gui-entry-proteomics.R",
+  "test-lipid-01h-qc-s4-module-characterization.R",
+  "test-metab-01g-s4-plot-pca-characterization.R",
+  "test-omic-design-module.R",
+  "test-omic-norm-module.R",
+  "test-prot-s4-qc-direct-shared.R",
+  "test-ux-g132b-qvalue-after-later-steps.R",
+  "test-ux-g327b-scale-and-axis.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
