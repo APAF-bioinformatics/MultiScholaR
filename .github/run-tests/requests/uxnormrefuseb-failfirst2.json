@@ -1,0 +1,21 @@
+{
+  "requested_by": "UX normrefuse-b: fail-first, the new handler tests on 731c4ea2",
+  "label": "uxnormrefuseb failfirst2",
+  "package_commit": "b91a7c36d757f4da6964fc2dad4e3e1056d6a344",
+  "base_commit": "731c4ea2c025295e308dc801f13d1b28c031d90e",
+  "tools_ref": "b91a7c36d757f4da6964fc2dad4e3e1056d6a344",
+  "tests": [
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
