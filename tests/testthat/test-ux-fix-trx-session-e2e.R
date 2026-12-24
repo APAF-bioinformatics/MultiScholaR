@@ -108,7 +108,11 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     cat("\n---- differential tab ----\n", .trx_session_text(second, ".tab-pane.active"), "\n")
     e2e_switch_workflow_tab(second, "transcriptomics", "norm", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
-    cat("\n---- normalisation tab ----\n", .trx_session_text(second, ".tab-pane.active"), "\n")
+    panel <- .trx_session_text(second, ".tab-pane.active")
+    cat("\n---- normalisation tab ----\n", panel, "\n")
+    # The control-gene search of the exporting window is on the loaded tab.
+    expect_match(panel, "Best k: [0-9]")
+    expect_match(panel, "Separation: ")
     reports$second <- finish(second, labels[["second"]])
     e2e_assert_no_error_notifications(second)
   })

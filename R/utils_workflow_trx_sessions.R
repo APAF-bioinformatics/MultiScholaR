@@ -95,6 +95,24 @@ markTrxSessionExported <- function(workflowData) {
     invisible(NULL)
 }
 
+#' What the Normalization tab shows of its last run and only the tab holds: the control-gene search's result and what
+#' the run did with the design. A figure is kept as its drawn form, which carries no live objects.
+#' @noRd
+trxSessionNormTab <- function(normData) {
+    drawn <- function(plot) if (inherits(plot, "ggplot")) ggplot2::ggplotGrob(stripProtNormQcPlotOwners(plot)) else plot
+    grid <- lapply(shiny::isolate(normData$ruv_optimization_results), function(result) {
+        result$cancor_plot <- drawn(result$cancor_plot)
+        result
+    })
+    design <- shiny::isolate(normData$ruv_design_result)
+    if (!is.null(design$separation_plot)) design$separation_plot <- drawn(design$separation_plot)
+    list(ruv_optimization_results = grid, ruv_design_result = design)
+}
+
+#' A kept figure as the tab's renderers draw it.
+#' @noRd
+trxSessionPlot <- function(plot) if (inherits(plot, "grob")) cowplot::ggdraw() + cowplot::draw_grob(plot) else plot
+
 #' Export the transcriptomics session (the `norm$export$handler`; the tab has checked that the head is the last
 #' normalisation's).
 #' @return The publication receipt, or FALSE, invisibly.
@@ -124,7 +142,7 @@ exportTrxNormSession <- function(input, workflowData, experimentPaths, experimen
                 if (!is.null(value)) references[[field]] <- saveTrxSessionTable(value, field, manager)
             }
             metadata <- list(omic_type = "transcriptomics", experiment_label = experimentLabel, export_timestamp = Sys.time(),
-                config_list = bus$config_list, bus = bus[names(bus) != "config_list"])
+                config_list = bus$config_list, bus = bus[names(bus) != "config_list"], norm_tab = trxSessionNormTab(normData))
             runDIANativeSessionExport(manager, metadata, source_dir, extra_references = references,
                 dependencies = collectTrxSessionFiles(manager, experimentPaths),
                 prepare_outputs = function(metadata, request) {
@@ -155,6 +173,14 @@ restoreTrxNormTabState <- function(workflowData, normData, config) {
     normData$ruv_corrected_obj <- getWorkflowStateReference(manager, "trx_ruvs")
     normData$normalization_complete <- TRUE
     normData$ruv_complete <- TRUE
+    held <- shiny::isolate(workflowData$trx_session_norm_tab)
+    normData$ruv_optimization_results <- lapply(held$ruv_optimization_results %||% list(), function(result) {
+        result$cancor_plot <- trxSessionPlot(result$cancor_plot)
+        result
+    })
+    design <- held$ruv_design_result
+    if (!is.null(design$separation_plot)) design$separation_plot <- trxSessionPlot(design$separation_plot)
+    normData$ruv_design_result <- design
     normData$plot_refresh_trigger <- shiny::isolate(normData$plot_refresh_trigger %||% 0) + 1
     invisible(TRUE)
 }
@@ -270,6 +296,7 @@ adoptTrxSession <- function(imported, workflowData, session, paths) {
         status[["differential_analysis"]] <- "pending"
         workflowData$tab_status <- status
     }
+    workflowData$trx_session_norm_tab <- metadata$norm_tab
     workflowData$native_session_restored <- Sys.time()
     workflowData$state_update_trigger <- Sys.time()
     c(restored, list(metadata = metadata))
