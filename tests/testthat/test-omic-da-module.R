@@ -297,10 +297,11 @@ omicDaW1FrozenUi <- list(
             `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
     # VAL-1254: trx gained the session load with its chooser; digest, ids, labels, help and defaults re-frozen.
     trx = list(
-        html = "adce81c7c333b3d131d29ad8a08c34c33b065cc8c8bdf3610e75d7ce9787198b",
+        html = "5fb364cb1218786db2065923565ff9cdeea5c9d61f5f8b25493137a18467f5e0",
         inputs = c(
             "de-da_q_val_thresh", "de-da_results_tabs", "de-da_test", "de-download_da_results",
-            "de-load_filtered_session", "de-run_da_analysis", "de-session_archive", "de-session_archive_typed",
+            "de-load_filtered_session", "de-run_da_analysis", "de-session_archive_standard",
+            "de-session_archive_standard_progress",
             "de-table_assay", "de-table_contrast", "de-table_max_rows",
             "de-table_significance", "de-treat_lfc_cutoff", "de-volcano_assay", "de-volcano_contrast",
             "de-volcano_glimma_container", "de-volcano_interactive"),
@@ -312,7 +313,7 @@ omicDaW1FrozenUi <- list(
         tabs = c("Volcano Plot", "Results Table"),
         labels = c(
             `de-da_q_val_thresh` = "FDR (BH) threshold:", `de-da_test` = "Test:",
-            `de-session_archive_typed` = "Or type or paste the full path",
+            `de-session_archive_standard` = "Saved session (optional):",
             `de-table_assay` = "Select Assay:", `de-table_contrast` = "Select Contrast:",
             `de-table_max_rows` = "Max Rows:", `de-table_significance` = "Show:",
             `de-treat_lfc_cutoff` = "Fold-change line (display only; no test):",
@@ -335,7 +336,7 @@ omicDaW1FrozenUi <- list(
             `de-volcano_assay` = "Combined=Combined selected",
             `de-volcano_contrast` = character(0)),
         defaults = c(
-            `de-da_q_val_thresh` = "0.05", `de-da_test` = "edgeR_QL", `de-session_archive_typed` = "", `de-table_assay` = "All",
+            `de-da_q_val_thresh` = "0.05", `de-da_test` = "edgeR_QL", `de-table_assay` = "All",
             `de-table_max_rows` = "1000", `de-table_significance` = "significant",
             `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
     prot = list(
