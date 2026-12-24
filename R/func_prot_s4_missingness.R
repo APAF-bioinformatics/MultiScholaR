@@ -113,7 +113,7 @@ setMethod(
       }
       tryCatch(
         {
-          dpcfit <- limpa::dpc(protein_matrix)
+          dpcfit <- limpa::dpc(omicsDpcFitMatrix(protein_matrix, theObject@design_matrix, theObject@sample_id))
           dpc_params <- dpcfit
           if (verbose) {
             log_info("DPC parameters estimated:")
@@ -452,7 +452,7 @@ setMethod(
       tryCatch(
         {
           # Estimate DPC using the peptide data
-          dpcfit <- engine_fn("dpc")(y_peptide)
+          dpcfit <- engine_fn("dpc")(omicsDpcFitMatrix(y_peptide, design_matrix, sample_id_column))
           dpc_params <- dpcfit # Use the full DPC object
 
           # Interpret the slope
