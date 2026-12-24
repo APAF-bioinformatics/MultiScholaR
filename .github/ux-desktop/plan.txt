@@ -1,3 +1,2 @@
-linux: r3
-windows: r3w
-# re-audit run 3: the new-project refusals (the driver itself made the folder in run 1)
+windows: r-winst
+# r-winst, last attempt: the installer keeps a second small window; the click went there (mechanics)
