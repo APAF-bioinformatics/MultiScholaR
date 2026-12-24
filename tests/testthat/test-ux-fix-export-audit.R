@@ -488,16 +488,22 @@ test_that("after a report without a Save, the next Copy does not publish the ear
     dirs$proteomics$study_report_dir <- file.path(dirs$proteomics$results_summary_dir, "Study_report")
     published <- file.path(dirs$proteomics$study_report_dir, "study_parameters.txt")
     method <- function(file) any(grepl("quantile", readLines(file, warn = FALSE)))
+    # Save was never pressed: no settings file before the report, none after it, also when the report fails
     expect_null(uxaCopy(fixture, dirs)$error)
-    before <- readLines(source)
+    expect_false(file.exists(source))
     uxaReport(fixture, dirs)
     expect_true(method(published))
-    expect_identical(readLines(source), before)
+    expect_false(file.exists(source))
     uxaReport(fixture, dirs, render = function() stop("render failed"))
-    expect_identical(readLines(source), before)
+    expect_false(file.exists(source))
+    # a settings file that was there is put back as it was
+    writeLines("Study Parameters", source)
+    uxaReport(fixture, dirs)
+    expect_identical(readLines(source), "Study Parameters")
+    unlink(source)
     uxaNormaliseWith(fixture, norm, "none")
     expect_null(uxaCopy(fixture, dirs)$error)
-    expect_false(method(published))
+    expect_false(file.exists(published) && method(published))
     archives <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
     folder <- withr::local_tempdir()
     utils::untar(archives[which.max(file.mtime(archives))], exdir = folder)
@@ -646,6 +652,9 @@ test_that("with Save never pressed, neither Copy nor the report says the argumen
     testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(fallbackWritten = TRUE,
             error = NULL, optional = list(), failed = list()),
         renderWorkflowSummaryReport = function(...) list(path = report), .package = "MultiScholaR")
+    # the mock session has neither of these two
+    testthat::local_mocked_bindings(outputOptions = function(...) invisible(NULL),
+        showNotification = function(...) invisible(NULL), .package = "shiny")
     utils::capture.output(suppressWarnings(suppressMessages(shiny::testServer(mod_omic_summary_server,
         args = list(project_dirs = project, omic_type = "lipidomics", experiment_label = "uxa",
             workflow_data = new.env(parent = emptyenv()), config = omicGuiConfig("lipidomics")$summary), {
