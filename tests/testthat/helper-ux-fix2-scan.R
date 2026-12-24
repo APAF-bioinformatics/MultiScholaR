@@ -167,6 +167,13 @@ uxf3Landmarks <- "
   ].join(' ');
 })()"
 
+# On the lane's base the omics' pages are tab panes outside any tab container (G2-04), so a page is not shown until the
+# pane and the panes around it are marked as open. On the repaired code this changes nothing.
+uxfShow <- function(driver, omic) {
+  driver$run_js(sprintf(paste0("document.querySelectorAll('#shiny-tab-%s_tab').forEach(function(p) { for (var e = p; e; ",
+    "e = e.parentElement) if (e.classList.contains('tab-pane')) e.classList.add('active'); });"), omic))
+}
+
 uxf3Scan <- function(driver, omic) {
   js <- function(code) driver$get_js(code)
   tab <- function() {
@@ -178,6 +185,7 @@ uxf3Scan <- function(driver, omic) {
   links <- sprintf("#shiny-tab-%s_tab a[data-toggle=tab], #shiny-tab-%s_tab a[data-toggle=pill]", omic, omic)
   driver$run_js(sprintf("document.querySelector('.sidebar-menu a[data-value=\"%s_tab\"]').click();", omic))
   Sys.sleep(2)
+  uxfShow(driver, omic)
   findings <- new.env(parent = emptyenv())
   findings$pages <- 0L
   add <- function(kind, where, text) {
