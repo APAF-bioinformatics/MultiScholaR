@@ -578,10 +578,13 @@ normaliseProtEnrichTaxonId <- function(organismTaxid) {
 #'
 #' The lists are `log2FC > up_cutoff` and `log2FC < -down_cutoff`, so both cutoffs are entered as positive numbers. A
 #' negative one puts features that went one way into the list of the other; it is refused, and its sign is never changed.
+#' A replay of a step recorded with a negative cutoff runs under the earlier rule (marker `enrichment_cutoff_sign`).
 #' @param up_cutoff,down_cutoff The run's cutoffs.
 #' @return TRUE, invisibly; otherwise a condition of class `workflow_enrichment_input`.
 #' @noRd
 checkEnrichmentCutoffs <- function(up_cutoff, down_cutoff) {
+  marker <- workflowReplayRuleMarkers$enrichment_cutoff_sign
+  if (identical(getOption(marker$option), marker$earlier)) return(invisible(TRUE))
   negative <- function(value) length(value) == 1L && isTRUE(suppressWarnings(as.numeric(value)) < 0)
   texts <- enrichmentNegativeCutoffTexts()
   problems <- c(if (negative(up_cutoff)) texts[["up"]], if (negative(down_cutoff)) texts[["down"]])
@@ -1798,6 +1801,14 @@ replayWorkflowEnrichmentStep <- function(manager, step, parameters, manifest, co
         go_propagation = parameters$go_propagation %||% "none",
         # KIT-203 (OD6): a record made before the rule, or with the q-value, replays with the q-value.
         significance_rule = parameters$significance_rule %||% "qvalue")
+    # G1-18: only a step made before could record a negative cutoff; it replays as it was computed then, and says so.
+    if (isTRUE(min(parameters$up_cutoff, parameters$down_cutoff) < 0)) {
+        marker <- workflowReplayRuleMarkers$enrichment_cutoff_sign
+        withr::local_options(stats::setNames(list(marker$earlier), marker$option))
+        cli::cli_warn(paste("Replayed step {.val {step$state}} was recorded with a negative fold-change cutoff, which new",
+            "runs refuse. The earlier rule was used, so its protein lists are as they were then: a negative cutoff also",
+            "puts proteins that changed the other way into that list."), class = "workflow_replay_earlier_rule")
+    }
     # KIT-167: a step recorded with the reference identifiers replays with them, the tool switched on for this step
     # only; its recorded mapping and GO-table SHA-256 are then compared below like every declared value.
     # KIT-432 B4: a step recorded with the user's annotation file replays with that file (its SHA-256 was checked

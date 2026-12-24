@@ -25,6 +25,38 @@ test_that("G1-18: the page says so under the box, and the labels say which way e
   expect_match(html, "Enter the down cutoff without a minus sign", fixed = TRUE)
 })
 
+test_that("G1-18: a step recorded with a negative cutoff replays to its tables and says so; a new run refuses it", {
+  skip_if_not_installed("GO.db")
+  skip_if_not_installed("clusterProfiler")
+  withr::local_envvar(MULTISCHOLAR_TEST_MODE = "false")
+  work <- withr::local_tempdir()
+  annotations <- goPropAnnotate(goPropT7Raw(), file.path(work, "cache"))
+  run_with <- function(root) {
+    utils::capture.output(result <- suppressMessages(suppressWarnings(
+      goPropRunProject(root, annotations, down_cutoff = -4))))
+    result
+  }
+  expect_error(run_with(file.path(work, "new")), "Enter the down cutoff without a minus sign")
+  made_before <- local({
+    testthat::local_mocked_bindings(checkEnrichmentCutoffs = function(...) invisible(TRUE))
+    run_with(file.path(work, "project"))
+  })
+  record <- jsonlite::read_json(made_before$record, simplifyVector = FALSE)
+  said <- character()
+  utils::capture.output(replayed <- withCallingHandlers(suppressMessages(
+    goPropReplay(file.path(work, "project"), record, file.path(work, "replay"))),
+    workflow_replay_earlier_rule = function(warning) said <<- c(said, conditionMessage(warning)),
+    warning = function(warning) invokeRestart("muffleWarning")))
+  expect_length(said, 1L)
+  expect_match(said, "was recorded with a negative fold-change cutoff", fixed = TRUE)
+  before <- goPropRunEvidence(made_before$state, made_before$paths$pathway_dir)
+  again <- goPropRunEvidence(replayed$state, replayed$pathway_dir)
+  expect_gt(sum(grepl("\\.tsv$", before$files$file)), 0L)
+  expect_identical(again$tables, before$tables)
+  expect_identical(again$files, before$files)
+  expect_null(getOption("MultiScholaR.enrichment_cutoff_sign"))
+})
+
 # --- G1-20: a dot stands at the height of its own p-value ----------------------------------------------------------
 
 test_that("G1-20: every dot of both plots is at minus log10 of its value", {
