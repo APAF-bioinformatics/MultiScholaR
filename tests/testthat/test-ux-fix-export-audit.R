@@ -402,6 +402,8 @@ test_that("lipidomics and metabolomics templates without a record of the assays 
             }
         }
         env$`%||%` <- function(a, b) if (!is.null(a)) a else b
+        # The template writes a debug log to a file the whole report sets up.
+        env$d66_log <- function(...) invisible(NULL)
         env$params <- list(omic_type = omic)
         text <- tryCatch(paste(env$FormatMethodDetails(list(num_assays = NA)), collapse = " "),
             error = function(e) conditionMessage(e))
