@@ -31,7 +31,7 @@ function use(laneId) {
   TAB = omic === 'proteomics' ? { design: 'design', qc: 'qc', norm: 'normalization', da: 'da', summary: 'session_summary' }
     : { design: 'design', qc: 'qc', norm: 'norm', da: 'de', summary: 'summary' };
 }
-use(LANE_ID[ROUTE]);
+use(LANE_ID[ROUTE] || (/^da-.*-dia-/.test(ROUTE) ? 'prot_dia' : 'prot_dia_limpa'));
 const id = (step, input) => `${W}${STEP[step]}-${input}`;
 const T = (x) => `[data-testid="${x}"]`;
 const I = (x) => `[id="${x}"]`;
@@ -793,9 +793,118 @@ async function pathRoute() {
   workerLogs();
 }
 
+// ------------------------------------------------------------------ Run DA: how often does it give no result?
+// Route da-<base|head>-<limpa|dia>-<job>: fresh application starts, one Run DA press each, the page left on the DA
+// tab. A result is the application's own "DA publication applied successfully" (or "finished and is saved") line
+// within 10 minutes. da-proof: one result, then a press whose worker is killed, to prove that the trace sees both.
+const APPLIED = /DA publication applied successfully|DA publication finished and is saved/;
+const DA_ERROR = /Error applying (DA publication|proteomics step)|Error in DA analysis/;
+const WATCH_NOTES = `(()=>{window.__da=[];if(window.__daObs)return;const have=new Map();const scan=()=>{const now=new Set(document.querySelectorAll('.shiny-notification'));
+  for(const n of now){const t=n.innerText.trim().replace(/\\s+/g,' ').slice(0,600);if(have.get(n)!==t){have.set(n,t);window.__da.push({at:new Date().toISOString(),shown:t});}}
+  for(const [n,t] of have){if(!now.has(n)){have.delete(n);window.__da.push({at:new Date().toISOString(),gone:t.slice(0,80)});}}};
+  window.__daObs=new MutationObserver(scan);window.__daObs.observe(document.body,{childList:true,subtree:true,characterData:true});})()`;
+const daState = () => page.eval(`(()=>{const t=(e)=>e?e.innerText.trim().replace(/\\s+/g,' ').slice(0,600):null;const b=document.querySelector('[data-testid="prot-da-run"]');
+  return {connected:!!(window.Shiny&&Shiny.shinyapp&&Shiny.shinyapp.isConnected()),busy:document.documentElement.classList.contains('shiny-busy'),
+  run_button_disabled:b?!!b.disabled||b.classList.contains('disabled'):'no button',da_status:t(document.getElementById('${id('da', 'da_status')}')),
+  notices:Array.from(document.querySelectorAll('.shiny-notification')).map(t),progress:Array.from(document.querySelectorAll('.shiny-progress-container, .shiny-progress-notification')).map(t),
+  output_errors:Array.from(document.querySelectorAll('.shiny-output-error')).filter(e=>e.offsetParent).map(t),
+  table_rows:Array.from(document.querySelectorAll('[id^="${W}${STEP.da}"] table tbody tr')).length,
+  images:Array.from(document.querySelectorAll('[id^="${W}${STEP.da}"] .shiny-plot-output img, [id^="${W}${STEP.da}"] iframe')).length,
+  tabs:Array.from(document.querySelectorAll('[id="${TABSET}"] a[data-value]')).map(a=>a.getAttribute('data-value')+(a.classList.contains('disabled')||a.closest('li').classList.contains('disabled')?':disabled':''))};})()`, 30000)
+  .catch((e) => ({ page_does_not_answer: e.message.slice(0, 200) }));
+const readFile = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (e) { return ''; } };
+function evidence(tag, trace) {
+  const dir = path.join(L.OUT, 'failed', tag);
+  fs.mkdirSync(dir, { recursive: true });
+  const roots = [...new Set((readFile(trace).match(/root=\S+/g) || []).map((x) => x.slice(5)))];
+  const listing = [];
+  for (const root of roots) {
+    listing.push(`config root ${root}`, ...L.tree(root, 400));
+    try { for (const f of fs.readdirSync(root).filter((x) => /^worker-.*\.log$/.test(x))) fs.copyFileSync(path.join(root, f), path.join(dir, f.replace(/multischolarwfx/, '').replace('.service', ''))); } catch (e) { listing.push(e.message); }
+  }
+  listing.push('project folder', ...L.tree(PROJECTS, 1500).filter((x) => /workflow-export|publication_pending|da_proteins|\.json /.test(x)));
+  fs.writeFileSync(path.join(dir, 'listing.txt'), listing.join('\n'));
+  fs.writeFileSync(path.join(dir, 'processes.json'), JSON.stringify(L.procs(), null, 1));
+  if (WIN && process.env.UX_HANDLE) for (const p of L.rProcs()) fs.writeFileSync(path.join(dir, `handles-${p.pid}.txt`), L.sh(process.env.UX_HANDLE, ['-accepteula', '-nobanner', '-p', String(p.pid)], { timeout: 60000 }));
+}
+async function daPress(r, trace, kill) {
+  const tag = `${r.route}-s${r.start}-p${r.press}`;
+  const from = rlogLines().length;
+  await page.eval(WATCH_NOTES);
+  log('DA PRESS', tag, await daState());
+  const t = Date.now();
+  await page.testid('prot-da-run');
+  r.outcome = 'no result, no message';
+  let two = false; let killed = !kill;
+  while (Date.now() - t < 600000) {
+    await sleep(kill && !killed ? 500 : 5000);
+    if (!killed && /operation=da_publication/.test(readFile(trace).split('DA-KILL-FROM').pop())) {
+      const w = L.procs().filter((p) => /workflowWorkerMain/.test(p.cmd));
+      if (w.length) { await sleep(3000); log('PROOF kill worker', w.map((p) => p.pid)); for (const p of w) L.kill(p.pid); killed = true; }
+    }
+    const lines = rlogLines().slice(from);
+    if (lines.some((l) => APPLIED.test(l))) { r.outcome = 'result'; break; }
+    const bad = lines.find((l) => DA_ERROR.test(l));
+    if (bad) { r.outcome = 'no result, error shown'; r.error = bad.slice(0, 400); break; }
+    if (!two && Date.now() - t >= 120000) { two = true; r.at2min = await daState(); shot(`${tag}-2min`); log('STATE 2 min', tag, r.at2min); }
+  }
+  r.seconds = Math.round((Date.now() - t) / 1000);
+  await sleep(5000);
+  r.after = await daState();
+  r.notices = await page.eval('window.__da||[]').catch(() => 'page does not answer');
+  r.exits = L.shellEvents().filter((e) => /r-exited|render-process-gone/.test(JSON.stringify(e))).length;
+  if (r.outcome !== 'result') { shot(`${tag}-end`); evidence(tag, trace); }
+  log('DA RESULT', r);
+  fs.appendFileSync(path.join(L.OUT, 'da.jsonl'), `${JSON.stringify(r)}\n`);
+}
+async function daRate() {
+  const proof = ROUTE === 'da-proof';
+  const want = proof ? 1 : 4;
+  const began = Date.now();
+  const stopFile = path.join(L.WORK, 'watch.stop');
+  const traces = path.join(L.OUT, 'trace');
+  fs.mkdirSync(traces, { recursive: true });
+  fs.rmSync(stopFile, { force: true });
+  const watcher = spawn('pwsh', ['-NoProfile', '-File', path.join(L.HERE, 'da', 'watch.ps1'), '-AppDir', L.APPDIR, '-Out', path.join(L.OUT, 'watch'),
+    '-ProcDump', process.env.UX_PROCDUMP, '-Stop', stopFile, '-Dumps', process.env.UX_DUMPS], { stdio: 'ignore' });
+  await sleep(8000);
+  let pressed = 0;
+  for (let k = 1; pressed < want && k <= want + 2 && Date.now() - began < 75 * 60000; k++) {
+    PROJECTS = path.join(L.WORK, 'projects', `${ROUTE}-s${k}`); BASE = path.join(PROJECTS, LABEL);
+    const trace = path.join(traces, `s${k}.log`);
+    try {
+      L.killAll(); await sleep(2000);
+      process.env.UX_TRACE_FILE = trace;
+      process.env.UX_TRACE_R = path.join(L.HERE, 'da', 'trace.R');
+      cacheFor();
+      await start();
+      if (!/trace ready/.test(readFile(trace))) throw new Error('the trace is not running in this start');
+      await step('setup', setup); await pipeline();
+      await goTab('da');
+      const before = rlogLines().join('\n');
+      log('start', k, 'ready to press', { correlation_or_ruv_step_seen: /ruv|correlation/i.test(before) });
+      pressed++;
+      const r = { route: ROUTE, start: k, press: 1 };
+      await daPress(r, trace, false);
+      if (proof) {
+        fs.appendFileSync(trace, 'DA-KILL-FROM\n');
+        await daPress({ route: ROUTE, start: k, press: 2 }, trace, true);
+      } else if (r.outcome !== 'result') {
+        await daPress({ route: ROUTE, start: k, press: 2 }, trace, false);
+      }
+    } catch (e) { log('START FAILED', k, e.message.slice(0, 400)); shot(`${ROUTE}-s${k}-failed`); }
+    try { await L.stop(); } catch (e) { L.killAll(); }
+    L.saveAppLogs(`s${k}`);
+  }
+  fs.writeFileSync(stopFile, '');
+  await sleep(3000);
+  watcher.kill();
+  log('DA PRESSED', String(pressed));
+}
+
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? s4Windows(ROUTE === 'lipid-save' ? ['prot_lfq', 'prot_dia_limpa'] : ['prot_dia', 'prot_tmt']) : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
+  await (ROUTE.startsWith('da-') ? daRate() : ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? s4Windows(ROUTE === 'lipid-save' ? ['prot_lfq', 'prot_dia_limpa'] : ['prot_dia', 'prot_tmt']) : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
-}, 85);
+}, ROUTE.startsWith('da-') ? 110 : 85);

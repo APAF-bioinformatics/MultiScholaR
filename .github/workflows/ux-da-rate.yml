@@ -1,0 +1,267 @@
+name: UX desktop DA rate
+
+# UX audit, report only (test tooling on branch ux-desktop-export-1224). The build steps are copied from
+# distributable.yml; nothing built is uploaded or cached: only screenshots and the application's text logs.
+
+on:
+  push:
+    branches: [ux-desktop-export-1224]
+    paths: [.github/ux-desktop/da-plan.txt]
+
+permissions:
+  contents: read
+
+env:
+  R_VERSION: "4.6.1"
+  # Bioconductor 3.23's release (bioconductor.org/config.yaml): the first snapshot date scored.
+  BIOC_RELEASE_DATE: "2026-04-29"
+  # python-build-standalone (astral-sh) release and the CPython in it; MOFA2 pins Python 3.12.
+  PBS_RELEASE: "20261110"
+  PBS_PYTHON: "3.12.16"
+  PANDOC_VERSION: "3.11"
+  NODE_VERSION: "22"
+  # KIT-176: the release line the package commit is taken from (packaging/package-commit.sh).
+  RELEASE_LINE: v0.9-staging
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      routes: ${{ steps.plan.outputs.routes }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        run: |
+          echo "routes=$(sed -n 's/^windows: *//p' .github/ux-desktop/da-plan.txt | jq -R -c 'split(" ") | map(select(length>0))')" | tee -a "$GITHUB_OUTPUT"
+
+  windows:
+    name: "Windows ${{ matrix.route }}"
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        route: ${{ fromJSON(needs.plan.outputs.routes) }}
+    runs-on: windows-2025
+    timeout-minutes: 240
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: "The application's commit for this route; the test tooling stays that of this branch"
+        shell: bash
+        run: |
+          case "${{ matrix.route }}" in
+            da-base-*) ref=13051d9baad30f2ca1444f19b6cde3cde6cae1d7 ;;
+            *) ref=cacd22185e41cd7ba1fa552b198698a6b80dcfab ;;
+          esac
+          cp -r .github/ux-desktop "$RUNNER_TEMP/ux-desktop"
+          git checkout -q -f "$ref"
+          rm -rf .github/ux-desktop && cp -r "$RUNNER_TEMP/ux-desktop" .github/ux-desktop
+          echo "application commit $(git rev-parse HEAD)"; git status --porcelain | head
+      - name: Paths
+        run: |
+          "BUNDLE=$env:RUNNER_TEMP\stage\bundle" >> $env:GITHUB_ENV
+          "MOVED=$env:RUNNER_TEMP\re located\msr moved" >> $env:GITHUB_ENV
+          "TOOLS_LIB=$env:RUNNER_TEMP\tools-lib" >> $env:GITHUB_ENV
+          "OUT=$env:RUNNER_TEMP\evidence" >> $env:GITHUB_ENV
+          "R_LIBS_USER=$env:RUNNER_TEMP\nonexistent-user-library" >> $env:GITHUB_ENV
+          "R_LIBS_SITE=$env:RUNNER_TEMP\nonexistent-site-library" >> $env:GITHUB_ENV
+          "runner's own R on the PATH: $((Get-Command Rscript.exe -ErrorAction SilentlyContinue).Source); Python: $((Get-Command python -ErrorAction SilentlyContinue).Source)"
+      - name: R ${{ env.R_VERSION }} into the folder (CRAN installer, silent); Rtools45 for the build
+        run: |
+          pwsh -NoProfile -File packaging\windows\assemble.ps1 -Action r -Bundle $env:BUNDLE -RVersion $env:R_VERSION
+          New-Item -ItemType Directory -Force $env:TOOLS_LIB, $env:OUT | Out-Null
+          & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla -e "install.packages('jsonlite', lib = commandArgs(TRUE)[[1]], repos = 'https://packagemanager.posit.co/cran/latest', type = 'binary')" $env:TOOLS_LIB
+          if ($LASTEXITCODE -ne 0) { throw "could not install jsonlite into the build-tool library" }
+      - name: "Rust for the internal packages: the GNU target R links against"
+        # Pinned to the toolchain that built fast_duckdb@e724f90b (now a3c31a3c, the same files; VAL-440) and fast_limpa_dpc@87a90b89 on Windows in run
+        # 44275615462 (stable moved to 1.100.0 with image 20261116 and both failed to build in run 44368107499).
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --target x86_64-pc-windows-gnu
+          "RUSTUP_TOOLCHAIN=1.99.1" >> $env:GITHUB_ENV
+          $env:RUSTUP_TOOLCHAIN = '1.99.1'
+          rustc --version; cargo --version; rustup show
+      - name: "The package commit: where the build left the release line, if the package source there equals what was built"
+        shell: bash
+        run: |
+          echo "packaging/package-commit.sh sha256 $(sha256sum packaging/package-commit.sh | cut -d' ' -f1)"
+          source packaging/package-commit.sh
+          package_tree_checks "$(git rev-parse HEAD)"
+          result=$(package_commit_rule HEAD "origin/$RELEASE_LINE")
+          package_commit="${result%% *}"
+          on_release_line="${result##* }"
+          echo "package commit $package_commit; on the release line ($RELEASE_LINE): $on_release_line; build commit $(git rev-parse HEAD)"
+          { echo "MSR_PACKAGE_COMMIT=$package_commit"; echo "MSR_PACKAGE_ON_RELEASE_LINE=$on_release_line"; } >> "$GITHUB_ENV"
+      - name: "Install the library: snapshot binaries, the source builds, the internal packages attempted (read token), MultiScholaR from this commit"
+        env:
+          MSR_INTERNAL: required
+          GITHUB_PAT: ${{ secrets.DEPS_READ_TOKEN }}
+        run: |
+          $env:PATH = "C:\rtools45\x86_64-w64-mingw32.static.posix\bin;C:\rtools45\usr\bin;$env:PATH"
+          $env:R_LIBS = $env:TOOLS_LIB
+          $rscript = "$env:BUNDLE\R\bin\Rscript.exe"
+          & $rscript --vanilla packaging\r\install-library.R plan . $env:OUT
+          if ($LASTEXITCODE -ne 0) { throw "plan failed" }
+          & $rscript --vanilla packaging\r\install-library.R install . $env:OUT *>&1 | Tee-Object -FilePath "$env:OUT\install-library.log"
+          if ($LASTEXITCODE -ne 0) { throw "install failed" }
+          "built from source:"; Select-String -Path "$env:OUT\install-library.log" -Pattern 'installing \*source\* package' | ForEach-Object Line
+          Select-String -Path "$env:OUT\install-library.log" -Pattern '^INTERNAL ' | ForEach-Object Line
+      - name: The version table against the laptop's lockfile
+        run: |
+          $env:R_LIBS = $env:TOOLS_LIB
+          & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla packaging\r\version-table.R . "$env:BUNDLE\R\library" "$env:OUT\bundle-sources.tsv" "$env:OUT\install-library.log" $env:OUT *>&1 | Tee-Object -FilePath "$env:OUT\version-table.log"
+          if ($LASTEXITCODE -ne 0) { throw "version table failed" }
+          Get-Content "$env:OUT\version-table.md" >> $env:GITHUB_STEP_SUMMARY
+      - name: Standalone Python with mofapy2 (hashes checked)
+        run: |
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\python.tar.gz" "https://github.com/astral-sh/python-build-standalone/releases/download/${env:PBS_RELEASE}/cpython-${env:PBS_PYTHON}%2B${env:PBS_RELEASE}-x86_64-pc-windows-msvc-install_only.tar.gz"
+          & "$env:SystemRoot\System32\tar.exe" -xzf "$env:RUNNER_TEMP\python.tar.gz" -C $env:BUNDLE
+          if ($LASTEXITCODE -ne 0) { throw "could not unpack Python" }
+          $env:PYTHONNOUSERSITE = '1'
+          & "$env:BUNDLE\python\python.exe" -m pip install --no-cache-dir --no-warn-script-location --require-hashes --only-binary=:all: --no-deps -r packaging\python\requirements.txt
+          if ($LASTEXITCODE -ne 0) { throw "pip install failed" }
+          & "$env:BUNDLE\python\python.exe" -m pip list | Tee-Object -FilePath "$env:OUT\python-packages.txt"
+      - name: Pandoc ${{ env.PANDOC_VERSION }}
+        run: |
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\pandoc.zip" "https://github.com/jgm/pandoc/releases/download/${env:PANDOC_VERSION}/pandoc-${env:PANDOC_VERSION}-windows-x86_64.zip"
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\pandoc.zip" -DestinationPath "$env:RUNNER_TEMP\pandoc"
+          New-Item -ItemType Directory -Force "$env:BUNDLE\pandoc" | Out-Null
+          Copy-Item "$env:RUNNER_TEMP\pandoc\pandoc-${env:PANDOC_VERSION}\*" "$env:BUNDLE\pandoc\" -Recurse
+          & "$env:BUNDLE\pandoc\pandoc.exe" --version | Select-Object -First 1
+      - name: DIAMOND (KIT-167; release asset verified against inst/extdata/diamond-pin.tsv)
+        run: |
+          $pin = Import-Csv -Delimiter "`t" inst\extdata\diamond-pin.tsv | Where-Object platform -eq 'windows'
+          curl.exe -fsSL -o "$env:RUNNER_TEMP\diamond.zip" $pin.archive_url
+          if ((Get-Item "$env:RUNNER_TEMP\diamond.zip").Length -ne [int64]$pin.archive_bytes) { throw "DIAMOND archive size differs from the pin" }
+          if ((Get-FileHash -Algorithm SHA256 "$env:RUNNER_TEMP\diamond.zip").Hash.ToLower() -ne $pin.archive_sha256) { throw "DIAMOND archive SHA-256 differs from the pin" }
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP\diamond.zip" -DestinationPath "$env:RUNNER_TEMP\diamond"
+          New-Item -ItemType Directory -Force "$env:BUNDLE\diamond" | Out-Null
+          $exe = Get-ChildItem -Recurse -Filter diamond.exe "$env:RUNNER_TEMP\diamond" | Select-Object -First 1
+          Copy-Item $exe.FullName "$env:BUNDLE\diamond\diamond.exe"
+          $measured = (Get-FileHash -Algorithm SHA256 "$env:BUNDLE\diamond\diamond.exe").Hash.ToLower()
+          Write-Output "KIT167 executable_sha256 $measured"
+          if ($pin.executable_sha256 -ne 'NA' -and $measured -ne $pin.executable_sha256) { throw "DIAMOND executable SHA-256 differs from the pin" }
+          & "$env:BUNDLE\diamond\diamond.exe" version
+      - name: "KIT-430: leave out what the application never reads, then import every bundled Python package"
+        id: prune
+        run: |
+          $python = "$env:BUNDLE\python\python.exe"
+          $before = (Get-ChildItem -LiteralPath $env:BUNDLE -Recurse -File -Force | Measure-Object).Count
+          & $python -I -B packaging\verify\prune-bundle.py $env:BUNDLE windows "$env:OUT\prune.log"
+          if ($LASTEXITCODE -ne 0) { throw "the prune failed (a rule matched nothing, or a path was outside the bundle)" }
+          "bundle files: $before -> $((Get-ChildItem -LiteralPath $env:BUNDLE -Recurse -File -Force | Measure-Object).Count)"
+          & $python -I -B -c "import numpy, scipy, sklearn, pandas, h5py, threadpoolctl, dtw, mofapy2.run.entry_point; print('python imports ok')"
+          if ($LASTEXITCODE -ne 0) { throw "a bundled Python package no longer imports" }
+      - name: Size; move the folder to a path with spaces
+        id: move
+        run: |
+          function Get-SizeMiB($path) { [math]::Round((Get-ChildItem -LiteralPath $path -Recurse -File -Force | Measure-Object Length -Sum).Sum / 1MB) }
+          $lines = @('### Windows bundle, size (MiB)', '```')
+          foreach ($part in '.', 'R', 'R\library', 'python', 'pandoc') { $lines += "{0,6}  bundle\{1}" -f (Get-SizeMiB (Join-Path $env:BUNDLE $part)), $part }
+          $lines += "files: $((Get-ChildItem -LiteralPath $env:BUNDLE -Recurse -File -Force).Count)"
+          $lines += 'largest R packages:'
+          $lines += Get-ChildItem "$env:BUNDLE\R\library" -Directory | ForEach-Object { [pscustomobject]@{ MiB = Get-SizeMiB $_.FullName; Name = $_.Name } } | Sort-Object MiB -Descending | Select-Object -First 12 | ForEach-Object { "{0,6}  {1}" -f $_.MiB, $_.Name }
+          $lines += '```'
+          $lines | Tee-Object -FilePath "$env:OUT\sizes.txt" | Out-File -Append $env:GITHUB_STEP_SUMMARY
+          New-Item -ItemType Directory -Force (Split-Path $env:MOVED) | Out-Null
+          Move-Item -LiteralPath $env:BUNDLE -Destination $env:MOVED
+          if (Test-Path $env:BUNDLE) { throw "the bundle is still at its build location" }
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Version stamp and third-party notices
+        id: stamp
+        run: |
+          $version = (Select-String -Path DESCRIPTION -Pattern '^Version:\s*(.+)$').Matches[0].Groups[1].Value.Trim()
+          $packageVersion = node -p "require('./packaging/electron/package.json').version"
+          if ($packageVersion -ne $version) { throw "package.json has $packageVersion, DESCRIPTION $version" }
+          $electron = node -p "require('./packaging/electron/package-lock.json').packages['node_modules/electron'].version"
+          & "$env:MOVED\R\bin\Rscript.exe" --vanilla packaging\r\notices.R $env:MOVED . "$env:OUT\bundle-sources.tsv" packaging\electron\stamp $electron *>&1 | Tee-Object -FilePath "$env:OUT\notices.log"
+          if ($LASTEXITCODE -ne 0) { throw "notices failed" }
+          Get-Content packaging\electron\stamp\VERSION.json
+          "VERSION=$version" >> $env:GITHUB_ENV
+      - name: The Electron shell and the NSIS per-user installer
+        id: electron
+        working-directory: packaging/electron
+        run: |
+          New-Item -ItemType Directory -Force build | Out-Null
+          Copy-Item ..\..\inst\shiny\www\MultiScholaR.png build\icon.png
+          Move-Item -LiteralPath $env:MOVED -Destination runtime
+          npm ci --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
+          node patch-nsis-extract.js
+          if ($LASTEXITCODE -ne 0) { throw "the NSIS extraction patch failed (KIT-430)" }
+          $clock = [Diagnostics.Stopwatch]::StartNew()
+          npx electron-builder --win nsis --publish never
+          if ($LASTEXITCODE -ne 0) { throw "electron-builder failed" }
+          "electron-builder --win nsis: $([math]::Round($clock.Elapsed.TotalSeconds)) s"
+          Remove-Item -LiteralPath runtime -Recurse -Force -ErrorAction Continue
+          Get-ChildItem dist | Format-Table Name, Length
+      - name: The installed application (silent install)
+        id: app
+        run: |
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\uxwork", "$env:GITHUB_WORKSPACE\ux-out", "$env:USERPROFILE\Downloads" | Out-Null
+          $setup = Get-Item packaging\electron\dist\MultiScholaR-Setup-*.exe
+          $p = Start-Process -FilePath $setup.FullName -ArgumentList '/S' -Wait -PassThru; "silent install exit $($p.ExitCode)"; Start-Sleep 10
+          Remove-Item -LiteralPath packaging\electron\dist -Recurse -Force -ErrorAction Continue
+          $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Depth 2 -Filter MultiScholaR.exe | Select-Object -First 1
+          "UX_APP=$($exe.FullName)" >> $env:GITHUB_ENV
+          "UX_APPDIR=$($exe.Directory.FullName)" >> $env:GITHUB_ENV
+          "UX_WORK=$env:RUNNER_TEMP\uxwork" >> $env:GITHUB_ENV
+      - name: "Test tooling: ProcDump and Handle (Microsoft Sysinternals); the trace line in the installed entry.R"
+        run: |
+          $tools = "$env:RUNNER_TEMP\sys"; New-Item -ItemType Directory -Force $tools | Out-Null
+          foreach ($n in 'Procdump', 'Handle') {
+            curl.exe -fsSL -o "$tools\$n.zip" "https://download.sysinternals.com/files/$n.zip"
+            "$n.zip sha256 $((Get-FileHash -Algorithm SHA256 "$tools\$n.zip").Hash)"
+            Expand-Archive -LiteralPath "$tools\$n.zip" -DestinationPath $tools -Force
+          }
+          "UX_PROCDUMP=$tools\procdump64.exe" >> $env:GITHUB_ENV
+          "UX_HANDLE=$tools\handle64.exe" >> $env:GITHUB_ENV
+          "UX_DUMPS=$env:RUNNER_TEMP\dumps" >> $env:GITHUB_ENV
+          $entry = "$env:UX_APPDIR\resources\entry.R"
+          $line = 'if (nzchar(Sys.getenv("UX_TRACE_R"))) try(source(Sys.getenv("UX_TRACE_R")))'
+          Set-Content -LiteralPath $entry -Value (@($line) + (Get-Content -LiteralPath $entry))
+          Get-Content -LiteralPath $entry -TotalCount 2
+      - name: "Prove the crash capture: the watcher must dump a deliberate crash of the installed R"
+        run: |
+          $out = "$env:GITHUB_WORKSPACE\ux-out\crashproof"; $stop = "$env:RUNNER_TEMP\proof.stop"
+          $w = Start-Process pwsh -PassThru -WindowStyle Hidden -ArgumentList "-NoProfile -File .github\ux-desktop\da\watch.ps1 -AppDir `"$env:UX_APPDIR`" -Out `"$out`" -ProcDump `"$env:UX_PROCDUMP`" -Stop `"$stop`" -Dumps `"$env:RUNNER_TEMP\proofdumps`""
+          Start-Sleep 10
+          & "$env:UX_APPDIR\resources\runtime\R\bin\Rscript.exe" --vanilla -e "Sys.sleep(10); dyn.load('C:/Windows/System32/ntdll.dll'); .C('RtlMoveMemory', integer(1), integer(1), 1L)"
+          "deliberate crash exit code: $LASTEXITCODE"
+          Start-Sleep 15
+          Set-Content $stop ''; $w.WaitForExit(20000) | Out-Null
+          Get-Content "$out\watch.log"
+          Get-Content "$out\procdump-*.log" | Select-String -Pattern 'Unhandled|Exception|Dump \d|complete|Error'
+          $dumps = @(Get-ChildItem "$env:RUNNER_TEMP\proofdumps" -Filter *.dmp -ErrorAction SilentlyContinue)
+          "CRASHCHECK dumps after the deliberate crash: $($dumps.Count) $($dumps.Name -join ' ')"
+          if (-not $dumps.Count) { throw "no dump for the deliberate crash" }
+          exit 0
+      - name: "Run DA"
+        timeout-minutes: 120
+        shell: bash
+        env:
+          UX_OUT: ${{ github.workspace }}/ux-out
+        run: |
+          node .github/ux-desktop/routes.js "${{ matrix.route }}"
+      - name: "Dumps and crash events; check what will be uploaded"
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          mkdir -p ux-out/crash
+          cp "$UX_DUMPS"/*.dmp ux-out/crash/ 2>/dev/null; echo "CRASHDUMPS: $(ls ux-out/crash | wc -l) $(ls ux-out/crash)"
+          python .github/ux-desktop/guard.py ux-out
+      - name: "Upload"
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ux-${{ matrix.route }}
+          path: ux-out/
+          retention-days: 7
+          if-no-files-found: ignore
