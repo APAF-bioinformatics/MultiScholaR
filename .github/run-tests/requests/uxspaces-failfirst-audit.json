@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX spaces audit corrections: fail-first, the new tests on the audited commit 81975d29",
+  "label": "uxspaces affected files",
+  "package_commit": "d7d17ae2dd8668bcaae15100b3f6dc2f5af66dc3",
+  "base_commit": "81975d2988c93858ccab859a755f5c8873b69857",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-execution-process.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-prot-norm-core.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
