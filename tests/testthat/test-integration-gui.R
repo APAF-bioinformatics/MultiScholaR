@@ -1122,7 +1122,7 @@ test_that("UX audit M1 N4: run-order numbers raise no warning, and a differently
     expect_null(checks$numbers)
     expect_identical(checks$spelled, "KO, ko")
     html <- as.character(integrationPairingWarningsUi(preview, texts))
-    expect_match(html, "differ only in capitals", fixed = TRUE)
+    expect_match(html, "differ only in capitals, spaces or punctuation", fixed = TRUE)
     expect_match(texts[["align_pairing"]], "cannot detect every wrong pairing", fixed = TRUE)
 })
 
@@ -1207,4 +1207,27 @@ test_that("a search pressed again before the browser answers keeps every tick, a
         session$setInputs(rescan = 6)
         expect_length(ticked(output$view_choice$html), 0L)
     })
+})
+
+# Two real groups whose names differ only in punctuation are not offered for merging.
+test_that("group names alike but for punctuation are asked about only when one of them is absent from an omic", {
+    texts <- integrationGuiTexts()
+    preview <- function(a, b, unmeasured = character()) {
+        samples <- data.frame(biological_sample = c("s1", "s2", "s3", "s4"), group = c(a, a, b, b),
+            protein_runs = c("p1", "p2", "p3", "p4"), lipid_runs = c("l1", "l2", "l3", "l4"), stringsAsFactors = FALSE)
+        samples$lipid_runs[samples$group %in% unmeasured] <- ""
+        list(aligned = list(samples = samples), views = c("protein", "lipid"),
+            replicates = data.frame(view = c("protein", "lipid"), omic = c("proteomics", "lipidomics")))
+    }
+    for (pair in list(c("1.5", "15"), c("CD4+", "CD4-"), c("KO", "KO-"), c("A+", "A-"))) {
+        expect_identical(integrationPairingChecks(preview(pair[[1L]], pair[[2L]]), texts)$spelled, character(),
+            info = paste(pair, collapse = " / "))
+    }
+    expect_identical(integrationPairingChecks(preview("KO", "ko", "ko"), texts)$spelled, "KO, ko")
+    html <- as.character(integrationPairingWarningsUi(preview("CD4+", "CD4-", "CD4-"), texts))
+    expect_match(html, "Is this one group spelled two ways?", fixed = TRUE)
+    # One sample without a run does not make its group absent.
+    one <- preview("1.5", "15")
+    one$aligned$samples$lipid_runs[[1L]] <- ""
+    expect_identical(integrationPairingChecks(one, texts)$spelled, character())
 })

@@ -174,8 +174,9 @@ integrationGuiTexts <- function() {
         # %s: the run, the omic, its row, the other omic, its row.
         pairing_run_name_item = "Run %s: %s has it as %s, %s has it as %s.",
         # %s: the spellings of one group.
-        pairing_group_spelling = paste("These group names differ only in capitals, spaces or punctuation. They count as",
-            "different groups, so their samples are not paired. Give each group one spelling in every omic:"),
+        pairing_group_spelling = paste("Is this one group spelled two ways? These names differ only in capitals, spaces or",
+            "punctuation, and at least one of them has no run in some omic. They are counted as different groups. If they",
+            "are one group, give it one spelling in every omic:"),
         pairing_more = "and %d more (see the table).",
         # UX review G1-12: on every omic's Design Matrix tab.
         design_pairing_note = paste("If you will combine this omic with others, give the same biological sample the same",
@@ -2062,11 +2063,12 @@ INTEGRATION_PAIRING_LISTED <- 12L
 
 #' What can be seen to be doubtful in the pairing of samples across omics (UX review G1-12). Display only: the pairing
 #' itself is the preview's. Three checks on the preview's sample table: a sample with no run in an omic; one run name in
-#' different rows of two omics; a row whose run names end in different numbers (omics with one run in the row only, as
-#' several runs of one sample are numbered as replicates).
+#' different rows of two omics; group names that differ only in capitals, spaces or punctuation where at least one of
+#' them has no run in some omic (groups that are each measured in every omic are taken as two real groups, such as
+#' doses 1.5 and 15).
 #' @param preview `integrationAlignmentPreview()`'s value.
-#' @return `list(missing, run_names, numbers)`: the sentences of each check's entries (character, empty when none), and
-#'   `missing_samples`, the number of samples missing in at least one omic.
+#' @return `list(missing, run_names, spelled, missing_samples, samples)`: the sentences of each check's entries
+#'   (character, empty when none), the number of samples missing in at least one omic and the number of samples.
 #' @noRd
 integrationPairingChecks <- function(preview, texts = integrationGuiTexts()) {
     samples <- preview$aligned$samples
@@ -2099,11 +2101,17 @@ integrationPairingChecks <- function(preview, texts = integrationGuiTexts()) {
                 at$omic[[other[[1L]]]], at$sample[[other[[1L]]]]))
         }
     }
-    # Audit N4: group names that differ only in capitals, spaces or punctuation are two groups to the pairing.
-    groups <- unique(as.character(samples$group))
+    # Audit N4: group names that differ only in capitals, spaces or punctuation are two groups to the pairing. Asked only
+    # when one of them is absent from an omic.
+    group <- as.character(samples$group)
+    groups <- unique(group)
     groups <- groups[!is.na(groups) & nzchar(groups)]
     plain <- tolower(gsub("[^[:alnum:]]+", "", groups))
-    spelled <- vapply(unique(plain[duplicated(plain)]), function(key) paste(groups[plain == key], collapse = ", "), character(1))
+    absent <- vapply(groups, function(name) {
+        any(vapply(lacking, function(without) all(ids[group %in% name] %in% without), logical(1)))
+    }, logical(1))
+    doubtful <- Filter(function(key) any(absent[plain == key]), unique(plain[duplicated(plain)]))
+    spelled <- vapply(doubtful, function(key) paste(groups[plain == key], collapse = ", "), character(1))
     list(missing = as.character(missing), run_names = run_names, spelled = unname(spelled),
         missing_samples = length(unique(unlist(lacking))), samples = length(ids))
 }
