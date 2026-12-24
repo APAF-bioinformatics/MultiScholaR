@@ -887,3 +887,42 @@ test_that("KIT-239 (L6): after training, the Model tab points to the limitations
         if ("model_limits_pointer" %in% names(texts)) expect_match(result, texts[["model_limits_pointer"]], fixed = TRUE)
     })
 })
+
+# UX review G1-12: one omic lacks a sample and numbered its runs in order, so later rows join two different samples.
+test_that("UX G1-12: the pairing is explained above the table, the runs are named per omic, and doubts are said plainly", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    texts <- integrationGuiTexts()
+    # Proteomics has p_A_1, p_A_2, p_A_3, p_B_1, p_B_2; lipidomics lost A_2: its run l_A_3 is numbered A_2.
+    samples <- data.frame(biological_sample = c("A_1", "A_2", "A_3", "B_1"), group = c("A", "A", "A", "B"),
+        views_present = c(2L, 2L, 1L, 1L), protein_runs = c("p_A_1", "p_A_2", "p_A_3", "p_B_1"),
+        lipid_runs = c("l_A_1", "l_A_3", "", "p_A_1"), stringsAsFactors = FALSE)
+    preview <- list(aligned = list(samples = samples), views = c("protein", "lipid"),
+        replicates = data.frame(view = c("protein", "lipid"), omic = c("proteomics", "lipidomics")))
+    checks <- integrationPairingChecks(preview, texts)
+    expect_identical(checks$missing, sprintf(texts[["pairing_missing_omic"]], "Lipidomics", "A_3"))
+    expect_identical(checks$missing_samples, 1L)
+    expect_identical(checks$numbers, sprintf(texts[["pairing_numbers_item"]], "A_2", "Proteomics p_A_2, Lipidomics l_A_3"))
+    expect_identical(checks$run_names, sprintf(texts[["pairing_run_name_item"]], "p_A_1", "Proteomics", "A_1",
+        "Lipidomics", "B_1"))
+    html <- as.character(integrationPairingWarningsUi(preview, texts))
+    expect_match(html, "1 of 4 biological samples are missing in at least one omic.", fixed = TRUE)
+    # Nothing doubtful, nothing said.
+    clean <- preview
+    clean$aligned$samples <- samples[1L, ]
+    clean$aligned$samples$lipid_runs <- "l_A_1"
+    expect_identical(as.character(integrationPairingWarningsUi(clean, texts)), "")
+    # On the tab: the explanation above the sample table, and the warnings of this project's own pairing.
+    ui <- as.character(mod_integration_alignment_ui("x"))
+    expect_lt(regexpr("Samples are paired by their name.", ui, fixed = TRUE),
+        regexpr("integration-alignment-samples", ui, fixed = TRUE))
+    for (builder in list(mod_prot_design_builder_ui("b"), mod_omic_design_builder_ui("b", omicGuiConfig("transcriptomics")),
+        mod_omic_design_builder_ui("b", omicGuiConfig("lipidomics")))) {
+        expect_match(as.character(htmltools::renderTags(builder)$html), "give the same biological sample the same", fixed = TRUE)
+    }
+    project <- intGuiProject()
+    bus <- intGuiImported(project$paths)
+    shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        expect_match(output$pairing$html, "Metabolomics has no run for: KO_7.", fixed = TRUE)
+    })
+})

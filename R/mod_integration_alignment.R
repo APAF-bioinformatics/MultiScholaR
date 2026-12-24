@@ -41,6 +41,8 @@ mod_integration_alignment_ui <- function(id) {
         shiny::h4(texts[["view_table_heading"]]),
         testid(DT::DTOutput(ns("view_table")), "integration-alignment-views"),
         shiny::h4(texts[["sample_table_heading"]]),
+        shiny::p(texts[["align_pairing"]]),
+        testid(shiny::uiOutput(ns("pairing")), "integration-alignment-pairing"),
         testid(DT::DTOutput(ns("sample_table")), "integration-alignment-samples"),
         shiny::h4(texts[["match_heading"]]),
         shiny::p(texts[["match_intro"]]),
@@ -107,6 +109,11 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             shiny::tagList(shiny::h4(texts[["align_rules_heading"]]),
                 do.call(shiny::tags$ul, lapply(integrationAlignmentFacts(value, texts), shiny::tags$li)),
                 shiny::p(shiny::em(texts[["align_provisional"]])))
+        })
+        output$pairing <- shiny::renderUI({
+            value <- preview()
+            if (!usable(value)) return(NULL)
+            integrationPairingWarningsUi(value, texts)
         })
         output$view_table <- DT::renderDT({
             value <- preview()

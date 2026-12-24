@@ -146,6 +146,31 @@ integrationGuiTexts <- function() {
         align_key = "%s: by the column %s",
         align_caution = paste("Samples are matched by name: a sample must carry the same name in every omic. A sample",
             "named differently in two omics appears as two rows."),
+        # UX review G1-12: what a name is, and where the pairing can be wrong. Above the sample table.
+        align_pairing = paste("Samples are paired by their name. Unless you marked technical replicates another way, the name",
+            "is the group and the replicate number you gave in each omic's Design Matrix tab (KO_1 is KO sample number 1).",
+            "The numbers were given separately in each omic, so the same name can still mean two different samples. Compare",
+            "the run names in each row before you confirm."),
+        # %d: samples missing in at least one omic, samples in all.
+        pairing_missing = paste("%d of %d biological samples are missing in at least one omic. If an omic numbered its",
+            "remaining runs in order after a sample was lost, its later samples are paired with the wrong ones. Check the",
+            "run names of that group, row by row."),
+        # %s: the omic, then the biological samples.
+        pairing_missing_omic = "%s has no run for: %s.",
+        pairing_run_name = paste("The same run name stands in different rows in two omics, so these names and the pairing",
+            "disagree. Correct the pairing with the match table below, or in the omic's Design Matrix tab."),
+        # %s: the run, the omic, its row, the other omic, its row.
+        pairing_run_name_item = "Run %s: %s has it as %s, %s has it as %s.",
+        pairing_numbers = paste("The numbers at the end of the run names differ between omics in the rows below. If these",
+            "numbers identify the sample, the pairing is wrong: correct it with the match table below, or in the omic's",
+            "Design Matrix tab. If they only number the measurements, no change is needed."),
+        # %s: the biological sample, then each omic with its run.
+        pairing_numbers_item = "%s: %s.",
+        # %d: rows not listed.
+        pairing_more = "and %d more (see the table).",
+        # UX review G1-12: on every omic's Design Matrix tab.
+        design_pairing_note = paste("If you will combine this omic with others, give the same biological sample the same",
+            "group and replicate number in every omic."),
         align_rules_heading = "What happens before the model",
         # KIT-240 (VAL-221 (4)): the matching rules' decisions, named (draft wording, docs/qa/.../kit-240/wording.md).
         # KIT-445 item 2 (DRAFT, the owner sets the final wording): no internal ids on screen.
@@ -1965,6 +1990,81 @@ integrationAlignmentSampleTable <- function(preview, texts = integrationGuiTexts
         table[[view]] <- ifelse(nzchar(runs), gsub(";", ", ", runs, fixed = TRUE), texts[["cell_missing"]])
     }
     table
+}
+
+# How many entries a pairing warning lists before it says how many more there are (UX review G1-12; the table holds all).
+INTEGRATION_PAIRING_LISTED <- 12L
+
+#' What can be seen to be doubtful in the pairing of samples across omics (UX review G1-12). Display only: the pairing
+#' itself is the preview's. Three checks on the preview's sample table: a sample with no run in an omic; one run name in
+#' different rows of two omics; a row whose run names end in different numbers (omics with one run in the row only, as
+#' several runs of one sample are numbered as replicates).
+#' @param preview `integrationAlignmentPreview()`'s value.
+#' @return `list(missing, run_names, numbers)`: the sentences of each check's entries (character, empty when none), and
+#'   `missing_samples`, the number of samples missing in at least one omic.
+#' @noRd
+integrationPairingChecks <- function(preview, texts = integrationGuiTexts()) {
+    samples <- preview$aligned$samples
+    view_omic <- stats::setNames(preview$replicates$omic, preview$replicates$view)
+    omics <- unique(unname(view_omic[preview$views]))
+    ids <- as.character(samples$biological_sample)
+    runs <- stats::setNames(lapply(omics, function(omic) {
+        views <- preview$views[view_omic[preview$views] == omic]
+        lapply(seq_along(ids), function(i) {
+            found <- unlist(lapply(views, function(view) {
+                value <- as.character(samples[[paste0(view, "_runs")]][[i]])
+                if (!is.na(value) && nzchar(value)) strsplit(value, ";", fixed = TRUE)[[1L]]
+            }))
+            unique(as.character(found))
+        })
+    }), omics)
+    title <- tools::toTitleCase(omics)
+    lacking <- lapply(omics, function(omic) ids[lengths(runs[[omic]]) == 0L])
+    missing <- unlist(lapply(seq_along(omics), function(k) if (length(lacking[[k]])) {
+        sprintf(texts[["pairing_missing_omic"]], title[[k]], paste(lacking[[k]], collapse = ", "))
+    }))
+    long <- do.call(rbind, lapply(seq_along(omics), function(k) data.frame(omic = rep(title[[k]], sum(lengths(runs[[k]]))),
+        run = as.character(unlist(runs[[k]])), sample = rep(ids, lengths(runs[[k]])), stringsAsFactors = FALSE)))
+    run_names <- character()
+    for (run in unique(long$run[duplicated(long$run)])) {
+        at <- long[long$run == run, ]
+        other <- which(at$sample != at$sample[[1L]] & at$omic != at$omic[[1L]])
+        if (length(other)) {
+            run_names <- c(run_names, sprintf(texts[["pairing_run_name_item"]], run, at$omic[[1L]], at$sample[[1L]],
+                at$omic[[other[[1L]]]], at$sample[[other[[1L]]]]))
+        }
+    }
+    ending <- function(run) {
+        stem <- sub("\\.(raw|d|wiff|mzml|mzxml|fastq|fq|bam|gz)$", "", run, ignore.case = TRUE)
+        if (grepl("[0-9]$", stem)) as.numeric(sub("^.*?([0-9]+)$", "\\1", stem, perl = TRUE)) else NA_real_
+    }
+    numbers <- unlist(lapply(seq_along(ids), function(i) {
+        one <- which(vapply(omics, function(omic) length(runs[[omic]][[i]]) == 1L, logical(1)))
+        run <- vapply(one, function(k) runs[[k]][[i]], character(1))
+        value <- vapply(run, ending, numeric(1))
+        if (length(unique(value[!is.na(value)])) > 1L) {
+            sprintf(texts[["pairing_numbers_item"]], ids[[i]], paste(title[one], run, collapse = ", "))
+        }
+    }))
+    list(missing = as.character(missing), run_names = run_names, numbers = as.character(numbers),
+        missing_samples = length(unique(unlist(lacking))), samples = length(ids))
+}
+
+#' The pairing warnings on screen (UX review G1-12), or NULL when the three checks find nothing.
+#' @noRd
+integrationPairingWarningsUi <- function(preview, texts = integrationGuiTexts()) {
+    checks <- integrationPairingChecks(preview, texts)
+    box <- function(sentence, items) {
+        if (!length(items)) return(NULL)
+        if (length(items) > INTEGRATION_PAIRING_LISTED) {
+            items <- c(items[seq_len(INTEGRATION_PAIRING_LISTED)],
+                sprintf(texts[["pairing_more"]], length(items) - INTEGRATION_PAIRING_LISTED))
+        }
+        shiny::div(class = "alert alert-warning", role = "status", shiny::p(sentence),
+            do.call(shiny::tags$ul, lapply(items, shiny::tags$li)))
+    }
+    shiny::tagList(box(sprintf(texts[["pairing_missing"]], checks$missing_samples, checks$samples), checks$missing),
+        box(texts[["pairing_run_name"]], checks$run_names), box(texts[["pairing_numbers"]], checks$numbers))
 }
 
 #' A refusal of the sample matching in words: the tab's own sentence for the refusals it names (KIT-139: no shared
