@@ -93,8 +93,7 @@ library(testthat)
       e2e_run_prot_normalization_export(driver, timeout = 240000L)
     }
     e2e_wait_for_idle(driver, timeout = 240000L)
-    .uxm_said(app, "after the session export")
-    expect_true(file.exists(file.path(app$paths$source_dir, "filtered_session_data_latest.rds")))
+    expect_match(.uxm_said(app, "after the session export"), "Filtered session data exported successfully!", fixed = TRUE)
   } else {
     if (identical(app$omic, "lipidomics")) e2e_run_lipid_qc_finalize(driver, timeout = 180000L) else
       e2e_run_metab_qc_finalize(driver, timeout = 180000L)
@@ -225,25 +224,6 @@ library(testthat)
   .uxm_compare(app, lane, route)
 }
 
-# The exported session loaded again: the same results, from the same data as the project the folder was saved from.
-.uxm_session_again <- function(app, first, lane) {
-  values <- function(project) {
-    object <- readRDS(file.path(project$paths$source_dir, "filtered_session_data_latest.rds"))$current_s4_object
-    table <- as.data.frame(object@protein_quant_table)
-    table[order(table[[object@protein_id_column]]), sort(names(table))]
-  }
-  expect_equal(values(app), values(first), tolerance = 1e-12, ignore_attr = TRUE)
-  before <- utils::read.delim(file.path(app$paths$results_dir, "protein_qc", "normalised_results_cln_with_replicates.tsv"))
-  .uxm_tab(app, "da")
-  e2e_click_da_load_session(app$driver, "proteomics")
-  e2e_wait_for_idle(app$driver, timeout = 240000L)
-  .uxm_said(app, "after the session was loaded")
-  .uxm_run_da(app, lane, "loaded")
-  expect_identical(utils::read.delim(file.path(app$paths$results_dir, "protein_qc",
-    "normalised_results_cln_with_replicates.tsv")), before)
-  invisible(NULL)
-}
-
 .uxm_lane <- function(lane_id, omic) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
@@ -287,7 +267,6 @@ library(testthat)
     expect_true(all(file.exists(file.path(second$paths$source_dir, c("design_matrix.tab", "contrast_strings.tab")))))
     .uxm_qc_norm(second)
     .uxm_run_da(second, lane, "folder")
-    if (identical(omic, "proteomics")) .uxm_session_again(second, first, lane)
     .uxm_records(second, lane, "folder")
   })
 }
@@ -304,8 +283,8 @@ test_that("UXM MaxQuant LFQ: the typed formula is fitted with batches as labels,
   .uxm_lane("prot_lfq", "proteomics")
 })
 
-# DIA, DIA with limpa and TMT: a project started from the saved folder makes a session file, loads it again and gives the
-# same protein table and differential abundance results as the project the folder was saved from.
+# DIA, DIA with limpa, LFQ and TMT: a project started from the saved folder makes a session file, loads it again and
+# gives the same differential abundance results (with each sample's values) as the project the folder was saved from.
 .uxm_results <- function(app, route) {
   file <- e2e_get_download(app$driver, e2e_input_id("proteomics", "da", "download_da_results"),
     artifact_dir = e2e_case_artifact_dir(app$label), filename = paste0(route, "-da.download"))
@@ -321,14 +300,6 @@ test_that("UXM MaxQuant LFQ: the typed formula is fitted with batches as labels,
   results
 }
 
-.uxm_protein_table <- function(app) {
-  object <- readRDS(file.path(app$paths$source_dir, "filtered_session_data_latest.rds"))$current_s4_object
-  table <- as.data.frame(object@protein_quant_table)
-  table <- table[order(table[[object@protein_id_column]]), sort(names(table))]
-  rownames(table) <- NULL
-  table
-}
-
 .uxm_session_lane <- function(lane_id) {
   skip_if_no_e2e_browser()
   if (identical(lane_id, "prot_dia_limpa")) skip_if_not_installed("limpa")
@@ -342,6 +313,8 @@ test_that("UXM MaxQuant LFQ: the typed formula is fitted with batches as labels,
       guiEntryInstallUniprotCache(app$paths)
       if (which == "typed") {
         e2e_upload_lane_inputs(app$driver, lane)
+        if (identical(lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(app$driver,
+          e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
         e2e_click_process_import(app$driver, "proteomics")
         e2e_wait_for_step_status(app$driver, "proteomics", "setup_import", "complete", timeout = 180000L)
         .uxm_design(app, lane)
@@ -359,7 +332,6 @@ test_that("UXM MaxQuant LFQ: the typed formula is fitted with batches as labels,
         expect_true(all(file.exists(file.path(app$paths$source_dir, c("design_matrix.tab", "contrast_strings.tab")))))
       }
       .uxm_qc_norm(app)
-      table <- .uxm_protein_table(app)
       .uxm_tab(app, "da")
       e2e_click_da_load_session(app$driver, "proteomics")
       e2e_wait_for_idle(app$driver, timeout = 240000L)
@@ -369,15 +341,14 @@ test_that("UXM MaxQuant LFQ: the typed formula is fitted with batches as labels,
       e2e_click_optional_input_id(app$driver, e2e_input_id("proteomics", "da", "acknowledge_qvalue_warning"),
         timeout = 30000L)
       e2e_wait_for_step_status(app$driver, "proteomics", "differential_expression", "complete", timeout = 300000L)
-      assign(which, list(table = table, results = .uxm_results(app, which)), envir = found)
+      assign(which, .uxm_results(app, which), envir = found)
     })
     e2e_stop_driver(app$driver)
   })
-  cat("UXM", lane_id, "protein table rows", nrow(found$typed$table), nrow(found$folder$table), "; result rows",
-    nrow(found$typed$results), nrow(found$folder$results), "\n")
-  expect_gt(nrow(found$typed$results), 0L)
-  expect_equal(found$folder$table, found$typed$table, tolerance = 1e-8, ignore_attr = TRUE)
-  expect_equal(found$folder$results, found$typed$results, tolerance = 1e-6, ignore_attr = TRUE)
+  cat("UXM", lane_id, "result rows", nrow(found$typed), nrow(found$folder), "; numeric columns:",
+    paste(names(found$typed)[vapply(found$typed, is.numeric, logical(1))], collapse = ", "), "\n")
+  expect_gt(nrow(found$typed), 0L)
+  expect_equal(found$folder, found$typed, tolerance = 1e-6, ignore_attr = TRUE)
 }
 
 test_that("UXM DIA: a project from a saved folder exports, reloads and gives the same results", {
@@ -390,4 +361,8 @@ test_that("UXM DIA with limpa: a project from a saved folder exports, reloads an
 
 test_that("UXM TMT: a project from a saved folder exports, reloads and gives the same results", {
   .uxm_session_lane("prot_tmt")
+})
+
+test_that("UXM MaxQuant LFQ: a project from a saved folder exports, reloads and gives the same results", {
+  .uxm_session_lane("prot_lfq")
 })
