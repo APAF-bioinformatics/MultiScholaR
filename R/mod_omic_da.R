@@ -467,7 +467,8 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
     current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))
     if (!is.list(current) || !identical(current$class, da$source$class)) {
-        shiny::showNotification(omicDaNoSourceText(workflowData, da$source), type = "error", duration = 10)
+        text <- omicDaNoSourceText(workflowData, da$source)
+        shiny::showNotification(text, type = "error", duration = if (identical(text, da$source$no_data)) 5 else 10)
         return(invisible(NULL))
     }
     # KIT-194 (D2, D3, D4 (b1)): the head fallback takes only the normalisation's states made by its last run, and a loaded

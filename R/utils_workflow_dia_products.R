@@ -1085,8 +1085,8 @@ diaNormalisedAnotherTable <- function(manager, input) {
 #' The refusal of a normalisation when no table is left (G1-06): only a project saved after every step was undone.
 #' @noRd
 abortDIANoQcTable <- function() {
-    rlang::abort(paste0("All Quality Control steps were undone, so there is no table to normalise. Press 'Save Design' ",
-        "on the Design Matrix tab, do the Quality Control steps, then come back here."),
+    rlang::abort(paste0("There is no table to normalise yet. Press 'Save Design' on the Design Matrix tab, do the ",
+        "Quality Control steps, then come back here."),
         class = "prot_norm_no_qc_table")
 }
 
@@ -1277,7 +1277,7 @@ qcUndoConfirmText <- function(manager, target = NULL, running = FALSE, elsewhere
     plan <- qcUndoPlan(manager, target)
     if (is.null(plan)) return(NULL)
     where <- if (identical(plan$back, "raw_data_s4")) "the imported data" else
-        if (grepl("_raw_data_s4$", plan$back)) "how it was when you saved the design" else
+        if (grepl("_raw_data_s4$|^protein_s4_initial$", plan$back)) "how it was when you saved the design" else
         paste0("how it was after ", qcUndoWhere(plan$back))
     titles <- vapply(plan$undone, qcUndoStepTitle, character(1))
     named <- unname(titles[!is.na(titles) & plan$undone != "protein_s4_initial"])
@@ -1296,7 +1296,8 @@ qcUndoConfirmText <- function(manager, target = NULL, running = FALSE, elsewhere
 #' @noRd
 qcUndoDoneText <- function(state) {
     title <- qcUndoStepTitle(state)
-    if (is.na(title) || identical(state, "protein_s4_initial")) "Undone. The table is back at the previous step." else
+    if (identical(state, "protein_s4_initial")) "Undone. The table is back to how it was when you saved the design." else
+        if (is.na(title)) "Undone. The table is back at the previous step." else
         paste0("Undone. The table is now at: ", title, ".")
 }
 
@@ -1325,7 +1326,7 @@ markStepsUndone <- function(workflowData, history, notify = shiny::showNotificat
     status[[first]] <- "pending"
     for (key in after) status[[key]] <- "disabled"
     workflowData$tab_status <- status
-    clearUndoneStepResults(workflowData, session, head, undone, first, after)
+    clearUndoneStepResults(workflowData, head, undone, after)
     if (length(lost)) notify(paste0("Run ", paste(unique(unname(names_shown[lost])), collapse = ", "),
         " again: the earlier results no longer match your table."), type = "warning", duration = 15)
     invisible(status)
@@ -1337,7 +1338,7 @@ markStepsUndone <- function(workflowData, history, notify = shiny::showNotificat
 #' @param undone The states that left the history.
 #' @param first,after The step the head is in, and the steps after it (tab status keys).
 #' @noRd
-clearUndoneStepResults <- function(workflowData, session, head, undone, first, after) {
+clearUndoneStepResults <- function(workflowData, head, undone, after) {
     normalised <- "(^|_)(itsd_norm|log2|normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|norm_complete)$"
     manager <- shiny::isolate(workflowData$state_manager)
     if (any(grepl(normalised, undone)) && !is.null(manager$.context)) manager$.context$normalisation_undone <- TRUE
@@ -1346,19 +1347,6 @@ clearUndoneStepResults <- function(workflowData, session, head, undone, first, a
     if (grepl("(^|_)(itsd_norm|log2)$", head)) steps <- c("normalization", steps)
     workflowData$analysis_undone <- list(count = (shiny::isolate(workflowData$analysis_undone)$count %||% 0L) + 1L,
         steps = steps)
-    if (is.null(session)) return(invisible(steps))
-    root <- regmatches(session$ns("x"), regexpr("^[a-z]+_workflow", session$ns("x")))
-    if (!length(root)) return(invisible(steps))
-    omic <- sub("_workflow$", "", root)
-    config <- omicGuiConfig(omic)
-    module <- vapply(config$shell$tabs, `[[`, "", "module_id")
-    names(module) <- vapply(config$shell$tabs, `[[`, "", "status_key")
-    panes <- paste0(root, "-", module[intersect(steps, names(module))], "-")
-    if (identical(first, "quality_control")) {
-        qc <- omicQcStateTabs(undone, omic)
-        if (length(qc)) panes <- c(panes, paste0(root, "-", module[["quality_control"]], "-", qc, "-"))
-    }
-    clearOmicOutputs(session, panes)
     invisible(steps)
 }
 

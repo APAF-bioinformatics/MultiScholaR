@@ -326,7 +326,7 @@ registerProtImportObservers <- function(
 
   # KIT-302 (VAL-593): the import is one function with two triggers. The Import button passes no roll-up options, so a
   # PSM export is refused by the reader; only the confirmation box's button passes the confirmed options.
-  runImport <- function(psmRollup = NULL) {
+  runImport <- function(psmRollup = NULL, restart = function() invisible(NULL)) {
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
@@ -390,6 +390,8 @@ registerProtImportObservers <- function(
         )
         if (!is.null(psmRollup)) read_arguments$psmRollup <- psmRollup
         data_import_result <- do.call(readDataWithStatusFn, read_arguments)
+        # Audit M2: the earlier analysis is set aside only now that the new file has been read.
+        restart()
         if (is.list(data_import_result) && !is.null(data_import_result$psm_rollup)) {
           recordProtImportPsmRollup(localData, data_import_result$psm_rollup, experimentPaths$source_dir, logInfo)
         }
@@ -519,7 +521,8 @@ registerProtImportObservers <- function(
     type <- workflowTypeForImportFormat(format, if (identical(format, "spectronaut")) {
       if (identical(input$spectronaut_quantity %||% "pg", "pg")) "protein" else "peptide"
     }, workflowDiaRouteType(input$dia_route %||% "DIA"))
-    if (!diaImportRouteFits(shiny::isolate(workflowData$state_manager), format, type)) return(proceed())
+    if (!diaImportRouteFits(shiny::isolate(workflowData$state_manager), format, type))
+      return(proceed(function() invisible(NULL)))
     reimportGuard(proceed)
   }
   observeEventFn(input$process_data, {
@@ -530,14 +533,14 @@ registerProtImportObservers <- function(
         "import' in the box above to choose how they are combined."), type = "warning")
       return(invisible(NULL))
     }
-    askBeforeImport(function() runImport())
+    askBeforeImport(function(restart) runImport(restart = restart))
   })
 
   # KIT-302: the box's button confirms the roll-up and starts the import with the options shown in the box.
   observeEventFn(input$psm_confirm, {
     reqFn(!is.null(localData$psm_info))
     rollup <- readProtImportPsmRollupOptions(input)
-    askBeforeImport(function() runImport(psmRollup = rollup))
+    askBeforeImport(function(restart) runImport(psmRollup = rollup, restart = restart))
   })
 
   observeEventFn(input$confirm_organism, {
