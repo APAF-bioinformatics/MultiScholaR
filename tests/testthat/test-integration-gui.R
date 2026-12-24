@@ -1266,6 +1266,16 @@ test_that("the reason a pairing was not tested holds no line break", {
     expect_false(grepl("\n", table$reason, fixed = TRUE))
 })
 
+# Owner, 25 December: where the RNA rule is set, and in the record, the source of its cut-off is said.
+test_that("the RNA expression cut-off says it was calibrated on bacterial RNA and is used for every organism", {
+    sentence <- "calibrated on bacterial RNA data and is used for every organism."
+    expect_match(integrationGuiTexts()[["help_min_expression"]], sentence, fixed = TRUE)
+    expect_match(integrationRecordTexts()[["methods_min_expression"]], sentence, fixed = TRUE)
+    html <- as.character(htmltools::renderTags(integrationModelSettingsUi(shiny::NS("x"),
+        integrationMofaParameterSpec()["min_expression"]))$html)
+    expect_match(html, sentence, fixed = TRUE)
+})
+
 # Owner, 25 December: the integration entries of the release notes carry no DRAFT mark.
 test_that("the release notes of the integration carry no DRAFT mark", {
     news <- testthat::test_path("..", "..", "NEWS.md")

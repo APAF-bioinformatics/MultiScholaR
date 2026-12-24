@@ -17,6 +17,7 @@
  * Integration: internal test names are no longer printed under the tables.
  * Integration: result boxes are announced to screen readers, figures carry a text alternative and the green boxes are darker.
  * Integration: the co-regulation legend and the integration entries of these notes carry no DRAFT mark.
+ * Integration: the Model tab and the record say that the cut-off for the lowest RNA expression was calibrated on bacterial RNA data and is used for every organism; no value changed.
  * Integration: a model can be trained when sample or feature names hold accented or Greek letters. The model file (model.hdf5) then holds stand-in names, and model_names.tsv beside it gives the real ones.
  * Integration: pressing "Search again" before the list has caught up no longer unticks data sets.
  * Integration: group names that differ only in capitals, spaces or punctuation are asked about only when one of them has no run in some omic.
