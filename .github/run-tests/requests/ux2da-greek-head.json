@@ -1,0 +1,32 @@
+{
+ "requested_by": "UX audit fix lane da: one metabolite project with Greek names, saved PDF figures",
+ "label": "ux2da-greek-head",
+ "package_commit": "97f453d46d42ac24010d9680b33c5852bc75fde8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/run.R",
+   "args": [
+    "metab_greek"
+   ],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
