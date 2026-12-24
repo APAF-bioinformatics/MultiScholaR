@@ -1,0 +1,35 @@
+{
+  "requested_by": "Re-audit of sample types: no marks, base versus head in all lanes",
+  "label": "auditsrb-same-aa7bf1a32",
+  "package_commit": "aa7bf1a32e63da2e96f4daf2b22bd0d1325052c2",
+  "base_commit": "f8ab81a1413c5e2a3a686c0ffad540c23a80136d",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-srb-unit.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-kit313-replay-091-records.R",
+    "test-kit172-reopen.R",
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-workflow-dia-products.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

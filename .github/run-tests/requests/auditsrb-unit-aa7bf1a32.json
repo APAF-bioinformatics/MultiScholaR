@@ -1,0 +1,23 @@
+{
+  "requested_by": "Re-audit of sample types (VAL-1257): own calculations and hashes",
+  "label": "auditsrb-unit-aa7bf1a32",
+  "package_commit": "aa7bf1a32e63da2e96f4daf2b22bd0d1325052c2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-srb-unit.R",
+    "test-zz-audit-srb-builder.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

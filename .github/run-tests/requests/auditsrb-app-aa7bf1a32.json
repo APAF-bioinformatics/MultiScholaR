@@ -1,0 +1,27 @@
+{
+  "requested_by": "Re-audit of sample types: marks and the Save question in the running app",
+  "label": "auditsrb-app-aa7bf1a32",
+  "package_commit": "aa7bf1a32e63da2e96f4daf2b22bd0d1325052c2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-sr-app.R",
+    "test-zz-audit-sr-apptrx.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 110,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
