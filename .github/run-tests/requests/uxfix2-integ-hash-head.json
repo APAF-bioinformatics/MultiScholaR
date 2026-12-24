@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 integration lane: hashes of saved tables on synthetic data, head",
+  "label": "uxfix2 integration saved-table hashes head",
+  "package_commit": "56b1fbbe560368542052bc574599e3b263993f13",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/hash-saved.R",
+      "args": [],
+      "env": {},
+      "out": "ux-out/saved",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
