@@ -39,7 +39,8 @@ switch ($Action) {
     [void][W]::EnumWindows({ param($h, $l)
       if ([W]::IsWindowVisible($h)) {
         $s = New-Object System.Text.StringBuilder 512; [void][W]::GetWindowText($h, $s, 512)
-        if ($s.Length -gt 0) { $p = 0; [void][W]::GetWindowThreadProcessId($h, [ref]$p); $r = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$r)
+        $q = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$q)
+        if ($s.Length -gt 0 -or (($q.R - $q.L) -gt 400 -and ($q.B - $q.T) -gt 250)) { $p = 0; [void][W]::GetWindowThreadProcessId($h, [ref]$p); $r = New-Object W+RECT; [void][W]::GetWindowRect($h, [ref]$r)
           $list.Add([pscustomobject]@{ id = "$($h.ToInt64())"; pid = $p; title = $s.ToString(); x = $r.L; y = $r.T; w = $r.R - $r.L; h = $r.B - $r.T }) } }
       $true }, [IntPtr]::Zero)
     ConvertTo-Json -Compress -InputObject @($list)
