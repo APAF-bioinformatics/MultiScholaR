@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX round two, desktop lane: Save All",
+  "label": "Save All: test on v0.9-staging",
+  "package_commit": "14121020de0605e3c6d40d295eeef6b99d86ed2c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-save-all.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 120,
+    "test-prot-norm-core.R": 120
+  },
+  "extra_packages": [
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
