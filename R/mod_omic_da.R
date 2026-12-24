@@ -493,7 +493,7 @@ omicDaRunData <- function(tab, workflowData, da, binding) {
 omicDaNoSamples <- function(current) {
     design <- if (isS4(current)) {
         if (methods::.hasSlot(current, "design_matrix")) current@design_matrix
-    } else if (is.list(current)) current$slots$design_matrix
+    } else if (is.list(current)) current$design_matrix
     is.data.frame(design) && nrow(design) == 0L
 }
 
@@ -997,10 +997,6 @@ omicDaPluginRunBlocker <- function(workflowData) {
     if (protDaCorrelationPending(workflowData$state_manager)) return(protDaCorrelationPendingText())
     if (protNormRuvFailed(workflowData)) return(protNormRuvFailedTexts()$da)
     if (protNormRuvPendingForDa(workflowData)) return(protNormRuvPendingText())
-    manager <- workflowData$state_manager
-    if (is.environment(manager) && omicDaNoSamples(tryCatch(readDIAStateMetadata(manager), error = function(e) NULL))) {
-        return(omicDaNoSamplesText(manager$current_state))
-    }
     NULL
 }
 
