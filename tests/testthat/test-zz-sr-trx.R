@@ -112,9 +112,6 @@ test_that("probe: sample types in the app, RNA counts", {
         e2e_wait_for_step_status(driver, "transcriptomics", "differential_analysis", "complete", timeout = timeout)
         e2e_wait_for_idle(driver, timeout = timeout)
         message("PROBE trx analysis page after run: ", srAll(driver, "[id$=contrasts_display],[id$=da_status]"))
-        record <- jsonlite::read_json(file.path(source_dir, "analysis_record.json"), simplifyVector = FALSE)
-        message("PROBE trx DA record: source ", record$analyses$differential_abundance$source_state, "; model ",
-            record$analyses$differential_abundance$model$model)
         files <- list.files(base, recursive = TRUE, full.names = TRUE)
         for (path in grep("\\.(tsv|tab|csv)$", files, value = TRUE)) {
             head_line <- readLines(path, n = 1L, warn = FALSE)
