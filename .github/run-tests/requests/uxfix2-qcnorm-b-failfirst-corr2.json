@@ -1,0 +1,24 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: correlation refusal fails before",
+ "label": "uxfix2-qcnorm-b-failfirst-corr2",
+ "package_commit": "e81eb519cec48c12c81888102890b16776ab0885",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit254-omics-correlation-skip.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
