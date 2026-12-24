@@ -1,0 +1,20 @@
+{
+  "requested_by": "UX review round two, lane undo: fail-first, new step tests on the base",
+  "label": "UX undo lane: fail-first steps",
+  "package_commit": "4e6f3bc45670b909c563b68e223161165cbbff83",
+  "base_commit": "caf1066ba5155c95f93caf326a21f6daaafb5370",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-undo-1224-steps.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
