@@ -1,7 +1,7 @@
 name: UX spaces
 
-# ux-fix-spaces-1224: steps in folders with spaces, Windows, Linux (systemd and plain) and macOS. Test tooling only, on
-# this branch; nothing built is uploaded or cached.
+# ux-fix-spaces-1224 re-audit: the removal tests with the application's Electron, on head and on 64468adb, and a full
+# disk for the private folder. Test tooling only, on this branch.
 
 on:
   push:
@@ -11,185 +11,57 @@ permissions:
   contents: read
 
 env:
-  R_VERSION: "4.6.1"
-  # Bioconductor 3.23's release (bioconductor.org/config.yaml): the first snapshot date scored.
-  BIOC_RELEASE_DATE: "2026-04-29"
-  # python-build-standalone (astral-sh) release and the CPython in it; MOFA2 pins Python 3.12.
-  PBS_RELEASE: "20261110"
-  PBS_PYTHON: "3.12.16"
-  PANDOC_VERSION: "3.11"
-  NODE_VERSION: "22"
-  # KIT-176: the release line the package commit is taken from (packaging/package-commit.sh).
-  RELEASE_LINE: v0.9-staging
+  HEAD_SHA: 3985f86faee0bf5c0bb3b5f77d3adb94b744b78e
+  BASE_SHA: 64468adbe3f59eada9a190280a9394e59cace2f5
+
 jobs:
-  probes:
-    name: Linux probes
-    runs-on: ubuntu-24.04
-    timeout-minutes: 200
-    env:
-      R_LIBS_USER: /nonexistent-user-library
-      R_LIBS_SITE: /nonexistent-site-library
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        fetch-depth: 0
-        ref: 64468adbe3f59eada9a190280a9394e59cace2f5
-    - uses: actions/checkout@v4
-      with:
-        path: ci
-    - name: Paths; the build container where the runner is not Ubuntu 22.04
-      run: "{\n  echo \"BUNDLE=$RUNNER_TEMP/stage/bundle\"\n  echo \"MOVED=$RUNNER_TEMP/relocated/msr moved\"\n  echo \"TOOLS_LIB=$RUNNER_TEMP/tools-lib\"\n  echo \"OUT=$RUNNER_TEMP/evidence\"\n  echo \"RLIB=/opt/R/$R_VERSION/lib/R/library\"\n} >> \"$GITHUB_ENV\"\ndocker pull -q ubuntu:22.04\nif true; then\n  docker run -d --name msr-build --env MSR_BUILD_CONTAINER=1 --env DEBIAN_FRONTEND=noninteractive --env LANG=C.UTF-8 \\\n    --volume \"$RUNNER_TEMP:$RUNNER_TEMP\" --volume \"$GITHUB_WORKSPACE:$GITHUB_WORKSPACE\" --workdir \"$GITHUB_WORKSPACE\" \\\n    ubuntu:22.04 sleep infinity\n  # the build script's sudo, for a root that needs none (and keeps its environment)\n  docker exec msr-build sh -c 'printf \"#!/bin/sh\\nexec \\\"\\$@\\\"\\n\" > /usr/local/bin/sudo && chmod 0755 /usr/local/bin/sudo'\n  names=\"R_VERSION RUNNER_TEMP BUNDLE TOOLS_LIB OUT RLIB PBS_RELEASE PBS_PYTHON PANDOC_VERSION GITHUB_STEP_SUMMARY R_LIBS_USER R_LIBS_SITE MSR_INTERNAL GITHUB_PAT MSR_PACKAGE_COMMIT MSR_PACKAGE_ON_RELEASE_LINE\
-        \ GITHUB_SHA\"\n  echo \"BUILD_EXEC=docker exec$(printf ' --env %s' $names) msr-build\" >> \"$GITHUB_ENV\"\nfi\n"
-    - name: Build tools (patchelf; in the container also what the runner's image already has)
-      run: $BUILD_EXEC bash packaging/linux/build.sh tools
-    - name: R ${{ env.R_VERSION }} at its build prefix (Posit r-builds); jsonlite in a build-tool library
-      run: $BUILD_EXEC bash packaging/linux/build.sh r
-    - name: Resolve the library (plan; nothing installed)
-      run: $BUILD_EXEC bash packaging/linux/build.sh plan
-    - name: System libraries the packages need (Posit Package Manager's requirements for jammy)
-      run: $BUILD_EXEC bash packaging/linux/build.sh sysreqs
-    - name: Rust for the internal packages (rustc 1.88 or later)
-      run: $BUILD_EXEC bash packaging/linux/build.sh rust
-    - name: 'The package commit: where the build left the release line, if the package source there equals what was built'
-      shell: bash
-      run: 'echo "packaging/package-commit.sh sha256 $(sha256sum packaging/package-commit.sh | cut -d'' '' -f1)"
-
-        source packaging/package-commit.sh
-
-        package_tree_checks "$(git rev-parse HEAD)"
-
-        result=$(package_commit_rule HEAD "origin/$RELEASE_LINE")
-
-        package_commit="${result%% *}"
-
-        on_release_line="${result##* }"
-
-        echo "package commit $package_commit; on the release line ($RELEASE_LINE): $on_release_line; build commit $GITHUB_SHA"
-
-        { echo "MSR_PACKAGE_COMMIT=$package_commit"; echo "MSR_PACKAGE_ON_RELEASE_LINE=$on_release_line"; } >> "$GITHUB_ENV"
-
-        '
-    - name: 'Install the library: snapshot binaries, the source builds, the internal packages (read token), MultiScholaR from this commit'
-      env:
-        MSR_INTERNAL: required
-        GITHUB_PAT: ${{ secrets.DEPS_READ_TOKEN }}
-      run: $BUILD_EXEC bash packaging/linux/build.sh library
-    - name: 'KIT-440: the reference BLAS and LAPACK selected for the bundle''s R (after the library, as the oracle environment)'
-      run: $BUILD_EXEC bash packaging/linux/build.sh blas
-    - name: The version table against the laptop's lockfile
-      run: $BUILD_EXEC bash packaging/linux/build.sh versions
-    - name: Standalone Python with mofapy2 (hashes checked)
-      run: $BUILD_EXEC bash packaging/linux/build.sh python
-    - name: Pandoc ${{ env.PANDOC_VERSION }}
-      run: $BUILD_EXEC bash packaging/linux/build.sh pandoc
-    - name: DIAMOND (KIT-167; release asset and executable verified against inst/extdata/diamond-pin.tsv)
-      run: $BUILD_EXEC bash packaging/linux/build.sh diamond
-    - name: Assemble the bundle (run paths to the bundled libraries); remove R from its build prefix
-      run: $BUILD_EXEC bash packaging/linux/build.sh assemble
-    - name: 'KIT-430: leave out what the application never reads, then import every bundled Python package'
-      id: prune
-      run: $BUILD_EXEC bash packaging/linux/build.sh prune
-    - name: Move the folder; the build container is removed
-      id: move
-      run: "if [ -n \"${BUILD_EXEC:-}\" ]; then\n  docker rm -f msr-build > /dev/null\n  sudo chown -R \"$(id -u):$(id -g)\" \"$RUNNER_TEMP\" \"$GITHUB_WORKSPACE\"\nfi\nmkdir -p \"$(dirname \"$MOVED\")\"\nmv \"$BUNDLE\" \"$MOVED\"\ntest ! -e \"/opt/R/${R_VERSION}\"\n"
-    - name: Hard stops
-      if: ${{ !cancelled() }}
-      timeout-minutes: 30
-      run: bash ci/.github/audit-spaces/hardstop.sh "$GITHUB_WORKSPACE"
-    - name: A user service manager with a bus
-      run: 'sudo apt-get update -qq && sudo apt-get install -y -qq dbus-user-session > /dev/null
-
-        # the io controller too: the systemd route reads the slice''s io.stat
-
-        sudo mkdir -p /etc/systemd/system/user@.service.d
-
-        printf ''[Service]\nDelegate=cpu cpuset io memory pids\n'' | sudo tee /etc/systemd/system/user@.service.d/delegate.conf > /dev/null
-
-        sudo systemctl daemon-reload
-
-        sudo loginctl enable-linger "$(id -un)"; sleep 5
-
-        sudo systemctl restart "user@$(id -u).service"; sleep 5
-
-        { echo "XDG_RUNTIME_DIR=/run/user/$(id -u)"; echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus"; } >> "$GITHUB_ENV"
-
-        export XDG_RUNTIME_DIR="/run/user/$(id -u)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"
-
-        uname -r; systemctl --user show-environment | head -3
-
-        '
-    - name: The packaged entry on the systemd route
-      if: ${{ !cancelled() }}
-      timeout-minutes: 30
-      run: bash ci/.github/audit-spaces/systemd-gui.sh "$GITHUB_WORKSPACE"
-  windows:
-    name: "Windows ${{ matrix.case }}"
-    runs-on: windows-2025
-    timeout-minutes: 200
+  electron:
+    name: "Electron ${{ matrix.os }}"
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { case: fix, sha: 64468adbe3f59eada9a190280a9394e59cace2f5 }
+        os: [windows-2025, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     defaults:
       run:
-        shell: pwsh
+        shell: bash
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-          ref: ${{ matrix.sha }}
+          ref: ${{ env.HEAD_SHA }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: cd packaging/electron && npm ci --no-audit --no-fund
+      - name: head, the application's Electron
+        run: |
+          cd packaging/electron
+          ELECTRON_RUN_AS_NODE=1 npx --no-install electron -p "'UXSPACES electron ' + process.versions.electron + ' node ' + process.versions.node"
+          ELECTRON_RUN_AS_NODE=1 npx --no-install electron temp-folder.test.js | tee head.tap; echo "UXSPACES-RESULT head exit ${PIPESTATUS[0]}"
+      - name: the same tests on the code of 64468adb
+        run: |
+          cd packaging/electron
+          git show $BASE_SHA:packaging/electron/temp-folder.js > temp-folder.js
+          ELECTRON_RUN_AS_NODE=1 npx --no-install electron temp-folder.test.js | tee base.tap; echo "UXSPACES-RESULT base exit ${PIPESTATUS[0]}"
+          git checkout -q temp-folder.js
+  full-disk:
+    name: Full disk
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
       - uses: actions/checkout@v4
         with:
-          path: ci
-      - name: Paths
-        run: |
-          "BUNDLE=$env:RUNNER_TEMP\stage\bundle" >> $env:GITHUB_ENV
-          "MOVED=$env:RUNNER_TEMP\re located\msr moved" >> $env:GITHUB_ENV
-          "TOOLS_LIB=$env:RUNNER_TEMP\tools-lib" >> $env:GITHUB_ENV
-          "OUT=$env:RUNNER_TEMP\evidence" >> $env:GITHUB_ENV
-          "R_LIBS_USER=$env:RUNNER_TEMP\nonexistent-user-library" >> $env:GITHUB_ENV
-          "R_LIBS_SITE=$env:RUNNER_TEMP\nonexistent-site-library" >> $env:GITHUB_ENV
-          "runner's own R on the PATH: $((Get-Command Rscript.exe -ErrorAction SilentlyContinue).Source); Python: $((Get-Command python -ErrorAction SilentlyContinue).Source)"
-      - name: R ${{ env.R_VERSION }} into the folder (CRAN installer, silent); Rtools45 for the build
-        run: |
-          pwsh -NoProfile -File packaging\windows\assemble.ps1 -Action r -Bundle $env:BUNDLE -RVersion $env:R_VERSION
-          New-Item -ItemType Directory -Force $env:TOOLS_LIB, $env:OUT | Out-Null
-          & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla -e "install.packages('jsonlite', lib = commandArgs(TRUE)[[1]], repos = 'https://packagemanager.posit.co/cran/latest', type = 'binary')" $env:TOOLS_LIB
-          if ($LASTEXITCODE -ne 0) { throw "could not install jsonlite into the build-tool library" }
-      - name: "Rust for the internal packages: the GNU target R links against"
-        # Pinned to the toolchain that built fast_duckdb@e724f90b (now a3c31a3c, the same files; VAL-440) and fast_limpa_dpc@87a90b89 on Windows in run
-        # 44275615462 (stable moved to 1.100.0 with image 20261116 and both failed to build in run 44368107499).
-        run: |
-          rustup toolchain install 1.99.1 --profile minimal --target x86_64-pc-windows-gnu
-          "RUSTUP_TOOLCHAIN=1.99.1" >> $env:GITHUB_ENV
-          $env:RUSTUP_TOOLCHAIN = '1.99.1'
-          rustc --version; cargo --version; rustup show
-      - name: "Install the library: snapshot binaries, the source builds, the internal packages attempted (read token), MultiScholaR from this commit"
-        env:
-          MSR_INTERNAL: required
-          GITHUB_PAT: ${{ secrets.DEPS_READ_TOKEN }}
-        run: |
-          $env:PATH = "C:\rtools45\x86_64-w64-mingw32.static.posix\bin;C:\rtools45\usr\bin;$env:PATH"
-          $env:R_LIBS = $env:TOOLS_LIB
-          $rscript = "$env:BUNDLE\R\bin\Rscript.exe"
-          & $rscript --vanilla packaging\r\install-library.R plan . $env:OUT
-          if ($LASTEXITCODE -ne 0) { throw "plan failed" }
-          & $rscript --vanilla packaging\r\install-library.R install . $env:OUT *>&1 | Tee-Object -FilePath "$env:OUT\install-library.log"
-          if ($LASTEXITCODE -ne 0) { throw "install failed" }
-          "built from source:"; Select-String -Path "$env:OUT\install-library.log" -Pattern 'installing \*source\* package' | ForEach-Object Line
-          Select-String -Path "$env:OUT\install-library.log" -Pattern '^INTERNAL ' | ForEach-Object Line
-      - name: Test tools
-        run: |
-          $date = (Get-Content packaging\multischolar.lock.json -Raw | ConvertFrom-Json).Snapshot.Date
-          "TEST_TOOLS=$env:RUNNER_TEMP\test-tools" >> $env:GITHUB_ENV
-          & packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script packaging\verify\test-tools.R -NoBundleArgument -Arguments "$env:RUNNER_TEMP\test-tools", $date
-          if ($LASTEXITCODE -ne 0) { throw "the test tools were not installed" }
-      - name: Temporary folder with spaces, short names on and off
-        if: ${{ !cancelled() }}
-        timeout-minutes: 45
-        run: pwsh -NoProfile -File ci\.github\ux-spaces\temp-folder.ps1 -Rscript "$env:BUNDLE\R\bin\Rscript.exe" -Case ${{ matrix.case }}
-      - name: The second user and the rights of the desktop folder (auditor's probe)
-        if: ${{ !cancelled() }}
-        timeout-minutes: 10
-        run: pwsh -NoProfile -File ci\.github\audit-spaces\acl.ps1
+          fetch-depth: 0
+          ref: ${{ env.HEAD_SHA }}
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq r-base-core r-cran-filelock r-cran-digest r-cran-cli
+          sudo mkdir -p /mnt/full && sudo mount -t tmpfs -o size=4m,mode=1777 tmpfs /mnt/full
+          dd if=/dev/zero of=/mnt/full/fill bs=1k 2>/dev/null || true
+          df /mnt/full; df -i /mnt/full
+          for ref in $BASE_SHA $HEAD_SHA; do
+            git show $ref:R/utils_workflow_execution.R > /tmp/e.R
+            Rscript -e 'e <- new.env(); sys.source("/tmp/e.R", e); r <- tryCatch(e$workflowNewScratchFolder("/mnt/full"), error = function(x) paste("ERROR", conditionMessage(x))); cat("UXSPACES-RESULT full disk", commandArgs(TRUE), ":", if (is.null(r)) "NULL (fallback)" else r, "\n"); cat("UXSPACES left:", list.files("/mnt/full", all.files = TRUE, no.. = TRUE), "\n")' $ref
+            sudo find /mnt/full -mindepth 1 -maxdepth 1 -name 'multischolar*' -exec rm -rf {} +
+          done
