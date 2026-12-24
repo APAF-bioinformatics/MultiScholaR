@@ -12,6 +12,7 @@
  * DRAFT WORDING FOR THE OWNER (UX audit G1-36). Windows installer and uninstaller: when the app is open, the question before it is closed now says that a running step is stopped and that work which was not exported is lost.
  * DRAFT WORDING FOR THE OWNER (UX audit G6-09). Desktop app: the system's file window shows the file types the box takes first, with "All files" as second choice.
  * UX audit G6-08: a figure or table saved from the interactive volcano is named after the omic, what it shows, the comparison and the date (before, "vega-export" and "glimmaTable"), and a table saved with a CSV or Excel button is named after the table.
+ * Differential analysis, lipidomics, metabolomics and transcriptomics: "Save All" on the interactive volcano's table now saves every row; before, nothing happened.
  * UX audit DX-7: a table saved with the CSV button is no longer named "MultiScholaRDesign Matrix Builder.csv".
  * DRAFT WORDING FOR THE OWNER (UX review, shell). With a project open, Start Analysis now asks: go on with it, or start another project. Starting another closes the open one and loads a fresh page, so the second project gets its own folder and the first project's files stay as they are. Before, the app went on in the first project's folder and could overwrite its results.
  * DRAFT WORDING FOR THE OWNER (UX review, shell). With two or more omics each menu entry shows its own page (before, all analyses stood under each other on every page); an omic added later no longer redraws the pages that are open.

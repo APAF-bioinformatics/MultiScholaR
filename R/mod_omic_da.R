@@ -310,6 +310,10 @@ omicDaVolcanoPageFrame <- function(page) {
 #'
 #' G6-08. Glimma names every saved plot "vega-export" and the table "glimmaTable.csv". The same script renames them after
 #' what they show: omic, plot, comparison (from the frame's title) and date.
+#'
+#' Glimma's "Save All" first asks with `confirm()`. A frame without `allow-modals` (`omicDaVolcanoPageFrame`) shows no
+#' question and answers "no", so nothing was saved. In such a frame the script answers that one question "yes"; the
+#' frame's sandbox stays as it is. A frame without a sandbox asks as before.
 #' @param page The page's HTML.
 #' @return The HTML with the script before `</body>`, or at the end when there is none.
 #' @noRd
@@ -334,6 +338,10 @@ daVolcanoPageDocument <- function(page) {
         " var saveAs = window.saveAs;",
         " if (saveAs) window.saveAs = function(blob, file) {",
         " return saveAs.call(this, blob, file === 'glimmaTable.csv' ? name('volcano_table', 'csv') : file); };",
+        " var sandbox = window.frameElement && window.frameElement.getAttribute('sandbox');",
+        " if (sandbox && sandbox.indexOf('modals') < 0) { var ask = window.confirm;",
+        " window.confirm = function(text) {",
+        " return /^This will save the table/.test(String(text)) || ask.call(window, text); }; }",
         " })();</script>")
     found <- gregexpr("</body>", page, fixed = TRUE, useBytes = TRUE)[[1L]]
     at <- found[[length(found)]]
