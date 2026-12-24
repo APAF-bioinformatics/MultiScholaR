@@ -46,7 +46,7 @@ mod_omic_design_builder_ui <- function(id, config) {
         shiny::titlePanel("Design Matrix Builder"),
         shiny::fluidRow(
             shiny::column(4,
-                shiny::wellPanel(omicsDesignBuilderTabs(ns, design$tech_rep_note)),
+                shiny::wellPanel(omicsDesignBuilderTabs(ns, design$tech_rep_note, design$fixed_model_text)),
                 shiny::wellPanel(
                     shiny::h4("Information & Assignments"),
                     shiny::helpText(shiny::HTML(design$multi_assay_note)),
@@ -85,7 +85,7 @@ omicsDesignBatchControls <- function(ns) {
 
 #' The builder's tabset (`main_tabs`).
 #' @noRd
-omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL) {
+omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = NULL) {
     shiny::tabsetPanel(id = ns("main_tabs"),
         shiny::tabPanel("Rename Samples",
             shiny::h4("Individual Rename"),
@@ -162,16 +162,19 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL) {
             shiny::actionButton(ns("add_contrast"), "Add Contrast")),
         shiny::tabPanel("Formula",
             shiny::h4("Model Formula"),
+            # G1-05 (S-7): an omic with a fixed model (transcriptomics) shows it read-only.
+            if (!is.null(fixed_model_text)) shiny::tagList(shiny::helpText(fixed_model_text),
+                shiny::tags$code("~ 0 + group")) else shiny::tagList(
             shiny::textInput(ns("formula_string"), "Formula:", value = "~ 0 + group"),
             shiny::helpText("Default: '~ 0 + group' gives each group its own average, so any two groups can be compared. A comparison is written as one group minus another, for example groupA - groupB."),
             # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed, before any unwanted-variation factor
-            shiny::uiOutput(ns("residual_df_line"))),
+            shiny::uiOutput(ns("residual_df_line")))),
         shiny::tabPanel("Settings",
             shiny::h4("Session Management"),
             shiny::p("Reset options allow you to revert changes made during this session."),
             shiny::div(style = "margin-top: 15px;",
-                shiny::selectInput(ns("reset_scope"), "What to reset:", choices = omicsDesignResetChoices(),
-                    selected = "all")),
+                shiny::selectInput(ns("reset_scope"), "What to reset:", choices = omicsDesignResetChoices(
+                    formula = is.null(fixed_model_text)), selected = "all")),
             shiny::div(style = "margin-top: 15px;",
                 shiny::actionButton(ns("reset_changes"), "Reset", class = "btn-warning",
                     icon = shiny::icon("rotate-left"), width = "100%")),
@@ -453,7 +456,10 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
     replicate_testid <- unname(config$design$testids["replicate_start"])
     record_excluded_runs <- isTRUE(config$design$record_excluded_runs)
     group_levels <- config$design$group_levels
+    fixed_formula <- if (!is.null(config$design$fixed_model_text)) config$design$formula_default
     shiny::moduleServer(id, function(input, output, session) {
+        # G1-05 (S-7): with a fixed model the formula is the omic's, whatever the configuration or a saved design holds.
+        formula_typed <- function() fixed_formula %||% input$formula_string
         # KIT-075: the builder's table lists are held by reference in the owner (plain without one).
         currentOwner <- function() if (is.function(state_owner)) state_owner()
 
@@ -485,6 +491,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 sample_names = sample_names_reactive, groups = groups, factors = factors, contrasts = contrasts,
                 removed_samples = removed_samples, result = result_rv, reset_all_tick = reset_all_tick,
                 renames = renames, snapshots = snapshots, saved_design = saved_design,
+                formula = formula_typed,
                 tech_rep_selection_clear = shiny::reactiveVal(FALSE),
                 selected_runs_clear = shiny::reactiveVal(FALSE),
                 factor_selects_clear = shiny::reactiveVal(FALSE), # KIT-445 item 7: the three factor boxes after an Assign
@@ -586,7 +593,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             return(NULL)
         }
         finalResult <- adapter$save(state$design_matrix(), state$removed_samples(), adapter$read_data(state$data_cln),
-            columnMapping(), state$contrasts(), configList(), input$formula_string)
+            columnMapping(), state$contrasts(), configList(), state$formula())
         if (is.null(finalResult)) {
             shiny::showNotification(builderTexts[["no_assignment"]], type = "warning")
             return(NULL)
@@ -897,7 +904,7 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
         formatOmicsDesignSessionInfo(activeTable(currentDesignMatrix), state$factors(), state$contrasts())
     })
     output$contrast_factors_info <- shiny::renderText({
-        formatOmicsDesignContrastFactorsInfo(input$formula_string, builderTexts)
+        formatOmicsDesignContrastFactorsInfo(state$formula(), builderTexts)
     })
     # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed and the design table, before any
     # unwanted-variation factors; not transcriptomics (its tab does not use the formula). A draft wording (VAL-816).
@@ -920,7 +927,7 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
     output$defined_contrasts_display <- shiny::renderUI({
         contrastData <- state$contrasts()
         if (is.null(contrastData) || nrow(contrastData) == 0) return(shiny::p("No contrasts defined yet."))
-        contrastLines <- buildOmicsDesignSaveContrastsTable(contrastData, input$formula_string)$full_format
+        contrastLines <- buildOmicsDesignSaveContrastsTable(contrastData, state$formula())$full_format
         shiny::tagList(lapply(contrastLines, function(fullFormat) shiny::p(shiny::tags$code(fullFormat))))
     })
     output$range_preview <- shiny::renderText({

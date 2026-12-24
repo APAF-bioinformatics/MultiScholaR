@@ -330,7 +330,11 @@ trxDaReadMetadata <- function(workflowData) {
 #' @noRd
 trxDaContrastEntries <- function(contrastsTbl) {
     entries <- if ("full_format" %in% names(contrastsTbl)) contrastsTbl$full_format else contrastsTbl$contrasts
-    trxContrastsTable(as.character(entries))
+    # G1-05: a design saved while the formula box took any text holds bare comparisons ("KO-WT"), which the fixed model
+    # does not know; they are read as the same groups' coefficients.
+    entries <- sub("^((?:[^=]*=)?)(?!group)([^-=]+)-(?!group)([^-=]+)$", "\\1group\\2-group\\3", as.character(entries),
+        perl = TRUE)
+    trxContrastsTable(entries)
 }
 
 #' The contrast entry of a contrast name (the tab's selectors show names; the results are keyed by entry).

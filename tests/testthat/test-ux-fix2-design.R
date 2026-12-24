@@ -172,3 +172,28 @@ test_that("G2-30 three factors reopen and import with all their labels; groups a
   }), existing = shiny::reactive(bare))
   expect_setequal(adoptOmicsDesignImport(initial, list(design_matrix = bare))$factors, c("WT", "KO"))
 })
+
+test_that("G1-05 transcriptomics shows its fixed model read-only, and no typed or saved formula stops the run", {
+  config <- omicGuiConfig("transcriptomics")
+  html <- as.character(htmltools::renderTags(mod_omic_design_builder_ui("b", config))$html)
+  expect_false(grepl("b-formula_string", html, fixed = TRUE))
+  expect_match(html, "In transcriptomics the model is set for you: one average per group", fixed = TRUE)
+  expect_false(grepl("Formula only", html, fixed = TRUE))
+
+  payload <- module_ci_lipid_design_payload(layout = "gc")
+  shiny::testServer(mod_omic_design_builder_server, args = list(data_tbl = function() payload$data_cln,
+    config_list = shiny::reactive(module_ci_lipid_design_config("~ 0 + batch + group")),
+    column_mapping = shiny::reactive(payload$column_mapping), config = config), {
+    session$flushReact()
+    session$setInputs(selected_runs = c("WT_1", "WT_2"), factor1_select = "WT", factor2_select = "",
+      factor3_select = "", replicate_start = 1L, assign_metadata = 1L)
+    session$setInputs(selected_runs = c("KO_1", "KO_2"), factor1_select = "KO", assign_metadata = 2L)
+    session$setInputs(contrast_group1 = "KO", contrast_group2 = "WT", add_contrast = 1L)
+    session$setInputs(formula_string = "~ 0 + batch + group", save_results = 1L)
+    result <- shiny::isolate(session$returned())
+    expect_identical(result$contrasts_tbl$contrasts, "groupKO-groupWT")
+  })
+  # A project saved before this repair holds the bare comparison.
+  entries <- trxDaContrastEntries(data.frame(full_format = c("KO_vs_WT=KO-WT", "A_vs_B=groupA-groupB")))
+  expect_identical(entries, trxContrastsTable(c("KO_vs_WT=groupKO-groupWT", "A_vs_B=groupA-groupB")))
+})
