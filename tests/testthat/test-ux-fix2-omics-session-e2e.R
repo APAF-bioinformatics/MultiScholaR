@@ -42,7 +42,8 @@ library(testthat)
   tag <- paste0(prefix, if (ruv) "-ruv")
   root <- file.path(tempdir(), paste0("E2E-G135-", tag, "-", Sys.getpid()))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
-  labels <- c(first = paste0("G135-", tag, "-first"), second = paste0("G135-", tag, "-second"))
+  labels <- c(first = paste0("G135-", tag, "-first"), second = paste0("G135-", tag, "-second"),
+    third = paste0("G135-", tag, "-third"))
   paths <- lapply(labels, function(label) project_paths(root, label))
   input <- function(tab, id) e2e_input_id(omic, tab, id)
 
@@ -125,8 +126,10 @@ library(testthat)
       Sys.sleep(1)
     }
     cat("\n---- question ----\n", question, "\n")
-    driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
-      jsonlite::toJSON(input("da", "confirm_load_session"), auto_unbox = TRUE)))
+    for (button in c("confirm_load_session", "confirm_replace_session")) {
+      driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
+        jsonlite::toJSON(input("da", button), auto_unbox = TRUE)))
+    }
     question
   }
 
@@ -228,15 +231,52 @@ library(testthat)
     cat("\n---- record steps ----\n", paste(steps$first, collapse = ", "), "\n", paste(steps$second, collapse = ", "), "\n")
     expect_identical(steps$second, steps$first)
 
-    # What an earlier version wrote still loads, over the finished analysis.
+    # Its own export, over a later figure and the later differential analysis: asked, and both are set aside.
+    later <- file.path(paths$second$publication_graphs_dir, "Volcano_Plots", "later_marker.png")
+    dir.create(dirname(later), recursive = TRUE, showWarnings = FALSE)
+    writeLines("later", later)
+    own <- list.files(paths$second$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
     e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
-    load_file(second, old)
+    question <- load_file(second, own[[length(own)]])
+    expect_match(question, "replaced_by_session_load")
     e2e_wait_for_step_status(second, omic, "differential_analysis", "pending", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)
-    cat("\n---- after the .rds load ----\n", .omics_session_text(second, ".shiny-notification"), "\n")
-    e2e_click_da_run(second, omic, timeout = 240000L)
-    e2e_wait_for_step_status(second, omic, "differential_analysis", "complete", timeout = 240000L)
+    expect_false(file.exists(later))
+    finish(second, labels[["second"]])
     e2e_assert_no_error_notifications(second)
+    expect_length(list.files(e2e_project_base_dir(root, labels[["second"]]), pattern = "later_marker",
+      recursive = TRUE), 1L) # the copy that was set aside; Save, Copy and the report took none
+  })
+  e2e_stop_driver(second)
+
+  # What an earlier version wrote loads into an empty project. Over the finished analysis it then holds, neither another
+  # project's session file nor its `.rds` is loaded, and nothing changes.
+  third <- start(labels[["third"]])
+  on.exit(e2e_stop_driver(third), add = TRUE)
+  e2e_with_failure_artifacts(third, labels[["third"]], {
+    e2e_switch_workflow_tab(third, omic, "de", timeout = 240000L)
+    load_file(third, old)
+    e2e_wait_for_step_status(third, omic, "normalization", "complete", timeout = 240000L)
+    e2e_wait_for_idle(third, timeout = 240000L)
+    cat("\n---- after the .rds load ----\n", .omics_session_text(third, ".shiny-notification"), "\n")
+    finish(third, labels[["third"]])
+    held <- function() {
+      files <- list.files(c(paths$third$source_dir, paths$third$da_output_dir, paths$third$publication_graphs_dir),
+        pattern = "[.](tab|tsv|png|pdf)$", recursive = TRUE, full.names = TRUE)
+      tools::md5sum(files)
+    }
+    before <- held()
+    for (file in c(archive, old)) {
+      e2e_switch_workflow_tab(third, omic, "de", timeout = 240000L)
+      load_file(third, file)
+      Sys.sleep(5)
+      e2e_wait_for_idle(third, timeout = 240000L)
+      said <- .omics_session_text(third, ".shiny-notification")
+      cat("\n---- refused:", basename(file), "----\n", said, "\n")
+      expect_match(said, "already holds a different one", fixed = TRUE)
+      expect_identical(held(), before)
+    }
+    finish(third, labels[["third"]])
   })
 }
 
