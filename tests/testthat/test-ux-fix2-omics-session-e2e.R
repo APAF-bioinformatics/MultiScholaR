@@ -79,6 +79,11 @@ library(testthat)
       Sys.sleep(1)
     }
     cat("\n---- question ----\n", question, "\n")
+    if (!grepl("[[:alpha:]]", question)) {
+      cat("\n---- no question: notices ----\n", .omics_session_text(driver, ".shiny-notification"), "\n")
+      cat("\n---- no question: chooser ----\n", .omics_session_text(driver, ".tab-pane.active"), "\n")
+      cat("\n---- no question: window log ----\n", utils::tail(utils::capture.output(print(driver$get_logs())), 200), sep = "\n")
+    }
     driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
       jsonlite::toJSON(input("da", "confirm_load_session"), auto_unbox = TRUE)))
     question
