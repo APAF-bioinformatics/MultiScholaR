@@ -4195,7 +4195,9 @@ test_that("(R3, A107-04) a service that never answers fails the Run with its mes
         "so nothing was saved. Check the internet connection and press Run again. Your settings are kept."))
     # The same tab then runs to completion on the answering service, as W1 (b)'s kernel_gprofiler run does.
     frozen <- omicEnrichW1Frozen$kernel_gprofiler$run
-    for (field in c("notes", "history", "states", "product", "resources", "display", "tab_status")) {
+    # G3-36: the Run first takes down the failed Run's message.
+    expect_identical(seen$run$notes, c("remove notification", frozen$notes))
+    for (field in c("history", "states", "product", "resources", "display", "tab_status")) {
         expect_identical(seen$run[[field]], frozen[[field]], info = field)
     }
 })
@@ -4253,7 +4255,9 @@ test_that("(R3, A107-08) a failed commit is shown as a warning, the tab is not m
     # The run's results are on the tab for inspection, although nothing was committed.
     expect_identical(seen$failed$display, omicEnrichW1Frozen$gprofiler$run$display)
     frozen <- omicEnrichW1Frozen$gprofiler$run
-    for (field in c("notes", "tab_status", "history", "states")) {
+    # G3-36: the Run first takes down the failed Run's warning.
+    expect_identical(seen$run$notes, c("remove notification", frozen$notes))
+    for (field in c("tab_status", "history", "states")) {
         expect_identical(seen$run[[field]], frozen[[field]], info = field)
     }
     expect_identical(seen$run$returned[["analysis_complete"]], "TRUE")
