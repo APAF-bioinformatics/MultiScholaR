@@ -30,8 +30,10 @@ appAccessibilityCss <- function() {
   body.dark-mode div[style*='background-color: #fef5e7'] { color: #212529; }
   body.dark-mode .table-striped > tbody > tr:nth-of-type(odd),
   body.dark-mode .table-hover > tbody > tr:hover { background-color: #1f2f55; }
-  body.dark-mode table.dataTable tbody tr[style*='background-color: rgb(255, 243, 205)'] {
-    background-color: #4a3b00 !important;
+  body.dark-mode table.dataTable tbody tr[style*='background-color: rgb(255, 243, 205)'],
+  body.dark-mode table.dataTable tbody tr[style*='background-color: rgb(255, 243, 205)'] > td {
+    background-color: #fff3cd !important;
+    color: #1a1a1a !important;
   }
 
   /* G5-16: small texts with a fixed grey or blue of their own. */

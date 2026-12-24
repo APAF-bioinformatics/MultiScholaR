@@ -137,7 +137,7 @@ omicsSampleQcSummary <- function(binding, object) {
     }
     table[["Flagged"]] <- vapply(table$Sample, function(sample) {
         assays <- outliers$flagged_assays[[sample]]
-        if (!length(assays)) "" else if (several) sprintf("Yes (%s)", paste(assays, collapse = ", ")) else "Yes"
+        if (!length(assays)) "" else if (several) sprintf("Check (%s)", paste(assays, collapse = ", ")) else "Check"
     }, "")
     list(table = table, correlation = correlation, groups = inputs$groups, outliers = outliers)
 }

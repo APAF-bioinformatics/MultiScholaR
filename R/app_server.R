@@ -69,32 +69,103 @@ overwriteConfirmText <- function(folder, omics = character()) {
   )
 }
 
-#' G1-41. The window shown when a project is already open: this session keeps saving to its folder, so work on another
-#' project does not start here.
+#' G1-41. The window shown by Start Analysis while a project is open: it names the project, says what is lost and how
+#' to keep it, and offers to go on or to start another project.
+#' @param label,folder The open project.
+#' @param integration Whether the project has an Integration page.
 #' @noRd
-projectOpenText <- function(label, folder) {
-  paste0(
-    "MultiScholaR is still working on the project ", label, ". No other project was started. To start another project, ",
-    "close MultiScholaR and start it again. The results of ", label, " stay in ", folder, "."
-  )
-}
-
-#' @noRd
-projectOpenModal <- function(label, folder) {
+projectOpenModal <- function(label, folder, integration = FALSE) {
   shiny::modalDialog(
-    title = "A project is already open",
-    projectOpenText(label, folder),
-    footer = shiny::modalButton(paste("Go on with", label))
+    title = "Start another project?",
+    shiny::p(paste0("The project ", label, " is open, in ", folder, ".")),
+    shiny::p(paste(
+      "Starting another project closes it. Files already written stay in that folder and are not changed. A step that",
+      "is still running is stopped. Steps that were not exported cannot be opened again."
+    )),
+    shiny::p(paste0(
+      "To keep your normalised data, first press the export button on the Normalization tab of each analysis that has one.",
+      if (integration) " For Integration, save the results and the record on the Results tab." else ""
+    )),
+    footer = shiny::tagList(
+      shiny::modalButton(paste("Go on with", label)),
+      testid(shiny::actionButton("start_other_project", "Start another project", class = "btn-primary"),
+        "btn-start-other-project")
+    )
   )
 }
 
-#' G4-05. What Home says in place of the Start Analysis button while a project is open.
+#' G4-05. What Home says under the Start Analysis button while a project is open.
 #' @noRd
 projectOpenHomeText <- function(label, folder) {
   paste0(
     "Open project: ", label, ", in ", folder, ". Tick another omic to add it to this project. To work on another ",
-    "project, close MultiScholaR and start it again."
+    "project, press Start Analysis."
   )
+}
+
+#' G1-41. Whether an analysis holds anything that unticking it would lose: imported data, a saved state or a model.
+#' @param workflow_data The omic's bus, or NULL when its server did not start.
+#' @noRd
+omicHasWork <- function(workflow_data) {
+  if (is.null(workflow_data)) return(FALSE)
+  tryCatch(shiny::isolate({
+    state <- workflow_data$state_manager$current_state
+    !is.null(workflow_data$processing_log$setup_import) ||
+      identical(workflow_data$tab_status$setup_import, "complete") ||
+      !is.null(workflow_data$integration_import) || !is.null(workflow_data$integration_model) ||
+      (!is.null(state) && !identical(state, "initial"))
+  }), error = function(error) TRUE)
+}
+
+#' G1-41. Closes what the open project holds in this R process, before the page is loaded again for another one:
+#' running managed jobs and their folder lease, the state owners (their locks and workers), the global variables the
+#' analysis wrote, and the log shown in the page. Background tasks and worker steps end with the session itself.
+#' @param workflow_states The omics' buses.
+#' @param execution The managed application, or NULL.
+#' @param globals_at_start The names in `envir` when the session started.
+#' @param envir The global environment.
+#' @noRd
+closeOpenProject <- function(workflow_states, execution, globals_at_start, envir = .GlobalEnv) {
+  if (inherits(execution, "WorkflowExecutionApplication")) {
+    for (owner in execution$controllers) closeWorkflowExecutionController(owner)
+  }
+  for (workflow_data in workflow_states) {
+    manager <- shiny::isolate(workflow_data$state_manager)
+    if (!is.null(manager)) closeWorkflowStateOwner(manager)
+  }
+  # `project_dirs` above all: the session summary only sets it when it is absent.
+  written <- union(
+    setdiff(ls(envir, all.names = TRUE), c(globals_at_start, ".Random.seed")),
+    c("project_dirs", "config_list", "uniprot_dat_cln")
+  )
+  rm(list = intersect(written, ls(envir, all.names = TRUE)), envir = envir)
+  log_messages("")
+  invisible(NULL)
+}
+
+#' G4-05. The label and folder that reopen an earlier project, from the project's own folder.
+#' @param path The folder the user gave.
+#' @return `list(label, dir)`, or NULL when the folder is not a project.
+#' @noRd
+earlierProjectParts <- function(path) {
+  path <- setupCleanPath(path)
+  if (length(path) != 1L || !nzchar(path)) return(NULL)
+  path <- sub("(?<=[^/\\\\:])[/\\\\]+$", "", path, perl = TRUE)
+  if (!dir.exists(path) || !any(dir.exists(file.path(path, c("results", "results_summary", "scripts", "data"))))) {
+    return(NULL)
+  }
+  list(label = basename(path), dir = dirname(path))
+}
+
+#' G4-06. Why an experiment label cannot name a new folder, or NULL.
+#' @noRd
+experimentLabelProblem <- function(label) {
+  if (grepl("[/\\\\:*?\"<>|[:cntrl:]]", label) || startsWith(label, ".") || endsWith(label, ".")) {
+    return(paste(
+      "The experiment label names a folder. Do not use / \\ : * ? \" < > | in it, and do not start or end it with a dot."
+    ))
+  }
+  NULL
 }
 
 #' G1-35. What an omic's page says after an earlier project folder is opened: the folders come back, the steps do not.
@@ -145,6 +216,7 @@ setupModalUi <- function(label, project_dir) {
           ),
           "input-experiment-label"
         ),
+        shiny::uiOutput("experiment_label_problem"),
         shiny::br(),
         shiny::h4("Project Output Directory"),
         shiny::p("Select where to create the project directories:"),
@@ -189,14 +261,32 @@ setupModalUi <- function(label, project_dir) {
             }
           )
         ),
+        shiny::uiOutput("project_dir_problem"),
         shiny::textOutput("project_path_preview"),
         # KIT-381 (DRAFT)
         shiny::p(
           "MultiScholaR creates a new folder, named with the experiment label, inside the folder you choose. You do not need to create it."
         ),
-        shiny::p(
-          "To go back to an earlier project, enter its label and the folder that contains it, then choose Use Existing Project."
-        )
+        shiny::h4("Use the folder of an earlier project"),
+        shiny::fluidRow(
+          shiny::column(
+            9,
+            testid(
+              shiny::textInput("browse_earlier_typed", "Folder of the earlier project:",
+                placeholder = "Leave empty for a new project", width = "100%"),
+              "input-earlier-project"
+            )
+          ),
+          shiny::column(
+            3,
+            if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
+              shiny::tags$div(shinyFiles::shinyDirButton("browse_earlier", "Browse...",
+                "Choose the folder of the earlier project", icon = shiny::icon("folder-open"),
+                style = "width: 100%; margin-top: 25px;"))
+            }
+          )
+        ),
+        shiny::uiOutput("earlier_project_note")
       )
     ),
     footer = shiny::tagList(
@@ -216,8 +306,8 @@ setupModalUi <- function(label, project_dir) {
 #' @noRd
 startedOmicKeptText <- function(kept) {
   paste0(
-    "The ", paste(tools::toTitleCase(kept), collapse = ", "), " analysis is open and stays open, because closing it ",
-    "would discard what you entered. Use the left menu to go to it. To start again, close and restart the app."
+    "The ", paste(tools::toTitleCase(kept), collapse = ", "), " analysis is open and stays open, because it holds ",
+    "imported data. Use the left menu to go to it. To work on another project, press Start Analysis."
   )
 }
 
@@ -487,7 +577,9 @@ app_server <- function(input, output, session) {
   # Track omics selection
   observe({
     requested <- input$selected_omics
-    kept <- keepStartedOmics(requested, shiny::isolate(values$initialized_omics))
+    # G4-05: an omic with nothing imported can be unticked; its page is kept and comes back with the tick.
+    kept <- keepStartedOmics(requested, shiny::isolate(Filter(function(omic) omicHasWork(values$workflow_state[[omic]]),
+      values$initialized_omics)))
     values$selected_omics <- kept$selected
     if (length(kept$kept) > 0L) {
       showNotification(startedOmicKeptText(kept$kept), type = "warning", duration = 15)
@@ -502,33 +594,54 @@ app_server <- function(input, output, session) {
     }
   })
 
-  # Handle start analysis button
-  observeEvent(input$start_analysis, {
-    if (length(values$selected_omics) == 0) {
+  # G1-41: the names in the global environment before this session wrote any.
+  globals_at_start <- ls(.GlobalEnv, all.names = TRUE)
+
+  # Start Analysis, and "Use the folder of an earlier project": both open the setup window, or, with a project open,
+  # the question about starting another one.
+  openProjectSetup <- function(label) {
+    open <- length(values$initialized_omics) > 0L
+    if (!open && length(values$selected_omics) == 0) {
       showNotification(
         "Please select at least one omics type to analyze",
         type = "warning"
       )
       return()
     }
-
-    # G1-41: the servers of an open project keep its folder, so setup does not start a second one in this session.
-    if (length(values$initialized_omics) > 0L) {
-      showModal(projectOpenModal(values$experiment_label, values$project_base_dir))
+    if (open) {
+      showModal(projectOpenModal(values$experiment_label, values$project_base_dir,
+        integration = "integration" %in% values$initialized_omics))
       return()
     }
+    clearFolderProblem()
+    showModal(setupModalUi(label, setupDefaultProjectDir()))
+  }
+  observeEvent(input$start_analysis, openProjectSetup(paste0("analysis_", format(Sys.Date(), "%Y%m%d"))))
+  observeEvent(input$use_earlier_project, openProjectSetup(""))
 
-    # Show modal to get experiment label and output directory
-    showModal(setupModalUi(paste0("analysis_", format(Sys.Date(), "%Y%m%d")), setupDefaultProjectDir()))
+  # G1-41: the servers of the open project keep its folder, so another project needs a new session.
+  observeEvent(input$start_other_project, {
+    closed <- tryCatch({
+      closeOpenProject(shiny::isolate(values$workflow_state), session$userData$workflow_execution, globals_at_start)
+      TRUE
+    }, error = function(error) {
+      logger::log_error(paste("The open project could not be closed:", conditionMessage(error)))
+      showNotification(paste("The open project could not be closed, so no other project was started. Close",
+        "MultiScholaR and start it again."), type = "error", duration = NULL)
+      FALSE
+    })
+    removeModal()
+    if (closed) {
+      # The page is told first, so that the reload is not reported as a lost connection.
+      session$sendCustomMessage("msr-fresh-start", TRUE)
+      session$reload()
+    }
   })
 
-  # G4-05: with a project open, Home names it instead of offering to start another.
+  # G4-05: with a project open, Home names it.
   output$home_project <- shiny::renderUI({
     if (length(values$initialized_omics) == 0L) return(NULL)
-    shiny::tagList(
-      shiny::tags$style("#start_analysis { display: none; }"),
-      shiny::p(projectOpenHomeText(values$experiment_label, values$project_base_dir))
-    )
+    shiny::p(projectOpenHomeText(values$experiment_label, values$project_base_dir))
   })
 
   # G4-06: where the project goes, while the two boxes are typed.
@@ -537,18 +650,44 @@ app_server <- function(input, output, session) {
     paste("The project will be created at:", file.path(setupCleanPath(input$project_dir), input$experiment_label))
   })
 
-  # G3-31: a message about the folder goes when the folder box changes or Continue is accepted.
-  folder_problem <- new.env(parent = emptyenv())
-  folder_problem$shown <- FALSE
-  showFolderProblem <- function(text) {
-    folder_problem$shown <- TRUE
-    showNotification(text, type = "error", duration = NULL, id = "setup_folder_problem")
-  }
+  # G3-31: a message about the folder stands under the folder box, and goes when the box changes or Continue is accepted.
+  folder_problem <- reactiveVal(NULL)
+  output$project_dir_problem <- shiny::renderUI({
+    shiny::req(folder_problem())
+    shiny::div(class = "alert alert-danger", role = "alert", folder_problem())
+  })
+  label_problem <- reactiveVal(NULL)
+  output$experiment_label_problem <- shiny::renderUI({
+    shiny::req(label_problem())
+    shiny::div(class = "alert alert-danger", role = "alert", label_problem())
+  })
+  showFolderProblem <- function(text) folder_problem(text)
   clearFolderProblem <- function() {
-    if (folder_problem$shown) shiny::removeNotification("setup_folder_problem")
-    folder_problem$shown <- FALSE
+    folder_problem(NULL)
+    label_problem(NULL)
   }
-  observeEvent(input$project_dir, clearFolderProblem())
+  observeEvent(input$experiment_label, label_problem(NULL))
+
+  # G4-05: the folder of an earlier project fills in its label and the folder that holds it.
+  output$earlier_project_note <- shiny::renderUI({
+    shiny::req(nzchar(input$browse_earlier_typed %||% ""))
+    parts <- earlierProjectParts(input$browse_earlier_typed)
+    shiny::p(if (is.null(parts)) {
+      "No MultiScholaR project was found in this folder. Choose the folder that holds results and scripts."
+    } else {
+      paste0("Project ", parts$label, " found. Its label and folder are filled in above. Press Continue, then ",
+        "Use Existing Project.")
+    })
+  })
+  observeEvent(input$browse_earlier_typed, {
+    parts <- earlierProjectParts(input$browse_earlier_typed)
+    if (!is.null(parts)) {
+      updateTextInput(session, "experiment_label", value = parts$label)
+      updateTextInput(session, "project_dir", value = parts$dir)
+    }
+  })
+
+  observeEvent(input$project_dir, folder_problem(NULL))
 
   # Set up shinyFiles directory browser if available (skipped in test mode)
   if (requireNamespace("shinyFiles", quietly = TRUE) && !is.null(volumes) && !is_test_mode()) {
@@ -558,6 +697,14 @@ app_server <- function(input, output, session) {
       session = session,
       allowDirCreate = FALSE
     )
+
+    shinyFiles::shinyDirChoose(input, "browse_earlier", roots = setup_roots, session = session, allowDirCreate = FALSE)
+    observeEvent(input$browse_earlier, {
+      if (!is.null(input$browse_earlier) && !is.integer(input$browse_earlier)) {
+        path <- shinyFiles::parseDirPath(setup_roots, input$browse_earlier)
+        if (length(path) > 0) updateTextInput(session, "browse_earlier_typed", value = path)
+      }
+    })
 
     observeEvent(input$browse_dir, {
       if (!is.null(input$browse_dir) && !is.integer(input$browse_dir)) {
@@ -599,6 +746,19 @@ app_server <- function(input, output, session) {
     project_dir <- setupCleanPath(input$project_dir)
     req(nzchar(project_dir))
 
+    label <- input$experiment_label
+    if (!dir.exists(file.path(project_dir, label))) label <- trimws(label)
+    req(nzchar(label))
+    # G4-06: a new project's label must be a folder name. An existing folder, from any earlier version, opens as it is
+    # when it is a project.
+    if (is.null(earlierProjectParts(file.path(project_dir, label)))) {
+      problem <- experimentLabelProblem(label)
+      if (!is.null(problem)) {
+        label_problem(problem)
+        return()
+      }
+    }
+
     # KIT-374: on Windows the default folder (in the profile) is created here if it is not there yet. A typed folder that
     # does not exist is still refused below.
     on_windows <- setupOnWindows()
@@ -619,7 +779,7 @@ app_server <- function(input, output, session) {
 
     # KIT-351 (D3): an omic's server keeps the folder it started with, so a different folder is refused
     # once any omic workflow has started. The wording is a DRAFT (the owner sets the final text).
-    new_base_dir <- file.path(project_dir, input$experiment_label)
+    new_base_dir <- file.path(project_dir, label)
     if (length(values$initialized_omics) > 0L && !is.null(values$project_base_dir) &&
       !identical(normalizePath(new_base_dir, mustWork = FALSE), normalizePath(values$project_base_dir, mustWork = FALSE))) {
       showNotification(projectFolderLockedText(values$project_base_dir), type = "error", duration = NULL)
@@ -633,7 +793,7 @@ app_server <- function(input, output, session) {
     # goes on, and a changed folder is checked again. showNotification is the imported binding, as in the code around it
     # (the same package-namespace mocks capture it), which diverges from conventions/R-shiny.md's shiny:: prefix rule.
     if (on_windows) {
-      measured <- setupMeasuredPath(project_dir, input$experiment_label)
+      measured <- setupMeasuredPath(project_dir, label)
       if (nchar(measured, type = "chars") > 60L && !windowsLongPathsEnabled() && !identical(setup_path_warned(), measured)) {
         setup_path_warned(measured)
         showNotification(
@@ -644,7 +804,7 @@ app_server <- function(input, output, session) {
       }
     }
 
-    values$experiment_label <- input$experiment_label
+    values$experiment_label <- label
     values$project_base_dir <- new_base_dir
     clearFolderProblem()
 

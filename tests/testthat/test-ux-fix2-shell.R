@@ -83,7 +83,7 @@ test_that("G2-04: each omic's page is one tab pane with one heading, inside a ta
   expect_match(container, "tab-content", fixed = TRUE)
 })
 
-test_that("G1-41: with a project open, no second project can be set up, for every omic", {
+test_that("G1-41: with a project open, Start Analysis asks, and nothing is set up until the user answers", {
   seen <- shell2Harness()
   base <- withr::local_tempdir()
   for (omic in shell2Omics) {
@@ -93,20 +93,132 @@ test_that("G1-41: with a project open, no second project can be set up, for ever
       first <- values$project_base_dir
       writeLines("finished", file.path(first, "scripts", omic, "result.tsv"))
       before <- tools::md5sum(list.files(first, recursive = TRUE, full.names = TRUE))
-      seen$modals <- character()
-      session$setInputs(start_analysis = 2)
-      session$flushReact()
-      expect_length(seen$modals, 1L)
-      expect_no_match(seen$modals, "Experiment Setup", fixed = TRUE, info = omic)
-      expect_match(seen$modals, paste("still working on the project", paste0("first_", omic)), fixed = TRUE)
-      expect_match(seen$modals, "close MultiScholaR and start it again", fixed = TRUE)
+      for (button in c("start_analysis", "use_earlier_project")) {
+        seen$modals <- character()
+        do.call(session$setInputs, stats::setNames(list(2), button))
+        session$flushReact()
+        expect_length(seen$modals, 1L)
+        expect_no_match(seen$modals, "Experiment Setup", fixed = TRUE, info = omic)
+        expect_match(seen$modals, paste0("The project first_", omic, " is open, in ", first), fixed = TRUE)
+        expect_match(seen$modals, paste0("Go on with first_", omic), fixed = TRUE)
+        expect_match(seen$modals, "Start another project", fixed = TRUE)
+        expect_match(seen$modals, "press the export button on the Normalization tab", fixed = TRUE)
+      }
       home <- shell2Html(output$home_project)
-      expect_match(home, "#start_analysis { display: none; }", fixed = TRUE)
+      expect_no_match(home, "display: none", fixed = TRUE)
       expect_match(home, paste0("Open project: first_", omic, ", in ", first), fixed = TRUE)
       expect_identical(tools::md5sum(list.files(first, recursive = TRUE, full.names = TRUE)), before)
     }))
-    expect_identical(list.files(base), paste0("first_", shell2Omics[seq_len(match(omic, shell2Omics))]) |> sort())
   }
+})
+
+test_that("G1-41: closing the open project removes what it wrote to the global environment, its jobs and owners", {
+  envir <- new.env()
+  assign("mine", 1, envir = envir)
+  at_start <- ls(envir, all.names = TRUE)
+  # `project_dirs` can be there from before the session (a page refresh); the rest is written by the analysis.
+  for (name in c("project_dirs", "source_dir", "config_list")) assign(name, name, envir = envir)
+  closed <- character()
+  testthat::local_mocked_bindings(
+    closeWorkflowExecutionController = function(owner) closed <<- c(closed, owner),
+    closeWorkflowStateOwner = function(manager) closed <<- c(closed, manager)
+  )
+  log_messages("a line of the first project")
+  closeOpenProject(
+    list(proteomics = list(state_manager = "owner_a"), lipidomics = list(state_manager = NULL)),
+    structure(list(controllers = list(store = "controller_a")), class = "WorkflowExecutionApplication"),
+    at_start, envir
+  )
+  expect_identical(closed, c("controller_a", "owner_a"))
+  expect_identical(ls(envir, all.names = TRUE), "mine")
+  expect_identical(shiny::isolate(log_messages()), "")
+})
+
+test_that("G1-41: after the answer the project is closed and the page is loaded again", {
+  seen <- shell2Harness()
+  base <- withr::local_tempdir()
+  closed <- 0L
+  testthat::local_mocked_bindings(closeOpenProject = function(...) closed <<- closed + 1L)
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    shell2Start(session, "lipidomics", base)
+    warnings <- testthat::capture_warnings({
+      session$setInputs(start_other_project = 1)
+      session$flushReact()
+    })
+    expect_true(any(grepl("reload", warnings)))
+  }))
+  expect_identical(closed, 1L)
+})
+
+test_that("G4-05: an omic with nothing imported can be unticked; one with data stays", {
+  seen <- shell2Harness()
+  base <- withr::local_tempdir()
+  for (omic in shell2Omics) {
+    expect_false(omicHasWork(shiny::reactiveValues()), info = omic)
+  }
+  expect_true(omicHasWork(shiny::reactiveValues(processing_log = list(setup_import = list()))))
+  expect_true(omicHasWork(shiny::reactiveValues(tab_status = list(setup_import = "complete"))))
+  expect_true(omicHasWork(shiny::reactiveValues(state_manager = list(current_state = "normalised"))))
+  expect_true(omicHasWork(shiny::reactiveValues(integration_import = list())))
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    shell2Start(session, c("metabolomics", "lipidomics"), base)
+    session$setInputs(selected_omics = "metabolomics")
+    session$flushReact()
+    expect_identical(values$selected_omics, "metabolomics")
+    session$setInputs(selected_omics = c("metabolomics", "lipidomics"))
+    session$flushReact()
+    expect_setequal(values$selected_omics, c("metabolomics", "lipidomics"))
+    expect_length(seen$inserted, 0L)
+    values$workflow_state$lipidomics$tab_status <- list(setup_import = "complete")
+    session$setInputs(selected_omics = "metabolomics")
+    session$flushReact()
+    expect_setequal(values$selected_omics, c("metabolomics", "lipidomics"))
+    expect_true(any(grepl("holds imported data", seen$notes, fixed = TRUE)))
+  }))
+})
+
+test_that("G4-05: the folder of an earlier project gives its label and the folder that holds it", {
+  base <- withr::local_tempdir()
+  dir.create(file.path(base, "study", "results"), recursive = TRUE)
+  expect_identical(earlierProjectParts(paste0('"', file.path(base, "study"), '/"')), list(label = "study", dir = base))
+  expect_null(earlierProjectParts(base))
+  expect_null(earlierProjectParts(file.path(base, "missing")))
+  expect_null(earlierProjectParts(""))
+})
+
+test_that("G4-06: a new label must be a folder name; an earlier project with another name still opens", {
+  for (bad in c("KO/WT", "a\\b", "a:b", "a*b", "what?", "a|b", "..", "name.")) {
+    expect_match(experimentLabelProblem(bad), "names a folder", info = bad)
+  }
+  for (good in c("study 1", "analysis_20261224", "r\u00e9sum\u00e9", "a-b_(2)")) expect_null(experimentLabelProblem(good))
+  seen <- shell2Harness()
+  base <- withr::local_tempdir()
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    shell2Start(session, "lipidomics", base, label = "KO/WT")
+    expect_null(values$project_base_dir)
+    expect_match(shell2Html(output$experiment_label_problem), "names a folder", fixed = TRUE)
+    expect_identical(list.files(base), character())
+    dir.create(file.path(base, "old:name", "scripts"), recursive = TRUE)
+    session$setInputs(experiment_label = "old:name", confirm_setup = 2)
+    session$flushReact()
+    expect_identical(values$project_base_dir, file.path(base, "old:name"))
+  }))
+})
+
+test_that("G4-02: a flagged sample says Check", {
+  skip_if_not(workflowOwnerCapable())
+  object <- metabDeclarationsObject()
+  samples <- object@design_matrix$Run
+  flags <- omicsSampleQcFlags
+  testthat::local_mocked_bindings(omicsSampleQcFlags = function(correlation) {
+    out <- flags(correlation)
+    out$flagged <- samples[[1L]]
+    out$flagged_assays <- stats::setNames(list(names(correlation)[[1L]]), samples[[1L]])
+    out
+  })
+  cell <- omicsSampleQcSummary(metabolomicsDeclarationBinding, object)$table$Flagged
+  expect_match(cell[[1L]], "^Check")
+  expect_identical(unique(cell[-1L]), "")
 })
 
 test_that("G4-05: an omic added later is appended; the pages already open are not drawn again", {
@@ -125,16 +237,17 @@ test_that("G4-05: an omic added later is appended; the pages already open are no
   }))
 })
 
-test_that("G3-31 and G4-06: the folder message goes when the box changes; a quoted path works; Cancel goes back", {
+test_that("G3-31 and G4-06: the folder message stands under the box and goes when it changes; a quoted path; Cancel", {
   seen <- shell2Harness()
   base <- withr::local_tempdir()
   withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
     shell2Start(session, "lipidomics", file.path(base, "missing"))
-    expect_true(any(grepl("does not exist. Choose an existing folder with Browse", seen$notes, fixed = TRUE)))
-    expect_length(seen$removed, 0L)
+    expect_match(shell2Html(output$project_dir_problem), "does not exist. Choose an existing folder with Browse",
+      fixed = TRUE)
+    expect_false(any(grepl("does not exist", seen$notes, fixed = TRUE)))
     session$setInputs(project_dir = base)
     session$flushReact()
-    expect_identical(seen$removed, "setup_folder_problem")
+    expect_error(output$project_dir_problem, class = "shiny.silent.error")
 
     dir.create(file.path(base, "first"))
     session$setInputs(project_dir = paste0('"', base, '"'))
@@ -146,7 +259,7 @@ test_that("G3-31 and G4-06: the folder message goes when the box changes; a quot
     session$flushReact()
     expect_match(seen$modals, "Experiment Setup", fixed = TRUE)
     expect_match(seen$modals, 'value="first"', fixed = TRUE)
-    expect_match(seen$modals, "choose Use Existing Project", fixed = TRUE)
+    expect_match(seen$modals, "Use the folder of an earlier project", fixed = TRUE)
   }))
 })
 

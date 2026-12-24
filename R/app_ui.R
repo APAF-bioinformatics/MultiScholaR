@@ -29,8 +29,9 @@ disconnectNoticeScript <- function() {
   paste0(
     "(function() {\n",
     "  function arm() {\n",
+    "    window.Shiny.addCustomMessageHandler('msr-fresh-start', function() { window.msrFreshStart = true; });\n",
     "    window.jQuery(document).on('shiny:disconnected', function() {\n",
-    "      if (document.getElementById('msr-disconnect-box')) return;\n",
+    "      if (window.msrFreshStart || document.getElementById('msr-disconnect-box')) return;\n",
     "      var box = document.createElement('div');\n",
     "      box.id = 'msr-disconnect-box';\n",
     "      box.setAttribute('role', 'alert');\n",
@@ -41,7 +42,7 @@ disconnectNoticeScript <- function() {
     "      document.body.appendChild(box);\n",
     "    });\n",
     "  }\n",
-    "  if (window.jQuery) { arm(); } else { document.addEventListener('DOMContentLoaded', arm); }\n",
+    "  if (window.jQuery && window.Shiny) { arm(); } else { document.addEventListener('DOMContentLoaded', arm); }\n",
     "})();\n"
   )
 }
@@ -830,6 +831,11 @@ app_ui <- function(request) {
                   icon = shiny::icon("play")
                 ),
                 "btn-start-analysis"
+              ),
+              testid(
+                actionButton("use_earlier_project", "Use the folder of an earlier project", width = "100%",
+                  icon = shiny::icon("folder-open"), style = "margin-top: 8px;"),
+                "btn-use-earlier-project"
               ),
               shiny::uiOutput("home_project")
             )
