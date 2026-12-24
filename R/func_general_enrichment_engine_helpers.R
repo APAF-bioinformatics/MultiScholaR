@@ -203,7 +203,7 @@ buildEnrichmentGgplot <- function(enrichment_result, contrast, direction) {
     # Add a line for the significance threshold
     ggplot2::geom_hline(yintercept = -log10(significance_threshold), linetype = "dashed", color = "red") +
     ggplot2::geom_jitter(ggplot2::aes(color = source, size = term_size), alpha = 0.7,
-      position = ggplot2::position_jitter(width = 0.2, seed = ENRICHMENT_PLOT_SEED)) +
+      position = ggplot2::position_jitter(width = 0.2, height = 0, seed = ENRICHMENT_PLOT_SEED)) +
     ggrepel::geom_text_repel(
       data = top_terms,
       ggplot2::aes(label = term_name),
@@ -324,7 +324,7 @@ buildClusterProfilerEnrichmentGgplot <- function(enrichment_result, contrast, di
     ggplot2::geom_jitter(ggplot2::aes(size = .data$gene_count,
                                       color = -log10(.data[[value]])),
                          alpha = 0.7,
-                         position = ggplot2::position_jitter(width = 0.2, seed = ENRICHMENT_PLOT_SEED)) +
+                         position = ggplot2::position_jitter(width = 0.2, height = 0, seed = ENRICHMENT_PLOT_SEED)) +
     # Add labels for significant terms
     ggrepel::geom_text_repel(
       data = top_terms,
