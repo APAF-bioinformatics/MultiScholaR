@@ -139,3 +139,54 @@ test_that("after an Undo or a redone Quality Control the refusals say what happe
     expect_identical(omicDaNoSourceText(held("initial"), source), source$no_data)
     expect_identical(omicDaNoSourceText(list(state_manager = NULL), source), source$no_data)
 })
+
+# Audit H1/H2: projects of earlier versions whose normalised table was made from an undone table.
+stale1224Owner <- function(envir = parent.frame()) {
+    f <- protNormCoreOwner(envir = envir)
+    f$old <- withDIAStateScope(f$manager, function() getDIAStateReference(f$manager))
+    f$object <- withDIAStateScope(f$manager, function() resolveDIAStateValue(f$manager$.context, f$old)$data)
+    f
+}
+
+test_that("H2: a table normalised after every step was undone is never taken again", {
+    f <- stale1224Owner()
+    f$manager$state_history <- list("initial")
+    f$manager$current_state <- "initial"
+    withDIAStateScope(f$manager, function() f$manager$saveState("normalized", f$object, list(), "old version"))
+    norm <- new.env()
+    norm$normalization_input_reference <- f$old
+    expect_error(withDIAStateScope(f$manager, function() diaNormalizationSource(f$manager, norm)),
+        class = "prot_norm_no_qc_table")
+    notice <- withDIAStateScope(f$manager, function() discardDIAStaleNormalisation(f$manager, f$old))
+    expect_match(notice, "press 'Save Design'", fixed = TRUE)
+    expect_identical(diaStateHistory(f$manager), "initial")
+})
+
+test_that("H1: a normalised table made from another table than the Quality Control tab's is set aside on loading", {
+    f <- stale1224Owner()
+    stricter <- f$object
+    stricter@protein_quant_table <- utils::head(stricter@protein_quant_table, -3L)
+    stricter@protein_id_table <- utils::head(stricter@protein_id_table, -3L)
+    withDIAStateScope(f$manager, function() {
+        f$manager$saveState("protein_replicate_filtered", stricter, list(), "stricter")
+        f$manager$saveState("normalized", f$object, list(), "from the undone table")
+    })
+    current <- withDIAStateScope(f$manager, function() getDIAStateReference(f$manager, "protein_replicate_filtered"))
+    withDIAStateScope(f$manager, function() {
+        expect_false(diaNormalisationStale(f$manager, current))
+        expect_false(diaNormalisationStale(f$manager, NULL))
+        expect_null(discardDIAStaleNormalisation(f$manager, current))
+        expect_match(discardDIAStaleNormalisation(f$manager, f$old), "Run Normalization & RUV", fixed = TRUE)
+    })
+    expect_identical(utils::tail(diaStateHistory(f$manager), 1L), "protein_replicate_filtered")
+    expect_true(f$manager$.context$normalisation_undone)
+})
+
+test_that("H2: an adopted old session without Quality Control states is as it was", {
+    f <- stale1224Owner()
+    f$manager$state_history <- list("initial")
+    f$manager$current_state <- "initial"
+    withDIAStateScope(f$manager, function() f$manager$saveState("normalized", f$object, list(), "adopted"))
+    f$manager$.context$snapshot$step_provenance$normalized$adopted <- TRUE
+    expect_false(withDIAStateScope(f$manager, function() diaNormalisationStale(f$manager)))
+})
