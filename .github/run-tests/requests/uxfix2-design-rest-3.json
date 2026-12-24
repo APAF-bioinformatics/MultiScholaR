@@ -1,0 +1,35 @@
+{
+  "requested_by": "UX fix lane design: corrected files and the files of the shard the runner never set up",
+  "label": "uxfix2-design-rest-3",
+  "package_commit": "19d581dd17be1b67e91786e28dd6534206e8746e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit277-resave-carried-through.R",
+    "test-kit407-trx-da-test-choice.R",
+    "test-kit426-test-recommendation.R",
+    "test-kit368-builder-adopts-import.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-prot-design-save-preflight.R",
+    "test-kit350-design-only-import.R",
+    "test-kit412-uniprot-background.R",
+    "test-kit247-resave-no-session.R",
+    "test-trx-kernels.R",
+    "test-ux-fix2-design.R",
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
