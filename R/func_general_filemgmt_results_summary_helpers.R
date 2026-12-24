@@ -378,12 +378,6 @@ copyToResultsSummary <- function(omic_type,
         ), if (heatmap_saved) list(
             list(source = heatmap_dir, dest = "Publication_figures/Heatmap", is_dir = TRUE, display_name = "Interactive Heatmaps")
         ))
-        # Before a differential analysis its figures were never made: that is not a failed copy.
-        if (!workflowSummaryHasDaResults(current_paths, omic_type)) {
-            da_figures <- c("Interactive Volcano Plots", "Num Sig DA Molecules", "Volcano Plots")
-            files_to_copy <- Filter(function(spec) !spec$display_name %in% da_figures || dir.exists(spec$source),
-                files_to_copy)
-        }
     } else if (dir.exists(current_paths$pathway_dir) &&
         length(list.files(current_paths$pathway_dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)) > 0) {
         files_to_copy <- c(files_to_copy, list(
@@ -803,20 +797,35 @@ copyToResultsSummary <- function(omic_type,
         }
     )
 
+    # The report tells a workbook that could not be saved from an analysis that saved no result table by this note.
+    enrichment_not_saved <- file.path(pub_tables_dir, reportEnrichmentNotSavedName(omic_type))
+    unlink(enrichment_not_saved)
+
     # KIT-326: no enrichment tables, no enrichment workbook (it held an empty index sheet; transcriptomics and metabolomics
     # have no enrichment step).
     if (length(enrichment_tsv_files) > 0L) tryCatch(
         {
             openxlsx::saveWorkbook(enrichment_wb, enrichment_excel_path, overwrite = TRUE)
+            # openxlsx only warns when the final file cannot be written.
+            if (!file.exists(enrichment_excel_path) || dir.exists(enrichment_excel_path)) stop("the file was not written")
             cat(paste("Successfully saved Enrichment results to:", enrichment_excel_path, "\n"))
         },
         error = function(e) {
             warning(sprintf("Failed to save Enrichment results workbook %s: %s", enrichment_excel_path, e$message))
             failed_copies[[length(failed_copies) + 1]] <<- list(type = "workbook_save", path = enrichment_excel_path, error = e$message)
+            try(writeLines("The enrichment results workbook could not be saved.", enrichment_not_saved), silent = TRUE)
         }
     )
     rm(da_wb, enrichment_wb)
     gc(FALSE)
+
+    # Before a differential analysis its figures and tables were never made: that is not a failed copy (every omic).
+    if (!workflowSummaryHasDaResults(current_paths, omic_type)) {
+        da_made <- c("Interactive Volcano Plots", "Num Sig DA Molecules", "Volcano Plots", "Num Sig DE Molecules",
+            "Top DE Genes")
+        files_to_copy <- Filter(function(spec) !isTRUE(spec$display_name %in% da_made) || file.exists(spec$source),
+            files_to_copy)
+    }
 
     cat("\nCopying individual files/folders to Results Summary for ", omic_label, "...\n")
     cat("\nCopying individual files/folders to Results Summary for ", omic_label, "...\n")
@@ -966,10 +975,6 @@ copyToResultsSummary <- function(omic_type,
                         }
                     } else {
                         message(sprintf("Source directory %s is empty. Nothing to copy.", file_spec$source))
-                        if (isTRUE(file_spec$require_files)) {
-                            copy_success <- FALSE
-                            error_msg <- sprintf("No files in %s", file_spec$source)
-                        }
                     }
                 } else {
                     dest_path <- file.path(dest_dir_final, if (!is.null(file_spec$new_name)) file_spec$new_name else basename(file_spec$source))

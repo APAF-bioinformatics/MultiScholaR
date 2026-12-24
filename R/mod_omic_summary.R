@@ -323,6 +323,8 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
             argsSaved = values$workflow_args_saved, notify = omicSummaryNotify))
     if (isTRUE(copied$fallbackWritten)) values$workflow_args_saved <- TRUE
     if (!is.null(copied$error)) {
+        # An earlier copy of this session does not stand for this one: the report is asked for after a copy that works.
+        values$files_copied <- FALSE
         output$copy_status <- shiny::renderText(paste("Error:", copied$error))
         return(invisible(copied))
     }
