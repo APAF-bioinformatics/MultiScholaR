@@ -36,7 +36,10 @@ audAppNorm <- function(a, export = TRUE) {
   d <- a$d; t <- 240000L
   if (a$lane == "prot_dia_limpa") { e2e_run_prot_dia_limpa_qc(d, timeout = t); tryCatch(e2e_run_prot_dia_limpa_normalization_export(d, timeout = if (export) t else 60000L), error = function(e) aud(a$lane, "| export:", substr(conditionMessage(e), 1, 200)))
   } else if (a$omic == "proteomics") { if (a$lane == "prot_dia") e2e_run_prot_dia_qc(d, timeout = t) else e2e_run_prot_protein_qc(d, timeout = t); e2e_wait_for_step_status(d, "proteomics", "quality_control", "complete", timeout = t)
-    e2e_run_prot_normalization_export(d, timeout = t); e2e_wait_for_r6_state(d, "proteomics", "correlation_filtered", timeout = t)
+    if (export) e2e_run_prot_normalization_export(d, timeout = t) else { nm <- function(x) e2e_input_id("proteomics", "norm", x)
+      e2e_switch_workflow_tab(d, "proteomics", "normalization"); e2e_wait_for_selector(d, "prot-tab-normalization", timeout = 60000L); e2e_set_input_and_idle(d, nm("ruv_mode"), "skip", timeout = t); e2e_click_testid(d, "prot-norm-run", timeout = t)
+      e2e_wait_for_r6_state(d, "proteomics", "normalized", timeout = t); e2e_set_input_and_idle(d, nm("norm_qc_tabs"), "Correlation Filtering", timeout = t); e2e_click_input_id(d, nm("skip_correlation_filter"), timeout = t) }
+    e2e_wait_for_r6_state(d, "proteomics", "correlation_filtered", timeout = t)
   } else if (a$omic == "lipidomics") { e2e_run_lipid_qc_finalize(d, timeout = t); e2e_wait_for_step_status(d, a$omic, "quality_control", "complete", timeout = t); e2e_run_lipid_normalization_export(d, timeout = t)
   } else { e2e_run_metab_qc_finalize(d, timeout = t); e2e_wait_for_step_status(d, a$omic, "quality_control", "complete", timeout = t); e2e_run_metab_normalization_export(d, timeout = t) }
   e2e_wait_for_idle(d, timeout = t); Sys.sleep(4)
