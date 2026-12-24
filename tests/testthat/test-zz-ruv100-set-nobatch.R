@@ -49,7 +49,8 @@ ruvObject <- function(values, marked) {
         stringsAsFactors = FALSE)
     # "out": the pooled samples carry the mark, so the package leaves them out of the estimate (VAL-1257).
     if (marked) design$sample_role <- ifelse(substr(runs, 1L, 1L) == "P", "pooled", "sample")
-    table <- data.frame(Protein.Ids = rownames(values), values, check.names = FALSE, stringsAsFactors = FALSE)
+    table <- data.frame(Protein.Ids = rownames(values), values, check.names = FALSE, stringsAsFactors = FALSE,
+        row.names = NULL)
     ProteinQuantitativeData(protein_quant_table = table, design_matrix = design, sample_id = "Run", group_id = "group",
         technical_replicate_id = "replicates", protein_id_column = "Protein.Ids",
         protein_id_table = data.frame(Protein.Ids = rownames(values), stringsAsFactors = FALSE), args = list())
