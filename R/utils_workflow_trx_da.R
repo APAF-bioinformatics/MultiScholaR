@@ -332,8 +332,9 @@ trxDaContrastEntries <- function(contrastsTbl) {
     entries <- if ("full_format" %in% names(contrastsTbl)) contrastsTbl$full_format else contrastsTbl$contrasts
     # G1-05: a design saved while the formula box took any text holds bare comparisons ("KO-WT"), which the fixed model
     # does not know; they are read as the same groups' coefficients.
-    entries <- sub("^((?:[^=]*=)?)(?!group)([^-=]+)-(?!group)([^-=]+)$", "\\1group\\2-group\\3", as.character(entries),
-        perl = TRUE)
+    # Only the builder's own unspaced `A-B` is bare; an expression written with spaces, brackets or sums is left as it is.
+    entries <- sub("^((?:[^=]*=)?)(?!group)([^-=+*/() ]+)-(?!group)([^-=+*/() ]+)$", "\\1group\\2-group\\3",
+        as.character(entries), perl = TRUE)
     trxContrastsTable(entries)
 }
 

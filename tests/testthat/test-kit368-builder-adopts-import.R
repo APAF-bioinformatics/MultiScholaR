@@ -628,7 +628,8 @@ test_that("KIT-368 (I368-04): in the wide frame a Save, an import and a Save com
         state_manager = owner$state_manager)
     file_design <- payload$design_matrix
     folder <- kit368Folder(file_design)
-    saves <- function() sum(grepl(kit368Saved, seen$events, fixed = TRUE))
+    # A save without comparisons has its own sentence; both are a committed save.
+    saves <- function() sum(grepl(kit368Saved, seen$events, fixed = TRUE) | grepl("Design saved without comparisons.", seen$events, fixed = TRUE))
     runs <- as.character(file_design$Run)
     shiny::testServer(mod_lipid_design_server, args = list(workflow_data = bus,
         experiment_paths = module_ci_lipid_design_paths()), {

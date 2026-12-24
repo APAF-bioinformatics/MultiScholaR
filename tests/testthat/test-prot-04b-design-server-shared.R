@@ -290,8 +290,9 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     session$setInputs(add_contrast = 1L)
     expect_identical(output$contrast_factors_info, paste0("Note: Contrasts will use 'group' prefix (e.g., ",
       "groupGA_Control-groupGA_Elevated)\nbased on current formula: ~ 0 + group"))
-    expect_identical(as.character(output$defined_contrasts_display$html),
-      "<p>\n  <code>KO_vs_WT=groupKO-groupWT</code>\n</p>")
+    # G3-22: each comparison has its own Remove button.
+    expect_match(as.character(output$defined_contrasts_display$html), "<code>KO_vs_WT=groupKO-groupWT</code>", fixed = TRUE)
+    expect_match(as.character(output$defined_contrasts_display$html), ">Remove</button>", fixed = TRUE)
     session$setInputs(formula_string = "~ group")
     expect_identical(output$contrast_factors_info,
       "Note: Contrasts will use group names as-is (e.g., GA_Control-GA_Elevated)")
@@ -378,19 +379,16 @@ test_that("W6 the proteomics design tab's server: today's outputs and the commit
     session$setInputs(`builder-add_contrast` = 1L)
     session$setInputs(`builder-save_results` = 1L)
   }))
-  # Proteomics' own commit: the bus is written, then the missing source directory is refused; the
-  # processing modal stays, the QC trigger and the tab status are untouched (today's).
-  expect_identical(shiny::isolate(w6_workflow$design_matrix$Run), c("KO_1", "KO_2", "WT_1", "WT_2"))
-  expect_identical(shiny::isolate(w6_workflow$design_matrix$replicates), c(1L, 2L, 1L, 2L))
-  expect_true(isSavedWorkflowReference(shiny::isolate(w6_workflow$data_cln)))
-  expect_identical(shiny::isolate(w6_workflow$contrasts_tbl$full_format), "KO_vs_WT=groupKO-groupWT")
+  # G3-04: the missing source directory is refused before the session is given the design, so the bus holds none of
+  # it; the QC trigger and the tab status are untouched.
+  expect_null(shiny::isolate(w6_workflow$design_matrix))
+  expect_null(shiny::isolate(w6_workflow$contrasts_tbl))
   expect_identical(shiny::isolate(w6_workflow$tab_status), list(design_matrix = "pending"))
   expect_null(w6_qc)
   expect_identical(w6_seen$events, c(paste("modal", w6ProtDesignFrozen$import_modal),
     paste("note[message|5|]: Saving the design. If protein annotations need to be fetched from UniProt,",
       "this can take several minutes."),
-    paste("modal", w6ProtDesignFrozen$processing_modal),
-    # KIT-351 (K351-01): the refusal closes the Processing window before its message.
+    # KIT-351 (K351-01): a refusal closes any open window before its message.
     "remove_modal",
-    "note[error|15|]: Could not find the source directory to save files. Check experiment paths."))
+    "note[error|15|]: The design was not saved. Could not find the source directory to save files. Check experiment paths."))
 })
