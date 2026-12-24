@@ -1,0 +1,27 @@
+{
+  "requested_by": "VAL-1254: merge probe: exported signal (test ran outside the session domain), browser journey and the existing trx journey",
+  "label": "ux2-rna-session probe",
+  "package_commit": "af1893f4e775d9bd8e83aac8e3e6ad093eceae06",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session.R",
+    "test-ux-fix-trx-session-e2e.R",
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix-trx-session-e2e.R": 90
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
