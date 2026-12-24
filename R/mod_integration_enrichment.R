@@ -59,7 +59,7 @@ mod_integration_enrichment_ui <- function(id) {
         shiny::h3(texts[["enrich_heading"]]),
         shiny::p(texts[["enrich_intro"]]),
         shiny::p(shiny::em(texts[["enrich_optional"]])),
-        testid(shiny::uiOutput(ns("status")), "integration-enrichment-status"),
+        testid(shiny::uiOutput(ns("status"), role = "status"), "integration-enrichment-status"),
         shiny::fluidRow(
             shiny::column(4, shiny::selectInput(ns("factor"), texts[["enrich_factor"]], choices = character())),
             shiny::column(4, shiny::selectInput(ns("view"), texts[["enrich_view"]], choices = character())),
@@ -115,18 +115,18 @@ mod_integration_enrichment_ui <- function(id) {
             shiny::p(shiny::em(texts[["enrich_kegg_terms"]])),
             testid(shiny::actionButton(ns("download"), texts[["enrich_download"]], icon = shiny::icon("download")),
                 "integration-enrichment-download"),
-            testid(shiny::uiOutput(ns("download_status")), "integration-enrichment-download-status")),
+            testid(shiny::uiOutput(ns("download_status"), role = "status"), "integration-enrichment-download-status")),
             "integration-enrichment-pathways"),
         shiny::br(),
         testid(shiny::actionButton(ns("run"), texts[["enrich_run"]], class = "btn-primary", icon = shiny::icon("play")),
             "integration-enrichment-run"),
-        testid(shiny::uiOutput(ns("result")), "integration-enrichment-result"),
+        testid(shiny::uiOutput(ns("result"), role = "status"), "integration-enrichment-result"),
         shiny::h4(texts[["enrich_plot_heading"]]),
         testid(shiny::uiOutput(ns("plot_note")), "integration-enrichment-plot-note"),
         testid(shiny::plotOutput(ns("plot"), height = "auto"), "integration-enrichment-plot"),
         testid(shiny::actionButton(ns("save"), texts[["enrich_save"]], icon = shiny::icon("floppy-disk")),
             "integration-enrichment-save"),
-        testid(shiny::uiOutput(ns("save_status")), "integration-enrichment-save-status"),
+        testid(shiny::uiOutput(ns("save_status"), role = "status"), "integration-enrichment-save-status"),
         shiny::h4(texts[["enrich_terms_heading"]]),
         shiny::div(`data-testid` = "integration-enrichment-terms", DT::DTOutput(ns("terms")))))
 }
@@ -423,7 +423,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
         }, height = function() {
             table <- if (!is.null(state$run)) integrationEnrichmentPlotTable(state$run$run$value)
             as.integer(72 * integrationEnrichmentPlotHeight(if (is.null(table)) 0L else nrow(table)))
-        })
+        }, alt = texts[["enrich_plot_heading"]])
         shiny::observeEvent(input$save, {
             state$saved <- NULL
             run <- state$run

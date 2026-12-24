@@ -30,7 +30,7 @@ mod_integration_record_ui <- function(id) {
         shiny::p(texts[["record_intro"]]),
         testid(shiny::actionButton(ns("save"), texts[["record_button"]], class = "btn-primary", icon = shiny::icon("save")),
             "integration-record-save"),
-        testid(shiny::uiOutput(ns("record_status")), "integration-record-status"),
+        testid(shiny::uiOutput(ns("record_status"), role = "status"), "integration-record-status"),
         testid(shiny::uiOutput(ns("methods")), "integration-record-methods")))
 }
 

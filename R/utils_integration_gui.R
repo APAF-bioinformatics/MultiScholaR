@@ -2191,7 +2191,8 @@ integrationGuiRefuse <- function(sentence, class) {
 #' @param class The box's class.
 #' @noRd
 integrationRefusalUi <- function(sentence, detail = NULL, class = "alert alert-danger", texts = integrationGuiTexts()) {
-    shiny::div(class = class, shiny::p(sentence),
+    # UX review G5-20: a refusal is announced as an alert, any other box as a status.
+    shiny::div(class = class, role = if (grepl("alert-danger", class, fixed = TRUE)) "alert" else "status", shiny::p(sentence),
         if (!is.null(detail) && length(detail) && nzchar(detail)) {
             shiny::tags$details(shiny::tags$summary(texts[["technical_detail"]]), shiny::tags$code(detail))
         })

@@ -42,7 +42,7 @@ mod_integration_import_ui <- function(id) {
         testid(shiny::actionButton(ns("import"), texts[["import_button"]], class = "btn-primary",
             icon = shiny::icon("file-import"), onclick = paste("var b = this; setTimeout(function() { b.disabled = true;",
                 "$(document).one('shiny:idle', function() { b.disabled = false; }); }, 0);")), "integration-import-commit"),
-        shiny::uiOutput(ns("import_status"))))
+        shiny::uiOutput(ns("import_status"), role = "status")))
 }
 
 #' The Import tab's server (KIT-138).

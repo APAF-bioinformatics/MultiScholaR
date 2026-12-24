@@ -36,7 +36,7 @@ mod_integration_alignment_ui <- function(id) {
     shiny::fluidRow(shiny::column(12,
         shiny::h3(texts[["align_heading"]]),
         shiny::p(texts[["align_intro"]]),
-        testid(shiny::uiOutput(ns("alignment_status")), "integration-alignment-status"),
+        testid(shiny::uiOutput(ns("alignment_status"), role = "status"), "integration-alignment-status"),
         testid(shiny::uiOutput(ns("facts")), "integration-alignment-facts"),
         shiny::h4(texts[["view_table_heading"]]),
         testid(shiny::div(DT::DTOutput(ns("view_table"))), "integration-alignment-views"),
@@ -51,10 +51,10 @@ mod_integration_alignment_ui <- function(id) {
             "integration-alignment-match-upload"),
         testid(shiny::actionButton(ns("match_clear"), texts[["match_clear"]], icon = shiny::icon("undo")),
             "integration-alignment-match-clear"),
-        testid(shiny::uiOutput(ns("match_status")), "integration-alignment-match-status"),
+        testid(shiny::uiOutput(ns("match_status"), role = "status"), "integration-alignment-match-status"),
         testid(shiny::actionButton(ns("confirm"), texts[["confirm_button"]], class = "btn-primary",
             icon = shiny::icon("check")), "integration-alignment-confirm"),
-        testid(shiny::uiOutput(ns("confirm_status")), "integration-alignment-confirmed")))
+        testid(shiny::uiOutput(ns("confirm_status"), role = "status"), "integration-alignment-confirmed")))
 }
 
 #' The Sample Matching tab's server (KIT-139).

@@ -34,9 +34,9 @@ mod_integration_model_ui <- function(id) {
     shiny::fluidRow(shiny::column(12,
         shiny::h3(texts[["model_heading"]]),
         shiny::p(texts[["model_intro"]]),
-        testid(shiny::uiOutput(ns("model_status")), "integration-model-status"),
+        testid(shiny::uiOutput(ns("model_status"), role = "status"), "integration-model-status"),
         shiny::h4(texts[["readiness_heading"]]),
-        testid(shiny::uiOutput(ns("readiness")), "integration-model-readiness"),
+        testid(shiny::uiOutput(ns("readiness"), role = "status"), "integration-model-readiness"),
         testid(shiny::actionButton(ns("recheck"), texts[["readiness_recheck"]], icon = shiny::icon("sync")),
             "integration-model-recheck"),
         shiny::h4(texts[["settings_heading"]]),
@@ -46,7 +46,7 @@ mod_integration_model_ui <- function(id) {
         testid(shiny::uiOutput(ns("factors_notice")), "integration-model-factors-notice"),
         testid(shiny::actionButton(ns("run"), texts[["run_button"]], class = "btn-primary", icon = shiny::icon("play")),
             "integration-model-run"),
-        testid(shiny::uiOutput(ns("run_status")), "integration-model-run-status"),
+        testid(shiny::uiOutput(ns("run_status"), role = "status"), "integration-model-run-status"),
         testid(shiny::uiOutput(ns("result")), "integration-model-result"),
         testid(shiny::tableOutput(ns("variance_table")), "integration-model-variance")))
 }

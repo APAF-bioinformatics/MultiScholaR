@@ -1066,3 +1066,17 @@ test_that("UX G3-42: no integration page prints its test names", {
         expect_false(grepl("integration-(import|alignment|results)-", text))
     }
 })
+
+# UX review G5-20: result boxes are announced, refusals are alerts, figures have words, the green box can be read.
+test_that("UX G5-20: the integration boxes are announced and its figures carry words", {
+    expect_match(as.character(integrationRefusalUi("No.")), 'role="alert"', fixed = TRUE)
+    expect_match(as.character(integrationRefusalUi("Done.", class = "alert alert-success")), 'role="status"', fixed = TRUE)
+    for (ui in list(mod_integration_import_ui("x"), mod_integration_alignment_ui("x"), mod_integration_model_ui("x"),
+        mod_integration_results_ui("x"), mod_integration_record_ui("x"), mod_integration_enrichment_ui("x"))) {
+        expect_match(as.character(htmltools::renderTags(ui)$html), 'role="status"', fixed = TRUE)
+    }
+    expect_match(as.character(htmltools::renderTags(mod_integration_ui("x"))$html), "background-color: #00703c", fixed = TRUE)
+    source <- paste(deparse(body(mod_integration_results_server)), collapse = " ")
+    expect_identical(lengths(regmatches(source, gregexpr("renderPlot\\(", source))),
+        lengths(regmatches(source, gregexpr("alt = ", source))))
+})
