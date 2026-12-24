@@ -307,13 +307,34 @@ omicDaVolcanoPageFrame <- function(page) {
 #' G6-15. Glimma's "Save Plot" entries are `<a href="#">` without `preventDefault`. In a frame made from `srcdoc` the
 #' address `#` is the application's own page, so a press also loaded the application inside the volcano's place. This
 #' script, added to the frame's page, keeps such a link from being followed; its own click handler still runs.
+#'
+#' G6-08. Glimma names every saved plot "vega-export" and the table "glimmaTable.csv". The same script renames them after
+#' what they show: omic, plot, comparison (from the frame's title) and date.
 #' @param page The page's HTML.
 #' @return The HTML with the script before `</body>`, or at the end when there is none.
 #' @noRd
 daVolcanoPageDocument <- function(page) {
-    guard <- paste0("<script>document.addEventListener('click', function(event) {",
-        "var link = event.target && event.target.closest && event.target.closest('a[href=\"#\"]');",
-        "if (link) event.preventDefault(); }, true);</script>")
+    guard <- paste0("<script>(function() { var plot = 'volcano_plot';",
+        " function name(kind, type) { var frame = window.frameElement, comparison = '', omic = '';",
+        " if (frame) { comparison = (frame.getAttribute('title') || '').replace(/^Interactive volcano */, '').split('=')[0];",
+        " for (var at = frame; at; at = at.parentElement) { var found = /^([a-z]+)_workflow/.exec(at.id || '');",
+        " if (found) { omic = found[1]; break; } } }",
+        " var now = new Date(), two = function(n) { return (n < 10 ? '0' : '') + n; };",
+        " var day = now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate());",
+        " return [omic, kind, comparison.replace(/[^A-Za-z0-9.-]+/g, '_').slice(0, 80), day].filter(Boolean).join('_') +",
+        " '.' + type; }",
+        " document.addEventListener('click', function(event) {",
+        " var link = event.target && event.target.closest && event.target.closest('a[href=\"#\"]');",
+        " if (!link) return; event.preventDefault();",
+        " plot = /^\\s*Expression/i.test(link.textContent || '') ? 'expression_plot' : 'volcano_plot'; }, true);",
+        " var set = HTMLAnchorElement.prototype.setAttribute;",
+        " HTMLAnchorElement.prototype.setAttribute = function(key, value) {",
+        " var saved = key === 'download' && /^vega-export[.]([a-z]+)$/.exec(value);",
+        " return set.call(this, key, saved ? name(plot, saved[1]) : value); };",
+        " var saveAs = window.saveAs;",
+        " if (saveAs) window.saveAs = function(blob, file) {",
+        " return saveAs.call(this, blob, file === 'glimmaTable.csv' ? name('volcano_table', 'csv') : file); };",
+        " })();</script>")
     found <- gregexpr("</body>", page, fixed = TRUE, useBytes = TRUE)[[1L]]
     at <- found[[length(found)]]
     if (at < 0L) return(paste0(page, guard))

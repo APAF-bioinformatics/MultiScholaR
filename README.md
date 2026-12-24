@@ -101,6 +101,8 @@ The installers for version 0.9.3 will be published as assets of the GitHub relea
 
 The guided steps in the application lead through Import, Design, QC, Normalization, Differential analysis and Summary.
 
+MultiScholaR works on one project at a time. To work on another project, press Start Analysis.
+
 | Platform | Application | Proteomics DIA (DIA-NN, DIA with limpa) | All other workflows |
 | :-- | :-- | :-- | :-- |
 | Windows x86_64 | NSIS installer | yes | yes |

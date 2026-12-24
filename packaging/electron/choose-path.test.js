@@ -56,3 +56,13 @@ test('the dialog options hold properties and title only', () => {
   assert.deepStrictEqual(dialogOptions({ kind: 'folder' }), { properties: ['openDirectory'] });
   assert.deepStrictEqual(Object.keys(dialogOptions({ kind: 'folder', title: 't' })).sort(), ['properties', 'title']);
 });
+
+test('G6-09: a file window gets the known types and All files as second choice', () => {
+  assert.strictEqual(call({ request: { kind: 'file', types: ['fasta', 'fa'] } }).ok, true);
+  assert.deepStrictEqual(dialogOptions({ kind: 'file', types: ['fasta', 'fa'] }).filters, [
+    { name: 'Supported files (.fasta, .fa)', extensions: ['fasta', 'fa'] }, { name: 'All files', extensions: ['*'] }]);
+  for (const request of [{ kind: 'folder', types: ['fa'] }, { kind: 'file', types: 'fa' }, { kind: 'file', types: ['*'] },
+    { kind: 'file', types: ['../x'] }, { kind: 'file', types: [5] }, { kind: 'file', types: Array(21).fill('a') }]) {
+    refused(call({ request }), 'arguments');
+  }
+});
