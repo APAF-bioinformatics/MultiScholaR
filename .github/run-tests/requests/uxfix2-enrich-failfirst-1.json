@@ -1,0 +1,29 @@
+{
+  "requested_by": "ux-fix2 enrich lane (UX audit enrichment repairs): fail-first, base code with the new tests",
+  "label": "ux-fix2 enrich fail-first",
+  "package_commit": "fec57cffdbf065428bc36b599a085bdc42ed541a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-enrich.R",
+    "test-omic-enrich-module.R",
+    "test-omics-enrich-core.R",
+    "test-enrichment-significance.R",
+    "test-kit208-gprofiler-identifiers.R",
+    "test-prot-11-enrichment-module-contracts.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
