@@ -1,2 +1,2 @@
-windows: limpa
-linux:
+windows: lfq dia-path
+linux: lfq dia-path

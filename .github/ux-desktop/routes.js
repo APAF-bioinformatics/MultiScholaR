@@ -36,7 +36,7 @@ const I = (x) => `[id="${x}"]`;
 const HOME = os.homedir();
 const DOWN = path.join(HOME, 'Downloads');
 // path-space and path-accent split dia-path's two characters: a space only, a non-ASCII letter only.
-const FOLDER = { 'dia-path': 'Analyse données é', 'path-space': 'Analyse data', 'path-accent': 'Analyse-données' };
+const FOLDER = { lfq: 'Analyse data', 'dia-path': 'Analyse données é', 'path-space': 'Analyse data', 'path-accent': 'Analyse-données' };
 const PROJECTS = path.join(L.WORK, 'projects', FOLDER[ROUTE] || ROUTE);
 const LABEL = 'evidence';
 const BASE = path.join(PROJECTS, LABEL);

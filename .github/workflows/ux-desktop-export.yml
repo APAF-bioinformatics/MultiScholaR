@@ -5,7 +5,7 @@ name: UX desktop export
 
 on:
   push:
-    branches: [ux-desktop-evidence-1224]
+    branches: [ux-fix-spaces-1224-desktop]
     paths: [.github/ux-desktop/export-plan.txt]
 
 permissions:
