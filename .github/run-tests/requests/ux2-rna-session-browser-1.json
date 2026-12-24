@@ -1,0 +1,27 @@
+{
+  "requested_by": "UX G1-35(7) VAL-1254: real-app browser run, export, new process, load, run; and the trx journey",
+  "label": "ux2-rna-session browser",
+  "package_commit": "88b9c6abc8836a262ded4371b5ccb6952ce5a96f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session-e2e.R",
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix-trx-session-e2e.R": 90,
+    "test-e2e-trx-journey.R": 90
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
