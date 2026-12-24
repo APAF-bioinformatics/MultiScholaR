@@ -90,7 +90,7 @@ audApp <- function(lane_id) {
   testthat::succeed()
 }
 
-audLines <- function(a, label) aud(a$lane, "|", label, "| lines on the page:", gsub("\\s+", " ", audJs(a, "Array.from(document.querySelectorAll('.da-residual-df')).map(function(e){return (e.offsetParent===null?'[hidden] ':'[visible] ')+e.innerText;}).join(' || ')")))
+audLines <- function(a, label) aud(a$lane, "|", label, "| lines on the page:", gsub("\\s+", " ", audJs(a, "Array.from(document.querySelectorAll('[id$=da_residual_df_lines],[id$=residual_df_line]')).filter(function(e){return e.offsetParent!==null;}).map(function(e){return e.id+': '+e.innerText.replace(/Residual degrees of freedom of[^]*?for other terms[.]/g,'(df line)').replace(/Only [0-9]+ residual[^]*?samples leave more[.]/g,'(low df)');}).join(' || ')")))
 audRefuse <- function(lane_id) {
   skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; omic <- lane$omic_type; F1 <- "~ 0 + group + batch"
   g <- as.character(e2e_read_lane_design(lane)$group); g[ave(seq_along(g), g, FUN = function(i) seq_along(i) > ceiling(length(i) * 2 / 3)) == 1] <- "ZZ"; B <- ifelse(g == "ZZ", "2", "1")
@@ -107,7 +107,7 @@ audRefuse <- function(lane_id) {
   step("donor", local({ folder <- audFolder(list(paths = list(source_dir = saved)), function(d) { d$donor <- d$replicates; d }, "~ 0 + group + donor", "donor")
     a <- c(audAppStart(paste0("AUDY-", lane_id), omic, paste0(root, "-new")), lane = lane_id); audGo(a, "design")
     e2e_click_input_id(a$d, e2e_input_id(omic, "design", "show_import_modal"), timeout = 120000L); e2e_set_input_and_idle(a$d, e2e_input_id(omic, "design", if (omic == "proteomics") "import_dir_text" else "import_dir"), folder, timeout = 60000L)
-    e2e_click_input_id(a$d, e2e_input_id(omic, "design", "confirm_import"), timeout = 120000L); e2e_wait_for_idle(a$d, timeout = 180000L); audSaid(a, "R3 donor folder import"); audLines(a, "R3 Design page"); e2e_wait_for_step_status(a$d, omic, "design_matrix", "complete", timeout = 180000L)
+    e2e_click_input_id(a$d, e2e_input_id(omic, "design", "confirm_import"), timeout = 120000L); e2e_wait_for_idle(a$d, timeout = 180000L); audSaid(a, "R3 donor folder import"); audLines(a, "R3 Design page"); e2e_wait_for_step_status(a$d, omic, "design_matrix", "complete", timeout = 180000L); aud(lane_id, "| R3 sub-tab open:", audJs(a, "Array.from(document.querySelectorAll('.nav-link.active,.nav-tabs li.active a')).map(function(e){return e.innerText;}).join(' / ')")); audTry(e2e_set_input_and_idle(a$d, e2e_input_id(omic, "design", "builder-main_tabs"), "Formula", timeout = 60000L)); Sys.sleep(3); audLines(a, "R3 Design page, Formula sub-tab opened"); e2e_wait_for_step_status(a$d, omic, "design_matrix", "complete", timeout = 180000L)
     audAppNorm(a, export = FALSE); audGo(a, "da"); audLines(a, "R3 analysis page before the run"); audAppRun(a, "R3 donor"); audLines(a, "R3 analysis page after the run") }))
   testthat::succeed()
 }

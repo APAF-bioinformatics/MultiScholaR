@@ -286,6 +286,14 @@ audScenario <- function(lane_id, part) {
         t2 <- lapply(audTables(probe), function(t) t[vapply(t, is.numeric, NA)]); aud(lane_id, "|", mode, "| folder tables equal the typed ones:", paste(vapply(intersect(names(keep$t), names(t2)), function(k) isTRUE(all.equal(keep$t[[k]], t2[[k]], tolerance = 1e-12)), NA), collapse = ",")) })
     }
   }
+  if (part == "wdf") {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE); pre <- if (startsWith(lane_id, "prot")) "normalization-" else "norm-"
+    for (k in 2 * n - c(4L, 3L)) { setup <- stats::setNames(list("groups_all_features", "user", k), paste0(pre, c("ruv_design", "ruv_k_rule", "ruv_k_user"))); label <- paste("columns", 4 + k, "samples", 2 * n)
+      audLane(lane_id, paste0(base, "-", k), "import", function(api, probe) { options(MultiScholaR.ruv_design_panel = TRUE); start(api, probe); audDesign(api, probe$lane, B, F1); audSteps(api, probe, setup = setup); audNotes(probe, paste(label, "steps"))
+        aud(lane_id, "|", label, "| RUV args:", audTry(substr(jsonlite::toJSON(audObject(probe)@args$ruvCovariates[c("ruv_design", "k")], auto_unbox = TRUE), 1, 200)), audTry(substr(jsonlite::toJSON(lapply(audObject(probe)@args$ruvFactors, function(f) c(f$status, ncol(f$W))), auto_unbox = TRUE), 1, 200)))
+        audRunDa(api, probe); audNotes(probe, paste(label, "DA")); audPage(probe, label); t <- audTables(probe)
+        for (f in utils::head(names(t), 3)) aud(lane_id, "|", label, "| table", f, "rows", nrow(t[[f]]), "NA p", sum(is.na(t[[f]]$raw_pvalue)), "NA fc", sum(is.na(t[[f]][[intersect(c("logFC", "log2FC"), names(t[[f]]))[1]]]))) }) }
+  }
   if (part == "same") { Sys.setenv(AUD_RUV_ONLY = "1"); pre <- if (startsWith(lane_id, "prot")) "normalization-" else "norm-"
     cases <- list(textF1 = list(paste0("b", B), F1, NULL), numF0 = list(B, F0, NULL),
       textModel = list(paste0("b", B), F1, "batch_in_model"), textFeatures = list(paste0("b", B), F1, "groups_all_features_batch"),
