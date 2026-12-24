@@ -105,6 +105,12 @@ assertOmicsDaDesignValues <- function(design, formula, samples = NULL, sample_co
         paste(listed, collapse = "; ")), class = "omics_da_design_values_missing")
 }
 
+#' The columns a model takes as labels: the label columns and the replicate number, which names a replicate and never
+#' measures anything (numbered 1 to 3 in every group, `+ replicates` in a formula is the paired design). The design
+#' file reader keeps `replicates` as numbers, which the builder counts with. Any other column is used as written.
+#' @noRd
+OMICS_DESIGN_MODEL_LABEL_COLUMNS <- c(OMICS_DESIGN_LABEL_COLUMNS, "replicates")
+
 #' A design table as a model takes it: a label column held as a number, a date or TRUE/FALSE (a project saved
 #' by an earlier version) is turned into text. Text and factor columns are returned as they are. A replay of an
 #' analysis recorded before that rule takes the table as it is (`workflowReplayRuleMarkers$design_columns`).
@@ -113,7 +119,7 @@ assertOmicsDaDesignValues <- function(design, formula, samples = NULL, sample_co
 #' @noRd
 asOmicsDesignLabels <- function(design) {
     if (identical(getOption("MultiScholaR.design_columns"), "as_read")) return(design)
-    for (column in intersect(OMICS_DESIGN_LABEL_COLUMNS, names(design))) {
+    for (column in intersect(OMICS_DESIGN_MODEL_LABEL_COLUMNS, names(design))) {
         values <- design[[column]]
         if (!is.character(values) && !is.factor(values)) design[[column]] <- as.character(values)
     }
@@ -125,7 +131,7 @@ asOmicsDesignLabels <- function(design) {
 #' @return Column names.
 #' @noRd
 omicsDesignNumberLabelColumns <- function(design, formula) {
-    columns <- intersect(intersect(all.vars(stats::as.formula(formula)), OMICS_DESIGN_LABEL_COLUMNS), names(design))
+    columns <- intersect(intersect(all.vars(stats::as.formula(formula)), OMICS_DESIGN_MODEL_LABEL_COLUMNS), names(design))
     Filter(function(column) is.numeric(design[[column]]) || inherits(design[[column]], c("Date", "POSIXt")), columns)
 }
 

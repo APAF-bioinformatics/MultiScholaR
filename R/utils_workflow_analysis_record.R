@@ -1007,6 +1007,10 @@ workflowReplayRuleMarkers <- list(
     # A batch, group or factor column that looks like numbers or dates is a label in the model ("labels"); differential
     # analyses recorded before took it as read ("as_read"). DA-level: read from the DA's model record.
     design_columns = list(option = "MultiScholaR.design_columns", current = "labels", earlier = "as_read"),
+    # VAL-1258: a comparison the fitted model cannot estimate is refused ("refused"); analyses recorded before tested it
+    # ("tested"). DA-level, in the DA's model record, written when a comparison was refused (a run that refused none gives
+    # the same numbers under both rules).
+    estimability = list(option = "MultiScholaR.estimability_rule", current = "refused", earlier = "tested"),
     missing_value_comparison = list(option = "MultiScholaR.missing_filter_rule", current = "counts",
         earlier = "rounded_percentage"),
     # KIT-205: the enrichment background is each comparison's tested rows (`enrichmentTestedRows`); earlier, every row.
@@ -1170,7 +1174,7 @@ sayWorkflowReplayDesignColumns <- function(manager, binding, formula) {
 #' @noRd
 workflowDaReplayRuleOptions <- function(model) {
     options <- list()
-    for (name in c("treat_moderation", "voom_moderation", "design_columns")) {
+    for (name in c("treat_moderation", "voom_moderation", "design_columns", "estimability")) {
         marker <- workflowReplayRuleMarkers[[name]]
         recorded <- unlist(model[[name]])
         options[[marker$option]] <- if (identical(as.character(recorded), marker$current)) marker$current else marker$earlier

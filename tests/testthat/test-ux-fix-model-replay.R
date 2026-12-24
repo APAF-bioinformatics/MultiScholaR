@@ -133,3 +133,22 @@ test_that("under the earlier rule the design is as read and an empty value stops
   expect_identical(omicsDesignLabelsRecord(design, "~ 0 + group + batch"), list(design_columns = "labels"))
   expect_identical(omicsDesignLabelsRecord(design, "~ 0 + group"), list())
 })
+
+test_that("an analysis recorded before comparisons were refused replays testing it, and says so", {
+  design <- data.frame(group = rep(c("KO", "WT"), each = 4L), batch = rep(c(1, 2), each = 4L))
+  expect_identical(workflowDaReplayRuleOptions(list())$MultiScholaR.estimability_rule, "tested")
+  expect_identical(workflowDaReplayRuleOptions(list(estimability = "refused"))$MultiScholaR.estimability_rule, "refused")
+  split <- function() daSplitEstimableDesign(design, "~ 0 + group + batch", "KO_vs_WT=groupKO-groupWT")
+  expect_length(split()$contrasts, 0L)
+  expect_message(old <- withr::with_options(list(MultiScholaR.estimability_rule = "tested"), split()),
+    "replayed with the rule it was recorded under", fixed = TRUE)
+  expect_identical(old$contrasts, "KO_vs_WT=groupKO-groupWT")
+  expect_identical(old$not_estimable, list())
+})
+
+test_that("replicate numbers are under the same label rule: recorded when used, numbers again on replay", {
+  design <- data.frame(group = rep(c("KO", "WT"), each = 3L), replicates = rep(1:3, 2L))
+  expect_identical(omicsDesignLabelsRecord(design, "~ 0 + group + replicates"), list(design_columns = "labels"))
+  expect_true(is.numeric(withr::with_options(.uxmr_as_read, asOmicsDesignLabels(design))$replicates))
+  expect_true(is.character(asOmicsDesignLabels(design)$replicates))
+})

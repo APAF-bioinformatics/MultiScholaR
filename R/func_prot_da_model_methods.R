@@ -305,6 +305,7 @@ setMethod(
         x = "it is {.obj_type_friendly {contrasts_tbl}}"), class = "prot_da_contrasts_invalid", call = NULL)
     }
     contrast_strings_to_use <- as.character(contrasts_tbl[[1]])
+    not_estimable <- list() # VAL-1258: comparisons the fitted model cannot estimate are not tested; named with the reason
     message(paste("   differentialAbundanceAnalysisHelper: About to call runTestsContrasts with", length(contrast_strings_to_use), "contrasts"))
     message(paste("   differentialAbundanceAnalysisHelper: protein_quant_matrix dims =", nrow(protein_quant_matrix), "x", ncol(protein_quant_matrix)))
 
@@ -342,6 +343,10 @@ setMethod(
       elist <- limpa_results$quantified_elist
       if (!all(samples_in_model %in% colnames(elist$E))) stop("The quantified EList does not carry every sample of the design.", call. = FALSE)
       elist <- elist[, samples_in_model]
+      split <- daSplitEstimableContrasts(design_for_dpcde, contrast_strings_to_use, theObject@design_matrix, formula_used)
+      daAbortWhenNoneEstimable(split)
+      contrast_strings_to_use <- split$contrasts
+      not_estimable <- split$not_estimable
       # KIT-314: a feature whose observed samples lose estimability under the batch is not tested (KIT-314.md 3.3, Missing
       # values): observed is where the DPC quantification counted an observation; it leaves the fit and is listed below.
       batch_lost <- character()
@@ -516,6 +521,11 @@ setMethod(
         tested_proteins = nrow(protein_quant_matrix), no_corrected_intensity = ruv_model$no_corrected_intensity,
         ruv_design = ruv_model$declaration$ruv_design, exact_standard_errors = !isFALSE(ruv_model$exact)))
     }
+    split <- daSplitEstimableDesign(theObject@design_matrix, formula_string, contrast_strings_to_use,
+      ruv_model$declaration$ruv_batch_column)
+    daAbortWhenNoneEstimable(split)
+    contrast_strings_to_use <- split$contrasts
+    not_estimable <- split$not_estimable
     # KIT-303: the legacy route (RUV-III-C corrected values, no W in the model) takes the removed factors from the test's
     # degrees of freedom; refused when the formula has terms outside RUV's replicate sets (VAL-492), not adjusted for
     # technical-replicate designs (VAL-500)
@@ -580,6 +590,10 @@ setMethod(
     }
     }
 
+    if (length(not_estimable)) {
+        da_model$not_estimable <- lapply(not_estimable, `[`, c("comparison", "reason"))
+        da_model$estimability <- workflowReplayRuleMarkers$estimability$current
+    }
 
     # The result from runTestsContrasts is a LIST with a 'results'
     # element, which ITSELF is a list of tables, one per comparison (KIT-221: every comparison is kept).
