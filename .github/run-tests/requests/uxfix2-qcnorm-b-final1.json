@@ -1,0 +1,28 @@
+{
+ "requested_by": "qcnorm",
+ "label": "frozen reruns and check",
+ "package_commit": "307c6b41dc37e8854152d0c65db5360e221ac35d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-norm-module.R",
+  "test-omic-qc-module.R",
+  "test-trx-norm-module.R",
+  "test-metab-01t-qc-s4-module-characterization.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
