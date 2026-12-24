@@ -41,6 +41,10 @@ INTEGRATION_STRING_DEFAULT_HOST <- "https://version-12-5.string-db.org"
 #' @noRd
 INTEGRATION_ENRICHMENT_REFUSALS <- c(
     integration_enrichment_parameters_invalid = "An enrichment setting is not valid.",
+    # UX review G2-28: a KEGG or Reactome run before its tables were downloaded.
+    integration_enrichment_parameters_invalid_no_tables = paste(
+        "Press 'Download the pathway tables' first, then run the enrichment again."
+    ),
     integration_enrichment_key_missing = "A STRING key is needed. Enter your own STRING key and try again.",
     integration_enrichment_too_few_mapped = paste(
         "Too few features have an identifier in the form the database uses for an enrichment test:",
@@ -191,7 +195,8 @@ integrationEnrichmentRefuse <- function(class, detail = NULL, key = NULL, ..., v
     } else {
         sentence
     }
-    fields <- integrationRedactKey(list(...), key)
+    # UX review G2-28: the sentence on its own, for the screen.
+    fields <- integrationRedactKey(list(..., sentence = sentence), key)
     stop(structure(
         class = c(class, "integration_enrichment_refused", "integration_refused", "error", "condition"),
         c(list(message = integrationRedactKey(message, key), call = NULL), fields)
@@ -2501,7 +2506,7 @@ runIntegrationEnrichment <- function(manager, parameters, api_key = NULL, mappin
         if (p$database %in% c("kegg", "reactome") && !(is.list(mapping) && identical(tolower(mapping$database),
             p$database) && is.data.frame(mapping$table))) {
             integrationEnrichmentRefuse("integration_enrichment_parameters_invalid",
-                sprintf("download the %s tables first", if (p$database == "kegg") "KEGG" else "Reactome"))
+                sprintf("download the %s tables first", if (p$database == "kegg") "KEGG" else "Reactome"), form = "no_tables")
         }
         ranking <- withCallingHandlers(runSavedOperation(manager, integrationEnrichmentRankingOperation(), source,
             list(model = export$reference$entity_id, factor = p$factor, view = p$view, correlation_method = p$correlation_method,
@@ -3601,7 +3606,7 @@ integrationEnrichmentWriteFiles <- function(value, name, tables_dir, plots_dir, 
     if (!is.null(plot)) {
         height <- integrationEnrichmentPlotHeight(nrow(plot$data))
         figures <- file.path(plots_dir, paste0(name, c(".pdf", ".png")))
-        for (path in figures) ggplot2::ggsave(path, plot, width = 10, height = height, units = "in", dpi = 300, bg = "white")
+        for (path in figures) saveFigureFile(path, plot, width = 10, height = height, units = "in", dpi = 300, bg = "white")
     }
     checkWorkflowFigureFiles(c(table, figures), "the enrichment files were not written")
     list(tables = table, figures = figures)
