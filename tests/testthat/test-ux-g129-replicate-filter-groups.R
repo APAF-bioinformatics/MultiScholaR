@@ -135,6 +135,6 @@ test_that("the replicate step records the number it used, also when it is 2 or t
         manager <- g129Owner(g129Object())
         g129Intensity(manager, run$groups, strict = run$strict)
         g129Replicate(manager)
-        expect_identical(manager$getStateConfig("protein_replicate_filtered")$outcomes$replicate_min_groups, run$used)
+        expect_identical(readDIAStateMetadata(manager)$config$outcomes$replicate_min_groups, run$used)
     }
 })

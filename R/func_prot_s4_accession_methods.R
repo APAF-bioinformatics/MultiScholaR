@@ -7,7 +7,7 @@ sumLog2Abundance <- function(x, offset = 0) {
   x <- x[!is.na(x)]
   if (length(x) == 1L) return(x)
   result <- log2(sum(2^x - offset) + offset)
-  if (all(is.finite(x)) && !is.finite(result))
+  if (length(x) && all(is.finite(x)) && !is.finite(result))
     stop("Accession Cleanup with the method \"sum\" cannot add these values: they are not on the log2 scale. ",
       "Choose \"mean\" or \"median\", or load values on the log2 scale.", call. = FALSE)
   result
