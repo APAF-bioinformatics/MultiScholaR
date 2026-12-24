@@ -31,7 +31,7 @@ enrichmentSignificanceLabel <- function(significance_rule) {
   rules$label[match(significance_rule %||% "qvalue", rules$rule)]
 }
 
-#' Show p-value columns with three significant figures, in scientific notation below 0.001 (G3-38). The values are not
+#' Show p-value and ratio columns with three significant figures, in scientific notation below 0.001 (G3-38). The values are not
 #' changed: the widget formats them when it draws the table, and its copy, CSV and Excel buttons save what is drawn.
 #' @param table A `DT::datatable` without row names. @param columns The columns to format.
 #' @return `table`.
@@ -55,7 +55,13 @@ formatEnrichmentPValueColumns <- function(table, columns) {
 #' @noRd
 protEnrichGprofilerScreenTable <- function(table) {
   repeats <- c(Description = "term_name", p.adjust = "p_value", Count = "intersection_size", data_source = "source")
-  table[, setdiff(names(table), names(repeats)[repeats %in% names(table)]), drop = FALSE]
+  table <- table[, setdiff(names(table), names(repeats)[repeats %in% names(table)]), drop = FALSE]
+  # The term's name stands before its numbers, so that it is on screen without scrolling.
+  if (all(c("term_name", "p_value") %in% names(table))) {
+    names_now <- setdiff(names(table), "term_name")
+    table <- table[, append(names_now, "term_name", after = match("p_value", names_now) - 1L), drop = FALSE]
+  }
+  table
 }
 
 #' A setting as the run used it, never rounded (G3-37).
@@ -108,7 +114,12 @@ formatProtEnrichStatusText <- function(analysisComplete,
     # found.
     counts <- attr(clusterprofilerResults, "term_counts")
     none_significant <- !is.null(counts) && sum(vapply(counts, function(found) found[["significant"]], numeric(1))) == 0
-    found_lines <- if (is.null(counts)) {
+    # A clusterProfiler run with nothing to test says which list, and names no other method.
+    nothing_cp <- identical(methodInfo$method, "clusterprofiler") && gprofilerCount + clusterprofilerCount == 0
+    found_lines <- if (nothing_cp) {
+      protEnrichSignificantLines(list(), protEnrichDirectionNotes(notTested, noList, selectedContrast,
+        c(up = "Up list", down = "Down list")))
+    } else if (is.null(counts)) {
       c(sprintf("* gprofiler2: %d terms", gprofilerCount), sprintf("* clusterProfileR: %d terms", clusterprofilerCount))
     } else protEnrichSignificantLines(counts, protEnrichDirectionNotes(notTested, noList, selectedContrast,
       c(up = "Up list", down = "Down list")))
@@ -686,7 +697,8 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
         extensions = "Buttons",
         rownames = FALSE
       ) |>
-        formatRoundFn(columns = intersect(c("pvalue", "p.adjust", "qvalue", "p_adjust_family"), names(currentResults)))
+        formatRoundFn(columns = intersect(c("pvalue", "p.adjust", "qvalue", "p_adjust_family", "RichFactor",
+          "FoldEnrichment", "zScore"), names(currentResults)))
     }, error = function(e) {
       catFn(sprintf("*** ERROR in clusterProfileR results table: %s ***\n", e$message))
       datatableFn(data.frame(Message = paste("Error:", e$message)))
@@ -838,7 +850,9 @@ writeProtEnrichResultsDownloadArchive <- function(file,
                                                   noList = NULL,
                                                   coverageShare = NULL,
                                                   fastaGeneNames = NULL,
-                                                  correctionMethod = NULL) {
+                                                  correctionMethod = NULL,
+                                                  # Said instead of the counts when no run has finished on the page.
+                                                  notRunNote = NULL) {
   tryCatch({
     filesToZip <- character()
 
@@ -871,6 +885,8 @@ writeProtEnrichResultsDownloadArchive <- function(file,
     # VAL-1204: the gene names taken from the FASTA, after the share.
     fastaLine <- protEnrichDownloadFastaLine(fastaGeneNames, selectedContrast)
     if (!is.null(fastaLine)) stringdbLine <- paste(stringdbLine, fastaLine, sep = "\n")
+    not_run <- length(filesToZip) == 0L && !is.null(notRunNote)
+    cp_only <- identical(methodInfo$method, "clusterprofiler") && is.null(gprofilerResults)
     summaryContent <- paste(
       "# MultiScholaR Enrichment Analysis Results",
       paste("Date:", sysTimeFn()),
@@ -889,17 +905,18 @@ writeProtEnrichResultsDownloadArchive <- function(file,
         protEnrichCorrectionLine(methodInfo$method, correctionMethod)), collapse = "\n"),
       "",
       "## Results Summary:",
-      paste("gprofiler2 terms:", if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0),
-      if (is.null(attr(clusterprofilerResults, "term_counts"))) {
-        paste("clusterProfileR terms:", if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0)
-      } else { # G1-17
-        paste(protEnrichSignificantLines(attr(clusterprofilerResults, "term_counts"), protEnrichDirectionNotes(notTested,
-          noList, selectedContrast, c(up = "Up list", down = "Down list"))), collapse = "\n")
-      },
-      stringdbLine,
+      if (not_run) notRunNote else paste(c(
+        if (!cp_only) paste("gprofiler2 terms:", if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0),
+        if (is.null(attr(clusterprofilerResults, "term_counts"))) {
+          paste("clusterProfileR terms:", if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0)
+        } else { # G1-17
+          paste(protEnrichSignificantLines(attr(clusterprofilerResults, "term_counts"), protEnrichDirectionNotes(notTested,
+            noList, selectedContrast, c(up = "Up list", down = "Down list"))), collapse = "\n")
+        },
+        stringdbLine), collapse = "\n"),
       "",
       "## Files Included:",
-      if (length(filesToZip) > 0) paste("*", basename(filesToZip), collapse = "\n") else "* No result files (analysis may have failed)",
+      if (length(filesToZip) > 0) paste("*", basename(filesToZip), collapse = "\n") else "* No result files: there are no terms to save.",
       "",
       "Generated by MultiScholaR Enrichment Analysis Module",
       sep = "\n"

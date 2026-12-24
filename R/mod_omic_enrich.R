@@ -513,7 +513,8 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   # G3-41: what the status says of a run that did not finish, until the next Run.
   unfinished <- shiny::reactiveVal(NULL)
   registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale, run_method, unfinished,
-    function() omicEnrichRecordedFastaGeneNames(workflowData, config))
+    function() omicEnrichRecordedFastaGeneNames(workflowData, config),
+    function() omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir))
   if (isTRUE(config$annotation_table$supported)) registerOmicEnrichAnnotationColumns(input, session)
   # KIT-418: the Run goes to a background task with a Cancel button when the application is running.
   background <- omicEnrichBackgroundState(session)
@@ -546,7 +547,11 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
         notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list, # KIT-215
         coverageShare = omicEnrichRecordedCoverageShare(workflowData, config), # KIT-432 plan 2c
         fastaGeneNames = omicEnrichRecordedFastaGeneNames(workflowData, config), # VAL-1204
-        correctionMethod = used$correction_method %||% input$correction_method) # G3-37
+        correctionMethod = used$correction_method %||% input$correction_method, # G3-37
+        notRunNote = if (!isTRUE(tab$analysis_complete)) {
+          paste(c("No enrichment analysis has finished on this page, so there are no results to download.",
+            omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir)), collapse = "\n")
+        })
     })
 
   tab
@@ -883,7 +888,8 @@ omicEnrichOrganismChangedNotice <- function() {
 #' @noRd
 registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = function(...) NULL,
                                             stale = function() FALSE, runMethod = function(used) NULL,
-                                            unfinished = function() NULL, fastaGeneNames = function() NULL) {
+                                            unfinished = function() NULL, fastaGeneNames = function() NULL,
+                                            earlierRun = function() NULL) {
   output$analysis_method_display <- shiny::renderText(formatProtEnrichAnalysisMethodText(method()))
   output$contrasts_display <- shiny::renderText(formatProtEnrichContrastsText(tab$contrasts_available))
   output$enrichment_status <- shiny::renderText({
@@ -904,6 +910,8 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
       text <- if (isTRUE(tab$analysis_complete)) {
         paste(unfinished(), "The result below is from the earlier run.", text, sep = "\n\n")
       } else unfinished()
+    } else if (!is.null(note <- earlierRun())) {
+      text <- paste(note, text, sep = "\n\n")
     }
     if (isTRUE(tab$analysis_complete) && !is.null(used$organism_taxid) &&
         !identical(trimws(input$organism_taxid %||% ""), trimws(used$organism_taxid))) {
@@ -913,6 +921,17 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
     if (isTRUE(stale())) paste(omicEnrichResultsNotCurrentNotice(), text, sep = "\n\n") else text
   })
   invisible(output)
+}
+
+#' What the page says when it shows no results and the project folder holds result tables of an earlier run (a project
+#' opened again): where they are, and that running again shows results here. NULL otherwise. DRAFT wording.
+#' @noRd
+omicEnrichEarlierRunNote <- function(tab, pathway_dir) {
+  shown <- isTRUE(tab$analysis_complete) || !is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results)
+  if (shown || !length(pathway_dir) ||
+      !length(list.files(pathway_dir, pattern = "_enrichment_results[.]tsv$"))) return(NULL)
+  paste0("The result tables of an earlier enrichment run are in the project folder: ", pathway_dir,
+    "\nThey are not shown on this page. Press 'Run Enrichment Analysis' to run again and see results here.")
 }
 
 #' Each configured service's table and summary, then its plot (the STRING-DB placeholder's plot last), in today's order.

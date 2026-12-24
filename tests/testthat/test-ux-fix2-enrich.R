@@ -205,3 +205,58 @@ test_that("G3-38: p-value columns are formatted by three figures and the repeate
   expect_match(as.character(definition$render), "toExponential(2)", fixed = TRUE)
   expect_identical(widget$x$data$p_value, 3.2e-08) # the value itself is untouched
 })
+
+# --- Second pass: what a run without terms says, the screen tables, and a project opened again ----------------------
+
+test_that("a clusterProfiler run with nothing to test names its two lists and no other method", {
+  text <- formatProtEnrichStatusText(TRUE, list(method = "clusterprofiler", species_name = "Taxon ID 1"), "B_vs_A",
+    0, 0, 0.05, noList = data.frame(comparison = "B_vs_A", direction = c("up", "down")))
+  expect_no_match(text, "gprofiler2", fixed = TRUE)
+  expect_match(text, "Up list: no list (no protein passed the cutoffs)", fixed = TRUE)
+  expect_match(text, "Down list: no list (no protein passed the cutoffs)", fixed = TRUE)
+})
+
+test_that("the g:Profiler screen table names the term before its numbers", {
+  table <- data.frame(query = "q", significant = TRUE, p_value = 0.01, term_id = "GO:1", source = "GO:BP",
+    term_name = "a term", data_source = "GO:BP")
+  expect_identical(names(protEnrichGprofilerScreenTable(table)),
+    c("query", "significant", "term_name", "p_value", "term_id", "source"))
+})
+
+test_that("the clusterProfiler screen table rounds the ratio columns like the p-values", {
+  table <- data.frame(ID = "GO:1", RichFactor = 1 / 3, FoldEnrichment = 10 / 3, zScore = sqrt(2), pvalue = 0.01)
+  formatted <- NULL
+  renderProtEnrichClusterProfilerResultsTable(table, renderDtFn = function(expr, ...) expr,
+    datatableFn = function(data, ...) data,
+    formatRoundFn = function(shown, columns) {
+      formatted <<- columns
+      shown
+    })
+  expect_identical(formatted, c("pvalue", "RichFactor", "FoldEnrichment", "zScore"))
+})
+
+test_that("a project opened again says where the earlier run's tables are; a new project says nothing", {
+  dir <- withr::local_tempdir()
+  empty <- list(analysis_complete = FALSE)
+  expect_null(omicEnrichEarlierRunNote(empty, dir))
+  writeLines("x", file.path(dir, "B_vs_A_up_enrichment_results.tsv"))
+  note <- omicEnrichEarlierRunNote(empty, dir)
+  expect_match(note, dir, fixed = TRUE)
+  expect_match(note, "Press 'Run Enrichment Analysis' to run again", fixed = TRUE)
+  expect_null(omicEnrichEarlierRunNote(list(analysis_complete = TRUE), dir))
+})
+
+test_that("the download before any run says so and claims no failure", {
+  written <- NULL
+  write <- function(note) writeProtEnrichResultsDownloadArchive(file = tempfile(), selectedContrast = "",
+    methodInfo = list(method = "clusterprofiler", species_name = "s"), organismTaxid = "1", upCutoff = 0,
+    downCutoff = 0, qCutoff = 0.05, writeLinesFn = function(text, path) written <<- text,
+    zipFn = function(zipfile, files, flags) NULL, notRunNote = note)
+  write("No enrichment analysis has finished on this page, so there are no results to download.")
+  expect_match(written, "No enrichment analysis has finished on this page", fixed = TRUE)
+  expect_no_match(written, "may have failed", fixed = TRUE)
+  expect_no_match(written, "terms:", fixed = TRUE)
+  write(NULL)
+  expect_match(written, "No result files: there are no terms to save.", fixed = TRUE)
+  expect_no_match(written, "gprofiler2 terms", fixed = TRUE)
+})
