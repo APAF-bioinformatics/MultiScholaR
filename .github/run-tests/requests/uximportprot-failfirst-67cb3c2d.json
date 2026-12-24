@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 import-prot lane: fail-first browser rerun on the base tree, test mechanics rerun 1",
+  "label": "uximportprot-failfirst-67cb3c2d",
+  "package_commit": "67cb3c2d9abf6d5d904ed22a012344e1d8872aa1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
