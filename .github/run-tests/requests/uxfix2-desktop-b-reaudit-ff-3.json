@@ -1,0 +1,27 @@
+{
+  "requested_by": "UX round two, desktop lane: re-audit items",
+  "label": "uxfix2-desktop-b-reaudit-ff-3",
+  "package_commit": "b3280f31c9e7895549c4aa284485a6626b5bd6c3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-desktop.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 120,
+    "test-prot-norm-core.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
