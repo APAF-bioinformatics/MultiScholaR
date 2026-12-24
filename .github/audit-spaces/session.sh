@@ -21,6 +21,10 @@ kill -CONT $B_pid; kill -TERM $A_pid; sleep 2
 say "after TERM of A: $(sudo ls -lad "$A_p" "$A_s" | tr '\n' ' ') other user: $(sudo -u mallory cat $A_s/table.tsv 2>&1)"
 R $P/sweep.R 60; say "A left after a sweep within 60 s: $([ -d "$A_p" ] && echo yes || echo no)"
 R $P/sweep.R 0; say "A left after a sweep: $([ -d "$A_p" ] && echo yes || echo no); B lives $([ -f "$B_s/table.tsv" ] && echo yes || echo NO)"
+# a session that runs steps while the cleaner deletes what was not touched for 5 s, and other sessions sweep
+start C; touch $W/C.step; mkdir -p $W/conf; echo 'e /var/tmp/multischolar-tmp-* 0700 - - 5s' > $W/conf/c.conf
+for i in 1 2 3 4; do sleep 4; sudo systemd-tmpfiles --clean $W/conf/c.conf; R $P/sweep.R 0; done; say "C with steps, cleaner and sweeps: folder $([ -d "$C_p" ] && echo lives || echo GONE), lock file $([ -f "$C_p/.owner.lock" ] && echo there || echo missing)"
+rm -f "$C_p/.owner.lock"; sleep 2; R $P/sweep.R 0; say "C after its lock file was deleted and a step came: $([ -d "$C_p" ] && echo lives || echo GONE)"; kill $C_pid
 # the system's cleaner: everything not touched for 5 s goes; the default is 30 days
 sleep 8; mkdir -p $W/conf; echo 'e /var/tmp/multischolar-tmp-* 0700 - - 5s' > $W/conf/a.conf
 echo "$(( RANDOM ))" > "$B_s/fresh.tsv"; say "cleaner setting of this system: $(grep -h '/var/tmp' /usr/lib/tmpfiles.d/*.conf | tr '\n' ';')"
