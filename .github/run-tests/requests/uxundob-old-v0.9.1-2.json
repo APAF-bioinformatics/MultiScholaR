@@ -1,0 +1,74 @@
+{
+  "requested_by": "UX review round two, lane undo part 2: old saved projects open on the repaired branch",
+  "label": "UX undo lane part 2: open projects saved by v0.9.1, lanes 2 to 5 (first request stopped on an existing tag tree)",
+  "package_commit": "c7174b3828c487892daad1bda61436e3904e3f5b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/oldproject.R",
+      "args": [
+        "v0.9.1",
+        "prot_dia"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/old-v0.9.1-prot_dia"
+      },
+      "out": "ux-out/old-v0.9.1-prot_dia",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 55
+    },
+    {
+      "path": "tests/ux-verify-e/oldproject.R",
+      "args": [
+        "v0.9.1",
+        "lipid_canonical"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/old-v0.9.1-lipid_canonical"
+      },
+      "out": "ux-out/old-v0.9.1-lipid_canonical",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 55
+    },
+    {
+      "path": "tests/ux-verify-e/oldproject.R",
+      "args": [
+        "v0.9.1",
+        "metab_lc"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/old-v0.9.1-metab_lc"
+      },
+      "out": "ux-out/old-v0.9.1-metab_lc",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 55
+    },
+    {
+      "path": "tests/ux-verify-e/oldproject.R",
+      "args": [
+        "v0.9.1",
+        "trx_screen"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/old-v0.9.1-trx_screen"
+      },
+      "out": "ux-out/old-v0.9.1-trx_screen",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 55
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,20 @@
+{
+  "requested_by": "qcrules agent: sample types, audit points (VAL-1253)",
+  "label": "samplerole-b RNA blank test on base",
+  "package_commit": "ad22e3dc051160d60d763631b302dfd94e97b5e0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-g130-sample-role.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

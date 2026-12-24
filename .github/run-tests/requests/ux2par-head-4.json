@@ -1,0 +1,22 @@
+{
+  "requested_by": "G1-35 parity: session tests, a loaded tab with RUV figures exports again",
+  "label": "ux2-session-parity",
+  "package_commit": "c6f9b4f89ebb1d5f2998a376e6b594e9f755c4e7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix-trx-session.R",
+    "test-workflow-omics-sessions.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
