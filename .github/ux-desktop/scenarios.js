@@ -22,28 +22,21 @@ async function windowFacts(page, tag) {
   log('window facts', tag, f);
   L.logWindows(tag);
 }
-const MENU_X = { file: 16, edit: 53, view: 93, help: 137 };
+const MENU_X = WIN ? { file: 22, edit: 67, view: 109, help: 154 } : { file: 16, edit: 53, view: 93, help: 137 };
+const MENU_Y = WIN ? 42 : 13;
 async function barClick(name) {
   const page = await new L.Page().connect(5000);
-  const at = await page.eval('[screenX, screenY]').catch(() => [260, 90]);
-  L.xdo('mousemove', String(at[0] + MENU_X[name]), String(at[1] + 13)); L.xdo('click', '1'); await sleep(900);
+  const at = await page.eval('[screenX, screenY]').catch(() => (WIN ? [260, 66] : [260, 90]));
+  if (WIN) L.ps('lclick', at[0] + MENU_X[name], at[1] + MENU_Y); else { L.xdo('mousemove', String(at[0] + MENU_X[name]), String(at[1] + MENU_Y)); L.xdo('click', '1'); }
+  await sleep(900);
 }
 async function menuShots() {
   L.focusApp(); await sleep(800);
-  if (!WIN) {
-    for (const name of Object.keys(MENU_X)) { await barClick(name); shot(`r01-menu-${name}`); key('esc'); await sleep(500); }
-    return;
-  }
-  key('alt'); await sleep(600); key('down'); await sleep(900); shot('r01-menu-file');
-  for (const name of ['edit', 'view', 'help']) { key('right'); await sleep(900); shot(`r01-menu-${name}`); }
-  key('esc'); await sleep(300); key('esc'); await sleep(500);
+  for (const name of Object.keys(MENU_X)) { await barClick(name); shot(`r01-menu-${name}`); key('esc'); await sleep(500); key('esc'); await sleep(300); }
 }
 async function helpItem(index) {
   L.focusApp(); await sleep(800);
-  if (WIN) {
-    key('alt'); await sleep(500); key('down'); await sleep(500);
-    for (let i = 0; i < 3; i++) { key('right'); await sleep(350); }
-  } else { await barClick('help'); key('down'); await sleep(300); }
+  await barClick('help'); key('down'); await sleep(300);
   for (let i = 0; i < index; i++) { key('down'); await sleep(300); }
   key('enter'); await sleep(2500);
 }
@@ -128,7 +121,7 @@ S.first = async () => {
 S.screens = async () => {
   for (const [w, h, args, tag] of [[1366, 768, [], '1366x768'], [1536, 864, [], '1536x864'], [1280, 720, [], '1280x720'], [1024, 768, [], '1024x768'],
     [1920, 1080, ['--force-device-scale-factor=1.25'], '1920x1080-scale125'], [1920, 1080, ['--force-device-scale-factor=1.5'], '1920x1080-scale150']]) {
-    screenSize(w, h); await sleep(2000);
+    await sleep(3000); screenSize(w, h); await sleep(3000);
     const { page } = await L.start(args);
     await sleep(2000);
     shot(`r02-${tag}`); await windowFacts(page, tag);
@@ -253,7 +246,7 @@ S.holdstart = async () => {
 
 // Run 6: the system's own file and folder windows, opened by a real press on Browse.
 async function typeIntoDialog(file) {
-  if (WIN) { L.ps('keys', file.replace(/[+^%~(){}[\]]/g, '{$&}')); await sleep(800); key('enter'); } else { L.xdo('type', '--delay', '30', file); await sleep(1500); shot('r06-path-typed-in-window'); key('enter'); }
+  if (WIN) { L.ps('keys', file.replace(/[+^%~(){}[\]]/g, '{$&}')); await sleep(800); key('enter'); } else { L.xdo('type', '--delay', '30', file); await sleep(1500); shot('r06-path-typed-in-window'); const d = L.windows().find((w) => /^Select File/.test(w.title)); if (d) { L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 24)); L.xdo('click', '1'); } else key('enter'); }
   await sleep(3000);
 }
 S.dialogs = async () => {
@@ -377,8 +370,8 @@ async function observeClose(prefix, state, dir) {
   L.logEvents(prefix);
   log('project files after close', L.tree(dir, 400));
 }
-async function beforeClose(prefix, page, dir) {
-  await sleep(6000);
+async function beforeClose(prefix, page, dir, wait = 6000) {
+  await sleep(wait);
   const busy = await page.eval("({busy:document.documentElement.classList.contains('shiny-busy'),progress:Array.from(document.querySelectorAll('.shiny-progress-container, .shiny-notification, .modal.in')).map(e=>e.innerText.trim().replace(/\\s+/g,' ').slice(0,300))})", 5000)
     .catch(() => 'page does not answer (busy)');
   log('state when closing', busy, 'processes', L.shortProcs());
@@ -434,9 +427,9 @@ async function closeDuringImport(prefix, folder, kind) {
   F.uniprotCache(dir, 'importing');
   await F.importFields(page, data);
   await page.eval("document.querySelector('[data-testid=\"prot-import-process\"]').click()");
-  await beforeClose(prefix, page, dir);
+  await beforeClose(prefix, page, dir, kind === 'x' ? 6000 : 1500);
   if (kind === 'x') L.closeWindow();
-  else { L.focusApp(); await sleep(500); key('alt'); await sleep(500); key('down'); await sleep(900); shot(`${prefix}-menu-open`); key('enter'); }
+  else { L.focusApp(); await sleep(200); key('alt'); await sleep(300); key('down'); await sleep(300); shot(`${prefix}-menu-open`); key('enter'); }
   await observeClose(prefix, state, dir);
 }
 S.closeimport = () => closeDuringImport('r03-ix', 'r03d', 'x');

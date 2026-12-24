@@ -1,2 +1,2 @@
-linux: first lowmem dialogs full offline closeimport quitimport
-windows:
+linux: quitimport dialogs
+windows: first lowmem screens full offline closeimport quitimport
