@@ -1,0 +1,30 @@
+{
+  "requested_by": "UX fix2 integration lane: rerun, the script could not find a test helper (no accented result)",
+  "label": "uxfix2 integration c3 names base r2",
+  "package_commit": "0e1a0ef8058a2824dbc7680edeee0793f880ff66",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/integration-names.R",
+      "args": [],
+      "env": {},
+      "out": "names-out",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
