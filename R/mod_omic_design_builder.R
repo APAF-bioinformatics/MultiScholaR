@@ -51,8 +51,7 @@ mod_omic_design_builder_ui <- function(id, config) {
                     shiny::h4("Information & Assignments"),
                     shiny::helpText(shiny::HTML(design$multi_assay_note)),
                     shiny::hr(),
-                    shiny::helpText(shiny::HTML("<b>Factors:</b> Experimental variables distinguishing your samples ",
-                        "(e.g., Treatment, Timepoint, Genotype).")),
+                    omicsDesignGroupsHelp("samples"),
                     shiny::helpText(shiny::HTML(
                         "<b>Technical Replicates:</b> Repeated measurements of the same biological sample.")),
                     shiny::helpText(shiny::HTML(
@@ -83,6 +82,41 @@ omicsDesignBatchControls <- function(ns) {
         shiny::actionButton(ns("assign_batch"), "Assign batch"))
 }
 
+#' G3-05: the texts both builder pages show (the shared builder and the proteomics builder).
+#' @noRd
+omicsDesignRenameHelp <- function() {
+    shiny::helpText(shiny::HTML(
+        "Select how to shorten the selected sample names using underscores as delimiters.",
+        "<br><b>Keep Text BEFORE First Underscore:</b> Retains only the part before the very first '_'. Example: 'SampleA_T1_Rep1' &rarr; 'SampleA'.",
+        "<br><b>Keep Text AFTER Last Underscore:</b> Retains only the part after the very last '_'. Example: 'SampleA_T1_Rep1' &rarr; 'Rep1'.",
+        "<br><b>Extract by Position:</b> Names are split at each underscore into parts ",
+        "1, 2, 3 and so on; the new name keeps the parts from 'First part to keep' to ",
+        "'Last part to keep'.",
+        "<br>Example: 'SampleA_T1_Rep1' with first part 2 and last part 3 &rarr; 'T1_Rep1'; ",
+        "with first part 2 and last part 2 &rarr; 'T1'.",
+        "<br>Each sample needs its own name: a rename that gives two samples the same ",
+        "name is refused."))
+}
+
+#' @param noun What the omic's page calls a sample ("runs" for proteomics).
+#' @noRd
+omicsDesignGroupsHelp <- function(noun) {
+    shiny::helpText(shiny::HTML(sprintf(paste0(
+        "<b>Groups:</b> A group is a set of %1$s treated alike in the analysis, for ",
+        "example KO and WT. In the 'Factors' tab, type each label your samples can have ",
+        "(for example KO and WT). For a design with two kinds of condition (for example ",
+        "genotype and treatment), add the labels of both (KO, WT, Treated, Untreated). ",
+        "Then, in the 'Assign Metadata' tab, select %1$s and choose their labels in ",
+        "Factor 1, Factor 2 and Factor 3 (up to three). The group is the chosen labels ",
+        "joined by '_', for example KO_Treated. %2$s left without a group cannot be saved."),
+        noun, paste0(toupper(substr(noun, 1L, 1L)), substring(noun, 2L)))))
+}
+
+#' @noRd
+omicsDesignFormulaHelp <- function() {
+    shiny::helpText("Default: '~ 0 + group' gives each group its own average, so any two groups can be compared. A comparison is written as one group minus another, for example groupA - groupB.")
+}
+
 #' The builder's tabset (`main_tabs`).
 #' @noRd
 omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = NULL) {
@@ -100,21 +134,18 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
                 "Keep Text BEFORE First Underscore" = "before_underscore",
                 "Keep Text AFTER Last Underscore" = "after_underscore",
                 "Extract by Position" = "range")),
-            shiny::helpText(shiny::HTML(
-                "Select how to shorten the selected sample names using underscores as delimiters.",
-                "<br><b>Keep Text BEFORE First Underscore:</b> Retains only the part before the very first '_'. Example: 'SampleA_T1_Rep1' &rarr; 'SampleA'.",
-                "<br><b>Keep Text AFTER Last Underscore:</b> Retains only the part after the very last '_'. Example: 'SampleA_T1_Rep1' &rarr; 'Rep1'.",
-                "<br><b>Extract by Underscore Position:</b> Keeps text segments based on underscore indices (1-based).")),
+            omicsDesignRenameHelp(),
             shiny::conditionalPanel(condition = paste0("input['", ns("transform_mode"), "'] == 'range'"),
-                shiny::numericInput(ns("range_start"), "Start Underscore Index:", 1, min = 1),
-                shiny::numericInput(ns("range_end"), "End Underscore Index:", 1, min = 1),
+                shiny::numericInput(ns("range_start"), "First part to keep:", 1, min = 1),
+                shiny::numericInput(ns("range_end"), "Last part to keep:", 1, min = 1),
                 shiny::h5("Preview (First Selected Sample):"),
                 shiny::verbatimTextOutput(ns("range_preview"))),
             shiny::actionButton(ns("bulk_rename"), "Apply Transformation")),
         shiny::tabPanel("Remove Samples",
             shiny::h4("Remove Samples from Analysis"),
             shiny::helpText(shiny::HTML("Select samples you want to exclude from the analysis. ",
-                "Removed samples will not appear in the design matrix or be included in downstream analysis.")),
+                "Removed samples will not appear in the design matrix or be included in downstream analysis. ",
+                "You can restore removed samples using the 'Settings' tab reset functionality.")),
             shiny::selectizeInput(ns("samples_to_remove"), "Select Samples to Remove:", choices = NULL,
                 multiple = TRUE),
             shiny::actionButton(ns("remove_samples"), "Remove Selected Samples", class = "btn-danger",
@@ -123,9 +154,9 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
             shiny::h5("Currently Removed Samples"),
             shiny::verbatimTextOutput(ns("removed_samples_display"))),
         shiny::tabPanel("Factors",
-            shiny::h4("Add New Factor"),
-            shiny::textInput(ns("new_factor"), "New Factor Name:"),
-            shiny::actionButton(ns("add_factor"), "Add Factor")),
+            shiny::h4("Add New Group Label"),
+            shiny::textInput(ns("new_factor"), "New group label (for example KO, WT, Control):"),
+            shiny::actionButton(ns("add_factor"), "Add group label")),
         shiny::tabPanel("Assign Metadata",
             shiny::h4("Assign Metadata"),
             shiny::selectizeInput(ns("selected_runs"), "Select Samples:", choices = NULL, multiple = TRUE),
@@ -166,7 +197,7 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = 
             if (!is.null(fixed_model_text)) shiny::tagList(shiny::helpText(fixed_model_text),
                 shiny::tags$code("~ 0 + group")) else shiny::tagList(
             shiny::textInput(ns("formula_string"), "Formula:", value = "~ 0 + group"),
-            shiny::helpText("Default: '~ 0 + group' gives each group its own average, so any two groups can be compared. A comparison is written as one group minus another, for example groupA - groupB."),
+            omicsDesignFormulaHelp(),
             # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed, before any unwanted-variation factor
             shiny::uiOutput(ns("residual_df_line")))),
         shiny::tabPanel("Settings",

@@ -281,3 +281,15 @@ test_that("G3-04 a refused proteomics design is not given to the session", {
   expect_identical(workflow$design_matrix, "earlier")
   expect_true(any(grepl("The design was not saved. Invalid proteomics design", seen$events, fixed = TRUE)))
 })
+
+test_that("G3-05 both builder pages show the same texts", {
+  render <- function(tags) as.character(htmltools::renderTags(tags)$html)
+  wide <- render(mod_omic_design_builder_ui("b", omicGuiConfig("lipidomics")))
+  prot <- render(mod_prot_design_builder_ui("b"))
+  for (text in c("New group label (for example KO, WT, Control):", "Add group label", "First part to keep:",
+    "Each sample needs its own name", "You can restore removed samples", "<b>Groups:</b>",
+    "gives each group its own average", "Group labels and all assignments", "All changes: back to the imported")) {
+    expect_true(grepl(text, wide, fixed = TRUE) && grepl(text, prot, fixed = TRUE), info = text)
+  }
+  expect_false(grepl("New Factor Name|Start Underscore Index", wide))
+})
