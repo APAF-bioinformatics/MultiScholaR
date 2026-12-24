@@ -442,7 +442,10 @@ test_that("a report refused after a stopped copy says why, and a report without 
     project <- uxfRealProject("report")
     reason <- "the results folder holds files of another analysis"
     stopCopy <- TRUE
-    testthat::local_mocked_bindings(RenderReport = function(...) file.path(project$lipidomics$source_dir, "r.docx"),
+    testthat::local_mocked_bindings(RenderReport = function(...) {
+            writeLines("report", file.path(project$lipidomics$source_dir, "r.docx"))
+            file.path(project$lipidomics$source_dir, "r.docx")
+        },
         copyWorkflowSummaryResults = function(...) list(error = if (stopCopy) reason, optional = list(), failed = list()),
         exportWorkflowAnalysisRecordBundle = function(...) NULL, .package = "MultiScholaR")
     utils::capture.output(suppressWarnings(suppressMessages(shiny::testServer(mod_omic_summary_server,
