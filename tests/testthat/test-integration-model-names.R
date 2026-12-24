@@ -27,6 +27,16 @@ test_that("stand-ins replace only the names outside ASCII, in place, and cannot 
         "WARNING: samples Jos\u00e9_1 have no data")
 })
 
+test_that("a real name that holds a stand-in's prefix in its middle comes back unchanged", {
+    samples <- c("Jos\u00e9_1", "KO_2")
+    views <- list(metabolomics = matrix(1:4, 2L, dimnames = list(
+        c("metabolomics:nonascii_feature_000001", "metabolomics:\u03b2-alanine"), samples)))
+    got <- integrationMofaStandIns(views)
+    expect_identical(anyDuplicated(rownames(got$views$metabolomics)), 0L)
+    expect_identical(integrationMofaRealNames(rownames(got$views$metabolomics), got$table), rownames(views$metabolomics))
+    expect_identical(integrationMofaRealNames(colnames(got$views$metabolomics), got$table), samples)
+})
+
 test_that("MOFA2 trains on accented sample and feature names and gives the numbers of the same data in ASCII", {
     skip_if_not(isTRUE(integrationMofaCapability()$available), "MOFA2 with mofapy2 is not available")
     plain <- paste0("S", 1:30)

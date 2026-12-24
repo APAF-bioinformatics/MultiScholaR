@@ -1481,7 +1481,7 @@ integrationOverallLevelDataSets <- function(message) {
 
 #' ASCII stand-in names for MOFA2, which refuses a sample or feature name holding a character outside ASCII (accented
 #' or Greek letters). Only such names are replaced, each in its place, so the order of samples and features is kept; a
-#' stand-in's prefix starts no real name of its kind.
+#' stand-in's prefix occurs in no real name.
 #' @param views Named list of features x samples matrices, named by sample and feature.
 #' @return NULL when every name is ASCII (MOFA2 is then given `views` as they are); else `list(views, table)`: the
 #'   renamed matrices and `data.frame(kind, stand_in, name)`.
@@ -1492,7 +1492,8 @@ integrationMofaStandIns <- function(views) {
     table <- do.call(rbind, lapply(names(real), function(kind) {
         odd <- real[[kind]][grepl("[^\\x01-\\x7F]", real[[kind]], perl = TRUE, useBytes = TRUE)]
         prefix <- paste0("nonascii_", kind, "_")
-        while (any(startsWith(real[[kind]], prefix))) prefix <- paste0("x", prefix)
+        # Anywhere in any name, of either kind: the real names are put back by text replacement.
+        while (any(grepl(prefix, unlist(real, use.names = FALSE), fixed = TRUE))) prefix <- paste0("x", prefix)
         data.frame(kind = rep(kind, length(odd)), stand_in = sprintf("%s%06d", rep(prefix, length(odd)), seq_along(odd)),
             name = odd, stringsAsFactors = FALSE)
     }))
