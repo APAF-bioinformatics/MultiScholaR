@@ -356,3 +356,120 @@ save_plot <- function(plot, base_path, plot_name, formats = c("pdf", "png"), wid
 write_results <- function(data, filename) {
     vroom::vroom_write(data, file.path(results_dir, "protein_qc", filename))
 }
+
+# ----------------------------------------------------------------------------
+# The proteomics reports' enrichment findings
+# ----------------------------------------------------------------------------
+#' Whether the analysis record beside the report holds an enrichment step: the enrichment was run on the current
+#' differential analysis, whether or not it saved any result table.
+#' @param source_dir The report's source directory.
+#' @return TRUE or FALSE (FALSE also without a record).
+#' @noRd
+reportEnrichmentRecorded <- function(source_dir) {
+    if (is.null(source_dir)) return(FALSE)
+    path <- file.path(source_dir, "analysis_record.json")
+    if (!file.exists(path)) return(FALSE)
+    record <- jsonlite::read_json(path, simplifyVector = FALSE)
+    any(vapply(record$steps, function(step) identical(step$operation, "enrichment"), logical(1)))
+}
+
+#' The name of the note the copy leaves when the enrichment workbook could not be saved.
+#' @noRd
+reportEnrichmentNotSavedName <- function(omic_type) sprintf("Pathway_enrichment_results_%s_NOT_SAVED.txt", omic_type)
+
+#' The report's list of the terms this analysis found: the significant terms of each saved result table of the
+#' publication folder's enrichment workbook (the current enrichment's tables only), per comparison and direction.
+#' No term and no conclusion is printed that the tables do not hold.
+#' @param tables_dir The publication folder's `Publication_tables`.
+#' @param max_terms Terms shown per list, smallest adjusted p-value (or q-value) first.
+#' @param omic_type The omic, part of the workbook's name.
+#' @return Markdown text.
+#' @noRd
+reportEnrichmentFindings <- function(tables_dir, max_terms = 10L, omic_type = "proteomics") {
+    workbook <- sprintf("Pathway_enrichment_results_%s.xlsx", omic_type)
+    path <- file.path(tables_dir, workbook)
+    if (file.exists(file.path(tables_dir, reportEnrichmentNotSavedName(omic_type)))) {
+        return(sprintf(paste("The result tables of this enrichment analysis could not be saved into '%s' when the results",
+            "were copied, so no term is listed here. Close that file if it is open in another program, press 'Copy to",
+            "Publication Directory' again, then make the report again."), workbook))
+    }
+    # No workbook: the copy writes none when the analysis saved no result table. NULL: a workbook that cannot be read.
+    index <- tryCatch(if (!file.exists(path)) data.frame() else {
+        sheets <- openxlsx::getSheetNames(path)
+        value <- openxlsx::read.xlsx(path, sheet = "Enrichment_Index")
+        # A table the copy could not read has its row in the index and no sheet.
+        if (is.null(value) || !"Sheet" %in% names(value)) data.frame() else {
+            # The note below the index table is read as rows too.
+            value <- value[grepl("^Enrich_Sheet[0-9]+$", value$Sheet), , drop = FALSE]
+            cbind(value, read = value$Sheet %in% sheets)
+        }
+    }, error = function(e) NULL)
+    # Brackets and colons as character references: backslashed brackets are read as an equation, and "GO:BP" as a link.
+    escape <- function(text) {
+        text <- gsub("&", "&amp;", as.character(text), fixed = TRUE)
+        text <- gsub("([\\\\`*_{}<>#|^~$@])", "\\\\\\1", text)
+        text <- gsub("[", "&#91;", text, fixed = TRUE)
+        text <- gsub("]", "&#93;", text, fixed = TRUE)
+        gsub(":", "&#58;", text, fixed = TRUE)
+    }
+    count <- function(n, noun) sprintf("%d %s%s", n, noun, if (n == 1L) "" else "s")
+    list_text <- function(row) {
+        title <- sprintf("**%s, %s:**", escape(row$Contrast),
+            switch(row$Direction, up = "up-regulated", down = "down-regulated", "direction not recorded"))
+        table <- if (isTRUE(row$read)) tryCatch(openxlsx::read.xlsx(path, sheet = row$Sheet), error = function(e) NULL)
+        if (is.null(table) && !isTRUE(row$read)) {
+            return(paste(title, "the saved result table could not be read, so no term is listed here."))
+        }
+        # A table without rows is read as NULL.
+        if (is.null(table)) table <- data.frame()
+        tested <- if ("family_size" %in% names(table) && nrow(table)) {
+            sprintf(" (%s tested)", count(as.integer(table$family_size[[1L]]), "term"))
+        } else ""
+        if (!"significant" %in% names(table)) {
+            return(paste(title, "the saved table does not mark which terms are significant, so none is listed here."))
+        }
+        found <- table[as.logical(table$significant) %in% TRUE, , drop = FALSE]
+        if (!nrow(found)) return(paste0(title, " no term was significant", tested, "."))
+        column <- function(names) intersect(names, colnames(found))[1L]
+        value <- column(c("p_adjust_family", "qvalue", "p_value"))
+        name <- column(c("term_name", "term", "Description"))
+        id <- column(c("term_id", "ID"))
+        if (!is.na(value)) found <- found[order(found[[value]]), , drop = FALSE]
+        shown <- utils::head(found, max_terms)
+        label <- if (identical(value, "qvalue")) "q-value" else "adjusted p-value"
+        if (is.na(name) && is.na(id)) {
+            return(paste0(title, " ", count(nrow(found), "significant term"), tested,
+                ". The saved table holds no term name or identifier, so they are not listed here."))
+        }
+        cell <- function(column, i) {
+            text <- if (!is.na(column)) as.character(shown[[column]][[i]])
+            if (length(text) && !is.na(text) && nzchar(text)) text
+        }
+        terms <- vapply(seq_len(nrow(shown)), function(i) {
+            number <- if (!is.na(value)) suppressWarnings(as.numeric(shown[[value]][[i]]))
+            details <- c(escape(cell(if ("source" %in% names(shown)) "source" else NA_character_, i)),
+                escape(cell(id, i)), if (!is.null(number)) paste(label,
+                    if (is.na(number)) "not recorded" else format(signif(number, 2))))
+            term <- cell(name, i) %||% cell(id, i) %||% "a term without a name or identifier"
+            paste0("- ", escape(term), if (length(details)) paste0(" (", paste(details, collapse = ", "), ")"))
+        }, character(1))
+        paste0(title, sprintf(" %d of %s shown", nrow(shown), count(nrow(found), "significant term")), tested, ".\n\n",
+            paste(terms, collapse = "\n"))
+    }
+    silent <- paste("no term was significant, no protein passed the cutoffs, or a list could not be tested; the saved",
+        "results do not say which.")
+    if (is.null(index)) {
+        return("The saved enrichment result tables of this analysis could not be read, so no term is listed here.")
+    }
+    if (!nrow(index)) {
+        return(paste("No term is listed: this enrichment analysis saved no result table. That happens when", silent))
+    }
+    lists <- vapply(seq_len(nrow(index)), function(i) list_text(index[i, , drop = FALSE]), character(1))
+    paste(c(sprintf(paste("Significant terms in the saved results of this analysis, for each comparison and direction",
+        "(at most %d per list, smallest value first):"), as.integer(max_terms)), lists,
+        paste("Only lists with a saved result table appear above. A comparison or direction that is missing means that",
+            silent),
+        sprintf("The %s, with statistics, are in '%s' in the Publication\\_tables folder.",
+            if (all(index$read)) "complete result tables" else "result tables that could be read", workbook)),
+        collapse = "\n\n")
+}
