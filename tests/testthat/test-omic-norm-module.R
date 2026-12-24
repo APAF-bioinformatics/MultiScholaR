@@ -1118,7 +1118,7 @@ omicNormFrozen[["lipid"]][["manual"]] <- list(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "complete", differential_analysis = "locked"),
             log = "Correlation filtering skipped - ready for DE analysis",
-            notes = "[message] Normalization complete! Proceeding to DE analysis.",
+            notes = "[message] Normalisation complete. Next: open the differential analysis tab.",
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
                 correlation_filtering_complete = "TRUE", pre_norm_qc_generated = "FALSE",
@@ -1266,7 +1266,7 @@ omicNormFrozen[["metab"]][["manual"]] <- list(
                 setup_import = "complete", design_matrix = "complete", quality_control = "complete",
                 normalization = "complete", differential_analysis = "locked"),
             log = "Correlation filtering skipped - ready for DE analysis",
-            notes = "[message] Normalization complete! Proceeding to DE analysis.",
+            notes = "[message] Normalisation complete. Next: open the differential analysis tab.",
             norm = c(
                 normalization_complete = "TRUE", ruv_complete = "TRUE",
                 correlation_filtering_complete = "TRUE", pre_norm_qc_generated = "FALSE",

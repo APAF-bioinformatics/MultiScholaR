@@ -333,7 +333,7 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
             session_summary = "disabled"),
-        notes = "[message 5] Normalization complete! Proceeding to DE analysis.",
+        notes = "[message 5] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         log = c(
             "Running TMM, the RUV grid (automatic) and RUVs",
             "RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')", "PCA and RLE (raw) generated",
@@ -518,7 +518,7 @@ trxNormW1Frozen[["manual"]] <- list(
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
             session_summary = "disabled"),
-        notes = "[message 5] Normalization complete! Proceeding to DE analysis.",
+        notes = "[message 5] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         log = c(
             "Running TMM, the RUV grid (manual) and RUVs",
             "RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')", "PCA and RLE (raw) generated",
@@ -777,7 +777,7 @@ trxNormW1Frozen[["managed"]] <- list(
             "[default NULL] Applying transcriptomics step ...",
             "[default NULL] Applying transcriptomics step ...",
             "[default NULL] Applying transcriptomics step ...",
-            "[message 5] Normalization complete! Proceeding to DE analysis.",
+            "[message 5] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
             "[default NULL] Applying transcriptomics step ...",
             "[default NULL] Applying transcriptomics step ..."),
         log = c(
@@ -1056,7 +1056,7 @@ trxNormW1Frozen[["managed_refused_then_run"]] <- list(
             "[default NULL] Applying transcriptomics step ...",
             "[default NULL] Applying transcriptomics step ...",
             "[default NULL] Applying transcriptomics step ...",
-            "[message 5] Normalization complete! Proceeding to DE analysis.",
+            "[message 5] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
             "[default NULL] Applying transcriptomics step ...",
             "[default NULL] Applying transcriptomics step ..."),
         log = c(

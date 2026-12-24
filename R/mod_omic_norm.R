@@ -130,6 +130,13 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     })
     # KIT-261: under a managed session the Run button shows that a step of the omic is running.
     if ("actions" %in% panels) registerOmicNormRunButtonState(session, config$binding$binding$omic_type, norm$panels$actions$run_label)
+    if ("actions" %in% panels && !identical(config$binding$binding$omic_type, "proteomics")) {
+        output$norm_next_step <- shiny::renderUI({
+            if (!isTRUE(normData$normalization_complete)) return(NULL)
+            shiny::helpText(omicNormNextStepText(config$binding$binding$omic_type, isTRUE(normData$correlation_filtering_complete),
+                shiny::isolate(input$norm_method), omicNormSizeText(workflowData, config)))
+        })
+    }
     shiny::observeEvent(input$reset_normalization, if (is.null(norm$reset)) {
         resetOmicNorm(workflowData, normData, addLog, config)
     } else {
@@ -139,6 +146,8 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     if ("correlation_filter" %in% tabs) {
         output$correlation_filter_summary <- omicNormCorrelationSummary(normData, workflowData, config$binding$read_metadata)
         output$final_qc_plot <- omicNormFinalQcPlot(normData, getPlotAesthetics, workflowData, config)
+        output$final_qc_heading <- shiny::renderText(if (isTRUE(normData$correlation_filtering_complete))
+            "Your samples after the filter" else "Your samples now (not filtered yet)")
         shiny::observeEvent(input$apply_correlation_filter, applyOmicNormCorrelation(input, workflowData, normData, addLog, config))
         shiny::observeEvent(input$skip_correlation_filter, skipOmicNormCorrelation(workflowData, normData, addLog, config))
     }
@@ -737,6 +746,32 @@ omicsRuvFailedSummaryText <- function() {
         "before saving.")
 }
 
+#' G3-21: the line under the Run button after a run, naming the next step.
+#' @param omic_type The omic. @param filtered Whether the correlation filter was applied or skipped.
+#' @param method The normalisation method, or NULL. @param size `<n> lipids in <m> samples`, or NULL.
+#' @return One string.
+#' @noRd
+omicNormNextStepText <- function(omic_type, filtered, method = NULL, size = NULL) {
+    if (identical(omic_type, "transcriptomics")) {
+        return("Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.")
+    }
+    if (isTRUE(filtered)) return("Step 2 of 2 done. Next: open the differential analysis tab.")
+    method <- switch(as.character(method %||% ""), cyclicloess = "Cyclic Loess", quantile = "Quantile", method)
+    paste0("Step 1 of 2 done: ", paste(c(size, "normalised"), collapse = " "), if (length(method) && nzchar(method))
+        paste(" with", method), ". Look at the PCA, then finish with step 2 in 'Correlation Filtering' (apply or skip).")
+}
+
+#' The table's size for that line, or NULL when it cannot be read.
+#' @noRd
+omicNormSizeText <- function(workflowData, config) {
+    binding <- config$binding$binding
+    tryCatch({
+        shell <- readWorkflowOmicsShell(binding, workflowData$state_manager, measures = "features")
+        sprintf("%d %ss in %d samples", as.integer(omicQcFeatureTotal(shell, binding)), binding$feature_noun,
+            nrow(shell@design_matrix))
+    }, error = function(e) NULL)
+}
+
 #' The tab's completion after a correlation step: `quality_control` and `normalization` complete.
 #' @noRd
 completeOmicNormTab <- function(workflowData) {
@@ -873,7 +908,7 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
     if (!committed) return(invisible(FALSE))
     completeOmicNormTab(workflowData)
     addLog("Correlation filtering skipped - ready for DE analysis")
-    shiny::showNotification("Normalization complete! Proceeding to DE analysis.", type = "message")
+    shiny::showNotification("Normalisation complete. Next: open the differential analysis tab.", type = "message")
     if (!before) set_flags(reference, TRUE)
     invisible(TRUE)
 }

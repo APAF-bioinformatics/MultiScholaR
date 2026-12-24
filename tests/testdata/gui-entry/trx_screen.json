@@ -1345,7 +1345,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "Normalization complete! Proceeding to DE analysis."
+          "message": "Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab."
         }
       ]
     },

@@ -77,7 +77,9 @@ omicNormOptionSections <- function(ns, norm) {
                 class = "btn-primary", width = "100%",
                 icon = shiny::icon("play")), norm$testids[["run"]]),
             shiny::br(), shiny::br(),
-            omicNormResetButton(ns, if ("reset" %in% names(norm$testids)) norm$testids[["reset"]])),
+            omicNormResetButton(ns, if ("reset" %in% names(norm$testids)) norm$testids[["reset"]]),
+            # G3-21: where the user is, in a line that stays.
+            shiny::uiOutput(ns("norm_next_step"))),
         export = list(shiny::br(), shiny::br(),
             testid(shiny::actionButton(ns(panels$export$button), panels$export$label %||% "Export Normalized Data",
                 class = "btn-success", width = "100%", icon = shiny::icon("download")), norm$testids[["export"]]),
@@ -1313,19 +1315,18 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
     shiny::tabPanel("Correlation Filtering", icon = shiny::icon("filter"), shiny::br(), shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
             shiny::h5("Sample Correlation Filtering"),
-            shiny::helpText(if (is.null(slot)) "FINAL STEP: Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues."
+            shiny::helpText(if (is.null(slot)) "Samples whose correlation with the other samples of their group is below the threshold are removed from the rest of the analysis."
                 else "Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues. On DIA with limpa, if you chose a RUV approach, press 'Compute RUV-III Covariates' below the results after this filter to apply it."),
             shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:", min = 0.0, max = 1.0,
                 value = 0.5, step = 0.05, width = "100%"),
-            shiny::helpText(if (is.null(slot)) "Samples with correlation below this threshold will be flagged"
-                else "Samples with correlation below this threshold are removed from the rest of the analysis."),
+            shiny::helpText("Samples with correlation below this threshold are removed from the rest of the analysis."),
             shiny::br(),
             shiny::actionButton(ns("apply_correlation_filter"), "Apply Correlation Filter", class = "btn-primary", width = "100%",
                 icon = shiny::icon("play")),
             shiny::br(), shiny::br(),
-            shiny::actionButton(ns("skip_correlation_filter"), if (is.null(slot)) "Skip Filtering & Proceed to DE" else "Skip the correlation filter (keep all samples)", class = "btn-info", width = "100%",
+            shiny::actionButton(ns("skip_correlation_filter"), "Skip the correlation filter (keep all samples)", class = "btn-info", width = "100%",
                 icon = shiny::icon("forward")),
-            shiny::helpText(if (is.null(slot)) "Bypass sample filtering and proceed directly to DE"
+            shiny::helpText(if (is.null(slot)) "Keeps every sample. Then open the differential analysis tab."
                 else "Keeps every sample. Then go to Differential Expression (on DIA with limpa, if you chose a RUV approach, first press 'Compute RUV-III Covariates' below)."),
             shiny::br(), shiny::br(),
             shiny::h5("Filter Results"),
@@ -1335,8 +1336,7 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
             # KIT-120: an omic's own panel under the summary (`norm$correlation_slot`; proteomics' DIA_LIMPA covariates).
             if (!is.null(slot)) shiny::uiOutput(ns(slot)))),
         shiny::column(8,
-            shiny::h5("Final Filtered Data QC", style = "text-align: center;"),
-            shiny::helpText("QC plots for the final dataset after correlation filtering"),
+            shiny::h5(shiny::textOutput(ns("final_qc_heading"), inline = TRUE), style = "text-align: center;"),
             shinyjqui::jqui_resizable(shiny::plotOutput(ns("final_qc_plot"), height = "500px")))))
 }
 

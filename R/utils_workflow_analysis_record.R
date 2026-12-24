@@ -1707,7 +1707,7 @@ workflowReplayCorrelationStatement <- function(record, manager) {
             texts <- c(texts, paste0("This record applies the correlation filter at threshold ", workflowReplayCorrelationThreshold(steps[[i]]),
                 " and then a step named 'correlation filtering skipped' on the filtered table. The replay repeats both as recorded, ",
                 "so its analysis ", paste(consequences, collapse = " and "),
-                ". To analyse every sample, run the normalisation again and press 'Skip Filtering & Proceed to DE' without ",
+                ". To analyse every sample, run the normalisation again and press 'Skip the correlation filter (keep all samples)' without ",
                 "applying the filter."))
         }
     }

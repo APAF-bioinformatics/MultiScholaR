@@ -117,7 +117,7 @@ test_that("V-14: a skipped RUV run says RUV was not used, with no NA values or m
 
 test_that("the other omics' correlation tab and plot note are unchanged", {
   html <- as.character(omicNormCorrelationFilterTab(identity, NULL))
-  expect_match(html, "Skip Filtering &amp; Proceed to DE", fixed = TRUE)
+  expect_match(html, "Skip the correlation filter (keep all samples)", fixed = TRUE)
   expect_match(html, "Samples with correlation below this threshold will be flagged", fixed = TRUE)
   dir <- withr::local_tempdir()
   alt <- NULL
