@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX fix model F4/L4: app check of a comparison that cannot be estimated and of numbered replicates",
+  "label": "model3-app-eba6b75c",
+  "package_commit": "eba6b75cf99c6b1e575804ad107f392845bde4a6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzfix-f4-app.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,29 @@
+{
+  "requested_by": "UX fix model F4/L4: identical-result probes against 85443b74",
+  "label": "model3-hash-18194455",
+  "package_commit": "181944557fa450f68387c2da28883cdb78c2f9cb",
+  "base_commit": "acf2116592ee89eb9e65e122b8fed27ee90ac6e8",
+  "tools_ref": "",
+  "tests": [
+    "test-zzaud-same-lipid-canonical.R",
+    "test-zzaud-same-metab-lc.R",
+    "test-zzaud-same-prot-dia-limpa.R",
+    "test-zzaud-same-prot-dia.R",
+    "test-zzaud-same-prot-lfq.R",
+    "test-zzaud-same-prot-tmt.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
