@@ -252,9 +252,7 @@ S.term = async () => {
   log('REOPENED after SIGTERM with unsaved work', await page.eval('!!document.querySelector(\'[data-testid="prot-tab-setup"]\')'));
   await F.importFields(page, F.bigData());
   await page.testid('prot-import-process');
-  for (let i = 0; i < 100; i++) { if (await page.eval("document.documentElement.classList.contains('shiny-busy')||Object.keys((window.msrDesktop||{}).running||{}).length>0").catch(() => false)) break; await sleep(100); }
-  log('at the signal', await page.eval("({busy: document.documentElement.classList.contains('shiny-busy'), running: (window.msrDesktop||{}).running})").catch((e) => e.message));
-  shot('t-running');
+  await sleep(3000); // the import of this report takes 10 to 15 s; the R log shows whether it had finished
   await sigterm('step-running');
   ({ page } = await L.start());
   await F.home(page); await F.setup(page, 'evidence', dir);

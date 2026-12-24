@@ -1,3 +1,3 @@
 linux: term
 windows:
-# eleventh run: checkpoint on the DIA route; signal while a step runs
+# twelfth run: signal 3 s after pressing import
