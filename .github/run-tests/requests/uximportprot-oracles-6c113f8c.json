@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX fix2 import-prot lane: lipidomics and transcriptomics GUI-entry oracles on the final head",
+  "label": "uximportprot-oracles-6c113f8c",
+  "package_commit": "6c113f8cb14383e973b7852034267abce9028f90",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-transcriptomics.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
