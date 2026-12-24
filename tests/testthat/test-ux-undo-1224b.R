@@ -183,6 +183,10 @@ test_that("H1: a normalised table made from another table than the Quality Contr
         utils::str(list(old = readDIALineageRecord(f$manager, f$old), current = readDIALineageRecord(f$manager, current),
             qc = readDIALineageRecord(f$manager, getDIAStateReference(f$manager, diaQcTableState(f$manager)))), max.level = 4)
         expect_null(discardDIAStaleNormalisation(f$manager, current))
+        r <- readDIALineageRecord(f$manager, f$old)
+        q <- readDIALineageRecord(f$manager, getDIAStateReference(f$manager, diaQcTableState(f$manager)))
+        cat("DBG2", usesDIAReferenceStates(f$manager), "|", unlist(diaStateHistory(f$manager)), "| qc", diaQcTableState(f$manager), "| null", is.null(r), is.null(q),
+            "| same", identical(r$components, q$components), "| stale", diaNormalisationStale(f$manager, f$old), diaNormalisedAnotherTable(f$manager, f$old), "\n")
         expect_match(discardDIAStaleNormalisation(f$manager, f$old), "Run Normalization & RUV", fixed = TRUE)
     })
     expect_identical(utils::tail(diaStateHistory(f$manager), 1L), "protein_replicate_filtered")
