@@ -235,6 +235,10 @@ appAccessibilityScript <- function() {
     // G5-09: the folder window is not a window of the page library. It gets the focus and keeps it (the setup window
     // behind it would take it back), with a role and a name; the focus returns to the button that opened it.
     var folderOpener = null;
+    var beforeFolder = null;
+    document.addEventListener('focusin', function(e) {
+      if (!e.target.closest('.sF-modalContainer')) beforeFolder = e.target;
+    });
     function folderWindow() {
       var open = document.querySelector('.sF-modalContainer.in');
       if (!open) {
@@ -245,7 +249,7 @@ appAccessibilityScript <- function() {
         return;
       }
       if (open.getAttribute('role') === 'dialog') return;
-      folderOpener = document.activeElement;
+      folderOpener = beforeFolder;
       open.setAttribute('role', 'dialog');
       open.setAttribute('aria-modal', 'true');
       var title = open.querySelector('.modal-title');
