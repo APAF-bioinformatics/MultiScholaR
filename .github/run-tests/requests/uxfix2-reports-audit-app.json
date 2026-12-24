@@ -1,0 +1,28 @@
+{
+ "requested_by": "Reports audit repairs, final head: shipped report templates of the proteomics lanes printed, and the RNA app journey",
+ "label": "uxfix2-reports-audit-app",
+ "package_commit": "3f7348b643b27905344b8c12900eb4ffff398c3d",
+ "base_commit": "0255e625dfde7e47837174670d5cd50c415e0830",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-report-probe.R",
+  "test-e2e-trx-journey.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-e2e-ux-report-probe.R": 90,
+  "test-e2e-trx-journey.R": 60
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
