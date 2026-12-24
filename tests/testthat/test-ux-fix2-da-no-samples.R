@@ -17,6 +17,9 @@ noSamplesCase <- function(omic, env = parent.frame()) {
 
 # apply the real correlation filter at `threshold` through the Normalization tab's own button
 noSamplesFilter <- function(case, threshold) {
+  # An empty result can be a state saved by an earlier version; where the filter itself now refuses one, that refusal
+  # is switched off here to make such a state.
+  if (exists("omicsCorrelationRefuseEmpty")) testthat::local_mocked_bindings(omicsCorrelationRefuseEmpty = function(...) NULL)
   suppressMessages(suppressWarnings(shiny::testServer(case$norm, args = list(id = "norm", workflow_data = case$workflow,
     experiment_paths = case$paths, omic_type = case$type, experiment_label = "test"), {
     norm_data <- session$returned
@@ -39,7 +42,9 @@ noSamplesPress <- function(case) {
     session$onUnhandledError(function(error) seen$errors <- c(seen$errors, conditionMessage(error)))
     case$da("de", case$workflow, case$paths, case$type, "test")
   }, {
-    session$setInputs(`de-da_q_val_thresh` = 0.05, `de-treat_lfc_cutoff` = 0, `de-formula_string` = "~ 0 + group")
+    # the values the page's own boxes start with
+    session$setInputs(`de-da_q_val_thresh` = 0.05, `de-treat_lfc_cutoff` = 0, `de-formula_string` = "~ 0 + group",
+      `de-table_max_rows` = 1000, `de-table_significance` = "all", `de-table_assay` = "Combined")
     session$flushReact()
     seen$status <- paste(output[["de-da_status"]], collapse = " ")
     session$setInputs(`de-run_da_analysis` = 1L)

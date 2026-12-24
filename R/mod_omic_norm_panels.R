@@ -1639,6 +1639,9 @@ omicNormFinalQcPlot <- function(normData, getPlotAesthetics, workflowData, confi
         shiny::req(normData$correlation_filtering_complete || normData$ruv_complete)
         current_reference <- normData$correlation_filtered_obj %||% normData$ruv_corrected_obj %||% normData$post_norm_obj
         if (is.null(current_reference)) return(omicNormTextPlot("No data", 6))
+        # a table saved with no sample left cannot be drawn: said in words, never the reader's error
+        if (omicDaNoSamples(tryCatch(readWorkflowOmicsMetadata(binding, workflowData$state_manager, current_reference),
+            error = function(e) NULL))) return(omicNormTextPlot("No samples are left, so there is no picture.", 6))
         aesthetics <- getPlotAesthetics()
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
