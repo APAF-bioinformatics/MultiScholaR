@@ -63,6 +63,34 @@ work <- tempfile("projects-"); dir.create(work); label <- "same"
 metab <- uxFeatureStages(manifest[["metab_lc"]]); lipid <- uxFeatureStages(manifest[["lipid_canonical"]]); all <- c("setup", "import", "design", "qc", "norm", "da", "summary")
 
 run <- function(name, f) { say("==== ", name); tryCatch(f(), error = function(e) say("CASE ERROR ", conditionMessage(e))) }
+if ("recheck" %in% only) {
+  preview <- function(d) say("  preview '", js(d, "document.getElementById('project_path_preview').innerText"), "' | new-folder help visible ", js(d, "document.getElementById('new_folder_help').getClientRects().length>0"), " | note '", js(d, "document.getElementById('earlier_project_note').innerText"), "' | label '", js(d, "document.getElementById('experiment_label').value"), "' | folder ", js(d, "document.getElementById('project_dir').value"))
+  open_setup <- function(d) { js(d, "(document.getElementById('start_analysis').click(),true)"); wait(d, "!!document.getElementById('experiment_label')"); Sys.sleep(1.5) }
+  earlier <- function(d, folder) { h$e2e_set_input(d, "browse_earlier_typed", folder, timeout = 60000L); Sys.sleep(2.5); preview(d) }
+  run("setup window", function() {
+    d <- new_driver("recheck-setup"); root <- file.path(work, "w"); mk <- function(...) { p <- file.path(root, ...); dir.create(p, recursive = TRUE); p }
+    mk("dataonly", "data"); mk("half", "results"); mk("old", "scripts", "lipidomics"); mk("integ", "scripts", "integration"); mk("two", "results"); mk("two", "scripts")
+    h$e2e_select_omics(d, "lipidomics", timeout = 60000L); open_setup(d); preview(d)
+    h$e2e_set_input(d, "project_dir", root, timeout = 60000L)
+    for (l in c("fresh", "a:b", "old", "dataonly", "fresh")) { h$e2e_set_input(d, "experiment_label", l, timeout = 60000L); Sys.sleep(1.5); say(" label ", l); preview(d) }
+    for (f in c("dataonly", "half", "old", "integ", "two")) { say(" earlier ", f); earlier(d, file.path(root, f)) }
+    png(d, "recheck-earlier"); js(d, "(document.querySelector('#shiny-modal [data-dismiss=modal]').click(),true)"); Sys.sleep(1.5)
+    open_setup(d); h$e2e_set_input(d, "project_dir", "/proc", timeout = 60000L); h$e2e_set_input(d, "experiment_label", "one", timeout = 60000L); Sys.sleep(1); js(d, "(document.getElementById('confirm_setup').click(),true)"); Sys.sleep(8)
+    say("folder failure notice: ", js(d, notes)); open_setup(d); say("after starting again: '", js(d, notes), "' modal ", substr(js(d, modal), 1, 60)); try(d$stop()); if (!is.null(installed_process)) installed_process$kill_tree()
+  })
+  run("proteomics, session exported, summary, left, opened again", function() {
+    prot <- uxProtStages(manifest[["prot_lfq"]]); d <- new_driver("recheck-prot"); a <- ctx(d, label, file.path(work, "p")); go(a, prot, c("setup", "import", "design", "qc", "norm"))
+    pages <- function(when) say(when, ": DA status '", js(d, "(function(){var p=document.querySelector('[data-testid=prot-tab-da]');return p?p.innerText.replace(/\\s+/g,' ').slice(0,1500):'none';})()"), "'")
+    leave <- function() { home(d); ask(d); say("question: ", js(d, modal)); png(d, "recheck-question"); js(d, "(document.querySelector('#shiny-modal [data-dismiss=modal]').click(),true)"); Sys.sleep(1.5)
+      js(d, "(document.getElementById('use_earlier_project').click(),true)"); wait(d, "!!document.getElementById('start_other_project')", 90); Sys.sleep(1); say("question from the earlier-project button: ", js(d, modal)); png(d, "recheck-question-earlier"); other(d) }
+    back <- function(when) { h$e2e_select_omics(d, "proteomics", timeout = 60000L); js(d, "(document.getElementById('use_earlier_project').click(),true)"); wait(d, "!!document.getElementById('browse_earlier_typed')"); Sys.sleep(1.5); earlier(d, base(a))
+      js(d, "(document.getElementById('confirm_setup').click(),true)"); wait(d, "!!document.getElementById('reuse_project')"); Sys.sleep(1); js(d, "(document.getElementById('reuse_project').click(),true)"); h$e2e_wait_for_selector(d, "prot-tab-setup", timeout = 120000L); Sys.sleep(3)
+      h$e2e_switch_workflow_tab(d, "proteomics", "differential_expression", timeout = 60000L); Sys.sleep(3); pages(paste(when, "before the load")); b <- audSig(base(a)); js(d, "(function(){var e=document.querySelector('[data-testid=prot-da-load-session]');var b=e.matches('button')?e:e.querySelector('button');b.click();return true;})()")
+      Sys.sleep(45); say("notes ", js(d, notes)); pages(paste(when, "after the load, nothing run")); m <- audDiff(b, audSig(base(a))); say("files after the load: new ", length(m$new), " changed ", length(m$changed)); png(d, paste0("recheck-da-", gsub(" ", "-", when))) }
+    leave(); back("exported only"); go(a, prot, c("da", "summary")); leave(); back("exported and summary"); try(d$stop()); if (!is.null(installed_process)) installed_process$kill_tree()
+  })
+  if (!"stop" %in% only) quit(save = "no")
+}
 if ("stop" %in% only) {
   logtext <- function(d) { js(d, "(function(){var w=document.getElementById('log-terminal-wrapper');if(!w.classList.contains('msr-open'))document.getElementById('log-terminal-header').click();return true;})()"); Sys.sleep(2.5); js(d, "document.getElementById('log_terminal_content').textContent") }
   run("a step that cannot end by itself is running", function() {
