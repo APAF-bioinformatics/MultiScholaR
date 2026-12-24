@@ -294,3 +294,58 @@ test_that("with no configured formula the proteomics box takes the saved object'
     list(deAnalysisParameters = list(formula_string = "~ 0 + group + batch")))
   expect_identical(written, "~ 0 + group + batch")
 })
+
+# F3: batch names that are not R names, and an interaction term, give model columns limma's contrast step refuses.
+.uxm_named_batches <- function(values) {
+  design <- .uxm_design()
+  design$batch <- values[match(as.character(design$batch), c("1", "2", "10"))]
+  design
+}
+
+test_that("lipid, metabolite and protein fits take batch names that are not R names, and interaction terms", {
+  values <- .uxm_values()
+  cases <- list(list(c("2024-01-05", "2024-01-06", "2024-02-01"), "~ 0 + group + batch"),
+    list(c("plate-1", "plate-2", "plate-10"), "~ 0 + group + batch"), list(c("day 1", "day 2", "day 10"), "~ 0 + group + batch"),
+    list(c("a", "b", "c"), "~ 0 + group + group:batch"))
+  for (case in cases) {
+    design <- `rownames<-`(.uxm_named_batches(case[[1L]]), .uxm_design()$Run)
+    x <- stats::model.matrix(stats::as.formula(case[[2L]]), asOmicsDesignLabels(design))
+    plain <- x
+    colnames(plain) <- make.names(colnames(x))
+    expected <- limma::eBayes(limma::contrasts.fit(limma::lmFit(values, plain),
+      limma::makeContrasts(contrasts = "groupKO-groupWT", levels = colnames(plain))), trend = TRUE, robust = TRUE)
+    lipid <- suppressMessages(applyLipidDaContrasts(fitLipidDaAssayModel(values, design, case[[2L]], "Run"),
+      "groupKO-groupWT", eBayes_trend = TRUE, eBayes_robust = TRUE))
+    expect_identical(colnames(lipid$fit.eb$design %||% x), colnames(x), info = case[[2L]])
+    expect_equal(unname(lipid$fit.eb$p.value[, 1L]), unname(expected$p.value[, 1L]), info = case[[2L]])
+    prot <- suppressMessages(runTestsContrasts(values, "KO_vs_WT=groupKO-groupWT", design, case[[2L]],
+      eBayes_trend = TRUE, eBayes_robust = TRUE))
+    expect_equal(unname(prot$fit.eb$p.value[, 1L]), unname(expected$p.value[, 1L]), info = case[[2L]])
+    matrix <- makeOmicsContrasts("KO_vs_WT=groupKO-groupWT", colnames(x))
+    expect_identical(dimnames(matrix), list(Levels = colnames(x), Contrasts = "KO_vs_WT=groupKO-groupWT"))
+  }
+})
+
+test_that("comparisons over names that already worked are limma's own matrix", {
+  columns <- c("groupKO", "groupWT", "batch10", "batch2")
+  expect_identical(makeOmicsContrasts("groupKO-groupWT", columns),
+    limma::makeContrasts(contrasts = "groupKO-groupWT", levels = columns))
+})
+
+test_that("a group name that cannot be written in a comparison is named at the design save", {
+  design <- .uxm_design()
+  design$group <- sub("KO", "day 1", design$group)
+  checked <- validateOmicsDesignContrasts(design, data.frame(contrasts = "groupday 1-groupWT"),
+    omicsDesignRules("lipidomics"))
+  expect_false(checked$valid)
+  expect_match(paste(checked$errors, collapse = " "), "the group name 'day 1' cannot be used in a comparison", fixed = TRUE)
+})
+
+test_that("an unusable formula is refused at the design save with a plain sentence", {
+  design <- .uxm_design()
+  check <- function(formula) paste(validateOmicsDesignContrasts(design, data.frame(contrasts = "groupKO-groupWT"),
+    omicsDesignRules("lipidomics"), formulaString = formula)$errors, collapse = " ")
+  expect_match(check("~ 0 + group + nosuch"), "the design has no column named 'nosuch'", fixed = TRUE)
+  expect_match(check("~ 0 + group +"), "it is not a complete formula", fixed = TRUE)
+  expect_identical(check("~ 0 + group + batch"), "")
+})
