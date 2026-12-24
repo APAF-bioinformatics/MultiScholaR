@@ -1,0 +1,23 @@
+{
+  "requested_by": "independent audit of ux-fix2-qcrules-1224: audit-qcrules-app-1",
+  "label": "audit-qcrules-app-1",
+  "package_commit": "5ff7c06e7352f1c32069e43e20f21bfd916fac03",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-qcrules-app.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

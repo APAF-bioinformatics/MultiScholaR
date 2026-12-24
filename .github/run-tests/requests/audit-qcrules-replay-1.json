@@ -1,0 +1,27 @@
+{
+  "requested_by": "independent audit of ux-fix2-qcrules-1224: audit-qcrules-replay-1",
+  "label": "audit-qcrules-replay-1",
+  "package_commit": "5ff7c06e7352f1c32069e43e20f21bfd916fac03",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/audit/qcrules-main.R",
+      "args": [],
+      "env": {},
+      "out": "audit-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
