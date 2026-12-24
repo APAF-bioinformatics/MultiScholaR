@@ -390,9 +390,10 @@ jobs:
         env:
           UX_OUT: ${{ github.workspace }}/ux-out/g2
         run: |
-          New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          foreach ($s in "second".Split(" ")) { node .github\ux-desktop\fix3.js $s; "$s ended with $LASTEXITCODE" }
-          pwsh -NoProfile -File .github\ux-desktop\run-group.ps1 w14
+          New-Item -ItemType Directory -Force $env:UX_OUT, "$env:RUNNER_TEMP\shared\project" | Out-Null
+          New-SmbShare -Name uxshare -Path "$env:RUNNER_TEMP\shared" -FullAccess Everyone | Out-Null
+          $env:UX_PROJECT_ROOT = '\\localhost\uxshare\project'
+          foreach ($r in "lipid", "metab", "trx") { node .github\ux-desktop\routes.js $r; "$r ended with $LASTEXITCODE" }
           exit 0
       - name: "Check what will be uploaded (g2)"
         if: ${{ always() }}
