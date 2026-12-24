@@ -1,0 +1,29 @@
+{
+ "requested_by": "UX fix round two, import-omics third audit: record the entry lanes without the hidden field, to show it is the only difference",
+ "label": "fix2-io-freeze-nofield-233bd357",
+ "package_commit": "233bd3573878ddeb183f5de212b374080a23b5f4",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/ux-fix2-import/freeze.R",
+   "out": "tests/testdata/gui-entry",
+   "out_pattern": "json$",
+   "timeout_minutes": 60
+  }
+ ]
+}
