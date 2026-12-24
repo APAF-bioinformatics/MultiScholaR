@@ -112,8 +112,8 @@ omicNormRuvGridSection <- function(ns, grid, testId) {
         shiny::helpText("The notebook's grid: 5 to 30 % by 5, k capped at 3 below 15 samples and 4 otherwise, penalty 0.05; the",
             "percentage and k with the maximum composite score are chosen."))
     manual <- shiny::conditionalPanel(condition = "input.ruv_mode == 'manual'", ns = ns,
-        shiny::sliderInput(ns("ruv_percentage"), "% Genes as Inferred Negative Controls:", min = 1, max = 50, value = grid$percentage, step = 1,
-            width = "100%"),
+        omicSliderWithNumber(shiny::sliderInput(ns("ruv_percentage"), "% Genes as Inferred Negative Controls:", min = 1, max = 50, value = grid$percentage, step = 1,
+            width = "100%")),
         shiny::numericInput(ns("ruv_k"), "Number of Factors (k):", value = grid$k, min = 1, max = 4, width = "100%"),
         shiny::helpText("k must not exceed the cap (3 below 15 samples, 4 otherwise); a larger k is refused."))
     list(shiny::hr(), shiny::h4("RUVs (RUVSeq)"),
@@ -156,15 +156,15 @@ omicNormRuvSection <- function(ns, ruv, testId) {
                 "Area Under Curve" = "auc", "Weighted Difference (deprecated)" = "weighted_difference"),
                 selected = "max_difference", width = "100%"),
             help("metric"),
-            shiny::sliderInput(ns("k_penalty_weight"), "K Value Penalty Weight:", min = 0.1, max = 0.9, value = 0.5, step = 0.1,
-                width = "100%"),
+            omicSliderWithNumber(shiny::sliderInput(ns("k_penalty_weight"), "K Value Penalty Weight:", min = 0.1, max = 0.9, value = 0.5, step = 0.1,
+                width = "100%")),
             help("penalty", "Controls penalty for high k values (0.1 = lenient, 0.9 = strict)"),
             shiny::checkboxInput(ns("adaptive_k_penalty"), "Adaptive K Penalty (sample size aware)", value = TRUE, width = "100%"),
             help("adaptive"),
             shiny::br()),
         shiny::conditionalPanel(condition = "input.ruv_mode == 'manual'", ns = ns,
-            shiny::sliderInput(ns("ruv_percentage"), sprintf("%% %s as Negative Controls:", ruv$noun), min = 1, max = 20,
-                value = ruv$percentage, step = 1, width = "100%"),
+            omicSliderWithNumber(shiny::sliderInput(ns("ruv_percentage"), sprintf("%% %s as Negative Controls:", ruv$noun), min = 1, max = 20,
+                value = ruv$percentage, step = 1, width = "100%")),
             help("manual", sprintf("Percentage of most stable %s used as negative controls", tolower(ruv$noun))),
             shiny::numericInput(ns("ruv_k"), "Number of Factors (k):", value = ruv$k, min = 1, max = 10, width = "100%"),
             help("manual_k", "Number of unwanted variation factors to remove"),
@@ -1317,8 +1317,8 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
             shiny::h5("Sample Correlation Filtering"),
             shiny::helpText(if (is.null(slot)) "Samples whose correlation with the other samples of their group is below the threshold are removed from the rest of the analysis."
                 else "Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues. On DIA with limpa, if you chose a RUV approach, press 'Compute RUV-III Covariates' below the results after this filter to apply it."),
-            shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:", min = 0.0, max = 1.0,
-                value = 0.5, step = 0.05, width = "100%"),
+            omicSliderWithNumber(shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:", min = 0.0, max = 1.0,
+                value = 0.5, step = 0.05, width = "100%")),
             shiny::helpText("Samples with correlation below this threshold are removed from the rest of the analysis."),
             shiny::br(),
             shiny::actionButton(ns("apply_correlation_filter"), "Apply Correlation Filter", class = "btn-primary", width = "100%",
@@ -1758,4 +1758,34 @@ omicNormFinalQcPlot <- function(normData, getPlotAesthetics, workflowData, confi
         tryCatch(binding$final_pca(current_s4, aesthetics$color_var, aesthetics$shape_var),
             error = function(e) omicNormTextPlot(paste("Error:", e$message), 4))
     })
+}
+
+#' G5-14: a slider with a number box beside it, so that the value can be read and typed, and has a name for a screen
+#' reader. The two are kept the same in the browser (`omicSliderNumberScript()`); the server reads the slider as before.
+#' @param slider A `shiny::sliderInput()`.
+#' @return A tag.
+#' @noRd
+omicSliderWithNumber <- function(slider) {
+    range <- htmltools::tagQuery(slider)$find("input")$selectedTags()[[1L]]
+    label <- htmltools::tagQuery(slider)$find("label")$selectedTags()[[1L]]
+    attribute <- function(name) htmltools::tagGetAttribute(range, name)
+    shiny::tags$div(class = "omic-slider-number", slider, shiny::tags$input(type = "number", class = "form-control slider-number",
+        `data-slider` = attribute("id"), `aria-label` = paste(unlist(label$children), collapse = " "),
+        min = attribute("data-min"), max = attribute("data-max"), step = attribute("data-step"), value = attribute("data-from"),
+        style = "max-width: 110px; margin-bottom: 15px;"))
+}
+
+#' The script that keeps a slider and its number box the same.
+#' @noRd
+omicSliderNumberScript <- function() {
+    paste("$(document).on('shiny:inputchanged', function(e) {",
+        "  $('input.slider-number[data-slider=\"' + e.name + '\"]').val(e.value);",
+        "});",
+        "$(document).on('change', 'input.slider-number', function() {",
+        "  var slider = $(document.getElementById($(this).data('slider')));",
+        "  var range = slider.data('ionRangeSlider'), value = parseFloat(this.value);",
+        "  if (!range) return;",
+        "  if (!isNaN(value)) { range.update({from: value}); slider.trigger('change'); }",
+        "  this.value = range.result.from;",
+        "});", sep = "\n")
 }

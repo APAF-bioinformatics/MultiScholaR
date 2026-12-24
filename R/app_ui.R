@@ -98,6 +98,7 @@ app_ui <- function(request) {
         shiny::tags$script(shiny::HTML(workflowPeptideSampleAckScript())),
         # KIT-351: a visible notice above Shiny's grey overlay when the connection is lost.
         shiny::tags$script(shiny::HTML(disconnectNoticeScript())),
+        shiny::tags$script(shiny::HTML(omicSliderNumberScript())), # G5-14
         # KIT-382: Browse opens the system's own file or folder window in the desktop app (window.msrShell).
         shiny::tags$script(shiny::HTML(chooserShellScript()))
       ),
