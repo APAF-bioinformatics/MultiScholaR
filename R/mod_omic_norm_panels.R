@@ -1635,7 +1635,7 @@ omicNormCorrelationSummary <- function(normData, workflowData, readMetadata) {
 omicNormFinalQcPlot <- function(normData, getPlotAesthetics, workflowData, config) {
     binding <- config$binding$binding
     sizes <- config$norm$final_pca
-    shiny::renderPlot({
+    shiny::renderPlot(alt = "Final quality control picture: a PCA of the samples, or a note saying why it is not shown yet.", {
         shiny::req(normData$correlation_filtering_complete || normData$ruv_complete)
         current_reference <- normData$correlation_filtered_obj %||% normData$ruv_corrected_obj %||% normData$post_norm_obj
         if (is.null(current_reference)) return(omicNormTextPlot("No data", 6))

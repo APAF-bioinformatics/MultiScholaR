@@ -307,8 +307,11 @@ omicDaVolcanoPageFrame <- function(page) {
 #' The static volcano.
 #' @noRd
 registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da) {
-    output[[da$views$static_volcano$output]] <- shiny::renderPlot(omicDaStaticVolcano(tab$da_results_list, input$volcano_contrast,
-        input$volcano_assay, input$da_q_val_thresh, input$treat_lfc_cutoff, da$views$static_volcano))
+    shown <- shiny::reactive(omicDaStaticVolcano(tab$da_results_list, input$volcano_contrast, input$volcano_assay,
+        input$da_q_val_thresh, input$treat_lfc_cutoff, da$views$static_volcano))
+    output[[da$views$static_volcano$output]] <- shiny::renderPlot(alt = function() omicsVolcanoAlt(shown(),
+        input$volcano_contrast, da$summary$noun, sprintf("at the analysis's threshold (%s)",
+            format(tab$da_results_list$da_q_val_thresh %||% input$da_q_val_thresh))), shown())
     invisible(output)
 }
 
@@ -316,7 +319,8 @@ registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da) {
 #' kept for the cluster summary and Save Heatmap.
 #' @noRd
 registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da, binding) {
-    output$heatmap_plot <- shiny::renderPlot({
+    output$heatmap_plot <- shiny::renderPlot(alt = function() omicsHeatmapAlt(input$heatmap_contrast, input$heatmap_top_n,
+        da$summary$noun), {
         results <- tab$da_results_list
         if (!is.null(results) && !is.null(input$heatmap_contrast)) {
             display <- omicDaMethodDisplay(da, results, binding$long_table)
@@ -904,9 +908,12 @@ registerOmicDaPluginVolcanoOutputs <- function(output, input, tab, experimentPat
         diaDaVolcanoGlimmaView(tab$da_results_list, input$volcano_contrast, input$da_q_val_thresh, tab$current_s4_object,
             experimentPaths$da_output_dir, input$treat_lfc_cutoff)
     })
-    output[[da$views$static_volcano$output]] <- shiny::renderPlot(alt = function() tab$volcano_plot_identity %||% NA_character_,
-        diaDaStaticVolcanoView(tab$da_results_list, input$volcano_contrast, input$da_q_val_thresh, input$treat_lfc_cutoff,
-            input$volcano_show_labels, input$volcano_label_top_n))
+    shown <- shiny::reactive(diaDaStaticVolcanoView(tab$da_results_list, input$volcano_contrast, input$da_q_val_thresh,
+        input$treat_lfc_cutoff, input$volcano_show_labels, input$volcano_label_top_n))
+    output[[da$views$static_volcano$output]] <- shiny::renderPlot(alt = function() omicsVolcanoAlt(shown(),
+        input$volcano_contrast, "proteins", sprintf("at %s < %s and log2 fold change of at least %s",
+            daSignificanceShortLabel(daResultsSignificanceMethod(tab$da_results_list)), format(input$da_q_val_thresh),
+            format(input$treat_lfc_cutoff))), shown())
     invisible(output)
 }
 
@@ -939,7 +946,8 @@ registerOmicDaPluginHeatmapOutputs <- function(output, input, tab, experimentPat
             min_cluster_size = input$heatmap_min_cluster_size
         ), "cp09", "heatmap_input")
     }, ignoreInit = TRUE)
-    output$heatmap_plot <- shiny::renderPlot(diaDaHeatmapView(tab, input$heatmap_contrast, input$heatmap_top_n,
+    output$heatmap_plot <- shiny::renderPlot(alt = function() omicsHeatmapAlt(input$heatmap_contrast, input$heatmap_top_n,
+        "proteins"), diaDaHeatmapView(tab, input$heatmap_contrast, input$heatmap_top_n,
         input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_clustering, input$heatmap_scaling,
         input$heatmap_color_scheme, input$heatmap_show_labels, input$da_q_val_thresh, input$heatmap_tree_cut_method,
         input$heatmap_n_clusters, input$heatmap_cut_height, input$heatmap_min_cluster_size, input$heatmap_show_dendro))

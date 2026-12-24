@@ -178,3 +178,29 @@ omicsDaFeatureLabels <- function(id, name, names_are_classes = FALSE) {
     name[unnamed] <- id[unnamed]
     name
 }
+
+# G5-12: what a screen reader is told about the result figures (wording draft for the owner, T-7).
+
+#' A volcano's text, with the counts of the points as they are coloured.
+#' @param plot The drawn ggplot, or NULL.
+#' @param cut The threshold the colours follow, in words.
+#' @noRd
+omicsVolcanoAlt <- function(plot, contrast, noun, cut) {
+    contrast <- sub("=.*$", "", contrast %||% "")
+    data <- if (inherits(plot, "ggplot")) plot$data
+    column <- intersect(c("significant_label", "significant", "significance"), names(data))
+    if (!length(column)) return(sprintf("Volcano plot, %s.", contrast))
+    calls <- as.character(data[[column[[1L]]]])
+    up <- sum(startsWith(calls, "Up"), na.rm = TRUE)
+    down <- sum(startsWith(calls, "Down"), na.rm = TRUE)
+    count <- function(n) format(n, big.mark = ",", trim = TRUE)
+    sprintf("Volcano plot, %s: %s %s up, %s down and %s not significant %s.", contrast, count(up),
+        if (up == 1L) sub("s$", "", noun) else noun, count(down), count(length(calls) - up - down), cut)
+}
+
+#' A heat map's text.
+#' @noRd
+omicsHeatmapAlt <- function(contrast, top_n, noun) {
+    sprintf("Heatmap of up to %s %s, %s. The values are in the Results Table tab.", format(top_n %||% 50, trim = TRUE),
+        noun, sub("=.*$", "", contrast %||% ""))
+}
