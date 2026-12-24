@@ -142,7 +142,8 @@ k274Env <- function(record, results_dir) {
     env <- new.env(parent = globalenv())
     env$report_results_summary_dir <- results_dir
     env$record <- record
-    keep <- c("ruv", "no_ruv", "export")
+    # Declared edit: the template now also notes whether the RUV step is in the record.
+    keep <- c("ruv", "ruv_recorded", "no_ruv", "export")
     for (e in k274Exprs("Project Setup")) {
         if (!is.call(e) || !identical(e[[1L]], as.name("<-"))) next
         target <- if (is.name(e[[2L]])) as.character(e[[2L]]) else ""
