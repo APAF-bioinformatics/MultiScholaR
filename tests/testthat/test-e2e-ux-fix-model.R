@@ -171,7 +171,6 @@ library(testthat)
   omic <- app$omic
   .uxm_tab(app, "summary")
   e2e_set_input_and_idle(driver, e2e_input_id(omic, "summary", "experiment_label"), app$label, timeout = 60000L)
-  if (identical(omic, "proteomics")) e2e_seed_report_template(lane, app$base)
   e2e_click_summary_action(driver, omic, "save_workflow_args")
   e2e_wait_for_idle(driver, timeout = 240000L)
   source_dir <- app$paths$source_dir
@@ -200,7 +199,7 @@ library(testthat)
   cat("UXM", omic, route, "downloaded report: bytes", file.size(docx), "; starts",
     paste(readBin(docx, "raw", 4L), collapse = " "), "; summary folder:",
     paste(list.files(app$paths$results_summary_dir, pattern = "[.](docx|html|pdf)$", recursive = TRUE), collapse = ", "), "\n")
-  # In the headless app the proteomics download answers with the app's page, so the file the app says it wrote is read.
+  # The proteomics report is the file the app says it wrote (the app's own LFQ template, not the lanes' HTML stub).
   if (identical(omic, "proteomics")) docx <- list.files(app$paths$results_summary_dir,
     pattern = "_report_proteomics_.*[.]docx$", full.names = TRUE)[[1L]]
   # The report's paragraphs, from the document's XML.
