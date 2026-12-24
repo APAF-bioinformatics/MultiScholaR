@@ -1144,7 +1144,9 @@ test_that("S1 a unit's scratch stays beside its request, and leaves a path with 
     scratch <- vapply(spaced, function(folder) workflowUnitScratch(plain, folder, "worker"), character(1))
     expect_false(any(grepl("[[:space:]]", scratch)))
     expect_identical(anyDuplicated(scratch), 0L)
-    expect_identical(dirname(unname(scratch[1:3])), rep(dirname(file.path(tempdir(), "x")), 3L))
+    # One private folder of this session on disk; where there is no /var/tmp, the session's temporary folder.
+    held <- workflowPrivateScratch() %||% dirname(file.path(tempdir(), "x"))
+    expect_identical(dirname(unname(scratch[1:3])), rep(held, 3L))
     # The teardown derives the same folder again, and each role has its own.
     expect_identical(workflowUnitScratch(plain, spaced[[1L]], "worker"), scratch[[1L]])
     expect_false(identical(workflowUnitScratch(plain, spaced[[1L]], "monitor"), scratch[[1L]]))
@@ -1155,6 +1157,63 @@ test_that("S1 a unit's scratch stays beside its request, and leaves a path with 
     expect_true(dir.exists(created))
     expect_error(createWorkflowUnitScratch(plain, file.path(root, "absent", "request"), "worker"),
         class = "workflow_execution_unsupported")
+})
+
+test_that("S4 a folder outside the request that is already there is not used", {
+    plain <- list(launcher = "process")
+    folder <- file.path(tempdir(), paste0("s4 ", Sys.getpid()), "request")
+    scratch <- createWorkflowUnitScratch(plain, folder, "worker")
+    withr::defer(unlink(scratch, recursive = TRUE))
+    # Made by somebody else first, as far as this call can tell.
+    expect_error(createWorkflowUnitScratch(plain, folder, "worker"), class = "workflow_execution_unsupported")
+})
+
+test_that("S5 the private folder is new, closed to others, and only an unheld old one of this user is swept", {
+    skip_on_os("windows")
+    held <- workflowPrivateScratch()
+    skip_if(is.null(held), "no /var/tmp")
+    expect_identical(format(file.info(held)$mode), "700")
+    expect_identical(workflowPrivateScratch(), held)
+    parent <- withr::local_tempdir()
+    expect_null(workflowNewScratchFolder(file.path(parent, "absent")))
+    left <- file.path(parent, paste0(workflowScratchPrefix(), c("left", "linked-target", "young", "busy")))
+    for (folder in left) dir.create(folder)
+    other <- file.path(parent, "multischolar-tmp-999999-x")
+    dir.create(other)
+    Sys.setFileTime(left[1:2], Sys.time() - 3600)
+    Sys.setFileTime(left[[4L]], Sys.time() - 3600)
+    link <- file.path(parent, paste0(workflowScratchPrefix(), "link"))
+    file.symlink(other, link)
+    # Another process holds one, as a running application's monitor does.
+    ready <- file.path(parent, "ready")
+    holder <- processx::process$new(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", paste0(
+        "l <- filelock::lock(commandArgs(TRUE)[[1]], exclusive = FALSE); file.create(commandArgs(TRUE)[[2]]); Sys.sleep(60)"),
+        file.path(left[[4L]], ".owner.lock"), ready), env = c("current", R_LIBS = paste(.libPaths(), collapse = ":")))
+    withr::defer(holder$kill())
+    for (i in seq_len(600)) if (file.exists(ready)) break else Sys.sleep(0.05)
+    Sys.setFileTime(left[[4L]], Sys.time() - 3600)
+    removed <- sweepWorkflowPrivateScratch(parent)
+    expect_setequal(removed, left[1:2])
+    expect_true(all(dir.exists(c(left[3:4], other))))
+    holder$kill()
+    holder$wait()
+    expect_identical(sweepWorkflowPrivateScratch(parent), left[[4L]])
+})
+
+test_that("S6 createOutputDir() stops when the rename fails and keeps the earlier backup", {
+    root <- withr::local_tempdir()
+    out <- file.path(root, "my results")
+    dir.create(out)
+    dir.create(paste0(out, "_prev"))
+    writeLines("earlier", file.path(paste0(out, "_prev"), "kept.txt"))
+    writeLines("current", file.path(out, "now.txt"))
+    rename <- base::file.rename
+    testthat::local_mocked_bindings(file.rename = function(from, to) if (identical(from, out)) FALSE else
+        rename(from, to), .package = "base")
+    expect_error(createOutputDir(out, no_backup = FALSE), "could not be renamed")
+    expect_identical(readLines(file.path(paste0(out, "_prev"), "kept.txt")), "earlier")
+    expect_true(file.exists(file.path(out, "now.txt")))
+    expect_length(list.files(root), 2L)
 })
 
 processTestSpacedFolders <- c(plain = "Analyse-data", space = "Analyse data", two = "Analyse  my data",

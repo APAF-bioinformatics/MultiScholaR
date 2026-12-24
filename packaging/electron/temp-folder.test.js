@@ -46,3 +46,13 @@ test('R starts with a temporary folder that has spaces', () => {
   }
   if (made) fs.rmSync(made, { recursive: true, force: true });
 });
+
+test('a start removes what an earlier start of this user left, and nothing else', { skip: !isWindows }, () => {
+  const programData = fs.mkdtempSync(path.join(os.tmpdir(), 'msr-pd-'));
+  const user = `${process.env.USERDOMAIN || os.hostname()}\\${os.userInfo().username}`;
+  const mine = `MultiScholaR-temp-${require('crypto').createHash('sha256').update(user.toLowerCase()).digest('hex').slice(0, 8)}-old`;
+  for (const name of [mine, 'MultiScholaR-temp-00000000-other', 'another']) fs.mkdirSync(path.join(programData, name));
+  spaceFreeTemp({ ...environment(), TMP: root, TEMP: root, ProgramData: programData }, true);
+  assert.deepStrictEqual(fs.readdirSync(programData).sort(), ['MultiScholaR-temp-00000000-other', 'another']);
+  fs.rmSync(programData, { recursive: true, force: true });
+});
