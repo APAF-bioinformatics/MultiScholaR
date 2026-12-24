@@ -191,7 +191,10 @@ test_that("S-2: the summary box shows what was used and the headings are true un
   expect_match(text, "Control proteins: 2", fixed = TRUE)
   withr::with_options(list(MultiScholaR.ruv_design_panel = TRUE), {
     config <- omicGuiConfig("proteomics")$norm
-    expect_match(config$ruv_help, "Separation rule", fixed = TRUE)
+    # G3-08: the help names the search; whether it chose anything is said per run.
+    expect_match(config$ruv_help, "search over several percentages of control proteins", fixed = TRUE)
+    expect_identical(omicNormRuvSearchNote(list(design = "groups_all_features", k_rule = "sweep_bounded"), "proteins"),
+      "In this run it chose the number of factors.")
     expect_match(as.character(omicNormRuvSingleResult(identity)), "What RUV used in this run", fixed = TRUE)
   })
   withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {
