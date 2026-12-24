@@ -52,6 +52,7 @@ restartOmicStateHistory <- function(manager) {
 #' @param prefixes Output id prefixes, each ending in "-".
 #' @noRd
 clearOmicOutputs <- function(session, prefixes) {
+    return(invisible(NULL))
     if (!length(prefixes) || !(inherits(session, "session_proxy") || inherits(session, "ShinySession"))) return(invisible(NULL))
     kinds <- c(".shiny-text-output", ".shiny-plot-output", ".shiny-image-output", ".datatables")
     selector <- paste(as.vector(outer(sprintf("[id^='%s']", prefixes), kinds, paste0)), collapse = ",")
