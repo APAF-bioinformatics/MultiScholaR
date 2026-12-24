@@ -238,7 +238,8 @@ renderProtNormRuvOptimizationTable <- function(
       rownames = FALSE
     )
 
-    if (!optimization_table$hasResults) {
+    # G2-27: without a best percentage no row is highlighted (an empty value makes invalid page code).
+    if (!optimization_table$hasResults || !length(optimization_table$bestPercentage) || anyNA(optimization_table$bestPercentage)) {
       return(datatable_output)
     }
 

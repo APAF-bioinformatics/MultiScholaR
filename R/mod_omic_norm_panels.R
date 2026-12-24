@@ -560,16 +560,22 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         omicNormRuvShowTable(session, design, current$table, kept = if (batch_only) shiny::isolate(input$ruv_design))
         shown(key)
     })
+    # G2-31: the last choice that could be made, kept when an unavailable one is pressed.
+    earlier <- new.env(parent = emptyenv())
     shiny::observeEvent(input$ruv_design, {
         table <- shown_table()$table
         option <- Find(\(option) identical(option$id, input$ruv_design), table$options)
         reason <- option$unavailable_now %||% (if (identical(option$status, "unavailable")) option$unavailable)
         if (!is.null(reason)) {
-            # Not selectable here: said, and the default of this design selected again.
-            shiny::showNotification(paste(table$texts[["not_available"]], reason), type = "warning", duration = 10)
-            shiny::updateRadioButtons(session, "ruv_design", selected = table$selected)
+            # Not selectable here: said, and the earlier choice (else the default of this design) selected again.
+            kept <- Find(\(option) identical(option$id, earlier$id), table$options)
+            open <- !is.null(kept) && is.null(kept$unavailable_now) && !identical(kept$status, "unavailable")
+            shiny::showNotification(paste0(table$texts[["not_available"]], " ", sub("\\.$", "", reason), ". ",
+                if (open) "Your earlier choice is kept." else "The default is selected."), type = "warning", duration = 10)
+            shiny::updateRadioButtons(session, "ruv_design", selected = if (open) earlier$id else table$selected)
             return(invisible(NULL))
         }
+        earlier$id <- input$ruv_design
         omicNormRuvShowKRules(session, design, table, input$ruv_design)
     })
     invisible(NULL)
