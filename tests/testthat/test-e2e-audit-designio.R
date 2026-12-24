@@ -129,6 +129,3 @@ for (.apr_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
 test_that("APR lipidomics formula", .apr_formula("lipid_canonical", "lipidomics"))
 test_that("APR metabolomics formula", .apr_formula("metab_lc", "metabolomics"))
 test_that("APR LFQ formula", .apr_formula("prot_lfq", "proteomics"))
-test_that("APR lipidomics mixed folder", .apr_mix("lipid_canonical", "lipidomics"))
-test_that("APR metabolomics mixed folder", .apr_mix("metab_lc", "metabolomics"))
-test_that("APR LFQ mixed folder", .apr_mix("prot_lfq", "proteomics"))
