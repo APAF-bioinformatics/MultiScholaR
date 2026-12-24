@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audb-mod-trx_screen",
+  "label": "audb-mod-trx_screen",
+  "package_commit": "5d8ff4c26b8752fca739f0a360901acde0f20e50",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-b-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 170,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "trx_screen",
+    "MULTISCHOLAR_AUD_ONLY": "A,B,C,D,F,G,J,K,L,M,O"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
