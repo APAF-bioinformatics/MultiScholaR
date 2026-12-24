@@ -573,6 +573,20 @@ copyToResultsSummary <- function(omic_type,
 
         files_to_copy <- c(files_to_copy, omicsDaHeatmapCopySpec(current_paths))
 
+        # The significant-metabolite counts and their figure, which the report reads
+        num_sig_de_dir <- file.path(current_paths$publication_graphs_dir, "NumSigDeMolecules")
+        if (dir.exists(num_sig_de_dir)) {
+            files_to_copy <- c(files_to_copy, list(
+                list(source = num_sig_de_dir, dest = "Publication_figures/NumSigDeMolecules", is_dir = TRUE, display_name = "Num Sig DE Molecules")
+            ))
+            sig_files <- list.files(num_sig_de_dir, pattern = "_num_sig_de_molecules\\.tab$", full.names = TRUE)
+            if (length(sig_files) > 0) {
+                files_to_copy <- c(files_to_copy, list(
+                    list(source = sig_files[1], dest = "Publication_tables", is_dir = FALSE, display_name = "Num Sig DE Molecules Tab", new_name = paste0("da_", omic_type, "_num_sig_de_molecules.tab"))
+                ))
+            }
+        }
+
         # Normalized results (check for RUV vs non-RUV like proteomics)
         ruv_tsv_path <- file.path(current_paths$feature_qc_dir, "ruv_normalised_results.tsv")
         norm_tsv_path <- file.path(current_paths$feature_qc_dir, "normalised_results.tsv")

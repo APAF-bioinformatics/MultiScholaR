@@ -95,6 +95,7 @@ ReadStudyParamsNew <- function(filepath) {
   sub_section <- NULL
   config_block <- NULL
   in_contrasts <- FALSE
+  repeated <- FALSE
   
   for (line in lines) {
     original_line <- line
@@ -109,12 +110,17 @@ ReadStudyParamsNew <- function(filepath) {
     # Detect main sections (e.g., "Basic Information:", "Git Information:")
     if (grepl(":$", line) && !grepl("^[[:space:]]", original_line)) {
       main_section <- trimws(sub(":$", "", line))
+      # A heading that returns (a settings group with the same title as an earlier section) is skipped, so it
+      # cannot empty or overwrite what the first one recorded.
+      repeated <- main_section != "Contrasts" && main_section %in% names(params)
+      if (repeated) next
       params[[main_section]] <- list()
       sub_section <- NULL
       config_block <- NULL
       in_contrasts <- (main_section == "Contrasts")
       next
     }
+    if (repeated) next
     
     # Detect sub-sections (e.g., "Parameters from Final S4 Object:")
     if (grepl(":$", line) && grepl("^[[:space:]]+", original_line)) {
@@ -614,7 +620,8 @@ FormatRuvFactorsDesignRow <- function(qc_figures_dir = get0("report_qc_figures_d
 
 # Results function - focuses on correlation data
 FormatResults <- function(correlation_data, figures_dir = file.path(results_dir, "protein_qc"), ruv_applied = TRUE,
-                          ruv_column = "after RUVIII-C correction", stages_known = TRUE, limpa_norm = NULL) {
+                          ruv_column = "after RUVIII-C correction", stages_known = TRUE, limpa_norm = NULL, norm_method = NA) {
+  centre_stage <- MultiScholaR:::reportNormalisedStageText(limpa_norm %||% norm_method)
   # KIT-227: ruv_applied NA = not recorded; stages_known FALSE when the figure's column layout is not known (the limpa
   # route without RUV).
   ruv_state <- if (isTRUE(ruv_applied)) TRUE else if (isFALSE(ruv_applied)) FALSE else NA
@@ -661,7 +668,7 @@ by the analyst; this report draws no automated conclusion from them. ",
 Quality Control  
 
 Figure 1 shows four quality-control views at three stages of processing: after log2 transformation
-(left column: panels a, d, g, j), after between-sample normalisation (centre column: b, e, h, k) and
+(left column: panels a, d, g, j), {centre_stage} (centre column: b, e, h, k) and
 {ruv_column} (right column: c, f, i, l){factors_row$clause}.  
 • Principal component analysis (panels a-c): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
 • Principal component scores by group (panels d-f): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-c plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
@@ -692,7 +699,7 @@ by the analyst; this report draws no automated conclusion from them. ",
 Quality Control  
 
 Figure 1 shows four quality-control views at two stages of processing: after log2 transformation
-(left column: panels a, c, e, g) and after between-sample normalisation (right column: b, d, f, h).
+(left column: panels a, c, e, g) and {centre_stage} (right column: b, d, f, h).
 RUV-III correction was not applied to this dataset.  
 • Principal component analysis (panels a-b): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
 • Principal component scores by group (panels c-d): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-b plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
@@ -1268,12 +1275,12 @@ ReportQNoun <- function(numbers, plural = FALSE) {
 #' The definition of a significant feature (D21)
 ReportSignificanceSentence <- function(treat, q_value, features, q_noun = "q-value") {
   if (identical(treat$state, "treat") && !is.na(treat$cutoff)) {
-    return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
+    return(paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ", q_value,
       " and an absolute log2 fold change of at least ", treat$cutoff, "."))
   }
-  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ",
+  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ",
     q_value, "."))
-  paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
+  paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ", q_value,
     "; whether a fold-change threshold also applied is not recorded.")
 }
 
@@ -1541,7 +1548,8 @@ Main <- function() {
             "after RUV-III correction (the corrected matrix entered the differential abundance model), applied after the sample-correlation filter" else
             "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only; the differential abundance model carried the RUV-III factors as covariates)")
       } else FormatResults(correlation_data, ruv_applied = analysis_results$numbers$ruv_applied %||% NA,
-        ruv_column = "after RUVIII-C correction"),
+        ruv_column = "after RUVIII-C correction",
+        norm_method = analysis_results$numbers$normalisation_method %||% NA),
       interpretation = FormatAnalystInterpretation(),
       de_details     = FormatDEDetails(analysis_results$numbers),
       go_enrichment  = FormatGOEnrichment(analysis_results$numbers,

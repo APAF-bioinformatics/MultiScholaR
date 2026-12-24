@@ -93,7 +93,11 @@ reportOrdinal <- function(value) {
 
 #' Sample, file and folder names as text in a report: characters Markdown reads as formatting are escaped.
 #' @noRd
-reportEscapeMarkdown <- function(x) gsub("([\\\\`*_{}<>#|~^$@]|\\[|\\])", "\\\\\\1", as.character(x), perl = TRUE)
+reportEscapeMarkdown <- function(x) {
+    escaped <- gsub("([\\\\`*_{}<>#|~^$@])", "\\\\\\1", as.character(x), perl = TRUE)
+    # square brackets as character references: a backslash before them starts a formula in some outputs
+    gsub("]", "&#93;", gsub("[", "&#91;", escaped, fixed = TRUE), fixed = TRUE)
+}
 
 #' The samples' names, escaped and listed.
 #' @noRd
@@ -197,10 +201,31 @@ reportNormalisationRemovedText <- function(facts, states, field = "samples_remov
 
 #' The log2 transformation of a protein table at import, as the design step recorded it (LFQ, TMT).
 #' @noRd
+reportNormalisedStageText <- function(method) {
+    if (identical(as.character(method)[1L], "none")) return(paste("after the between-sample normalisation step, at",
+        "which no normalisation was applied"))
+    if (!reportRecorded(method)) return("after the between-sample normalisation step")
+    "after between-sample normalisation"
+}
+
+#' The samples the DIA protein roll-up left out, from its record; empty when it left none out.
+#' @noRd
+reportDroppedSamplesText <- function(facts) {
+    names <- unlist(reportStep(facts, "protein_s4_created")$step$outcomes$dropped_samples)
+    n <- length(names)
+    if (!n) return("")
+    paste0(if (n == 1L) "One sample" else paste(n, "samples"), " had too few peptides to quantify at the protein ",
+        "roll-up and ", if (n == 1L) "was" else "were", " left out of every later step: ", reportNameList(names), ".")
+}
+reportShareText <- function(value) if (reportRecorded(value))
+    paste0(value, "% (shown rounded to three decimals)") else "which is not recorded"
 reportImportLog2Text <- function(facts) {
     transform <- as.character(reportStepParameter(reportStep(facts, "protein_s4_initial"), "transform") %||% "")[1L]
-    if (grepl("^log2", transform)) {
+    if (grepl("^log2\\(x\\); 0 missing$", transform)) {
         return("At import the protein intensities were log2-transformed; a zero was read as a missing value.")
+    }
+    if (identical(transform, "log2(x + 1)")) {
+        return("At import 1 was added to each protein intensity and the result was log2-transformed.")
     }
     "Whether the protein intensities were log2-transformed is not recorded for this analysis."
 }
@@ -406,6 +431,22 @@ reportAccessionApplied <- function(step, cleanup_applied = NULL) {
 #' @param applied_text The sentences for a cleanup that resolved protein groups.
 #' @param cleanup_applied The saved "Cleanup Applied" value of the study parameters, NULL when the file has none.
 #' @noRd
+reportAccessionAggregatedText <- function(facts, basis, delimiter = NA, method = NA, before = NA, after = NA) {
+    step <- reportStep(facts, "protein_accession_cleaned")
+    # the record's values first; the settings file only where the record has none
+    pick <- function(recorded, file) Find(reportRecorded, list(recorded, file)) %||% NA
+    delimiter <- pick(reportStepParameter(step, "delimiter"), delimiter)
+    method <- pick(reportStepParameter(step, "aggregation_method"), method)
+    paste0("Protein groups containing multiple accessions (",
+        if (reportRecorded(delimiter)) paste0("separated by '", reportValue(delimiter), "' delimiters") else
+            "their delimiter is not recorded",
+        ") were resolved by selecting the best representative protein based on ", basis, ". ",
+        if (reportRecorded(method)) paste0("Quantitative values for proteins within the same group were aggregated ",
+            "using the '", reportValue(method), "' method") else
+            "How the values of proteins within the same group were aggregated is not recorded",
+        reportAccessionCounts(pick(step$step$outcomes$protein_groups_before, before),
+            pick(step$step$outcomes$protein_groups_after, after)), ".")
+}
 reportAccessionText <- function(facts, applied_text, cleanup_applied = NULL) {
     record_step <- reportStep(facts, "protein_accession_cleaned")
     if (isFALSE(record_step$applied)) return("Protein accession cleanup was not applied in this analysis.")
