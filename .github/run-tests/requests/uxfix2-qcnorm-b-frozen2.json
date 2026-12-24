@@ -1,0 +1,25 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: frozen values and blank row",
+ "label": "uxfix2-qcnorm-b-frozen2",
+ "package_commit": "bf421ee0d28971778a3c13e5c7fcaf71fbbce819",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omics-qc-core.R",
+  "test-kit260-itsd-default-pattern.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
