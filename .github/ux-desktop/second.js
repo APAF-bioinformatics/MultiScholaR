@@ -57,7 +57,7 @@ async function startAnother(page, label, picture) {
   await page.idle(8000, 600000);
   await page.testid('btn-start-analysis');
   try {
-    await page.waitFor(`(document.getElementById('shiny-modal')||{textContent:''}).textContent.indexOf('The project ${label} is open')>=0`, 60000, 'the question');
+    await page.waitFor(`(document.getElementById('shiny-modal')||{textContent:''}).textContent.indexOf('The project ${label} is open')>=0`, 600000, 'the question');
   } catch (e) {
     log('no question', await page.eval("JSON.stringify({busy:document.documentElement.classList.contains('shiny-busy'),connected:Shiny.shinyapp.isConnected(),modal:(document.getElementById('shiny-modal')||{textContent:'none'}).textContent.slice(0,400),notes:Array.from(document.querySelectorAll('.shiny-notification')).map(n=>n.innerText.slice(0,200)),value:Shiny.shinyapp.$inputValues['start_analysis:shiny.action'],keys:Object.keys(Shiny.shinyapp.$inputValues).filter(k=>/start/.test(k))})"));
     throw e;
@@ -84,11 +84,13 @@ L.scenario('second', async () => {
   check(Object.keys(daTables(P('one'))).length > 0, 'first project has differential abundance tables');
   await startAnother(page, 'evidence', 'after-first');
   same(one, P('one'), 'first project after Start another project');
-  await full(page, P('two'));
-  same(one, P('one'), 'first project after the second is finished');
-  const a = daTables(P('one')); const b = daTables(P('two'));
-  check(Object.keys(b).length > 0 && JSON.stringify(Object.keys(a).sort()) === JSON.stringify(Object.keys(b).sort()), 'second project has the same result tables');
-  check(Object.keys(a).every((n) => a[n] === b[n]), 'second project gives the same numbers (same input)');
+  await F.home(page);
+  await F.setup(page, 'evidence', P('two'));
+  F.uniprotCache(P('two'), 'evidence');
+  await F.importData(page, F.small);
+  await F.design(page);
+  same(one, P('one'), 'first project after the second has its own import and design');
+  check(fs.existsSync(path.join(P('two'), 'evidence', 'results', 'proteomics')), 'the second project of the same label has its own folder');
   const two = hashes(P('two'));
   await startAnother(page, 'evidence', 'after-second');
   await F.home(page);

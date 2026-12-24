@@ -3,6 +3,7 @@
 const fs = require('fs');
 const path = require('path');
 const L = require('./lib');
+const log = L.log;
 
 const P = 'proteomics_workflow-';
 const id = {
@@ -145,14 +146,27 @@ async function qc(page, stopBefore) {
       await page.set(id.qc(tabs), sub);
       await L.sleep(500);
       if (stopBefore === action) return id.qc(action);
-      await timed(sub, async () => { await page.clickId(id.qc(action)); await L.sleep(25000); await page.idle(5000, 600000); await clear(page); });
+      await timed(sub, async () => { await page.clickId(id.qc(action)); await L.sleep(3000); await page.idle(3000, 600000); await clear(page); });
       await page.notes(sub);
     }
   }
   return null;
 }
 // a step's "Applying ..." notice stays until it has finished; a button pressed before that is refused
+// The application's R log stops growing when R has done everything it was asked; a press made before that waits in line.
+async function settle(page) {
+  const size = () => fs.existsSync(L.logsDir()) ? fs.readdirSync(L.logsDir()).filter((f) => f.startsWith('r-')).reduce((n, f) => n + fs.statSync(path.join(L.logsDir(), f)).size, 0) : 0;
+  let last = -1; let quiet = 0; const end = Date.now() + 600000;
+  while (quiet < 9 && Date.now() < end) {
+    await L.sleep(5000);
+    const now = size();
+    quiet = now === last ? quiet + 1 : 0;
+    last = now;
+  }
+  log('settled', `${((Date.now() - end + 600000) / 1000).toFixed(0)} s`);
+}
 async function clear(page) {
+  await settle(page);
   await L.sleep(1500);
   await page.waitFor("!Array.from(document.querySelectorAll('.shiny-notification')).some(n=>/^\\W*Applying /.test(n.innerText.trim()))", 300000, 'the running step');
 }
@@ -176,7 +190,8 @@ async function da(page) {
   await page.waitFor("document.querySelector('[data-testid=\"prot-tab-da\"]')", 90000, 'the DA page');
   await page.testid('prot-da-load-session'); await page.idle(3000, 180000);
   await timed('differential analysis', async () => { await page.testid('prot-da-run'); await L.sleep(3000); await page.idle(5000, 600000); });
-  if (await page.has(id.da('acknowledge_qvalue_warning'))) { await page.clickId(id.da('acknowledge_qvalue_warning')); await page.idle(5000, 600000); }
+  await clear(page);
+  if (await page.has(id.da('acknowledge_qvalue_warning'))) { await page.clickId(id.da('acknowledge_qvalue_warning')); await page.idle(5000, 600000); await clear(page); }
   await page.notes('after DA');
 }
 async function report(page, label) {

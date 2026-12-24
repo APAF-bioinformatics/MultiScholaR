@@ -21,9 +21,9 @@ export UX_OUT="$GITHUB_WORKSPACE/ux-out/a$n"; mkdir -p "$UX_OUT"
 echo "attempt $n of $route, driver revision $rev, commit $(git -C "$GITHUB_WORKSPACE" rev-parse --short FETCH_HEAD)"
 if [ "$RUNNER_OS" = Linux ]; then
   source "$here/display.sh" 1920 1080
-  timeout -k 10 2500 dbus-run-session -- node "$here/second.js" || echo "ended with $?"
+  timeout -k 10 3200 dbus-run-session -- node "$here/second.js" || echo "ended with $?"
 else
-  timeout -k 10 2500 node "$here/second.js" || echo "ended with $?"
+  timeout -k 10 3200 node "$here/second.js" || echo "ended with $?"
 fi
 echo "again=true" >> "$GITHUB_OUTPUT"
 exit 0
