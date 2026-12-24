@@ -19,7 +19,7 @@ auditSave <- function(x, path) utils::write.table(x, path, sep = "\t", quote = F
 
 auditDumpTree <- function(from, to) {
   files <- list.files(from, recursive = TRUE, all.files = TRUE)
-  files <- files[grepl("[.](tsv|csv|tab|json|txt|xlsx|html|parquet)$", files) & !grepl("workflow-entities|dia-native", files)]
+  files <- files[grepl("[.](tsv|csv|tab|json|txt|xlsx|html|parquet|png)$", files) & !grepl("workflow-entities|dia-native", files)]
   files <- files[file.size(file.path(from, files)) < 8e6]
   for (f in files) { dir.create(dirname(file.path(to, f)), recursive = TRUE, showWarnings = FALSE); file.copy(file.path(from, f), file.path(to, f), overwrite = TRUE) }
   writeLines(sort(list.files(from, recursive = TRUE)), file.path(to, "FILES.txt"))
