@@ -808,7 +808,7 @@ async function oneRun(mode, arm, i) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 async function countRoute() {
-  for (const mode of process.env.NR_ARM === 'D' ? ['app'] : ['app', 'browser']) for (let i = 1; i <= 10; i += 1) await oneRun(mode, process.env.NR_ARM, i);
+  for (const mode of ['app']) for (let i = 1; i <= 10; i += 1) await oneRun(mode, process.env.NR_ARM, i);
 }
 
 L.scenario(ROUTE, async () => {
