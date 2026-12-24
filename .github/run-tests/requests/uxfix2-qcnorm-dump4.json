@@ -1,0 +1,31 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: re-record the frozen values after the hint fix",
+ "label": "uxfix2-qcnorm-dump4",
+ "package_commit": "7a6d9e821a167df6f27390526011b52d75c8e683",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-capture/dump-w1.R",
+   "args": [],
+   "env": {
+    "NOT_CRAN": "true",
+    "DUMP_FILES": "test-trx-norm-module.R,test-omic-summary-module.R,test-omic-da-module.R,test-gui-entry-transcriptomics.R,test-gui-entry-lipidomics.R,test-gui-entry-metabolomics.R"
+   },
+   "out": "ux-out",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
