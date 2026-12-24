@@ -1,0 +1,25 @@
+{
+  "requested_by": "shell-b G1-41 chain of finished projects",
+  "label": "shell-b G1-41 chain of finished projects",
+  "package_commit": "371cb1e241ad79494f5507090e3080a7e24da30a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-second-project.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-shell-second-project.R": 180
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
