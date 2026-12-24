@@ -1,0 +1,20 @@
+{
+  "requested_by": "ux fix2 session c: new tests on the code before the changes (fail-first)",
+  "label": "ux2c-ff",
+  "package_commit": "4b4bb67f5678ae35668e00ed21ab876d97bab11b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-c.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
