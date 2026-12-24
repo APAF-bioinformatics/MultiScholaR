@@ -16,12 +16,13 @@ test_that("G3-01, audit H3: the modules of the undone steps are told; nothing is
 
 test_that("audit H3: an Undo keeps the run's start for Reset to judge; a new file drops it", {
     for (history in list(c("initial", "lipid_raw_data_s4"), "initial")) {
-        normData <- shiny::reactiveValues(post_filter_obj = "start", post_norm_obj = "made")
+        normData <- shiny::reactiveValues(post_filter_obj = "start", post_norm_obj = "made", itsd_outcome = "Last run: 3")
         bus <- shiny::reactiveValues(state_manager = list())
         testthat::local_mocked_bindings(diaStateHistory = function(manager) history)
         restartOmicNormState(normData, bus, "lipidomics")
         expect_identical(shiny::isolate(normData$post_filter_obj), if (length(history) > 1L) "start")
         expect_null(shiny::isolate(normData$post_norm_obj))
+        expect_null(shiny::isolate(normData$itsd_outcome))
     }
 })
 
