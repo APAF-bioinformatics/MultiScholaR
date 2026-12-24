@@ -69,3 +69,22 @@ test_that("without Cairo the device still opens, with every page", {
     grDevices::dev.off()
     expect_identical(sfPageCount(path), 3L)
 })
+
+# R built with Cairo but unable to load it: the default must see that, not only the build.
+test_that("where Cairo cannot be loaded the default still writes the file, says so and leaves the open device", {
+    testthat::local_mocked_bindings(figureCairoWorks = function() FALSE)
+    earlier <- withr::local_tempfile(fileext = ".pdf")
+    grDevices::pdf(earlier)
+    device <- grDevices::dev.cur()
+    withr::defer(grDevices::dev.off(device))
+    saved <- withr::local_tempfile(fileext = ".pdf")
+    suppressWarnings(saveFigureFile(saved, sfPlot(), width = 5, height = 3))
+    expect_gt(file.size(saved), 0)
+    expect_match(saveFigurePdfNote(saved), "no Cairo graphics", fixed = TRUE)
+    opened <- withr::local_tempfile(fileext = ".pdf")
+    openFigurePdf(opened)
+    suppressWarnings(sfPages())
+    grDevices::dev.off()
+    expect_identical(sfPageCount(opened), 3L)
+    expect_identical(grDevices::dev.cur(), device)
+})
