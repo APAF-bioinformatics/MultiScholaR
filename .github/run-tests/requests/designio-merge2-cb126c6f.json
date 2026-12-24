@@ -1,0 +1,29 @@
+{
+ "requested_by": "UX fix designio: the files the merged branch failed",
+ "label": "designio-merge2-cb126c6f",
+ "package_commit": "cb126c6fae0b8cd189bb88f3082065531b857e80",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix-model.R",
+  "test-ux-fix-model-replay.R",
+  "test-omic-da-module.R",
+  "test-omics-design-core.R",
+  "test-omics-design-import-refusal.R",
+  "test-e2e-ux-fix-designio.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
