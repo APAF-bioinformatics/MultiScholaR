@@ -1,0 +1,24 @@
+{
+ "requested_by": "qcrules agent: final pairing test",
+ "label": "samplerole-b pairgui 12ea0f24f",
+ "package_commit": "12ea0f24fbfaa73e5644c360992af0a54ff03e0c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-integration-gui.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
