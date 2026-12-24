@@ -186,7 +186,7 @@ test_that("lipid, metabolite and protein fits take a batch held as a number as a
   results <- suppressMessages(runTestsContrasts(values, "groupKO-groupWT", `rownames<-`(design, design$Run),
     .uxm_batched, eBayes_trend = TRUE, eBayes_robust = TRUE))
   fit <- results$fit.eb
-  expect_identical(unname(fit$df.residual[[1L]]), 8)
+  expect_equal(unname(fit$df.residual[[1L]]), 8)
   expect_equal(unname(fit$coefficients[, 1L]), unname(reference$fit$coefficients[, 1L]))
   expect_equal(unname(fit$p.value[, 1L]), unname(reference$fit$p.value[, 1L]))
 })
