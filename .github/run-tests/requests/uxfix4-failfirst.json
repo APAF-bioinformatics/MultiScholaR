@@ -1,0 +1,32 @@
+{
+ "requested_by": "Fail-first: the retest item tests on 1fd7f601",
+ "label": "uxfix4-failfirst",
+ "package_commit": "bbb0d6ec5d5538c5f67c12d9397a6f8dbbc2f552",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix-export-audit2.R",
+  "test-ux-fix-export-audit.R",
+  "test-ux-fix-export.R",
+  "test-kit243-summary-current-outputs.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-e2e-ux-report-probe.R": 90,
+  "test-e2e-trx-journey.R": 60,
+  "test-e2e-proteomics-dia.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 60,
+  "test-e2e-proteomics-tmt-lfq.R": 60
+ },
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
