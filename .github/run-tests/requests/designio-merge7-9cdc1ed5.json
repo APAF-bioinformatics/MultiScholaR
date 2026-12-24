@@ -1,0 +1,35 @@
+{
+  "requested_by": "UX fix designio with the last model corrections: frozen records, entry lanes, replay and app run",
+  "label": "designio-merge7-9cdc1ed5",
+  "package_commit": "9cdc1ed5a669bc22a2ca3bf07fc420bb682726d8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-saved-da.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-kit303-applied-k-record.R",
+    "test-dia-limpa-ruv-rules.R",
+    "test-omic-da-module.R",
+    "test-kit201-treat-moderation.R",
+    "test-kit434-replicate-averaging.R",
+    "test-kit331-da-residual-df.R",
+    "test-e2e-ux-fix-model.R"
+  ],
+  "shards": 12,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
