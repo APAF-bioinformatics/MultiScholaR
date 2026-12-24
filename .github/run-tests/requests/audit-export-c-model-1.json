@@ -1,0 +1,23 @@
+{
+  "requested_by": "Third audit of ux-fix-export-1224: DA model record, 39749503 versus d26cf5cd",
+  "label": "audit-export-c-model-1",
+  "package_commit": "9180f6ce6f99e26cda1bb46e077299b2f2554bbd",
+  "base_commit": "2be319aaee735c4ba7f4738976cf6ac61354e177",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export5-probes.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
