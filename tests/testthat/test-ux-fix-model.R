@@ -117,16 +117,75 @@ test_that("a reopened lipid or metabolite session shows the formula it holds", {
   }
 })
 
-test_that("a formula fitted or saved after the session file was written wins over the file's", {
+# The session and the project's config.ini differ: what is recorded in the files decides, else the user is asked.
+# A copied, unzipped or synchronised project has new file dates, which decide nothing.
+.uxm_reopen <- function(omic, saved_time, recorded_time = NULL) {
+  fixture <- omicsDaCoreLikeFixture(omic, list(formula_string = "~ 0 + group"))
+  path <- file.path(fixture$paths$source_dir, fixture$session_load$file)
+  data <- readRDS(path)
+  data$export_timestamp <- saved_time
+  saveRDS(data, path)
+  Sys.setFileTime(path, Sys.time() - 3600)
+  config <- file.path(fixture$paths$source_dir, "config.ini")
+  writeLines(c("[deAnalysisParameters]", paste("formula_string =", .uxm_batched)), config)
+  if (!is.null(recorded_time)) stampOmicsDaFormulaTime(config, recorded_time)
+  suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
+    fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load)))
+}
+
+test_that("the formula saved later, as the files record it, wins, whatever the files' dates", {
+  now <- Sys.time()
   for (omic in c("lipid", "metab")) {
-    fixture <- omicsDaCoreLikeFixture(omic, list(formula_string = "~ 0 + group"))
-    Sys.setFileTime(file.path(fixture$paths$source_dir, fixture$session_load$file), Sys.time() - 60)
-    writeLines(c("[deAnalysisParameters]", paste("formula_string =", .uxm_batched)),
-      file.path(fixture$paths$source_dir, "config.ini"))
-    out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
-      fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load)))
-    expect_identical(out$formula, .uxm_batched, info = omic)
+    later <- .uxm_reopen(omic, saved_time = now - 60, recorded_time = now)
+    expect_identical(later$formula, .uxm_batched, info = omic)
+    expect_null(later$formula_choice, info = omic)
+    earlier <- .uxm_reopen(omic, saved_time = now, recorded_time = now - 60)
+    expect_identical(earlier$formula, "~ 0 + group", info = omic)
+    expect_null(earlier$formula_choice, info = omic)
   }
+})
+
+test_that("when nothing recorded decides, neither formula is taken and both are offered", {
+  for (omic in c("lipid", "metab")) {
+    for (times in list(list(Sys.time(), NULL), list(NULL, Sys.time()))) {
+      out <- .uxm_reopen(omic, saved_time = times[[1L]], recorded_time = times[[2L]])
+      expect_identical(out$status, "success", info = omic)
+      expect_null(out$formula, info = omic)
+      expect_identical(out$formula_choice, list(session = "~ 0 + group", project = .uxm_batched), info = omic)
+    }
+  }
+})
+
+test_that("a saved formula records its time in config.ini, which the readers skip", {
+  source_dir <- withr::local_tempdir()
+  config <- list(deAnalysisParameters = list(formula_string = .uxm_batched), other = list(x = "1"))
+  writeOmicsDaFormulaIni(source_dir, config, create = TRUE)
+  first <- readOmicsDaFormulaTime(source_dir)
+  expect_s3_class(first, "POSIXct")
+  expect_identical(readOmicsDesignFolderFormula(source_dir), .uxm_batched)
+  Sys.sleep(0.02)
+  writeOmicsDaFormulaIni(source_dir, config)
+  expect_gt(as.numeric(readOmicsDaFormulaTime(source_dir)), as.numeric(first))
+  expect_length(grep("^; formula saved:", readLines(file.path(source_dir, "config.ini"))), 1L)
+  expect_identical(ini::read.ini(file.path(source_dir, "config.ini"))$other$x, "1")
+  expect_identical(reopenedDaFormula(.uxm_batched, NULL, source_dir), list(formula = .uxm_batched, choice = NULL))
+})
+
+test_that("the dialog shows both formulas and applies the one the user picks", {
+  picked <- character()
+  shown <- NULL
+  testthat::local_mocked_bindings(showModal = function(ui, ...) shown <<- as.character(ui),
+    removeModal = function(...) NULL, .package = "shiny")
+  server <- function(input, output, session) askOmicsDaFormula(input, session,
+    list(session = "~ 0 + group", project = .uxm_batched), function(formula) picked <<- c(picked, formula))
+  shiny::testServer(server, {
+    session$flushReact()
+    session$setInputs(formula_from_project = 1L)
+  })
+  expect_identical(picked, .uxm_batched)
+  expect_match(shown, "Saved session: ", fixed = TRUE)
+  expect_match(shown, "~ 0 + group + batch", fixed = TRUE)
+  expect_match(shown, "Use the session", fixed = TRUE)
 })
 
 test_that("the analysis page's box takes the formula at the first design save and keeps a later edit", {
@@ -247,4 +306,159 @@ test_that("the DIA-limpa fit takes a batch held as a number as a label (limpa's 
   expect_identical(result$da_model$model, "dpcDE")
   expect_identical(result$da_model$da_residual_df$residual_df, 8L)
   expect_equal(table$raw_pvalue, unname(fit$p.value[, 1L]))
+})
+
+# A folder saved without an annotation column (or internal-standard pattern) records the empty choice as `{}`.
+for (omic in c("lipidomics", "metabolomics")) local({
+  omic <- omic
+  test_that(sprintf("a saved design folder without an annotation column or pattern opens (%s)", omic), {
+    for (empty in list(c("annotation_col"), c("is_pattern"), c("annotation_col", "is_pattern"))) {
+      fixture <- designImportRefusalFixture(omic)
+      run <- designImportRefusalRun(omic, fixture, function(root) {
+        path <- file.path(root, "column_mapping.json")
+        mapping <- jsonlite::read_json(path)
+        for (key in empty) mapping[[key]] <- stats::setNames(list(), character())
+        jsonlite::write_json(mapping, path, auto_unbox = TRUE)
+        expect_match(paste(readLines(path), collapse = ""), "{}", fixed = TRUE)
+      })
+      expect_false(inherits(run$result, "error"), info = paste(empty, collapse = "+"))
+      expect_true(all(file.exists(file.path(fixture$paths$source_dir, c("design_matrix.tab", "contrast_strings.tab")))),
+        info = paste(empty, collapse = "+"))
+      expect_identical(tail(fixture$workflow$state_manager$getHistory(), 1L),
+        sprintf("%s_raw_data_s4", if (omic == "lipidomics") "lipid" else "metab"), info = paste(empty, collapse = "+"))
+    }
+  })
+})
+
+test_that("a design folder whose object cannot be built leaves the page as it was", {
+  fixture <- designImportRefusalFixture("metabolomics")
+  before <- designImportRefusalWritten(fixture)
+  config <- validateOmicGuiConfig(omicGuiConfig("metabolomics"))
+  config$design$build_object <- function(...) stop("cannot build")
+  root <- withr::local_tempdir()
+  fixture$write(root, fixture$payload)
+  expect_error(shiny::withReactiveDomain(omicsOwnerSession(), {
+    imported <- readOmicsDesignImport(root, config, fixture$paths$source_dir)
+    suppressWarnings(suppressMessages(commitOmicsDesignImport(fixture$workflow, imported, fixture$paths$source_dir, config)))
+  }), "cannot build")
+  expect_identical(designImportRefusalWritten(fixture), before)
+})
+
+# A project started from "Import Existing Design" has imported no data: the import binds the pending session owner to the
+# folder's type, so the states and a session file can be made.
+for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT")) local({
+  type <- type
+  test_that(sprintf("the folder import binds the pending session owner to the folder's type (%s)", type), {
+    folder <- .uxm_folder(.uxm_design(), type = type)
+    data <- utils::read.delim(file.path(folder, "data_cln.tab"))
+    if (type %in% c("DIA", "DIA_LIMPA")) {
+      data$Precursor.Id <- paste0(data$Protein.Ids, "AAK2")
+      data$Precursor.Charge <- 2L
+      data$Stripped.Sequence <- paste0(data$Protein.Ids, "AAK")
+      data$Precursor.Quantity <- data$Intensity
+    } else if (type == "TMT") data$Abundance <- data$Intensity
+    utils::write.table(data, file.path(folder, "data_cln.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+    writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+    source_dir <- withr::local_tempdir()
+    file.copy(system.file("config", "config.ini", package = "MultiScholaR"), file.path(source_dir, "config.ini"))
+    session <- omicsOwnerSession()
+    workflow <- new.env(parent = emptyenv())
+    workflow$state_manager <- createDIASessionOwner(workflow, list(source_dir = source_dir), session)
+    expect_true(isDIASessionOwnerPending(workflow$state_manager))
+    shiny::withReactiveDomain(session, suppressMessages({
+      artifacts <- loadProtDesignImportedConfigAndTables(workflow, list(source_dir = source_dir),
+        file.path(folder, "design_matrix.tab"), file.path(folder, "data_cln.tab"), file.path(folder, "contrast_strings.tab"),
+        readConfig = function(file) readConfigFile(file, create_workers = FALSE), showNotification = function(...) NULL)
+      initializeProtDesignImportedWorkflowState(workflow, artifacts$importedDesign, artifacts$importedDataCln,
+        artifacts$importedContrasts, 9606L, "Homo sapiens")
+      state <- buildProtDesignStateCheckpoint(workflow, type, "Import", validateColumnMapping = TRUE)
+    }))
+    manager <- workflow$state_manager
+    expect_false(isDIASessionOwnerPending(manager))
+    expect_identical(manager$.context$store$identity$workflow_id, type)
+    expect_identical(manager$workflow_type, type)
+    expect_identical(tail(manager$getHistory(), 1L), state)
+  })
+})
+
+test_that("the design files of a folder imported from the project's own directory are left as they are", {
+  source_dir <- withr::local_tempdir()
+  design <- file.path(source_dir, "design_matrix.tab")
+  writeLines("Run\tgroup\nS1\tA", design)
+  writeOmicsImportedDesignFiles(source_dir, design, data.frame(Run = "S1", group = "A", tech_rep_group = "A_1"),
+    data.frame(contrasts = "groupA-groupB"))
+  expect_identical(readLines(design), c("Run\tgroup", "S1\tA"))
+  expect_false(file.exists(file.path(source_dir, "contrast_strings.tab")))
+})
+
+test_that("an imported design's numeric batch column merges with the data's Batch column", {
+  merge <- eval(formals(registerProtDesignInitialStateSyncObserver)$mergeBatchAssignmentsFn)
+  design <- data.frame(Run = c("S1", "S2", "S3"), batch = c(1, NA, 10), stringsAsFactors = FALSE)
+  assignments <- data.frame(Run = c("S1", "S2", "S3"), Batch = c("b1", "2", "b3"), stringsAsFactors = FALSE)
+  expect_identical(merge(design, assignments)$batch, c("1", "2", "10"))
+  expect_identical(merge(data.frame(Run = c("S1", "S2"), batch = c("", "x")), assignments)$batch, c("", "x"))
+})
+
+# A sample with no value in a column the formula uses is not left out without a word: every engine stops before fitting
+# with a sentence naming the sample and the column.
+.uxm_gap <- function(value = NA) {
+  design <- .uxm_design()
+  design$batch <- as.character(design$batch)
+  design$batch[c(3L, 9L)] <- value
+  design
+}
+.uxm_gap_text <- "no value in 'batch' for S3, S9, and the model formula uses that column"
+
+test_that("the lipid and metabolite engines stop on a design value that is missing", {
+  values <- .uxm_values()
+  for (fit in list(fitLipidDaAssayModel, fitMetabDaAssayModel)) {
+    for (value in list(NA, "", "  ")) {
+      expect_error(fit(values, .uxm_gap(value), .uxm_batched), .uxm_gap_text, class = "omics_da_design_values_missing")
+    }
+    # A column the formula does not use, and a sample that is not in the data, stop nothing.
+    expect_s4_class(suppressMessages(fit(values, .uxm_gap(), "~ 0 + group")), "MArrayLM")
+    expect_s4_class(suppressMessages(fit(values[, -c(3L, 9L)], .uxm_gap(), .uxm_batched)), "MArrayLM")
+  }
+})
+
+test_that("the proteomics engines and their preflight stop on a design value that is missing", {
+  values <- .uxm_values()
+  design <- .uxm_gap()
+  rownames(design) <- design$Run
+  for (engine in list(runTestsContrasts, runProtRuvModelContrasts)) {
+    expect_error(suppressMessages(engine(values, "groupKO-groupWT", design, .uxm_batched)), .uxm_gap_text,
+      class = "omics_da_design_values_missing")
+  }
+  quant <- data.frame(Protein.Ids = rownames(values), values)
+  object <- methods::new("ProteinQuantitativeData", protein_quant_table = quant, protein_id_column = "Protein.Ids",
+    design_matrix = .uxm_gap(), sample_id = "Run", group_id = "group", technical_replicate_id = "replicates", args = list())
+  contrasts <- data.frame(contrasts = "groupKO-groupWT")
+  expect_error(validateProtDaModelAndContrasts(object, .uxm_batched, contrasts), .uxm_gap_text,
+    class = "omics_da_design_values_missing")
+  expect_no_error(validateProtDaModelAndContrasts(object, "~ 0 + group", contrasts))
+})
+
+test_that("the transcriptomics model stops on a design value that is missing", {
+  design <- .uxm_gap()
+  rownames(design) <- design$Run
+  expect_error(trxDaModelMatrix(design, "~ 0 + group + batch"), .uxm_gap_text, class = "omics_da_design_values_missing")
+})
+
+for (omic in c("lipidomics", "metabolomics")) local({
+  omic <- omic
+  test_that(sprintf("the %s analysis stops before fitting on a design value that is missing", omic), {
+    lipid <- identical(omic, "lipidomics")
+    object <- if (lipid) module_ci_lipid_da_object() else module_ci_metab_da_object()
+    binding <- if (lipid) lipidomicsDeclarationBinding else metabolomicsDeclarationBinding
+    contrasts <- (if (lipid) module_ci_lipid_da_contrasts else module_ci_metab_da_contrasts)("multi_group")
+    design <- object@design_matrix
+    design$batch <- "b1"
+    design$batch[[2L]] <- NA
+    object@design_matrix <- design
+    said <- sprintf("no value in 'batch' for %s, and the model formula uses that column", design[[object@sample_id]][[2L]])
+    expect_error(binding$da_preflight(object, contrasts, "~ 0 + group + batch"), said, fixed = TRUE)
+    run <- if (lipid) runLipidsDA else runMetabolitesDA
+    expect_error(suppressMessages(run(object, contrasts_tbl = contrasts, formula_string = "~ 0 + group + batch")), said,
+      fixed = TRUE)
+  })
 })
