@@ -438,3 +438,20 @@ uxAuditC <- function() { mode <- file.path(tempdir(), "gp-mode"); say <- functio
     norm2 = function(x) { uxAsShipped(FALSE); h$e2e_run_prot_normalization_export(x$driver, timeout = 600000L); uxAsShipped(TRUE); uxEnrTab(x); auLook(x, "r5_after_new_norm"); uxEnrRun(x, "r5_run", "Run after new normalisation"); auLook(x, "r5_run"); auDaAgain(x); uxEnrTab(x); auLook(x, "r6_after_da"); auRun(x, "r6_run", "Run after its differential analysis") },
     reopen = function(x) { uxEnrReopen(x); auLook(x, "o1_reopened"); auDaTab(x); auPress(x, "Load Filtered Session"); uxView(x$driver, "o2_loaded"); uxEnrTab(x); auLook(x, "o2_after_load"); auDaTab(x); auPress(x, "Run DA Analysis"); Sys.sleep(20); uxEnrTab(x); auLook(x, "o3_after_da"); auRun(x, "o4_run", "Run in the reopened project"); auLook(x, "o4_run") }))) }
 uxRealHumanStages <- uxAuditC
+# ---- F1 check (throwaway): after "native restore conflicts", does running again from the import work? ----------------
+uxF1 <- function() { s <- uxEnrBase(uxEnrLane("human", c("KO_vs_WT", "DRUG_vs_WT", "SHAM_vs_WT")))
+  c(s[c("setup", "import", "design", "qc", "norm", "da")], uxGoOn(list(
+    real = function(x) { uxAsShipped(TRUE); uxEnrTab(x); auRun(x, "r1_real", "first run"); auLook(x, "r1_real") },
+    da2 = function(x) { auDaAgain(x); uxEnrTab(x); auRun(x, "r4_run", "Run after the second differential analysis") },
+    norm2 = function(x) { uxAsShipped(FALSE); h$e2e_run_prot_normalization_export(x$driver, timeout = 600000L); uxAsShipped(TRUE); auDaAgain(x); uxEnrTab(x); auRun(x, "r6_run", "Run after new normalisation") },
+    reopen = function(x) { uxEnrReopen(x); auLook(x, "o1_reopened"); auDaTab(x); auPress(x, "Load Filtered Session"); uxEnrTab(x); auLook(x, "o2_after_load") })),
+    uxGoOn(list(
+    again_import = function(x) { uxAsShipped(FALSE); s$import(x); auNote("again: import done | ", paste(uxNotes(x$driver), collapse = " || ")) },
+    again_design = function(x) { s$design(x); auNote("again: design done | ", paste(uxNotes(x$driver), collapse = " || ")) },
+    again_qc = function(x) { s$qc(x); auNote("again: qc done | ", paste(uxNotes(x$driver), collapse = " || ")) },
+    again_norm = function(x) { s$norm(x); auNote("again: norm done | ", paste(uxNotes(x$driver), collapse = " || ")) },
+    n1 = function(x) { uxAsShipped(TRUE); uxEnrTab(x); auLook(x, "a1_normalised_again")
+      auDaTab(x); auPress(x, "Run DA Analysis"); Sys.sleep(20)
+      h$e2e_wait_for_step_status(x$driver, "proteomics", "differential_expression", "complete", timeout = 600000L)
+      uxEnrTab(x); auLook(x, "a2_after_da"); auRun(x, "a3_run", "Run after running again from the import"); auLook(x, "a3_run") }))) }
+uxRealHumanStages <- uxF1
