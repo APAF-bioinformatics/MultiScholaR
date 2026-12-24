@@ -1,2 +1,2 @@
-windows: tmt limpa metab lipid trx
-linux: tmt limpa metab lipid trx
+windows: 
+linux: big

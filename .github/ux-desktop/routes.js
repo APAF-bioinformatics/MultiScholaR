@@ -12,7 +12,7 @@ const { sleep, log, shot, key, WIN } = L;
 const ROUTE = process.argv[2];
 const E2E = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'e2e');
 const LANES = JSON.parse(fs.readFileSync(path.join(E2E, 'manifest.json'), 'utf8')).lanes;
-const LANE_ID = { dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
+const LANE_ID = { big: 'prot_dia_limpa', dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
   'dia-stuck': 'prot_dia', 'lfq-stuck': 'prot_lfq', 'dia-path': 'prot_dia',
   'path-space': 'prot_dia', 'path-accent': 'prot_dia' };
 let lane; let omic; let short; let W; let STEP; let TABSET; let TAB;
@@ -37,7 +37,7 @@ const HOME = os.homedir();
 const DOWN = path.join(HOME, 'Downloads');
 // path-space and path-accent split dia-path's two characters: a space only, a non-ASCII letter only.
 const FOLDER = { lfq: 'Analyse data', tmt: 'Analyse  my data', metab: 'Analyse data', lipid: 'Analyse data', trx: 'Analyse data', limpa: 'Analyse data', 'dia-path': 'Analyse données é', 'path-space': 'Analyse data', 'path-accent': 'Analyse-données' };
-const PROJECTS = path.join(L.WORK, 'projects', FOLDER[ROUTE] || ROUTE);
+const PROJECTS = path.join(L.WORK, 'projects', FOLDER[ROUTE] || (ROUTE === 'big' ? 'Analyse data' : ROUTE));
 const LABEL = 'evidence';
 const BASE = path.join(PROJECTS, LABEL);
 let page = null;
@@ -525,9 +525,27 @@ async function pathRoute() {
   workerLogs();
 }
 
+// The size of every step folder outside the project while a large synthetic project is normalised (audit F3).
+async function bigRoute() {
+  const sampler = spawn('python3', ['-I', path.join(L.HERE, 'sample.py')], { env: { ...process.env, SAMPLE_OUT: path.join(L.OUT, 'sample.txt') }, stdio: 'ignore' });
+  try {
+    const data = F.bigData();
+    await start();
+    await step('setup', setup);
+    F.uniprotCache(PROJECTS, LABEL);
+    await step('import', () => F.importData(page, data)); await step('design', () => F.design(page));
+    await step('qc', () => F.qc(page)); await step('normalise', () => F.norm(page));
+    log('project tree', L.tree(PROJECTS, 4000).filter((f) => /composite/i.test(f)).slice(0, 40));
+    await sleep(8000);
+  } finally {
+    sampler.kill();
+    try { log('sample', fs.readFileSync(path.join(L.OUT, 'sample.txt'), 'utf8').slice(0, 6000)); } catch (e) { log('no sample', e.message); }
+  }
+}
+
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('path-') ? pathRoute() : ROUTE.endsWith('-stuck') ? stuckRoute() : fullRoute());
+  await (ROUTE === 'big' ? bigRoute() : ROUTE.startsWith('path-') ? pathRoute() : ROUTE.endsWith('-stuck') ? stuckRoute() : fullRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
-}, 41);
+}, ROUTE === 'big' ? 70 : 41);
