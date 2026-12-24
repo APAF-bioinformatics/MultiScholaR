@@ -1,0 +1,16 @@
+{
+  "requested_by": "Audit of the session parity repair: the lipid journey without RUV on the follow-up branch; synthetic data",
+  "label": "aupar5-c",
+  "package_commit": "4bace2a91085d8c67acf112a8a62d118924c7ee2",
+  "base_commit": "none",
+  "tests": [
+    "test-zz-parity-noruv-lipid.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
