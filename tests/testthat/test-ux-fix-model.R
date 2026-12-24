@@ -248,3 +248,37 @@ test_that("the DIA-limpa fit takes a batch held as a number as a label (limpa's 
   expect_identical(result$da_model$da_residual_df$residual_df, 8L)
   expect_equal(table$raw_pvalue, unname(fit$p.value[, 1L]))
 })
+
+# A folder saved without an annotation column (or internal-standard pattern) records the empty choice as `{}`.
+for (omic in c("lipidomics", "metabolomics")) local({
+  omic <- omic
+  test_that(sprintf("a saved design folder without an annotation column or pattern opens (%s)", omic), {
+    for (empty in list(c("annotation_col"), c("is_pattern"), c("annotation_col", "is_pattern"))) {
+      fixture <- designImportRefusalFixture(omic)
+      run <- designImportRefusalRun(omic, fixture, function(root) {
+        path <- file.path(root, "column_mapping.json")
+        mapping <- jsonlite::read_json(path)
+        for (key in empty) mapping[[key]] <- stats::setNames(list(), character())
+        jsonlite::write_json(mapping, path, auto_unbox = TRUE)
+        expect_match(paste(readLines(path), collapse = ""), "{}", fixed = TRUE)
+      })
+      expect_false(inherits(run$result, "error"), info = paste(empty, collapse = "+"))
+      expect_identical(tail(fixture$workflow$state_manager$getHistory(), 1L),
+        sprintf("%s_raw_data_s4", if (omic == "lipidomics") "lipid" else "metab"), info = paste(empty, collapse = "+"))
+    }
+  })
+})
+
+test_that("a design folder whose object cannot be built leaves the page as it was", {
+  fixture <- designImportRefusalFixture("metabolomics")
+  before <- designImportRefusalWritten(fixture)
+  config <- validateOmicGuiConfig(omicGuiConfig("metabolomics"))
+  config$design$build_object <- function(...) stop("cannot build")
+  root <- withr::local_tempdir()
+  fixture$write(root, fixture$payload)
+  expect_error(shiny::withReactiveDomain(omicsOwnerSession(), {
+    imported <- readOmicsDesignImport(root, config, fixture$paths$source_dir)
+    suppressWarnings(suppressMessages(commitOmicsDesignImport(fixture$workflow, imported, fixture$paths$source_dir, config)))
+  }), "cannot build")
+  expect_identical(designImportRefusalWritten(fixture), before)
+})

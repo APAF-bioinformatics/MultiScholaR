@@ -578,7 +578,9 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         assayList[[assayName]] <- readOmicsDesignTable(assayFile)
     }
     columnMapping <- if (file.exists(files$column_mapping)) {
-        jsonlite::read_json(files$column_mapping, simplifyVector = TRUE)
+        # A choice left empty is written as `{}` and read back as an empty list: it is no choice.
+        Filter(function(value) length(value) > 0L,
+            jsonlite::read_json(files$column_mapping, simplifyVector = TRUE))
     } else {
         logger::log_warn("column_mapping.json not found. Inferring from data structure.")
         inferOmicsDesignImportMapping(assayList, designMatrix, config)
@@ -632,6 +634,12 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         refusal <- omicsDesignSaveRefusal(keyed, unmarkedWithoutColumn = FALSE)
         if (!is.null(refusal)) omicsDesignRefuse(sprintf("Invalid %s design import: %s", design$label_lower, refusal))
     }
+    # The object is built before the bus is written: a folder that cannot be read whole leaves the page as it was.
+    designMatrix <- imported$design_matrix |>
+        dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
+    object <- design$build_object(omicsDesignImportedLevels(design, list(data_cln = imported$assay_list,
+        design_matrix = designMatrix, config_list = imported$config_list), imported$column_mapping,
+        imported$group_order), imported$column_mapping)
     workflowData$config_list <- imported$config_list
     if (!identical(config$shell$omic_type, "transcriptomics")) {
         writeOmicsDaFormulaIni(sourceDir, imported$config_list, create = TRUE)
@@ -645,11 +653,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     bindWorkflowOmicsOwnerAtImport(workflowData, route, workflowData$data_format)
     setWorkflowOmicsBusTables(workflowData, "data_tbl", imported$assay_list)
     setWorkflowOmicsBusTables(workflowData, "data_cln", imported$assay_list)
-    workflowData$design_matrix <- workflowData$design_matrix |>
-        dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
-    object <- design$build_object(omicsDesignImportedLevels(design, list(data_cln = imported$assay_list,
-        design_matrix = workflowData$design_matrix, config_list = workflowData$config_list),
-        workflowData$column_mapping, imported$group_order), workflowData$column_mapping)
+    workflowData$design_matrix <- designMatrix
     # KIT-070: the session owner is bound to the omic's route here.
     bindWorkflowOwnerTypeAtDesign(workflowData, route, workflowData$data_format)
     manager <- workflowData$state_manager
