@@ -1004,6 +1004,9 @@ validateWorkflowAnalysisRecord <- function(record) {
 #' fixes it with the step's own rule (`workflowReplayRuleOptions`). The option is internal and set nowhere else.
 #' @noRd
 workflowReplayRuleMarkers <- list(
+    # A batch, group or factor column that looks like numbers or dates is a label in the model ("labels"); differential
+    # analyses recorded before took it as read ("as_read"). DA-level: read from the DA's model record.
+    design_columns = list(option = "MultiScholaR.design_columns", current = "labels", earlier = "as_read"),
     missing_value_comparison = list(option = "MultiScholaR.missing_filter_rule", current = "counts",
         earlier = "rounded_percentage"),
     # KIT-205: the enrichment background is each comparison's tested rows (`enrichmentTestedRows`); earlier, every row.
@@ -1145,6 +1148,21 @@ workflowVoomModerationRecord <- function() {
     if (workflowVoomModerationCurrent()) list(voom_moderation = workflowReplayRuleMarkers$voom_moderation$current) else list()
 }
 
+#' Say that a DA replayed under the earlier design-column rule, when that rule changes its model.
+#' @param binding The omic's declaration binding, or NULL for proteomics.
+#' @noRd
+sayWorkflowReplayDesignColumns <- function(manager, binding, formula) {
+    columns <- withWorkflowStateScope(manager, function() {
+        reference <- getWorkflowStateReference(manager)
+        design <- if (is.null(binding)) readDIAExecutionComponents(manager, reference, fields = "design_matrix")@design_matrix else
+            readWorkflowOmicsMetadata(binding, manager, reference)$design_matrix
+        omicsDesignNumberLabelColumns(design, formula)
+    })
+    if (length(columns)) cli::cli_inform(paste("The differential analysis was replayed with the rule it was recorded",
+        "under: the design column{?s} {.val {columns}} entered the model as numbers. A new run reads them as labels."))
+    invisible(columns)
+}
+
 #' The options a recorded DA replays under (KIT-201, D3; KIT-445): for each DA-level rule, the current one when its model
 #' record names it, else the earlier.
 #' @param model The record's DA model (`record$analyses$differential_abundance$model`).
@@ -1152,7 +1170,7 @@ workflowVoomModerationRecord <- function() {
 #' @noRd
 workflowDaReplayRuleOptions <- function(model) {
     options <- list()
-    for (name in c("treat_moderation", "voom_moderation")) {
+    for (name in c("treat_moderation", "voom_moderation", "design_columns")) {
         marker <- workflowReplayRuleMarkers[[name]]
         recorded <- unlist(model[[name]])
         options[[marker$option]] <- if (identical(as.character(recorded), marker$current)) marker$current else marker$earlier
@@ -1574,6 +1592,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
                 contrasts = contrasts, publish = FALSE))
             assertReplayedReplicateDecision(da$model$replicate_averaging, da_manifest$model$replicate_averaging)
         }
+        if (is.null(da$model$design_columns)) sayWorkflowReplayDesignColumns(manager, omics_binding, settings$formula)
         if (is.function(on_step)) on_step(list(state = manager$current_state, operation = da$operation %||% "DA-contrast-output"), manager)
         # KIT-107 D5 (F-16): each recorded enrichment step, on the manifest the DA just produced.
         for (step in enrichment_steps) {

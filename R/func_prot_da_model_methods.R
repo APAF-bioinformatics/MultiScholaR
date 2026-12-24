@@ -490,6 +490,7 @@ setMethod(
       da_model$da_residual_df <- daModelResidualDf(theObject@design_matrix, formula_used, theObject@group_id, batch_column,
         removed_k = limpa_adjustment$k_apply, technical_replicate_id = theObject@technical_replicate_id,
         samples = samples_in_model, replicates_averaged = isTRUE(replicate_record$replicates_averaged))
+      da_model <- c(da_model, omicsDesignLabelsRecord(theObject@design_matrix, formula_used))
       # what this route did: no test where the samples (or, with factors and the declared rule, the units) have no df
       if (identical(da_model$da_residual_df$status, "ok")) da_model$da_residual_df$no_test <- no_df ||
         isTRUE(da_model$da_residual_df$residual_df <= 0L)
@@ -557,6 +558,7 @@ setMethod(
       ruv_model$declaration$ruv_batch_column, removed_k = ruv_adjustment$k_apply,
       technical_replicate_id = theObject@technical_replicate_id, samples = colnames(protein_quant_matrix),
       replicates_averaged = isTRUE(contrasts_results$replicate_averaging$replicates_averaged))
+    da_model <- c(da_model, omicsDesignLabelsRecord(theObject@design_matrix, formula_string))
     # KIT-434 (B1): the replicate decision of this fit (fields of the record); averaged fits are tested on the units
     if (!is.null(contrasts_results$replicate_averaging)) {
       da_model$replicate_averaging <- contrasts_results$replicate_averaging

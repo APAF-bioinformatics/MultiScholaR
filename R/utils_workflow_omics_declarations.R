@@ -1861,6 +1861,7 @@ omicsDaOperation <- function(binding) {
         fixed = list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
             result <- binding$run_da(object, parameters)
+            labels_record <- omicsDesignLabelsRecord(object@design_matrix, parameters$formula)
             object <- NULL
             result$theObject <- NULL
             accepted <- list(schema = paste0(binding$prefix, ".da_references.v1"), source = store$source, tables = list(),
@@ -1881,6 +1882,7 @@ omicsDaOperation <- function(binding) {
             # KIT-201 (D3): the TREAT moderation the DA ran under (the replay rule marker).
             accepted$model <- c(list(model = "limma", formula_used = parameters$formula, eBayes_trend = TRUE,
                 eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)), workflowTreatModerationRecord(),
+                labels_record,
                 omicsDaBlockRecord(list(list(
                     block_reason = lapply(result$contrasts_results, function(entry) entry$fit.eb$block_reason),
                     uses_duplicate_correlation = lapply(result$contrasts_results, function(entry) entry$fit.eb$uses_duplicate_correlation),
@@ -3061,6 +3063,8 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
     model <- if (is.function(binding$da_model)) binding$da_model(parameters) else c(list(model = "limma",
         formula_used = parameters$formula, eBayes_trend = TRUE, eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)),
         workflowTreatModerationRecord())
+    # Transcriptomics derives its own model (`da_model`); its batch was a label already.
+    if (!is.function(binding$da_model)) model <- c(model, omicsDesignLabelsRecord(metadata$design_matrix, parameters$formula))
     model <- c(model, omicsDaBlockRecord(lapply(results, `[[`, "model")))
     # KIT-309 (A-01): the legacy RUV adjustment of each assay (k, status, note, caveat, the not-tested ids), from the first
     # comparison that holds it (every comparison reads the one saved fit), so the analysis record carries it as proteomics' does

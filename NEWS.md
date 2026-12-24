@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (UX review, replay). An analysis record made before batch, group and factor columns were read as labels replays with its own numbers (the column enters the model as a number, as when it was recorded), and the replay says so. A new run records the label rule.
  * DRAFT WORDING FOR THE OWNER (UX review). A sample with no value in a design column that the model formula uses (for example an empty batch) was left out of the differential analysis without a word. The analysis now stops before fitting and names the samples and the column (proteomics, including DIA with limpa, lipidomics, metabolomics, transcriptomics). Results of an earlier project where this happened used fewer samples than the design lists.
  * DRAFT WORDING FOR THE OWNER (UX review). The proteomics Design page no longer stops when an imported design has a numeric batch column and the data has a Batch column.
  * DRAFT WORDING FOR THE OWNER (UX review C-new-5). A proteomics project started with "Import Existing Design" can now make a session file ("Export Filtered Data Session"), which loads again. All four design imports now also leave design_matrix.tab and contrast_strings.tab in the project, so the report of such a project no longer says "Design matrix file not found" and holds its sentence on the model tested (lipidomics and metabolomics too).

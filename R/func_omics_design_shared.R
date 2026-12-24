@@ -106,16 +106,36 @@ assertOmicsDaDesignValues <- function(design, formula, samples = NULL, sample_co
 }
 
 #' A design table as a model takes it: a label column held as a number, a date or TRUE/FALSE (a project saved
-#' by an earlier version) is turned into text. Text and factor columns are returned as they are.
+#' by an earlier version) is turned into text. Text and factor columns are returned as they are. A replay of an
+#' analysis recorded before that rule takes the table as it is (`workflowReplayRuleMarkers$design_columns`).
 #' @param design A design table.
 #' @return The design table.
 #' @noRd
 asOmicsDesignLabels <- function(design) {
+    if (identical(getOption("MultiScholaR.design_columns"), "as_read")) return(design)
     for (column in intersect(OMICS_DESIGN_LABEL_COLUMNS, names(design))) {
         values <- design[[column]]
         if (!is.character(values) && !is.factor(values)) design[[column]] <- as.character(values)
     }
     design
+}
+
+#' The columns of a model formula whose meaning the label rule changes: label columns held as numbers or dates.
+#' @param design A design table. @param formula The model formula, as text or a formula.
+#' @return Column names.
+#' @noRd
+omicsDesignNumberLabelColumns <- function(design, formula) {
+    columns <- intersect(intersect(all.vars(stats::as.formula(formula)), OMICS_DESIGN_LABEL_COLUMNS), names(design))
+    Filter(function(column) is.numeric(design[[column]]) || inherits(design[[column]], c("Date", "POSIXt")), columns)
+}
+
+#' The DA model record's field for the label rule: `list(design_columns = "labels")` when the rule changed the model of
+#' this run, else an empty list (the model is the same under both rules, or a record made before is being replayed).
+#' @noRd
+omicsDesignLabelsRecord <- function(design, formula) {
+    changed <- !identical(getOption("MultiScholaR.design_columns"), "as_read") &&
+        length(omicsDesignNumberLabelColumns(design, formula)) > 0L
+    if (changed) list(design_columns = "labels") else list()
 }
 
 # ------------------------------------------------------------------------------------------------
