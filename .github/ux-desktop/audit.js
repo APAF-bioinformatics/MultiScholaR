@@ -634,7 +634,6 @@ M.integration = async () => {
   const pressButton = async (testid, wait = true) => { const s = `(()=>{const e=document.querySelector('[data-testid="${testid}"]');const b=e&&(e.matches('button,a')?e:e.querySelector('button,a'));return b&&!b.disabled?b:null})()`; await page.waitFor(`!!${s}`, 120000, testid); await page.eval(`${s}.click()`); if (wait) await settle(900000, 5000); };
   await tab('import'); await pressButton('integration-import-commit'); await desk('integration imported');
   await tab('alignment'); await pressButton('integration-alignment-confirm'); await desk('table confirmed');
-  await closeAsk('table-confirmed');
   await tab('model'); await pressButton('integration-model-run', false); await sleep(2500); await desk('training'); shot('int-training');
   await closeAsk('training');
   await settle(900000, 6000); await page.notes('trained'); await desk('trained'); shot('int-trained');

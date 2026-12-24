@@ -19,6 +19,7 @@ case "$1" in
   local-a) for r in dia lfq tmt; do go route local "$r"; done ;;
   local-b) for r in limpa metab lipid trx; do go route local "$r"; done ;;
   special) go integration int integration; go route first limpa UX_SHORT=1; go reopen reopen limpa; go route first lfq UX_SHORT=1; go reopen reopen lfq ;;
+  integration) go integration int integration ;;
   special-b) go route first dia UX_SHORT=1; go reopen reopen dia; go route first metab UX_SHORT=1; go reopen reopen metab; go stop stop limpa ;;
   big) for r in metab lipid trx; do s=1000; [ "$r" = lipid ] && s=300; [ "$r" = trx ] && s=60; go route big "$r" UX_SCALE=$s UX_SHORT=1; done ;;
   exfat) mount_exfat || { echo "no exfat"; exit 0; }
