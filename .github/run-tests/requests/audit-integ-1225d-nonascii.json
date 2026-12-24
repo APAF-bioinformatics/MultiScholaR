@@ -1,0 +1,31 @@
+{
+  "requested_by": "Audit of ux-fix2-integration-1224: probes",
+  "label": "audit integration last nonascii",
+  "package_commit": "25bd7f50aa020b1808f6c1099f7e62df8dd1c6a1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/audit-integ/third.R",
+      "args": [],
+      "env": {
+        "AU_JOBS": "new:nonascii",
+        "AU_SPY": "1"
+      },
+      "out": "audit-out",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
