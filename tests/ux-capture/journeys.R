@@ -43,6 +43,29 @@ uxProtStages <- function(lane, enrich = character(), shipped_ruv = FALSE) {
         h$e2e_run_prot_dia_limpa_qc(x$driver, timeout = uxTimeout)
         h$e2e_wait_for_r6_state(x$driver, "proteomics", "peptide_count_filtered", timeout = uxTimeout)
       } else if (identical(lane$workflow_type, "DIA")) {
+        if (nzchar(Sys.getenv("UX_QVALUE_LATE"))) {
+          # Round two: go on without the Q-value filter, apply it afterwards, undo, then the usual path.
+          qc <- function(input) h$e2e_input_id("proteomics", "qc", input)
+          tab <- function(name) h$e2e_set_input_and_idle(x$driver, qc("peptide_qc-peptide_filter_tabs"), name, timeout = uxTimeout)
+          press <- function(id) h$e2e_click_input_id(x$driver, qc(id), timeout = uxTimeout)
+          h$e2e_switch_workflow_tab(x$driver, "proteomics", "quality_control")
+          h$e2e_wait_for_selector(x$driver, "prot-tab-qc", timeout = uxTimeout)
+          h$e2e_set_input_and_idle(x$driver, qc("qc_tabs_lfq"), "Peptide QC", timeout = uxTimeout)
+          tab("Precursor Rollup")
+          press("peptide_qc-rollup-apply_rollup")
+          uxShot(x$driver, "late_qvalue_1_question", "pressed Apply rollup with no Q-value filter", force = TRUE)
+          press("peptide_qc-rollup-rollup_without_qvalue")
+          h$e2e_wait_for_r6_state(x$driver, "proteomics", "precursor_rollup", timeout = uxTimeout)
+          uxShot(x$driver, "late_qvalue_2_rollup", "went on without it", force = TRUE)
+          tab("Q-Value Filter")
+          press("peptide_qc-qvalue_filter-apply_qvalue_filter")
+          h$e2e_wait_for_r6_state(x$driver, "proteomics", "qvalue_filtered", timeout = uxTimeout)
+          Sys.sleep(8)
+          uxShot(x$driver, "late_qvalue_3_applied", "applied the Q-value filter after the rollup", force = TRUE)
+          press("peptide_qc-qvalue_filter-revert_qvalue")
+          press("peptide_qc-qvalue_filter-revert_qvalue_confirm")
+          h$e2e_wait_for_r6_state(x$driver, "proteomics", "raw_data_s4", timeout = uxTimeout)
+        }
         h$e2e_run_prot_dia_qc(x$driver, timeout = uxTimeout)
         h$e2e_wait_for_step_status(x$driver, "proteomics", "quality_control", "complete", timeout = uxTimeout)
       } else {
