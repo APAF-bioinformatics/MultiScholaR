@@ -385,7 +385,7 @@ test_that("MCI-016.4 render matrix covers combined/per-assay filters, plots, tab
   expect_identical(selector_state$contrastChoices, c("KO_vs_WT", "RES_vs_WT"))
   expect_identical(selector_state$assayChoices, c("Combined", "LCMS_Pos", "GCMS"))
   expect_identical(selector_state$tableAssayChoices, c("All", "LCMS_Pos", "GCMS"))
-  expect_identical(capture$select_updates[[4L]]$selected, "Combined")
+  expect_identical(capture$select_updates[[4L]]$selected, "LCMS_Pos") # G2-10: with several assays the volcano opens on the first
   expect_identical(capture$select_updates[[6L]]$selected, "All")
 })
 

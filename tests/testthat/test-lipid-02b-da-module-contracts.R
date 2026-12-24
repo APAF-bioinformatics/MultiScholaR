@@ -789,7 +789,7 @@ test_that("buildLipidDaStatusText keeps the waiting, ready, and plain-complete g
             daResultsList = NULL,
             currentS4Object = NULL
         ),
-        "Waiting for data.\nClick 'Load Filtered Session' to begin."
+        "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
     )
 
     expect_identical(
@@ -2768,7 +2768,7 @@ test_that("buildLipidDaResultsTableWidget keeps filtering and DT formatting stab
     expect_identical(datatable_calls$options$pageLength, 25)
     expect_true(isTRUE(datatable_calls$options$scrollX))
     expect_identical(datatable_calls$options$dom, "Bfrtip")
-    expect_identical(datatable_calls$options$buttons, c("copy", "csv", "excel"))
+    expect_identical(datatable_calls$options$buttons, diaDisplayTablePageButtons())
     expect_identical(datatable_calls$extensions, "Buttons")
     expect_identical(datatable_calls$rownames, FALSE)
     expect_identical(datatable_calls$filter, "top")
