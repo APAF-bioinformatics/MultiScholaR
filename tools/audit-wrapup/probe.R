@@ -1,0 +1,25 @@
+# Audit of ux-fix-wrapup-1224: run test files from the audited head (and the audit's own probe) against the R code of one commit.
+# Usage: probe.R <tag> <commit> <file,file,...> (test files taken from the audited head; "probe" is tools/audit-wrapup/probe-body.R)
+args <- commandArgs(trailingOnly = TRUE)
+tag <- args[[1L]]; commit <- args[[2L]]; files <- strsplit(args[[3L]], ",", fixed = TRUE)[[1L]]
+head <- "c9d8424b93d018548fd16a05822c0eb838352efd"
+here <- getwd()
+out <- file.path(here, "audit-out", tag)
+dir.create(out, recursive = TRUE, showWarnings = FALSE)
+tree <- file.path(tempdir(), "tree")
+stopifnot(system2("git", c("worktree", "add", "--detach", tree, commit)) == 0L)
+setwd(tree)
+stopifnot(system2("git", c("checkout", head, "--", "tests")) == 0L)
+file.copy(file.path(here, "tools/audit-wrapup/probe-body.R"), "tests/testthat/test-zz-audit-probe.R")
+Sys.setenv(NOT_CRAN = "true", AUDIT_OUT = out)
+cat("R code of", system2("git", c("rev-parse", "HEAD"), stdout = TRUE), "tests of", head, "\n")
+pkgload::load_all(".", export_all = TRUE, helpers = TRUE)
+rows <- lapply(files, function(file) {
+  path <- file.path("tests/testthat", if (identical(file, "probe")) "test-zz-audit-probe.R" else file)
+  result <- testthat::test_file(path, reporter = "summary", stop_on_failure = FALSE)
+  for (test in result) for (x in test$results) if (inherits(x, c("expectation_failure", "expectation_error")))
+    cat(file, "|", test$test, "|", gsub("\n", " ", substr(conditionMessage(x), 1L, 400L)), "\n", file = file.path(out, "failures.txt"), append = TRUE)
+  d <- as.data.frame(result)
+  data.frame(file = file, passed = sum(d$passed), failed = sum(d$failed), errors = sum(d$error), skipped = sum(d$skipped))
+})
+utils::write.table(do.call(rbind, rows), file.path(out, "counts.tsv"), sep = "\t", row.names = FALSE, quote = FALSE)
