@@ -49,7 +49,7 @@ S.signals = async () => {
   await start(UNSAVED); pressClose(); await sleep(3000); const t = Date.now(); process.kill(child.pid, 'SIGTERM'); log('SIGTERM with the question open', await waitExit(10000), `${exited ? exited.at - t : '-'} ms`); await end();
 };
 const click = (x, y) => { if (WIN) L.ps('lclick', x, y); else { L.xdo('mousemove', String(x), String(y)); L.xdo('click', '1'); } };
-const menuFolder = async () => { const w = win(); log('window', w); click(w.x + (WIN ? 24 : 16), w.y + (WIN ? 42 : 34)); await sleep(1200); shot('menu'); click(w.x + 60, w.y + (WIN ? 66 : 60)); await sleep(2500); };
+const menuFolder = async () => { const w = win(); log('window', w); click(w.x + (WIN ? 24 : 16), w.y + (WIN ? 42 : -7)); await sleep(1200); shot('menu'); click(w.x + 60, w.y + (WIN ? 83 : 18)); await sleep(2500); };
 S.waiting = async () => { // a question waits behind another box and what it says changes
   await start(UNSAVED); const p = await new L.Page().connect(5000); await menuFolder(); shot('folder-box'); log('folder box', L.windows().map((w) => w.title), boxes());
   pressClose(); await sleep(3000); log('close pressed behind it', { windows: L.windows().map((w) => w.title) });
