@@ -148,6 +148,19 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             workflow_data$tab_status <- integrationImportStatus(shiny::isolate(workflow_data$tab_status))
             status(list(type = "ok", text = sprintf(texts[["import_done"]], length(result$omics), length(result$views),
                 result$runs, result$biological_samples)))
+        }
+        # UX review G1-37: what a new import would remove.
+        at_stake <- function() !is.null(workflow_data$integration_alignment) || !is.null(workflow_data$integration_model)
+        shiny::observeEvent(input$import, {
+            if (!at_stake()) return(commit())
+            shiny::showModal(shiny::modalDialog(title = texts[["import_again_title"]], shiny::p(texts[["import_again_text"]]),
+                footer = shiny::tagList(shiny::actionButton(session$ns("import_again"), texts[["import_again_yes"]],
+                    class = "btn-danger"), shiny::modalButton(texts[["import_again_no"]])), easyClose = FALSE))
+        })
+        shiny::observeEvent(input$import_again, {
+            shiny::removeModal()
+            # A second press of the same question finds nothing left to remove.
+            if (at_stake()) commit()
         })
         scan
     })

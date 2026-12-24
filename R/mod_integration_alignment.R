@@ -211,7 +211,6 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             }
             workflow_data$integration_alignment <- confirmed
             integrationMarkStaleModel(workflow_data)
-            integrationMarkStaleModel(workflow_data)
             tab_status <- workflow_data$tab_status
             tab_status$integration_alignment <- "complete"
             workflow_data$tab_status <- tab_status

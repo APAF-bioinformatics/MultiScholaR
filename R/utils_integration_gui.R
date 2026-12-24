@@ -619,9 +619,6 @@ integrationGuiTexts <- function() {
         # UX review G1-23. %s: the button's label.
         model_stale = paste("The sample table has changed since this model was trained. These results are for the earlier",
             "table. Press '%s' again."),
-        # UX review G1-23. %s: the button's label.
-        model_stale = paste("The sample table has changed since this model was trained. These results are for the earlier",
-            "table. Press '%s' again."),
         model_limits_pointer = "Read the limitations of this model on the Results tab before drawing conclusions from it.",
         col_samples_tested = "Samples",
         # KIT-348 (E5); DRAFT wording for the owner.
@@ -2168,45 +2165,6 @@ integrationSaveDesign <- function(samples, dir) {
     path <- file.path(dir, "integration_design.tsv")
     vroom::vroom_write(samples, path, delim = "\t", na = "NA", progress = FALSE)
     path
-}
-
-#' Whether the model shown was trained on another sample table than the one confirmed now (UX review G1-23), and the
-#' step bar with it: the Model and Results steps open again and Enrichment and Record close; a table confirmed as the model
-#' has it (or a model trained on the confirmed table) gives the steps back. Called where the confirmed table or the model
-#' changes.
-#' @param workflow_data The integration bus.
-#' @return Nothing; sets `workflow_data$integration_model_stale`.
-#' @noRd
-integrationMarkStaleModel <- function(workflow_data) {
-    shiny::isolate({
-        trained <- workflow_data$integration_model$samples
-        confirmed <- workflow_data$integration_alignment$samples
-        stale <- !is.null(trained) && !is.null(confirmed) && !identical(trained, confirmed)
-        before <- workflow_data$integration_steps_before_stale
-        status <- workflow_data$tab_status
-        steps <- c("integration_model", "integration_results", "integration_enrichment", "integration_record")
-        if (stale && is.null(before)) {
-            workflow_data$integration_steps_before_stale <- status[intersect(steps, names(status))]
-            status[["integration_model"]] <- "pending"
-            status[["integration_results"]] <- "pending"
-            status[["integration_enrichment"]] <- "disabled"
-            status[["integration_record"]] <- "disabled"
-            workflow_data$tab_status <- status
-        } else if (!stale && !is.null(before)) {
-            workflow_data$integration_steps_before_stale <- NULL
-            status[names(before)] <- before
-            workflow_data$tab_status <- status
-        }
-        workflow_data$integration_model_stale <- stale
-    })
-    invisible(NULL)
-}
-
-#' The box that says the model shown is of an earlier sample table (UX review G1-23), or NULL.
-#' @noRd
-integrationStaleModelUi <- function(workflow_data, texts = integrationGuiTexts()) {
-    if (!isTRUE(workflow_data$integration_model_stale)) return(NULL)
-    shiny::div(class = "alert alert-warning", role = "alert", sprintf(texts[["model_stale"]], texts[["run_button"]]))
 }
 
 #' Whether the model shown was trained on another sample table than the one confirmed now (UX review G1-23), and the
