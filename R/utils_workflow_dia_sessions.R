@@ -1409,6 +1409,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping", "ruv_control_list")) {
         workflow_data[[field]] <- imported$metadata[[field]]
     }
+    # The protein counts study_parameters.txt states; a later Save would otherwise leave them out.
+    if (!is.null(imported$metadata$protein_counts)) workflow_data$protein_counts <- imported$metadata$protein_counts
     restoreDIANativeOrganism(workflow_data, manager)
     workflow_data$native_session_restored <- Sys.time()
     adopted <- TRUE
