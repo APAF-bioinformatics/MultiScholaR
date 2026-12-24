@@ -707,6 +707,38 @@ for (class in c("lipid", "metab")) {
         k194ExpectRerun(fx, runs, paste("T3 (b)", class))
     })
 
+    test_that(paste("a second identical normalisation with RUV is analysed:", class), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        seen <- k194Notes()
+        input <- k194Input(ruv = kit172LegacyRuv("manual"))
+        for (route in c("in_process", "managed")) {
+            fx <- k194Fixture(file.path(root, route), class)
+            k194Defer(fx)
+            rec <- k194Runner(fx$workflow)
+            runner <- if (identical(route, "managed")) rec$runner
+            nd <- omicNormReactiveState()
+            tables <- list()
+            for (run in 1:2) {
+                info <- paste(class, route, "run", run)
+                k194Run(fx, nd, input, runner)
+                k194ExpectRun(fx, nd, info)
+                expect_identical(k194Head(fx), paste0(fx$prefix, "_ruv_corrected"), info = info)
+                expect_identical(k194Da(fx)$runs, 1L, info = paste(info, "before the correlation step"))
+                expect_true(isTRUE(k194Apply(fx, nd, runner)), info = info)
+                out <- k194Da(fx)
+                expect_identical(out$runs, 1L, info = paste(info, paste(seen$notes, collapse = " | ")))
+                tables[[run]] <- k194Matrix(fx, NULL)
+                expect_true(isTRUE(k194Skip(fx, nd)), info = info)
+                expect_identical(k194Da(fx)$runs, 1L, info = paste(info, "after Skip"))
+            }
+            expect_identical(tables[[2L]], tables[[1L]], info = paste(class, route))
+            # A table before the normalisation is still refused.
+            selectWorkflowStateReference(k194Owner(fx), paste0(fx$prefix, "_qc_complete"))
+            expect_identical(k194Da(fx)$runs, 0L, info = paste(class, route, "after going back"))
+        }
+    })
+
     test_that(paste("KIT-194 T3 (c, d):", class, "ITSD by pattern runs again from the start; a fresh tab at the result refuses"), {
         skip_if_not(workflowOwnerCapable())
         root <- withr::local_tempdir()
