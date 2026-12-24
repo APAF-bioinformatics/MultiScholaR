@@ -1,0 +1,28 @@
+{
+  "requested_by": "Independent re-audit of ux-fix2-import-prot-b-1224 (proteomics import repairs)",
+  "label": "aipb-plex-1",
+  "package_commit": "b2e4ed0b9265bc37ab9ba33ee5323479cb56e134",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzaip-plex-two.R",
+    "test-zzaip-plex-confounded.R",
+    "test-zzaip-plex-lone.R",
+    "test-zzaip-plex-someF.R",
+    "test-zzaip-plex-ownF.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
