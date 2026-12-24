@@ -942,7 +942,7 @@ validateOmicGuiSummary <- function(summary, shell, schema) {
     checkOmicGuiFields(copy, schema$summary_copy, "summary$copy")
     checkOmicGuiFields(copy, schema$summary_copy_optional, "summary$copy", required = FALSE)
     if (!"required" %in% names(copy)) omicGuiConfigAbort("summary$copy$required", "is missing")
-    if (!is.null(copy$required) && !omicGuiFieldHasType(copy$required, "chr")) {
+    if (!is.null(copy$required) && !omicGuiFieldHasType(copy$required, "chr0")) {
         omicGuiConfigAbort("summary$copy$required", "must be NULL or the required artifacts' names")
     }
     integration <- summary$integration

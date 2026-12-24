@@ -281,7 +281,8 @@ test_that("the report of a second project is rendered from its own folders", {
 test_that("a session file R cannot read is refused in plain words (lipidomics and metabolomics)", {
     root <- withr::local_tempdir()
     writeLines("not a session", file.path(root, "lipid_filtered_session_data_latest.rds"))
-    out <- loadWorkflowOmicsDaSession(list(omic_type = "lipidomics"), list(state_manager = NULL), new.env(),
+    workflow <- omicsTestOwner(experiment_paths = list(source_dir = root), bind = FALSE)
+    out <- loadWorkflowOmicsDaSession(list(omic_type = "lipidomics"), workflow, new.env(),
         list(source_dir = root), list(file = "lipid_filtered_session_data_latest.rds"))
     expect_identical(out$status, "error")
     expect_identical(out$message, paste("the saved session file could not be read. On the Normalization tab, press",
