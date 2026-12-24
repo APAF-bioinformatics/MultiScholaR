@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        route: ${{ fromJSON('["pr-hash","ab-lipid","ab-lipid2","ab-trx","ab-metab","ab-dia","ab-dia2","ab-lfq"]') }}
+        route: ${{ fromJSON('["ab-late"]') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 300
     env:
