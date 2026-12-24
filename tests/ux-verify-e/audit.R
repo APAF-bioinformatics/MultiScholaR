@@ -140,7 +140,7 @@ other_seed <- function(kind) {
   other
 }
 with_seed <- function(path, code) {
-  base_seed <- h$e2e_lane_seed_path
+  force(path); base_seed <- h$e2e_lane_seed_path
   assign("e2e_lane_seed_path", function(...) path, envir = h); on.exit(assign("e2e_lane_seed_path", base_seed, envir = h)); force(code)
 }
 foreign_import <- function(x, folder, label, answers = c("foreign", "resave")) {
