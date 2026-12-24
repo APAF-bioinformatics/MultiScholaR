@@ -231,7 +231,8 @@ integrationRecordTexts <- function() {
             "the recorded one."),
         # KIT-349 (VAL-853; DRAFT). %s: the log2 counts per million; %d: the samples; %s: the genes removed, data set by data set.
         methods_min_expression = paste("Before the features were selected, transcriptomics genes were kept only when their log2",
-            "counts per million reached %s in at least %d samples (set from the size of the smallest group, as edgeR's filterByExpr does); genes removed: %s."),
+            "counts per million reached %s in at least %d samples (set from the size of the smallest group, as edgeR's filterByExpr does); genes removed: %s.",
+            "The cut-off was calibrated on bacterial RNA data and is used for every organism."),
         # KIT-349 (VAL-855; DRAFT). %s: what was removed.
         methods_remove_before_training = paste("Before the features were selected and the model was trained, %s was removed from",
             "every feature (residuals of a per-feature fit), so the factors describe what is shared inside the groups."),

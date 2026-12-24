@@ -358,7 +358,7 @@ integrationGuiTexts <- function() {
         choice_min_expression_none = "all genes",
         help_min_expression = paste("Genes with very few reads are noisy, and choosing the genes that vary most favours them.",
             "This rule leaves out the genes with too few reads before the genes are chosen. The cut-off was calibrated on",
-            "bacterial RNA data."),
+            "bacterial RNA data and is used for every organism."),
         # KIT-349 (VAL-855, S6; DRAFT).
         param_remove_before_training = "Remove before training",
         choice_remove_before_training_none = "nothing",
