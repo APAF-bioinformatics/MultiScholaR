@@ -356,7 +356,7 @@ omicImportCounted <- function(n, noun) paste0(format(n, big.mark = ","), " ", no
 #' @noRd
 omicImportCountsStatus <- function(data, id_col, name_col,
                                    samples = setdiff(names(data), c(id_col, name_col))[
-                                       !omicsNonSampleColumns(setdiff(names(data), c(id_col, name_col)), "counts")],
+                                       !omicsCountNonSample(data, setdiff(names(data), c(id_col, name_col)))],
                                    refusal = character()) {
     text <- samples[!vapply(data[samples], is.numeric, logical(1))]
     if (!length(samples)) {
@@ -927,7 +927,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         if (identical(local_data$detected_format, "trx_counts")) {
             shiny::req(local_data$assay1_data, id_col())
             return(omicImportCountsStatus(local_data$assay1_data, id_col(), annotation_col(), sample_columns(),
-                import_refusal()))
+                utils::head(c(mark_refusals(), import_refusal()), 1L)))
         }
         omicImportFormatStatus(local_data$detected_format, import$format_labels,
             local_data$assay1_import_result$sample_columns)
