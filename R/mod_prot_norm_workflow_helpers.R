@@ -1238,7 +1238,6 @@ runProtNormExportObserver <- function(
       sourceDir = source_dir
     )
 
-    markSessionExported(workflowData)
     showNotificationFn(
       sprintf(
         "Filtered session data exported successfully!\nSaved as: %s\nSee summary file for details.",

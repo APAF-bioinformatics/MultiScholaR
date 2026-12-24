@@ -24,7 +24,6 @@
     "files": [
       "main.js",
       "choose-path.js",
-      "messages.js",
       "preload.js",
       "package.json"
     ],
@@ -36,10 +35,6 @@
       {
         "from": "entry.R",
         "to": "entry.R"
-      },
-      {
-        "from": "build/icon.png",
-        "to": "icon.png"
       },
       {
         "from": "stamp",
@@ -59,9 +54,8 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "runAfterFinish": true,
+      "runAfterFinish": false,
       "differentialPackage": false,
-      "include": "uninstall.nsh",
       "shortcutName": "MultiScholaR",
       "createStartMenuShortcut": true,
       "artifactName": "MultiScholaR-Setup-${version}.exe"
