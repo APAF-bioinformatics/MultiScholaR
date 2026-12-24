@@ -77,9 +77,15 @@ library(testthat)
   load_early <- function(driver) {
     driver$get_js(sprintf("$(document.getElementById(%s)).trigger('change'); document.querySelector('[data-testid=%s]').click(); true",
       jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE), paste0(prefix, "-da-load-session")))
-    Sys.sleep(1)
-    expect_match(.omics_session_text(driver, ".shiny-notification"), "The file is still being uploaded", fixed = TRUE)
-    expect_no_match(.omics_session_text(driver, ".shiny-notification"), "loaded. Next", fixed = TRUE)
+    said <- ""
+    until <- Sys.time() + 60
+    while (!nzchar(said) && Sys.time() < until) {
+      Sys.sleep(0.2)
+      said <- .omics_session_text(driver, ".shiny-notification")
+    }
+    cat("\n---- Load pressed before the file arrived ----\n", said, "\n")
+    expect_match(said, "The file is still being uploaded", fixed = TRUE)
+    expect_no_match(said, "loaded. Next", fixed = TRUE)
     Sys.sleep(10)
     e2e_wait_for_idle(driver, timeout = 240000L)
   }
