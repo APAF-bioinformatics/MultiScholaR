@@ -132,14 +132,17 @@ registerDesktopState <- function(session, values) {
   sent <- NULL
   if (!is.function(session$onFlushed)) return(invisible(NULL))
   session$onFlushed(function() {
-    state <- shiny::isolate(list(
-      unsaved = as.list(desktopUnsavedWork(values$workflow_state, session$userData$exported_work)),
-      projectDir = if (!is.null(values$project_dirs)) values$project_base_dir
-    ))
-    if (!identical(state, sent)) {
-      sent <<- state
-      session$sendCustomMessage("msr-desktop-state", state)
-    }
+    # A flush can follow the session's end (an observer's error ends it): there is then nothing to tell.
+    tryCatch({
+      state <- shiny::isolate(list(
+        unsaved = as.list(desktopUnsavedWork(values$workflow_state, session$userData$exported_work)),
+        projectDir = if (!is.null(values$project_dirs)) values$project_base_dir
+      ))
+      if (!identical(state, sent)) {
+        sent <<- state
+        session$sendCustomMessage("msr-desktop-state", state)
+      }
+    }, error = function(error) logger::log_debug(logger::skip_formatter(conditionMessage(error))))
   }, once = FALSE)
   invisible(NULL)
 }
