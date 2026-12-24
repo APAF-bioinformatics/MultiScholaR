@@ -691,18 +691,6 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             designMatrix = NULL, error = conditionMessage(refused)))
     }
     fallbackWritten <- FALSE
-    basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
-    if (!isTRUE(argsSaved) && !file.exists(basicParamsFile)) {
-        fallbackWritten <- tryCatch({
-            writeLines(paste("Study Parameters", "================", "", paste("Workflow Name:", label),
-                paste("Description:", description), paste("Timestamp:", Sys.time()),
-                "Note: Some parameters could not be saved due to serialization issues", sep = "\n"), basicParamsFile)
-            TRUE
-        }, error = function(e) {
-            logger::log_error(logger::skip_formatter(paste("Failed to create basic study_parameters.txt:", conditionMessage(e))))
-            FALSE
-        })
-    }
     tryCatch({
         contrastsTbl <- workflowData$contrasts_tbl
         designMatrix <- workflowData$design_matrix
@@ -713,6 +701,19 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             contrastsTbl <- readr::read_tsv(file.path(paths$source_dir, "contrasts_tbl.tab"), show_col_types = FALSE)
         }
         if (identical(omicType, "proteomics")) protSummaryEnsureSessionFile(workflowData, paths$source_dir)
+        # After the session file: it then never holds this placeholder.
+        basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
+        if (!isTRUE(argsSaved) && !file.exists(basicParamsFile)) {
+            fallbackWritten <- tryCatch({
+                writeLines(paste("Study Parameters", "================", "", paste("Workflow Name:", label),
+                    paste("Description:", description), paste("Timestamp:", Sys.time()),
+                    "Note: Some parameters could not be saved due to serialization issues", sep = "\n"), basicParamsFile)
+                TRUE
+            }, error = function(e) {
+                logger::log_error(logger::skip_formatter(paste("Failed to create basic study_parameters.txt:", conditionMessage(e))))
+                FALSE
+            })
+        }
         if (!is.null(config$copy$gate)) config$copy$gate()
         useWorkflowProjectDirs(config, projectDirs, catFn)
         # P-30 route B: the copy's workbook transients are freed by R but kept by the allocator, so its free pages are
@@ -760,15 +761,15 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         # KIT-219: what was left out of the enrichment files, stated after the notice (T1, T1b).
         left <- if (!is.null(notCurrent)) paste0(" ", workflowEnrichmentNotCopiedText(notCurrent, omicType))
         if (length(failed) > 0L) {
-            notify(paste0("Publication files copied, but the combined results workbook failed: ",
+            notify(paste0("The copy is incomplete: the combined results workbook failed: ",
                 workflowSummaryWorkbookFailureText(failed), left), "error", 10)
             logger::log_error(logger::skip_formatter(paste("Combined results workbook failed:",
                 workflowSummaryWorkbookFailureText(failed))))
         } else if (!is.null(notCurrent)) {
-            notify(paste0("Publication files copied.", if (length(optional) > 0L)
-                paste0(" ", omicSummaryNotCopiedText(optional)), left), "warning", 10)
+            notify(paste0(if (length(optional) > 0L) paste("The copy is incomplete.", omicSummaryNotCopiedText(optional)) else
+                "Publication files copied.", left), "warning", 10)
         } else if (length(optional) > 0L) {
-            notify(paste("Publication files copied.", omicSummaryNotCopiedText(optional)), "warning", 10)
+            notify(paste("The copy is incomplete.", omicSummaryNotCopiedText(optional)), "warning", 10)
         } else {
             notify("Publication files copied", "message", 5)
         }
@@ -797,8 +798,11 @@ workflowSummaryIsWorkbookFailure <- function(failure) {
 #' @return A string.
 #' @noRd
 workflowSummaryWorkbookFailureText <- function(failed) {
-    paste(vapply(failed, function(failure) sprintf("%s (%s)", basename(failure$path %||% failure$source %||% "?"),
-        failure$error %||% "failed"), character(1)), collapse = "; ")
+    paste(vapply(failed, function(failure) {
+        file <- failure$path %||% failure$source %||% "?"
+        folder <- if (!identical(dirname(file), ".")) paste(" in", dirname(file)) else ""
+        sprintf("%s%s (%s)", basename(file), folder, failure$error %||% "failed")
+    }, character(1)), collapse = "; ")
 }
 
 #' Return the allocator's free pages to the system after the publication copy (P-30 route B): the package's
@@ -837,7 +841,7 @@ useWorkflowProjectDirs <- function(config, projectDirs, catFn = cat) {
 #' @noRd
 renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicType, label, notify, progress,
     within = function(message, code) code, renderFn = RenderReport, exportRecordFn = exportWorkflowAnalysisRecordBundle,
-    downloadFileFn = utils::download.file, catFn = cat) {
+    downloadFileFn = utils::download.file, catFn = cat, description = "") {
     paths <- projectDirs[[omicType]]
     if (!omicType %in% names(projectDirs) || is.null(paths$base_dir)) {
         notify("Error: Project directories not properly initialized", "error", 10)
@@ -909,10 +913,57 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
             list(path = NULL, template = template, templateSource = NULL, bundleError = NULL)
         } else {
             progress(0.5, "Rendering report...")
+            done <- workflowSummaryReportSettings(config, workflowData, paths, omicType, label, description, catFn = catFn)
+            on.exit(done(), add = TRUE)
             workflowSummaryRenderReport(config, workflowData, paths, omicType, label, template, templateSource, notify,
                 progress, renderFn, exportRecordFn)
         }
     })
+}
+
+#' The settings and the analysis record of the current analysis for a report made without "Save Workflow Arguments". The
+#' record is removed again after the report, so that it does not count as a Save. A failure is logged: the report is then
+#' made from what the project holds.
+#' @return A function that removes what was only there for the report.
+#' @noRd
+workflowSummaryReportSettings <- function(config, workflowData, paths, omicType, label, description,
+    createFn = createWorkflowArgsFromConfig, recordFn = writeWorkflowAnalysisRecord, catFn = cat) {
+    nothing <- function() invisible(NULL)
+    manager <- workflowData$state_manager
+    if (!usesWorkflowReferenceStates(manager) || is.null(paths$source_dir)) return(nothing)
+    record <- file.path(paths$source_dir, "analysis_record.json")
+    # A record here is a Save's, and the guards above have accepted it as current.
+    if (file.exists(record)) return(nothing)
+    tryCatch({
+        state <- workflowSummaryFinalState(config, workflowData, omicType, catFn)
+        settings <- createFn(workflow_name = label, description = description, source_dir_path = paths$source_dir,
+            final_s4_object = state$finalS4Object, contrasts_tbl = state$contrastsTbl, workflow_data = workflowData,
+            omic_type = omicType)
+        if (workflowSummaryRecords(config, workflowData)) recordFn(manager, record)
+        # The copy of the settings in the publication folder is the one of the report.
+        copied <- paths$study_report_dir %||% file.path(paths$results_summary_dir %||% "", "Study_report")
+        if (is.character(settings) && file.exists(settings) && dir.exists(copied)) {
+            file.copy(settings, file.path(copied, "study_parameters.txt"), overwrite = TRUE)
+        }
+    }, error = function(e) {
+        logger::log_warn(logger::skip_formatter(paste("Settings for the report not written:",
+            cli::ansi_strip(conditionMessage(e)))))
+    })
+    function() unlink(record)
+}
+
+#' Whether a rendered report holds the note a template writes in place of a part that failed.
+#' @param path The report (Word).
+#' @return TRUE or FALSE (FALSE for a file that cannot be read as a Word file).
+#' @noRd
+workflowSummaryReportHasError <- function(path) {
+    if (!grepl("[.]docx$", path, ignore.case = TRUE)) return(FALSE)
+    text <- tryCatch({
+        connection <- unz(path, "word/document.xml")
+        on.exit(close(connection), add = TRUE)
+        paste(readLines(connection, warn = FALSE, encoding = "UTF-8"), collapse = "")
+    }, error = function(e) "", warning = function(w) "")
+    grepl("Error running Main function", gsub("<[^>]+>", "", text), fixed = TRUE)
 }
 
 #' The render and the record bundle (`renderWorkflowSummaryReport`'s second half).
@@ -933,7 +984,12 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
     }
     tryCatch({
         rendered <- renderFn(omic_type = omicType, experiment_label = label, rmd_filename = template)
-        if (!is.null(rendered) && file.exists(rendered)) {
+        if (!is.null(rendered) && file.exists(rendered) && workflowSummaryReportHasError(rendered)) {
+            notify(sprintf(paste("The report is not complete: part of it could not be written, and the file says which.",
+                "Press 'Save Workflow Arguments', then 'Generate Report' again. The incomplete file is %s."), rendered),
+                "error", NULL)
+            rendered <- NULL
+        } else if (!is.null(rendered) && file.exists(rendered)) {
             if (!isTRUE(config$report$record_after_success)) exportBundle()
             notify("Report generated successfully!", "message", 5)
             if (isTRUE(config$report$record_after_success)) exportBundle()

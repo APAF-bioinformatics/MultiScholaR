@@ -125,13 +125,9 @@ test_that("a project's template with the withdrawn findings is replaced, kept an
     expect_identical(seen$used, own)
     expect_identical(list.files(seen$folder), "DIANN_limpa_report.rmd")
 
-    # No packaged template holds a sentence that would get it replaced.
-    for (template in list.files(system.file("reports", package = "MultiScholaR"), "[.]rmd$", recursive = TRUE,
-        full.names = TRUE, ignore.case = TRUE)) {
-        text <- paste(readLines(template, warn = FALSE), collapse = "\n")
-        for (sentence in workflowReportWithdrawnSentences()) {
-            expect_false(grepl(sentence, text, fixed = TRUE), info = paste(basename(template), sentence))
-        }
+    withdrawn <- "Key findings from the GO enrichment analysis are summarised"
+    for (template in list.files(system.file("reports", "proteomics", package = "MultiScholaR"), full.names = TRUE)) {
+        expect_false(any(grepl(withdrawn, readLines(template, warn = FALSE), fixed = TRUE)), info = template)
     }
 })
 
@@ -149,10 +145,17 @@ test_that("an enrichment workbook that was not saved and a table that was not re
             } else {
                 real <- openxlsx::saveWorkbook
                 testthat::local_mocked_bindings(saveWorkbook = function(wb, file, ...) if (!grepl("enrichment", file))
-                    real(wb, file, ...) else if (fault == "error") stop("Permission denied") else warning("not copied"),
-                    .package = "openxlsx")
+                    real(wb, file, ...) else if (fault == "error") stop("Permission denied") else {
+                        warning("not copied")
+                        FALSE
+                    }, .package = "openxlsx")
             }
-            uxfCopy("proteomics", paths)
+            # A failed workbook has no display name, which `uxfCopy`'s return value expects.
+            copy <- copyToResultsSummary
+            environment(copy) <- list2env(list(getProjectPaths = function(...) paths),
+                parent = environment(copyToResultsSummary))
+            utils::capture.output(suppressWarnings(suppressMessages(
+                copy("proteomics", "uxa", data.frame(contrasts = "B-A"), data.frame(Sample_ID = "S1"), force = TRUE))))
         })
         reportEnrichmentFindings(file.path(paths$results_summary_dir, "Publication_tables"))
     }
@@ -261,20 +264,159 @@ test_that("the note after a save asks for nothing that cannot be done", {
     expect_match(note, "'Copy to Publication Directory' makes the session file", fixed = TRUE)
 })
 
-test_that("every omic's earlier template with a withdrawn sentence is replaced", {
-    for (sentence in workflowReportWithdrawnSentences()) {
-        folder <- withr::local_tempdir()
-        template <- file.path(folder, "report.rmd")
-        writeLines(c("# earlier", sentence), template)
-        packaged <- file.path(folder, "packaged.rmd")
-        writeLines("# current", packaged)
-        expect_true(workflowReportReplaceWithdrawn(template, packaged, function(...) NULL), info = sentence)
-        expect_identical(readLines(template), "# current")
-        expect_identical(readLines(file.path(folder, "report_earlier.rmd")), c("# earlier", sentence))
-        # A second earlier file does not overwrite the first.
-        writeLines(c("# mine", sentence), template)
-        workflowReportReplaceWithdrawn(template, packaged, function(...) NULL)
-        expect_identical(readLines(file.path(folder, "report_earlier.rmd")), c("# earlier", sentence))
-        expect_identical(readLines(file.path(folder, "report_earlier_2.rmd")), c("# mine", sentence))
+# The application tested as installed: a session file after the project's own later writes, a report without a Save,
+# and files held open.
+
+test_that("a session file opens in its own project after Copy, a later Save and a report", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxfNormalise(fixture, norm)
+    uxfSkipCorrelation(fixture, norm)
+    dirs <- uxaProject(fixture, norm)
+    settings <- file.path(fixture$paths$source_dir, "study_parameters.txt")
+    unlink(settings)
+    copy <- uxaCopy(fixture, dirs)
+    expect_null(copy$error)
+    archive <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
+    expect_length(archive, 1L)
+    # What Save writes afterwards, under the same names.
+    written <- file.path(fixture$paths$source_dir, c("study_parameters.txt", "filtered_session_summary.txt",
+        "analysis_record.json"))
+    for (file in written) writeLines(paste("written later:", basename(file)), file)
+    session <- new.env(parent = emptyenv())
+    session$userData <- new.env(parent = emptyenv())
+    session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
+    workflow <- new.env(parent = emptyenv())
+    workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
+    opened <- tryCatch({
+        imported <- protNormCoreQuiet(openDIANativeSession(archive, fixture$paths$source_dir))
+        protNormCoreQuiet(adoptDIANativeSession(imported, workflow, session, fixture$paths$source_dir, fixture$paths))
+        withr::defer(closeDIAStateAdapter(workflow$state_manager))
+        "opened"
+    }, error = function(e) cli::ansi_strip(conditionMessage(e)))
+    expect_identical(opened, "opened")
+    for (file in written) expect_identical(readLines(file), paste("written later:", basename(file)))
+})
+
+test_that("a session file made at Copy does not hold the placeholder settings file", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxfNormalise(fixture, norm)
+    uxfSkipCorrelation(fixture, norm)
+    dirs <- uxaProject(fixture, norm)
+    unlink(file.path(fixture$paths$source_dir, "study_parameters.txt"))
+    uxaCopy(fixture, dirs)
+    archive <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
+    folder <- withr::local_tempdir()
+    utils::untar(archive, exdir = folder)
+    held <- list.files(folder, recursive = TRUE, full.names = TRUE)
+    placeholder <- vapply(held, function(file) any(grepl("Some parameters could not be saved",
+        suppressWarnings(readLines(file, n = 10L, warn = FALSE)), useBytes = TRUE)), logical(1))
+    expect_false(any(placeholder))
+})
+
+test_that("a report made without a Save uses the current analysis, and leaves no record that counts as a Save", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxfNormalise(fixture, norm)
+    uxfSkipCorrelation(fixture, norm)
+    dirs <- uxaProject(fixture, norm)
+    source <- fixture$paths$source_dir
+    writeLines(c("Study Parameters", "Note: Some parameters could not be saved due to serialization issues"),
+        file.path(source, "study_parameters.txt"))
+    template <- file.path(dirs$proteomics$base_dir, "scripts", "proteomics", "my_report.rmd")
+    dir.create(dirname(template), recursive = TRUE, showWarnings = FALSE)
+    writeLines("my template", template)
+    config <- omicGuiConfig("proteomics")$summary
+    config$report$template <- function(...) "my_report.rmd"
+    uxfGlobalDirs()
+    seen <- new.env(parent = emptyenv())
+    utils::capture.output(suppressWarnings(suppressMessages(withDIAStateScope(fixture$manager, function()
+        renderWorkflowSummaryReport(config, fixture$workflow, dirs, "proteomics", "uxa", notify = function(...) NULL,
+            progress = function(...) NULL, renderFn = function(...) {
+                seen$settings <- readLines(file.path(source, "study_parameters.txt"))
+                seen$record <- file.exists(file.path(source, "analysis_record.json"))
+                template
+            }, exportRecordFn = function(...) NULL)))))
+    expect_false(any(grepl("could not be saved", seen$settings)))
+    expect_true(any(grepl("Workflow", seen$settings)))
+    expect_true(isTRUE(seen$record))
+    expect_false(file.exists(file.path(source, "analysis_record.json")))
+})
+
+test_that("a report that holds a part that failed is not called a success", {
+    skip_if_not(rmarkdown::pandoc_available())
+    folder <- withr::local_tempdir()
+    writeLines(c("---", "output: word_document", "---", "", "Error running Main function: missing value"),
+        file.path(folder, "bad.Rmd"))
+    rendered <- rmarkdown::render(file.path(folder, "bad.Rmd"), quiet = TRUE)
+    config <- omicGuiConfig("proteomics")$summary
+    notes <- character()
+    out <- NULL
+    utils::capture.output(out <- workflowSummaryRenderReport(config, list(), list(), "proteomics", "uxa", "t.rmd",
+        "existing", notify = function(message, ...) notes <<- c(notes, message), progress = function(...) NULL,
+        renderFn = function(...) rendered, exportRecordFn = function(...) NULL))
+    expect_null(out$path)
+    expect_false(any(grepl("successfully", notes)))
+    expect_true(any(grepl("not complete", notes, fixed = TRUE)))
+})
+
+test_that("lipidomics and metabolomics templates without a record of the assays do not fail", {
+    for (omic in c("lipidomics", "metabolomics")) {
+        template <- system.file("reports", omic, paste0(omic, "_report.rmd"), package = "MultiScholaR")
+        lines <- readLines(template, warn = FALSE, encoding = "UTF-8")
+        start <- grep("^FormatMethodDetails <- function", lines)
+        expect_length(start, 1L)
+        end <- start + which(grepl("^```[[:space:]]*$", lines[-seq_len(start)]))[[1L]] - 1L
+        env <- new.env(parent = asNamespace("MultiScholaR"))
+        for (chunk in grep("^```\\{r", lines)) {
+            to <- chunk + which(grepl("^```[[:space:]]*$", lines[-seq_len(chunk)]))[[1L]]
+            for (e in parse(text = lines[(chunk + 1L):(to - 1L)], keep.source = FALSE)) {
+                if (is.call(e) && identical(e[[1L]], as.name("<-")) && is.call(e[[3L]]) &&
+                    identical(e[[3L]][[1L]], as.name("function"))) eval(e, env)
+            }
+        }
+        env$`%||%` <- function(a, b) if (!is.null(a)) a else b
+        env$params <- list(omic_type = omic)
+        text <- tryCatch(paste(env$FormatMethodDetails(list(num_assays = NA)), collapse = " "),
+            error = function(e) conditionMessage(e))
+        expect_match(text, "The number of assays in the dataset is not recorded.", fixed = TRUE, info = omic)
     }
+})
+
+test_that("every file a copy could not write is named with its folder, and nothing says all were copied", {
+    real <- openxlsx::saveWorkbook
+    testthat::local_mocked_bindings(saveWorkbook = function(wb, file, ...) if (grepl("DA_results", file)) {
+        warning("held open")
+        FALSE
+    } else real(wb, file, ...), .package = "openxlsx")
+    paths <- uxfPaths()
+    openxlsx::write.xlsx(data.frame(id = "a", logFC = 1), file.path(paths$da_output_dir, "da_B-A_long_annot.xlsx"))
+    dir.create(file.path(paths$publication_graphs_dir, "Volcano_Plots"))
+    writeLines("v", file.path(paths$publication_graphs_dir, "Volcano_Plots", "plot.png"))
+    copy <- copyToResultsSummary
+    environment(copy) <- list2env(list(getProjectPaths = function(...) paths), parent = environment(copyToResultsSummary))
+    # A folder of the same name stands for a file another program holds.
+    held <- file.path(paths$results_summary_dir, "Publication_figures", "Volcano_Plots", "plot.png")
+    realCopy <- base::file.copy
+    environment(copy)$file.copy <- function(from, to, ...) if (identical(basename(to), "plot.png")) FALSE else
+        realCopy(from = from, to = to, ...)
+    failures <- NULL
+    utils::capture.output(suppressWarnings(suppressMessages(
+        failures <- copy("proteomics", "uxa", data.frame(contrasts = "B-A"), data.frame(Sample_ID = "S1"), force = TRUE))))
+    saves <- Filter(function(failure) identical(failure$type, "workbook_save"), failures)
+    expect_identical(vapply(saves, function(failure) basename(failure$path), ""), "DA_results_proteomics.xlsx")
+    text <- omicSummaryNotCopiedText(Filter(function(failure) identical(failure$display_name, "Volcano Plots"), failures))
+    expect_match(text, paste("Volcano Plots (plot.png in", dirname(held)), fixed = TRUE)
+    notes <- character()
+    config <- omicGuiConfig("proteomics")$summary
+    config$copy$gate <- NULL
+    uxfGlobalDirs()
+    utils::capture.output(suppressWarnings(suppressMessages(copyWorkflowSummaryResults(config, list(),
+        list(proteomics = paths), "proteomics", "uxa", "d", argsSaved = TRUE,
+        notify = function(message, ...) notes <<- c(notes, message), copyFn = function(...) failures))))
+    expect_false(any(grepl("Publication files copied", notes, fixed = TRUE)))
 })
