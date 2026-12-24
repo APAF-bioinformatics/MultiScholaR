@@ -165,6 +165,7 @@ setMethod(
       {
         pca_plot <- plotPcaHelper(frozen_protein_matrix_pca,
           design_matrix,
+          values_scale = pcaScaleFromValues(frozen_protein_matrix_pca),
           sample_id_column = sample_id,
           grouping_variable = grouping_variable,
           shape_variable = shape_variable,

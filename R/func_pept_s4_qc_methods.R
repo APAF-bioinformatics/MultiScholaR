@@ -80,6 +80,7 @@ setMethod(
       {
         pca_plot <- plotPcaHelper(working_matrix,
           design_matrix,
+          values_scale = pcaScaleFromValues(working_matrix),
           sample_id_column = sample_id,
           grouping_variable = grouping_variable,
           shape_variable = shape_variable,
