@@ -1,0 +1,37 @@
+{
+  "requested_by": "UX normrefuse: affected files and check, Skip while the correlation picture is drawn, c55dc37e vs staging",
+  "label": "uxnormrefuse affected",
+  "package_commit": "c55dc37e9d32cba94db2225efd82fb9fa05d075f",
+  "base_commit": "caf1066ba5155c95f93caf326a21f6daaafb5370",
+  "tools_ref": "",
+  "tests": [
+    "test-val1184-d3-stale-diagnostics.R",
+    "test-kit261-norm-run-button.R",
+    "test-kit290-worker-result-write-failure.R",
+    "test-kit252-managed-failure-text.R",
+    "test-kit279-history-superseded.R",
+    "test-kit316-ruv-diagnostics.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-kit254-omics-correlation-skip.R",
+    "test-omics-norm-core.R",
+    "test-omic-norm-module.R",
+    "test-trx-norm-module.R",
+    "test-workflow-execution.R",
+    "test-workflow-execution-process.R",
+    "test-workflow-omics-application-reads.R",
+    "test-workflow-omics-declarations.R",
+    "test-workflow-operation-registry.R",
+    "test-ux-wrapup-1224.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

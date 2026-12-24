@@ -1,0 +1,21 @@
+{
+  "requested_by": "UX normrefuse: fail-first, new tests on staging caf1066b",
+  "label": "uxnormrefuse failfirst",
+  "package_commit": "11c803a0c2f3934f05744d9ba3f5d12119f10c55",
+  "base_commit": "caf1066ba5155c95f93caf326a21f6daaafb5370",
+  "tools_ref": "",
+  "tests": [
+    "test-val1184-d3-stale-diagnostics.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
