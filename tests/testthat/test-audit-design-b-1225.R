@@ -229,7 +229,7 @@ aud_test("I-three-factors", {
 })
 
 aud_test("J-old-rna", {
-  if (!identical(aud_lane, "trx_screen")) return(invisible(NULL))
+  stopifnot(identical(aud_lane, "trx_screen"))
   for (form in c("~ 0 + batch + group", "~ group + batch")) for (names in list(c("RPMI", "Sera"), c("group1", "group2"))) {
     kept <- new.env()
     aud_new(aud_lane, "import", function(a) {
@@ -297,7 +297,7 @@ aud_test("M-bulk", {
 })
 
 aud_test("N-numeric-batch", {
-  if (!identical(aud_lane, "prot_dia")) return(invisible(NULL))
+  stopifnot(identical(aud_lane, "prot_dia"))
   home <- environment(kit247Lane); original <- get("guiEntryFixtureDir", home)
   for (kind in c("text", "number", "number with gaps")) {
     dir <- tempfile("aud-batch-"); dir.create(dir); file.copy(list.files(original(guiEntryLane("prot_dia")), full.names = TRUE), dir)
@@ -321,4 +321,21 @@ aud_test("O-new-file-after-removal", {
     if (!a$prot) aud_say("record on the bus:", names(unlist(shiny::isolate(a$api$workflow_data$column_mapping$sample_renames))))
     a$reference <- a$print_of(a$bus_table("data_tbl")); a$fill(); a$save("designed again"); a$truth("saved", a$reference)
   })
+})
+
+# a name that differs only by case from another sample or from a data column, through to the differential analysis
+aud_test("P-case-variants", {
+  results <- list(); renames <- list(none = NULL, `another sample's name in the other case` = "sample", `a data column's name in the other case` = "column")
+  for (kind in names(renames)) aud_try(kind, aud_new(aud_lane, "import", function(a) {
+    a$fill(); x <- a$groups[[1L]][[1L]]; y <- a$groups[[2L]][[2L]]
+    t1 <- as.data.frame(a$bus_table("data_cln")[[1L]]); id <- setdiff(names(t1), a$runs())[[1L]]; swap_case <- function(v) if (identical(toupper(v), v)) tolower(v) else toupper(v)
+    to <- switch(renames[[kind]] %||% "none", none = x, sample = swap_case(y), column = swap_case(id)); if (!identical(to, x)) { a$rename(x, to); a$notes(kind) }
+    a$save(kind); a$truth(kind, a$reference); ids <- names(a$probe$steps); go <- ids[(match("design", ids) + 1L):match("da", ids)]
+    for (step in go[!grepl("refusal", go)]) { s <- a$probe$steps[[step]]; if (!is.null(s$tab)) a$api$set(stats::setNames(list(s$tab), a$probe$tabs))
+      a$probe$clear_notes(); aud_try(step, { s$run(a$api); a$probe$flush() }); n <- a$probe$note_types() == "error"; if (any(n)) aud_say(kind, step, "error:", substr(a$probe$notes()[n], 1L, 300L)) }
+    files <- sort(list.files(a$probe$paths$base_dir, pattern = "^(da|de)_.*long.*[.]tsv$|_annot.*[.]tsv$", recursive = TRUE, full.names = TRUE))
+    results[[kind]] <<- lapply(stats::setNames(files, basename(files)), utils::read.delim, check.names = FALSE)
+    aud_say(kind, "files:", basename(files)) ; for (f in names(results[[kind]])) { t <- results[[kind]][[f]]; r <- results$none[[f]]; num <- intersect(names(t)[vapply(t, is.numeric, NA)], names(r))
+      if (!is.null(r)) aud_say(kind, f, "rows", nrow(t), "/", nrow(r), "| largest difference:", if (nrow(t) == nrow(r)) { k <- names(t)[[1L]]; r <- r[match(t[[k]], r[[k]]), ]; signif(max(0, unlist(lapply(num, function(n) abs(t[[n]] - r[[n]]))), na.rm = TRUE), 3) }, "| columns only here:", setdiff(names(t), names(r)), "| only in the reference:", setdiff(names(r), names(t))) }
+  }))
 })
