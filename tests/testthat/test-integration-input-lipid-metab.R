@@ -300,3 +300,22 @@ test_that("KIT-135: the worker's integration export writes the same input beside
     expect_identical(worker$views, in_process$views)
     expect_identical(worker$samples, in_process$samples)
 })
+
+# VAL-1253: whether pooled samples go into the input is the owner's question; today they do, and the switch takes them out.
+test_that("KIT-135: a sample marked pooled is in the input today, and is left out when the switch says so", {
+    object <- lipidDeclarationsObject()
+    runs <- as.character(object@design_matrix$Run)
+    pooled <- runs[[length(runs)]]
+    object@design_matrix$sample_role <- ifelse(runs == pooled, "pooled", "sample")
+    for (switch_on in c(TRUE, FALSE)) {
+        withr::local_options(multischolar.pooled_in_integration = switch_on)
+        root <- withr::local_tempdir()
+        fixture <- lipidDeclarationsOwner(file.path(root, "owner"), object)
+        withr::defer(closeDIAStateAdapter(fixture$owner))
+        integrationOmicsNormalised(fixture)
+        run <- integrationOmicsSummarySave("lipidomics", fixture, root)
+        input <- readIntegrationInputWithMatrices(run$dir)
+        expected <- if (switch_on) runs else setdiff(runs, pooled)
+        for (view in input$views) expect_identical(setdiff(names(view$matrix), "feature_id"), expected)
+    }
+})

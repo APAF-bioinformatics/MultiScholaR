@@ -2162,7 +2162,6 @@ omicsDaContrastDeclaredOperation <- function(binding) {
             # VAL-1253: the model reads the object without its pooled and QC samples. A binding whose fit normalises
             # (`da_fit_takes_pooled`) is given every sample and takes them out itself, after normalisation.
             left_out <- omicsExcludedRuns(object@design_matrix, object@sample_id)
-            fit_source <- if (isTRUE(binding$da_fit_takes_pooled) && length(left_out)) object
             object <- omicsModelObject(object)
             if (length(left_out)) accepted$model$pooled_left_out <- left_out
             assays <- methods::slot(object, binding$data_slot)
@@ -3582,6 +3581,7 @@ omicsIntegrationInputSource <- function(binding, manager) {
     technical <- object@technical_replicate_id
     # The samples every assay holds, in the design's order.
     held <- Reduce(intersect, lapply(assays, names), as.character(design[[sample_column]]))
+    held <- omicsIntegrationSamples(held, design, sample_column)
     samples <- design[match(held, as.character(design[[sample_column]])), , drop = FALSE]
     rownames(samples) <- NULL
     views <- stats::setNames(names(assays), vapply(names(assays), \(assay) integrationInputViewName(binding$omic_type, assay), ""))

@@ -117,6 +117,10 @@ runProtDesignBuilderSaveFlow <- function(
     didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
     # KIT-177: the values the design step set to missing, named and counted.
     notifyProtDesignLog2Counts(workflowData)
+    roleNote <- omicsSavedSampleRoleNote(results$design_matrix, results$config_list) # VAL-1253: once it is saved
+    if (!is.null(roleNote) && !is.null(shiny::getDefaultReactiveDomain())) {
+      shiny::showNotification(roleNote, type = "warning", duration = NULL)
+    }
     pending <- completeProtDesignPostCheckpoint(
       workflowData = workflowData,
       experimentPaths = experimentPaths,

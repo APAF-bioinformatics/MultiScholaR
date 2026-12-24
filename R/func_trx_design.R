@@ -60,9 +60,8 @@ trxDesignGroupLevels <- function(design, factors) {
 #' A refusal's text as the tab shows it: the message and its class.
 #' @noRd
 trxConditionText <- function(error) {
-    text <- conditionMessage(error)
-    class <- class(error)[[1L]]
-    if (grepl(class, text, fixed = TRUE)) text else sprintf("%s (%s)", text, class)
+    # VAL-1253: the condition's class stays with the condition and the log; the page gets the sentence only.
+    trimws(gsub("\\s*\\((trx|multischolar)_[a-z_]+\\)", "", conditionMessage(error)))
 }
 
 #' KIT-093's design validation at save, by name only, against every imported count column except the runs the user
@@ -80,7 +79,7 @@ trxDesignCheck <- function(results, columnMapping) {
         replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(checked$design), "group", "tech_rep_group")
         units <- replicate$reason %in% c("technical_replicates", "spanned_by_design")
         sizes <- table(if (units) checked$group[!duplicated(replicate$block)] else checked$group)
-        small <- names(sizes)[sizes < 2L]
+        small <- setdiff(names(sizes)[sizes < 2L], omicsExcludedGroups(as.data.frame(checked$design)))
         if (length(small)) {
             trxAbort(sprintf("group(s) with fewer than two samples: %s", paste(small, collapse = ", ")),
                 c("trx_design_group_singleton", "trx_design_invalid", "trx_error"))
