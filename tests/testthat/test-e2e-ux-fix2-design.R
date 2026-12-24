@@ -307,7 +307,9 @@ test_that("UXD2 lipidomics: renamed and swapped samples give the differential an
   withr::defer(e2e_stop_driver(opened$driver))
   e2e_with_failure_artifacts(opened$driver, opened$label, {
     e2e_switch_workflow_tab(opened$driver, "lipidomics", "design", timeout = 120000L)
+    e2e_wait_for_idle(opened$driver, timeout = 120000L)
     e2e_click_input_id(opened$driver, e2e_input_id("lipidomics", "design", "show_import_modal"), timeout = 120000L)
+    e2e_wait_for_input_id(opened$driver, e2e_input_id("lipidomics", "design", "import_dir"), timeout = 60000L)
     e2e_set_input_and_idle(opened$driver, e2e_input_id("lipidomics", "design", "import_dir"), saved, timeout = 60000L)
     e2e_click_input_id(opened$driver, e2e_input_id("lipidomics", "design", "confirm_import"), timeout = 120000L)
     e2e_wait_for_step_status(opened$driver, "lipidomics", "design_matrix", "complete", timeout = 180000L)
