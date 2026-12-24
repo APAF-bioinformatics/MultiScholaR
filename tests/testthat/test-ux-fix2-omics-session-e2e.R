@@ -1,0 +1,143 @@
+library(testthat)
+
+# G1-35 parity: the lipidomics and metabolomics sessions in the real app. App one runs the journey and the differential
+# analysis without a load, and its export is kept. It is closed. App two (a new R process) makes a new project, chooses
+# the exported file, loads it, runs the differential analysis and makes the report: the result tables must be the same
+# bytes and the record must hold the same steps. Then the `.rds` of the same export (all that an earlier version wrote)
+# is chosen and loaded.
+
+.omics_session_text <- function(driver, selector) {
+  script <- sprintf("Array.from(document.querySelectorAll(%s)).map(function(e){return e.innerText;}).join('\\n')",
+    jsonlite::toJSON(selector, auto_unbox = TRUE))
+  as.character(driver$get_js(script))
+}
+
+.omics_session_journey <- function(omic, lane_id) {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[[lane_id]]
+  prefix <- c(lipidomics = "lipid", metabolomics = "metab")[[omic]]
+  qc_finalize <- list(lipidomics = e2e_run_lipid_qc_finalize, metabolomics = e2e_run_metab_qc_finalize)[[omic]]
+  normalise <- list(lipidomics = e2e_run_lipid_normalization_export, metabolomics = e2e_run_metab_normalization_export)[[omic]]
+  design <- list(lipidomics = e2e_complete_lipid_design_from_manifest,
+    metabolomics = e2e_complete_metab_design_from_manifest)[[omic]]
+  project_paths <- list(lipidomics = e2e_lipidomics_project_paths, metabolomics = e2e_metabolomics_project_paths)[[omic]]
+  report <- list(lipidomics = e2e_run_lipid_summary_report, metabolomics = e2e_run_metab_summary_report)[[omic]]
+  root <- file.path(tempdir(), paste0("E2E-G135-", prefix, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  labels <- c(first = paste0("G135-", prefix, "-first"), second = paste0("G135-", prefix, "-second"))
+  paths <- lapply(labels, function(label) project_paths(root, label))
+  input <- function(tab, id) e2e_input_id(omic, tab, id)
+
+  start <- function(label) {
+    driver <- e2e_new_app_driver(case_id = label, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
+    e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
+    e2e_select_omics(driver, omic, timeout = 60000L)
+    e2e_complete_project_setup(driver, label, root, timeout = 60000L)
+    driver
+  }
+  finish <- function(driver, label) {
+    e2e_click_da_run(driver, omic, timeout = 240000L)
+    e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = 240000L)
+    e2e_assert_file_nonempty(report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label),
+      experiment_label = label, case_id = paste0(label, "-report"), description = "G1-35 session journey",
+      timeout = 240000L))
+  }
+  load_file <- function(driver, file) {
+    e2e_upload_file(driver, input("da", "session_archive_standard"), file)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    e2e_click_testid(driver, paste0(prefix, "-da-load-session"), timeout = 240000L)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    question <- .omics_session_text(driver, ".modal-body")
+    cat("\n---- question ----\n", question, "\n")
+    driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
+      jsonlite::toJSON(input("da", "confirm_load_session"), auto_unbox = TRUE)))
+    question
+  }
+
+  first <- start(labels[["first"]])
+  on.exit(e2e_stop_driver(first), add = TRUE)
+  e2e_with_failure_artifacts(first, labels[["first"]], {
+    e2e_upload_lane_inputs(first, lane)
+    e2e_click_process_import(first, omic)
+    e2e_wait_for_step_status(first, omic, "setup_import", "complete", timeout = 120000L)
+    design(first, lane, timeout = 180000L)
+    e2e_wait_for_step_status(first, omic, "design_matrix", "complete", timeout = 180000L)
+    qc_finalize(first, timeout = 120000L)
+    e2e_wait_for_step_status(first, omic, "quality_control", "complete", timeout = 120000L)
+    normalise(first, timeout = 240000L)
+    e2e_wait_for_step_status(first, omic, "normalization", "complete", timeout = 240000L)
+    pointer <- file.path(paths$first$source_dir, "filtered_session_latest.json")
+    until <- Sys.time() + 300
+    while (!file.exists(pointer)) {
+      if (Sys.time() > until) stop("Timed out waiting for the session file", call. = FALSE)
+      Sys.sleep(1)
+    }
+    e2e_wait_for_idle(first, timeout = 240000L)
+    cat("\n---- after export ----\n", .omics_session_text(first, ".shiny-notification"), "\n")
+    e2e_switch_workflow_tab(first, omic, "de", timeout = 240000L)
+    finish(first, labels[["first"]])
+    e2e_assert_no_error_notifications(first)
+  })
+  e2e_stop_driver(first)
+
+  source_files <- list.files(paths$first$source_dir)
+  cat("\n---- files of the exporting project ----\n", source_files, sep = "\n")
+  archive <- list.files(paths$first$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
+  old <- file.path(paths$first$source_dir, paste0(prefix, "_filtered_session_data_latest.rds"))
+  expect_length(archive, 1L)
+  expect_true(file.exists(old))
+  cat("\nSession file bytes:", file.size(archive), "; .rds bytes:", file.size(old), "\n")
+
+  second <- start(labels[["second"]])
+  on.exit(e2e_stop_driver(second), add = TRUE)
+  e2e_with_failure_artifacts(second, labels[["second"]], {
+    e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
+    expect_match(load_file(second, archive), "comes from another project")
+    e2e_wait_for_step_status(second, omic, "normalization", "complete", timeout = 240000L)
+    e2e_wait_for_idle(second, timeout = 240000L)
+    for (step in c("setup_import", "design_matrix", "quality_control")) {
+      e2e_wait_for_step_status(second, omic, step, "complete", timeout = 60000L)
+    }
+    notes <- .omics_session_text(second, ".shiny-notification")
+    cat("\n---- after load ----\n", notes, "\n")
+    expect_match(notes, "loaded. Next: press 'Run Differential Abundance'")
+    e2e_switch_workflow_tab(second, omic, "norm", timeout = 240000L)
+    e2e_wait_for_idle(second, timeout = 240000L)
+    cat("\n---- normalisation tab ----\n", .omics_session_text(second, ".tab-pane.active"), "\n")
+    e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
+    finish(second, labels[["second"]])
+    e2e_assert_no_error_notifications(second)
+
+    tables <- lapply(paths, function(p) {
+      files <- list.files(p$da_output_dir, pattern = "[.]tsv$", recursive = TRUE)
+      stats::setNames(tools::md5sum(file.path(p$da_output_dir, files)), files)
+    })
+    expect_true(length(tables$first) > 0L)
+    expect_identical(names(tables$second), names(tables$first))
+    expect_identical(unname(tables$second), unname(tables$first))
+    steps <- lapply(paths, function(p) {
+      record <- jsonlite::read_json(file.path(p$source_dir, "analysis_record.json"), simplifyVector = FALSE)
+      vapply(record$steps, function(step) step$operation, "")
+    })
+    cat("\n---- record steps ----\n", paste(steps$first, collapse = ", "), "\n", paste(steps$second, collapse = ", "), "\n")
+    expect_identical(steps$second, steps$first)
+
+    # What an earlier version wrote still loads, over the finished analysis.
+    e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
+    load_file(second, old)
+    e2e_wait_for_step_status(second, omic, "differential_analysis", "pending", timeout = 240000L)
+    e2e_wait_for_idle(second, timeout = 240000L)
+    cat("\n---- after the .rds load ----\n", .omics_session_text(second, ".shiny-notification"), "\n")
+    e2e_click_da_run(second, omic, timeout = 240000L)
+    e2e_wait_for_step_status(second, omic, "differential_analysis", "complete", timeout = 240000L)
+    e2e_assert_no_error_notifications(second)
+  })
+}
+
+test_that("E2E-G135 lipidomics: export, close, load into a new project, run: same tables and record", {
+  .omics_session_journey("lipidomics", "lipid_canonical")
+})
+
+test_that("E2E-G135 metabolomics: export, close, load into a new project, run: same tables and record", {
+  .omics_session_journey("metabolomics", "metab_combined")
+})
