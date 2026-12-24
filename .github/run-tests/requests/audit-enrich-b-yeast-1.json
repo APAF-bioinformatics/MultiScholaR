@@ -1,0 +1,34 @@
+{
+  "requested_by": "re-audit of ux-fix2-enrich-b-1224 (2f3dce59): real app, route real_yeast",
+  "label": "audit enrich-b yeast",
+  "package_commit": "2dcd6fe05213f63d76d599db1309ea9f5c995e0d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "real_yeast",
+        "journey"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/real_yeast/journey",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
