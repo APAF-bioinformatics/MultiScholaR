@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux-fix2 enrich lane: raw g:Profiler reply for a list with no terms (public gene names)",
+  "label": "ux-fix2 enrich gost reply",
+  "package_commit": "afdcc1d69924037978a77fb8dfe35046344c58ae",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/gost-reply.R",
+      "args": [],
+      "env": {},
+      "out": "ux-out",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
