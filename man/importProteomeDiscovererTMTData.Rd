@@ -21,6 +21,11 @@ belong to one plex. A missing element takes the default.}
 default) refuses the file and names them. \code{"drop"} imports without them. \code{"keep_unnamed"} keeps a channel that has no
 sample name under its channel name (for example 127N) and imports without the others. What was kept or left out is
 returned in \code{import_options}.}
+
+\item{repeated_plexes}{What to do when every channel-and-name pair of a table is in more than one F number. The
+headings cannot tell plexes with general sample names from the same samples measured several times. NULL (the
+default) refuses the file; \code{"different_samples"} reads each F number as a plex. Measurements of the same samples are
+not combined here: combine them in Proteome Discoverer and export again.}
 }
 \value{
 A list containing three elements:

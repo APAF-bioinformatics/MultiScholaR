@@ -46,7 +46,7 @@ buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType,
   errorBox
 }
 
-buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPending = FALSE) {
+buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPending = FALSE, batchAliased = FALSE) {
   shiny::req(dataTbl)
   shiny::req(setupImportLog)
 
@@ -84,7 +84,7 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
     shiny::h4("Data Summary"),
     do.call(shiny::tags$ul, listItems),
     buildProtImportQuantityUi(summaryInfo$import_options),
-    buildProtImportTmtPlexUi(summaryInfo$tmt_plexes),
+    buildProtImportTmtPlexUi(summaryInfo$tmt_plexes, batchAliased),
     buildProtImportUnusedPlexUi(summaryInfo$tmt_unused_plexes),
     buildProtImportChannelRecordUi(summaryInfo$import_options)
   )
@@ -111,7 +111,7 @@ buildProtImportQuantityUi <- function(options) {
 #' The TMT plexes of an import: how many, where each batch label came from, and how to take the batch out again.
 #' @param plexes A list of `list(batch, file, plex, samples)`, or NULL.
 #' @noRd
-buildProtImportTmtPlexUi <- function(plexes) {
+buildProtImportTmtPlexUi <- function(plexes, batchAliased = FALSE) {
   if (length(plexes) < 2L) return(NULL)
   field <- function(name) vapply(plexes, function(p) as.character(p[[name]])[[1L]], character(1))
   batches <- field("batch")
@@ -131,8 +131,12 @@ buildProtImportTmtPlexUi <- function(plexes) {
   shiny::tags$div(class = "alert alert-warning",
     shiny::tags$strong(heading),
     do.call(shiny::tags$ul, lapply(lines, shiny::tags$li)),
-    paste("Check them in Design Matrix, Assign Metadata. The batch is part of the default model. To leave it out,",
-      "select all samples there, empty the box 'Batch, plate or plex' and press 'Assign batch'."))
+    if (isTRUE(batchAliased)) shiny::tags$p(shiny::tags$strong(paste("In your saved design the groups and the batches",
+      "cannot be separated (for example, each group is in its own plex), so a difference between groups could be a",
+      "plex difference and the batch cannot be part of the model."))),
+    paste("Check them in Design Matrix, Assign Metadata. The batch is part of the default model when it can be",
+      "separated from your groups. To leave it out, select all samples there, empty the box 'Batch, plate or plex' and",
+      "press 'Assign batch'."))
 }
 
 #' One line for a channel column that cannot be read as it is.
@@ -142,20 +146,43 @@ protImportChannelLine <- function(channel) {
     format(channel$rows_with_values, big.mark = ","), format(channel$rows, big.mark = ","))
 }
 
-#' The question before an import with channels that cannot be read as they are.
+#' The question before an import with channels that cannot be read as they are, or with the same channels and sample
+#' names over several F numbers.
 #' @param channels `inspectPdTmtChannels()`'s value. @param ns The module's namespace function.
 #' @noRd
 buildProtImportChannelModal <- function(channels, ns) {
-  others <- length(channels$columns) - channels$unnamed
+  n <- length(channels$columns)
+  different <- "Different samples (several plexes)"
+  same <- "The same samples, measured several times"
+  repeats <- if (length(channels$repeated_plexes)) {
+    sprintf(paste0("%s hold the same channels with the same sample names. These may be separate plexes with general ",
+      "sample names, or the same samples measured several times (fractions or repeat injections): the headings cannot ",
+      "tell. What do they hold?"), paste(channels$repeated_plexes, collapse = ", "))
+  }
+  if (!n) {
+    return(shiny::modalDialog(
+      title = "The same channels and sample names in several F numbers",
+      shiny::p(repeats),
+      shiny::p("Nothing is imported until you choose."),
+      footer = shiny::tagList(
+        shiny::actionButton(ns("tmt_repeats_different"), different),
+        shiny::actionButton(ns("tmt_repeats_same"), same),
+        shiny::actionButton(ns("tmt_cancel_channels"), "Cancel")),
+      easyClose = FALSE))
+  }
+  others <- n - channels$unnamed
   keep <- if (channels$can_keep) shiny::actionButton(ns("tmt_keep_channels"), paste0(
     sprintf(if (channels$unnamed == 1L) "Keep %d unnamed channel under its channel name" else
       "Keep %d unnamed channels under their channel names", channels$unnamed),
     if (others > 0L) sprintf(", without the other %d", others) else ""), class = "btn-primary")
   shiny::modalDialog(
-    title = sprintf("%d channel column(s) cannot be read as they are", length(channels$columns)),
+    title = sprintf("%d channel column(s) cannot be read as they are", n),
     shiny::p("A channel that holds values is probably a real sample. Nothing is imported until you choose."),
     do.call(shiny::tags$ul, lapply(channels$columns, function(x) shiny::tags$li(protImportChannelLine(x)))),
     lapply(channels$single_channel_plexes, shiny::p),
+    if (!is.null(repeats)) shiny::radioButtons(ns("tmt_repeats"), repeats,
+      choiceNames = list(different, same), choiceValues = list("different_samples", "same_samples"),
+      selected = character(0)),
     footer = shiny::tagList(
       keep,
       if (channels$can_drop) shiny::actionButton(ns("tmt_drop_channels"), "Import without these channels"),
@@ -184,7 +211,7 @@ buildProtImportChannelRecordUi <- function(options) {
 buildProtImportUnusedPlexUi <- function(unused) {
   if (!length(unused)) return(NULL)
   lines <- lapply(unused, function(x) shiny::tags$p(sprintf(paste0("The column headings of %s carry %d different F ",
-    "numbers (%s), but not each of them covers two or more channels, so they were not entered as the batch."),
+    "numbers (%s), but none of them covers two or more channels, so they were not entered as the batch."),
     x$file, length(x$f_numbers), paste(x$f_numbers, collapse = ", "))))
   shiny::tags$div(class = "alert alert-warning", lines, shiny::tags$p(paste("If your samples were measured in separate",
     "TMT plexes, enter the plex as the batch in Design Matrix, Assign Metadata.")))
@@ -194,10 +221,10 @@ buildProtImportUnusedPlexUi <- function(unused) {
 #' @param missing `protImportMissingColumns()`'s value; `psm` marks a peptide-spectrum match table.
 #' @noRd
 buildProtImportFormatDetectionUi <- function(detectedFormat, formatConfidence, detectionError = NULL,
-                                             missing = character(), psm = FALSE) {
+                                             missing = character(), psm = FALSE, problem = NULL) {
   shiny::req(detectedFormat)
 
-  usable <- !identical(detectedFormat, "unknown") && !length(missing)
+  usable <- !identical(detectedFormat, "unknown") && !length(missing) && is.null(problem)
 
   formatDisplay <- switch(detectedFormat,
     "diann" = "DIA-NN",
@@ -223,7 +250,10 @@ buildProtImportFormatDetectionUi <- function(detectedFormat, formatConfidence, d
     list(shiny::tags$strong("Detected format: "), formatDisplay, shiny::tags$br(),
       shiny::tags$small("Choose another file, or choose the format under 'Override detected format'."))
   } else if (isTRUE(psm)) {
-    list("This file looks like a Proteome Discoverer table of peptide-spectrum matches.")
+    list("This file looks like a Proteome Discoverer table of peptide-spectrum matches.",
+      if (!is.null(problem)) shiny::tagList(shiny::tags$br(), problem))
+  } else if (!is.null(problem) && !length(missing)) {
+    list(sprintf("This file looks like %s.", table_name), shiny::tags$br(), problem)
   } else if (usable) {
     list(sprintf("This file looks like %s (%s).", table_name, columns))
   } else {
