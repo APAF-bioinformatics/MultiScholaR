@@ -45,12 +45,17 @@ labelProtDaBeforeColumns <- function(long, before = NULL, id_column = NULL) {
 }
 
 #' The name of the state the first normalisation step read, or NULL when the session holds none (a session adopted
-#' from a file that kept only its final state).
+#' from a file that kept only its final state). A limpa run without the between-sample step has no such step: the protein
+#' table it quantified and filtered is the one.
 #' @noRd
 protDaStateBeforeNormalisation <- function(manager) {
     if (!inherits(manager, "DIAStateAdapter")) return(NULL)
     history <- diaStateHistory(manager)
     first <- which(history %in% c("protein_normalised", "normalized", "ruv_corrected"))
+    # limpa without the between-sample step: nothing was normalised, so the values before normalisation are those of the
+    # last protein table made before the sample filters' end.
+    unnormalised <- history[history %in% c("protein_dpc_quant", "peptide_count_filtered")]
+    if (!length(first) && "protein_dpc_quant" %in% unnormalised) return(unnormalised[[length(unnormalised)]])
     if (!length(first) || first[[1L]] == 1L) return(NULL)
     history[[first[[1L]] - 1L]]
 }

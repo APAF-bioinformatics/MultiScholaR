@@ -110,3 +110,14 @@ test_that("G1-14: the download of unequal groups lists one column per sample, no
     expect_false(any(grepl("[.](left|right)$", before)))
     for (column in before) expect_false(all(is.na(written[[column]])), info = column)
 })
+
+test_that("limpa without the between-sample step: the values before normalisation are those of the filtered protein table", {
+    history <- c("initial", "log2_matrix", "protein_dpc_quant", "peptide_count_filtered", "correlation_filtered", "ruv_covariates")
+    testthat::local_mocked_bindings(diaStateHistory = function(manager) history)
+    manager <- structure(list(), class = "DIAStateAdapter")
+    expect_identical(protDaStateBeforeNormalisation(manager), "peptide_count_filtered")
+    history <- c("initial", "protein_dpc_quant", "correlation_filtered")
+    expect_identical(protDaStateBeforeNormalisation(manager), "protein_dpc_quant")
+    history <- c("loaded_for_de")
+    expect_null(protDaStateBeforeNormalisation(manager))
+})
