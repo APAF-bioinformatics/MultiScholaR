@@ -312,7 +312,7 @@ uxRealHumanStages <- function() {
       button <- function(label) d$get_js(sprintf("(function(){var b=Array.from(document.querySelectorAll('button,a.btn')).filter(function(e){return e.offsetParent&&(e.innerText||'').trim()===%s;})[0];if(!b){return 'absent';}var off=b.disabled||b.classList.contains('disabled');b.click();return off?'disabled':'pressed';})()", uxJ(label)))
       look <- function(name) {
         state <- d$get_js(sprintf("JSON.stringify(['run_enrichment_analysis','download_enrichment_results'].map(function(n){var e=document.getElementById(%s.replace('NAME',n));return [n,!e?'absent':(e.offsetParent?'shown':'hidden'),!!(e&&(e.disabled||e.classList.contains('disabled')||e.getAttribute('disabled')!==null))];}))", uxJ(uxEnrId("NAME"))))
-        writeLines(c(state, uxNotes(d)), file.path(.ux$dir, paste0(name, "_buttons.txt")))
+        writeLines(c(state, uxNotes(d), d$get_js(sprintf("(document.getElementById(%s)||{}).innerText||''", uxJ(uxEnrId("enrichment_status"))))), file.path(.ux$dir, paste0(name, "_buttons.txt")))
       }
       look("w01_reopened")
       h$e2e_switch_workflow_tab(d, "proteomics", "differential_expression", timeout = uxTimeout)
@@ -326,6 +326,19 @@ uxRealHumanStages <- function() {
       uxIdle(d, duration = 5000, timeout = 120000L)
       uxEnrShot(x, "w04_enrich_after_load", "the enrichment tab after Load Filtered Session")
       look("w04_enrich_after_load")
+      h$e2e_switch_workflow_tab(d, "proteomics", "differential_expression", timeout = uxTimeout)
+      uxIdle(d, duration = 3000, timeout = 120000L)
+      uxProgress("Run DA Analysis: %s", button("Run DA Analysis"))
+      Sys.sleep(20)
+      h$e2e_wait_for_step_status(d, "proteomics", "differential_expression", "complete", timeout = 900000L)
+      uxIdle(d, duration = 5000, timeout = 300000L)
+      uxShot(d, "w05_da_again", "the differential analysis run again", force = TRUE)
+      uxEnrTab(x)
+      uxEnrSet(x, selected_contrast = contrasts[[1L]])
+      look("w06_ready")
+      uxEnrRun(x, "w07_run", "Run in the reopened project after Load Filtered Session and the differential analysis")
+      uxEnrShot(x, "w07_run_shot", "the result in the reopened project", zip = TRUE)
+      look("w07_run")
     })))
 }
 
