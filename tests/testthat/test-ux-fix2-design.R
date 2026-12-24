@@ -141,3 +141,16 @@ test_that("G2-12 a renamed sample is saved under its new name, reopens, and save
   expect_setequal(omicsDesignRenamedMapping(workflow$column_mapping, character(0))$sample_columns,
     payload$column_mapping$sample_columns)
 })
+
+test_that("G2-19 a rename to an existing or empty name changes nothing (lipidomics, metabolomics, transcriptomics)", {
+  uxFix2Builder(quote({
+    before <- design_matrix()
+    session$setInputs(sample_to_rename = "WT_1", new_sample_name = "WT_2", rename_sample = 1L)
+    expect_identical(design_matrix(), before)
+    session$setInputs(samples_to_transform = c("WT_1", "WT_2"), transform_mode = "before_underscore",
+      range_start = 1, range_end = 1, bulk_rename = 1L)
+    expect_identical(design_matrix(), before)
+    expect_identical(renames(), character(0))
+    expect_true(all(c("WT_1", "WT_2") %in% names(data_cln_reactive()$LCMS_Pos)))
+  }))
+})

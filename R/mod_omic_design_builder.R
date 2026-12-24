@@ -246,7 +246,7 @@ omicsDesignWideAdapter <- function(config) {
         tech_reps = applyOmicsDesignTechRepAssignment,
         reset_modal = protDesignResetModal,
         reset_toast = protDesignResetToast,
-        rename_refusal = NULL,
+        rename_refusal = protDesignRenameRefusal,
         reset = applyOmicsDesignResetState,
         imported = function(initialState, dataTbl, configList, columnMapping) {
             tables <- dataTbl()
@@ -943,7 +943,7 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
 #' @noRd
 registerOmicsDesignEdits <- function(input, session, state, adapter) {
     applyRename <- function(renameMap) {
-        # A18: the proteomics adapter refuses a rename that would clash or leave a name empty; the others have no hook.
+        # A18, G2-19: a rename that would give two samples one name, or leave one empty, is refused.
         refusal <- if (is.function(adapter$rename_refusal)) adapter$rename_refusal(state$design_matrix(), renameMap)
         if (!is.null(refusal)) {
             shiny::showNotification(refusal, type = "error", duration = NULL)
