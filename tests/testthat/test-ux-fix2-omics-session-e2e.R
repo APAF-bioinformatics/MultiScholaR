@@ -92,6 +92,10 @@ library(testthat)
       said <- .omics_session_text(driver, ".shiny-notification")
     }
     cat("\n---- Load pressed before the file arrived (", file.size(file), "bytes ) ----\n", said, "\n")
+    if (!nzchar(said)) {
+      cat("\n---- dialog ----\n", .omics_session_text(driver, ".modal-body"), "\n---- window log ----\n",
+        utils::tail(utils::capture.output(print(driver$get_logs())), 80), sep = "\n")
+    }
     expect_match(said, "The file is still being uploaded", fixed = TRUE)
     expect_no_match(said, "loaded. Next", fixed = TRUE)
     expect_false(grepl("[[:alpha:]]", .omics_session_text(driver, ".modal-body")))
@@ -99,7 +103,7 @@ library(testthat)
     Sys.sleep(30)
     e2e_wait_for_idle(driver, timeout = 240000L)
   }
-  load_file <- function(driver, file, early = FALSE) {
+  load_file <- function(driver, file) {
     e2e_upload_file(driver, input("da", "session_archive_standard"), file)
     e2e_wait_for_idle(driver, timeout = 240000L)
     # A large file is still being sent when the window first falls idle; Load before it has arrived reads the project's
@@ -109,7 +113,6 @@ library(testthat)
       if (Sys.time() > until) stop("Timed out waiting for the chosen session file to arrive", call. = FALSE)
       Sys.sleep(0.5)
     }
-    if (early) load_early(driver, file)
     # A window that stops while loading says why in its own log.
     tryCatch({
       e2e_click_testid(driver, paste0(prefix, "-da-load-session"), timeout = 240000L)
@@ -176,7 +179,7 @@ library(testthat)
   on.exit(e2e_stop_driver(second), add = TRUE)
   e2e_with_failure_artifacts(second, labels[["second"]], {
     e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
-    question <- load_file(second, archive, early = !ruv)
+    question <- load_file(second, archive)
     expect_match(question, "comes from another project")
     e2e_wait_for_step_status(second, omic, "normalization", "complete", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)
@@ -277,6 +280,11 @@ library(testthat)
       expect_identical(held(), before)
     }
     finish(third, labels[["third"]])
+    # Last, so that it stops nothing above: the same file is chosen again and Load is pressed while it is still being sent.
+    if (!ruv) {
+      e2e_switch_workflow_tab(third, omic, "de", timeout = 240000L)
+      load_early(third, old)
+    }
   })
 }
 
