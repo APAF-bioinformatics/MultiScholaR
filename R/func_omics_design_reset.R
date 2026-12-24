@@ -158,3 +158,31 @@ omicsDesignListImportedSamples <- function(state) {
     state$design_matrix <- design
     state
 }
+
+#' The column mapping with the sample columns under the names a design saved them as. The imported tables keep their
+#' names; `sample_renames` records imported name -> saved name, so that the saved mapping, a reopened builder and a later
+#' save agree.
+#' @param mapping The column mapping (`sample_columns`, and `sample_renames` from an earlier save).
+#' @param renames Named character vector, imported name -> new name; empty gives the imported names.
+#' @noRd
+omicsDesignRenamedMapping <- function(mapping, renames) {
+    if (is.null(mapping)) return(NULL)
+    columns <- as.character(mapping$sample_columns)
+    recorded <- unlist(mapping$sample_renames)
+    hit <- match(columns, recorded)
+    columns[!is.na(hit)] <- names(recorded)[hit[!is.na(hit)]]
+    hit <- match(columns, names(renames))
+    columns[!is.na(hit)] <- unname(renames)[hit[!is.na(hit)]]
+    if (length(mapping$sample_columns)) mapping$sample_columns <- columns
+    mapping$sample_renames <- if (length(renames)) as.list(renames)
+    mapping
+}
+
+#' The renames a saved design recorded that apply to these tables: those whose imported names are all columns of the
+#' tables (a design folder's own tables already carry the new names).
+#' @noRd
+omicsDesignRecordedRenames <- function(tables, mapping) {
+    renames <- unlist(mapping$sample_renames)
+    if (!length(renames) || !all(names(renames) %in% unlist(lapply(tables, names)))) return(character(0))
+    renames
+}

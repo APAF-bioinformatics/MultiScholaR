@@ -211,12 +211,17 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         omicsDesignRefuse("Could not find source directory to save files.")
     }
     columnMapping <- workflowData$column_mapping
+    # G2-12: the mapping names the sample columns as the design saves them.
+    if (!is.null(results$sample_renames)) {
+        columnMapping <- omicsDesignRenamedMapping(columnMapping, unlist(results$sample_renames))
+    }
     preflight <- design$validate(results, columnMapping)
     if (!isTRUE(preflight$valid)) {
         omicsDesignRefuse(paste(sprintf("Invalid %s design:", design$label_lower),
             paste(preflight$errors, collapse = "; ")))
     }
     workflowData$design_matrix <- results$design_matrix
+    if (!is.null(results$sample_renames)) workflowData$column_mapping <- columnMapping
     # KIT-312 (section C): the supplied RUV control list is a design-tab field (a result without one leaves the bus's).
     if ("ruv_control_list" %in% names(results)) workflowData$ruv_control_list <- omicsDesignControlIds(results$ruv_control_list)
     bindWorkflowOmicsOwnerAtImport(workflowData, route, workflowData$data_format)
@@ -394,6 +399,8 @@ omicsDesignSessionData <- function(workflowData, config) {
     assayList <- shiny::isolate(getWorkflowOmicsBusTables(workflowData, "data_tbl"))
     if (is.null(assayList) || length(assayList) == 0L) return(NULL)
     columnMapping <- shiny::isolate(workflowData$column_mapping)
+    renames <- omicsDesignRecordedRenames(assayList, columnMapping)
+    if (length(renames)) assayList <- renameOmicsDesignAssayColumns(assayList, renames)
     list(runs = omicsDesignSampleColumns(assayList, columnMapping, config), data = assayList,
         column_mapping = columnMapping)
 }

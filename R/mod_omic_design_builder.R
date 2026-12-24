@@ -224,9 +224,15 @@ omicsDesignWideAdapter <- function(config) {
             shiny::reactive({
                 shiny::req(dataTbl())
                 shiny::req(configList())
-                state <- buildOmicsDesignInitialState(dataTbl(), configList(), columnMapping(), config,
+                tables <- dataTbl()
+                mapping <- columnMapping()
+                # The tables keep the imported names; an earlier save's renames are applied to them here.
+                renames <- omicsDesignRecordedRenames(tables, mapping)
+                if (length(renames)) tables <- renameOmicsDesignAssayColumns(tables, renames)
+                state <- buildOmicsDesignInitialState(tables, configList(), mapping, config,
                     existingDesignMatrix = existingDesignMatrix, existingContrasts = existingContrasts)
                 state <- omicsDesignListImportedSamples(state)
+                state$renames <- renames
                 # KIT-075: a reactive keeps its value; it keeps the tables' reference.
                 state$data_cln <- saveWorkflowOwnedValue(state$data_cln, "design_builder_initial_data_cln", currentOwner())
                 state
@@ -243,7 +249,11 @@ omicsDesignWideAdapter <- function(config) {
         rename_refusal = NULL,
         reset = applyOmicsDesignResetState,
         imported = function(initialState, dataTbl, configList, columnMapping) {
-            state <- buildOmicsDesignInitialState(dataTbl(), configList(), columnMapping(), config)
+            tables <- dataTbl()
+            renames <- omicsDesignRecordedRenames(tables, columnMapping())
+            mapping <- if (length(renames)) omicsDesignRenamedMapping(columnMapping(), character(0)) else columnMapping()
+            state <- buildOmicsDesignInitialState(tables, configList(), mapping, config)
+            state$renames <- renames
             state$formula <- config$design$formula_default
             state
         },
@@ -585,6 +595,10 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         if (is.character(finalResult)) {
             shiny::showNotification(finalResult, type = "error", duration = NULL)
             return(NULL)
+        }
+        # G2-12: the renamed sample columns are saved with the design (wide tables; the long table is renamed itself).
+        if (!is.null(finalResult$data_cln) && (length(state$renames()) || length(columnMapping()$sample_renames))) {
+            finalResult$sample_renames <- state$renames()
         }
         setResult(finalResult)
         state$snapshots(c(state$snapshots(), list(list(saved = finalResult$design_matrix,

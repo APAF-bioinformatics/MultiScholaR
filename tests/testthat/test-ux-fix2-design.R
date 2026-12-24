@@ -98,3 +98,46 @@ test_that("P-4 Undo changes since the last save restores the saved design, renam
     expect_identical(nrow(contrasts()), 1L)
   }))
 })
+
+test_that("G2-12 a renamed sample is saved under its new name, reopens, and saves again", {
+  payload <- module_ci_lipid_design_payload(kind = "two_group", layout = "lc_pair")
+  workflow <- module_ci_lipid_design_workflow(payload)
+  paths <- module_ci_lipid_design_paths()
+  config <- omicGuiConfig("lipidomics")
+  saved <- NULL
+  shiny::testServer(mod_lipid_design_builder_server, args = list(data_tbl = function() payload$data_cln,
+    config_list = shiny::reactive(payload$config_list), column_mapping = shiny::reactive(payload$column_mapping)), {
+    session$flushReact()
+    session$setInputs(selected_runs = c("WT_1", "WT_2"), factor1_select = "WT", factor2_select = "",
+      factor3_select = "", replicate_start = 1L, assign_metadata = 1L)
+    session$setInputs(selected_runs = c("KO_1", "KO_2"), factor1_select = "KO", assign_metadata = 2L)
+    session$setInputs(sample_to_rename = "WT_1", new_sample_name = "ctrl_1", rename_sample = 1L)
+    session$setInputs(formula_string = "~ 0 + group", save_results = 1L)
+    saved <<- shiny::isolate(session$returned())
+  })
+  shiny::withReactiveDomain(shiny::MockShinySession$new(),
+    runOmicsDesignCommit(saved, workflow, paths, NULL, config))
+  expect_setequal(workflow$design_matrix$Run, c("ctrl_1", "WT_2", "KO_1", "KO_2"))
+  expect_setequal(workflow$column_mapping$sample_columns, c("ctrl_1", "WT_2", "KO_1", "KO_2"))
+  mapping <- jsonlite::read_json(file.path(paths$source_dir, "column_mapping.json"), simplifyVector = TRUE)
+  expect_true("ctrl_1" %in% mapping$sample_columns)
+
+  # Reopened in the same session: the imported tables still hold WT_1.
+  shiny::testServer(mod_lipid_design_builder_server, args = list(data_tbl = function() payload$data_cln,
+    config_list = shiny::reactive(payload$config_list),
+    column_mapping = shiny::reactive(workflow$column_mapping),
+    existing_design_matrix = shiny::reactive(workflow$design_matrix)), {
+    session$flushReact()
+    expect_setequal(design_matrix()$Run, c("ctrl_1", "WT_2", "KO_1", "KO_2"))
+    expect_identical(design_matrix()$group[design_matrix()$Run == "ctrl_1"], "WT")
+    expect_true("ctrl_1" %in% names(data_cln_reactive()$LCMS_Pos))
+    session$setInputs(formula_string = "~ 0 + group", save_results = 1L)
+    again <- shiny::isolate(session$returned())
+    expect_setequal(again$design_matrix$Run, c("ctrl_1", "WT_2", "KO_1", "KO_2"))
+    uxFix2Reset(session, "sample_names", 1L)
+    session$setInputs(save_results = 2L)
+    expect_identical(shiny::isolate(session$returned())$sample_renames, character(0))
+  })
+  expect_setequal(omicsDesignRenamedMapping(workflow$column_mapping, character(0))$sample_columns,
+    payload$column_mapping$sample_columns)
+})
