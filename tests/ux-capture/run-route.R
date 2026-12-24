@@ -6,7 +6,7 @@
 # The exit status is 0 whenever evidence was produced; app failures are findings, written to findings.json.
 
 arguments <- commandArgs(trailingOnly = TRUE)
-if (length(arguments) != 2L || !arguments[[2L]] %in% c("journey", "early", "after", "after2")) stop("usage: run-route.R <route> <journey|early|after|after2>")
+if (length(arguments) != 2L || !arguments[[2L]] %in% c("journey", "early", "after", "after2", "light", "real", "extra")) stop("usage: run-route.R <route> <journey|early|after|after2|light|real|extra>")
 route <- arguments[[1L]]
 mode <- arguments[[2L]]
 root <- Sys.getenv("MULTISCHOLAR_UX_CAPTURE_DIR")
@@ -26,6 +26,11 @@ for (file in c("capture.R", "journeys.R", "pages.R", "controls.R")) sys.source(f
 if (!h$e2e_browser_dependencies_available()) stop("shinytest2, chromote or Chrome is missing: no browser run happened")
 
 definition <- uxRoute(route)
+# "real" (chooser) and "extra" (shell) are second journeys of their route, written to their own folder.
+if (mode %in% c("real", "extra")) {
+  if (is.null(definition[[mode]])) stop("route ", route, " has no ", mode, " journey")
+  definition$stages <- definition[[mode]]
+}
 for (name in names(definition$env)) do.call(Sys.setenv, definition$env[name])
 if (identical(route, "integration")) {
   # MOFA2 needs a Python with mofapy2 (the bundle's pins); without it the Model tab's refusal is what gets captured.
@@ -63,7 +68,7 @@ h$e2e_launch_spec <- function(launch_surface = "run_app") {
 
 # ---- hooks: a capture after every action the lanes' helpers make ------------------------------------------------------
 .uxc$journey_ops <- list()
-ux_capturing <- identical(mode, "journey")
+ux_capturing <- mode %in% c("journey", "real", "extra")
 base_new_driver <- h$e2e_new_app_driver
 h$e2e_new_app_driver <- function(case_id, ...) {
   driver <- base_new_driver(case_id, ..., width = 1440L, height = 900L)
@@ -199,7 +204,7 @@ write_summary <- function() {
     minutes = round(as.numeric(difftime(Sys.time(), started, units = "mins")), 1),
     pages_captured = length(.ux$seen_pages), tabs_in_inventory = length(.ux$tabs_found),
     tabs_captured = sum(names(.ux$tabs_found) %in% .ux$seen_tabs), captures = .ux$seq, png = pngs, findings = length(findings))
-  if (!identical(mode, "journey") && file.exists(file.path(out, "controls.json"))) {
+  if (file.exists(file.path(out, "controls.json"))) {
     controls <- jsonlite::fromJSON(file.path(out, "controls.json"), simplifyVector = FALSE)
     summary$controls_total <- controls$total
     summary$controls_operated <- controls$operated
@@ -207,14 +212,39 @@ write_summary <- function() {
   jsonlite::write_json(summary, file.path(out, "summary.json"), auto_unbox = TRUE, pretty = TRUE)
   summary
 }
-if (identical(mode, "journey")) {
+if (identical(mode, "light")) {
+  # light-theme images only, one per page: the journey reaches the states, then every page is visited once
+  x <- new_context("light")
+  start(x)
+  .ux$active <- FALSE
+  completed <- run_stages(x, definition$stages, "light")
+  .ux$active <- TRUE
+  seen <- list()
+  shoot <- function(driver, state) {
+    key <- uxPageKey(state)
+    if (!is.null(seen[[key]])) return(invisible())
+    uxIdle(driver, duration = 500, timeout = 8000)
+    state <- uxState(driver)
+    if (is.null(state)) return(invisible())
+    file <- sprintf("%03d_%s@1440-light.png", length(seen) + 1L, substr(gsub("[^A-Za-z0-9]+", "-", uxPageTitle(state)), 1L, 90L))
+    failed <- tryCatch({ uxViewport(driver, uxSizes[[1L]]); uxLightPng(driver, file.path(out, file), state$page_height, state$dark_mode); NULL },
+      error = function(e) conditionMessage(e))
+    seen[[key]] <<- list(page = uxPageTitle(state), file = if (is.null(failed)) file else NA, error = failed)
+    jsonlite::write_json(unname(seen), file.path(out, "light.json"), auto_unbox = TRUE, null = "null", pretty = TRUE)
+    uxProgress("light %s", uxPageTitle(state))
+  }
+  first <- uxState(x$driver)
+  if (!is.null(first)) shoot(x$driver, first)
+  tryCatch(uxWalk(x$driver, shoot), error = function(e) finding("light walk", "", conditionMessage(e)))
+  stop_context(x)
+} else if (ux_capturing) {
   # intermediate captures stop after this many minutes; stage results and the page pass are still taken
   .ux$deadline <- as.numeric(Sys.time()) + 60 * as.numeric(Sys.getenv("UX_JOURNEY_MINUTES", "25"))
   x <- new_context("journey")
   start(x)
-  completed <- run_stages(x, definition$stages, "journey")
+  completed <- run_stages(x, definition$stages, mode)
   write_summary()
-  tryCatch(uxPagePass(x$driver, out, deadline = Sys.time() + 14 * 60), error = function(e) finding("page pass", "", conditionMessage(e)))
+  if (identical(mode, "journey")) tryCatch(uxPagePass(x$driver, out, deadline = Sys.time() + 14 * 60), error = function(e) finding("page pass", "", conditionMessage(e)))
   uxProjectFiles(x$project_root, file.path(out, "project-files.json"))
   jsonlite::write_json(x$notes, file.path(out, "notes.json"), auto_unbox = TRUE, null = "null", pretty = TRUE)
   stop_context(x)
@@ -249,4 +279,4 @@ jsonlite::write_json(declared, file.path(out, "static_tabs.json"), auto_unbox = 
 
 summary <- write_summary()
 cat("UX-SUMMARY", as.character(jsonlite::toJSON(summary, auto_unbox = TRUE)), "\n")
-if (identical(mode, "journey") && summary$png == 0L) quit(save = "no", status = 1L)
+if (ux_capturing && summary$png == 0L) quit(save = "no", status = 1L)

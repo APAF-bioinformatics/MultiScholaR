@@ -350,6 +350,117 @@ uxShellStages <- function() {
   )
 }
 
+# ---- shell: several omics added, the left menu, and reopening a finished analysis --------------------------------------
+uxShellExtraStages <- function(lane) {
+  click <- function(x, testid, did) {
+    h$e2e_click_testid(x$driver, testid, timeout = 60000L)
+    uxShot(x$driver, testid, did, force = TRUE)
+  }
+  tabs <- function(x, did) {
+    uxWalk(x$driver, function(driver, state) uxShot(driver, paste0(did, "_", substr(gsub("[^A-Za-z0-9]+", "-", uxPageTitle(state)), 1L, 60L)),
+      did, force = TRUE))
+  }
+  setup <- function(x, did) {
+    h$e2e_set_input(x$driver, "experiment_label", x$label, timeout = 30000L)
+    h$e2e_set_input(x$driver, "project_dir", normalizePath(x$project_root), timeout = 30000L)
+    click(x, "btn-confirm-setup", did)
+    uxIdle(x$driver, duration = 2000, timeout = 60000L)
+  }
+  c(uxProtStages(lane), list(
+    add_omics = function(x) {
+      uxClickTab(x$driver, "sidebar", "home")
+      click(x, "tile-metabolomics", "added Metabolomics after a finished proteomics analysis")
+      click(x, "tile-transcriptomics", "added Transcriptomics")
+      click(x, "btn-start-analysis", "Start Analysis again")
+      setup(x, "Continue on the same folder")
+      click(x, "btn-reuse-project", "Use Existing Project")
+      uxIdle(x$driver, duration = 3000, timeout = 180000L)
+      for (value in c("home", "metabolomics_tab", "transcriptomics_tab", "proteomics_tab", "metabolomics_tab")) {
+        uxClickTab(x$driver, "sidebar", value)
+        uxIdle(x$driver, duration = 2000, timeout = 60000L)
+        uxShot(x$driver, paste0("menu_", value), paste("pressed", value, "in the left menu with several omics added"), force = TRUE)
+      }
+    },
+    reopen = function(x) {
+      uxRestart(x)
+      h$e2e_wait_for_selector(x$driver, "tile-proteomics", timeout = 60000L)
+      click(x, "tile-proteomics", "new session: selected Proteomics")
+      click(x, "btn-start-analysis", "Start Analysis")
+      setup(x, "Continue on the folder that holds a finished analysis")
+      click(x, "btn-reuse-project", "Use Existing Project in a new session")
+      uxIdle(x$driver, duration = 5000, timeout = 180000L)
+      uxShot(x$driver, "reopened_finished", "the reopened finished project", force = TRUE)
+      tabs(x, "reopened")
+    }
+  ))
+}
+
+# ---- the chooser driven with real input events (Chrome DevTools), as a user's mouse would ------------------------------
+# Presses the element the JavaScript expression returns, `clicks` times in quick succession. FALSE when there is none.
+uxRealClick <- function(driver, element, clicks = 1L) {
+  at <- driver$get_js(sprintf(paste0("(function(){var el=%s;if(!el){return null;}el.scrollIntoView({block:'center'});",
+    "var r=el.getBoundingClientRect();return [r.left+r.width/2, r.top+r.height/2];})()"), element))
+  if (is.null(at)) return(FALSE)
+  input <- driver$get_chromote_session()$Input
+  x <- as.numeric(at[[1L]]); y <- as.numeric(at[[2L]])
+  input$dispatchMouseEvent(type = "mouseMoved", x = x, y = y)
+  for (count in seq_len(clicks)) {
+    input$dispatchMouseEvent(type = "mousePressed", x = x, y = y, button = "left", buttons = 1L, clickCount = count)
+    input$dispatchMouseEvent(type = "mouseReleased", x = x, y = y, button = "left", buttons = 0L, clickCount = count)
+  }
+  uxIdle(driver, duration = 1500, timeout = 30000L)
+  TRUE
+}
+
+uxChooserRealStages <- function(lane) {
+  fixtures <- file.path(Sys.getenv("HOME"), "ux-fixtures")
+  # the named row of the open chooser window: the file list, or the folder tree
+  entry <- function(name) sprintf(paste0("(function(n){return Array.from(document.querySelectorAll('.sF-modalContainer .sF-fileList > div, ",
+    ".sF-modalContainer .sF-file-name, .sF-modalContainer .sF-dirList .sF-file-name, .sF-modalContainer .sF-directory')).filter(function(e){",
+    "return e.offsetParent!==null && (e.innerText||'').trim().split('\\n')[0].trim()===n;})[0]||null;})(%s)"), jsonlite::toJSON(name, auto_unbox = TRUE))
+  byId <- function(id) sprintf("document.getElementById(%s)", jsonlite::toJSON(id, auto_unbox = TRUE))
+  list(
+    setup = function(x) {
+      d <- x$driver
+      dir.create(fixtures, showWarnings = FALSE)
+      file.copy(c(h$e2e_lane_seed_path(lane), file.path("tests", "testdata", "e2e", lane$fixture_dir, lane$fasta_file)), fixtures)
+      h$e2e_wait_for_selector(d, "tile-proteomics", timeout = 60000L)
+      h$e2e_click_testid(d, "tile-proteomics")
+      h$e2e_click_testid(d, "btn-start-analysis")
+      h$e2e_set_input(d, "experiment_label", x$label)
+      h$e2e_set_input(d, "project_dir", normalizePath(x$project_root))
+      h$e2e_click_testid(d, "btn-confirm-setup")
+      uxIdle(d, duration = 3000, timeout = 180000L)
+      x$paths <- h$e2e_proteomics_project_paths(x$project_root, x$label)
+      h$guiEntryInstallUniprotCache(x$paths)
+      uxShot(d, "import_as_shipped", "the Setup and Import tab, test mode off", force = TRUE)
+    },
+    import = function(x) {
+      d <- x$driver
+      pick <- function(id, wanted) {
+        note <- list(opened = uxRealClick(d, byId(id)))
+        uxShot(d, paste0("real_window_", id), "opened the file chooser with a real mouse press", force = TRUE)
+        note$folder <- uxRealClick(d, entry("ux-fixtures"), clicks = 2L)
+        uxShot(d, paste0("real_folder_", id), "double-clicked the folder", force = TRUE)
+        note$file <- uxRealClick(d, entry(wanted))
+        uxShot(d, paste0("real_selected_", id), paste("clicked", wanted), force = TRUE)
+        note$select <- uxRealClick(d, "document.getElementById('sF-selectButton')")
+        note$window_closed <- !isTRUE(d$get_js("(function(){var m=document.querySelector('.sF-modalContainer');return !!m && m.offsetParent!==null;})()"))
+        uxShot(d, paste0("real_chosen_", id), "pressed Select", force = TRUE)
+        if (!note$window_closed) uxDismiss(d)
+        x$notes[[id]] <- note
+      }
+      pick("proteomics_workflow-setup_import-search_results", lane$seed_file)
+      pick("proteomics_workflow-setup_import-fasta_file", lane$fasta_file)
+      h$e2e_click_testid(d, "prot-import-process")
+      uxIdle(d, duration = 5000, timeout = 300000L)
+      uxShot(d, "real_processed", "pressed Process Imported Data", force = TRUE)
+      h$e2e_wait_for_step_status(d, "proteomics", "setup_import", "complete", timeout = 180000L)
+      uxShot(d, "real_import_complete", "the import completed through the real file chooser", force = TRUE)
+    }
+  )
+}
+
 # ---- the surface as shipped: test mode off, so the real file and folder choosers are on the page ---------------------
 
 # Clicks the entry of an open shinyFiles window whose name is `name` (a folder is opened by double click).
@@ -460,8 +571,8 @@ uxRoute <- function(route) {
     enrichment_doubles = list(stages = uxProtStages(manifest[["prot_dia"]], enrich = "gprofiler2"),
       env = list(UX_GOST_DOUBLE = "1")),
     integration = list(stages = uxIntegrationStages(), env = list(UX_COREGULATION = "1")),
-    shell = list(stages = uxShellStages()),
-    chooser = list(stages = uxChooserStages(manifest[["prot_dia"]]), env = list(UX_TEST_MODE_OFF = "1", UX_SHIPPED_RUV = "1")),
+    shell = list(stages = uxShellStages(), extra = uxShellExtraStages(manifest[["prot_lfq"]])),
+    chooser = list(stages = uxChooserStages(manifest[["prot_dia"]]), real = uxChooserRealStages(manifest[["prot_dia"]]), env = list(UX_TEST_MODE_OFF = "1", UX_SHIPPED_RUV = "1")),
     applet = list(stages = uxAppletStages(), applet = TRUE),
     stop("unknown route: ", route)
   )

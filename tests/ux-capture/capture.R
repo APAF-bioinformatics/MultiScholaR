@@ -283,6 +283,19 @@ uxPng <- function(driver, file, width, height) {
   writeBin(jsonlite::base64_dec(shot$data), file)
 }
 
+# The light-theme image: the app fades between themes, so transitions are switched off (and the repaint waited for),
+# otherwise the image shows a mixture of the two.
+uxLightPng <- function(driver, file, height, dark) {
+  driver$get_js(paste0("(function(){var s=document.createElement('style');s.id='ux-still';",
+    "s.textContent='*,*:before,*:after{transition:none !important;animation:none !important}';document.head.appendChild(s);",
+    "document.body.classList.remove('dark-mode');void document.body.offsetHeight;return true;})()"))
+  Sys.sleep(0.8)
+  uxPng(driver, file, 1440L, height)
+  driver$get_js(sprintf("(function(){if(%s){document.body.classList.add('dark-mode');}var s=document.getElementById('ux-still');if(s){s.remove();}return true;})()",
+    if (isTRUE(dark)) "true" else "false"))
+  Sys.sleep(0.8)
+}
+
 #' One capture. Never throws. A state identical to the previous capture, with no new notification or console error, is
 #' skipped.
 uxShot <- function(driver, id, did = "", phase = "after", force = FALSE, settle = TRUE) {
@@ -315,9 +328,7 @@ uxShot <- function(driver, id, did = "", phase = "after", force = FALSE, settle 
     pngs <- c(pngs, paste0(stem, "@1440.png"))
     if (!page %in% .ux$seen_pages) {
       .ux$seen_pages <- c(.ux$seen_pages, page)
-      driver$get_js("document.body.classList.remove('dark-mode'); true")
-      uxPng(driver, file.path(.ux$dir, paste0(stem, "@1440-light.png")), 1440L, state$page_height)
-      driver$get_js(if (isTRUE(state$dark_mode)) "document.body.classList.add('dark-mode'); true" else "true")
+      uxLightPng(driver, file.path(.ux$dir, paste0(stem, "@1440-light.png")), state$page_height, state$dark_mode)
       pngs <- c(pngs, paste0(stem, "@1440-light.png"))
     }
     uxViewport(driver, uxSizes[[2L]])
