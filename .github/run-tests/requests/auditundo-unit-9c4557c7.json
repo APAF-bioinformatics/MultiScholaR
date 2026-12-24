@@ -1,0 +1,32 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: owner checks",
+  "label": "UX undo audit: unit",
+  "package_commit": "9c4557c7c4b642f78bfa9695105c92d4be5de669",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/unit.R",
+      "args": [],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/unit"
+      },
+      "out": "ux-out/unit",
+      "out_pattern": "\\.txt$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
