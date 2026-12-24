@@ -4,6 +4,7 @@ suppressMessages(pkgload::load_all(".", export_all = TRUE, helpers = TRUE, quiet
 dir.create("ux-out", showWarnings = FALSE)
 out <- file.path(normalizePath("ux-out"), "state-data.txt")
 setwd("tests/testthat")
+Sys.setenv(TESTTHAT = "true")
 env <- environment(guiEntryRunLane)
 original <- get("guiEntryStateDigests", envir = env)
 lane_now <- ""
