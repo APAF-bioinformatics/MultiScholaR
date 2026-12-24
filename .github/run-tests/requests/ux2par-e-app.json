@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 sessions: app journeys after the test timing and order repair",
+  "label": "ux2par-e-app",
+  "package_commit": "0a71c611cdaeda4b29178cc5f21abe301617cb36",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session-e2e.R",
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
