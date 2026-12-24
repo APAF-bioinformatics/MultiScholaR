@@ -36,13 +36,16 @@ noSamplesPress <- function(case) {
     "id"
   }, removeNotification = function(...) NULL, .package = "shiny")
   suppressMessages(suppressWarnings(shiny::testServer(function(input, output, session) {
-    session$onUnhandledError(function(error) seen$errors <- c(seen$errors, conditionMessage(error)))
+    session$onUnhandledError(function(error) {
+      cat("\n@@UNHANDLED", conditionMessage(error), "\n"); shiny::printStackTrace(error, full = TRUE)
+      seen$errors <- c(seen$errors, conditionMessage(error))
+    })
     case$da("de", case$workflow, case$paths, case$type, "test")
   }, {
     session$setInputs(`de-da_q_val_thresh` = 0.05, `de-treat_lfc_cutoff` = 0, `de-formula_string` = "~ 0 + group")
-    session$flushReact()
-    seen$status <- paste(output[["de-da_status"]], collapse = " ")
-    session$setInputs(`de-run_da_analysis` = 1L)
+    cat("\n@@inputs set\n"); session$flushReact()
+    cat("\n@@status\n"); seen$status <- paste(output[["de-da_status"]], collapse = " ")
+    cat("\n@@press\n"); session$setInputs(`de-run_da_analysis` = 1L)
     session$flushReact()
     seen$closed <- session$isClosed()
   })))
