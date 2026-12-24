@@ -11,7 +11,7 @@
 fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_col = "Run", group_id = NULL,
                                  technical_replicate_id = NULL, ruv_removed_k = 0L) {
     # Prepare design matrix with sample IDs as rownames
-    dm <- design_matrix
+    dm <- asOmicsDesignLabels(design_matrix)
     if (sample_id_col %in% colnames(dm)) {
         rownames(dm) <- dm[[sample_id_col]]
     }

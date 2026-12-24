@@ -1819,7 +1819,7 @@ diaRuvFirstPassPValues <- function(object, grouping) {
     if (!is.list(results) || is.null(results$quantified_elist) || !requireNamespace("limpa", quietly = TRUE)) {
         cli::cli_abort("the first-pass test needs limpa and the DPC quantification's owned EList", class = "workflow_execution_invalid")
     }
-    design <- as.data.frame(object@design_matrix)
+    design <- asOmicsDesignLabels(as.data.frame(object@design_matrix))
     rownames(design) <- as.character(design[[object@sample_id]])
     model <- stats::model.matrix(stats::as.formula(paste("~ 0 +", grouping)), design)
     samples <- rownames(model)

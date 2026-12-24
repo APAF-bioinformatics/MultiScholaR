@@ -58,6 +58,38 @@ omicsDesignScalarString <- function(value) {
 }
 
 # ------------------------------------------------------------------------------------------------
+# The design's label columns: batch, group, the factors and the technical-replicate unit are labels in a
+# model, never measurements, whatever they look like (1, 2, 3; dates; TRUE/FALSE). Any other column of a
+# design file (a numeric covariate such as age) keeps its type.
+# ------------------------------------------------------------------------------------------------
+
+#' The label columns of a design table.
+#' @noRd
+OMICS_DESIGN_LABEL_COLUMNS <- c("group", "factor1", "factor2", "factor3", "batch", "tech_rep_group")
+
+#' The column types a design file is read with: the run names and the label columns as the text typed ("01"
+#' stays "01", empty is missing), every other column guessed.
+#' @noRd
+omicsDesignColTypes <- function() {
+    labels <- c("Run", OMICS_DESIGN_LABEL_COLUMNS)
+    do.call(vroom::cols, c(stats::setNames(rep(list(vroom::col_character()), length(labels)), labels),
+        list(.default = vroom::col_guess())))
+}
+
+#' A design table as a model takes it: a label column held as a number, a date or TRUE/FALSE (a project saved
+#' by an earlier version) is turned into text. Text and factor columns are returned as they are.
+#' @param design A design table.
+#' @return The design table.
+#' @noRd
+asOmicsDesignLabels <- function(design) {
+    for (column in intersect(OMICS_DESIGN_LABEL_COLUMNS, names(design))) {
+        values <- design[[column]]
+        if (!is.character(values) && !is.factor(values)) design[[column]] <- as.character(values)
+    }
+    design
+}
+
+# ------------------------------------------------------------------------------------------------
 # C2: the formula.
 # ------------------------------------------------------------------------------------------------
 
@@ -338,7 +370,7 @@ validateOmicsDesignContrasts <- function(designMatrix, contrastsTbl, rules, form
     if (length(errors) == 0L) {
         tryCatch({
             formulaObj <- stats::as.formula(formulaString)
-            modelFrame <- stats::model.frame(formulaObj, designMatrix, na.action = stats::na.pass)
+            modelFrame <- stats::model.frame(formulaObj, asOmicsDesignLabels(designMatrix), na.action = stats::na.pass)
             modelMatrix <- stats::model.matrix(formulaObj, modelFrame)
         }, error = function(err) {
             errors <<- c(errors, sprintf("%s DA formula cannot produce a model matrix: %s", rules$label,

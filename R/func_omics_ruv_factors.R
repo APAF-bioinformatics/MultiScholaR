@@ -561,7 +561,7 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
     for (name in w_names) design_matrix[[name]] <- unname(w[match(samples, rownames(w)), name])
     if (length(w_names)) formula_string <- paste(formula_string, "+", paste(w_names, collapse = " + "))
     if (!is.null(batch_column)) formula_string <- protRuvBatchFormula(formula_string, batch_column)
-    design_matrix <- ruvBatchFactorDesign(design_matrix, batch_column)
+    design_matrix <- ruvBatchFactorDesign(asOmicsDesignLabels(design_matrix), batch_column)
     not_estimable <- character()
     batch_not_estimable <- character()
     model_design <- as.data.frame(design_matrix)
