@@ -56,3 +56,10 @@ test_that("the lipid, metabolite and RNA imports write and return all-digit iden
     expect_false(any(grepl("e[+]0", text)), label = paste(omic, "saved files"))
   }
 })
+
+test_that("an existing proteomics design is read back with its identifiers as written", {
+  file <- tempfile(fileext = ".tab")
+  writeLines(c("Protein.Group\tRun\tPrecursor.Quantity", paste(numericIdText, "r1", 1:4, sep = "\t")), file)
+  read <- eval(formals(loadProtDesignImportedConfigAndTables)$readTabular, environment(loadProtDesignImportedConfigAndTables))
+  expect_identical(read(file)$Protein.Group, numericIdText)
+})
