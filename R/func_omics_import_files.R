@@ -125,80 +125,221 @@ omicsImportTextLayout <- function(path) {
         preamble = strsplit(lines[seq_len(skip)], delim %||% "\t", fixed = TRUE))
 }
 
-#' The decimal mark of a table, decided over every cell of the file, never guessed. A comma or a point that could also
-#' separate thousands refuses the file, and so does a file that uses both marks. Only number columns that can be
-#' samples are looked at; a column is a number column when more than half of its filled cells are numbers written one
-#' way or another. The table is then read with no thousands mark at all, so no number is ever read through one.
+#' The decimal mark of a table, decided over every cell of the file, never guessed. Only number columns that can be
+#' samples settle it; a column is a number column when more than half of its filled cells are numbers written one way or
+#' another. A comma or a point that could also separate thousands refuses the file, and so does a file that uses both as
+#' the decimal mark. Commas that can only separate thousands (1,234,567 or 1,234.5), with nothing in the file that says
+#' otherwise, are read as thousands marks.
+#' Columns left out by their names never refuse the file and never change how a sample column is read; their commas
+#' decide the mark only when no sample column has a mark at all, so that they can still be ticked.
 #' @param path The file. @param delim Its separator (NULL: `vroom` finds it). @param layout `omicsImportTextLayout()`.
-#' @param columns The layout for `omicsNonSampleColumns()`.
-#' @return `"."` or `","`; an `omics_import_unreadable` error naming a column and a value.
+#' @param columns The layout for `omicsNonSampleColumns()`. @param force Look even where nothing in the bytes asks to.
+#' @return A list: `mark` (`"."` or `","`); `grouped`, the positions of the columns whose commas separate thousands;
+#'   `unread`, the positions of left-out columns to be kept as text; `notes` (`omicsImportNumberNotes()`), the columns
+#'   the page asks the user to check. An `omics_import_unreadable` error naming a column and a value.
 #' @noRd
-omicsImportDecimalMark <- function(path, delim, layout, columns, grouped = FALSE) {
+omicsImportDecimalMark <- function(path, delim, layout, columns, force = FALSE) {
+    result <- list(mark = ".", grouped = integer(), unread = integer(), notes = omicsImportNumberNotes())
     scan <- layout$scan
     # With commas as the separator, a comma inside a cell needs quotes.
-    needed <- (scan$comma && (!identical(delim, ",") || scan$quote)) || grouped || identical(delim, ";")
-    if (!needed) return(".")
+    if (!(force || identical(delim, ";") || (scan$comma && (!identical(delim, ",") || scan$quote)))) return(result)
     table <- tryCatch(vroom::vroom(path, delim = delim, skip = layout$skip, altrep = FALSE, progress = FALSE,
         show_col_types = FALSE, col_types = vroom::cols(.default = vroom::col_character()),
         locale = vroom::locale(encoding = layout$encoding)),
         error = function(e) omicsImportAbort("The file could not be read as a table.", "omics_import_unreadable"))
     headers <- names(table)
     other <- omicsNonSampleColumns(headers, columns) | omicsStatisticColumns(layout$preamble, length(headers))
-    forms <- c(both = "^[+-]?[0-9]{1,3}((\\.[0-9]{3})+,[0-9]+|(,[0-9]{3})+\\.[0-9]+)$",
-        repeated = "^[+-]?[0-9]{1,3}((,[0-9]{3}){2,}|(\\.[0-9]{3}){2,})$",
-        comma = "^[+-]?[0-9]*,[0-9]+([eE][+-]?[0-9]+)?$",
-        dot = "^[+-]?([0-9]+\\.[0-9]*|\\.[0-9]+)([eE][+-]?[0-9]+)?$")
-    seen <- list()
-    plain_comma <- FALSE
-    plain_dot <- FALSE
-    for (i in which(!other)) {
-        cells <- trimws(table[[i]])
-        cells <- cells[!is.na(cells) & nzchar(cells)]
-        if (!length(cells)) next
-        hits <- lapply(forms, grepl, x = cells)
-        number <- Reduce(`|`, hits) | grepl("^[+-]?[0-9]+([eE][+-]?[0-9]+)?$", cells)
-        if (sum(number) * 2L <= length(cells)) next
-        for (form in names(forms)) {
-            if (is.null(seen[[form]]) && any(hits[[form]])) {
-                seen[[form]] <- list(column = headers[[i]], value = cells[hits[[form]]][[1L]])
-            }
-        }
-        # A mark with anything but three digits after it (or nothing before it) cannot separate thousands.
-        thousands <- "^[+-]?[1-9][0-9]{0,2}[.,][0-9]{3}$"
-        plain_comma <- plain_comma || any(hits$comma & !grepl(thousands, cells))
-        plain_dot <- plain_dot || any(hits$dot & !grepl(thousands, cells))
+    if (columns == "msdial" && isStandardMafLayout(headers)) {
+        other <- other | tolower(headers) %in% METABOLIGHTS_MAF_ANNOTATION_COLUMNS
+    }
+    found <- lapply(seq_along(headers), function(i) omicsImportColumnMarks(table[[i]], headers[[i]]))
+    samples <- found[!other]
+    first <- function(kind, among = samples) {
+        for (column in among) if (!is.null(column$seen[[kind]])) return(column$seen[[kind]])
+        NULL
     }
     holds <- function(x) sprintf("column '%s' holds \"%s\"", omicsImportPrintable(x$column, 80L),
         omicsImportPrintable(x$value, 40L))
-    refuse <- function(text) omicsImportAbort(paste(text, "Save the table with a point as the decimal mark and no",
-        "thousands separators, then choose it again."), "omics_import_unreadable")
     sentence <- function(x) paste0(toupper(substr(x, 1L, 1L)), substring(x, 2L))
+    refuse <- function(text, named) omicsImportAbort(paste(text, sprintf(paste("If %s is not a sample, remove it from",
+        "the file. Otherwise save the table with a point as the decimal mark and no thousands separators. Then choose",
+        "the file again."), paste(sprintf("column '%s'", omicsImportPrintable(unique(named), 80L)),
+        collapse = " or "))), "omics_import_unreadable")
     unsure <- function(x) refuse(paste0(sentence(holds(x)), ": it is not clear which mark is the decimal mark and ",
-        "which separates thousands, so the file was not read."))
-    if (!is.null(seen$both)) unsure(seen$both)
-    if (!is.null(seen$repeated)) unsure(seen$repeated)
-    if (!is.null(seen$comma) && !is.null(seen$dot)) {
-        refuse(sprintf(paste("%s and %s: the file uses both a point and a comma as the decimal mark, so it was",
-            "not read."), sentence(holds(seen$dot)), holds(seen$comma)))
+        "which separates thousands, so the file was not read."), x$column)
+    both_marks <- function(x, y, what) refuse(sprintf("%s and %s: the file uses %s, so it was not read.",
+        sentence(holds(x)), holds(y), what), c(x$column, y$column))
+    # Points that separate thousands (1.234,5 or 1.234.567) are not read.
+    for (kind in c("point_both", "point_repeated")) if (!is.null(first(kind))) unsure(first(kind))
+    thousands <- first("comma_both") %||% first("comma_repeated")
+    if (!is.null(thousands)) {
+        if (!is.null(first("plain_comma"))) {
+            both_marks(first("plain_comma"), thousands, "a comma both as the decimal mark and between thousands")
+        }
+        result$grouped <- which(vapply(found, function(x) {
+            is.null(x$seen$plain_comma) && !is.null(x$seen$comma %||% x$seen$comma_both %||% x$seen$comma_repeated)
+        }, logical(1)))
+        return(result)
     }
-    if (!is.null(seen$comma)) {
-        if (!plain_comma) unsure(seen$comma)
-        return(",")
-    }
+    comma <- first("comma")
+    dot <- first("dot")
+    if (!is.null(comma) && !is.null(dot)) both_marks(dot, comma, "both a point and a comma as the decimal mark")
     # A semicolon file comes from a country that writes decimal commas, where 1.100 is one thousand one hundred.
-    if (identical(delim, ";") && !is.null(seen$dot) && !plain_dot) unsure(seen$dot)
-    "."
+    plain_dot <- !is.null(first("plain_dot"))
+    if (identical(delim, ";") && !is.null(dot) && !plain_dot) unsure(dot)
+    if (!is.null(comma)) {
+        if (is.null(first("plain_comma"))) unsure(comma)
+        result$mark <- ","
+    } else if (is.null(dot) && !is.null(first("plain_comma", found[other])) && is.null(first("dot", found[other]))) {
+        result$mark <- ","
+    }
+    if (identical(delim, ";") && identical(result$mark, ".") && !plain_dot) {
+        result$unread <- which(other & vapply(found, function(x) {
+            !is.null(x$seen$dot) && is.null(x$seen$plain_dot)
+        }, logical(1)))
+    }
+    # Every mark of these columns could also separate thousands: the page names one for the user to check.
+    kind <- if (identical(result$mark, ",")) "comma" else if (!plain_dot) "dot"
+    if (!is.null(kind)) {
+        # Masses, retention times and scores are written with three decimals: a left-out one of these asks nothing.
+        measure <- other & grepl("m/z|m\\.z|mz|mass|mw|rt|retention|score|similarity|s/n|product", tolower(headers))
+        notes <- lapply(found[!(kind == "dot" & measure)], function(x) {
+            if (!is.null(x$seen[[kind]]) && is.null(x$seen[[paste0("plain_", kind)]])) {
+                omicsImportNumberNotes(if (kind == "comma") "comma" else "point", x$seen[[kind]]$column,
+                    x$seen[[kind]]$value)
+            }
+        })
+        result$notes <- do.call(rbind, c(list(result$notes), notes))
+    }
+    result
 }
 
-#' A number grouped by points, such as 1.234.567, is read as text: such a table is checked cell by cell, and refused
-#' when the column can be a sample.
+#' How the numbers of one text column are written: for each way found, the column and its first such value. Empty for a
+#' column that is not a number column.
 #' @noRd
-omicsImportCheckGrouped <- function(data, path, delim, layout, columns) {
+omicsImportColumnMarks <- function(values, column) {
+    cells <- trimws(values)
+    cells <- cells[!is.na(cells) & nzchar(cells)]
+    forms <- c(point_both = "^[+-]?[0-9]{1,3}(\\.[0-9]{3})+,[0-9]+$",
+        comma_both = "^[+-]?[1-9][0-9]{0,2}(,[0-9]{3})+\\.[0-9]*$",
+        point_repeated = "^[+-]?[0-9]{1,3}(\\.[0-9]{3}){2,}$",
+        comma_repeated = "^[+-]?[1-9][0-9]{0,2}(,[0-9]{3}){2,}$",
+        comma = "^[+-]?[0-9]*,[0-9]+([eE][+-]?[0-9]+)?$",
+        dot = "^[+-]?([0-9]+\\.[0-9]*|\\.[0-9]+)([eE][+-]?[0-9]+)?$")
+    if (!length(cells)) return(list(seen = list()))
+    # A form is searched only where its marks occur at all: the files can hold millions of cells.
+    has <- c(point = any(grepl(".", cells, fixed = TRUE)), comma = any(grepl(",", cells, fixed = TRUE)))
+    wanted <- list(point_both = c("point", "comma"), comma_both = c("point", "comma"), point_repeated = "point",
+        comma_repeated = "comma", comma = "comma", dot = "point")
+    hits <- Map(function(form, marks) {
+        if (all(has[marks])) grepl(form, cells, perl = TRUE) else logical(length(cells))
+    }, forms, wanted[names(forms)])
+    number <- Reduce(`|`, hits) | grepl("^[+-]?[0-9]+([eE][+-]?[0-9]+)?$", cells, perl = TRUE)
+    if (sum(number) * 2L <= length(cells)) return(list(seen = list()))
+    # A mark with anything but three digits after it (or nothing before it) cannot separate thousands.
+    shape <- grepl("^[+-]?[1-9][0-9]{0,2}[.,][0-9]{3}$", cells, perl = TRUE)
+    hits$plain_comma <- hits$comma & !shape
+    hits$plain_dot <- hits$dot & !shape
+    seen <- lapply(Filter(any, hits), function(hit) list(column = column, value = cells[hit][[1L]]))
+    list(seen = seen)
+}
+
+#' The columns the page asks the user to check: `kind` (`comma` or `point`: the mark could also separate thousands;
+#' `spaced`: a space or apostrophe separates thousands), `column` and an example `value`.
+#' @noRd
+omicsImportNumberNotes <- function(kind = character(), column = character(), value = character()) {
+    data.frame(kind = rep_len(kind, length(column)), column = column, value = value, stringsAsFactors = FALSE)
+}
+
+#' Number columns whose thousands are separated by a space, a no-break space or an apostrophe: they are read as text,
+#' so they are named instead of dropped without a word.
+#' @param data The table read. @param columns The layout for `omicsNonSampleColumns()`.
+#' @noRd
+omicsImportSpacedNumbers <- function(data, columns) {
+    spaced <- "^[+-]?[0-9]{1,3}([ '\u00a0\u2009\u202f\u2019][0-9]{3})+([.,][0-9]+)?$"
+    rows <- lapply(which(!omicsNonSampleColumns(names(data), columns)), function(i) {
+        if (!is.character(data[[i]])) return(NULL)
+        cells <- trimws(data[[i]])
+        cells <- cells[!is.na(cells) & nzchar(cells)]
+        marked <- grepl(spaced, cells)
+        if (!any(marked)) return(NULL)
+        number <- marked | grepl("^[+-]?[0-9]+([.,][0-9]+)?$", cells)
+        if (sum(number) * 2L <= length(cells)) return(NULL)
+        omicsImportNumberNotes("spaced", names(data)[[i]], cells[marked][[1L]])
+    })
+    do.call(rbind, c(list(omicsImportNumberNotes()), rows))
+}
+
+#' Read the columns whose commas separate thousands as numbers: they were read as text, their commas are taken out.
+#' @noRd
+omicsImportUngroup <- function(data, positions) {
+    for (i in positions) {
+        if (!is.character(data[[i]])) next
+        cells <- gsub(",", "", trimws(data[[i]]), fixed = TRUE)
+        filled <- !is.na(cells) & nzchar(cells)
+        data[[i]] <- if (all(omicsImportNumberCells(cells[filled]))) suppressWarnings(as.numeric(cells)) else cells
+    }
+    data
+}
+
+#' What is left to do with a table after it is read: refuse points that separate thousands (1.234.567 is read as text),
+#' and collect the columns the page asks the user to check.
+#' @param data The table. @param decimal `omicsImportDecimalMark()`.
+#' @return The notes (`omicsImportNumberNotes()`).
+#' @noRd
+omicsImportCheckNumbers <- function(data, path, delim, layout, columns, decimal) {
     grouped <- any(vapply(data, function(x) {
         is.character(x) && any(grepl("^[+-]?[0-9]{1,3}(\\.[0-9]{3}){2,}$", x, perl = TRUE))
     }, logical(1)))
-    if (grouped) omicsImportDecimalMark(path, delim, layout, columns, grouped = TRUE)
-    invisible(data)
+    # A file without a comma in its numbers was not looked through yet: it is when its values could all be thousands.
+    could_be_thousands <- function() {
+        whole <- TRUE
+        small <- TRUE
+        numbers <- FALSE
+        for (i in which(!omicsNonSampleColumns(names(data), columns))) {
+            if (!is.double(data[[i]])) next
+            values <- data[[i]][is.finite(data[[i]])]
+            part <- values[values != round(values)]
+            if (length(part)) {
+                if (!all(abs(part) >= 1 & abs(part) < 1000 & abs(part * 1000 - round(part * 1000)) < 1e-6)) return(FALSE)
+                whole <- FALSE
+            }
+            numbers <- numbers || length(values) > 0L
+            small <- small && all(abs(values) < 1000)
+        }
+        # Whole numbers only: 1.000 and 25.000 read as 1 and 25, so the bytes are asked whether any was written so.
+        if (whole) numbers && small && omicsImportHasThreeDecimals(path) else TRUE
+    }
+    notes <- decimal$notes
+    if (grouped || (identical(decimal$mark, ".") && !length(decimal$grouped) && !nrow(notes) && could_be_thousands())) {
+        notes <- omicsImportDecimalMark(path, delim, layout, columns, force = TRUE)$notes
+    }
+    rbind(notes, omicsImportSpacedNumbers(data, columns))
+}
+
+#' Whether the file holds a digit, a point and three digits anywhere.
+#' @noRd
+omicsImportHasThreeDecimals <- function(path, chunk = 4194304L) {
+    connection <- gzfile(path, "rb")
+    on.exit(close(connection))
+    tail <- raw()
+    repeat {
+        bytes <- readBin(connection, "raw", n = chunk)
+        if (!length(bytes)) return(FALSE)
+        joined <- c(tail, bytes)
+        if (length(grepRaw(".", joined, fixed = TRUE)) && length(grepRaw("[0-9]\\.[0-9]{3}", joined))) return(TRUE)
+        tail <- utils::tail(bytes, 16L)
+    }
+}
+
+#' The column types of a read: guessed, except text for the columns named by position.
+#' @noRd
+omicsImportColumnTypes <- function(path, delim, skip, encoding, text) {
+    if (!length(text)) return(NULL)
+    types <- rep("?", ncol(vroom::vroom(path, delim = delim, skip = skip, n_max = 0L, show_col_types = FALSE,
+        progress = FALSE, locale = vroom::locale(encoding = encoding))))
+    types[text] <- "c"
+    paste(types, collapse = "")
 }
 
 #' The locale a table is read with: its encoding and decimal mark, and no thousands mark.
@@ -220,7 +361,7 @@ omicsImportOneColumnAbort <- function() {
 #' @param path The file.
 #' @param skip_rows Lines above the column names; 0 lets the layout find an MS-DIAL header.
 #' @param columns `msdial` or `lipidsearch`, for the column names that are never samples.
-#' @return A list: `data`, `problems` (`omicsImportVroomProblems()`), `decimal` and `preamble`.
+#' @return A list: `data`, `problems` (`omicsImportVroomProblems()`), `decimal`, `preamble` and `number_notes`.
 #' @noRd
 readOmicsImportTable <- function(path, skip_rows = 0, columns = "msdial") {
     omicsImportCheckTextFile(path)
@@ -229,16 +370,18 @@ readOmicsImportTable <- function(path, skip_rows = 0, columns = "msdial") {
     if (is.null(layout$delim) && skip_rows == 0) omicsImportOneColumnAbort()
     checked <- utils::modifyList(layout, list(skip = skip))
     decimal <- omicsImportDecimalMark(path, layout$delim %||% "\t", checked,
-        if (identical(columns, "lipidsearch")) "lipidsearch" else "msdial")
+        columns)
     data <- tryCatch(
         vroom::vroom(path, delim = layout$delim %||% "\t", skip = skip, show_col_types = FALSE,
-            locale = omicsImportLocale(layout$encoding, decimal)),
+            col_types = omicsImportColumnTypes(path, layout$delim %||% "\t", skip, layout$encoding,
+                c(decimal$grouped, decimal$unread)),
+            locale = omicsImportLocale(layout$encoding, decimal$mark)),
         error = function(e) {
             omicsImportAbort("The file could not be read as a table.", "omics_import_unreadable")
         })
-    omicsImportCheckGrouped(data, path, layout$delim %||% "\t", checked,
-        if (identical(columns, "lipidsearch")) "lipidsearch" else "msdial")
     problems <- omicsImportVroomProblems(data)
-    data <- recoverSparseNumericColumns(data, path, skip, decimal = decimal)
-    list(data = data, problems = problems, decimal = decimal, preamble = if (skip == layout$skip) layout$preamble else list())
+    data <- recoverSparseNumericColumns(data, path, skip, decimal = decimal$mark)
+    data <- omicsImportUngroup(data, decimal$grouped)
+    list(data = data, problems = problems, decimal = decimal$mark, preamble = if (skip == layout$skip) layout$preamble else list(),
+        number_notes = omicsImportCheckNumbers(data, path, layout$delim %||% "\t", checked, columns, decimal))
 }

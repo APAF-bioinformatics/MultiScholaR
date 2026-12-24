@@ -184,3 +184,18 @@ test_that("M1: the desktop window and the path box read a corrected file again, 
   Sys.sleep(5)
   expect_identical(app$saved("LCMS_Pos")$ko_1, app_table(app_runs, seed = 21L)$KO_1)
 })
+
+test_that("F2: a column stays ticked after a table that used its name for the gene IDs", {
+  app <- audit_app("transcriptomics")
+  on.exit(app$driver$stop(), add = TRUE)
+  dir <- tempfile("made-up")
+  dir.create(dir)
+  by_id <- app_write(data.frame(KO_1 = c("a", "b"), KO_2 = 1:2), "byid.tsv", dir)
+  usual <- app_table(app_runs, "GeneID", "GeneName")
+  app$upload(by_id)
+  app$upload(app_write(usual, "usual.tsv", dir))
+  expect_setequal(app$ticked("sample_tick"), app_runs)
+  app$click("process_import")
+  Sys.sleep(5)
+  expect_setequal(toupper(app$mapping()$sample_columns), app_runs)
+})

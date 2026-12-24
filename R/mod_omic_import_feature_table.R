@@ -393,6 +393,7 @@ omicImportTextColumnLines <- function(import_result, samples, from_reader, prefi
     if (isTRUE(from_reader) && NROW(left_out)) {
         lines <- omicsImportTextSampleCardLines(left_out[!left_out$column %in% samples, , drop = FALSE])
     }
+    lines <- c(lines, omicImportNumberNoteLines(import_result$number_notes, samples, prefix))
     read_missing <- import_result$text_cells_read_as_missing
     if (NROW(read_missing)) {
         read_missing <- read_missing[read_missing$column %in% samples, , drop = FALSE]
@@ -403,6 +404,28 @@ omicImportTextColumnLines <- function(import_result, samples, from_reader, prefi
         })
     }
     lines
+}
+
+#' The card's lines about how numbers are written: one for decimal commas and one for decimal points that could also
+#' separate thousands (for sample columns only), and one for numbers with a space or apostrophe between thousands.
+#' @param notes `omicsImportNumberNotes()`, or NULL. @param samples The sample columns in use.
+#' @noRd
+omicImportNumberNoteLines <- function(notes, samples, prefix = "") {
+    if (!NROW(notes)) return(character())
+    check <- function(kind, mark, read) {
+        note <- notes[notes$kind == kind & notes$column %in% samples, , drop = FALSE]
+        if (!nrow(note)) return(character())
+        sprintf(paste("%sNumbers are read with a decimal %s: %s in column %s is read as %s. Check that this is right."),
+            prefix, mark, note$value[[1L]], note$column[[1L]], read(note$value[[1L]]))
+    }
+    spaced <- notes[notes$kind == "spaced", , drop = FALSE]
+    c(check("comma", "comma", function(x) sub(",", ".", x, fixed = TRUE)),
+        check("point", "point", function(x) format(as.numeric(x), digits = 15L)),
+        if (nrow(spaced)) {
+            sprintf(paste("%sThese columns were not read as numbers, because a space or an apostrophe separates",
+                "their thousands, for example \"%s\": %s. Save the table without thousands separators, then choose",
+                "it again."), prefix, spaced$value[[1L]], paste(spaced$column, collapse = ", "))
+        })
 }
 
 #' The first assay's mapping validation, passed (with the omic's feature count and any warnings) or
@@ -434,6 +457,9 @@ omicImportValidationSummary <- function(validation, import, second = NULL) {
     shiny::tags$div(class = "alert alert-danger", shiny::icon("times-circle"),
         shiny::tags$strong(" Validation Failed"), shiny::tags$ul(lapply(validation$errors, shiny::tags$li)))
 }
+
+# The same sentence on the card and at Process (DRAFT).
+OMIC_IMPORT_NO_SAMPLE_TEXT <- "No sample column is ticked. Tick at least one sample column."
 
 # KIT-385 (DRAFT): the line under the finished-import boxes (all omics); the owner sets the final wording.
 OMIC_IMPORT_NEXT_STEP_TEXT <- paste(
@@ -772,7 +798,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         shiny::req(local_data$assay1_data)
         if (counts) {
             others <- setdiff(names(local_data$assay1_data), c(id_col(), annotation_col()))
-            return(others[!omicsCountNonSample(local_data$assay1_data, others)])
+            return(others[!omicsNonSampleColumns(others, "counts")])
         }
         resolveOmicsImportSampleColumns(local_data$assay1_data, input$vendor_format, input$sample_cols_pattern,
             local_data$assay1_import_result, if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS)
@@ -885,6 +911,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             if (is.null(name) || !nzchar(name)) {
                 warnings <- "No gene-name column is chosen. Your gene IDs will be used as names."
             } else if (!identical(name, id_col()) && name %in% names(local_data$assay1_data) &&
+                !tolower(name) %in% OMICS_GENE_ID_NAMES &&
                 !trxColumnHoldsText(local_data$assay1_data[[name]]) &&
                 all(omicsImportNumberCells(stats::na.omit(local_data$assay1_data[[name]])))) {
                 warnings <- sprintf("%s holds numbers and looks like a sample. Choose the column with gene names.",
@@ -931,6 +958,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                 character()
             }, error = function(e) omicImportShownMessage(conditionMessage(e)))
         }
+        if (!length(sample_columns())) first$errors <- OMIC_IMPORT_NO_SAMPLE_TEXT
         first$errors <- c(first$errors, errors)
         first$valid <- isTRUE(first$valid) && !length(errors)
         first$warnings <- c(first$warnings, warnings)
@@ -965,6 +993,14 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         stop_with <- function(text) shiny::showNotification(text, type = "error", duration = NULL)
         # A file changed on disk since it was read is read again first, and nothing is imported yet.
         changed <- Filter(Negate(unchanged), slots)
+        # A file that is gone cannot be read again: the page keeps what it has and nothing is imported.
+        gone <- Filter(function(slot) !file.exists(local_data[[paste0(slot, "_file")]]), changed)
+        if (length(gone)) {
+            return(stop_with(sprintf(paste("A chosen file is no longer on disk, so nothing was imported: %s. Choose",
+                "the file again, then press Process Imported Data."), paste(vapply(gone, function(slot) {
+                omicsImportPrintable(local_data[[paste0(slot, "_shown")]])
+            }, character(1)), collapse = " and "))))
+        }
         if (length(changed)) {
             for (slot in changed) {
                 select_file(slot, local_data[[paste0(slot, "_file")]], local_data[[paste0(slot, "_shown")]])
@@ -972,6 +1008,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             return(stop_with(paste("A chosen file has changed on disk since it was read. It has been read again:",
                 "check the columns, then press Process Imported Data.")))
         }
+        if (!length(sample_columns())) return(stop_with(OMIC_IMPORT_NO_SAMPLE_TEXT))
         if (boxes_differ()) {
             local_data$reads <- local_data$reads + 1L
             return(stop_with(paste("The ticked boxes did not match the columns to be imported, so nothing was imported.",
