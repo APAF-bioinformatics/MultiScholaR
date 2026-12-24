@@ -198,7 +198,7 @@ test_that("a project that receives another project's session keeps its own ident
   file.copy(file.path(first$paths$source_dir, "design_matrix.tab"), design, overwrite = TRUE)
   trx_fix$trxSessionExport(receiving)
   trx_fix$trxSessionFinish(first$workflow$state_manager, first$workflow$contrasts_tbl, first$paths)
-  expect_identical(load_into(first, archive_of(receiving))$message, trxSessionRefusalTexts()$different)
+  expect_identical(load_into(first, archive_of(list(source_dir = receiving$paths$source_dir)))$message, trxSessionRefusalTexts()$different)
 })
 
 test_that("Load and replace sets the summary back and moves the replaced analysis's integration input aside", {

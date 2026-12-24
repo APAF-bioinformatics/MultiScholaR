@@ -126,7 +126,7 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     notes <- .trx_session_text(second, ".shiny-notification")
     cat("\n---- after load ----\n", notes, "\n")
     expect_match(notes, "loaded. Next: press 'Run Differential Expression'")
-    expect_match(notes, sprintf("It was saved in another project, '%s'.", labels[["first"]]), fixed = TRUE)
+    expect_match(notes, sprintf("Session of project '%s', saved ", labels[["first"]]), fixed = TRUE)
     cat("\n---- differential tab ----\n", .trx_session_text(second, ".tab-pane.active"), "\n")
     e2e_switch_workflow_tab(second, "transcriptomics", "norm", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
