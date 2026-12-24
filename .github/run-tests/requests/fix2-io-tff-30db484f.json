@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX fix round two, import-omics: third audit items F1-F5 (affected tests and check; new tests on the earlier commit)",
+ "label": "fix2-io-tff-30db484f",
+ "package_commit": "30db484f370ddeabaa5e73ee6cb6ff799d2003b8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-fix2-import-omics-app.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
