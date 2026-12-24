@@ -475,3 +475,12 @@ test_that("N1: the page shows the line to check for the first and for the second
     expect_match(text("validation_summary"), paste0("pair.txt: ", line), fixed = TRUE)
   })
 })
+
+test_that("N2: a second gene-ID column of numbers is kept as the names when there is no column of names", {
+  x <- audit_table("GeneID", whole = TRUE)
+  x$Name <- 7000L + seq_len(8)
+  names(x)[2] <- "EntrezID"
+  preview <- previewTrxCountsImport(audit_write(x, "entrez.tsv"))
+  expect_identical(preview$updates$annotation$selected, "EntrezID")
+  expect_identical(preview$import_result$sample_columns, audit_samples)
+})

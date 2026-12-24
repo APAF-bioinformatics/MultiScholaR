@@ -911,6 +911,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             if (is.null(name) || !nzchar(name)) {
                 warnings <- "No gene-name column is chosen. Your gene IDs will be used as names."
             } else if (!identical(name, id_col()) && name %in% names(local_data$assay1_data) &&
+                !tolower(name) %in% OMICS_GENE_ID_NAMES &&
                 !trxColumnHoldsText(local_data$assay1_data[[name]]) &&
                 all(omicsImportNumberCells(stats::na.omit(local_data$assay1_data[[name]])))) {
                 warnings <- sprintf("%s holds numbers and looks like a sample. Choose the column with gene names.",
