@@ -1301,7 +1301,7 @@ test_that("no setting name of the integration model carries a draft mark", {
 test_that("UX G1-30: Sample Matching names the samples left out for their sample type and those a saved input still holds", {
     testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
     texts <- integrationGuiTexts()
-    project <- intGuiSmallProject()
+    project <- intGuiSmallProject(c("A_1", "A_1", "A_2", "A_2", "B_1", "A_3", "B_2", "B_2"))
     rewrite <- function(omic, change) {
         dir <- file.path(project$paths$integration_dir, omic)
         input <- readIntegrationInputWithMatrices(dir)
