@@ -10,7 +10,7 @@ const [a]=go();say('first start made',a);const pre=p.basename(a).slice(0,26);
 fs.mkdirSync('C:\\victim',{recursive:true});fs.writeFileSync('C:\\victim\\keep.txt','keep');
 fs.mkdirSync('C:\\ProgramData\\MultiScholaR-temp-deadbeef-other');
 fs.writeFileSync('C:\\auditout\\prefix.txt',pre);
-cp.spawnSync('powershell',['-NoProfile','-File','C:\\auditout\\plant.ps1'],{stdio:'inherit'});
+const pl=cp.spawnSync('pwsh',['-NoProfile','-NonInteractive','-File','C:\\auditout\\plant.ps1'],{stdio:['ignore','pipe','pipe'],encoding:'utf8',timeout:60000});say('plant exit',pl.status,pl.stdout,pl.stderr);
 fs.mkdirSync(p.join('C:\\ProgramData',pre+'inner'));fs.symlinkSync('C:\\victim',p.join('C:\\ProgramData',pre+'inner','j'),'junction');
 say('before the sweep',mine().join(' '));
 const [b,ms]=go();say('second start made',b,'in ms',ms);say('after the sweep',mine().join(' '));say('victim',fs.existsSync('C:\\victim\\keep.txt'));
