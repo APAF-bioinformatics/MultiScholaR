@@ -283,6 +283,7 @@ async function scenario(name, fn, minutes = 15) {
   try {
     killAll();
     fs.rmSync(logsDir(), { recursive: true, force: true });
+    if (WIN) ps('clear');
     await fn();
     log('SCENARIO DONE');
   } catch (e) {

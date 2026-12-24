@@ -22,16 +22,28 @@ async function windowFacts(page, tag) {
   log('window facts', tag, f);
   L.logWindows(tag);
 }
+const MENU_X = { file: 16, edit: 53, view: 93, help: 137 };
+async function barClick(name) {
+  const page = await new L.Page().connect(5000);
+  const at = await page.eval('[screenX, screenY]').catch(() => [260, 90]);
+  L.xdo('mousemove', String(at[0] + MENU_X[name]), String(at[1] + 13)); L.xdo('click', '1'); await sleep(900);
+}
 async function menuShots() {
   L.focusApp(); await sleep(800);
+  if (!WIN) {
+    for (const name of Object.keys(MENU_X)) { await barClick(name); shot(`r01-menu-${name}`); key('esc'); await sleep(500); }
+    return;
+  }
   key('alt'); await sleep(600); key('down'); await sleep(900); shot('r01-menu-file');
   for (const name of ['edit', 'view', 'help']) { key('right'); await sleep(900); shot(`r01-menu-${name}`); }
   key('esc'); await sleep(300); key('esc'); await sleep(500);
 }
 async function helpItem(index) {
   L.focusApp(); await sleep(800);
-  key('alt'); await sleep(500); key('down'); await sleep(500);
-  for (let i = 0; i < 3; i++) { key('right'); await sleep(350); }
+  if (WIN) {
+    key('alt'); await sleep(500); key('down'); await sleep(500);
+    for (let i = 0; i < 3; i++) { key('right'); await sleep(350); }
+  } else { await barClick('help'); key('down'); await sleep(300); }
   for (let i = 0; i < index; i++) { key('down'); await sleep(300); }
   key('enter'); await sleep(2500);
 }
@@ -241,7 +253,7 @@ S.holdstart = async () => {
 
 // Run 6: the system's own file and folder windows, opened by a real press on Browse.
 async function typeIntoDialog(file) {
-  if (WIN) { L.ps('keys', file.replace(/[+^%~(){}[\]]/g, '{$&}')); await sleep(800); key('enter'); } else { key('down'); L.xdo('key', 'ctrl+l'); L.xdo('type', '--delay', '10', file); await sleep(800); key('enter'); }
+  if (WIN) { L.ps('keys', file.replace(/[+^%~(){}[\]]/g, '{$&}')); await sleep(800); key('enter'); } else { L.xdo('type', '--delay', '30', file); await sleep(1500); shot('r06-path-typed-in-window'); key('enter'); }
   await sleep(3000);
 }
 S.dialogs = async () => {

@@ -1,2 +1,2 @@
-linux: first screens lowmem startkill nowhich enginedies pagecrash hang holdstart dialogs full offline closewindow quitmenu quitkeys enginedies_step l10 l11 l12
+linux:
 windows: w9 first screens lowmem startkill enginedies pagecrash hang holdstart dialogs full offline closewindow quitmenu quitkeys enginedies_step disk-exfat disk-share w10 w11
