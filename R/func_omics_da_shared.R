@@ -92,7 +92,8 @@ omicsIdsAsText <- function(ids) {
 #' numbers is converted once, where the table enters the app and where the data object is made.
 #' @noRd
 omicsIdColumnsAsText <- function(table, columns) {
-    for (column in intersect(columns, names(table))) table[[column]] <- omicsIdsAsText(table[[column]])
+    # only a numeric column is written back, so a table that needs no conversion is not copied
+    for (column in intersect(columns, names(table))) if (is.numeric(table[[column]])) table[[column]] <- omicsIdsAsText(table[[column]])
     table
 }
 

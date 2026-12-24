@@ -285,6 +285,10 @@ test_that("plotRle methods preserve sample relabeling, row grouping, and file na
       ) +
         ggplot2::geom_point()
     },
+    saveFigureFile = function(path, plot, ...) {
+      saved_files <<- c(saved_files, path)
+      invisible(path)
+    },
     ggsave = function(plot, filename) {
       saved_files <<- c(saved_files, filename)
       invisible(filename)
@@ -392,6 +396,10 @@ test_that("plotPca methods preserve validation, helper payloads, and current fil
         }),
         grouping_variables_list
       )
+    },
+    saveFigureFile = function(path, plot, ...) {
+      saved_files <<- c(saved_files, path)
+      invisible(path)
     },
     ggsave = function(plot, filename) {
       saved_files <<- c(saved_files, filename)
@@ -519,6 +527,10 @@ test_that("protein correlation and density helpers preserve grouping, filtering,
         ggplot2::aes(x, y)
       ) +
         ggplot2::geom_line()
+    },
+    saveFigureFile = function(path, plot, ...) {
+      saved_files <<- c(saved_files, path)
+      invisible(path)
     },
     ggsave = function(plot, filename) {
       saved_files <<- c(saved_files, filename)
