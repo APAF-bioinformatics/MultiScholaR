@@ -131,7 +131,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     tab <- omicDaTabState()
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
-    registerOmicDaBusyGate(session)
+    registerOmicDaBusyGate(session, binding$omic_type)
     if ("load_session" %in% names(da$testids)) {
         registerOmicDaSessionLoad(input, session, workflowData, tab, experimentPaths, da, binding, experimentLabel)
     }
@@ -254,7 +254,7 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
     output$contrasts_display <- shiny::renderPrint(cat(omicDaContrastsText(workflowData$contrasts_tbl, da$texts)))
     output$da_status <- shiny::renderPrint({
-        busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
+        busy <- workflowDaBusyText(omicDaHoldingStep(shiny::getDefaultReactiveDomain(), binding$omic_type))
         cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else if (isTRUE(tab$analysis_complete))
             omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else omicDaReadinessText(tab, workflowData, da, binding, input))
     })
@@ -492,7 +492,7 @@ omicDaRunData <- function(tab, workflowData, da, binding) {
 omicDaReadinessText <- function(tab, workflowData, da, binding, input = NULL) {
     workflowData$state_update_trigger
     workflowData$tab_status
-    busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
+    busy <- workflowDaBusyText(omicDaHoldingStep(shiny::getDefaultReactiveDomain(), binding$omic_type))
     if (!is.null(busy)) return(busy)
     contrasts <- workflowData$contrasts_tbl
     data <- tryCatch(omicDaRunData(tab, workflowData, da, binding), error = function(error) {
@@ -978,14 +978,25 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
     invisible(output)
 }
 
+#' The running step the lipid, metabolite and RNA Run button has to wait for, or NULL. A quiet picture of the same omic
+#' (`workflowManagedQuietStale`) does not count: the omic's runner takes the press and runs it after the picture.
+#' @noRd
+omicDaHoldingStep <- function(session, omic_type) {
+    running <- workflowSessionRunningStep(session)
+    if (!is.null(running) && identical(running$label, paste(omic_type, "step")) && workflowManagedQuietStale(running$operation)) {
+        return(NULL)
+    }
+    running
+}
+
 #' Run is disabled while a step holds the application and enabled again when none does (the wide omics; proteomics' own
 #' gate reads the same). Sent only on a change.
 #' @noRd
-registerOmicDaBusyGate <- function(session) {
+registerOmicDaBusyGate <- function(session, omic_type) {
     shown <- new.env(parent = emptyenv())
     shown$open <- TRUE
     shiny::observe({
-        open <- is.null(workflowSessionRunningStep(session))
+        open <- is.null(omicDaHoldingStep(session, omic_type))
         if (identical(open, shown$open)) return()
         shown$open <- open
         tryCatch(shinyjs::toggleState(id = "run_da_analysis", condition = open), error = function(e) NULL)
