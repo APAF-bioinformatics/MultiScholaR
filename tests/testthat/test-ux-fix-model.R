@@ -258,6 +258,7 @@ test_that("text labels and ~ 0 + group fit as before", {
   values <- .uxm_values()
   text <- design
   text$batch <- as.character(text$batch)
+  text$replicates <- as.character(text$replicates) # a label too (VAL-1259)
   expect_identical(asOmicsDesignLabels(text), text)
   a <- suppressMessages(fitLipidDaAssayModel(values, design, "~ 0 + group", "Run"))
   b <- limma::lmFit(values, stats::model.matrix(~ 0 + group, design))
@@ -599,6 +600,7 @@ test_that("numbered replicates are labels: a formula naming them gives the paire
   design <- .uxm_design()
   design$group <- rep(c("KO", "WT"), each = 6L)
   design$replicates <- rep(c(1, 2, 10, 11, 12, 13), 2L)
+  rownames(design) <- design$Run # runTestsContrasts reads the samples from the row names, as the object's table has them
   values <- .uxm_values()
   x <- stats::model.matrix(~ 0 + group + pair, data.frame(group = design$group, pair = factor(rep(1:6, 2L))))
   expected <- limma::eBayes(limma::contrasts.fit(limma::lmFit(values, x),
@@ -682,7 +684,7 @@ test_that("proteomics tests the comparisons the model can estimate, records the 
     formula_string = "~ 0 + group + batch", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, eBayes_trend = TRUE,
     eBayes_robust = TRUE, args_row_id = "Protein.Ids", qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue"))
   result <- da(c("B_vs_A=groupB-groupA", "C_vs_A=groupC-groupA"))
-  expect_identical(unique(result$da_proteins_long$comparison), "B_vs_A=groupB-groupA")
+  expect_identical(unique(result$da_proteins_long$comparison), "B_vs_A")
   expect_identical(result$da_model$not_estimable, list(list(comparison = "C_vs_A", reason = .uxm_sentence)))
   expect_error(da("C_vs_A=groupC-groupA"), "The comparison C_vs_A was not tested", fixed = TRUE)
 })
