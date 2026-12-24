@@ -1001,3 +1001,21 @@ test_that("UX G2-11: UTF-16 and Windows-1252 sample tables are read, a non-text 
         expect_false(is.null(bus$integration_alignment))
     })
 })
+
+# UX review G2-28: a refused enrichment shows its own sentence, not the general one.
+test_that("UX G2-28: every enrichment refusal shows its own sentence first", {
+    texts <- integrationGuiTexts()
+    refused <- function(...) tryCatch(integrationEnrichmentRefuse(...), integration_refused = identity)
+    for (class in c("integration_enrichment_key_missing", "integration_enrichment_too_few_mapped",
+        "integration_enrichment_service_unreachable", "integration_enrichment_no_overlap")) {
+        shown <- integrationRefusalText(refused(class), texts)
+        expect_identical(shown$sentence, INTEGRATION_ENRICHMENT_REFUSALS[[class]], info = class)
+        expect_null(shown$detail)
+    }
+    tables <- refused("integration_enrichment_parameters_invalid", "download the KEGG tables first", form = "no_tables")
+    shown <- integrationRefusalText(tables, texts)
+    expect_identical(shown$sentence, "Press 'Download the pathway tables' first, then run the enrichment again.")
+    expect_match(shown$detail, "download the KEGG tables first", fixed = TRUE)
+    # Through the background task's plain copy of the condition.
+    expect_identical(integrationRefusalText(backgroundRebuildCondition(backgroundPlainCondition(tables)), texts), shown)
+})

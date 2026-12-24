@@ -2159,6 +2159,13 @@ INTEGRATION_GUI_REFUSALS <- c(
 #' @noRd
 integrationRefusalText <- function(condition, texts = integrationGuiTexts()) {
     if (inherits(condition, "integration_gui_refusal")) return(list(sentence = conditionMessage(condition), detail = NULL))
+    # UX review G2-28: an enrichment refusal carries its own plain sentence; its message (the sentence and a short detail)
+    # stays the technical detail when it says more.
+    own <- condition[["sentence"]]
+    if (inherits(condition, "integration_enrichment_refused") && is.character(own) && length(own) == 1L && nzchar(own)) {
+        message <- conditionMessage(condition)
+        return(list(sentence = own, detail = if (!identical(message, own)) message))
+    }
     known <- names(INTEGRATION_GUI_REFUSALS)[vapply(names(INTEGRATION_GUI_REFUSALS), function(class) inherits(condition, class),
         logical(1))]
     key <- if (length(known)) INTEGRATION_GUI_REFUSALS[[known[[1L]]]] else "refusal_other"
