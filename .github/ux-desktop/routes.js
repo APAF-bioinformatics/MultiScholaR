@@ -542,7 +542,13 @@ async function saveAllRoute() {
     if (omic === 'metabolomics' || omic === 'lipidomics') { await page.set(id('da', 'volcano_assay'), lane.assays.filter(Boolean)[0]); await sleep(8000); await settle(300000); }
   });
   const doc = `Array.from(document.querySelectorAll('[id$="volcano_glimma"]')).map(e=>e.querySelector('iframe')).find(f=>f&&f.offsetParent)`;
-  await page.waitFor(`(()=>{const f=${doc};return f&&f.contentDocument&&Array.from(f.contentDocument.querySelectorAll('a')).some(a=>a.innerText==='Save All')})()`, 300000, 'Save All');
+  try {
+    await page.waitFor(`(()=>{const f=${doc};return f&&f.contentDocument&&Array.from(f.contentDocument.querySelectorAll('a')).some(a=>a.innerText==='Save All')})()`, 180000, 'Save All');
+  } catch (e) {
+    log('no table', omic, await page.eval(`Array.from(document.querySelectorAll('[id$="volcano_glimma"]')).map(e=>({id:e.id,shown:!!e.offsetParent,html:e.innerHTML.slice(0,300),text:Array.from(e.querySelectorAll('iframe')).map(f=>f.contentDocument&&f.contentDocument.body.innerText.slice(0,200))}))`));
+    log('selects', await page.eval(`Array.from(document.querySelectorAll('[id*="volcano_"]')).filter(e=>/SELECT|INPUT/.test(e.tagName)).map(e=>[e.id,e.value,e.checked])`));
+    throw e;
+  }
   log('frame', omic, await page.eval(`(()=>{const f=${doc};return {sandbox:f.getAttribute('sandbox'),genes:f.contentWindow.document.querySelectorAll('table tbody tr').length}})()`));
   const centre = (pick) => page.eval(`(()=>{const f=${doc};const e=${pick};const o=f.getBoundingClientRect();const r=e.getBoundingClientRect();return {x:o.left+r.left+r.width/2,y:o.top+r.top+r.height/2}})()`);
   const mouse = (type, at) => page.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
@@ -560,10 +566,12 @@ async function saveAllRoute() {
   // not awaited: a confirm() box holds the answer back until it is closed
   mouse('mousePressed', link).catch(() => {}); mouse('mouseReleased', link).catch(() => {});
   const end = Date.now() + 60000;
-  let n = 0;
+  let n = 0; let asked = false;
   while (Date.now() < end) {
     await sleep(4000);
     const box = L.windows().find((w) => !known.has(w.id) && w.w > 100 && w.h > 60);
+    // the page's confirm() box has no title and is not in the window list: Return presses its default button
+    if (!box && n === 0 && !asked) { asked = true; shot(`${ROUTE}-asked`); key('enter'); log('Return pressed, no titled window yet', omic); }
     if (!box) continue;
     known.add(box.id);
     shot(`${ROUTE}-window-${++n}`); log('window', omic, { title: box.title, w: box.w, h: box.h });

@@ -196,7 +196,7 @@ jobs:
           sudo apt-get install -y -qq exfatprogs "linux-modules-extra-$(uname -r)" > /dev/null 2>&1; sudo modprobe exfat
           truncate -s 2G "$RUNNER_TEMP/disk.img"; mkfs.exfat "$RUNNER_TEMP/disk.img" > /dev/null
           sudo mkdir -p /mnt/usb; sudo mount -o "loop,uid=$(id -u),gid=$(id -g)" "$RUNNER_TEMP/disk.img" /mnt/usb; mount | grep /mnt/usb
-          for r in limpa metab lipid trx; do source .github/ux-desktop/display.sh 1920 1080; UX_SAVEALL=1 UX_MINUTES=20 timeout -k 10 1300 dbus-run-session -- node .github/ux-desktop/routes.js "$r" || echo "$r ended with $?"; done
+          for r in trx metab lipid limpa; do source .github/ux-desktop/display.sh 1920 1080; UX_SAVEALL=1 UX_MINUTES=20 timeout -k 10 1300 dbus-run-session -- node .github/ux-desktop/routes.js "$r" || echo "$r ended with $?"; done
       - name: "Check what will be uploaded (g2)"
         if: ${{ always() }}
         run: python3 .github/ux-desktop/guard.py ux-out
