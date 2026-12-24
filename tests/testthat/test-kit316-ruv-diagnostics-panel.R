@@ -155,7 +155,7 @@ test_that("T9 no diagnostics text gives a verdict, and a sentence changes only i
     skip_if_not_installed("sva")
     skip_if_not_installed("ruv")
     texts <- kit316PanelTexts()
-    diagnostics <- texts[grepl("^diag_", names(texts)) & names(texts) != "diag_head"]
+    diagnostics <- texts[grepl("^diag_", names(texts)) & !names(texts) %in% c("diag_head", "diag_heading")]
     expect_gt(length(diagnostics), 60L)
     verdicts <- c("recommend", "should", "must", "best", "choose", "better", "worse", "smaller", "larger", "follows", "with care")
     for (word in verdicts) expect_false(any(grepl(word, diagnostics, ignore.case = TRUE)), info = word)
@@ -262,7 +262,7 @@ test_that("T14 the section is a labelled region with one static output per assay
     texts <- kit316PanelTexts()
     design <- list(enabled = TRUE, tables = list(first = list(texts = texts)))
     html <- as.character(omicNormRuvDiagnosticsSection(shiny::NS("norm"), design, 2L))
-    expect_match(html, "<section class=\"ruv-diagnostics\" aria-label=\"What your data show\">", fixed = TRUE)
+    expect_match(html, "<section class=\"ruv-diagnostics\" aria-label=\"What your data show (open to see plots of your own data that help you choose)\">", fixed = TRUE)
     # KIT-400 (D2): closed until opened.
     expect_match(html, "<details>\\s*<summary>")
     expect_false(grepl("<details open", html, fixed = TRUE))

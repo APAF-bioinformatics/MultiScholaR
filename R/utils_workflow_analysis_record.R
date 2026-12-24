@@ -1066,6 +1066,9 @@ workflowReplayRuleMarkers <- list(
     # through the removed alternatives, in the ITSD product); a record made before replays with the earlier ITSD product
     # ("applied_flag": none of these fields), so that it replays exactly. Same name, option and tokens as KIT-242's row.
     itsd_outcome = list(option = "MultiScholaR.itsd_outcome", current = "per_assay", earlier = "applied_flag"),
+    # Owner decision S-5 (VAL-1252): the lipid and metabolite internal-standard step searches the identifier column where
+    # there is no annotation column ("annotation_then_id"); records made before did not apply it there ("annotation_only").
+    itsd_search = list(option = "MultiScholaR.itsd_search", current = "annotation_then_id", earlier = "annotation_only"),
     # KIT-242 (VAL-242 OD-1 (c), Q6.1, Q6.2 (c), OD-4 (c); VAL-290): lipid and metabolite RUV (legacy and declared) leaves a
     # sample or feature with no value out of the search and the correction and puts it back as missing, keeps an assay
     # with no usable controls or no supported number of factors without RUV, and stops on a failed computation
@@ -1704,7 +1707,7 @@ workflowReplayCorrelationStatement <- function(record, manager) {
             texts <- c(texts, paste0("This record applies the correlation filter at threshold ", workflowReplayCorrelationThreshold(steps[[i]]),
                 " and then a step named 'correlation filtering skipped' on the filtered table. The replay repeats both as recorded, ",
                 "so its analysis ", paste(consequences, collapse = " and "),
-                ". To analyse every sample, run the normalisation again and press 'Skip Filtering & Proceed to DE' without ",
+                ". To analyse every sample, run the normalisation again and press 'Skip the correlation filter (keep all samples)' without ",
                 "applying the filter."))
         }
     }

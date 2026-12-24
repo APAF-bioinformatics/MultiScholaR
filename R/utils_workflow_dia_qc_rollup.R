@@ -1693,7 +1693,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
             sprintf("Parallel cores used: %d\n", 1L),
             sprintf("Output file: %s\n", basename(output_file)),
             "State saved as: 'protein_replicate_filtered'\n",
-            sprintf("\nQuality control is complete: %d proteins remain. Next: open the Normalization tab.", protein_count)),
+            paste0("\n", qcProteinCompleteSentence(manager, protein_count, state_name))),
         field = "filteredS4", qc_name = NULL, qc = NULL, outputFile = output_file, proteinCount = protein_count)
     }
     if (variant == "whole") {

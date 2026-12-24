@@ -115,10 +115,10 @@ test_that("T4 the note of the batch default is its own sentence; the none row do
   marked <- omicNormRuvMarkTable(tmt, technical = FALSE, batch = kit441Declaration("estimable"))
   expect_match(marked$texts[["default_batch_in_model"]], "includes it in the statistical model by default", fixed = TRUE)
   expect_false(grepl("By default no RUV is applied", marked$texts[["default_batch_in_model"]], fixed = TRUE))
-  expect_false(grepl("This is where the app starts", kit441Option(marked, "none")$note, fixed = TRUE))
+  expect_false(grepl("This is the default", kit441Option(marked, "none")$note, fixed = TRUE))
   # GUARD: with no batch the TMT table starts on none and says so
   plain <- omicNormRuvMarkTable(tmt, technical = FALSE, batch = NULL)
-  expect_match(kit441Option(plain, "none")$note, "This is where the app starts.", fixed = TRUE)
+  expect_match(kit441Option(plain, "none")$note, "This is the default for your design.", fixed = TRUE)
 })
 
 test_that("T4 the batch rows are measured, with no figure or simulation word in the note; the owner's 'Not advised' notes stand where the figures were poor", {

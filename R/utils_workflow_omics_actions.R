@@ -335,6 +335,39 @@ omicsLog2ReportResult <- function(value, normMethod, addLog, warn) {
     invisible(TRUE)
 }
 
+#' The internal-standard counts per assay as the saved parameters and the report say them (G1-16); NULL for a step that
+#' recorded no per-assay outcome.
+#' @param applied_per_assay,counts_per_assay The step's per-assay fields.
+#' @noRd
+omicsItsdUsedPerAssayText <- function(applied_per_assay, counts_per_assay) {
+    if (!length(applied_per_assay)) return(NULL)
+    paste(vapply(names(applied_per_assay), function(assay) {
+        if (!isTRUE(applied_per_assay[[assay]])) return(sprintf("%s 0 (internal-standard normalisation was not applied)", assay))
+        sprintf("%s %d", assay, as.integer(counts_per_assay[[assay]] %||% 0L))
+    }, character(1)), collapse = "; ")
+}
+
+#' What the normalisation page says, and keeps saying, about the internal standards of the last run (G1-16; DRAFT
+#' wording): one line per assay, and with method None a line per assay that had no standard.
+#' @param itsd The step's `itsd` result element. @param norm_method The run's between-sample method.
+#' @noRd
+omicsItsdPageLines <- function(itsd, norm_method) {
+    assays <- names(itsd$applied_per_assay)
+    applied <- vapply(assays, function(assay) isTRUE(itsd$applied_per_assay[[assay]]), logical(1))
+    lines <- vapply(assays, function(assay) {
+        if (!applied[[assay]]) {
+            return(sprintf("%s: 0 internal standards used. Internal-standard normalisation was not applied to this assay.", assay))
+        }
+        count <- as.integer(itsd$counts_per_assay[[assay]] %||% 0L)
+        sprintf("%s: %d internal standard%s used, then removed from the data.", assay, count, if (count == 1L) "" else "s")
+    }, character(1))
+    if (identical(norm_method, "none") && any(!applied)) {
+        lines <- c(lines, sprintf(paste("%s had no internal standard, so with None its samples are not made comparable.",
+            "Choose Cyclic Loess or Quantile, or tick its standards in 'ITSD Selection', then run again."), assays[!applied]))
+    }
+    unname(lines)
+}
+
 #' What the ITSD step reports after it ran (KIT-242, VAL-242 OD-2 (b), OD-3 (d)), in process and on the worker: one log
 #' line with the count of standards used per assay (0 shown), and, for an assay not normalised to standards or a sample
 #' without standard signal, a log line each and one notification of type "warning". A result made before KIT-242 holds
@@ -433,6 +466,7 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
         actions <- c(actions, list(omicsManagedCommit(omicsItsdNormalisationStep(binding, settings$itsd_aggregation, settings$itsd_feature_ids), config,
             function(result) {
                 normData$post_itsd_obj <- result$stateReference
+                normData$itsd_outcome <- list(itsd = result$value$itsd, method = settings$norm_method)
                 addLog("ITSD normalization complete")
                 # KIT-242: standards used per assay, and any assay or sample not normalised to standards; KIT-260: the rows
                 # used, named per assay in the log, and their counts in one notification.
@@ -629,6 +663,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
             current <- NULL
             itsd_run <- runWorkflowOmicsReferenceItsdNormalisation(binding, manager, settings$itsd_aggregation, feature_ids, config)
             normData$post_itsd_obj <- itsd_run$reference
+            normData$itsd_outcome <- list(itsd = itsd_run$value$itsd, method = settings$norm_method)
             addLog("ITSD normalization complete")
             # KIT-242: standards used per assay, and any assay or sample not normalised to standards; KIT-260: the rows used,
             # named per assay in the log, and their counts in one notification.

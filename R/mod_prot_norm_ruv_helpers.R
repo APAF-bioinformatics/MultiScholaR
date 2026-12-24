@@ -285,14 +285,8 @@ finalizeProtNormRuvCleanupStep <- function(
     input$ruv_percentage
   }
 
-  normData$filtering_summary_text <- sprintf(
-    "Filtering Summary through Normalization & RUV:\n\n* Pre-normalization proteins: [Previous step]\n* Post-RUV filtering: %d proteins\n* Proteins removed by RUV: [Calculated from difference]\n\nRUV Parameters:\n* Normalization method: %s\n* RUV mode: %s\n* RUV k value: %d\n* Negative control %%: %.1f",
-    ruvfilt_protein_count,
-    input$norm_method,
-    input$ruv_mode,
-    normData$best_k,
-    best_percentage
-  )
+  normData$filtering_summary_text <- protNormRuvFilteringText(countDistinctProteinsFn(ruvCorrectedS4), ruvfilt_protein_count,
+    input$norm_method, input$ruv_mode, normData$best_k, best_percentage)
 
   normData <- setDIAOwnedPayload(normData, "ruv_normalized_obj", ruv_corrected_s4_clean)
   messageFn("*** STEP 5: Missing values cleanup completed ***")

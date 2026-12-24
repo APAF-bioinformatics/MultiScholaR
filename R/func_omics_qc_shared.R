@@ -296,7 +296,8 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
     if (is.null(pattern) && !use_flag) stop("No internal standard pattern provided. Please enter a regex pattern to identify IS.")
     logger::log_info(paste("Analyzing internal standards with", if (use_flag) paste("the flag column:", flag) else paste("pattern:", pattern)))
     id_column <- methods::slot(shell, binding$id_slot)
-    columns <- unique(c(id_column, shell@annotation_id_column, itsd$name_columns))
+    annotation <- shell@annotation_id_column
+    columns <- unique(c(id_column, annotation, itsd$name_columns))
     sample_id <- shell@sample_id
     design_samples <- shell@design_matrix[[sample_id]]
     rm(shell)
@@ -310,6 +311,7 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
         binding$data_slot)
     metrics_by_assay <- list()
     long_by_assay <- list()
+    searched <- list()
     for (i in seq_along(assays)) {
         assay_data <- assays[[i]]
         assay_name <- if (!is.null(names(assays))) names(assays)[[i]] else paste0("Assay_", i)
@@ -328,10 +330,13 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
                 else omicsInternalStandardRows(assay_data, pattern, columns)
             assay_data <- assay_data[keep_rows, , drop = FALSE]
         }
-        for (column in if (assay_flagged) id_column else columns) {
+        # S-5: the one column the run searches, and the pattern only.
+        search <- omicsItsdSearchColumn(colnames(assay_data), id_column, annotation)
+        searched[[assay_name]] <- if (assay_flagged) id_column else search
+        for (column in if (assay_flagged) id_column else search) {
             if (!is.null(column) && column %in% colnames(assay_data)) {
                 found <- itsd$metrics(assay_data = assay_data, is_pattern = if (assay_flagged) "." else pattern, id_col = column, sample_id_col = sample_id,
-                    sample_columns = design_columns)
+                    sample_columns = design_columns, fallback = FALSE)
                 if (nrow(found) > 0) {
                     used <- column
                     logger::log_info(paste("Found IS in column:", column))
@@ -353,10 +358,15 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
         names(long)[1] <- "IS_ID"
         long_by_assay[[assay_name]] <- long
     }
+    none <- setdiff(names(searched), names(metrics_by_assay))
+    looked <- if (is.null(pattern)) "none" else pattern
+    none_text <- vapply(none, function(assay) sprintf("No internal standards were found in %s. Searched the column %s for %s.",
+        assay, searched[[assay]], looked), character(1))
     if (length(metrics_by_assay) == 0) {
-        first_columns <- if (length(assays) > 0) colnames(assays[[1]]) else character()
-        stop(paste0("No internal standards found. Pattern: ", if (is.null(pattern)) "none" else pattern,
-            "\nColumns searched: ", paste(columns[columns %in% first_columns], collapse = ", "), "\n", itsd$tip))
+        rlang::abort(paste(c(sprintf("No internal standards found in %s.", paste(none, collapse = ", ")), none_text,
+            paste("If your study has none, go on to the next tab, and untick 'Apply ITSD normalization' on the Normalization tab.",
+                "If it has, type how their names start, for example ^SPLASH, to see them here; to use them, tick them in",
+                "'ITSD Selection' on the Normalization tab.")), collapse = "\n"), class = "omics_itsd_none_found")
     }
     metrics <- do.call(rbind, metrics_by_assay)
     total <- nrow(metrics)
@@ -370,7 +380,8 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
             sprintf("  %s: %d internal standards", name, nrow(metrics_by_assay[[name]]))
         }, character(1)), collapse = "\n"), sep = "\n")
     list(metrics = metrics, long_data = if (length(long_by_assay) > 0) do.call(rbind, long_by_assay),
-        result_text = result_text, total = total, pattern = pattern, metrics_by_assay = metrics_by_assay)
+        result_text = paste(c(result_text, none_text, if (!use_flag && !identical(pattern, regex) && !is.na(regex) && nzchar(regex))
+            sprintf("Normalisation uses the pattern given at import (%s), not the one typed here.", regex)), collapse = "\n"), total = total, pattern = pattern, metrics_by_assay = metrics_by_assay)
 }
 
 #' The internal standards a declared flag column named at import (KIT-326), per assay: `args$internal_standard_ids`,

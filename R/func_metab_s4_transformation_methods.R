@@ -334,6 +334,8 @@ setMethod(
         regex_usable <- is.character(itsd_regex) && length(itsd_regex) == 1L && !is.na(itsd_regex) && nzchar(itsd_regex)
         annotation_col <- methods::slot(theObject, "annotation_id_column") # Default ITSD column
 
+        # S-5: with the default columns, an assay without the annotation column is searched in the identifier column.
+        search_id <- is.null(itsd_pattern_columns) && omicsItsdSearchFallsBack()
         # Set default for itsd_pattern_columns if NULL (only relevant for regex mode)
         if (!use_manual_itsd) {
             if (is.null(itsd_pattern_columns)) {
@@ -442,8 +444,9 @@ setMethod(
                         assay_index_name))
                     return(assay_tibble)
                 }
-                # Check if *any* of the itsd_pattern_columns exist
-                if (!any(itsd_pattern_columns %in% colnames(assay_tibble))) {
+                searched <- intersect(itsd_pattern_columns, colnames(assay_tibble))
+                if (!length(searched) && search_id) searched <- metabolite_id_col
+                if (!length(searched)) {
                     notApplied("no_pattern_column", sprintf(
                         "Assay '%s': None of the specified ITSD pattern columns ('%s') found. Cannot identify ITSDs. Skipping normalization.",
                         assay_index_name, paste(itsd_pattern_columns, collapse = "', '")
@@ -451,7 +454,7 @@ setMethod(
                     return(assay_tibble)
                 }
                 # Filter itsd_pattern_columns to only those present in the current assay
-                actual_itsd_cols <- intersect(itsd_pattern_columns, colnames(assay_tibble))
+                actual_itsd_cols <- searched
                 if (length(actual_itsd_cols) == 0) { # Should be caught above, but double check
                     notApplied("no_pattern_column", sprintf("Assay '%s': No ITSD identification columns found after checking existence. Skipping normalization.", assay_index_name))
                     return(assay_tibble)
@@ -648,6 +651,7 @@ setMethod(
             }
             theObject@args$ITSDNormalization$method_type <- "average_centered"
             theObject@args$ITSDNormalization$itsd_aggregation <- tolower(itsd_aggregation)
+            if (search_id && !use_manual_itsd && all(is.na(itsd_pattern_columns))) itsd_pattern_columns <- metabolite_id_col
             theObject@args$ITSDNormalization$itsd_pattern_columns <- itsd_pattern_columns # Record actual columns used (potentially default)
             theObject@args$ITSDNormalization$removed_itsd <- remove_itsd_after_norm
             theObject@args$ITSDNormalization$timestamp <- Sys.time()

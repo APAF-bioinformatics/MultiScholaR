@@ -37,6 +37,11 @@ protImportPanelServer <- function(input, output, session, workflow_data, experim
     local_data <- createProtImportLocalData()
     use_shiny_files <- requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()
 
+    # G3-12: the five path boxes say that nothing is chosen instead of looking busy.
+    for (path_box in c("search_results_path", "fasta_file_path", "uniprot_mapping_path", "uniparc_mapping_path", "config_file_path")) {
+      output[[path_box]] <- shiny::renderText("No file chosen yet")
+    }
+
     if (use_shiny_files) {
       volumes <- resolveProtImportShinyFileVolumes(volumes = volumes)
       registerProtImportShinyFileInputs(
@@ -115,4 +120,7 @@ protImportPanelServer <- function(input, output, session, workflow_data, experim
       session = session,
       activeFormatReactive = import_paths$activeFormat
     )
+    # G3-10: the DIA-NN workflow choice is not shown for an LFQ or TMT file.
+    shiny::observe(shinyjs::toggle("dia_route_panel", condition = !isTRUE(tryCatch(import_paths$activeFormat(),
+      error = function(e) NULL) %in% c("fragpipe", "maxquant", "pd_tmt"))))
 }

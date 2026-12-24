@@ -186,12 +186,12 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         expect_match(options$supplied_controls$note, if (feature_omic) "internal standards" else "spike-ins or housekeeping",
             fixed = TRUE, info = name)
         expect_identical(options$first_pass_nulls$note, if (name == "proteomics.dia_limpa") {
-            "Not advised for DIA with limpa: use the first option."
+            omicGuiRuvNotAdvised("DIA with limpa", "proteins")
         } else if (feature_omic) {
-            sprintf("Not advised for %s: use the first option.", features)
+            omicGuiRuvNotAdvised(features, features)
         } else {
             sprintf(paste("Use this one only if your groups were spread evenly over the batches and you expect few %s to",
-                "change. If you are not sure, use the first option."), features)
+                "change."), features)
         }, info = name)
         notes <- vapply(options[c("groups_all_features", "supplied_controls", "first_pass_nulls", "none", ruvDesignBatchIds)], `[[`, "", "note")
         expect_false(any(grepl("false discover|simulat|power|%", notes, ignore.case = TRUE)), info = name)
@@ -214,9 +214,10 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         expect_identical(substr(tooltip, 1L, nchar(text)), text, info = name)
         expect_match(substring(tooltip, nchar(text) + 2L), "^RUV-III with the experimental groups as replicate sets", info = name)
     }
-    expect_match(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$none$note, "For DIA with limpa the app starts on the first option",
+    expect_match(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$none$note, "For DIA with limpa the default removes unwanted variation instead.",
         fixed = TRUE)
-    expect_match(ruvDesignOptions(tables[["proteomics.classic"]])$none$note, "This is where the app starts.", fixed = TRUE)
+    marked <- omicNormRuvMarkTable(tables[["proteomics.classic"]], technical = FALSE)
+    expect_match(Find(\(option) identical(option$id, "none"), marked$options)$note, "This is the default for your design.", fixed = TRUE)
     expect_identical(ruvDesignOptions(tables[["transcriptomics.genes"]])$technical_replicates$note, "Not offered in transcriptomics.")
     # R2: no default list promised for lipids and metabolites.
     for (name in c("lipidomics.features", "metabolomics.features")) {
@@ -424,9 +425,9 @@ test_that("with the gate on each omic's tab shows every design with its figure a
         expect_identical(grepl("disabled", radios), unavailable, info = omic)
         for (option in table$options) {
             where <- paste(omic, option$id)
-            # The tier, the label, the description, the figure and the note are text in the panel; the tooltip is
-            # the option's title.
-            for (text in c(omicNormRuvShownTiers(design)[[option$tier]], option$label, option$description, option$note)) {
+            # The advice (S-10; else the tier), the label, the description, the figure and the note are text in the panel;
+            # the tooltip is the option's title.
+            for (text in c(option$advice %||% omicNormRuvShownTiers(design)[[option$tier]], option$label, option$description, option$note)) {
                 expect_true(grepl(htmltools::htmlEscape(text), html, fixed = TRUE), info = paste(where, text))
             }
             expect_true(grepl(sprintf('title="%s"', htmltools::htmlEscape(option$tooltip, attribute = TRUE)), html,
@@ -456,6 +457,8 @@ test_that("with the gate on each omic's tab shows every design with its figure a
         expect_identical(sort(setdiff(grep("-label$", ids, invert = TRUE, value = TRUE), off_ids)),
             # (fifth pass items 4, 5) the separation plot per assay row where the omic has several; the check's table; (KIT-308) the count line under the control list box; (KIT-312) the box is read only and an output, the list is entered in the design tab
             sort(c("ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_k_seed", "ruv_control_list_readonly", "ruv_control_list_count", "ruv_default_note", "ruv_design_summary",
+                # (G4-13) the selected approach in the closed section's line, and the button that applies the choice
+                "ruv_design_now", "ruv_apply_hint",
                 "ruv_design_association_table", if (length(slots) > 1L) sub("estimate", "separation", slots) else "ruv_k_separation_plot",
                 # (KIT-316) the RUV diagnostics, one static slot per assay row
                 slots, sub("ruv_k_estimate", "ruv_diag", slots),
@@ -798,7 +801,9 @@ test_that("(fourth pass item 2) on a design with technical replicates the panel 
         updates <<- list()
         session$setInputs(ruv_design = "groups_all_features")
         expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
-        expect_identical(notices[[1L]], paste(table$texts[["not_available"]], table$texts[["technical_replicates_declared"]]))
+        # G2-31: there is no earlier choice to keep, so the default is said to be selected.
+        expect_identical(notices[[1L]], paste(table$texts[["not_available"]], table$texts[["technical_replicates_declared"]],
+            "The default is selected."))
         # the same state again: nothing is shown again
         updates <<- list()
         bus$state_update_trigger <- 2

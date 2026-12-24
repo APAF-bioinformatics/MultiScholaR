@@ -95,6 +95,18 @@ registerProtNormServerObservers <- function(
     }
   })
 
+  # G3-10: the texts that differ by route.
+  route <- function() {
+    workflowData$state_update_trigger
+    tryCatch(workflowData$state_manager$workflow_type, error = function(e) NULL)
+  }
+  output$correlation_help <- shiny::renderUI(shiny::helpText(omicNormCorrelationHelp(route())$filter))
+  output$correlation_skip_help <- shiny::renderUI(shiny::helpText(omicNormCorrelationHelp(route())$skip))
+  output$norm_method_note <- shiny::renderUI({
+    note <- protNormMethodRouteNote(route(), input$norm_method)
+    if (!is.null(note)) shiny::helpText(note)
+  })
+
   # KIT-053: the RUV covariates panel exists on the DIA_LIMPA route only (rendered once the type is known).
   output$ruv_covariates_panel <- renderUIFn({
     workflowData$state_update_trigger

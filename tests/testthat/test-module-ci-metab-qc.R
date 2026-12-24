@@ -104,13 +104,12 @@ test_that("MCI-014.3 ITSD matrix covers absent, valid, multi-assay, no-match, an
   expect_identical(valid$pattern, "^IS_")
   expect_identical(names(valid$metrics_by_assay), c("LCMS_Pos", "GCMS"))
   expect_true(valid$total >= 4L)
-  expect_true(all(valid$metrics$cv < 5))
+  expect_true(all(valid$metrics$cv < 10)) # S-5: the standards of the annotation column
   expect_true(all(c("LCMS_Pos", "GCMS") %in% unique(valid$long_data$assay)))
 
   no_match <- module_ci_metab_qc_object(layout = "gc", include_itsd = TRUE)
-  fallback <- analyze(no_match, "^NO_MATCH$")
-  expect_identical(fallback$pattern, "^NO_MATCH$")
-  expect_true(fallback$total >= 2L)
+  # S-5: the pattern only, as the run; no other patterns are tried.
+  expect_error(analyze(no_match, "^NO_MATCH$"), class = "omics_itsd_none_found")
 
   testthat::skip(paste("quarantined: Q-76 (KIT-104 W6) the malformed object (an id column the assay lacks) cannot be",
     "committed to the owner the core analysis reads (the class's validity refuses it), so this case only ran on",
@@ -271,14 +270,10 @@ metabQcClickBeforeStart <- function(button) {
     session$userData$trigger(TRUE)
     session$flushReact()
     out$at_start <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
-    # G1-34: Undo stops at the design's table and asks first, so a step is applied for a revert to take back.
-    revert <- grepl("revert", button)
-    if (revert) {
-      session$setInputs(`qc-intensity-apply_filter` = 1L)
-      out$applied <- owner$getHistory()
-    }
     click(2L)
-    if (revert) do.call(session$setInputs, stats::setNames(list(1L), paste0("qc-", button, "_confirm")))
+    if (startsWith(button, "s4_finalize") && omicQcNoFilterApplied(owner, "metabolomics")) {
+      session$setInputs(`qc-s4_finalize-finalize_without_filter` = 1L) # G1-32: the question is answered
+    }
     out$after_click <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
   }))))
   as.list(out)
@@ -288,15 +283,14 @@ test_that("KIT-101 F-24: a metab QC apply or revert click made before the QC sub
   design <- c("initial", "metab_raw_data_s4")
   after_click <- list(
     `intensity-apply_filter` = list(history = c(design, "metab_intensity_filtered"), qc = "pending"),
-    `intensity-revert_filter` = list(history = design, qc = "pending"),
+    `intensity-revert_filter` = list(history = "initial", qc = "pending"),
     `duplicates-resolve_duplicates` = list(history = c(design, "metab_duplicates_resolved"), qc = "pending"),
-    `duplicates-revert_duplicates` = list(history = design, qc = "pending"),
+    `duplicates-revert_duplicates` = list(history = "initial", qc = "pending"),
     `s4_finalize-finalize_qc` = list(history = c(design, "metab_qc_complete"), qc = "complete")
   )
   for (button in names(after_click)) {
     out <- metabQcClickBeforeStart(button)
     expect_identical(out$at_start, list(history = design, qc = "pending"), info = button)
-    if (grepl("revert", button)) expect_identical(out$applied, c(design, "metab_intensity_filtered"), info = button)
     # A click after the start runs as before.
     expect_identical(out$after_click, after_click[[button]], info = button)
   }

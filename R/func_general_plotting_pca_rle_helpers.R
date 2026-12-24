@@ -43,6 +43,16 @@ formatPcaPercentExplained <- function(proportion) {
   round(proportion * 100, 0)
 }
 
+#' G3-27: what a PCA was drawn from, in words: the features used of all, and a caution when they are too few.
+#' @param used,all Features used and in the table. @param cv_percentile The CV percentile of the selection.
+#' @return One or two lines.
+#' @noRd
+pcaFeatureCaption <- function(used, all, cv_percentile) {
+  drawn <- if (used < all) sprintf("Drawn from the %d most variable of %d features (top %d%% by coefficient of variation).",
+    used, all, as.integer(round((1 - cv_percentile) * 100))) else sprintf("Drawn from all %d features.", all)
+  paste(c(drawn, if (used < 3L) "Too few features for a PCA; read it with care."), collapse = "\n")
+}
+
 # ----------------------------------------------------------------------------
 # plotPcaHelper
 # ----------------------------------------------------------------------------
@@ -318,14 +328,11 @@ plotPcaHelper <- function(data,
     }
   }
 
-  # Calculate the percentage label for axis (e.g., 0.90 -> "top 10%")
-  cv_percent_label <- paste0("top ", round((1 - cv_percentile) * 100, 0), "%")
-
   output <- base_plot +
     geom_point(size = 3) +
-    xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "% of ", cv_percent_label, " CV)", sep = "")) +
-    ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "% of ", cv_percent_label, " CV)", sep = "")) +
-    labs(title = title) +
+    xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "% of the variance)", sep = "")) +
+    ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "% of the variance)", sep = "")) +
+    labs(title = title, caption = pcaFeatureCaption(nrow(data_filtered), nrow(data), cv_percentile)) +
     theme(legend.title = element_blank()) +
     scale_x_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
     scale_y_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3))

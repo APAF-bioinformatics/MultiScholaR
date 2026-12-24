@@ -29,11 +29,7 @@ k272NewBullet <- lapply(k272Variants, function(v) paste0(
     "• Principal component scores by group", v$box, ": for each experimental group, a box plot of the samples' ",
     "scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that ", v$ref,
     " plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers ",
-    "reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn ",
-    "as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root ",
-    "of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that ",
-    "differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the ",
-    "notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different ",
+    "reach the most extreme scores within 1.5 times the interquartile range of the box, and every sample's score is drawn as a point. Each stage is a separate analysis, so the scores of different ",
     "panels are not on a common scale and their signs are arbitrary."))
 
 k272OldPca <- lapply(k272Variants, function(v) paste0("• Principal component analysis", v$pca,
@@ -182,7 +178,7 @@ for (name in k272Names) {
     })
 
     # --- T5: the figure's facts, in the words of the draft ---------------------------------------------------------
-    test_that(sprintf("KIT-272 T5 (%s): the bullet names the scores, the group, the box, the whiskers, the notch and its limit", name), {
+    test_that(sprintf("KIT-272 T5 (%s): the bullet names the scores, the group, the box, the whiskers and the points", name), {
         for (variant in names(k272Variants)) {
             text <- k272Results(name, k272RuvOf[[variant]])
             info <- paste(name, variant)
@@ -191,10 +187,7 @@ for (name in k272Names) {
                 "the same scores that", "plot as points", "The line in each box is the median",
                 "the box spans the first to the third quartile",
                 "the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box",
-                "1.58 times the interquartile range divided by the square root of the number of samples in the group",
-                "two groups whose notches do not overlap have medians that differ at about the 5% level",
-                "(McGill, Tukey and Larsen, 1978)",
-                "With fewer than about ten samples in a group the notch extends beyond the box and should not be read",
+                "every sample's score is drawn as a point",
                 "Each stage is a separate analysis", "not on a common scale", "their signs are arbitrary")) {
                 expect_true(k272Has(text, fact), info = paste(info, fact))
             }

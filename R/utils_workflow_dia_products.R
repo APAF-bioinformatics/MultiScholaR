@@ -1662,8 +1662,7 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
                     "11_RUV_filtered", omic_type, experiment_label, overwrite = TRUE,
                     return_grid = TRUE, project_dirs = directories)
                 workflow$protein_counts$after_ruv_filtering <- final$metadata$proteins
-                norm_data$filtering_summary_text <- sprintf(
-                    "Filtering Summary through Normalization & RUV:\n\n* Pre-normalization proteins: [Previous step]\n* Post-RUV filtering: %d proteins\n* Proteins removed by RUV: [Calculated from difference]\n\nRUV Parameters:\n* Normalization method: %s\n* RUV mode: %s\n* RUV k value: %d\n* Negative control %%: %.1f",
+                norm_data$filtering_summary_text <- protNormRuvFilteringText(norm_spec$components$protein_quant_table$metadata$shape[[1L]],
                     final$metadata$proteins, settings$norm_method, settings$ruv_mode, saved$best_k, saved$percentage)
                 # KIT-259 (B2): a canonical-correlation figure that cannot be drawn is replaced by its placeholder.
                 if (!is.null(saved$ruv_result$best_cancor_plot)) drawProtNormQcFigure(staged$protein_qc_dir,
@@ -1673,6 +1672,8 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
                 # KIT-327: the figure of the RUV factors against the design, beside it
                 drawDiaRuvFactorsDesignFigure(staged$protein_qc_dir, function() diaRuvFactorsDesignValue(manager, saved),
                     omicNormRuvRunTable("proteomics")$texts)
+            } else {
+                norm_data$filtering_summary_text <- protNormNoRemovalText(norm_spec$components$protein_quant_table$metadata$shape[[1L]])
             }
             # KIT-122: on a managed session the worker built the composite from these staged images and saved its files
             # (`saveWorkflowDiaCompositeFigure`); their bytes are written here. Not found saved (no runner, or other
