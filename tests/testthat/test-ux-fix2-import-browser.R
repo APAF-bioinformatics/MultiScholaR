@@ -437,7 +437,7 @@ test_that("decimal commas in the app: the card and the refusal give the reason",
   ux2Press(driver)
   shown <- ux2Text(driver, e2e_input_id("proteomics", "import", "import_status"))
   ux2Say("comma status: %s", shown)
-  expect_match(shown, "written with a decimal comma", fixed = TRUE)
+  expect_match(shown, "decimal point", fixed = TRUE)
   expect_no_match(shown, "Required column", fixed = TRUE)
 })
 
