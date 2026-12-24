@@ -382,3 +382,73 @@ test_that("a numeric column of the formula is said to be used as labels or as a 
   shown <- as.character(daPlannedResidualDfTags(design, "~ 0 + group + age", "lipids"))
   expect_match(paste(shown, collapse = ""), "To use it as labels", fixed = TRUE)
 })
+
+# VAL-1258: C was measured only in batch 2, A and B only in batch 1: A-B can be estimated, A-C cannot.
+.uxm_confounded <- function() {
+  set.seed(11)
+  design <- data.frame(Run = paste0("S", 1:12), group = rep(c("A", "B", "C"), each = 4L),
+    batch = rep(c(1, 2), c(8L, 4L)), replicates = paste0("R", 1:12), stringsAsFactors = FALSE)
+  values <- matrix(stats::rnorm(40L * 12L, 20, 0.4), 40L, 12L, dimnames = list(sprintf("F%02d", 1:40), design$Run))
+  list(design = design, values = values)
+}
+.uxm_sentence <- "A and C were never measured in the same batch, so their difference cannot be separated from the batch"
+.uxm_quiet <- function(expr) {
+  value <- NULL
+  utils::capture.output(value <- suppressWarnings(suppressMessages(expr)))
+  value
+}
+.uxm_limma <- function(data) {
+  x <- stats::model.matrix(~ 0 + group + batch, data.frame(group = data$design$group, batch = factor(data$design$batch)))
+  x <- x[, qr(x)$pivot[seq_len(qr(x)$rank)]]
+  limma::eBayes(limma::contrasts.fit(limma::lmFit(data$values, x),
+    limma::makeContrasts(contrasts = "groupB-groupA", levels = colnames(x))), trend = TRUE, robust = TRUE)
+}
+
+test_that("lipidomics and metabolomics test the comparisons the model can estimate and name the others", {
+  data <- .uxm_confounded()
+  table <- tibble::add_column(tibble::as_tibble(as.data.frame(data$values)), database_identifier = rownames(data$values),
+    name = rownames(data$values), .before = 1L)
+  contrasts <- data.frame(contrasts = c("groupB-groupA", "groupC-groupA"), friendly_names = c("B_vs_A", "C_vs_A"),
+    stringsAsFactors = FALSE)
+  for (omic in c("lipid", "metabolite")) {
+    object <- if (omic == "lipid") {
+      methods::new("LipidomicsAssayData", lipid_data = list(pos = table), lipid_id_column = "database_identifier",
+        annotation_id_column = "name", design_matrix = data$design, sample_id = "Run", group_id = "group", args = list())
+    } else {
+      methods::new("MetaboliteAssayData", metabolite_data = list(pos = table), metabolite_id_column = "database_identifier",
+        annotation_id_column = "name", design_matrix = data$design, sample_id = "Run", group_id = "group", args = list())
+    }
+    run <- if (omic == "lipid") runLipidsDA else runMetabolitesDA
+    result <- .uxm_quiet(run(object, contrasts, "~ 0 + group + batch", 0.05, 0, TRUE, TRUE))
+    expect_identical(names(result$contrasts_results$pos$results), "groupB-groupA", info = omic)
+    expect_equal(unname(result$contrasts_results$pos$results[[1L]][rownames(data$values), "P.Value"]),
+      unname(.uxm_limma(data)$p.value[, 1L]), info = omic)
+    expect_identical(result$not_estimable[[1L]]$comparison, "C_vs_A", info = omic)
+    expect_identical(result$not_estimable[[1L]]$reason, .uxm_sentence, info = omic)
+  }
+})
+
+test_that("proteomics tests the comparisons the model can estimate, records the others and stops when none is left", {
+  data <- .uxm_confounded()
+  design <- data$design
+  object <- ProteinQuantitativeData(protein_quant_table = data.frame(Protein.Ids = rownames(data$values), data$values,
+      row.names = NULL), design_matrix = design, sample_id = "Run", group_id = "group",
+    technical_replicate_id = "replicates", protein_id_column = "Protein.Ids",
+    protein_id_table = data.frame(Protein.Ids = rownames(data$values), gene_names = rownames(data$values)), args = list())
+  da <- function(contrasts) .uxm_quiet(differentialAbundanceAnalysis(object, contrasts_tbl = data.frame(contrasts = contrasts),
+    formula_string = "~ 0 + group + batch", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, eBayes_trend = TRUE,
+    eBayes_robust = TRUE, args_row_id = "Protein.Ids", qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue"))
+  result <- da(c("B_vs_A=groupB-groupA", "C_vs_A=groupC-groupA"))
+  expect_identical(unique(result$da_proteins_long$comparison), "B_vs_A=groupB-groupA")
+  expect_identical(result$da_model$not_estimable, list(list(comparison = "C_vs_A", reason = .uxm_sentence)))
+  expect_error(da("C_vs_A=groupC-groupA"), "The comparison C_vs_A was not tested", fixed = TRUE)
+})
+
+test_that("a comparison not tested and a model column left out are written in the report", {
+  data <- .uxm_confounded()
+  model <- list(da_residual_df = daModelResidualDf(data$design, "~ 0 + group + batch"),
+    not_estimable = list(list(comparison = "C_vs_A", reason = .uxm_sentence)))
+  text <- daResidualDfReportText(model, omicGuiRuvTexts("lipids"), "lipids")
+  expect_match(text, "The comparison C_vs_A was not tested: A and C", fixed = TRUE)
+  expect_match(text, "The model column 'batch2' repeats what the other columns of the model already hold", fixed = TRUE)
+})
