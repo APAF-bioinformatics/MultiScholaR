@@ -172,6 +172,34 @@ uxIntegrationFixStages <- function() {
       bar <- x$driver$get_js("Array.from(document.querySelectorAll('.stepper-step')).map(function(e){return e.innerText.replace(/\\s+/g,' ')+' ['+e.className+']';}).join(' | ')")
       fixNote(x, fixHas(bar, "current"), "G1-23 steps open again", bar)
       uxShot(x$driver, "fix_stale", "record after a changed table", force = TRUE)
+      fixClick(x, "integration-record-save")
+      report <- list.files(fixBase(x), pattern = "^study_parameters", recursive = TRUE, full.names = TRUE)
+      words <- paste(unlist(lapply(report, readLines, warn = FALSE)), collapse = " ")
+      fixNote(x, fixHas(words, "The sample table was changed after this model was trained"), "M3 study parameters name the earlier table")
+    },
+    accented = function(x) {
+      for (encoding in c("UTF-8", "windows-1252", "UTF-16LE")) {
+        fixTab(x, "alignment")
+        file <- x$driver$get_download("integration_workflow-alignment-match_download")
+        table <- utils::read.delim(file, colClasses = "character", check.names = FALSE, na.strings = character(), quote = "")
+        table$biological_sample <- sub("^(KO|Jos.*?)_", "Jos\u00e9_", table$saved_biological_sample)
+        table$biological_sample <- sub("^S-", "", table$biological_sample)
+        table$biological_sample <- sub("^KO_", "Jos\u00e9_", table$biological_sample)
+        text <- paste0(paste(c(paste(names(table), collapse = "\t"), do.call(paste, c(table, sep = "\t"))), collapse = "\r\n"), "\r\n")
+        upload <- file.path(tempdir(), paste0("accented-", encoding, ".txt"))
+        writeBin(c(if (encoding == "UTF-16LE") as.raw(c(255, 254)), iconv(enc2utf8(text), "UTF-8", encoding, toRaw = TRUE)[[1L]]), upload)
+        fixUpload(x, upload)
+        shown <- fixText(x, "integration-alignment-match-status")
+        fixNote(x, fixHas(shown, "not confirmed yet") && identical(fixHas(shown, "not Unicode"), encoding == "windows-1252"),
+          paste("B1 M2 uploaded", encoding), shown)
+        fixClick(x, "integration-alignment-confirm")
+        shown <- fixText(x, "integration-alignment-confirmed")
+        design <- readLines(file.path(fixBase(x), "results", "integration", "multiomic_inputs", "integration_design.tsv"),
+          encoding = "UTF-8", warn = FALSE)
+        fixNote(x, fixHas(shown, "Sample table confirmed") && any(grepl("Jos\u00e9_1", design, fixed = TRUE)),
+          paste("B1 confirmed with accented names", encoding), shown)
+        uxShot(x$driver, "fix_accented", "accented names confirmed", force = TRUE)
+      }
     }
   )
 }
