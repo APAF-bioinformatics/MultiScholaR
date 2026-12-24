@@ -1,0 +1,31 @@
+{
+  "requested_by": "Independent audit of the UX shell lane: log box, real double click",
+  "label": "audit-shell-1224-probe-c",
+  "package_commit": "01ad2d3bc2bf4bc014c786cf64372e7142f867c6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-audit/shell-probe.R",
+      "args": [
+        "log2"
+      ],
+      "env": {},
+      "out": "ux-out/shell-probe",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
