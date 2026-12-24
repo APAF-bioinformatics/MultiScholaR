@@ -1,0 +1,25 @@
+{
+  "requested_by": "qcrules lane: real-app runs (LFQ probe with sum and Min Groups 1; TMT, LFQ and DIA e2e), head vs base",
+  "label": "qcrules app runs 289d7bf3e",
+  "package_commit": "4d84777209d979cb814534119bef878932e8205f",
+  "base_commit": "7dc2581f88c9f718d3df939b463a07a60ec46a60",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-qcrules-app.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-proteomics-dia.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
