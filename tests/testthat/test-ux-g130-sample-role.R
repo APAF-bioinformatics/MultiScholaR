@@ -2,11 +2,17 @@
 # blank and empty samples leave the design when it is saved.
 library(testthat)
 
-test_that("names are suggested by whole word only", {
-    names_given <- c("QC1", "QC_01", "Pool-2", "pooled_3", "Blank", "empty2", "QCD1", "Poolside", "SampleQCA", "Ctrl_1", "blankA")
-    expect_identical(suggestOmicsSampleRole(names_given),
-        c("qc", "qc", "pooled", "pooled", "blank", "empty", "sample", "sample", "sample", "sample", "sample"))
+test_that("names are suggested by whole word, and not for names that say they are part of the experiment", {
+    names_given <- c("QC1", "QC_01", "Pool-2", "pooled_3", "Blank", "empty2", "QCD1", "Poolside", "SampleQCA", "Ctrl_1",
+        "blankA", "PoolA", "QCs", "LTQC_1", "BLK_1", "blanks", "SolventBlank_1", "ProcessBlank", "MethodBlank2",
+        "QualityControl_1", "Poolé")
+    expect_identical(suggestOmicsSampleRole(names_given), c("qc", "qc", "pooled", "pooled", "blank", "empty", "sample",
+        "sample", "sample", "sample", "sample", "pooled", "qc", "qc", "blank", "blank", "blank", "blank", "blank", "qc",
+        "sample"))
+    experiment <- c("Empty_vector_1", "Blank_control_1", "Empty beads 1", "KO_pool_1", "sgRNA pool 2", "KO_QC")
+    expect_identical(suggestOmicsSampleRole(experiment), rep("sample", 6L))
     expect_identical(suggestOmicsSampleRole("run7", "Pool"), "pooled")
+    expect_identical(suggestOmicsSampleRole(paste0("run", 1:3), c("PoolQC", "PooledQC", "QCPool")), rep("qc", 3L))
 })
 
 design <- data.frame(Run = c(paste0("A", 1:3), paste0("B", 1:3), "Pool_1", "Pool_2", "Blank1"),
@@ -16,7 +22,13 @@ data <- list(assay = data.frame(id = c("m1", "m2"), stats::setNames(as.data.fram
 contrasts <- data.frame(contrast_name = c("AvB", "AvPool"), numerator = c("A", "A"), denominator = c("B", "Pool"))
 
 test_that("a saved design marks pooled samples, removes blank ones, and offers no comparison against a pooled group", {
-    saved <- buildOmicsDesignSavePayload(design, character(), data, list(lipid_id_col = "id"), contrasts, list(),
+    # Names alone remove nothing and leave nothing out: only the confirmed types do.
+    unanswered <- buildOmicsDesignSavePayload(design[1:8, ], character(), data, list(lipid_id_col = "id"), contrasts,
+        list(), "~ 0 + group", idKey = "lipid_id_col")
+    expect_identical(unanswered$design_matrix$sample_role, rep("sample", 8L))
+    expect_identical(unanswered$contrasts_tbl$contrasts, c("groupA-groupB", "groupA-groupPool"))
+    answered <- omicsAnswerSampleRoles(design, omicsSuggestedSampleRoles(design), keep = FALSE)
+    saved <- buildOmicsDesignSavePayload(answered, character(), data, list(lipid_id_col = "id"), contrasts, list(),
         "~ 0 + group", idKey = "lipid_id_col")
     expect_identical(saved$design_matrix$Run, design$Run[1:8])
     expect_identical(saved$design_matrix$sample_role, c(rep("sample", 6), "pooled", "pooled"))
@@ -34,7 +46,7 @@ test_that("the user's choice wins over the name, and a design with nothing to sa
     plain <- design[1:6, ]
     expect_identical(settleOmicsSampleRoles(plain)$design, plain)
     # An import takes only what the file says.
-    expect_identical(settleOmicsSampleRoles(design, suggest = FALSE)$design, design)
+    expect_identical(settleOmicsSampleRoles(design, declare = FALSE)$design, design)
 })
 
 test_that("the filters count no pooled sample, and names decide only for a design that says nothing", {
@@ -74,7 +86,8 @@ test_that("the protein replicate and missing-value filters decide without the po
 
 test_that("the object a model reads has no pooled sample", {
     object <- methods::new("LipidomicsAssayData", lipid_data = data, lipid_id_column = "id",
-        design_matrix = settleOmicsSampleRoles(design[1:8, ])$design, sample_id = "Run", group_id = "group",
+        design_matrix = omicsAnswerSampleRoles(design[1:8, ],
+            omicsSuggestedSampleRoles(design[1:8, ]), keep = FALSE), sample_id = "Run", group_id = "group",
         technical_replicate_id = "replicates", args = list())
     modelled <- omicsModelObject(object)
     expect_identical(modelled@design_matrix$Run, design$Run[1:6])
@@ -164,4 +177,138 @@ test_that("an RNA design with a blank sample passes the save check", {
         expect_identical(saved$excluded_runs, "S7")
         expect_identical(trxDesignCheck(saved, mapping), list(valid = TRUE, errors = character()))
     }))
+})
+
+g130Quiet <- function(expr) {
+    value <- NULL
+    utils::capture.output(value <- suppressWarnings(suppressMessages(expr)))
+    value
+}
+
+test_that("Save asks before a name takes effect, and keeping every sample is one button", {
+    runs <- c("A1", "A2", "B1", "B2", "Blank_1")
+    assays <- list(counts = cbind(data.frame(GeneID = c("G1", "G2"), GeneName = c("N1", "N2")),
+        as.data.frame(matrix(1:10, nrow = 2L, dimnames = list(NULL, runs)))))
+    mapping <- list(lipid_id_col = "GeneID", annotation_col = "GeneName", sample_columns = runs)
+    for (button in c("sample_roles_keep", "sample_roles_use")) {
+        suppressMessages(shiny::testServer(mod_omic_design_builder_server, args = list(data_tbl = function() assays,
+            config_list = shiny::reactive(list(deAnalysisParameters = list(formula_string = "~ 0 + group"))),
+            column_mapping = shiny::reactive(mapping), config = omicGuiConfig("transcriptomics")), {
+            session$flushReact()
+            for (group in c("Ctrl", "Trt")) {
+                session$setInputs(new_factor = group)
+                session$setInputs(add_factor = match(group, c("Ctrl", "Trt")))
+            }
+            session$setInputs(selected_runs = runs[1:2], factor1_select = "Ctrl", factor2_select = "",
+                factor3_select = "", replicate_start = 1L, assign_metadata = 1L)
+            session$setInputs(selected_runs = runs[3:5], factor1_select = "Trt", assign_metadata = 2L)
+            session$setInputs(formula_string = "~ 0 + group", save_results = 1L)
+            expect_null(result_rv())
+            do.call(session$setInputs, stats::setNames(list(1L), button))
+            saved <- result_rv()
+            keep <- button == "sample_roles_keep"
+            expect_identical(as.character(saved$design_matrix$Run), if (keep) runs else runs[1:4])
+            expect_identical(saved$excluded_runs, if (keep) character(0) else "Blank_1")
+        }))
+    }
+})
+
+test_that("the protein intensity cutoffs and filter do not count marked samples", {
+    set.seed(11L)
+    special <- paste0("P", 1:6)
+    design <- data.frame(Run = c(paste0("A", 1:3), paste0("B", 1:3), special), group = c(rep("A", 3), rep("B", 3),
+        rep("Pool", 6)), sample_role = c(rep("sample", 6), rep("pooled", 6)), stringsAsFactors = FALSE)
+    expect_identical(missingValueCutoffs(design, 2L, 2L), missingValueCutoffs(design[1:6, ], 2L, 2L))
+    preview <- buildProteinIntensityThresholdPreview
+    expect_identical(preview(design, 2, 2), preview(design[1:6, ], 2, 2))
+})
+
+test_that("pooled samples are out of the protein thresholds when the switch says so", {
+    design <- data.frame(Run = c("A1", "A2", "B1", "B2", "P1", "P2"), group = c("A", "A", "B", "B", "Mix", "Mix"),
+        sample_role = c(rep("sample", 4), "pooled", "pooled"))
+    wide <- data.frame(id = paste0("p", 1:40), A1 = 101:140, A2 = 101:140, B1 = 101:140, B2 = 101:140,
+        P1 = 1:40, P2 = 1:40)
+    marker <- workflowReplayRuleMarkers$threshold_values_in_filter
+    kept <- function() nrow(g130Quiet(removeRowsWithMissingValuesPercentHelper(wide, cols = "id", design_matrix = design,
+        sample_id = Run, row_id = id, grouping_variable = group, groupwise_percentage_cutoff = 0,
+        max_groups_percentage_cutoff = 0, proteins_intensity_cutoff_percentile = 50,
+        temporary_abundance_column = "q")))
+    low <- function() sum(nzchar(lowIntensityGroupsByProtein(wide, design, "id", "Run", "group", 50)))
+    # The rule under which the threshold decides what is present (a replay of an earlier record).
+    do.call(withr::local_options, stats::setNames(list(marker$earlier), marker$option))
+    withr::local_options(multischolar.pooled_in_threshold = TRUE)
+    expect_identical(c(kept(), low()), c(30L, 10L))
+    withr::local_options(multischolar.pooled_in_threshold = FALSE)
+    expect_identical(c(kept(), low()), c(20L, 20L))
+})
+
+test_that("a comparison against a group of blanks is left out, and the record follows a corrected mark", {
+    d <- data.frame(Run = c("A1", "A2", "B1", "B2", "X1", "X2"), group = c("A", "A", "B", "B", "Water", "Water"),
+        factor1 = NA_character_, tech_reps = NA_integer_, replicates = c(1, 2, 1, 2, 1, 2),
+        sample_role = c(rep("sample", 4), "blank", "blank"), batch = c("1", "2", "1", "2", NA, NA))
+    expect_identical(omicsDesignBatchMissingRuns(d), character(0))
+    values <- list(a = stats::setNames(data.frame("m", matrix(1:6, 1)), c("id", d$Run)))
+    listed <- data.frame(contrast_name = c("AvB", "AvWater"), numerator = c("A", "A"), denominator = c("B", "Water"))
+    saved <- buildOmicsDesignSavePayload(d, character(), values, list(lipid_id_col = "id"), listed, list(), "~ 0 + group",
+        idKey = "lipid_id_col")
+    expect_identical(saved$contrasts_tbl$contrasts, "groupA-groupB")
+    config <- recordOmicsRemovedSamples(list(), c(X1 = "blank", X2 = "blank"))
+    expect_identical(config$sampleRoles$removed_blank, "X1, X2")
+    expect_identical(recordOmicsRemovedSamples(config, stats::setNames(character(), character()), "X1")$sampleRoles,
+        list(removed_blank = "X2"))
+    expect_null(recordOmicsRemovedSamples(config, stats::setNames(character(), character()), c("X1", "X2"))$sampleRoles)
+})
+
+test_that("a group name with a hyphen or a space is read whole when comparisons are left out", {
+    text <- c("groupA-QC-groupB", "groupB-groupQC", "groupA-groupPool-1", "x=groupA-groupB")
+    expect_identical(omicsContrastsNaming(text, c("QC", "Pool-1"), c("A-QC", "B", "QC", "Pool-1", "A")),
+        c(FALSE, TRUE, TRUE, FALSE))
+})
+
+test_that("technical replicates with different sample types are refused", {
+    d <- data.frame(Run = c("A1", "A2", "B1"), tech_reps = c(1L, 1L, NA), tech_rep_group = c("A_1", "A_1", "B_1"),
+        sample_role = c("sample", "pooled", "sample"))
+    expect_match(omicsDesignSaveRefusal(d), "A1, A2 are technical replicates of one sample but have different sample types",
+        fixed = TRUE)
+    d$sample_role <- "sample"
+    expect_null(omicsDesignSaveRefusal(d))
+})
+
+test_that("a single pooled sample in its own group is not refused, and no code is shown with a refusal", {
+    runs <- c("A1", "A2", "B1", "B2", "P1")
+    results <- list(design_matrix = data.frame(Run = runs, group = c("A", "A", "B", "B", "Pool"),
+        tech_rep_group = paste0("u", 1:5), sample_role = c(rep("sample", 4), "pooled")))
+    mapping <- list(sample_columns = runs)
+    expect_identical(trxDesignCheck(results, mapping), list(valid = TRUE, errors = character()))
+    refused <- trxDesignCheck(results, list(sample_columns = c(runs, "Z")))
+    expect_false(refused$valid)
+    expect_false(grepl("trx_", refused$errors, fixed = TRUE))
+})
+
+test_that("the sample-correlation filter follows the marks, and names only where there are none", {
+    set.seed(6L)
+    runs <- c("A1", "A2", "A3", "K1", "K2", "K3", "M1", "M2", "M3")
+    base <- stats::rnorm(200, 20, 2)
+    values <- sapply(runs, function(r) base + stats::rnorm(200, 0, 0.2))
+    d <- data.frame(Run = runs, group = c(rep("A", 3), rep("KO_QC", 3), rep("Mix", 3)), replicates = rep(1:3, 3))
+    pairs <- function(design) {
+        object <- ProteinQuantitativeData(protein_quant_table = data.frame(Protein.Ids = paste0("p", 1:200), values,
+            check.names = FALSE, row.names = NULL), design_matrix = design, sample_id = "Run", group_id = "group",
+            technical_replicate_id = "replicates", protein_id_column = "Protein.Ids",
+            protein_id_table = data.frame(Protein.Ids = paste0("p", 1:200)), args = list())
+        unique(g130Quiet(pearsonCorForSamplePairs(object, correlation_group = "group"))$group)
+    }
+    expect_setequal(pairs(d), c("A", "Mix"))
+    d$sample_role <- c(rep("sample", 6), rep("pooled", 3))
+    expect_setequal(pairs(d), c("A", "KO_QC"))
+})
+
+test_that("the reset text says sample types are dropped, and the saved note names what was marked", {
+    expect_match(protDesignResetDescription("all"), "sample types", fixed = TRUE)
+    expect_match(protDesignResetDescription("sample_names"), "Sample types you set are dropped", fixed = TRUE)
+    note <- omicsSavedSampleRoleNote(data.frame(Run = c("A1", "P1"), sample_role = c("sample", "pooled")),
+        list(sampleRoles = list(removed_blank = "B1")))
+    expect_match(note, "Pooled or QC samples: 1 (P1)", fixed = TRUE)
+    expect_match(note, "removed from the analysis: 1 (B1)", fixed = TRUE)
+    expect_null(omicsSavedSampleRoleNote(data.frame(Run = "A1", sample_role = "sample")))
 })

@@ -59,10 +59,11 @@ runProtDesignSaveResultsObserverShell <- function(
 protDesignResetDescription <- function(resetScope) {
     switch(as.character(resetScope),
         all = paste("reset everything in the design builder to the state at the start: sample renames,",
-            "removed samples, group labels and all group assignments, comparisons and the formula."),
+            "removed samples, group labels and all group assignments, comparisons, the formula and the sample types",
+            "you set."),
         sample_names = paste("put all sample names back to the originals. The design table returns to its start,",
             "so this also clears every group assignment, replicate number and technical replicate assignment.",
-            "Removed samples, comparisons and the formula are not changed."),
+            "Sample types you set are dropped too. Removed samples, comparisons and the formula are not changed."),
         removed_samples = "bring back all removed samples. Everything else is kept.",
         factors = paste("delete all group labels you added and every group assignment and technical replicate",
             "assignment, so no sample has a group. Sample names, removed samples, comparisons and the formula",

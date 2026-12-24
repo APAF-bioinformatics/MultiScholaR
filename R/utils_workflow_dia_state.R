@@ -1354,7 +1354,7 @@ buildProtDesignSaveResultsPayload <- function(
         return(omicsDesignUnassignedText(unassigned))
     }
     # VAL-1253: blank and empty samples leave the design here; pooled and QC samples stay, marked.
-    settled <- settleOmicsSampleRoles(designMatrix, currentRemovedSamples, suggest = suggestRoles)
+    settled <- settleOmicsSampleRoles(designMatrix, currentRemovedSamples, declare = suggestRoles)
     designMatrixFinal <- settled$design |>
         dplyr::filter(!is.na(group) & group != "") |>
         dplyr::filter(!Run %in% currentRemovedSamples) |>
@@ -1378,7 +1378,7 @@ buildProtDesignSaveResultsPayload <- function(
 
     configListFinal <- configList
     configListFinal[["deAnalysisParameters"]][["formula_string"]] <- formulaString
-    configListFinal <- recordOmicsRemovedSamples(configListFinal, settled$removed)
+    configListFinal <- recordOmicsRemovedSamples(configListFinal, settled$removed, kept = designMatrixFinal$Run)
 
     list(
         design_matrix = designMatrixFinal,
@@ -1386,7 +1386,7 @@ buildProtDesignSaveResultsPayload <- function(
         contrasts_tbl = omicsOfferedContrasts(buildProtDesignSaveResultsContrastsTable(
             contrastData = contrastData,
             formulaString = formulaString
-        ), settled$design),
+        ), settled$design, settled$left_out),
         config_list = configListFinal
     )
 }

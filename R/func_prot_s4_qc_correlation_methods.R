@@ -227,7 +227,11 @@ setMethod(
     result_df$Group_2 <- NULL
 
     # 4. Exclude Pool Samples Logic
-    if (exclude_pool_samples) {
+    # VAL-1253: a design that says its sample types is read by them, not by group names.
+    if (exclude_pool_samples && omicsDesignDeclaresRoles(design_matrix)) {
+      marked <- omicsExcludedRuns(design_matrix, sample_id)
+      result_df <- result_df[!as.character(result_df[[col_x]]) %in% marked & !as.character(result_df[[col_y]]) %in% marked, ]
+    } else if (exclude_pool_samples) {
       # Detect Pool/QC groups (case-insensitive detection for "pool" or "qc")
       is_pool_qc_group <- grepl("pool|qc", result_df[[replicate_group_column]], ignore.case = TRUE)
       pool_qc_count <- sum(is_pool_qc_group)

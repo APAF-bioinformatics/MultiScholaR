@@ -1059,6 +1059,12 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         output_lines <- c(output_lines, record_lines)
     }
 
+    # VAL-1253: the pooled and QC samples the design marks and the blank and empty samples it removed.
+    roleNote <- if (!is.null(workflow_data)) {
+        omicsSavedSampleRoleNote(shiny::isolate(workflow_data$design_matrix), shiny::isolate(workflow_data$config_list))
+    }
+    if (!is.null(roleNote)) output_lines <- c(output_lines, "", "Sample types:", "-------------", roleNote)
+
     # Add contrasts information
     cat("WORKFLOW ARGS: Processing contrasts information\n")
     if (!is.null(contrasts_tbl) && (is.data.frame(contrasts_tbl) || tibble::is_tibble(contrasts_tbl)) && nrow(contrasts_tbl) > 0) {

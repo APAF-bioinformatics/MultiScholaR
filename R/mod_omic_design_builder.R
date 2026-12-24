@@ -373,7 +373,9 @@ formatOmicsDesignRangePreview <- function(samplesToTransform, rangeStart, rangeE
 omicsDesignResetModal <- function(resetScope, ns) {
     shiny::modalDialog(
         title = "Confirm Reset",
-        shiny::HTML(paste0("<p>This will revert <strong>", resetScope, "</strong> to their initial state.</p>")),
+        shiny::HTML(paste0("<p>This will revert <strong>", resetScope, "</strong> to their initial state.</p>",
+            # VAL-1253: the two scopes that put the design table back also put the sample types back.
+            if (resetScope %in% c("all", "sample_names")) "<p>Sample types you set are dropped too.</p>" else "")),
         footer = shiny::tagList(
             shiny::modalButton("Cancel"),
             shiny::actionButton(ns("confirm_reset"), "Reset", class = "btn-danger")),
@@ -565,7 +567,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             paste("Reset of", scope, "completed."), type = "message")
     })
     # KIT-351: the guard is outermost, so an error entering or leaving the owner's scope is caught too.
-    shiny::observeEvent(input$save_results, runOmicsDesignGuardedSave(function() adapter$scope(function() {
+    save <- function() runOmicsDesignGuardedSave(function() adapter$scope(function() {
         # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
         unbatched <- omicsDesignBatchMissingRuns(state$design_matrix(), state$removed_samples())
         if (length(unbatched) > 0) {
@@ -583,12 +585,25 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             shiny::showNotification(finalResult, type = "error", duration = NULL)
             return(NULL)
         }
-        roles <- omicsBuilderSampleRoles(state$design_matrix(), state$removed_samples())
         setResult(finalResult)
         shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
-        if (length(roles)) shiny::showNotification(paste(omicsSampleRoleText(roles, saved = TRUE), collapse = " "),
-            type = "warning", duration = NULL)
-    })))
+    }))
+    # VAL-1253: nothing is removed or left out on a name alone, so Save asks first where a name suggests a type.
+    shiny::observeEvent(input$save_results, {
+        design <- state$design_matrix()
+        suggested <- omicsSuggestedSampleRoles(design, state$removed_samples())
+        if (!length(suggested)) return(save())
+        shiny::showModal(omicsSampleRoleQuestion(session$ns, design, suggested, state$contrasts(), state$removed_samples()))
+    })
+    answer <- function(keep) {
+        design <- state$design_matrix()
+        suggested <- omicsSuggestedSampleRoles(design, state$removed_samples())
+        shiny::removeModal()
+        if (length(suggested)) state$design_matrix(omicsAnswerSampleRoles(design, suggested, keep))
+        save()
+    }
+    shiny::observeEvent(input$sample_roles_use, answer(keep = FALSE))
+    shiny::observeEvent(input$sample_roles_keep, answer(keep = TRUE))
     invisible(NULL)
 }
 

@@ -1441,7 +1441,7 @@ trxIntegrationInputSource <- function(manager) {
         product <- list(type = "trx.tmm_logcpm", entity_id = state$ruvs$logcpm$entity_id, sha256 = state$ruvs$logcpm$payload$sha256)
     }
     sample_ids <- as.character(design[[slots$sample_id]])
-    runs <- intersect(sample_ids, colnames(values))
+    runs <- omicsIntegrationSamples(intersect(sample_ids, colnames(values)), design, slots$sample_id)
     samples <- design[match(runs, sample_ids), , drop = FALSE]
     rownames(samples) <- NULL
     ids <- rownames(values)

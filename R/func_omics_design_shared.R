@@ -805,7 +805,8 @@ applyOmicsDesignBatchAssignment <- function(designMatrix, selectedRuns, batchVal
 #' @noRd
 omicsDesignBatchMissingRuns <- function(designMatrix, removedSamples = character(0)) {
     if (!is.data.frame(designMatrix) || !"batch" %in% names(designMatrix)) return(character(0))
-    kept <- !is.na(designMatrix$group) & designMatrix$group != "" & !designMatrix$Run %in% removedSamples
+    kept <- !is.na(designMatrix$group) & designMatrix$group != "" & !designMatrix$Run %in% removedSamples &
+        !omicsDesignSampleRoles(designMatrix) %in% c("blank", "empty")
     batch <- trimws(as.character(designMatrix$batch[kept]))
     missing <- is.na(batch) | !nzchar(batch)
     if (all(missing)) return(character(0))
@@ -1130,6 +1131,14 @@ readWorkflowHeadDesignForKeyCheck <- function(manager) {
 #'   number.
 #' @noRd
 omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TRUE) {
+    # VAL-1253: the runs of one biological sample are analysed as one, so they need one sample type.
+    if (omicsDesignDeclaresRoles(designMatrixFinal) && "tech_rep_group" %in% names(designMatrixFinal)) {
+        ordinary <- omicsDesignSampleRoles(designMatrixFinal) == "sample"
+        key <- designMatrixFinal$tech_rep_group
+        mixed <- key %in% intersect(key[ordinary], key[!ordinary])
+        if (any(mixed)) return(sprintf(paste("Runs %s are technical replicates of one sample but have different sample",
+            "types. Give them the same type."), paste(designMatrixFinal$Run[mixed], collapse = ", ")))
+    }
     hasMarks <- "tech_reps" %in% names(designMatrixFinal)
     if (!hasMarks && !unmarkedWithoutColumn) return(NULL)
     marked <- if (hasMarks) !is.na(designMatrixFinal$tech_reps) else rep(FALSE, nrow(designMatrixFinal))
@@ -1163,16 +1172,17 @@ buildOmicsDesignSavePayload <- function(designMatrix, removedSamples = character
     # KIT-237 R2: no design yet (no data imported) is the same refusal as no assigned run, not an error.
     if (is.null(designMatrix)) return(NULL)
     # VAL-1253: blank and empty samples leave the design here; pooled and QC samples stay, marked.
-    settled <- settleOmicsSampleRoles(designMatrix, removedSamples, suggest = suggestRoles)
+    settled <- settleOmicsSampleRoles(designMatrix, removedSamples, declare = suggestRoles)
     designMatrixFinal <- buildOmicsDesignSaveDesignMatrix(settled$design, removedSamples)
     if (nrow(designMatrixFinal) == 0) return(NULL)
     refusal <- omicsDesignSaveRefusal(designMatrixFinal, unmarkedWithoutColumn = unmarkedWithoutColumn)
     if (!is.null(refusal)) return(refusal)
     configList[["deAnalysisParameters"]][["formula_string"]] <- formulaString
-    configList <- recordOmicsRemovedSamples(configList, settled$removed)
+    configList <- recordOmicsRemovedSamples(configList, settled$removed, kept = designMatrixFinal$Run)
     list(design_matrix = designMatrixFinal,
         data_cln = buildOmicsDesignSaveDataList(dataCln, designMatrixFinal$Run, colMap, idKey),
-        contrasts_tbl = omicsOfferedContrasts(buildOmicsDesignSaveContrastsTable(contrastData, formulaString), settled$design),
+        contrasts_tbl = omicsOfferedContrasts(buildOmicsDesignSaveContrastsTable(contrastData, formulaString), settled$design,
+            settled$left_out),
         config_list = configList)
 }
 
