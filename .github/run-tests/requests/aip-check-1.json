@@ -1,0 +1,32 @@
+{
+  "requested_by": "Independent audit of ux-fix2-import-prot-1224 (proteomics import repairs)",
+  "label": "aip-check-1",
+  "package_commit": "6c113f8cb14383e973b7852034267abce9028f90",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-kit250-organism-dialog.R",
+    "test-kit302-psm-import.R",
+    "test-kit342-app-shell.R",
+    "test-omic-enrich-module.R",
+    "test-ux-fix2-import-1224.R",
+    "test-prot-01b-import-detection-characterization.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-prot-01-import.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
