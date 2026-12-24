@@ -813,7 +813,7 @@ table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{r
   glue::glue("
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
-Differential abundance analysis of proteins was performed {matrix_text}
+Differential abundance analysis of proteins was performed {matrix_text},
 for the comparisons defined in the contrast table. The 'limma' R 
 package (Ritchie et al., 2015) was used. A linear model was fitted {formula_words} with the 
 'lmFit' function, and {pvalue_text}. 
