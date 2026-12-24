@@ -457,7 +457,7 @@ run_case <- function() {
       if (limpa) step("covariates again", covariates(x, "again"))
       step("da again", analyse(x, "again"))
       held(x, "held-at-end", old_runs)
-      step("pages at the end", { go(x, if (omic == "proteomics") "design_matrix" else "design"); shot(x, "end-design", "design table"); go(x, tabs$da); shot(x, "end-da", "differential analysis"); stages$qc(x); shot(x, "end-qc", "quality control again"); held(x, "held-pages", old_runs) })
+      step("pages at the end", { go(x, if (omic == "proteomics") "design_matrix" else "design"); shot(x, "end-design", "design table"); go(x, tabs$da); shot(x, "end-da", "differential analysis"); go(x, tabs$qc); shot(x, "end-qc", "quality control page"); held(x, "held-pages", old_runs) })
     },
     # Undo once on Quality Control after a full run: what the later pages still show (G3-01).
     undoclear = {
