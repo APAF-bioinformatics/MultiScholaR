@@ -2,37 +2,6 @@
 # those of the e2e files, run in one driver: after each, "Start another project" loads the page again in the same R
 # process, the next project gets its own folder, and no file of an earlier project changes.
 
-# The test blocks of an e2e file, not run: `run(desc, tag, label)` runs one in the shared driver, with its project under
-# `tempdir()/<tag>` and, when `label` is given, under that experiment label.
-uxf2Journeys <- function(file, driver, envir) {
-  env <- new.env(parent = envir)
-  blocks <- list()
-  env$test_that <- function(desc, code) blocks[[desc]] <<- substitute(code)
-  env$library <- function(...) invisible(NULL)
-  env$e2e_new_app_driver <- function(...) driver
-  env$e2e_stop_driver <- function(...) invisible(NULL)
-  sys.source(testthat::test_path(file), envir = env)
-  function(desc, tag, label = NULL) {
-    env$tempdir <- function() {
-      root <- file.path(base::tempdir(), tag)
-      dir.create(root, showWarnings = FALSE)
-      root
-    }
-    block <- blocks[[grep(desc, names(blocks), fixed = TRUE)]]
-    if (!is.null(label)) {
-      for (i in seq_along(block)) {
-        line <- block[[i]]
-        if (is.call(line) && identical(line[[1L]], as.name("<-")) && identical(line[[2L]], as.name("case_id"))) {
-          block[[i]][[3L]] <- label
-        }
-      }
-    }
-    run <- new.env(parent = env)
-    eval(block, run)
-    file.path(run$project_root, run$case_id)
-  }
-}
-
 uxf2Hashes <- function(folders) {
   files <- sort(list.files(folders, recursive = TRUE, full.names = TRUE, all.files = TRUE))
   stats::setNames(unname(tools::md5sum(files)), files)
@@ -67,6 +36,12 @@ uxf2StartAnother <- function(driver, label) {
     "&& !!document.getElementById('lipidomics_box') && !!document.getElementById('msr-announce')"
   ), 180), info = "fresh page")
   Sys.sleep(5)
+  # shinytest2 puts its page script in once, after the first load; the reloaded page needs it again.
+  driver$run_js(paste(readLines(system.file("internal", "js", "shiny-tracer.js", package = "shinytest2")), collapse = "\n"))
+  Sys.sleep(1)
+  # shinytest2 reads the app's values from the address of the session it started with; the new page has its own.
+  driver$.__enclos_env__$private$shiny_test_url <- driver$get_chromote_session()$Runtime$evaluate(
+    "Shiny.shinyapp.getTestSnapshotBaseUrl({fullUrl: true})", returnByValue = TRUE)$result$value
   expect_true(js("sessionStorage.getItem('msrBox') === null && !document.getElementById('msr-disconnect-box')"),
     info = "no lost-connection box")
   expect_equal(js("document.querySelectorAll('.omic-selection-box.selected').length"), 0)
@@ -120,7 +95,8 @@ test_that("G1-41: finished projects one after the other in one running app, ever
     expect_identical(as.character(changed[!is.na(changed)]), character(), info = paste("earlier projects after", name))
     message("UXF2 done: ", name, " ", format(Sys.time()), " files of earlier projects: ", length(after))
     if (is.null(folder)) break
-    expect_true(dir.exists(folder), info = name)
+    expect_length(folder, 1L)
+    expect_true(all(dir.exists(folder)), info = name)
     folders <- c(folders, folder)
   }
   expect_length(folders, length(runs))

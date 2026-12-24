@@ -103,6 +103,17 @@ projectOpenHomeText <- function(label, folder) {
   )
 }
 
+#' G3-31. `setupDirectories()` reports a folder it could not make only as a warning, so each results folder is looked
+#' for afterwards.
+#' @param project_dirs What `setupDirectories()` returned.
+#' @noRd
+assertResultsFolders <- function(project_dirs) {
+  folders <- unlist(lapply(project_dirs, function(paths) paths[["results_dir"]]))
+  missing <- folders[!dir.exists(folders)]
+  if (length(missing) > 0L) stop("results folders were not created: ", paste(missing, collapse = ", "))
+  invisible(project_dirs)
+}
+
 #' G1-41. Whether an analysis holds anything that unticking it would lose: imported data, a saved state or a model.
 #' @param workflow_data The omic's bus, or NULL when its server did not start.
 #' @noRd
@@ -141,6 +152,14 @@ closeOpenProject <- function(workflow_states, execution, globals_at_start, envir
   rm(list = intersect(written, ls(envir, all.names = TRUE)), envir = envir)
   log_messages("")
   invisible(NULL)
+}
+
+#' G1-41. Loads the page again for another project. The page is told first, so that the reload is not reported as a
+#' lost connection.
+#' @noRd
+reloadForNewProject <- function(session) {
+  session$sendCustomMessage("msr-fresh-start", TRUE)
+  session$reload()
 }
 
 #' G4-05. The label and folder that reopen an earlier project, from the project's own folder.
@@ -674,23 +693,22 @@ app_server <- function(input, output, session) {
       FALSE
     })
     removeModal()
-    if (closed) {
-      # The page is told first, so that the reload is not reported as a lost connection.
-      session$sendCustomMessage("msr-fresh-start", TRUE)
-      session$reload()
-    }
+    if (closed) reloadForNewProject(session)
   })
 
   # G4-05: with a project open, Home names it.
   output$home_project <- shiny::renderUI({
     if (length(values$initialized_omics) == 0L) return(NULL)
+    shinyjs::addClass(selector = "body", class = "msr-project-open")
     shiny::p(projectOpenHomeText(values$experiment_label, values$project_base_dir))
   })
 
   # G4-06: where the project goes, while the two boxes are typed.
   output$project_path_preview <- shiny::renderText({
     shiny::req(input$experiment_label, input$project_dir)
-    paste("The project will be created at:", file.path(setupCleanPath(input$project_dir), input$experiment_label))
+    folder <- file.path(setupCleanPath(input$project_dir), input$experiment_label)
+    exists <- !is.null(earlierProjectParts(folder))
+    paste(if (exists) "A project is already at:" else "The project will be created at:", folder)
   })
 
   # G3-31: a message about the folder stands under the folder box, and goes when the box changes or Continue is accepted.
@@ -985,6 +1003,7 @@ app_server <- function(input, output, session) {
               label = NULL,
               force = TRUE # This will handle overwriting if the button was clicked
             )
+            assertResultsFolders(project_dirs_list)
           } else {
             # Fallback if function not found (dev mode issue?)
             logger::log_error("setupDirectories function not found")
@@ -1000,6 +1019,7 @@ app_server <- function(input, output, session) {
               force = FALSE,
               reuse_existing = TRUE # Use the new parameter
             )
+            assertResultsFolders(project_dirs_list)
           } else {
             stop("setupDirectories function not found")
           }
@@ -1020,8 +1040,10 @@ app_server <- function(input, output, session) {
       error = function(e) {
         logger::log_error(paste("Failed to set up project directories:", e$message))
         removeSetupInProgressNotice()
-        showFolderProblem(paste0("The project folders could not be created in ", experiment_dir,
-          ". Check that you may write there and that the disk is not full, then press Start Analysis again."))
+        # The setup window is closed by now, so this one is a notice.
+        showNotification(paste0("The project folders could not be created in ", experiment_dir,
+          ". Check that you may write there and that the disk is not full, then press Start Analysis again."),
+          type = "error", duration = NULL)
       }
     )
 
@@ -1218,6 +1240,7 @@ app_server <- function(input, output, session) {
               force = FALSE,
               reuse_existing = TRUE
             )
+            assertResultsFolders(new_project_dirs)
             values$project_dirs <- new_project_dirs
             TRUE
           },
@@ -1256,8 +1279,10 @@ app_server <- function(input, output, session) {
         drawn_pages$omics <- c(drawn_pages$omics, omic)
       }
       if (length(added) > 0L && length(shiny::isolate(values$initialized_omics)) > 0L) {
-        showNotification(sprintf("%s was added to project %s. Open it from the left menu.",
-          paste(tools::toTitleCase(added), collapse = " and "), shiny::isolate(values$experiment_label)),
+        several <- length(added) > 1L
+        showNotification(sprintf("%s %s added to project %s. Open %s from the left menu.",
+          paste(tools::toTitleCase(added), collapse = " and "), if (several) "were" else "was",
+          shiny::isolate(values$experiment_label), if (several) "them" else "it"),
           type = "message", duration = 10)
       }
 

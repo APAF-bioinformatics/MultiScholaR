@@ -89,6 +89,7 @@ ux1222AppMocks <- function(env = parent.frame()) {
     setup_shiny_logger = function() invisible(NULL),
     setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
       seen$setup[[length(seen$setup) + 1L]] <- list(omics = omic_types, force = force)
+      for (o in omic_types) dir.create(file.path(base_dir, "results", o), recursive = TRUE, showWarnings = FALSE)
       stats::setNames(lapply(omic_types, function(o) list(base_dir = file.path(base_dir, o),
         source_dir = file.path(base_dir, "scripts", o), results_dir = file.path(base_dir, "results", o))), omic_types)
     },
@@ -144,6 +145,8 @@ test_that("A14: an open analysis stays when untick, a new omic can still be adde
     session$setInputs(confirm_setup = 1)
     session$flushReact()
     expect_identical(values$initialized_omics, "proteomics")
+    # G4-05: with data imported; an omic with nothing imported can be unticked.
+    values$workflow_state$proteomics <- shiny::reactiveValues(tab_status = list(setup_import = "complete"))
     session$setInputs(selected_omics = character(0))
     session$flushReact()
     expect_identical(values$selected_omics, "proteomics")

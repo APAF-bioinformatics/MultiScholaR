@@ -190,6 +190,7 @@ test_that("D3 a project folder changed after the proteomics server has started i
     setup_shiny_logger = function() invisible(NULL),
     setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
       setup_calls <<- setup_calls + 1L
+      dir.create(file.path(base_dir, "results", "proteomics"), recursive = TRUE, showWarnings = FALSE)
       list(proteomics = list(base_dir = file.path(base_dir, "proteomics"),
         source_dir = file.path(base_dir, "scripts", "proteomics"),
         results_dir = file.path(base_dir, "results", "proteomics")))
