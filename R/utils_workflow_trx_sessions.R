@@ -89,9 +89,9 @@ trxSessionSummaryText <- function(metadata, archive_name) {
 #' Set the application's "this work was exported" signal (the desktop window's `markSessionExported`), where the
 #' application has it.
 #' @noRd
-markTrxSessionExported <- function(workflowData) {
+markTrxSessionExported <- function(workflowData, session = shiny::getDefaultReactiveDomain()) {
     mark <- get0("markSessionExported", mode = "function")
-    if (!is.null(mark)) mark(workflowData)
+    if (!is.null(mark)) mark(workflowData, session = session)
     invisible(NULL)
 }
 
@@ -333,7 +333,7 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             message <- paste(message, sprintf(paste("%d file(s) in this project differed from the session's and were",
                 "moved to %s."), loaded$moved, loaded$folder))
         }
-        markTrxSessionExported(workflowData) # the loaded work is the file's
+        markTrxSessionExported(workflowData, session) # the loaded work is the file's
         list(status = "success", message = message,
             contrast_choices = if (!is.null(contrasts) && nrow(contrasts)) contrasts$friendly_names %||% contrasts$contrasts)
     }, error = function(error) {

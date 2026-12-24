@@ -133,9 +133,7 @@ for (ruv in c(TRUE, FALSE)) {
       expressions <- parse(file.path(package, "tests", "testthat", "test-ux-fix-trx-session.R"))
       for (e in expressions) if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, helpers)
       project <- helpers$trxSessionEmptyProject(target)
-      # In the session's domain, as the button's observer runs.
-      loaded <- shiny::withReactiveDomain(project$session, shiny::isolate(
-        loadTrxDaSession(project$session, project$workflow, project$tab, project$paths)))
+      loaded <- shiny::isolate(loadTrxDaSession(project$session, project$workflow, project$tab, project$paths))
       owner <- project$workflow$state_manager
       before <- if (!is.null(owner)) buildWorkflowAnalysisRecord(owner)$steps
       list(before = before, status = loaded$status, message = loaded$message, tab_status = project$workflow$tab_status,
