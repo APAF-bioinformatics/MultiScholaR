@@ -740,3 +740,41 @@ test_that("VAL-1206 (APP-01, 02, 04, 05): batch per sample, the workflow name, t
     expect_false(any(grepl("Strength of the factor in this data set: *(;|$)", lines)))
     expect_false(any(grepl("Settings: *$", lines)))
 })
+
+# UX review G1-23: a new sample table, confirmed after the training, leaves the model and its results of the earlier one.
+test_that("UX G1-23: a changed sample table says so on Model, Results and Record and opens those steps again", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intRecProject()
+    journey <- intRecJourney(project)
+    bus <- journey$bus
+    texts <- integrationGuiTexts()
+    stale <- sprintf(texts[["model_stale"]], texts[["run_button"]])
+    before <- shiny::isolate(bus$tab_status)
+    confirmed <- shiny::isolate(bus$integration_alignment)
+    model <- shiny::isolate(bus$integration_model)
+    changed <- confirmed
+    changed$samples$group[[1L]] <- "other"
+    bus$integration_alignment <- changed
+    integrationMarkStaleModel(bus)
+    status <- shiny::isolate(bus$tab_status)
+    expect_identical(status$integration_model, "pending")
+    expect_identical(status$integration_results, "pending")
+    expect_identical(status$integration_record, "disabled")
+    shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        expect_match(gsub("&#39;", "'", output$record_status$html), stale, fixed = TRUE)
+    })
+    shiny::testServer(mod_integration_results_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        expect_match(gsub("&#39;", "'", output$results_status$html), stale, fixed = TRUE)
+        # Saving the earlier table's results does not tick the step.
+        session$setInputs(save = 1)
+        expect_identical(bus$tab_status$integration_results, "pending")
+    })
+    # The table as the model has it gives the steps back.
+    bus$integration_alignment <- confirmed
+    integrationMarkStaleModel(bus)
+    expect_false(shiny::isolate(bus$integration_model_stale))
+    expect_identical(shiny::isolate(bus$tab_status)$integration_model, before$integration_model)
+    expect_identical(shiny::isolate(bus$integration_model), model)
+})

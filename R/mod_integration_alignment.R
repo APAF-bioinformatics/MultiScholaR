@@ -86,6 +86,7 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
         # A new import is matched again: a confirmation, and an uploaded match, are for the import they were made on.
         shiny::observeEvent(workflow_data$integration_import, {
             workflow_data$integration_alignment <- NULL
+            integrationMarkStaleModel(workflow_data)
             confirm_error(NULL)
             match_table(NULL)
             match_error(NULL)
@@ -209,6 +210,8 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 confirmed$sample_match_file <- integrationSaveSampleMatch(value$parameters$sample_match_table, dir)
             }
             workflow_data$integration_alignment <- confirmed
+            integrationMarkStaleModel(workflow_data)
+            integrationMarkStaleModel(workflow_data)
             tab_status <- workflow_data$tab_status
             tab_status$integration_alignment <- "complete"
             workflow_data$tab_status <- tab_status

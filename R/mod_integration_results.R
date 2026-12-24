@@ -176,7 +176,8 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                     texts = texts))
             }
             model <- workflow_data$integration_model
-            shiny::tagList(shiny::p(sprintf(texts[["results_model"]], format(model$trained_at, "%Y-%m-%d %H:%M"))),
+            shiny::tagList(integrationStaleModelUi(workflow_data, texts),
+                shiny::p(sprintf(texts[["results_model"]], format(model$trained_at, "%Y-%m-%d %H:%M"))),
                 if (!is.null(value$settings_note)) shiny::div(class = "alert alert-info", value$settings_note))
         })
         output$advisories <- shiny::renderUI({
@@ -398,6 +399,8 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             saved$display <- c(display, list(saved_at = Sys.time()))
             workflow_data$integration_results <- list(model = model$reference$entity_id, tables_dir = display$tables_dir,
                 plots_dir = display$plots_dir, tables = display$tables, figures = display$figures, inputs = display$inputs, saved_at = saved$display$saved_at)
+            # UX review G1-23: results of an earlier table are saved, and do not tick the step.
+            if (isTRUE(shiny::isolate(workflow_data$integration_model_stale))) return()
             tab_status <- shiny::isolate(workflow_data$tab_status)
             tab_status$integration_results <- "complete"
             workflow_data$tab_status <- tab_status

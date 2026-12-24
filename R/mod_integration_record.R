@@ -75,12 +75,16 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             saved$saved_at <- Sys.time()
             workflow_data$integration_record <- list(directory = bundle$directory, files = bundle$files,
                 methods = bundle$methods, saved_at = saved$saved_at)
+            if (isTRUE(shiny::isolate(workflow_data$integration_model_stale))) return()
             tab_status <- shiny::isolate(workflow_data$tab_status)
             tab_status$integration_record <- "complete"
             workflow_data$tab_status <- tab_status
         })
 
         output$record_status <- shiny::renderUI({
+            shiny::tagList(integrationStaleModelUi(workflow_data, texts), record_state())
+        })
+        record_state <- function() {
             if (!is.null(saved$error)) {
                 return(integrationRefusalUi(sprintf(record_texts[["record_refused"]], saved$error$sentence), saved$error$detail,
                     texts = texts))
@@ -92,7 +96,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                 shiny::p(sprintf(record_texts[["record_done"]], format(saved$saved_at, "%Y-%m-%d %H:%M"), length(bundle$files),
                     bundle$directory)),
                 do.call(shiny::tags$ul, lapply(basename(bundle$files), shiny::tags$li)))
-        })
+        }
         output$methods <- shiny::renderUI({
             bundle <- saved$bundle
             if (is.null(bundle) || is.na(bundle$methods)) return(NULL)

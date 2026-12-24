@@ -385,7 +385,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
         })
         output$status <- shiny::renderUI({
             if (is.null(workflow_data$integration_model)) return(shiny::div(class = "alert alert-info", texts[["enrich_not_trained"]]))
-            NULL
+            integrationStaleModelUi(workflow_data, texts)
         })
         output$result <- shiny::renderUI({
             if (!is.null(state$error)) {
