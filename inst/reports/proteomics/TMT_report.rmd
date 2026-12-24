@@ -396,64 +396,38 @@ FormatMethodDetailsTMT <- function(numbers) {
   num_neg_ctrl_val <- numbers$num_neg_ctrl %||% "auto-determined"
   
   # Generate FASTA text BEFORE glue block (with robust NULL checks)
-  fasta_text <- tryCatch({
-    if (!is.null(numbers$fasta_format) && !is.na(numbers$fasta_format) && nzchar(numbers$fasta_format)) {
-      if (numbers$fasta_format == "standard_uniprot") {
-        "Protein identifications were validated against a standard UniProt FASTA database, providing comprehensive protein metadata including evidence levels, reviewed status, gene names, and isoform information. This metadata was used to select the highest-quality protein identifications during accession cleanup."
-      } else {
-        paste0("Protein identifications were validated against a ", numbers$fasta_format, 
-               " FASTA database containing ", numbers$fasta_num_sequences %||% "N/A", 
-               " sequences. Note that comprehensive UniProt metadata (protein evidence levels, reviewed status) was not available for this reference database, and accession selection was based primarily on sequence length and alphabetical ordering.")
-      }
-    } else {
-      "Protein identifications were validated against the provided FASTA reference database to ensure accurate annotation."
-    }
-  }, error = function(e) {
-    "Protein identifications were validated against the provided FASTA reference database to ensure accurate annotation."
-  })
+  qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
+  fasta_text <- MultiScholaR:::reportFastaText(qc, numbers$fasta_format, numbers$fasta_num_sequences,
+    numbers$accession_cleanup_applied)
   
   # Generate accession cleanup text BEFORE glue block (with robust NULL checks)
-  accession_cleanup_text <- tryCatch({
-    cleanup_applied_val <- numbers$accession_cleanup_applied %||% "FALSE"
-    # Handle character "TRUE"/"FALSE" or logical TRUE/FALSE
-    cleanup_applied <- if (is.character(cleanup_applied_val)) {
-      tolower(cleanup_applied_val) == "true"
+  accession_applied_text <- local({
+    # Check metadata availability
+    has_evidence_val <- numbers$fasta_has_protein_evidence %||% "FALSE"
+    has_metadata <- if (is.character(has_evidence_val)) {
+      tolower(has_evidence_val) == "true"
     } else {
-      isTRUE(cleanup_applied_val)
+      isTRUE(has_evidence_val)
     }
     
-    if (cleanup_applied) {
-      # Check metadata availability
-      has_evidence_val <- numbers$fasta_has_protein_evidence %||% "FALSE"
-      has_metadata <- if (is.character(has_evidence_val)) {
-        tolower(has_evidence_val) == "true"
-      } else {
-        isTRUE(has_evidence_val)
-      }
-      
-      metadata_basis <- if (has_metadata) {
-        "protein evidence levels, sequence length, and database annotation quality"
-      } else {
-        "sequence length and alphabetical ordering"
-      }
-      
-      paste0("Protein groups containing multiple accessions (separated by '", 
-             numbers$accession_delimiter %||% ";", 
-             "' delimiters) were resolved by selecting the best representative protein based on ",
-             metadata_basis, 
-             ". Quantitative values for proteins within the same group were aggregated using the '",
-             numbers$accession_aggregation_method %||% "mean",
-             "' method, reducing ",
-             numbers$accession_proteins_before %||% "N/A",
-             " protein groups to ",
-             numbers$accession_proteins_after %||% "N/A",
-             " unique protein identifications.")
+    metadata_basis <- if (has_metadata) {
+      "protein evidence levels, sequence length, and database annotation quality"
     } else {
-      "Protein accessions were cleaned and validated to ensure accurate annotation and to select the best representative protein ID when multiple accessions were present."
+      "sequence length and alphabetical ordering"
     }
-  }, error = function(e) {
-    "Protein accessions were cleaned and validated to ensure accurate annotation and to select the best representative protein ID when multiple accessions were present."
+    
+    paste0("Protein groups containing multiple accessions (separated by '", 
+           numbers$accession_delimiter %||% ";", 
+           "' delimiters) were resolved by selecting the best representative protein based on ",
+           metadata_basis, 
+           ". Quantitative values for proteins within the same group were aggregated using the '",
+           numbers$accession_aggregation_method %||% "mean",
+           "' method", if (ReportKnown(numbers$accession_proteins_before) &&
+             ReportKnown(numbers$accession_proteins_after)) paste0(", reducing ", numbers$accession_proteins_before,
+             " protein groups to ", numbers$accession_proteins_after, " unique protein identifications"), ".")
   })
+  accession_cleanup_text <- MultiScholaR:::reportAccessionText(qc, accession_applied_text,
+    numbers$accession_cleanup_applied)
   
   # Generate protein count text BEFORE glue block
   qc_count_text <- if(!is.null(numbers$protein_count_qc) && !is.na(numbers$protein_count_qc)) {
@@ -607,6 +581,14 @@ FormatMethodDetailsTMT <- function(numbers) {
     }
   }
 
+  protein_lead_text <- MultiScholaR:::reportProteinFilterLead(qc)
+  duplicate_text <- MultiScholaR:::reportDuplicateText(qc)
+  protein_filter_text <- MultiScholaR:::reportStepText(qc, "protein_intensity_filtered", glue::glue(
+    "Proteins were then filtered on missing values within experimental groups. {threshold_values_text} ",
+    "Within each group a protein failed if the share of its values that were missing exceeded the allowed share, ",
+    "{groupwise_cutoff}% (shown rounded to three decimals); {cross_groups_text}"), "The protein missing-value filter")
+  protein_replicate_text <- MultiScholaR:::reportProteinReplicateText(qc)
+
   glue::glue("
 METHOD DETAILS  
 
@@ -619,21 +601,17 @@ SOP reference: [to be completed by the analyst].
 
 **Protein quality control and filtering**
 
-Protein identifications were filtered to ensure high-confidence quantification 
-and reliable downstream statistical analysis. 
+{protein_lead_text}
 
 **FASTA reference and protein accession cleanup**
 
 {fasta_text}
 
-{accession_cleanup_text} Duplicate protein entries were removed to prevent redundancy in quantification.{mixed_species_text}
+{accession_cleanup_text} {duplicate_text}{mixed_species_text}
 
-Proteins were then filtered on missing values within experimental groups. {threshold_values_text} 
-Within each group a protein failed if the share of its values that were missing exceeded the allowed share, {groupwise_cutoff}% (shown rounded to three decimals); {cross_groups_text}
+{protein_filter_text}
 
-Proteins appearing in only one replicate across all groups were also excluded 
-to ensure measurement reproducibility and reliable quantification across biological 
-replicates.{qc_count_text}
+{protein_replicate_text}{qc_count_text}
 
 **Normalisation and batch effect correction**
 
