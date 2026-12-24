@@ -1,0 +1,24 @@
+{
+  "requested_by": "designio-b: app checks, design page and number columns before Run",
+  "label": "designio-m5-app-e66c1bc7",
+  "package_commit": "e66c1bc74227ef54776085517861079ca9466931",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-b.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
