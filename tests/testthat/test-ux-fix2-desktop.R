@@ -162,7 +162,7 @@ test_that("G6-08: a figure and a table saved from the interactive volcano are na
     c("volcano_plot", "expression_plot", "volcano_table"), format(Sys.Date()), c("png", "svg", "csv")))
 })
 
-test_that("G6-08: the saved name keeps every alphabet and "+", and carries the assay", {
+test_that("G6-08: the saved name keeps every alphabet and the plus sign, and carries the assay", {
   skip_if_not_installed("chromote")
   skip_if_not_installed("Glimma")
   save_tools <- paste(readLines(system.file("htmlwidgets/lib/GlimmaV2/saveTools.js", package = "Glimma")), collapse = "\n")
