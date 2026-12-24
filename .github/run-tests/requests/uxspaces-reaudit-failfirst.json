@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX spaces re-audit: fail-first tests on 64468adb",
+  "label": "uxspaces reaudit failfirst",
+  "package_commit": "9b835b9aa58715b146bd0afa4c47f9688b2e177a",
+  "base_commit": "64468adbe3f59eada9a190280a9394e59cace2f5",
+  "tools_ref": "9b835b9aa58715b146bd0afa4c47f9688b2e177a",
+  "tests": [
+    "test-workflow-execution-process.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-prot-norm-core.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
