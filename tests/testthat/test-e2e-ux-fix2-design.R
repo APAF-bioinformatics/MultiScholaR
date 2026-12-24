@@ -330,14 +330,19 @@ test_that("UXD2 lipidomics: renamed and swapped samples give the differential an
     key <- function(t) paste(t$assay, t$lipid_id)
     expect_identical(key(table), key(truth))
     for (column in c("logFC", "raw_pvalue", "fdr_qvalue")) {
+      expect_true(is.numeric(table[[column]]) && is.numeric(truth[[column]]), info = column)
       expect_equal(table[[column]], truth[[column]], tolerance = 1e-8, info = column)
     }
+    # An intensity column is named by sample and group: the group goes with the sample, not with the name.
     intensities <- grep("^intensity\\.", names(table), value = TRUE)
     cat("UXD2 rows:", nrow(table), "intensity columns:", paste(intensities, collapse = ", "), "\n")
-    expect_setequal(intensities, paste0("intensity.", now))
+    group <- sub("_.*$", "", names(now))
+    then <- stats::setNames(paste0("intensity.", names(now), ".", group), names(now))
+    after <- stats::setNames(paste0("intensity.", now, ".", group), names(now))
+    expect_setequal(intensities, unname(after))
     for (old in names(now)) {
-      expect_equal(table[[paste0("intensity.", now[[old]])]], truth[[paste0("intensity.", old)]], tolerance = 1e-8,
-        info = old)
+      expect_true(is.numeric(truth[[then[[old]]]]), info = old)
+      expect_equal(table[[after[[old]]]], truth[[then[[old]]]], tolerance = 1e-8, info = old)
     }
     cat("UXD2 largest logFC difference:", max(abs(table$logFC - truth$logFC), na.rm = TRUE), "\n")
   })
