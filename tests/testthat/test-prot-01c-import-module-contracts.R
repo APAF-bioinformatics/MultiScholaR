@@ -272,9 +272,10 @@ test_that("buildProtImportFormatDetectionUi maps format labels and confidence st
   )$html
 
   expect_match(detectedHtml, "alert-success")
-  expect_match(detectedHtml, "Detected format:")
+  expect_match(detectedHtml, "This file looks like a")
   expect_match(detectedHtml, "DIA-NN")
-  expect_match(detectedHtml, "Confidence: 91%")
+  # UX round two (G3-11): the card states the match, with no unexplained percentage.
+  expect_no_match(detectedHtml, "Confidence")
 
   unknownHtml <- htmltools::renderTags(
     buildProtImportFormatDetectionUi(
@@ -2585,7 +2586,7 @@ test_that("mod_prot_import_server falls back to default config when optional fil
   })
 })
 
-test_that("mod_prot_import_server cleans workflow state after unsupported format failure", {
+test_that("mod_prot_import_server keeps an earlier import after unsupported format failure", {
   fixture <- makeImportFixture(withConfig = FALSE)
   on.exit(unlink(fixture$rootDir, recursive = TRUE, force = TRUE), add = TRUE)
 
@@ -2642,16 +2643,17 @@ test_that("mod_prot_import_server cleans workflow state after unsupported format
       session$setInputs(process_data = 1)
       session$flushReact()
 
-      expect_null(workflowData$data_tbl)
-      expect_null(workflowData$data_format)
-      expect_null(workflowData$data_type)
-      expect_null(workflowData$column_mapping)
-      expect_null(workflowData$data_cln)
-      expect_null(workflowData$fasta_file_path)
-      expect_null(workflowData$aa_seq_tbl_final)
-      expect_null(workflowData$config_list)
-      expect_null(workflowData$processing_log$setup_import)
-      expect_equal(workflowData$tab_status$setup_import, "incomplete")
+      # UX round two (G2-08): a failed import leaves the earlier one as it was.
+      expect_identical(workflowData$data_tbl, data.frame(old = 1))
+      expect_identical(workflowData$data_format, "stale")
+      expect_identical(workflowData$data_type, "stale")
+      expect_identical(workflowData$column_mapping, list(old = TRUE))
+      expect_identical(workflowData$data_cln, data.frame(old = 1))
+      expect_identical(workflowData$fasta_file_path, "stale.fasta")
+      expect_identical(workflowData$aa_seq_tbl_final, data.frame(old = 1))
+      expect_identical(workflowData$config_list, list(old = TRUE))
+      expect_identical(workflowData$processing_log$setup_import, list(old = TRUE))
+      expect_equal(workflowData$tab_status$setup_import, "complete")
     }
   )
 })

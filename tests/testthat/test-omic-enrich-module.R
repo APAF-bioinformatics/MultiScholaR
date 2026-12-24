@@ -137,7 +137,8 @@ omicEnrichW1UiParts <- function(ui) {
 # OMIC_ENRICH_FROZEN_UI_START
 omicEnrichW1FrozenUi <- list(
     # KIT-432 R1: the annotation-source control (B3) added; the changes are checked against the rendered HTML of base and head.
-    html = "56b0a42231a9c805bd7e7b28bc9914ff10ec46c836e9cc4467c2ceae2d0bdbe5",
+    # UX round two (G3-40): the taxonomy box gives example numbers.
+    html = "e5a45d19c0c0b92614f55e6595ab512a2e883e8d52f1c1d3471f9ecd09c9a663",
     inputs = c(
         "enrichment_analysis-annotation_file", "enrichment_analysis-annotation_file_progress",
         "enrichment_analysis-annotation_go_column", "enrichment_analysis-annotation_id_column",
@@ -179,7 +180,7 @@ omicEnrichW1FrozenUi <- list(
         "Used for organisms outside g:Profiler's 13 (the clusterProfiler route); g:Profiler applies its own correction.",
         "Each term's p-value is adjusted together with every Gene Ontology term (biological process, molecular function and cellular component together) that has 10 to 500 of your tested proteins, including terms with none of the listed proteins (they count as p = 1). In a check on simulated protein lists at a cutoff of 0.05 (reviewed E. coli and yeast annotations; lists of 25, 126 and 400 proteins drawn at random; with and without parent terms; 2,000 random lists per setting), lists with no real signal had at least one significant term in 1.0 % to 2.5 % of cases (nominal 5 %). On lists of 126 proteins built around one process, the average share of a list's significant terms that were false (0 when nothing was called) was 0.1 % to 1.7 % (counted over all significant terms of those lists together, at most 3.0 %), and the process's own term was found in 74.8 % to 100.0 % of the lists in which it was tested: up to 5.8 percentage points less often than with the q-value with parent terms and up to 8.8 points less often without them, never more often. Not simulated: down lists, other organisms, and lists of proteins that change together as in real data. Its error guarantee assumes that the terms' tests are independent or tend to agree; overlapping Gene Ontology terms do not ensure this, so the check measured it instead, in the settings named only.",
         "Terms with none of your listed proteins are left out before the adjustment. This breaks the q-value's assumption (p-values of terms with no real change spread evenly between 0 and 1), so the q-value can estimate that most terms are real. In the same check, lists with no real signal had at least one significant term in 1.7 % to 42.9 % of cases: clearly above 7.5 %, the tolerance allowed for a nominal 5 % (lower confidence limit above it), in 6 of 18 settings and above it without certainty in 2 more; with parent terms the clear cases were lists of 25 proteins (E. coli full proteome 22.9 %, its 2,000-protein subset 16.7 %). Up to 23.6 % of such lists had 10 or more significant terms. On lists of 126 proteins built around one process, the average share of a list's significant terms that were false (0 when nothing was called) was up to 35.7 %, clearly above 7.5 % in 3 of 18 settings, all without parent terms; counted over all significant terms of those lists together it was up to 82.1 %. On lists of 25 with parent terms the average was 10.7 %. It found the process's own term up to 5.8 percentage points more often than the default with parent terms and up to 8.8 points more often without.",
-        "NCBI taxonomy ID for organism",
+        "NCBI taxonomy number: 9606 human, 10090 mouse, 10116 rat, 4932 yeast, 3702 Arabidopsis.",
         "Only the terms in your file are tested; UniProt is not read and nothing is added to it.",
         "Enable if using mixed-species FASTA (e.g., with contaminants). Filters DE results to target organism before enrichment analysis.",
         "Automatically determined based on organism support", "Contrasts from DE analysis",
@@ -1367,7 +1368,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "clusterprofiler_summary_stats", "contrasts_display", "download_enrichment_results",
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
-            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Using UniProt GO annotations",
+            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -1403,7 +1404,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "clusterprofiler_summary_stats", "contrasts_display", "download_enrichment_results",
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
-            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Using UniProt GO annotations",
+            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
             clusterprofiler_plot = "<text> b7864b780c0455e2307e839967484c1590bc8559079e5b085bc1c3171af73873",
             clusterprofiler_results_table = "<text> 03b2b04772c10c8a4d214936a4fa24465f8d212d13208cca56b693d93520b84c",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
@@ -1498,7 +1499,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "clusterprofiler_summary_stats", "contrasts_display", "download_enrichment_results",
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
-            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Using UniProt GO annotations",
+            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
             clusterprofiler_plot = "<text> a6d285083d30b88bb27483536326613cc71189d7ef8563ed2657465fe8bb6d22",
             clusterprofiler_results_table = "<text> 03b2b04772c10c8a4d214936a4fa24465f8d212d13208cca56b693d93520b84c",
             clusterprofiler_summary_stats = "Showing 3 up-regulated GO terms\n\nResults displayed in table below.",
@@ -1528,7 +1529,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "clusterprofiler_summary_stats", "contrasts_display", "download_enrichment_results",
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
-            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Using UniProt GO annotations",
+            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
             clusterprofiler_plot = "<text> 1b2e9d6b289a56d87b7b46d31944bc7c346e0b7b1b6b4848c81a2d578a9e4188",
             clusterprofiler_results_table = "<text> 03b2b04772c10c8a4d214936a4fa24465f8d212d13208cca56b693d93520b84c",
             clusterprofiler_summary_stats = "Showing 3 down-regulated GO terms\n\nResults displayed in table below.",
@@ -1558,7 +1559,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "clusterprofiler_summary_stats", "contrasts_display", "download_enrichment_results",
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
-            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Using UniProt GO annotations",
+            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
             clusterprofiler_plot = "<text> b7864b780c0455e2307e839967484c1590bc8559079e5b085bc1c3171af73873",
             clusterprofiler_results_table = "<text> 03b2b04772c10c8a4d214936a4fa24465f8d212d13208cca56b693d93520b84c",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
@@ -1588,7 +1589,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             "clusterprofiler_summary_stats", "contrasts_display", "download_enrichment_results",
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
-            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Using UniProt GO annotations",
+            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
             clusterprofiler_plot = "<text> b7864b780c0455e2307e839967484c1590bc8559079e5b085bc1c3171af73873",
             clusterprofiler_results_table = "<text> 03b2b04772c10c8a4d214936a4fa24465f8d212d13208cca56b693d93520b84c",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",
@@ -1953,7 +1954,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             "clusterprofiler_summary_stats", "contrasts_display", "download_enrichment_results",
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
-            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Using UniProt GO annotations",
+            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
             clusterprofiler_plot = "<text> d4fb7d7310ead9d16c488b464913a0e5924d14ef0038fdaef46b4caa5cd76332",
             clusterprofiler_results_table = "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
             clusterprofiler_summary_stats = "No clusterProfileR results available.",
@@ -1989,7 +1990,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             "clusterprofiler_summary_stats", "contrasts_display", "download_enrichment_results",
             "enrichment_status", "gprofiler_plot", "gprofiler_results_table", "gprofiler_summary_stats"),
         values = c(
-            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Using UniProt GO annotations",
+            analysis_method_display = "[WARNING] CUSTOM ORGANISM\n Method: clusterprofiler\n Organism: Taxon ID 999999\n Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from your own file, whatever number stands here. KEGG and Reactome are not tested.",
             clusterprofiler_plot = "<text> dd7210762e8d5667d806d429406f8c49fb078c55944de0d6cd9fc2c15def3958",
             clusterprofiler_results_table = "<text> 0a86a98086cceac4822422536fd03236e31731333ed349ace1295bc6ffb30acc",
             clusterprofiler_summary_stats = "Total GO terms: 6\nUp-regulated: 3\nDown-regulated: 3\n\nResults displayed in table below.",

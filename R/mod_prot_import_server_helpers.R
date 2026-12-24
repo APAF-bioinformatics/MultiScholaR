@@ -16,7 +16,9 @@ createProtImportLocalData <- function(
     waiting_for_organism_selection = FALSE,
     organism_unconfirmed = FALSE,
     import_error = NULL,
-    detection_error = NULL
+    detection_error = NULL,
+    format_missing = NULL,
+    earlier_import = NULL
   )
 }
 
@@ -174,11 +176,14 @@ registerProtImportOutputs <- function(
     reqFn = shiny::req
 ) {
   output$format_detection <- renderUiFn({
-    buildFormatDetectionUiFn(
+    card_arguments <- list(
       detectedFormat = localData$detected_format,
       formatConfidence = localData$format_confidence,
       detectionError = localData$detection_error
     )
+    if (length(localData$format_missing)) card_arguments$missing <- localData$format_missing
+    if (!is.null(localData$psm_info)) card_arguments$psm <- TRUE
+    do.call(buildFormatDetectionUiFn, card_arguments)
   })
 
   output$format_specific_options <- renderUiFn({
@@ -351,6 +356,14 @@ registerProtImportObservers <- function(
       }
     }
 
+    # A taxonomy number is a positive whole number; -1 was accepted here and refused four pages later.
+    taxon_problem <- protImportTaxonProblem(organism$taxon_id, input$mixed_species_fasta)
+    if (!is.null(taxon_problem)) {
+      localData$import_error <- paste(taxon_problem, if (protImportHoldsImport(workflowData))
+        "Your earlier import is unchanged." else "Nothing was imported.")
+      return(invisible(NULL))
+    }
+
     startProcessingFn(
       searchResultsPath = search_results_path,
       fastaPath = fasta_path,
@@ -511,6 +524,8 @@ registerProtImportObservers <- function(
       logError = logError
     )
   }
+  # The folders whose files a failed second import puts back.
+  localData$experiment_paths <- experimentPaths
   observeEventFn(input$process_data, {
     # A PSM export is imported from the box's button, which says how the matches are combined; the Import button only
     # points to it.

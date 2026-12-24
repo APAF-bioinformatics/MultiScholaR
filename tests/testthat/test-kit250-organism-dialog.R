@@ -398,11 +398,14 @@ test_that("E8: the Cancel observer clears the import; a re-import and Confirm co
     expect_identical(ev$log, c("removeModal:confirm",
       "note::Primary organism set to: Homo sapiens (Taxon: 9606)", "note::Data import successful!"))
 
-    # 5. A third ticked import, Cancel, then the option unticked and an import: it completes and the processing
+    # 5. A third ticked import, Cancel (the confirmed import stays), then the option unticked and an import: it completes and the processing
     # window is removed (P01), with the form's organism.
     session$setInputs(process_data = 3L)
     session$setInputs(cancel_organism = 2L)
-    expect_null(workflow$data_tbl)
+    # UX round two (G2-08): a later import that is not finished leaves the confirmed one as it was.
+    expect_false(is.null(workflow$data_tbl))
+    expect_identical(workflow$tab_status$setup_import, "complete")
+    expect_identical(workflow$taxon_id, 9606L)
     ev$log <- character()
     session$setInputs(mixed_species_fasta = FALSE, process_data = 4L)
     expect_identical(ev$errors, character())
