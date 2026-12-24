@@ -203,7 +203,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
     sample_cols <- intersect(colnames(assay_data), theObject@design_matrix[[theObject@sample_id]])
 
     counts_mat <- as.matrix(assay_data[, sample_cols, drop = FALSE])
-    rownames(counts_mat) <- assay_data[[theObject@metabolite_id_column]]
+    rownames(counts_mat) <- omicsIdsAsText(assay_data[[theObject@metabolite_id_column]])
 
     # Protect Glimma Javascript from crashing due to NA/NaN/Inf in counts matrix
     # KIT-172: on log2 values a 0 is a measured value of 1, so the page says where these cells are drawn.

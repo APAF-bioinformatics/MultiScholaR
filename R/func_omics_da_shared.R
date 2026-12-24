@@ -76,3 +76,14 @@ daQvalueFallbackText <- function(comparisons, assays) {
 notifyDaQvalueFallback <- function(comparisons, assays) {
   shiny::showNotification(daQvalueFallbackText(comparisons, assays), type = "warning", duration = NULL)
 }
+
+#' Feature identifiers as text. An identifier column that holds only numbers is read as numbers; identifiers are
+#' labels, so they are written out in full (100000, never 1e+05) wherever they name rows or join tables. Text is
+#' returned as it is.
+#' @noRd
+omicsIdsAsText <- function(ids) {
+    if (!is.numeric(ids)) return(ids)
+    text <- vapply(ids, format, character(1L), scientific = FALSE, trim = TRUE, digits = 15L)
+    text[is.na(ids)] <- NA_character_
+    text
+}

@@ -126,6 +126,7 @@ generateMetabDAHeatmap <- function(
         }
 
         # Filter to selected metabolites
+        assay_data[[theObject@metabolite_id_column]] <- omicsIdsAsText(assay_data[[theObject@metabolite_id_column]])
         rows_to_keep <- assay_data[[theObject@metabolite_id_column]] %in% assay_metab_ids
         assay_subset <- assay_data[rows_to_keep, , drop = FALSE]
 
