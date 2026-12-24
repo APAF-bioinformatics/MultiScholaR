@@ -846,9 +846,8 @@ test_that("UX G1-25: without saved results the record button writes nothing and 
 
 # UX review G3-34: no draft mark, no study's own word for the groups, and no empty table where pairing was not tested.
 test_that("UX G3-34: the integration's words carry no DRAFT mark, and an untested pairing shows its reason alone", {
-    words <- c(integrationGuiTexts(), integrationRecordTexts())
-    # The legend file of the co-regulation figure keeps its mark, which KIT-439 asserts (left for the owner).
-    words <- words[!names(words) %in% c("choice_convergence_mode_medium", "cor_fig_legend_title")]
+    words <- c(integrationGuiTexts(), integrationRecordTexts(), integrationCoregulationTexts())
+    words <- words[!names(words) %in% "choice_convergence_mode_medium"]
     expect_identical(names(words)[grepl("DRAFT", words)], character())
     expect_identical(names(words)[grepl("\\bmedium\\b|\\bmedia\\b", words)], character())
     specs <- c(integrationMofaParameterSpec(), integrationResultsParameterSpec())
