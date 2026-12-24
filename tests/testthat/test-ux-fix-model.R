@@ -356,6 +356,7 @@ test_that("numbered replicates are labels: a formula naming them gives the paire
   design <- .uxm_design()
   design$group <- rep(c("KO", "WT"), each = 6L)
   design$replicates <- rep(c(1, 2, 10, 11, 12, 13), 2L)
+  rownames(design) <- design$Run # runTestsContrasts reads the samples from the row names, as the object's table has them
   values <- .uxm_values()
   x <- stats::model.matrix(~ 0 + group + pair, data.frame(group = design$group, pair = factor(rep(1:6, 2L))))
   expected <- limma::eBayes(limma::contrasts.fit(limma::lmFit(values, x),
