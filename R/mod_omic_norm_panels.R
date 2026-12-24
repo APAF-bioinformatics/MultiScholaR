@@ -55,7 +55,9 @@ omicNormOptionSections <- function(ns, norm) {
             shiny::conditionalPanel(condition = "input.apply_itsd == true", ns = ns,
                 shiny::selectInput(ns("itsd_aggregation"), "ITSD Aggregation:", choices = panels$itsd$aggregation,
                     selected = unname(panels$itsd$aggregation[[1L]]), width = "100%"),
-                shiny::helpText("Method to combine multiple internal standards per sample. Select standards in ITSD Selection tab."))),
+                shiny::helpText("Method to combine multiple internal standards per sample. Select standards in ITSD Selection tab.")),
+            shiny::helpText(omicNormItsdEffectText()),
+            shiny::uiOutput(ns("itsd_outcome"))),
         # KIT-172: plain log2, no offset offered; a project whose record used one says so (the server's output).
         log2 = list(shiny::hr(), shiny::h4("Log2 Transform"),
             shiny::helpText(omicGuiLog2Texts()[["help"]]),
@@ -1293,7 +1295,7 @@ omicNormReactiveState <- function() {
         normalization_complete = FALSE, ruv_complete = FALSE, ruv_run_stopped = FALSE, correlation_filtering_complete = FALSE, qc_plot_paths = list(),
         post_filter_obj = NULL, post_itsd_obj = NULL, post_log2_obj = NULL, post_norm_obj = NULL, ruv_corrected_obj = NULL,
         correlation_filtered_obj = NULL, ruv_optimization_results = list(), correlation_results = list(),
-        plot_refresh_trigger = 0, normalization_log = character(0))
+        plot_refresh_trigger = 0, normalization_log = character(0), itsd_outcome = NULL)
 }
 
 #' The tab's log: `addLog(message)` appends `[HH:MM:SS] message` to `normData$normalization_log`.
@@ -1528,6 +1530,30 @@ omicNormItsdSelectionUi <- function(normData, ns) {
     })
 }
 
+#' What the step does with and without standards (S-5; DRAFT wording).
+#' @noRd
+omicNormItsdEffectText <- function() {
+    paste("Where standards are found, each sample is corrected by them and they are then removed from the data. Where none",
+        "is found, this step changes nothing, and only the Between-Sample Normalization method makes samples comparable.")
+}
+
+#' The last run's internal-standard counts per assay, kept on the page (G1-16); nothing before a run.
+#' @noRd
+omicNormItsdOutcomeUi <- function(normData) {
+    shiny::renderUI({
+        outcome <- normData$itsd_outcome
+        if (!length(outcome$itsd$applied_per_assay)) return(NULL)
+        shiny::tagList(shiny::strong("Last run:"), lapply(omicsItsdPageLines(outcome$itsd, outcome$method), shiny::helpText))
+    })
+}
+
+#' The ITSD selection tab's sentence when the list cannot be read (G1-16; DRAFT wording).
+#' @noRd
+omicNormItsdUnreadableText <- function() {
+    paste("The list of possible internal standards could not be read. With 'Apply ITSD normalization' ticked, the run",
+        "searches the annotation column with the pattern from the import.")
+}
+
 #' The ITSD selection tables, built from the head's state a page at a time (KIT-082; nothing whole kept), and the shown
 #' rows' feature ids (`itsd_candidate_ids`, KIT-078: a managed run resolves a selection without the matrix). Synchronous,
 #' so that Run cannot race the selection (mod_lipid_norm_observer_helpers.R:150-230 at f8d4c5fc).
@@ -1540,7 +1566,10 @@ omicNormItsdTables <- function(output, workflowData, normData, config) {
     shell <- tryCatch(readWorkflowOmicsShell(binding, workflowData$state_manager), error = function(e) NULL)
     if (is.null(shell) || !inherits(shell, binding$class)) return(invisible(NULL))
     id_col <- methods::slot(shell, binding$id_slot)
-    annotation_cols <- shell@annotation_id_column
+    annotation <- shell@annotation_id_column
+    annotation_cols <- if (!is.na(annotation) && nzchar(annotation)) annotation
+    pattern <- shell@internal_standard_regex
+    flagged <- unlist(omicsItsdFlaggedIds(shell), use.names = FALSE)
     design_samples <- shell@design_matrix[[shell@sample_id]]
     rm(shell)
     build <- config$norm$itsd_table
@@ -1548,16 +1577,30 @@ omicNormItsdTables <- function(output, workflowData, normData, config) {
     # when there are none).
     build_page <- function(page) {
         sample_columns <- omicsDesignNumericColumnsOf(page, design_samples, id_col)
-        if (length(sample_columns)) build(page, id_col, annotation_cols, sample_columns = sample_columns) else {
+        table <- if (length(sample_columns)) build(page, id_col, annotation_cols, sample_columns = sample_columns) else {
             build(page, id_col, annotation_cols)
         }
+        # S-5: the rows ticked at the start are those the run would use.
+        used <- omicsItsdRunRows(page, pattern, id_col, annotation) |
+            (length(flagged) > 0L & omicsItsdRunRows(page, pattern, id_col, annotation, flagged))
+        table$is_candidate <- table$feature_id %in% as.character(page[[id_col]])[used]
+        table[order(!table$is_candidate, table$cv_percent), , drop = FALSE]
     }
     stored_tables <- tryCatch(readWorkflowOmicsItsdTables(binding, workflowData$state_manager, normData$assay_names,
         build_page), error = function(e) {
         logger::log_warn(paste("Could not read the ITSD candidate tables:", conditionMessage(e)))
         NULL
     })
-    if (is.null(stored_tables)) return(invisible(NULL))
+    if (is.null(stored_tables)) {
+        # G1-16: say so instead of an endless circle.
+        normData$itsd_candidate_ids <- list()
+        purrr::walk(normData$assay_names, function(assay_name) {
+            output[[paste0("itsd_table_", gsub("[^A-Za-z0-9]", "_", tolower(assay_name)))]] <- DT::renderDataTable({
+                shiny::validate(shiny::need(FALSE, omicNormItsdUnreadableText()))
+            })
+        })
+        return(invisible(NULL))
+    }
     selection_tables <- lapply(stats::setNames(normData$assay_names, normData$assay_names), function(assay_name) stored_tables[[assay_name]])
     normData$itsd_candidate_ids <- lapply(selection_tables, function(table) table$feature_id)
     purrr::walk(normData$assay_names, function(assay_name) {

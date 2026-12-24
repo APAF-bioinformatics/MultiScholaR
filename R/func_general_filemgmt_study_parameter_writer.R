@@ -350,6 +350,9 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                 }
             }
 
+            # G1-16: the count per assay, also where it is 0 and nothing was applied.
+            if (!is.null(itsd$used_per_assay)) itsd_lines <- c(itsd_lines, paste("* Standards Used Per Assay:", itsd$used_per_assay))
+
             itsd_lines <- c(itsd_lines, "")
             output_lines <- c(output_lines, itsd_lines)
             cat("WORKFLOW ARGS: Added ITSD Normalization section\n")
@@ -553,6 +556,9 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     cat(sprintf("WORKFLOW ARGS: Added ITSD features for %d assays\n", length(itsd$features_per_assay)))
                 }
             }
+
+            # G1-16: the count per assay, also where it is 0 and nothing was applied.
+            if (!is.null(itsd$used_per_assay)) itsd_lines <- c(itsd_lines, paste("* Standards Used Per Assay:", itsd$used_per_assay))
 
             itsd_lines <- c(itsd_lines, "")
             output_lines <- c(output_lines, itsd_lines)

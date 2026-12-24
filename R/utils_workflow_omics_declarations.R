@@ -806,7 +806,7 @@ omicsItsdNormalisationOperation <- function(binding) {
             "the mean over all samples of each assay's per-sample aggregate standard signal, computed once before any sample is scaled"),
         # KIT-242 (OD-4 (c)) and KIT-260 (VAL-276): records made before replay with the earlier ITSD record and product
         # (`workflowReplayRuleMarkers$itsd_outcome`, one marker for both tickets).
-        fixed = list(method = "ITSD", itsd_outcome = "per_assay"),
+        fixed = list(method = "ITSD", itsd_outcome = "per_assay", itsd_search = "annotation_then_id"),
         kernel = function(object, parameters, store) {
             omicsAssertManualItsdPresent(binding, object, parameters$itsd_feature_ids)
             normaliseUntransformedDataFn <- normaliseUntransformedData
@@ -2703,6 +2703,60 @@ readWorkflowOmicsItsdTables <- function(binding, manager, assays, build, referen
             dplyr::arrange(do.call(rbind, pieces), dplyr::desc(.data$is_candidate), .data$cv_percent)
         }, assays)
     })
+}
+
+#' The column in which internal standards are searched (owner decision S-5): the annotation column, or the identifier
+#' column when there is no annotation column. One rule for the run, the ITSD selection table and the Internal Standards
+#' tab.
+#' @param columns The assay's columns. @param id_column The identifier column. @param annotation_column The annotation
+#'   column named at import, or NA.
+#' @noRd
+omicsItsdSearchColumn <- function(columns, id_column, annotation_column) {
+    named <- is.character(annotation_column) && length(annotation_column) == 1L && !is.na(annotation_column) &&
+        nzchar(annotation_column) && annotation_column %in% columns
+    if (named) annotation_column else id_column
+}
+
+#' FALSE while a record made before S-5 replays (marker `itsd_search`): the annotation column only.
+#' @noRd
+omicsItsdSearchFallsBack <- function() {
+    marker <- workflowReplayRuleMarkers$itsd_search
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The rows the run would take as internal standards by the import's pattern, or by the ids of a flag column.
+#' @noRd
+omicsItsdRunRows <- function(table, pattern, id_column, annotation_column, flagged = NULL) {
+    if (length(flagged)) return(omicsItsdFlagRows(table, id_column, flagged))
+    column <- omicsItsdSearchColumn(names(table), id_column, annotation_column)
+    if (!is.character(pattern) || length(pattern) != 1L || is.na(pattern) || !nzchar(pattern) || !column %in% names(table)) {
+        return(rep(FALSE, nrow(table)))
+    }
+    stringr::str_detect(as.character(table[[column]]), pattern) %in% TRUE
+}
+
+#' Per assay, the number of internal standards a run from `reference` would use (S-5): the ticked rows when any are
+#' ticked, else the rule above. No assay is kept whole.
+#' @param selected The ticked feature ids per assay (`omicsManualItsdFeatureIds`), or NULL.
+#' @noRd
+omicsItsdCountBeforeRun <- function(binding, manager, reference, selected) {
+    reference <- reference %||% getWorkflowStateReference(manager)
+    shell <- readWorkflowOmicsShell(binding, manager, reference)
+    if (length(selected)) {
+        assays <- names(methods::slot(shell, binding$data_slot))
+        return(vapply(stats::setNames(assays, assays), function(assay) length(selected[[assay]]), integer(1)))
+    }
+    pattern <- shell@internal_standard_regex
+    annotation <- shell@annotation_id_column
+    flagged <- omicsItsdFlaggedIds(shell)
+    every <- unlist(flagged, use.names = FALSE)
+    rows <- methods::slot(readWorkflowOmicsRows(binding, manager, reference, function(page, id_column) {
+        omicsItsdRunRows(page, pattern, id_column, annotation) | omicsItsdRunRows(page, pattern, id_column, annotation, every)
+    }), binding$data_slot)
+    id_column <- methods::slot(shell, binding$id_slot)
+    vapply(stats::setNames(names(rows), names(rows)), function(assay) {
+        sum(omicsItsdRunRows(rows[[assay]], pattern, id_column, annotation, flagged[[assay]]))
+    }, integer(1))
 }
 
 #' The patterns the internal-standard kernels fall back to when the user's pattern finds nothing.

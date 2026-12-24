@@ -665,7 +665,18 @@ registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
             logger::log_info(paste("IS analysis complete:", found$total, "standards found"))
             shiny::removeNotification(working)
             shiny::showNotification(sprintf("Found %d internal standards", found$total), type = "message")
+        }, omics_itsd_none_found = function(e) {
+            # G3-29: none found is not an error; the text stays, and no earlier search is left on the page.
+            metrics(NULL)
+            long(NULL)
+            text <- conditionMessage(e)
+            output$is_results <- shiny::renderText(text)
+            logger::log_info(text)
+            shiny::removeNotification(working)
         }, error = function(e) {
+            metrics(NULL)
+            long(NULL)
+            output$is_results <- shiny::renderText("")
             message <- paste("Error analyzing internal standards:", e$message)
             logger::log_error(message)
             shiny::showNotification(message, type = "error", duration = 10)

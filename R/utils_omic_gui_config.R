@@ -1439,8 +1439,8 @@ omicGuiLog2Texts <- function() {
 #' OD-4 (a); proposed wording, implemented as proposed, the owner edits it before release, VAL-41).
 #' @noRd
 omicGuiItsdTexts <- function() {
-    c(import_help = paste("Regular expression, case-sensitive. The normalisation matches it in the annotation column chosen",
-            "above (the integration also in the identifier column). With 'Apply ITSD normalization' ticked and no standard",
+    c(import_help = paste("Regular expression, case-sensitive. It is matched in the annotation column chosen above, or in",
+            "the identifier column when no annotation column is chosen (the integration also looks in the identifier column). With 'Apply ITSD normalization' ticked and no standard",
             "selected in the ITSD Selection tab, every matching row is used as an internal standard to normalise each sample",
             "and is then removed from the data. Leave it empty for none."),
         # %s: the assay; %d: the rows; %s: the rows, each as `row`.

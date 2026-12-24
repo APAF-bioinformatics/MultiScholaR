@@ -109,16 +109,24 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     # KIT-172: the sentence of a project whose record used a log2 offset.
     if ("log2" %in% panels) output$log2_recorded_offset <- omicNormRecordedOffsetUi(workflowData, normData, config$binding$binding$prefix)
     if ("itsd" %in% tabs) output$itsd_selection_ui <- omicNormItsdSelectionUi(normData, session$ns)
+    if ("itsd" %in% panels) output$itsd_outcome <- omicNormItsdOutcomeUi(normData)
     registerOmicNormRuvQcOutput(output, omicNormRuvQcUiRenderer(normData, session$ns))
     registerOmicNormStageGrid(output, normData, experimentPaths, norm, norm$qc_dir %||% config$binding$binding$qc_dir_role)
     if ("itsd" %in% tabs) {
         shiny::observe(omicNormItsdTables(output, workflowData, normData, config))
         registerOmicNormItsdSelectionTracking(input, normData)
     }
+    run_pipeline <- function() runOmicNormPipeline(input, workflowData, experimentPaths, normData, addLog, getPlotAesthetics, config)
     shiny::observeEvent(input$run_normalization, if (is.null(norm$run$handler)) {
-        runOmicNormPipeline(input, workflowData, experimentPaths, normData, addLog, getPlotAesthetics, config)
+        # S-5: with None and an assay without standards, ask first.
+        ask <- omicNormItsdQuestion(input, workflowData, normData, config)
+        if (is.null(ask)) run_pipeline() else shiny::showModal(omicNormItsdQuestionModal(ask, session$ns))
     } else {
         runOmicNormHandler(input, workflowData, experimentPaths, normData, addLog, config)
+    })
+    shiny::observeEvent(input$run_without_standards, {
+        shiny::removeModal()
+        run_pipeline()
     })
     # KIT-261: under a managed session the Run button shows that a step of the omic is running.
     if ("actions" %in% panels) registerOmicNormRunButtonState(session, config$binding$binding$omic_type, norm$panels$actions$run_label)
@@ -504,6 +512,35 @@ omicNormWarnRuvGrouping <- function(workflowData, column, mode, design = NULL, t
     invisible(spans)
 }
 
+#' The question before a run with method None, ITSD ticked and an assay with no internal standard (S-5): the assays'
+#' sentence, or NULL to run. A table that cannot be counted is left to the run, which refuses in its own words.
+#' @noRd
+omicNormItsdQuestion <- function(input, workflowData, normData, config) {
+    if (!isTRUE(input$apply_itsd) || !identical(input$norm_method, "none")) return(NULL)
+    binding <- config$binding$binding
+    manager <- workflowData$state_manager
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    counts <- tryCatch({
+        start <- omicNormRunStart(binding, manager, normData)
+        selected <- omicsManualItsdFeatureIds(normData$itsd_selections, normData$itsd_candidate_ids)
+        omicsItsdCountBeforeRun(binding, manager, if (!is.null(start)) getWorkflowStateReference(manager, start), selected)
+    }, error = function(error) {
+        logger::log_warn(paste("Could not count the internal standards before the run:", conditionMessage(error)))
+        NULL
+    })
+    none <- names(counts)[counts == 0L]
+    if (!length(none)) return(NULL)
+    paste(sprintf("%s has no internal standard, so with None its samples are not made comparable.", none), collapse = " ")
+}
+
+#' @noRd
+omicNormItsdQuestionModal <- function(text, ns) {
+    shiny::modalDialog(title = "No internal standard", shiny::p(text),
+        shiny::p("To make them comparable, go back and choose Cyclic Loess or Quantile, or tick the standards in 'ITSD Selection'."),
+        footer = shiny::tagList(shiny::modalButton("Go back"),
+            shiny::actionButton(ns("run_without_standards"), "Run anyway", class = "btn-warning")))
+}
+
 #' The normalisation pipeline: the managed sequence with a runner (KIT-078), else the in-process twin under the progress
 #' display (KIT-105 D6, D9); then the tab's completion.
 #' @noRd
@@ -544,6 +581,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     if (omicNormSkipEntry(choice, normData, binding$omic_type)) ruv_mode <- "skip"
     omicNormWarnRuvGrouping(workflowData, input$ruv_grouping_variable, ruv_mode, choice$ruv_design,
         addLog = addLog)
+    normData$itsd_outcome <- NULL # G1-16: the page says what this run did
     # KIT-305: a run that asked for RUV and stopped puts the tab's normalisation status back to pending, so the DA tab (which
     # reads it) refuses the uncorrected head.
     # KIT-305 (VAL-497): and puts the "RUV failed in this run" marker on the shared state, which the Summary's saves read. A
@@ -628,6 +666,7 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         normData$ruv_corrected_obj <- NULL
         normData$correlation_filtered_obj <- NULL
         normData$ruv_optimization_results <- list()
+        normData$itsd_outcome <- NULL
         if (!is.null(normData$post_filter_obj) && !held) {
             addLog("Reset: the starting table is no longer current; nothing was brought back")
             shiny::showNotification(omicNormResetNothingText(), type = "warning", duration = NULL)
