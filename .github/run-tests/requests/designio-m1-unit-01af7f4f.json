@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-b: model audit M1 and M2 unit tests",
+  "label": "designio-m1-unit-01af7f4f",
+  "package_commit": "01af7f4ff185952e2b747f198f563f97f84dd7a4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-formula.R",
+    "test-ux-fix-model.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
