@@ -1,0 +1,29 @@
+{
+ "requested_by": "UX fix round two, import-omics: record the entry lanes of the merge probe with lane import-prot",
+ "label": "import-omics probe entry lanes",
+ "package_commit": "069e677ca8c04b836d54a5e7e345bfd70d9b65a0",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/ux-fix2-import/freeze.R",
+   "out": "tests/testdata/gui-entry",
+   "out_pattern": "json$",
+   "timeout_minutes": 60
+  }
+ ]
+}
