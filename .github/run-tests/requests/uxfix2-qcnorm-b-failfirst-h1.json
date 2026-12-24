@@ -1,0 +1,24 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: H1 test fails before",
+ "label": "uxfix2-qcnorm-b-failfirst-h1",
+ "package_commit": "9c2354f5fb8d024c5b2becfa45cc9714372239e8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-h1-typed-slider-value-browser.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
