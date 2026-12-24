@@ -1,0 +1,21 @@
+{
+  "requested_by": "UX: second identical normalisation; head column = staging 6fec0c6c",
+  "label": "uxnormrefuseb-again2-staging",
+  "package_commit": "d99fbafaacb724c4012c6ed10f7dc878a4b2bc2f",
+  "base_commit": "9e2f12f56cdb92ef218fa35393ce872033f6ac99",
+  "tools_ref": "d99fbafaacb724c4012c6ed10f7dc878a4b2bc2f",
+  "tests": [
+    "test-omics-norm-state-guards.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

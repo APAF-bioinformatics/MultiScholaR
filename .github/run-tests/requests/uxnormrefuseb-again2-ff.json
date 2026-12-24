@@ -1,0 +1,21 @@
+{
+  "requested_by": "UX: second identical normalisation; head column = without the fix (fail-first), base column = fixed",
+  "label": "uxnormrefuseb-again2-ff",
+  "package_commit": "9e2f12f56cdb92ef218fa35393ce872033f6ac99",
+  "base_commit": "c32455f613b4c94ad49a56754d4646236d2fadee",
+  "tools_ref": "9e2f12f56cdb92ef218fa35393ce872033f6ac99",
+  "tests": [
+    "test-omics-norm-state-guards.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
