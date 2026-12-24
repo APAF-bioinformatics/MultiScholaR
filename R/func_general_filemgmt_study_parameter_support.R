@@ -344,7 +344,27 @@ buildWorkflowRuvOptimizationLines <- function(ruv_optimization_result, s4_params
 # `ruvIII_C_Varying`, `deAnalysisParameters`) stay: the report takes its method values from them.
 #' @noRd
 studyParameterUnusedSections <- list(DIA_LIMPA = c("removePeptidesWithOnlyOneReplicate", "peptideMissingValueImputation",
-    "removeProteinsWithOnlyOneReplicate", "ruvParameters"))
+    "removeProteinsWithOnlyOneReplicate", "ruvParameters"), DIA = c("limpaDpcQuant", "limpaProteinNormalisation"),
+    LFQ = c("limpaDpcQuant", "limpaProteinNormalisation"), TMT = c("limpaDpcQuant", "limpaProteinNormalisation"))
+
+#' The configuration holds a default normalisation method and RUV-III k, also for steps a run did not run or ran with
+#' other values. The printed blocks state what the step recorded, or no line.
+#' @param sections Sections to print (the object's arguments or the bus configuration).
+#' @param recorded The sections that hold what the steps recorded, the object's arguments first.
+#' @return `sections`.
+#' @noRd
+studyParameterUsedValues <- function(sections, recorded) {
+    method <- recorded$normaliseBetweenSamplesFn$normalisation_method %||%
+        recorded$normaliseBetweenSamples$normalisation_method
+    for (name in intersect(c("normaliseBetweenSamples", "limpaProteinNormalisation"), names(sections))) {
+        sections[[name]]$method <- method
+    }
+    if ("ruvIII_C_Varying" %in% names(sections)) {
+        sections$ruvIII_C_Varying$ruv_number_k <- recorded$ruvIII_C_VaryingFn$ruv_number_k %||%
+            recorded$ruv_correction_applied$k
+    }
+    sections
+}
 
 #' The route's workflow type as the configuration records it.
 #' @param ... Lists that may hold a `globalParameters` section (the object's arguments, the bus configuration).

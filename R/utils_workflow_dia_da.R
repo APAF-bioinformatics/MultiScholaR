@@ -785,30 +785,42 @@ acceptDIADaManifest <- function(manager, manifest, results) {
     manifest$results <- results
     clearDIAStepProvenance(manager) # KIT-025 audit PH-01: the contrasts commit no state
     snapshot <- context$snapshot
-    # KIT-035: the model that ran, from the base fit's recorded factors (provenance; not part of any identity).
-    fit_factors <- context$da_base_fit_reference$metadata$factors
-    # KIT-053: the kernel's own account of the model (limma or dpcDE with the W terms) first; the limma base fit's
-    # factors beside it (NULL on the dpcDE branch, which fits no saved base fit).
+    # KIT-053: the kernel's own account of the model (limma or dpcDE with the W terms). It travels with each contrast's
+    # saved result, so a result used again keeps the replicate fields of its own fit, not those of the last fit made
+    # (KIT-035). A result saved without them leaves them blank, and the dpcDE branch has no base fit to name them.
     kernel_model <- manifest$results[[1L]]$model %||% list(model = "limma")
+    fit <- kernel_model[c("group_id", "technical_replicate_id", "block_reason", "uses_duplicate_correlation",
+        "consensus_correlation")]
+    kernel_model[c("group_id", "technical_replicate_id", "block_reason", "uses_duplicate_correlation",
+        "consensus_correlation")] <- NULL
     manifest$model <- c(kernel_model, list(route = diaActiveRoute(manager),
-        group_id = fit_factors$group_id, technical_replicate_id = fit_factors$technical_replicate_id,
-        block_reason = kernel_model$block_reason %||% fit_factors$block_reason,
-        uses_duplicate_correlation = kernel_model$uses_duplicate_correlation %||% fit_factors$uses_duplicate_correlation,
-        consensus_correlation = fit_factors$consensus_correlation),
+        group_id = fit[[1L]], technical_replicate_id = fit[[2L]], block_reason = fit[[3L]],
+        uses_duplicate_correlation = fit[[4L]], consensus_correlation = fit[[5L]]),
         # KIT-434 (B1): the replicate decision of this run (the classic and limpa kernels return it in their model; the
         # saved base fit's factors name the rule) and the rule token the replay reads
-        workflowReplicateAveragingRuleField(),
-        if (is.null(kernel_model$replicate_averaging) && !is.null(fit_factors$replicate_variant))
-            list(replicate_averaging = list(replicates_averaged = isTRUE(fit_factors$replicates_averaged),
-                variant = fit_factors$replicate_variant, consensus_correlation = fit_factors$consensus_correlation,
-                threshold = fit_factors$replicate_threshold, rule = fit_factors$replicate_rule,
-                n_units = fit_factors$replicate_units, n_measurements = fit_factors$replicate_measurements)))
+        workflowReplicateAveragingRuleField())
+    # The same tables as the head's analysis (run again, nothing recomputed): the model that made them is the one already
+    # recorded. A reopened session holds no base fit to name it again, and another run may have left its own fit here.
+    earlier <- diaDaModelOfSameResults(context, snapshot$da_results, manifest)
+    if (!is.null(earlier)) manifest$model <- earlier
     manifest_reference <- saveDIAStateValue(context, manifest, "da-result-references", codec = "rds")
     snapshot$da_results <- manifest_reference
     snapshot$da_dependencies[[manifest_reference$entity_id]] <- collectDIANativeReferences(
         list(manifest$source, manifest$results))
     publishDIAStateHead(context, snapshot)
     manifest
+}
+
+#' The model record of the head's DA manifest when `manifest` holds exactly its tables of its source; else NULL.
+#' @noRd
+diaDaModelOfSameResults <- function(context, previous, manifest) {
+    if (!isSavedWorkflowReference(previous)) return(NULL)
+    earlier <- resolveWorkflowStateValue(context, previous)
+    tables <- function(x) sort(unname(vapply(collectDIANativeReferences(x$results), function(reference) reference$entity_id,
+        character(1))))
+    if (!identical(earlier$source$entity_id, manifest$source$entity_id) ||
+        !identical(names(earlier$results), names(manifest$results)) || !identical(tables(earlier), tables(manifest))) return(NULL)
+    earlier$model
 }
 
 #' The DA contrast on the managed worker (`DA-contrast-output`, KIT-112 D3): the compute half on the request's named
