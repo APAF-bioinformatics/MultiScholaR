@@ -251,8 +251,11 @@ S.term = async () => {
   await F.home(page); await F.setup(page, 'evidence', dir, { pictures: 't' });
   log('REOPENED after SIGTERM with unsaved work', await page.eval('!!document.querySelector(\'[data-testid="prot-tab-setup"]\')'));
   await F.importFields(page, F.bigData());
-  await page.testid('prot-import-process');
-  await sleep(3000); // the import of this report takes 10 to 15 s; the R log shows whether it had finished
+  // not page.testid: its click waits until the page is idle again, which is after the import
+  await page.eval("document.querySelector('[data-testid=\\\"prot-import-process\\\"]').click()");
+  await sleep(3000);
+  log('at the signal', await page.eval("({busy: document.documentElement.classList.contains('shiny-busy'), running: (window.msrDesktop||{}).running})").catch((e) => e.message));
+  shot('t-running');
   await sigterm('step-running');
   ({ page } = await L.start());
   await F.home(page); await F.setup(page, 'evidence', dir);
