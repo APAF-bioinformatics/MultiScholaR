@@ -460,3 +460,33 @@ test_that("a missing value stops nothing when the sample is not in the data or t
   expect_true(assertOmicsDaDesignValues(design, "~ 0 + group", design$Run, "Run"))
   expect_true(assertOmicsDaDesignValues(design, .uxm_batched, design$Run[-c(3L, 9L)], "Run"))
 })
+
+test_that("the formula decided at a session load is the one the box keeps after the load's own state update", {
+  source_dir <- withr::local_tempdir()
+  object <- module_ci_prot_da_object()
+  session_data <- module_ci_prot_da_session_payload()
+  session_data$export_timestamp <- Sys.time() - 3600
+  saveRDS(session_data, file.path(source_dir, "filtered_session_data_latest.rds"))
+  writeOmicsDaFormulaIni(source_dir, list(deAnalysisParameters = list(formula_string = .uxm_batched)), create = TRUE)
+
+  da_data <- shiny::reactiveValues(current_s4_object = NULL, contrasts_available = NULL, formula_from_s4 = NULL)
+  manager <- new.env(parent = emptyenv())
+  workflow_data <- shiny::reactiveValues(state_manager = manager, tab_status = list(), state_update_trigger = NULL)
+  box <- character()
+  testthat::local_mocked_bindings(withProgress = function(message, value, expr) force(expr),
+    incProgress = function(...) NULL, showNotification = function(...) NULL,
+    updateTextAreaInput = function(session, inputId, value = NULL, ...) box <<- c(box, value), .package = "shiny")
+
+  shiny::testServer(function(input, output, session) {
+    da_server_load_session_handler(input, output, session, da_data, workflow_data, list(source_dir = source_dir))
+    # What the analysis tab's state-update observer does: the box takes the saved object's formula.
+    shiny::observeEvent(workflow_data$state_update_trigger,
+      shiny::updateTextAreaInput(session, "formula_string", value = "~ 0 + group"))
+  }, {
+    session$setInputs(load_filtered_session = 1)
+    session$flushReact()
+  })
+
+  expect_identical(utils::tail(box, 1L), .uxm_batched)
+  expect_true("~ 0 + group" %in% box)
+})
