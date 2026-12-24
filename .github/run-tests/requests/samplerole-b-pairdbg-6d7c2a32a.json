@@ -1,0 +1,24 @@
+{
+ "requested_by": "qcrules agent: debug one test",
+ "label": "samplerole-b pairdbg 6d7c2a32a",
+ "package_commit": "6d7c2a32a71ec7fbd6ee5b0b3cf37bad2aedf38f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-pairdbg.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
