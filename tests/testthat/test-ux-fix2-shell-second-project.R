@@ -70,6 +70,9 @@ uxf2StartAnother <- function(driver, label) {
   # shinytest2 puts its page script in once, after the first load; the reloaded page needs it again.
   driver$run_js(paste(readLines(system.file("internal", "js", "shiny-tracer.js", package = "shinytest2")), collapse = "\n"))
   Sys.sleep(1)
+  # shinytest2 reads the app's values from the address of the session it started with; the new page has its own.
+  driver$.__enclos_env__$private$shiny_test_url <- driver$get_chromote_session()$Runtime$evaluate(
+    "Shiny.shinyapp.getTestSnapshotBaseUrl({fullUrl: true})", returnByValue = TRUE)$result$value
   expect_true(js("sessionStorage.getItem('msrBox') === null && !document.getElementById('msr-disconnect-box')"),
     info = "no lost-connection box")
   expect_equal(js("document.querySelectorAll('.omic-selection-box.selected').length"), 0)
