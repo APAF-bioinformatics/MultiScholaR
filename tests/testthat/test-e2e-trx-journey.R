@@ -105,6 +105,10 @@ test_that("E2E-KIT097 transcriptomics: the GUI journey commits every state, runs
     e2e_wait_for_step_status(driver, "transcriptomics", "differential_analysis", "complete", timeout = timeout)
     report <- .e2e_trx_summary(driver, case_id, case_id, timeout)
     e2e_assert_file_nonempty(report)
+    folder <- tempfile("uxr-"); utils::unzip(report, "word/document.xml", exdir = folder)
+    text <- paste(readLines(file.path(folder, "word", "document.xml"), warn = FALSE, encoding = "UTF-8"), collapse = "")
+    cat("UXR BEGIN trx\n", paste("UXR|", strsplit(gsub("<[^>]+>", "", gsub("</w:p>", "\n", text, fixed = TRUE)), "\n")[[1L]],
+      collapse = "\n"), "\nUXR END trx\n")
     e2e_assert_no_error_notifications(driver)
   })
   # Every state committed, the DA on the RUVs head, the export's M, the model as it ran.
