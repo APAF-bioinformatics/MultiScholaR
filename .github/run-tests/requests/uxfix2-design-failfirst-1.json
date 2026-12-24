@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX fix lane design: uxfix2-design-failfirst-1",
+  "label": "uxfix2-design-failfirst-1",
+  "package_commit": "845a758299fd4dfdaaf39538e3a9f659e52e7d08",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

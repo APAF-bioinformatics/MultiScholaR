@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix lane design: uxfix2-design-app-1",
+  "label": "uxfix2-design-app-1",
+  "package_commit": "df4a1bceaece8a02d5df98a7aef7387661d52790",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
