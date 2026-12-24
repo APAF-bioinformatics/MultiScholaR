@@ -1,0 +1,31 @@
+{
+  "requested_by": "UX round two, desktop lane: re-audit items",
+  "label": "e2e import probe",
+  "package_commit": "5fc52e4916ccde49bddc20609efebb588169b92b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 120,
+    "test-prot-norm-core.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/uxfix2-e2e-debug.R",
+      "out": "uxfix2-e2e-out",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
