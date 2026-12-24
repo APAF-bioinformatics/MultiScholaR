@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: own data and script, none (probe corrected)",
+  "label": "audit-rna-own-none-4",
+  "package_commit": "4f3003f79729e1ab60fab974fa00e2dae2e10622",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzrna-none.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
