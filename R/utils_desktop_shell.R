@@ -80,14 +80,20 @@ markSessionExported <- function(workflow_data, session = shiny::getDefaultReacti
 #' The sentence for one omic with finished work that was not exported: how to keep it.
 #' @param omic The omic type.
 #' @param workflow_data Its bus.
+#' @param labels Environment keeping each omic's export button label: building an omic's configuration to read it takes
+#'   about 0.3 s, and this sentence is asked for after every flush.
 #' @noRd
-desktopKeepSentence <- function(omic, workflow_data) {
+desktopKeepSentence <- function(omic, workflow_data, labels = new.env(parent = emptyenv())) {
   name <- paste0(toupper(substring(omic, 1L, 1L)), substring(omic, 2L))
   if (identical(omic, "integration")) {
     return(paste0(name, ": press the save button on its Results tab to keep the results of the model."))
   }
-  export <- tryCatch(omicGuiConfig(omic)$norm$panels$export$label, error = function(error) NULL)
-  if (is.null(export)) {
+  if (is.null(labels[[omic]])) {
+    label <- tryCatch(omicGuiConfig(omic)$norm$panels$export$label, error = function(error) NULL)
+    labels[[omic]] <- if (is.null(label)) NA_character_ else label
+  }
+  export <- labels[[omic]]
+  if (is.na(export)) {
     if (!omic %in% c("proteomics", "lipidomics", "metabolomics")) {
       return(paste0(name, ": this analysis has no session export; result files in the project folder are all that stays."))
     }
@@ -102,8 +108,9 @@ desktopKeepSentence <- function(omic, workflow_data) {
 #' its trained model has no saved results.
 #' @param workflow_states Named list of the omics' buses.
 #' @param exported Fingerprints marked by `markSessionExported`.
+#' @param labels The cache `desktopKeepSentence` fills; kept by the caller from one call to the next.
 #' @noRd
-desktopUnsavedWork <- function(workflow_states, exported) {
+desktopUnsavedWork <- function(workflow_states, exported, labels = new.env(parent = emptyenv())) {
   sentences <- lapply(names(workflow_states), function(omic) {
     workflow_data <- workflow_states[[omic]]
     tryCatch({
@@ -115,7 +122,7 @@ desktopUnsavedWork <- function(workflow_states, exported) {
         identical(shiny::isolate(workflow_data$integration_results)$model, model$reference$entity_id)) {
         return(NULL)
       }
-      desktopKeepSentence(omic, workflow_data)
+      desktopKeepSentence(omic, workflow_data, labels)
     }, error = function(error) {
       logger::log_debug(logger::skip_formatter(paste("unexported work of", omic, ":", conditionMessage(error))))
       NULL
@@ -130,12 +137,13 @@ desktopUnsavedWork <- function(workflow_states, exported) {
 #' @noRd
 registerDesktopState <- function(session, values) {
   sent <- NULL
+  labels <- new.env(parent = emptyenv())
   if (!is.function(session$onFlushed)) return(invisible(NULL))
   session$onFlushed(function() {
     # A flush can follow the session's end (an observer's error ends it): there is then nothing to tell.
     tryCatch({
       state <- shiny::isolate(list(
-        unsaved = as.list(desktopUnsavedWork(values$workflow_state, session$userData$exported_work)),
+        unsaved = as.list(desktopUnsavedWork(values$workflow_state, session$userData$exported_work, labels)),
         projectDir = if (!is.null(values$project_dirs)) values$project_base_dir
       ))
       if (!identical(state, sent)) {
