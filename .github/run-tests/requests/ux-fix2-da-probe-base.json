@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX audit fix lane da: temporary real-app probe of the differential analysis pages and files",
+  "label": "ux-fix2-da-probe-base",
+  "package_commit": "a0f7214811bbf91dab4eca53fe1e1802a897b7d8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-da-app-wide.R",
+    "test-zz-da-app-prot.R",
+    "test-zz-da-app-trx.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
