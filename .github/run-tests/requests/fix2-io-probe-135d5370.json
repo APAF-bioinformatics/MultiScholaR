@@ -1,0 +1,35 @@
+{
+ "requested_by": "UX fix round two, import-omics: count card and both import lanes' tests on the merge probe",
+ "label": "import-omics probe tests",
+ "package_commit": "135d5370cab1ecf668abe9de0689e5c1047c06dd",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-card.R",
+  "test-ux-fix2-import-omics.R",
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-fix2-import-omics-app.R",
+  "test-ux-fix2-import-1224.R",
+  "test-ux-fix2-import-browser.R",
+  "test-e2e-trx-journey.R",
+  "test-module-ci-trx-import.R",
+  "test-module-ci-trx-app.R",
+  "test-kit342-app-shell.R",
+  "test-prot-01c-import-module-contracts.R",
+  "test-prot-01d-import-module-characterization.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
