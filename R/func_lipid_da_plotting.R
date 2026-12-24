@@ -597,7 +597,7 @@ generateLipidDAHeatmap <- function(
         {
             hm <- ComplexHeatmap::Heatmap(
                 expr_matrix,
-                name = "Z-score",
+                name = protDaHeatmapLegendName(scale_data, "lipid"),
                 col = color_fn,
                 cluster_rows = if (is.null(row_clust)) cluster_rows else row_clust,
                 cluster_columns = if (is.null(col_clust)) cluster_cols else col_clust,
