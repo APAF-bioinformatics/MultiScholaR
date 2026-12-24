@@ -24,7 +24,9 @@
 
 \item{replace_zero_with_na}{Replace zero values with NA}
 
-\item{aggregation_method}{Method to aggregate protein values: "sum", "mean", or "median" (default: "sum")}
+\item{aggregation_method}{Method to aggregate protein values: "sum", "mean", or "median" (default: "sum")
+The values of a `ProteinQuantitativeData` object are log2 values: "sum" adds them on the original scale and takes
+log2 again.}
 }
 \description{
 Choose Best Protein Accession for ProteinQuantitativeData

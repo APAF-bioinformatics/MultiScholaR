@@ -1677,8 +1677,10 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
     # The GUI calls the kernel through its injectable alias, and the kernel records its arguments under the
     # calling name as well (KIT-004 lesson): the same alias keeps the recorded arguments identical.
     removeProteinsWithOnlyOneReplicateFn <- removeProteinsWithOnlyOneReplicate
+    template <- qcSetProtected(readDIAExecutionComponents(manager, reference, fields = "design_matrix"), protected)
+    min_groups <- as.integer(template@args$removeProteinsWithOnlyOneReplicate$min_groups %||% 2L) # G1-29
     config <- list(grouping_variable = grouping, parallel_cores = as.integer(parameters$parallel_cores %||% 1L),
-        output_file = output_file)
+        output_file = output_file, outcomes = list(replicate_min_groups = min_groups)) # recorded as used
     # The value carries its display text and product field (KIT-015 audit PE-04: one completion shape).
     result <- function(checkpoint, protein_count, execution) {
         qcRecordProtectedProvenance(manager, "protein_replicate_filter", variant, protected)
@@ -1689,6 +1691,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
             "Protein Replicate Filter Applied Successfully\n",
             "============================================\n",
             sprintf("Proteins remaining: %d\n", protein_count),
+            sprintf("Groups required with at least 2 values: %d\n", min_groups),
             sprintf("Grouping variable: %s\n", grouping),
             sprintf("Parallel cores used: %d\n", 1L),
             sprintf("Output file: %s\n", basename(output_file)),
@@ -1705,7 +1708,6 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
         object <- filtered <- NULL
         return(result(out, protein_count, list(variant = "whole", rows = out$dimensions$rows)))
     }
-    template <- qcSetProtected(readDIAExecutionComponents(manager, reference, fields = "design_matrix"), protected)
     source <- checkpoint$components$protein_quant_table
     scope <- newWorkflowTableReadScope(context$store, source,
         reader = if (source$metadata$shape[[2L]] > 64L) "duckdb" else "arrow")
@@ -1716,7 +1718,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
     metadata <- workflowSavedTableMetadata(template@protein_quant_table, ".rownames", 3L)
     metadata$rows <- NULL
     identity <- newSavedWorkflowScientificIdentity(source$entity_id, checkpoint$components$design_matrix$entity_id,
-        digest::digest(c(list(section, grouping), if (length(protected)) list(protected_sha256 = trxControlListSha256(protected))),
+        digest::digest(c(list(section, grouping), if (min_groups != 2L) list(min_groups = min_groups), if (length(protected)) list(protected_sha256 = trxControlListSha256(protected))),
             algo = "sha256"), "row-pages-protein-replicate-v1", context$software)
     args <- NULL
     execution <- NULL

@@ -69,7 +69,7 @@ mod_prot_qc_protein_cleanup_ui <- function(id) {
             selected = "mean",
             width = "100%"
           ),
-          shiny::helpText("Method for combining duplicate protein measurements (S4 default: mean)"),
+          shiny::helpText("How rows of one protein are combined (default: mean). 'sum' adds the values on the original scale and takes log2 again."),
           
           shiny::hr(),
           shiny::div(
