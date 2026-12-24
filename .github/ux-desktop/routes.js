@@ -771,12 +771,18 @@ async function oneRun(mode, arm, i) {
     await page.set(nid('apply_itsd'), false); await page.set(nid('norm_method'), 'none'); await page.set(nid('ruv_mode'), 'skip');
     await watchNotes();
     const t0 = Date.now();
-    await page.testid(`${short}-norm-run`);
     if (arm === 'D') {
-      await page.set(nid('norm_qc_tabs'), 'Correlation Filtering');
-      await sleep(Math.max(0, t0 + 2000 * i - Date.now()));
+      // No wait after either press: `testid` waits for the page to be idle, which is after the run.
+      const press = (sel) => page.eval(`document.querySelector(${JSON.stringify(sel)}).click()`);
+      await press(`[data-testid="${short}-norm-run"]`);
+      const detail = () => page.eval("Array.from(document.querySelectorAll('.shiny-notification, .shiny-progress-notification, .progress-detail, .progress-message')).map(e=>e.innerText).join(' ')");
+      const end = Date.now() + 120000;
+      while (!/between-sample/i.test(await detail().catch(() => '')) && Date.now() < end) await sleep(100);
+      await page.eval(`document.querySelector('[id="${nid('norm_qc_tabs')}"] a[data-value="Correlation Filtering"], #${nid('norm_qc_tabs')} a[data-value="Correlation Filtering"]')?.click()`);
+      await sleep(1000 * i);
       r.skipAt = (Date.now() - t0) / 1000;
-      r.runStillShown = await progressShown();
+      r.shownAtPress = String(await detail()).replace(/\s+/g, ' ').slice(0, 300);
+      r.runStillShown = /Running normalization pipeline/i.test(r.shownAtPress);
     } else {
       await sleep(8000); await settle(600000, 4000);
       r.runDoneAfter = (Date.now() - t0) / 1000;
@@ -802,7 +808,7 @@ async function oneRun(mode, arm, i) {
   fs.rmSync(dir, { recursive: true, force: true });
 }
 async function countRoute() {
-  for (const mode of ['app', 'browser']) for (let i = 1; i <= 10; i += 1) await oneRun(mode, process.env.NR_ARM, i);
+  for (const mode of process.env.NR_ARM === 'D' ? ['app'] : ['app', 'browser']) for (let i = 1; i <= 10; i += 1) await oneRun(mode, process.env.NR_ARM, i);
 }
 
 L.scenario(ROUTE, async () => {
