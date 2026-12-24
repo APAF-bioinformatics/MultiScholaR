@@ -509,7 +509,9 @@ omicNormRuvShowKRules <- function(session, design, table, selected) {
 #' @param design The norm group's `ruv_design`.
 #' @return NULL, invisibly.
 #' @noRd
-registerOmicNormRuvDesign <- function(input, session, workflowData, design, output = NULL, normData = NULL, slots = 1L) {
+registerOmicNormRuvDesign <- function(input, session, workflowData, design, output = NULL, normData = NULL, slots = 1L,
+    runLabel = NULL) {
+    run_label <- runLabel %||% "Run Normalization Pipeline"
     if (!isTRUE(design$enabled)) return(invisible(NULL))
     if (!is.null(output) && !is.null(normData)) registerOmicNormRuvDesignOutputs(output, normData, design, slots, input, workflowData)
     if (!is.null(output) && !is.null(normData)) {
