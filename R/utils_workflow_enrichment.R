@@ -1250,7 +1250,9 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     # the selected correction was not used follows when the selection is not g:Profiler's `fdr` (Benjamini-Hochberg
     # under another name) or BH, and makes the notice a warning.
     if (!is.null(significance_rule)) {
-        unused <- !isTRUE(parameters$correction_method %in% c("fdr", "BH"))
+        # G3-37: the g:Profiler box is hidden on this route, so it is named only when the user changed it.
+        unused <- !isTRUE(parameters$correction_method %in% c("fdr", "BH")) &&
+            !identical(parameters$correction_method, config$correction$selected)
         notify(paste0(ENRICHMENT_SIGNIFICANCE_RULES$notice[ENRICHMENT_SIGNIFICANCE_RULES$rule == significance_rule],
             if (unused) sprintf(" The selected correction, %s, applies to g:Profiler only and was not used.",
                 parameters$correction_method)), if (unused) "warning" else "message", 8)

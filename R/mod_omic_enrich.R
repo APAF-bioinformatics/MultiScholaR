@@ -544,7 +544,8 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
         clusterprofilerResults = tab$clusterprofiler_results, stringdbResults = tab$stringdb_results,
         notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list, # KIT-215
         coverageShare = omicEnrichRecordedCoverageShare(workflowData, config), # KIT-432 plan 2c
-        fastaGeneNames = omicEnrichRecordedFastaGeneNames(workflowData, config)) # VAL-1204
+        fastaGeneNames = omicEnrichRecordedFastaGeneNames(workflowData, config), # VAL-1204
+        correctionMethod = used$correction_method %||% input$correction_method) # G3-37
     })
 
   tab
@@ -893,7 +894,8 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
       gprofilerResults = tab$gprofiler_results, clusterprofilerResults = tab$clusterprofiler_results,
       stringdbResults = tab$stringdb_results,
       significanceRule = used$significance_rule %||% "qvalue",
-      notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list) # KIT-203: the run's rule, never the selector's
+      notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list, # KIT-203: the run's rule, never the selector's
+      correctionMethod = used$correction_method %||% input$correction_method)
     if (isTRUE(tab$analysis_complete)) { # G3-36: a line in the status box, not a notice
       text <- paste(c(text, omicEnrichFastaStatusLine(fastaGeneNames(), input$selected_contrast)), collapse = "\n\n")
     }

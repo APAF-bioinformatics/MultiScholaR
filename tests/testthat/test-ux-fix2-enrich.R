@@ -140,3 +140,22 @@ test_that("G3-41: a list that g:Profiler answered with no terms is asked once", 
     protein_id_column = "gene_name"))
   expect_identical(calls, 1L)
 })
+
+# --- G3-37: the settings as entered, and the correction ------------------------------------------------------------
+
+test_that("G3-37: status and zip hold the same settings, unrounded, with the g:Profiler correction", {
+  table <- data.frame(term_name = "a", directionality = "positive", stringsAsFactors = FALSE)
+  status <- formatProtEnrichStatusText(TRUE, list(method = "gprofiler2", species_name = "Homo sapiens"), "B_vs_A",
+    0.585, 0.25, 0.0123, gprofilerResults = table, correctionMethod = "gSCS")
+  for (line in c("Up log2FC cutoff: 0.585", "Down log2FC cutoff: 0.25", "Q-value cutoff: 0.0123", "Correction: g:SCS")) {
+    expect_match(status, line, fixed = TRUE)
+  }
+  zip <- withr::local_tempfile(fileext = ".zip")
+  writeProtEnrichResultsDownloadArchive(zip, "B_vs_A", list(method = "gprofiler2", species_name = "Homo sapiens"),
+    "9606", 0.585, 0.25, 0.0123, gprofilerResults = table, tempDir = withr::local_tempdir(), correctionMethod = "gSCS")
+  out <- withr::local_tempdir()
+  utils::unzip(zip, exdir = out)
+  text <- readLines(file.path(out, "enrichment_analysis_summary.txt"))
+  expect_true(all(c("Up log2FC Cutoff: 0.585", "Down log2FC Cutoff: 0.25", "Adjusted p-value cutoff: 0.0123",
+    "Correction: g:SCS") %in% text))
+})

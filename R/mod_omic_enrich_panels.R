@@ -31,6 +31,20 @@ enrichmentSignificanceLabel <- function(significance_rule) {
   rules$label[match(significance_rule %||% "qvalue", rules$rule)]
 }
 
+#' A setting as the run used it, never rounded (G3-37).
+#' @noRd
+protEnrichValue <- function(value) {
+  if (is.null(value)) "" else format(value, digits = 15, trim = TRUE, scientific = FALSE)
+}
+
+#' The g:Profiler correction's line of the status and of the download summary (G3-37); NULL on the clusterProfiler route,
+#' whose significance rule says what was applied.
+#' @noRd
+protEnrichCorrectionLine <- function(method, correction) {
+  if (!identical(method, "gprofiler2") || !length(correction)) return(NULL)
+  sprintf("Correction: %s", switch(correction, gSCS = "g:SCS", fdr = "FDR", correction))
+}
+
 #' DRAFT wording (the owner sets it): one line per list, the significant of the tested terms (G1-17); a list not tested
 #' or without proteins says so instead.
 #' @param counts The table's `term_counts`. @param notes `protEnrichDirectionNotes`.
@@ -57,7 +71,8 @@ formatProtEnrichStatusText <- function(analysisComplete,
                                        stringdbResults = NULL,
                                        significanceRule = NULL,
                                        notTested = NULL,
-                                       noList = NULL) {
+                                       noList = NULL,
+                                       correctionMethod = NULL) {
   if (isTRUE(analysisComplete)) {
     gprofilerCount <- if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0
     clusterprofilerCount <- if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0
@@ -87,11 +102,13 @@ formatProtEnrichStatusText <- function(analysisComplete,
       paste0(header, "\n"),
       sprintf("Method: %s\n", methodInfo$method),
       sprintf("Comparison shown: %s\n", selectedContrast),
-      sprintf("Up log2FC cutoff: %.1f\n", upCutoff),
-      sprintf("Down log2FC cutoff: %.1f\n", downCutoff),
+      sprintf("Up log2FC cutoff: %s\n", protEnrichValue(upCutoff)),
+      sprintf("Down log2FC cutoff: %s\n", protEnrichValue(downCutoff)),
       # KIT-203: the run's significance rule, on the clusterProfiler route only. It is joined to the cutoff's line
       # (`paste` would turn a NULL argument into an empty line), so the g:Profiler text is unchanged.
-      paste0(sprintf("Q-value cutoff: %.3f\n", qCutoff), if (identical(methodInfo$method, "clusterprofiler"))
+      paste0(sprintf("Q-value cutoff: %s\n", protEnrichValue(qCutoff)),
+        if (length(protEnrichCorrectionLine(methodInfo$method, correctionMethod)))
+          paste0("\n", protEnrichCorrectionLine(methodInfo$method, correctionMethod), "\n"), if (identical(methodInfo$method, "clusterprofiler"))
         sprintf("\nSignificance: %s\n", enrichmentSignificanceLabel(significanceRule))),
       sprintf("Organism: %s\n", methodInfo$species_name),
       "",
@@ -795,7 +812,8 @@ writeProtEnrichResultsDownloadArchive <- function(file,
                                                   notTested = NULL,
                                                   noList = NULL,
                                                   coverageShare = NULL,
-                                                  fastaGeneNames = NULL) {
+                                                  fastaGeneNames = NULL,
+                                                  correctionMethod = NULL) {
   tryCatch({
     filesToZip <- character()
 
@@ -842,7 +860,8 @@ writeProtEnrichResultsDownloadArchive <- function(file,
       # KIT-203 (OD9): on the clusterProfiler method the cutoff is named for both its uses, and the run's rule is
       # given. KIT-226 (VAL-196): on g:Profiler the cutoff applies to the service's adjusted p-value.
       if (identical(methodInfo$method, "clusterprofiler")) paste0("Significance cutoff: ", qCutoff, "\nSignificance: ",
-        enrichmentSignificanceLabel(significanceRule)) else paste("Adjusted p-value cutoff:", qCutoff),
+        enrichmentSignificanceLabel(significanceRule)) else paste(c(paste("Adjusted p-value cutoff:", qCutoff),
+        protEnrichCorrectionLine(methodInfo$method, correctionMethod)), collapse = "\n"),
       "",
       "## Results Summary:",
       paste("gprofiler2 terms:", if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0),
