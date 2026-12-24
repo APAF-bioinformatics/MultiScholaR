@@ -1125,3 +1125,113 @@ test_that("M the declared step reports its peak commit (Windows) or its peak ano
         sampled[["anon"]] / 1024^2, sampled[["hwm"]] / 1024^2))
     expect_identical(result$status, "complete")
 })
+
+# --- Project folders with spaces (ux-fix-spaces) ---
+# R stops at start-up when its temporary folder's path holds white space, and a unit's temporary folder was made beside
+# the request, inside the project: every step of a project in "My data" failed.
+
+test_that("S1 a unit's scratch stays beside its request, and leaves a path with white space", {
+    plain <- list(launcher = "process")
+    systemd <- list()
+    root <- normalizePath(withr::local_tempdir(), winslash = "/")
+    folder <- file.path(root, "request")
+    for (role in c("worker", "monitor", "application"))
+        expect_identical(workflowUnitScratch(plain, folder, role), file.path(folder, paste0(role, "-scratch")))
+    spaced <- c(file.path(root, "a b"), file.path(root, "two  spaces here"), file.path(root, "a b \u00e9"))
+    scratch <- vapply(spaced, function(folder) workflowUnitScratch(plain, folder, "worker"), character(1))
+    expect_false(any(grepl("[[:space:]]", scratch)))
+    expect_identical(anyDuplicated(scratch), 0L)
+    expect_identical(dirname(unname(scratch[1:3])), rep(dirname(file.path(tempdir(), "x")), 3L))
+    # The teardown derives the same folder again, and each role has its own.
+    expect_identical(workflowUnitScratch(plain, spaced[[1L]], "worker"), scratch[[1L]])
+    expect_false(identical(workflowUnitScratch(plain, spaced[[1L]], "monitor"), scratch[[1L]]))
+    # An application or monitor can outlive its launcher: its folder is not inside the launcher's session folder.
+    expect_false(startsWith(workflowUnitScratch(systemd, spaced[[1L]], "application"), paste0(tempdir(), "/")))
+    created <- createWorkflowUnitScratch(plain, spaced[[1L]], "worker")
+    withr::defer(unlink(created, recursive = TRUE))
+    expect_true(dir.exists(created))
+    expect_error(createWorkflowUnitScratch(plain, file.path(root, "absent", "request"), "worker"),
+        class = "workflow_execution_unsupported")
+})
+
+processTestSpacedFolders <- c(plain = "Analyse-data", space = "Analyse data", two = "Analyse  my data",
+    accent = "Analyse donn\u00e9es \u00e9")
+
+test_that("S2 a real step on a plain worker gives the same values in a project folder with spaces", {
+    skip_on_cran()
+    root <- withr::local_tempdir()
+    processTestRuntime(root)
+    values <- list()
+    for (label in names(processTestSpacedFolders)) {
+        parent <- file.path(root, processTestSpacedFolders[[label]])
+        dir.create(parent)
+        # The application's run folder has the same spaces as the project.
+        application <- processTestManagedApplication(parent)
+        manager <- processTestProject(parent, "project")
+        owner <- newWorkflowExecutionController(manager, application)
+        runWorkflowAction("precursor_rollup", list(state = getDIAStateReference(manager)), list(), owner)
+        paths <- owner$job$paths
+        scratch <- workflowUnitScratch(application$config, paths$request_dir, "worker")
+        done <- processTestAction(owner)
+        log <- list.files(application$config$root, pattern = "[.]log$", full.names = TRUE)
+        expect_identical(done$status, "complete",
+            info = paste(c(label, done$error, unlist(lapply(log, readLines, warn = FALSE))), collapse = "\n"))
+        expect_false(dir.exists(scratch), info = label)
+        expect_false(dir.exists(file.path(paths$request_dir, "worker-scratch")), info = label)
+        if (identical(done$status, "complete"))
+            values[[label]] <- digest::digest(manager$getState()@peptide_data, algo = "sha256")
+        closeWorkflowExecutionController(owner)
+        closeDIAStateAdapter(manager)
+    }
+    cat(sprintf("\nUXSPACES %s %s %s\n", Sys.info()[["sysname"]], names(values), unlist(values)), sep = "")
+    expect_identical(names(values), names(processTestSpacedFolders))
+    expect_length(unique(unlist(values)), 1L)
+})
+
+test_that("S3 a failed and a cancelled worker of a project with spaces leave nothing and keep the head", {
+    skip_on_cran()
+    root <- withr::local_tempdir()
+    processTestRuntime(root)
+    parent <- file.path(root, "Analyse  my data")
+    dir.create(parent)
+    application <- processTestManagedApplication(parent)
+    manager <- processTestProject(parent, "project")
+    withr::defer(closeDIAStateAdapter(manager))
+    owner <- newWorkflowExecutionController(manager, application)
+    withr::defer(closeWorkflowExecutionController(owner))
+    store <- manager$.context$store
+    before <- workflowExecutionHead(store)
+
+    processTestFixture(owner, list(mode = "fail"))
+    paths <- owner$job$paths
+    scratch <- workflowUnitScratch(application$config, paths$request_dir, "worker")
+    done <- processTestAction(owner)
+    expect_identical(done$status, "worker_failed")
+    expect_match(done$error, "intentional bounded worker failure", fixed = TRUE)
+    expect_false(dir.exists(scratch))
+    expect_identical(workflowExecutionHead(store), before)
+
+    processTestFixture(owner, list(mode = "sleep", seconds = 60))
+    paths <- owner$job$paths
+    scratch <- workflowUnitScratch(application$config, paths$request_dir, "worker")
+    expect_identical(processTestAction(owner, until_started = TRUE)$status, "started")
+    expect_true(dir.exists(scratch))
+    worker <- readRDS(file.path(paths$request_dir, "worker-started.rds"))$pid
+    cancelWorkflowAction(owner, "reverted")
+    expect_true(processTestGone(worker))
+    expect_false(dir.exists(scratch))
+    expect_identical(workflowExecutionHead(store), before)
+
+    # The session ends while a step runs.
+    processTestFixture(owner, list(mode = "sleep", seconds = 60))
+    scratch <- workflowUnitScratch(application$config, owner$job$paths$request_dir, "worker")
+    expect_identical(processTestAction(owner, until_started = TRUE)$status, "started")
+    closeWorkflowExecutionController(owner)
+    expect_false(dir.exists(scratch))
+})
+
+# Fail-first only (base has no such helper): where the base puts a unit's scratch.
+if (!exists("workflowUnitScratch", envir = asNamespace("MultiScholaR"))) {
+    workflowUnitScratch <- function(config, folder, role) file.path(folder, paste0(role, "-scratch"))
+    createWorkflowUnitScratch <- workflowUnitScratch
+}
