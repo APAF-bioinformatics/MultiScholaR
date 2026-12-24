@@ -1,0 +1,35 @@
+{
+  "requested_by": "UX fix2 integration lane: app checks after the correction pass",
+  "label": "uxfix2 integration app after correction",
+  "package_commit": "9bc730d8f8c056db33d323da46311a0916f011ec",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "MOFA2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "integration",
+        "extra"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/integration/extra",
+      "timeout_minutes": 68
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

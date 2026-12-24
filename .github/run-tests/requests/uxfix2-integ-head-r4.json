@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 integration lane: step names after the correction pass",
+  "label": "uxfix2 integration head r4",
+  "package_commit": "17c12bd25d14a90e3e3a3c42c74ce70962ee3049",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-gui.R",
+    "test-kit438-coregulation-module.R",
+    "test-workflow-ui-shared.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
