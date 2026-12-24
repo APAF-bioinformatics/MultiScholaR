@@ -1,5 +1,5 @@
 # audit of "Start another project". Rscript tests/ux-audit/chain-probe.R <app|installed>. Records what is seen; asserts nothing.
-kind <- commandArgs(trailingOnly = TRUE)[[1L]]; out <- file.path("ux-out", paste0("chain-", kind)); dir.create(out, recursive = TRUE, showWarnings = FALSE); out <- normalizePath(out)
+kind <- commandArgs(trailingOnly = TRUE)[[1L]]; only <- commandArgs(trailingOnly = TRUE)[-1L]; out <- file.path("ux-out", paste0("chain-", kind)); dir.create(out, recursive = TRUE, showWarnings = FALSE); out <- normalizePath(out)
 Sys.setenv(MULTISCHOLAR_E2E_ARTIFACT_DIR = file.path(out, "failure-artifacts"))
 suppressMessages(pkgload::load_all(".", quiet = TRUE, export_all = TRUE, helpers = FALSE))
 h <- new.env(parent = asNamespace("MultiScholaR"))
@@ -63,6 +63,23 @@ work <- tempfile("projects-"); dir.create(work); label <- "same"
 metab <- uxFeatureStages(manifest[["metab_lc"]]); lipid <- uxFeatureStages(manifest[["lipid_canonical"]]); all <- c("setup", "import", "design", "qc", "norm", "da", "summary")
 
 run <- function(name, f) { say("==== ", name); tryCatch(f(), error = function(e) say("CASE ERROR ", conditionMessage(e))) }
+if ("stop" %in% only) {
+  logtext <- function(d) { js(d, "(function(){var w=document.getElementById('log-terminal-wrapper');if(!w.classList.contains('msr-open'))document.getElementById('log-terminal-header').click();return true;})()"); Sys.sleep(2.5); js(d, "document.getElementById('log_terminal_content').textContent") }
+  run("a step that cannot end by itself is running", function() {
+    d <- new_driver("stop"); a <- ctx(d, label, file.path(work, "a")); go(a, lipid, c("setup", "import", "design", "qc")); before <- audSig(base(a))
+    h$e2e_switch_workflow_tab(d, "lipidomics", "norm", timeout = 60000L); id <- js(d, "(function(){var e=document.querySelector('[data-testid=lipid-norm-run]');var b=e.matches('button')?e:e.querySelector('button');return b.id;})()")
+    js(d, sprintf("(document.getElementById('%s').click(),true)", id)); app <- look()$pid; kid <- NULL; t0 <- Sys.time()
+    repeat { k <- ps::ps_children(ps::ps_handle(as.integer(app)), recursive = TRUE); if (length(k)) { kid <- k[[1L]]; ps::ps_suspend(kid); break }; if (difftime(Sys.time(), t0, units = "secs") > 60) break; Sys.sleep(0.05) }
+    say("worker ", if (is.null(kid)) "none" else paste(ps::ps_pid(kid), ps::ps_status(kid))); Sys.sleep(3); say("still there after 3 s: ", ps::ps_is_running(kid), " notes ", js(d, notes))
+    home(d); say("question: ", ask(d)); other(d); say("worker running after leaving: ", ps::ps_is_running(kid), "; children ", length(ps::ps_children(ps::ps_handle(as.integer(app)), recursive = TRUE)))
+    m <- audDiff(before, audSig(base(a))); say("project A: gone ", length(m$gone), " changed ", paste(m$changed, collapse = " ; "), " new outside the hidden store: ", paste(grep("[.]dia-native", m$new, value = TRUE, invert = TRUE), collapse = " ; "), " | results accepted: ", sum(grepl("accepted-result", m$new)))
+    say("technical log on the fresh page:\n", logtext(d))
+    b <- ctx(d, "next", file.path(work, "b")); go(b, metab, c("setup", "import", "design", "qc", "norm")); home(d); ask(d); other(d); say("log on the fresh page after an idle project:\n", logtext(d))
+    a$label <- label; h$e2e_select_omics(d, "lipidomics", timeout = 60000L); h$e2e_complete_project_setup(d, label, a$project_root, timeout = 60000L); wait(d, "!!document.getElementById('reuse_project')"); Sys.sleep(1); js(d, "(document.getElementById('reuse_project').click(),true)"); h$e2e_wait_for_selector(d, "lipid-tab-import", timeout = 120000L); Sys.sleep(3)
+    say("reopened A: ", js(d, "document.getElementById('reopen_note_lipidomics').innerText")); go(a, lipid, c("import", "design", "qc", "norm", "da")); try(d$stop()); if (!is.null(installed_process)) installed_process$kill_tree()
+  })
+  quit(save = "no")
+}
 ref <- NULL
 run("reference: metabolomics alone in a fresh app", function() { d <- new_driver("reference"); memory("empty app"); x <- ctx(d, label, file.path(work, "ref")); go(x, metab, "setup"); Sys.sleep(3); snap0 <<- snap(d, "metabolomics"); go(x, metab, all[-1]); ref <<- audSig(base(x)); memory("after metabolomics"); try(d$stop()); if (!is.null(installed_process)) installed_process$kill_tree() })
 run("chain", function() {
