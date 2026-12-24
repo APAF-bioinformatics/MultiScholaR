@@ -87,7 +87,7 @@ outputMetabDaResultsAllContrasts <- function(
     }
 
     # Get DE results with sample intensity columns (already included from runMetabolitesDA)
-    da_metabolites_long <- da_results_list$da_metabolites_long
+    da_metabolites_long <- daAddQvalueNote(da_results_list$da_metabolites_long, da_results_list$qvalue_warnings)
 
     # Get unique assays and contrasts
     assays <- unique(da_metabolites_long$assay)
@@ -138,7 +138,7 @@ outputMetabDaResultsAllContrasts <- function(
                     # Reorder columns: ID, name first, then stats, then intensity columns
                     priority_cols <- c(
                         "metabolite_id", "metabolite_name",
-                        "logFC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh", "significant",
+                        "logFC", "raw_pvalue", "fdr_qvalue", "q_value_note", "fdr_value_bh", "significant",
                         "assay", "comparison", "friendly_name", "numerator", "denominator"
                     )
                     priority_cols <- intersect(priority_cols, colnames(assay_contrast_data))

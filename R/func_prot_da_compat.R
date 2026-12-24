@@ -524,6 +524,10 @@ outputDeAnalysisResults <- function(
   ## Create long format output
   de_proteins_long <- safe_get_slot(de_analysis_results_list, "de_proteins_long", "da_proteins_long")
   if (!is.null(de_proteins_long)) {
+    # G1-14: these results carry no values before normalisation, so `raw.*` (a copy of `log2norm.*`) is left out
+    labelled <- labelProtDaBeforeColumns(de_proteins_long)
+    de_proteins_long <- labelled$table
+    if (!is.null(labelled$reason)) message(labelled$reason)
     vroom::vroom_write(de_proteins_long, file.path(de_output_dir, paste0(file_prefix, "_long.tsv")))
     writexl::write_xlsx(de_proteins_long, file.path(de_output_dir, paste0(file_prefix, "_long.xlsx")))
 

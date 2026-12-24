@@ -42,7 +42,7 @@ trxAssayInputs <- function(object) {
     sample_columns <- setdiff(names(table), ids)
     checked <- validateTrxDesign(sample_columns, object@design_matrix, object@args$group_levels, object@sample_id, object@group_id)
     counts <- as.matrix(table[, sample_columns])
-    rownames(counts) <- table[[object@gene_id_column]]
+    rownames(counts) <- omicsIdsAsText(table[[object@gene_id_column]])
     validateTrxCounts(counts)
     c(list(counts = counts[, checked$count_index]), checked)
 }
