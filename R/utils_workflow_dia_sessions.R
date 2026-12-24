@@ -432,7 +432,9 @@ stageDIANativeSession <- function(manager, metadata_reference, extra_references,
         generation = request$generation, workflow = store$identity$workflow_id,
         route = workflowRouteForType(store$identity$workflow_id), identity = store$identity,
         software = as.character(utils::packageVersion("MultiScholaR")),
-        dependencies = dependency_map, files = inventory)
+        dependencies = dependency_map, files = inventory,
+        # which project wrote the file, so that loading it elsewhere can be asked about first
+        origin = list(project = sessionProjectName(paths$root), saved = format(Sys.time(), "%Y-%m-%d %H:%M")))
     jsonlite::write_json(manifest, file.path(paths$request_dir, "manifest.json"),
         auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA)
     writeBin(store_members, file.path(paths$request_dir, "store-members.nul"))

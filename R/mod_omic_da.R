@@ -132,7 +132,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
     if ("load_session" %in% names(da$testids)) {
-        registerOmicDaSessionLoad(input, session, workflowData, tab, experimentPaths, da, binding)
+        registerOmicDaSessionLoad(input, session, workflowData, tab, experimentPaths, da, binding, experiment_label)
     }
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
     registerOmicDaPreRunWarnings(output, workflowData, omicType)
@@ -707,22 +707,27 @@ omicDaReportExport <- function(export, experimentPaths, da) {
 #' The load button. With differential results on the page it says that the open file is already loaded, or asks before
 #' replacing the analysis (G2-06); without them it loads at once.
 #' @noRd
-registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experimentPaths, da, binding) {
+registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experimentPaths, da, binding, experiment_label = NULL) {
     shiny::observeEvent(input$load_filtered_session, {
-        if (is.null(tab$da_results_list)) return(loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
         directory <- omicsDaSessionDir(experimentPaths)
-        if (!is.null(directory) && workflowSessionExportIsOpen(workflowData$state_manager, file.path(directory, da$session_load$file))) {
+        path <- if (!is.null(directory)) file.path(directory, da$session_load$file)
+        replaces <- !is.null(tab$da_results_list)
+        if (replaces && !is.null(path) && workflowSessionExportIsOpen(workflowData$state_manager, path)) {
             shiny::showNotification("This analysis is already open, so there is nothing to load.", type = "message", duration = 8)
             return(invisible(NULL))
         }
-        shiny::showModal(daSessionReplaceModal(session$ns, paste("Loading the saved data replaces the analysis that is open.",
-            "Your differential results on this page will be cleared; the files already saved in the project folder stay.",
-            "Load it?")))
+        origin <- sessionOriginQuestion(path, experiment_label, directory)
+        if (!replaces && is.null(origin)) return(loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
+        shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin, if (replaces) paste(
+            "Loading the saved data replaces the analysis that is open.",
+            "Your differential results on this page will be cleared; the files already saved in the project folder stay."),
+            "Load it?"), collapse = " ")))
     })
     shiny::observeEvent(input$confirm_load_session, {
         shiny::removeModal()
+        replaces <- !is.null(tab$da_results_list)
         res <- loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding)
-        if (identical(res$status, "success")) {
+        if (replaces && identical(res$status, "success")) {
             tab$da_results_list <- NULL
             tab$analysis_complete <- FALSE
             status <- workflowData$tab_status

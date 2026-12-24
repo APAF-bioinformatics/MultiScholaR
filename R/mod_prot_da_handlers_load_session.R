@@ -361,11 +361,23 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
     )
     })
   }
+  # The file the load would read: the chosen one, else the project's latest export.
+  chosen_file <- function() {
+    selected <- if (!is.null(session_chooser)) session_chooser$path() else input$session_archive_standard$datapath
+    if (!is.null(selected)) return(selected)
+    pointer <- file.path(experiment_paths$source_dir, "filtered_session_latest.json")
+    if (file.exists(pointer)) pointer else file.path(experiment_paths$source_dir, "filtered_session_data_latest.rds")
+  }
   shiny::observeEvent(input$load_filtered_session, {
-    if (is.null(da_data$da_results_list)) return(load_session())
-    shiny::showModal(daSessionReplaceModal(session$ns, paste("Loading the saved data replaces the analysis that is open.",
+    if (!is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
+    source_dir <- experiment_paths$source_dir
+    origin <- if (length(source_dir)) sessionOriginQuestion(chosen_file(), sessionProjectName(source_dir), source_dir)
+    replaces <- !is.null(da_data$da_results_list)
+    if (!replaces && is.null(origin)) return(load_session())
+    shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin, if (replaces) paste(
+      "Loading the saved data replaces the analysis that is open.",
       "Differential results that the saved data does not hold are cleared from this page; the files already saved in the",
-      "project folder stay. Load it?")))
+      "project folder stay."), "Load it?"), collapse = " ")))
   })
   shiny::observeEvent(input$confirm_load_session, {
     shiny::removeModal()
