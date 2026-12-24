@@ -952,6 +952,7 @@ kit254RefusalPattern <- paste0("A correlation threshold of 1 would remove all [0
 
 for (class in c("lipid", "metab")) {
     test_that(sprintf("a correlation threshold that would remove every sample changes nothing and says why (%s, in process)", class), {
+        seen <- kit254Notes() # also stands in for the progress bar of the run
         ran <- kit254Ran(withr::local_tempdir(), class)
         fx <- ran$fx
         nd <- ran$nd
@@ -963,7 +964,7 @@ for (class in c("lipid", "metab")) {
             head <- kit254Ref(fx)$entity_id
             history <- kit254History(fx)
             held <- shiny::isolate(list(nd$correlation_filtered_obj, nd$correlation_filtering_complete))
-            seen <- kit254Notes()
+            seen$notes <- character()
             kit254Apply(fx, nd, threshold = 1)
             expect_match(paste(seen$notes, collapse = " | "), kit254RefusalPattern, info = stage)
             expect_identical(kit254Ref(fx)$entity_id, head, info = stage)
