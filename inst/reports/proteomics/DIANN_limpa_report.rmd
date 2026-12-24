@@ -535,7 +535,9 @@ Test conditions, deviations from the method and critical reagent details: [to be
     "all groups were also excluded to maintain measurement reproducibility."), "The peptide replicate filter")
   protein_filter_text <- MultiScholaR:::reportStepText(qc, "protein_intensity_filtered", glue::glue(
     "Proteins with {missing_vals_cutoff} percent or more of the samples with missing values or values below the ",
-    "{intensity_cutoff_pct}st percentile of intensity values were discarded from the analysis."),
+    "{intensity_cutoff_pct}st percentile of intensity values ",
+    if (isTRUE(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied)) "were discarded from the analysis."
+    else "are discarded by this filter."),
     "The protein missing-value filter", rule_if_unknown = TRUE)
 
   glue::glue("

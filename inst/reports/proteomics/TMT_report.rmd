@@ -583,10 +583,12 @@ FormatMethodDetailsTMT <- function(numbers) {
 
   protein_lead_text <- MultiScholaR:::reportProteinFilterLead(qc)
   duplicate_text <- MultiScholaR:::reportDuplicateText(qc)
-  protein_filter_text <- MultiScholaR:::reportStepText(qc, "protein_intensity_filtered", glue::glue(
-    "Proteins were then filtered on missing values within experimental groups. {threshold_values_text} ",
+  protein_filter_done <- isTRUE(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied)
+  protein_filter_text <- MultiScholaR:::reportStepText(qc, "protein_intensity_filtered", c(
+    if (protein_filter_done) "Proteins were then filtered on missing values within experimental groups. ", glue::glue(
+    "{threshold_values_text} ",
     "Within each group a protein failed if the share of its values that were missing exceeded the allowed share, ",
-    "{groupwise_cutoff}% (shown rounded to three decimals); {cross_groups_text}"), "The protein missing-value filter",
+    "{groupwise_cutoff}% (shown rounded to three decimals); {cross_groups_text}")), "The protein missing-value filter",
     rule_if_unknown = TRUE)
   protein_replicate_text <- MultiScholaR:::reportProteinReplicateText(qc)
 

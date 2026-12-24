@@ -156,7 +156,8 @@ test_that("DIA with limpa: accession cleanup, peptide count and correlation filt
 
 test_that("lipidomics and metabolomics: the enrichment section states no finding and no method it cannot know", {
     for (name in c("lipid", "metab")) {
-        report <- uxsReport(name)
+        report <- uxsReport(name, sections = c("Assay Information:", "------------------", "Number of Assays: 1",
+            "Assay Names: positive", ""))
         uxsExpect(report$enrichment, info = name, not = c("Key findings", "was performed on the differentially",
             "Benjamini-Hochberg"), has = c("does not run pathway enrichment", "No term is listed"))
     }
