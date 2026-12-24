@@ -1,3 +1,10 @@
+#' Whether Cairo graphics work here. `capabilities("cairo")` only says that R was built with Cairo: where the library
+#' cannot be loaded, `grDevices::cairo_pdf()` only warns and writes no file.
+#' @noRd
+figureCairoWorks <- function() {
+    isTRUE(unname(capabilities("cairo"))) && nzchar(suppressWarnings(grDevices::grSoftVersion()[["cairo"]]))
+}
+
 #' Save a figure so that a PDF keeps Greek and accented letters
 #'
 #' `ggplot2::ggsave()`'s own PDF device writes a letter outside its encoding (Greek, an accent stored as a separate
@@ -6,10 +13,10 @@
 #' @param path The file.
 #' @param plot The plot.
 #' @param ... Passed to `ggplot2::ggsave()` (`width`, `height`, `units`, `dpi`, `bg`).
-#' @param cairo Whether R has Cairo graphics; an argument so that the fall-back can be tested.
+#' @param cairo Whether Cairo graphics work here; an argument so that the fall-back can be tested.
 #' @return `path`, invisibly.
 #' @noRd
-saveFigureFile <- function(path, plot, ..., cairo = capabilities("cairo")) {
+saveFigureFile <- function(path, plot, ..., cairo = figureCairoWorks()) {
     if (grepl("\\.pdf$", path, ignore.case = TRUE) && isTRUE(unname(cairo))) {
         ggplot2::ggsave(path, plot, ..., device = grDevices::cairo_pdf)
     } else {
@@ -22,11 +29,11 @@ saveFigureFile <- function(path, plot, ..., cairo = capabilities("cairo")) {
 #' letters. The caller closes it with `grDevices::dev.off()`.
 #' @param path The file.
 #' @param width,height The page, in inches.
-#' @param onefile Whether later pages go into the same file (`grDevices::cairo_pdf()`'s own default is FALSE).
+#' @param onefile Whether later pages go into the same file, as in `grDevices::cairo_pdf()`.
 #' @param cairo As for `saveFigureFile()`.
 #' @return `path`, invisibly.
 #' @noRd
-openFigurePdf <- function(path, width = 7, height = 7, onefile = TRUE, cairo = capabilities("cairo")) {
+openFigurePdf <- function(path, width = 7, height = 7, onefile = TRUE, cairo = figureCairoWorks()) {
     if (isTRUE(unname(cairo))) {
         grDevices::cairo_pdf(path, width = width, height = height, onefile = onefile)
     } else {
@@ -40,7 +47,7 @@ openFigurePdf <- function(path, width = 7, height = 7, onefile = TRUE, cairo = c
 #' @param files The files saved.
 #' @param cairo As for `saveFigureFile()`.
 #' @noRd
-saveFigurePdfNote <- function(files, cairo = capabilities("cairo")) {
+saveFigurePdfNote <- function(files, cairo = figureCairoWorks()) {
     if (isTRUE(unname(cairo)) || !any(grepl("\\.pdf$", files, ignore.case = TRUE))) return(NULL)
     paste("This installation of R has no Cairo graphics, so Greek and some other letters may be missing or shown as",
         "dots in the PDF figures. Check the names in them.")
