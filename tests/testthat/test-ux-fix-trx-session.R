@@ -21,7 +21,7 @@ trxSessionCorpus <- function(dir) {
     stats::rnbinom(length(genes), mu = mu, size = 8)
   }, numeric(length(genes)))
   colnames(counts) <- runs
-  utils::write.table(data.frame(GeneName = genes, counts), file.path(dir, "counts.tsv"), sep = "\t", quote = FALSE,
+  utils::write.table(data.frame(GeneID = genes, GeneName = paste0("n", genes), counts), file.path(dir, "counts.tsv"), sep = "\t", quote = FALSE,
     row.names = FALSE)
   design <- data.frame(Run = runs, group = group, tech_rep_group = rep(bio, each = 2), stringsAsFactors = FALSE)
   utils::write.table(design, file.path(dir, "design_matrix.tab"), sep = "\t", quote = FALSE, row.names = FALSE)
@@ -224,7 +224,8 @@ test_that("the proteomics load refuses a transcriptomics session", {
   root <- withr::local_tempdir()
   corpus <- file.path(root, "corpus")
   dir.create(corpus)
-  exported <- trxSessionNormalised(file.path(root, "a"), corpus, trxSessionCorpus(corpus), FALSE)
+  design <- trxSessionCorpus(corpus)
+  exported <- trxSessionNormalised(file.path(root, "a"), corpus, design, FALSE)
   trxSessionExport(exported)
   archive <- list.files(exported$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
   imported <- openDIANativeSession(archive, root)
@@ -239,7 +240,8 @@ test_that("a session loaded over a finished analysis in the same window replaces
   root <- withr::local_tempdir()
   corpus <- file.path(root, "corpus")
   dir.create(corpus)
-  open <- trxSessionNormalised(file.path(root, "a"), corpus, trxSessionCorpus(corpus), TRUE)
+  design <- trxSessionCorpus(corpus)
+  open <- trxSessionNormalised(file.path(root, "a"), corpus, design, TRUE)
   trxSessionExport(open)
   first <- trxSessionFinish(open$owner, open$workflow$contrasts_tbl, open$paths)
   loaded <- shiny::isolate(loadTrxDaSession(open$session, open$workflow, new.env(), open$paths))
