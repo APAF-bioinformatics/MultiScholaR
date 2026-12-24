@@ -1,15 +1,13 @@
-# G1-30 (VAL-1253), the part that changes no result: the filter pages say that pooled, QC, blank and empty samples stay
-# in the analysis.
+# G1-30 (VAL-1253): the filter pages say what happens to pooled, QC, blank and empty samples.
 library(testthat)
 
-test_that("the lipid, metabolite and protein intensity filters say that special samples stay in the analysis", {
+test_that("the lipid, metabolite and protein intensity filters say how special samples are treated", {
     for (noun in c("lipid", "metabolite")) {
         text <- omicGuiFeatureQcTexts(noun, "x")[["intensity_share_help"]]
-        expect_match(text, "Pooled, QC and blank samples are still used in normalisation and in the differential analysis",
+        expect_match(text, "Pooled and QC samples are still used in the threshold and in normalisation, and are not in the differential analysis",
             fixed = TRUE, info = noun)
-        expect_match(text, "remove blank injections on the Design page (Remove Samples)", fixed = TRUE, info = noun)
+        expect_match(text, "Blank and empty samples are removed when the design is saved", fixed = TRUE, info = noun)
     }
     protein <- paste(as.character(mod_prot_qc_protein_intensity_ui("q")), collapse = " ")
-    expect_match(protein, "Pooled, reference, QC and empty samples count as ordinary groups here and in the differential analysis",
-        fixed = TRUE)
+    expect_match(protein, "Samples marked as pooled or QC on the Design page are not counted here", fixed = TRUE)
 })
