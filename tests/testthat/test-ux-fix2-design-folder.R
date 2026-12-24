@@ -77,6 +77,44 @@ for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT")) local({
   })
 })
 
+test_that("a DIA folder imported into an LFQ project with a saved design replaces the whole set", {
+  earlier <- .uxdf_folder("LFQ")
+  saved <- .uxdf_folder("DIA")
+  source_dir <- withr::local_tempdir()
+  file.copy(list.files(earlier$folder, full.names = TRUE), source_dir)
+  writeLines('{"data_path":"data_cln.tab"}', file.path(source_dir, "manifest.json"))
+  files <- c("data_cln.tab", "design_matrix.tab", "contrast_strings.tab")
+  old <- unname(tools::md5sum(file.path(source_dir, files)))
+  paths <- list(source_dir = source_dir, results_dir = withr::local_tempdir())
+  workflow <- shiny::reactiveValues()
+  testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL),
+    removeNotification = function(...) invisible(NULL), removeModal = function(...) invisible(NULL), .package = "shiny")
+  shiny::testServer(function(input, output, session) NULL, {
+    suppressMessages(shiny::isolate({
+      workflow$state_manager <- createDIASessionOwner(workflow, paths, session)
+      workflow$state_manager$setWorkflowType("LFQ")
+      artifacts <- loadProtDesignImportedConfigAndTables(workflow, paths,
+        file.path(saved$folder, "design_matrix.tab"), file.path(saved$folder, "data_cln.tab"),
+        file.path(saved$folder, "contrast_strings.tab"),
+        readConfig = function(file) readConfigFile(file, create_workers = FALSE), showNotification = function(...) NULL)
+      runProtDesignImportConfirmationFlowNow(workflow, paths, list(importPath = saved$folder,
+        designFile = file.path(saved$folder, "design_matrix.tab"), fastaPath = NULL), artifacts, 9606L,
+        "Homo sapiens", session, NULL, "", "importing_design",
+        hydrateFastaSidecar = function(...) NULL, hydrateUniprotSidecar = function(...) NULL,
+        initializeWorkflowState = initializeProtDesignImportedWorkflowState,
+        buildStateCheckpointFn = buildProtDesignStateCheckpoint, completePostCheckpointFn = function(...) NULL)
+    }))
+  })
+  expect_identical(shiny::isolate(workflow$state_manager$workflow_type), "DIA")
+  written <- utils::read.delim(file.path(source_dir, "data_cln.tab"), check.names = FALSE)
+  expect_true("Precursor.Quantity" %in% names(written))
+  expect_false("Intensity" %in% names(written))
+  expect_identical(ini::read.ini(file.path(source_dir, "config.ini"))$globalParameters$workflow_type, "DIA")
+  aside <- list.files(source_dir, pattern = "^earlier_design_", full.names = TRUE)
+  expect_length(aside, 1L)
+  expect_identical(unname(tools::md5sum(file.path(aside, files))), old)
+})
+
 test_that("a refused import of a saved folder leaves the session's imported table as it was", {
   workflow <- new.env(parent = emptyenv())
   workflow$data_tbl <- "the session's table"
