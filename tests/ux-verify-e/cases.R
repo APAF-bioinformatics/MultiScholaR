@@ -192,11 +192,12 @@ table_hashes <- function(x, label) {
   jsonlite::write_json(value[order(names(value))], file.path(out, paste0("hashes-", label, ".json")), auto_unbox = TRUE, pretty = TRUE)
 }
 different_file <- function(x) {
-  runs <- h$e2e_read_lane_design(lane)$Run
+  runs <- as.character(h$e2e_read_lane_design(lane)[[1L]])
+  stopifnot(length(runs) > 0L)
   root <- file.path(tempdir(), "uxve-other-fixtures")
   dir.create(root, showWarnings = FALSE)
   file.copy(file.path(h$.e2e_fixture_root(), lane$fixture_dir), root, recursive = TRUE)
-  for (file in list.files(file.path(root, lane$fixture_dir), "\\.(tsv|csv|txt)$", full.names = TRUE)) {
+  for (file in list.files(file.path(root, lane$fixture_dir), "\\.(tsv|csv|txt|tab)$", full.names = TRUE)) {
     text <- readLines(file, warn = FALSE)
     longest <- runs[order(-nchar(runs))]
     for (i in seq_along(longest)) text <- gsub(longest[[i]], sprintf("\001%d\001", i), text, fixed = TRUE)
@@ -205,10 +206,12 @@ different_file <- function(x) {
   }
   root <- normalizePath(root)
   h$.e2e_fixture_root <- function() root
+  changed <- readLines(h$e2e_lane_seed_path(lane), warn = FALSE)
+  note("different file check", list(renamed_lines_in_seed_file = sum(grepl(paste0(runs[[1L]], "_b"), changed, fixed = TRUE)), first_design_name = h$e2e_read_lane_design(lane)[[1L]][[1L]]))
 }
 # the saved design folder of "another project": a copy of this project's, outside it
 foreign <- function(x) {
-  saved <- dirname(list.files(x$project_root, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE))
+  saved <- dirname(list.files(x$project_root, "^(data_cln\\.tab|assay_manifest\\.txt)$", recursive = TRUE, full.names = TRUE))
   other <- file.path(tempfile("another-project-"), "scripts", omic)
   dir.create(other, recursive = TRUE)
   file.copy(list.files(saved[[1L]], full.names = TRUE), other)
@@ -433,7 +436,7 @@ run_case <- function() {
       step("da", analyse(x, "first"))
       step("enrichment", enrich(x, "first"))
       step("summary", summarise(x, "first", FALSE))
-      old_runs <- h$e2e_read_lane_design(lane)$Run
+      old_runs <- h$e2e_read_lane_design(lane)[[1L]]
       held(x, "held-before", old_runs)
       step("foreign folder", foreign(x))
       step("different file", different_file(x))
@@ -497,7 +500,7 @@ run_case <- function() {
     # That project opened by this version: its saved design folder imported, its session loaded.
     openproject = {
       old <- Sys.getenv("UXVE_KEEP")
-      saved <- dirname(list.files(old, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE))
+      saved <- dirname(list.files(old, "^(data_cln\\.tab|assay_manifest\\.txt)$", recursive = TRUE, full.names = TRUE))
       note("saved design folders", saved)
       step("import design folder", {
         go(x, if (omic == "proteomics") "design_matrix" else "design")
@@ -513,12 +516,31 @@ run_case <- function() {
       if (limpa) step("covariates", covariates(x, "first"))
       step("da", analyse(x, "first"))
       step("table hashes", table_hashes(x, "opened"))
+      # the old project folder itself (a fresh copy), chosen in Setup, and its saved session loaded
       if (omic != "transcriptomics") step("old session", {
-        from <- dirname(saved[[1L]]); from <- saved[[1L]]
-        to <- dirname(list.files(x$project_root, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE))
-        note("copied session", file.copy(list.files(from, pattern = "session|native", full.names = TRUE), to[[1L]], recursive = TRUE))
-        load_session(x, "old"); analyse(x, "old")
+        stop_app(x)
+        y <- context("uxve_makeproject")
+        file.copy(list.files(old, full.names = TRUE), y$project_root, recursive = TRUE)
+        start(y); stages$setup(y)
+        load_session(y, "old"); analyse(y, "old"); table_hashes(y, "session")
+        stop_app(y)
       })
+    },
+    # Design page after a second import: what the server sent and what the page holds.
+    blank = {
+      dump <- function(label) {
+        go(x, if (omic == "proteomics") "design_matrix" else "design"); settle(x, 120, 5000); Sys.sleep(20)
+        note(label, js(x, sprintf("JSON.stringify(Array.from(document.querySelectorAll('[id^=\"%s_workflow-design\"]')).filter(function(e){return /shiny-(text|plot|html)-output|datatables/.test(e.className);}).map(function(e){var v=Shiny.shinyapp.$values[e.id],r=Shiny.shinyapp.$errors[e.id];return {id:e.id.replace(/^.*?_workflow-/,''),visible:e.checkVisibility(),html:e.innerHTML.length,cls:e.className,value:v===undefined?null:JSON.stringify(v).slice(0,80),error:r?JSON.stringify(r).slice(0,120):null};}))", omic)))
+        shot(x, label, label)
+      }
+      dump("first")
+      step("import", {
+        go(x, if (omic == "proteomics") "setup_import" else "import")
+        h$e2e_click_testid(x$driver, paste0(prefix_of(), "-import-process"), timeout = uxTimeout); settle(x, 300, 2000)
+        if (isTRUE(js(x, sprintf("!!document.getElementById(%s)", q(id("import", "reimport_confirm")))))) press(x, id("import", "reimport_confirm"), "Import and start again", 600)
+      })
+      step("design again", stages$design(x))
+      dump("second")
     },
     stop("unknown case"))
 }
