@@ -1,0 +1,23 @@
+{
+  "requested_by": "UX fix2 integration lane: new tests on the base code, expected to fail",
+  "label": "uxfix2 integration fail-first",
+  "package_commit": "2f9f57f6167e06a607bd75735a3d96874ae6dcb5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-gui.R",
+    "test-integration-record.R",
+    "test-kit443-pairing-association.R",
+    "test-val1206-integration-record-fields.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
