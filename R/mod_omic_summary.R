@@ -388,8 +388,9 @@ omicSummaryWrappedText <- function(output) {
 #' @noRd
 omicSummaryCopyStatusText <- function(copied) {
     if (length(copied$failed) > 0L) {
-        return(paste("The copy is incomplete: the combined results workbook failed:",
-            workflowSummaryWorkbookFailureText(copied$failed), "[FAIL]"))
+        return(paste0("The copy is incomplete: the combined results workbook failed: ",
+            workflowSummaryWorkbookFailureText(copied$failed),
+            if (length(copied$optional) > 0L) paste0(". ", omicSummaryNotCopiedText(copied$optional)), " [FAIL]"))
     }
     if (length(copied$optional) > 0L) {
         # KIT-339 (T05): the count and the names of the files that were not copied (DRAFT wording).
