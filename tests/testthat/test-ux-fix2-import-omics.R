@@ -309,6 +309,7 @@ test_that("G2-17: the check is red when the import would stop, and names the sam
             expect_match(text, "These samples are in positive.tsv but not in negative.tsv: KO_1, KO_2", fixed = TRUE,
                 info = omic)
             expect_no_match(text, "not blocked")
+            expect_no_match(text, "No sample columns specified")
         })
     }
 })

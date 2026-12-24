@@ -808,10 +808,12 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             second_notice_source <- list(result = local_data$assay2_import_result, samples = second_samples)
             names_check <- omicImportSampleNameLines(sample_columns(), local_data$assay2_data, second_samples,
                 omicsImportPrintable(local_data$assay1_shown), omicsImportPrintable(local_data$assay2_shown))
-            validation <- import$validate_mapping(local_data$assay2_data, id_col(),
-                intersect(sample_columns(), names(local_data$assay2_data)))
+            # With names missing, the box above says why; the second file is checked once they match.
+            validation <- if (!length(names_check$errors)) {
+                import$validate_mapping(local_data$assay2_data, id_col(), sample_columns())
+            }
             errors <- c(errors, names_check$errors,
-                if (!isTRUE(validation$valid)) paste0(input$assay2_name, ": ", validation$errors))
+                if (!is.null(validation) && !isTRUE(validation$valid)) paste0(input$assay2_name, ": ", validation$errors))
             warnings <- c(warnings, names_check$warnings)
             if (isTRUE(validation$valid)) {
                 second <- list(name = input$assay2_name, validation = validation,
