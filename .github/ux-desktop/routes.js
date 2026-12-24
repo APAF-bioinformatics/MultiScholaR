@@ -16,6 +16,7 @@ const LANE_ID = { dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt
   'dia-stuck': 'prot_dia', 'lfq-stuck': 'prot_lfq', 'dia-path': 'prot_dia',
   'path-space': 'prot_dia', 'path-accent': 'prot_dia',
   'dia-re': 'prot_dia', 'limpa-re': 'prot_dia_limpa', 'lfq-re': 'prot_lfq', 'tmt-re': 'prot_tmt', 'metab-re': 'metab_lc', 'lipid-re': 'lipid_canonical',
+  'lipid-save': 'lipid_canonical', 'metab-save': 'metab_lc', 'lfq-save': 'prot_lfq',
   's4-r1': 'prot_dia_limpa', 's4-r2': 'prot_dia_limpa', 's4-r3': 'prot_dia_limpa', 's4-r4': 'prot_dia_limpa' };
 let lane; let omic; let short; let W; let STEP; let TABSET; let TAB;
 // The lane the steps below drive; a second omic or project switches it inside one running application.
@@ -666,6 +667,19 @@ async function reRoute() {
   await copyReport('reopened-loaded');
   await sp('reopened-loaded', 'save', 300000);
 }
+// Copy and Report without 'Save Workflow Arguments', then the same after it, in one project.
+async function saveOrderRoute() {
+  cacheFor();
+  await start();
+  await step('setup', setup); await pipeline();
+  const prot = omic === 'proteomics';
+  if (!prot) await normButtons('control');
+  await step('analyse', () => analyse(!prot));
+  await copyReport('unsaved');
+  for (const f of files(PROJECTS).keys()) if (/study_parameters\.txt$/.test(f)) log('SETTINGS FILE unsaved', rel(f), fs.readFileSync(f, 'utf8').slice(0, 500));
+  await sp('saved', 'save', 300000);
+  await copyReport('saved');
+}
 // The S4 press, each in a fresh app start after the same presses as in the run where the engine ended.
 async function s4Repeat() {
   const k0 = Number(ROUTE.slice(-1));
@@ -725,7 +739,7 @@ async function pathRoute() {
 
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('s4-') ? s4Repeat() : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
+  await (ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? saveOrderRoute() : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
 }, 85);
