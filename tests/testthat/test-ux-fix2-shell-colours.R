@@ -14,7 +14,7 @@ uxf4AppDir <- function() {
     "for (file in c('helper-integration-input.R', 'helper-kit436-coregulation.R', 'test-integration-results.R')) {",
     "  for (e in parse(file.path(tests, file))) if (is.call(e) && identical(e[[1L]], as.name('<-'))) eval(e, globalenv())",
     "}",
-    "intResData <- function() file.path(tests, '..', 'testdata', 'integration')",
+    sprintf("assign('intResData', function() %s, envir = globalenv())", deparse(file.path(dirname(tests), "testdata", "integration"))),
     "paths <- intResProject(.local_envir = globalenv())",
     "fixture <- intResModel(paths, .local_envir = globalenv())",
     "imported <- k436CoregulationImport(tempfile('uxf4-store-'), env = new.env())",
@@ -95,17 +95,20 @@ test_that("contrast on every tab of a metabolomics analysis with the RUV design 
   e2e_wait_for_step_status(driver, "metabolomics", "design_matrix", "complete", timeout = 180000L)
   e2e_switch_workflow_tab(driver, "metabolomics", "qc", timeout = 60000L)
   e2e_wait_for_selector(driver, "metab-tab-qc", timeout = 60000L)
+  uxfShow(driver, "metabolomics")
   click <- function(ending) driver$run_js(sprintf(paste0("(function() { var b = Array.from(document.querySelectorAll(",
     "'#shiny-tab-metabolomics_tab [id$=\"%s\"]')).find(function(e) { return e.offsetParent !== null; }); if (b) b.click(); })()"), ending))
   driver$run_js(paste0("(function() { var a = Array.from(document.querySelectorAll('#shiny-tab-metabolomics_tab a[data-toggle=tab]'))",
     ".find(function(x) { return /Intensity/.test(x.textContent) && x.offsetParent !== null; }); if (a) a.click(); })()"))
   Sys.sleep(3)
+  uxfShow(driver, "metabolomics")
   click("-apply_filter")
   driver$wait_for_js("!!document.querySelector('#shiny-tab-metabolomics_tab table.table-striped')", timeout = 120000L)
   e2e_run_metab_qc_finalize(driver, timeout = 120000L)
   e2e_wait_for_step_status(driver, "metabolomics", "quality_control", "complete", timeout = 120000L)
   e2e_switch_workflow_tab(driver, "metabolomics", "norm", timeout = 60000L)
   e2e_wait_for_selector(driver, "metab-tab-norm", timeout = 60000L)
+  uxfShow(driver, "metabolomics")
   e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = 60000L)
   e2e_set_input_and_idle(driver, norm("norm_method"), "median", timeout = 60000L)
   e2e_click_testid(driver, "metab-norm-run", timeout = 60000L)
