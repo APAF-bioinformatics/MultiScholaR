@@ -53,9 +53,11 @@ uxfContrast <- "
     if (el.closest('.sr-only, .msr-visually-hidden, .workflow-stepper, script, style, [disabled], .disabled, .shiny-busy-indicator')) return;
     var s = getComputedStyle(el);
     if (s.visibility !== 'visible' || Number(s.opacity) === 0) return;
+    var r = el.getBoundingClientRect();
+    if (r.bottom + window.scrollY < 0 || r.right + window.scrollX < 0) return;
     var bg = behind(el);
     if (!bg) return;
-    var a = lum(rgb(s.color)), b = lum(bg);
+    var a = lum(rgb(el.ownerSVGElement ? s.fill : s.color)), b = lum(bg);
     var ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     var size = parseFloat(s.fontSize);
     var need = (size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700)) ? 3 : 4.5;

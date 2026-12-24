@@ -79,6 +79,10 @@ appAccessibilityCss <- function() {
   body.dark-mode [tabindex]:focus-visible { outline-color: #7fc4ff !important; }
   .main-sidebar a:focus-visible, .main-header a:focus-visible { outline-color: #fff !important; outline-offset: -2px; }
 
+  /* G5-04: the value shown above a slider. */
+  .irs--shiny .irs-single, .irs--shiny .irs-from, .irs--shiny .irs-to { background-color: #1f6fa8; }
+  .irs--shiny .irs-single:before, .irs--shiny .irs-from:before, .irs--shiny .irs-to:before { border-top-color: #1f6fa8; }
+
   /* G5-07: edges of boxes, tiles and input boxes. */
   body.dark-mode .box, body.dark-mode .well, body.dark-mode .nav-tabs-custom, body.dark-mode .omic-selection-box,
   body.dark-mode .form-control, body.dark-mode .selectize-input { border: 1px solid #6b7fa3 !important; }
