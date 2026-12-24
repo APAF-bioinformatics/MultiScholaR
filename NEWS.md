@@ -9,6 +9,7 @@
  * DIA and DIA with limpa: the Q-value filter can be applied after later steps. It is applied to the imported table, the steps done since the import leave the analysis, and the result names them so that you can apply them again.
  * Lipidomics and metabolomics, script use of resolveDuplicateFeatures(), changes results only for tables without an annotation column: internal standards are now found by their ID there, so they are kept apart and renamed as with an annotation column.
  * Lipidomics, metabolomics and transcriptomics: the closed RUV section no longer shows a space before the full stop.
+ * Quality control: the tabs of the steps that are done are marked, and a skipped imputation is named among the steps not applied, on the page and in the report.
  * All omics: the quality-control tabs say which steps are done and what each filter will do with your design.
  * RUV plots no longer mark a best percentage where none was chosen, and a RUV approach that is not available keeps your earlier choice.
  * Pages with nothing to show say why, in place of blank plots or lines meant for another step.

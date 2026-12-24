@@ -164,6 +164,8 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
     outcomes <- list(rows = sizes$rows %||% NA_integer_, columns = sizes$columns %||% NA_integer_)
     if (is.list(config$outcomes)) outcomes[names(config$outcomes)] <- config$outcomes
     if (!is.null(config$skipped)) outcomes$skipped <- isTRUE(config$skipped)
+    # G1-32: an imputation the step skipped by itself (no technical replicates) is recorded as skipped, as the user's skip is.
+    if (identical(state, "imputed") && identical(config$imputation_summary$status, "skipped")) outcomes$skipped <- TRUE
     if (identical(operation, "normalization-ruv")) {
         applied <- identical(state, "ruv_corrected")
         count <- NA_integer_

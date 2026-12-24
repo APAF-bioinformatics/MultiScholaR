@@ -26,20 +26,33 @@ qcStepTitles <- function(omic, route = NULL) {
         TMT = , LFQ = protein, character())
 }
 
-#' The titles of the steps of the route that the history does not hold.
+#' The titles of the steps of the route that the history does not hold, or that were skipped.
 #' @param history State names. @inheritParams qcStepTitles
+#' @param skipped State names of steps that were committed without being applied (`qcSkippedSteps()`).
 #' @return A character vector.
 #' @noRd
-qcStepsNotApplied <- function(history, omic, route = NULL) {
+qcStepsNotApplied <- function(history, omic, route = NULL, skipped = character()) {
     titles <- qcStepTitles(omic, route)
-    unname(titles[!names(titles) %in% as.character(unlist(history))])
+    unname(titles[!names(titles) %in% setdiff(as.character(unlist(history)), skipped)])
+}
+
+#' The states of the history whose step was skipped: today the imputation, which commits its state either way.
+#' @param manager The session's state owner.
+#' @return "imputed" or an empty vector; a state that cannot be read counts as applied.
+#' @noRd
+qcSkippedSteps <- function(manager) {
+    status <- tryCatch({
+        if (!"imputed" %in% as.character(unlist(manager$getHistory()))) return(character())
+        readWorkflowStateMetadata(manager, getWorkflowStateReference(manager, "imputed"))$config$imputation_summary$status
+    }, error = function(e) NULL)
+    if (identical(status, "skipped")) "imputed" else character()
 }
 
 #' `Not applied in this analysis: <steps>.`, or NULL when every step was applied.
 #' @inheritParams qcStepsNotApplied
 #' @noRd
-qcNotAppliedSentence <- function(history, omic, route = NULL) {
-    missing <- qcStepsNotApplied(history, omic, route)
+qcNotAppliedSentence <- function(history, omic, route = NULL, skipped = character()) {
+    missing <- qcStepsNotApplied(history, omic, route, skipped)
     if (length(missing)) sprintf("Not applied in this analysis: %s.", paste(missing, collapse = ", "))
 }
 
@@ -51,7 +64,7 @@ qcNotAppliedSentence <- function(history, omic, route = NULL) {
 qcProteinCompleteSentence <- function(manager, count, current) {
     history <- tryCatch(c(unlist(manager$.context$snapshot$state_history), current), error = function(e) NULL)
     missing <- if (!is.null(history)) qcNotAppliedSentence(history, "proteomics",
-        tryCatch(manager$workflow_type, error = function(e) NULL))
+        tryCatch(manager$workflow_type, error = function(e) NULL), qcSkippedSteps(manager))
     paste(c(sprintf("Quality control is complete: %d proteins remain.", count), missing,
         "Next: open the Normalization tab."), collapse = " ")
 }
@@ -65,7 +78,8 @@ qcStepsReportSentence <- function(record_path) {
     record <- tryCatch(jsonlite::read_json(record_path, simplifyVector = FALSE), error = function(e) NULL, warning = function(w) NULL)
     if (is.null(record)) return("")
     history <- vapply(record$steps, \(step) as.character(step$state %||% ""), character(1))
-    sentence <- qcNotAppliedSentence(history, record$omic_type %||% "", record$workflow)
+    skipped <- history[vapply(record$steps, \(step) isTRUE(unlist(step$outcomes$skipped)), logical(1))]
+    sentence <- qcNotAppliedSentence(history, record$omic_type %||% "", record$workflow, intersect(skipped, "imputed"))
     if (is.null(sentence)) "" else paste0("Quality control. ", sentence, "\n")
 }
 
