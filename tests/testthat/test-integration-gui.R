@@ -887,3 +887,196 @@ test_that("KIT-239 (L6): after training, the Model tab points to the limitations
         if ("model_limits_pointer" %in% names(texts)) expect_match(result, texts[["model_limits_pointer"]], fixed = TRUE)
     })
 })
+
+# UX review G1-12: one omic lacks a sample and numbered its runs in order, so later rows join two different samples.
+test_that("UX G1-12: the pairing is explained above the table, the runs are named per omic, and doubts are said plainly", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    texts <- integrationGuiTexts()
+    # Proteomics has p_A_1, p_A_2, p_A_3, p_B_1, p_B_2; lipidomics lost A_2: its run l_A_3 is numbered A_2.
+    samples <- data.frame(biological_sample = c("A_1", "A_2", "A_3", "B_1"), group = c("A", "A", "A", "B"),
+        views_present = c(2L, 2L, 1L, 1L), protein_runs = c("p_A_1", "p_A_2", "p_A_3", "p_B_1"),
+        lipid_runs = c("l_A_1", "l_A_3", "", "p_A_1"), stringsAsFactors = FALSE)
+    preview <- list(aligned = list(samples = samples), views = c("protein", "lipid"),
+        replicates = data.frame(view = c("protein", "lipid"), omic = c("proteomics", "lipidomics")))
+    checks <- integrationPairingChecks(preview, texts)
+    expect_identical(checks$missing, sprintf(texts[["pairing_missing_omic"]], "Lipidomics", "A_3"))
+    expect_identical(checks$missing_samples, 1L)
+    expect_identical(checks$numbers, sprintf(texts[["pairing_numbers_item"]], "A_2", "Proteomics p_A_2, Lipidomics l_A_3"))
+    expect_identical(checks$run_names, sprintf(texts[["pairing_run_name_item"]], "p_A_1", "Proteomics", "A_1",
+        "Lipidomics", "B_1"))
+    html <- as.character(integrationPairingWarningsUi(preview, texts))
+    expect_match(html, "1 of 4 biological samples are missing in at least one omic.", fixed = TRUE)
+    # Nothing doubtful, nothing said.
+    clean <- preview
+    clean$aligned$samples <- samples[1L, ]
+    clean$aligned$samples$lipid_runs <- "l_A_1"
+    expect_identical(as.character(integrationPairingWarningsUi(clean, texts)), "")
+    # On the tab: the explanation above the sample table, and the warnings of this project's own pairing.
+    ui <- as.character(mod_integration_alignment_ui("x"))
+    expect_lt(regexpr("Samples are paired by their name.", ui, fixed = TRUE),
+        regexpr("integration-alignment-samples", ui, fixed = TRUE))
+    for (builder in list(mod_prot_design_builder_ui("b"), mod_omic_design_builder_ui("b", omicGuiConfig("transcriptomics")),
+        mod_omic_design_builder_ui("b", omicGuiConfig("lipidomics")))) {
+        expect_match(as.character(htmltools::renderTags(builder)$html), "give the same biological sample the same", fixed = TRUE)
+    }
+    project <- intGuiProject()
+    bus <- intGuiImported(project$paths)
+    shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        expect_match(output$pairing$html, "Metabolomics has no run for: KO_7.", fixed = TRUE)
+    })
+})
+
+# UX review G1-37: a second import over a confirmed table asks first; "Keep the current integration" changes nothing.
+test_that("UX G1-37: importing again over a confirmed table or a model asks first", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intGuiProject()
+    bus <- intGuiConfirmed(project$paths)
+    asked <- new.env(parent = emptyenv())
+    asked$dialogs <- character()
+    testthat::local_mocked_bindings(showModal = function(ui, ...) asked$dialogs <- c(asked$dialogs, as.character(ui)),
+        removeModal = function(...) NULL, .package = "shiny")
+    shiny::testServer(mod_integration_import_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        first <- bus$state_manager
+        confirmed <- bus$integration_alignment
+        session$setInputs(views = bus$integration_scan$views$view, import = 1)
+        # The question, and nothing else: "Keep" only closes it.
+        expect_length(asked$dialogs, 1L)
+        expect_match(asked$dialogs[[1L]], "Keep the current integration", fixed = TRUE)
+        expect_match(asked$dialogs[[1L]], "removed from the app", fixed = TRUE)
+        expect_identical(bus$state_manager, first)
+        expect_identical(bus$integration_alignment, confirmed)
+        # "Import again" imports; pressed twice it imports once.
+        session$setInputs(import_again = 1)
+        second <- bus$state_manager
+        expect_false(identical(second, first))
+        bus$integration_alignment <- NULL
+        session$setInputs(import_again = 2)
+        expect_identical(bus$state_manager, second)
+    })
+    expect_match(as.character(mod_integration_import_ui("x")), "b.disabled = true", fixed = TRUE)
+})
+
+# UX review G2-11: a sample table that is not UTF-8, and a design file that cannot be written, keep the session.
+test_that("UX G2-11: UTF-16 and Windows-1252 sample tables are read, a non-text file is refused, a locked file is said", {
+    texts <- integrationGuiTexts()
+    text <- "omic\trun\tsaved_biological_sample\tbiological_sample\nproteomics\tp1\tA_1\tJos\u00e9_1\n"
+    write <- function(bytes, env = parent.frame()) {
+        path <- withr::local_tempfile(.local_envir = env)
+        writeBin(bytes, path)
+        path
+    }
+    plain <- integrationReadSampleMatch(write(charToRaw(enc2utf8(text))))
+    expect_identical(plain$biological_sample, "Jos\u00e9_1")
+    for (bytes in list(
+        c(as.raw(c(255, 254)), iconv(text, "UTF-8", "UTF-16LE", toRaw = TRUE)[[1L]]),
+        c(as.raw(c(254, 255)), iconv(text, "UTF-8", "UTF-16BE", toRaw = TRUE)[[1L]]),
+        iconv(text, "UTF-8", "windows-1252", toRaw = TRUE)[[1L]],
+        c(as.raw(c(239, 187, 191)), charToRaw(enc2utf8(text))))) {
+        expect_identical(integrationReadSampleMatch(write(bytes)), plain)
+    }
+    refused <- expect_error(integrationReadSampleMatch(write(as.raw(c(80, 75, 3, 4, 0, 0, 7)))),
+        class = "integration_sample_match_invalid")
+    expect_identical(integrationRefusalText(refused, texts)$sentence, texts[["match_not_text"]])
+
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intGuiProject()
+    bus <- intGuiImported(project$paths)
+    # A folder where the design file goes: the write fails, as it does while another program holds the file.
+    blocked <- file.path(project$paths$multiomic_inputs_dir, "integration_design.tsv")
+    dir.create(blocked, recursive = TRUE)
+    upload <- write(as.raw(c(80, 75, 3, 4, 0, 0, 7)))
+    shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        session$setInputs(match_upload = data.frame(name = "t.txt", size = 7, type = "text/plain", datapath = upload,
+            stringsAsFactors = FALSE))
+        expect_match(gsub("&#39;", "'", output$match_status$html), texts[["match_not_text"]], fixed = TRUE)
+        session$setInputs(confirm = 1)
+        expect_match(gsub("&#39;", "'", output$confirm_status$html),
+            sprintf(texts[["design_not_saved"]], "integration_design.tsv", texts[["confirm_button"]]), fixed = TRUE)
+        expect_null(bus$integration_alignment)
+        unlink(blocked, recursive = TRUE)
+        session$setInputs(confirm = 2)
+        expect_false(is.null(bus$integration_alignment))
+    })
+})
+
+# UX review G2-28: a refused enrichment shows its own sentence, not the general one.
+test_that("UX G2-28: every enrichment refusal shows its own sentence first", {
+    texts <- integrationGuiTexts()
+    refused <- function(...) tryCatch(integrationEnrichmentRefuse(...), integration_refused = identity)
+    for (class in c("integration_enrichment_key_missing", "integration_enrichment_too_few_mapped",
+        "integration_enrichment_service_unreachable", "integration_enrichment_no_overlap")) {
+        shown <- integrationRefusalText(refused(class), texts)
+        expect_identical(shown$sentence, INTEGRATION_ENRICHMENT_REFUSALS[[class]], info = class)
+        expect_null(shown$detail)
+    }
+    tables <- refused("integration_enrichment_parameters_invalid", "download the KEGG tables first", form = "no_tables")
+    shown <- integrationRefusalText(tables, texts)
+    expect_identical(shown$sentence, "Press 'Download the pathway tables' first, then run the enrichment again.")
+    expect_match(shown$detail, "download the KEGG tables first", fixed = TRUE)
+    # Through the background task's plain copy of the condition.
+    expect_identical(integrationRefusalText(backgroundRebuildCondition(backgroundPlainCondition(tables)), texts), shown)
+})
+
+# UX review G3-32: an omic saved after the page was first opened is listed when the page is opened again.
+test_that("UX G3-32: the project is searched again each time the page is opened, and the time is said", {
+    project <- intGuiProject(c("proteomics", "lipidomics"))
+    bus <- intGuiBus()
+    shown <- shiny::reactiveVal(TRUE)
+    shiny::testServer(mod_integration_import_server, args = list(workflow_data = bus, paths = project$paths, shown = shown), {
+        session$flushReact()
+        expect_identical(nrow(bus$integration_scan$views[bus$integration_scan$views$omic == "metabolomics", ]), 0L)
+        expect_match(output$scan_summary$html, "Last searched at [0-9]{2}:[0-9]{2}\\.")
+        shown(FALSE)
+        session$flushReact()
+        dir <- file.path(project$paths$integration_dir, "metabolomics")
+        dir.create(dir)
+        stopifnot(all(file.copy(list.files(file.path(intGuiCorpus(), "metabolomics"), full.names = TRUE), dir)))
+        shown(TRUE)
+        session$flushReact()
+        expect_true("metabolomics" %in% bus$integration_scan$views$omic)
+    })
+})
+
+# UX review G3-33: a finished integration leaves no step looking unfinished, and the steps carry the tabs' names.
+test_that("UX G3-33: the step bar uses the tab names and marks Enrichment and co-regulation as optional", {
+    texts <- integrationGuiTexts()
+    for (step in c("alignment", "model", "results", "record", "import")) {
+        expect_identical(texts[[paste0("step_", step)]], trimws(texts[[paste0("tab_", step)]]), info = step)
+    }
+    for (step in c("enrichment", "coregulation")) {
+        expect_identical(texts[[paste0("step_", step)]], paste(trimws(texts[[paste0("tab_", step)]]), "(optional)"), info = step)
+    }
+    withr::local_options(MultiScholaR.coregulation_view = TRUE)
+    steps <- omicWorkflowSteps(integrationGuiConfig()$shell$tabs,
+        optional = c("integration_enrichment", "integration_coregulation"))
+    status <- stats::setNames(as.list(rep("complete", length(steps))), vapply(steps, `[[`, "", "key"))
+    status$integration_enrichment <- "pending"
+    html <- as.character(render_workflow_stepper(steps, status))
+    expect_false(grepl("step-current", html, fixed = TRUE))
+})
+
+# UX review G3-42: the test names under the searchable tables are attributes, not text on the page.
+test_that("UX G3-42: no integration page prints its test names", {
+    for (ui in list(mod_integration_import_ui("x"), mod_integration_alignment_ui("x"), mod_integration_results_ui("x"))) {
+        html <- as.character(htmltools::renderTags(ui)$html)
+        text <- gsub("<script.*?</script>|<[^>]*>", " ", html)
+        expect_false(grepl("integration-(import|alignment|results)-", text))
+    }
+})
+
+# UX review G5-20: result boxes are announced, refusals are alerts, figures have words, the green box can be read.
+test_that("UX G5-20: the integration boxes are announced and its figures carry words", {
+    expect_match(as.character(integrationRefusalUi("No.")), 'role="alert"', fixed = TRUE)
+    expect_match(as.character(integrationRefusalUi("Done.", class = "alert alert-success")), 'role="status"', fixed = TRUE)
+    for (ui in list(mod_integration_import_ui("x"), mod_integration_alignment_ui("x"), mod_integration_model_ui("x"),
+        mod_integration_results_ui("x"), mod_integration_record_ui("x"), mod_integration_enrichment_ui("x"))) {
+        expect_match(as.character(htmltools::renderTags(ui)$html), 'role="status"', fixed = TRUE)
+    }
+    expect_match(as.character(htmltools::renderTags(mod_integration_ui("x"))$html), "background-color: #00703c", fixed = TRUE)
+    source <- paste(deparse(body(mod_integration_results_server)), collapse = " ")
+    expect_identical(lengths(regmatches(source, gregexpr("renderPlot\\(", source))),
+        lengths(regmatches(source, gregexpr("alt = ", source))))
+})
