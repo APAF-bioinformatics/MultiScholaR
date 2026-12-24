@@ -295,21 +295,24 @@ omicDaW1FrozenUi <- list(
             `de-heatmap_top_n` = "50", `de-heatmap_tree_cut_method` = "none", `de-table_assay` = "All",
             `de-table_max_rows` = "1000", `de-table_significance` = "significant",
             `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
+    # VAL-1254: trx gained the session load with its chooser; digest, ids, labels, help and defaults re-frozen.
     trx = list(
-        html = "fed04cf3d3c9d2a8bf9b98df1792ca92d38d0850496d4ed4f47071ba12ecd5e3",
+        html = "bcb9949bd4913488b3f8583552bd8bfa6ddfb38997da63510593aad35e5fd5c5",
         inputs = c(
             "de-da_q_val_thresh", "de-da_results_tabs", "de-da_test", "de-download_da_results",
-            "de-run_da_analysis", "de-table_assay", "de-table_contrast", "de-table_max_rows",
+            "de-load_filtered_session", "de-run_da_analysis", "de-session_archive", "de-session_archive_typed",
+            "de-table_assay", "de-table_contrast", "de-table_max_rows",
             "de-table_significance", "de-treat_lfc_cutoff", "de-volcano_assay", "de-volcano_contrast",
             "de-volcano_glimma_container", "de-volcano_interactive"),
         outputs = c(
             "de-contrasts_display", "de-da_residual_df_lines", "de-da_results_table", "de-da_status",
             "de-da_summary_stats", "de-da_test_notice", "de-formula_display", "de-ruv_association_warning",
             "de-volcano_glimma", "de-volcano_static"),
-        testids = c("trx-da-download", "trx-da-results-tabs", "trx-da-run"),
+        testids = c("trx-da-download", "trx-da-load-session", "trx-da-results-tabs", "trx-da-run"),
         tabs = c("Volcano Plot", "Results Table"),
         labels = c(
             `de-da_q_val_thresh` = "FDR (BH) threshold:", `de-da_test` = "Test:",
+            `de-session_archive_typed` = "Or type or paste the full path",
             `de-table_assay` = "Select Assay:", `de-table_contrast` = "Select Contrast:",
             `de-table_max_rows` = "Max Rows:", `de-table_significance` = "Show:",
             `de-treat_lfc_cutoff` = "Fold-change line (display only; no test):",
@@ -317,7 +320,9 @@ omicDaW1FrozenUi <- list(
             `de-volcano_interactive` = "Interactive Plot (Glimma)"),
         help = c(
             "\n        Each gene's counts are compared between your groups with the test you choose (the app pre-selects one for your design and says why), and the\n        false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the\n        unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.\n        No test is applied to the size of the fold change.\n      ",
-            "Contrasts defined in design matrix"),
+            "Contrasts defined in design matrix",
+            "Without a choice, the last session exported in this project is loaded.",
+            "Load the data you exported after normalisation, to start the differential expression analysis."),
         choices = list(
             `de-da_test` = c(
                 "edgeR_QL=edgeR quasi-likelihood F-test selected", "limma_voom=limma-voom",
@@ -330,7 +335,7 @@ omicDaW1FrozenUi <- list(
             `de-volcano_assay` = "Combined=Combined selected",
             `de-volcano_contrast` = character(0)),
         defaults = c(
-            `de-da_q_val_thresh` = "0.05", `de-da_test` = "edgeR_QL", `de-table_assay` = "All",
+            `de-da_q_val_thresh` = "0.05", `de-da_test` = "edgeR_QL", `de-session_archive_typed` = "", `de-table_assay` = "All",
             `de-table_max_rows` = "1000", `de-table_significance` = "significant",
             `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
     prot = list(

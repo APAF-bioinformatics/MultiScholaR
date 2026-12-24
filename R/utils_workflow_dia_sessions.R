@@ -1365,6 +1365,12 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
         closeDIAStateAdapter(manager)
         removeDIAReplacedSessionFolder(extracted, NULL, list(source_dir = source_dir))
     }, add = TRUE)
+    # VAL-1254: a transcriptomics session is the same kind of archive; this page takes proteomics sessions only.
+    if (manager$.context$store$identity$workflow_id %in% toupper(omicsWorkflowTypes())) {
+        rlang::abort(paste("this session file was saved from a", tolower(manager$.context$store$identity$workflow_id),
+            "analysis, not from proteomics, so it was not loaded. Choose a proteomics session file."),
+            class = "workflow_session_unsupported")
+    }
     convertDIANativeLegacyCheckpoints(manager)
     conversion <- convertDIANativeEnrichmentHead(manager)
     for (field in names(imported$extra_references)) {

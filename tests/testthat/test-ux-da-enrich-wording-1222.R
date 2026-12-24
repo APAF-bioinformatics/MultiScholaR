@@ -140,7 +140,8 @@ test_that("A42 runtime check: the exported session state cannot be reopened, and
     expect_match(omicSummarySessionStateNote("proteomics"), "'Export Filtered Data Session'", fixed = TRUE)
     expect_match(omicSummarySessionStateNote("lipidomics"), "'Export Normalized Data'", fixed = TRUE)
     expect_match(omicSummarySessionStateNote("metabolomics"), "'Export Normalized Data'", fixed = TRUE)
-    expect_false(grepl("reopen this analysis", omicSummarySessionStateNote("transcriptomics"), fixed = TRUE))
+    # VAL-1254: transcriptomics has a session export too.
+    expect_match(omicSummarySessionStateNote("transcriptomics"), "'Export Normalized Data'", fixed = TRUE)
 })
 
 test_that("A45 the out-of-date enrichment notice has no DRAFT prefix", {

@@ -287,6 +287,7 @@ omicGuiConfigSchema <- function() {
         # `export`: the per-omic values (D7, P-18), and the core's collector and saver.
         norm_export = c(prefix = "chr1", counts_field = "chr1", samples = "chr1", progress = "named_list",
             summary_time = "chr1", collect = "ref", save = "ref"),
+        norm_export_own = c(handler = "ref", restore = "ref"),
         # KIT-105 W5 (D7): the export's progress display: the gathering step's text, the closing step's text (none
         # when empty) and whether the saver steps the display through its files.
         norm_export_progress = c(gather = "chr1", complete = "chr0", steps = "lgl1"),
@@ -349,6 +350,7 @@ omicGuiConfigSchema <- function() {
         da_run = c(managed = "ref", in_process = "ref"),
         da_source = c(class = "chr1", no_data = "chr1"),
         da_session_load = c(file = "chr1", assay_rule = "chr1", assay_message = "chr1"),
+        da_session_load_own = c(handler = "ref", register = "ref", chooser = "chr1", help = "chr1"),
         da_plugins = c("init", "load", "run", "archive"),
         # KIT-107 W1 (design 4.9, D1, D9): the enrichment tab, checked when the omic has the group. The function
         # function groups `organism`, `annotation` and `kernel` (the core's, wired at the W2 merge) are required since
@@ -651,7 +653,10 @@ validateOmicGuiNorm <- function(norm, schema) {
         checkOmicGuiChoice(norm$skip_correlation_flags, "norm$skip_correlation_flags", c("before_commit", "after_commit"))
         checkOmicGuiFields(norm$final_pca, schema$norm_final_pca, "norm$final_pca")
     }
-    if (framed && "export" %in% panels) {
+    if (framed && "export" %in% panels && is.list(norm$export) && is.function(norm$export$handler)) {
+        # VAL-1254: an omic with its own export (trx) names only its two functions.
+        checkOmicGuiFields(norm$export, schema$norm_export_own, "norm$export")
+    } else if (framed && "export" %in% panels) {
         checkOmicGuiFields(norm$export, schema$norm_export, "norm$export")
         checkOmicGuiChoice(norm$export$samples, "norm$export$samples", c("design", "columns"))
         checkOmicGuiFields(norm$export$progress, schema$norm_export_progress, "norm$export$progress")
@@ -847,7 +852,11 @@ validateOmicGuiDa <- function(da, schema) {
     if (!all(plugins %in% schema$da_plugins)) {
         omicGuiConfigAbort("da$plugins", sprintf("must name only the plugins %s", paste(schema$da_plugins, collapse = ", ")))
     }
-    if ("load_session" %in% names(da$testids) && !"load" %in% plugins) {
+    if ("load_session" %in% names(da$testids) && !"load" %in% plugins && is.list(da$session_load) &&
+        is.function(da$session_load$handler)) {
+        # VAL-1254: an omic with its own load (trx) names its functions, the chooser and the button's help.
+        checkOmicGuiFields(da$session_load, schema$da_session_load_own, "da$session_load")
+    } else if ("load_session" %in% names(da$testids) && !"load" %in% plugins) {
         checkOmicGuiFields(da, c(session_load = "named_list"), "da")
         checkOmicGuiFields(da$session_load, schema$da_session_load, "da$session_load")
         checkOmicGuiFields(da$session_load, c(assay_omic_type = "chr1", assay_check_first = "lgl1"), "da$session_load",
@@ -3608,7 +3617,12 @@ omicGuiTrxRuviiiExportStep <- function() {
 omicGuiTrxDa <- function() {
     list(module_id = "de", status_key = "differential_analysis", ruv_omic = "transcriptomics",
         test_choice = TRUE, # KIT-407 (VAL-925): the selector of the test beside the default
-        testids = c(run = "trx-da-run", download = "trx-da-download", results_tabs = "trx-da-results-tabs"),
+        testids = c(load_session = "trx-da-load-session", run = "trx-da-run", download = "trx-da-download",
+            results_tabs = "trx-da-results-tabs"),
+        # VAL-1254 (P-1): the session load of the other omics; the file is the native session archive.
+        session_load = list(handler = loadTrxDaSession, register = registerTrxDaSessionChooser,
+            chooser = "trxDaSessionChooser",
+            help = "Load the data you exported after normalisation, to start the differential expression analysis."),
         model = list(editable = FALSE, heading = "Model", output = "formula_display",
             # KIT-407: the first help sentence names the chosen test (DRAFT WORDING FOR THE OWNER).
             help = c("Each gene's counts are compared between your groups with the test you choose (the app pre-selects one for your design and says why), and the",
@@ -3656,7 +3670,9 @@ omicGuiTrxNorm <- function() {
             ruv_grid = list(modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual"),
                 default = "automatic", percentage_min = 5, percentage_max = 30, percentage_step = 5, k_penalty_weight = 0.05,
                 percentage = 10, k = 2),
-            actions = list()),
+            actions = list(),
+            # VAL-1254 (P-1): the session export of the other omics, at the same place.
+            export = list(button = "export_session", label = "Export Normalized Data")),
         plot_tabs = c("ruv", "pca", "rle", "log"),
         stage_labels = c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"), assay_slots = 1L,
         ruv_heading = "RUVs Control Selection (canonical correlation)",
@@ -3670,10 +3686,12 @@ omicGuiTrxNorm <- function() {
         run = list(managed = runTrxNormManaged, in_process = runTrxNormInProcess, settings = trxNormGridParameters,
             handler = runTrxNormalisation),
         reset = resetTrxNormalisation,
+        export = list(handler = exportTrxNormSession, restore = restoreTrxNormTabState),
         pre_qc_on_entry = FALSE,
         assay_names = "counts", image_stem = "trx", stage_prefixes = c(pre_norm = "raw", post_norm = "tmm", ruv_corrected = "ruvs"),
         output_assay_slots = 2L,
-        testids = c(ruv_mode = "trx-norm-ruv-mode", run = "trx-norm-run", reset = "trx-norm-reset"),
+        testids = c(ruv_mode = "trx-norm-ruv-mode", run = "trx-norm-run", reset = "trx-norm-reset",
+            export = "trx-norm-export-session"),
         ruv_design = omicGuiRuvDesign("trx", list(genes = omicGuiRuvTableTrx()), omic = "transcriptomics",
             hidden_tier_labels = "recommended"))
 }

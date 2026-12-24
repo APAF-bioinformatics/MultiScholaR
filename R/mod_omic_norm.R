@@ -134,6 +134,10 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
         shiny::observeEvent(input$apply_correlation_filter, applyOmicNormCorrelation(input, workflowData, normData, addLog, config))
         shiny::observeEvent(input$skip_correlation_filter, skipOmicNormCorrelation(workflowData, normData, addLog, config))
     }
+    # VAL-1254: a loaded session puts the tab back as the run left it (an omic with its own export).
+    if (is.function(norm$export$restore)) {
+        shiny::observeEvent(workflowData$native_session_restored, norm$export$restore(workflowData, normData, config))
+    }
     if ("export" %in% panels) {
         shiny::observeEvent(input[[norm$panels$export$button]], exportOmicNormSession(input, workflowData, experimentPaths,
             experimentLabel, normData, addLog, config))
@@ -877,6 +881,9 @@ exportOmicNormSession <- function(input, workflowData, experimentPaths, experime
     stale <- tryCatch(assertOmicNormHeadIsResult(config$binding$binding, workflowData$state_manager, normData, "export"),
         error = function(e) e)
     if (inherits(stale, "error")) return(report_failure(stale))
+    if (is.function(config$norm$export$handler)) {
+        return(config$norm$export$handler(input, workflowData, experimentPaths, experimentLabel, normData, addLog, config))
+    }
     tryCatch({
         source_dir <- omicNormExportDir(experimentPaths)
         manager <- workflowData$state_manager

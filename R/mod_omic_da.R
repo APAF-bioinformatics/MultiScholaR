@@ -132,7 +132,13 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
     if ("load_session" %in% names(da$testids)) {
-        shiny::observeEvent(input$load_filtered_session, loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
+        # VAL-1254: an omic that offers a choice of session file registers it here.
+        chooser <- if (is.function(da$session_load$register)) da$session_load$register(input, session)
+        shiny::observeEvent(input$load_filtered_session, {
+            chosen <- if (!is.null(chooser)) chooser() else list(ok = TRUE)
+            # KIT-380: a refused typed path loads nothing.
+            if (isTRUE(chosen$ok)) loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, chosen$path)
+        })
     }
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
     registerOmicDaPreRunWarnings(output, workflowData, omicType)
@@ -645,10 +651,12 @@ exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding) {
 #' The load button: the core's session load (`loadWorkflowOmicsDaSession`, in the module's reactive domain for the
 #' legacy adoption), then the selectors, the formula and the notices (mod_lipid_da_session_helpers.R at 2269a45f).
 #' @noRd
-loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, binding) {
+loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, binding, chosen = NULL) {
     logger::log_info("=== LOAD FILTERED SESSION BUTTON CLICKED ===")
-    res <- loadWorkflowOmicsDaSession(binding, workflowData, tab, experimentPaths, da$session_load,
-        reading = function() shiny::showNotification("Loading filtered session...", id = "loading_session", duration = NULL))
+    reading <- function() shiny::showNotification("Loading filtered session...", id = "loading_session", duration = NULL)
+    res <- if (is.function(da$session_load$handler)) {
+        da$session_load$handler(session, workflowData, tab, experimentPaths, chosen, reading)
+    } else loadWorkflowOmicsDaSession(binding, workflowData, tab, experimentPaths, da$session_load, reading = reading)
     if (identical(res$status, "missing")) {
         shiny::showNotification(res$message, type = "error", duration = 5)
         return(invisible(res))
@@ -666,9 +674,11 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     if (!is.null(res$formula)) shiny::updateTextAreaInput(session, "formula_string", value = res$formula)
     shiny::removeNotification("loading_session")
     if (identical(res$status, "success")) {
-        shiny::showNotification("Session loaded successfully!", type = "message", duration = 3)
+        shiny::showNotification(res$message %||% "Session loaded successfully!", type = "message",
+            duration = if (is.null(res$message)) 3 else 15)
     } else {
-        shiny::showNotification(paste("Error loading session:", res$message), type = "error", duration = 10)
+        shiny::showNotification(if (is.function(da$session_load$handler)) res$message else
+            paste("Error loading session:", res$message), type = "error", duration = 10)
     }
     invisible(res)
 }

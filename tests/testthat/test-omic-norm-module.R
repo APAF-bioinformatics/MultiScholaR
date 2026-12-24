@@ -183,11 +183,12 @@ omicNormFrozenUi <- list(
         tabs = c(
             "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation",
             "Correlation Filtering", "Log")),
+    # VAL-1254: trx gained the session export button; digest, inputs and test ids re-frozen.
     trx = list(
-        html = "9ef776a470d762306ec468d3f84b2038acfae57568213f33b85a05f2c04db84b",
+        html = "54c3b357d3faf882d0dce7da77d929d1f408633c501c9715f726710c23870471",
         inputs = c(
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-auto_percentage_step",
-            "norm-k_penalty_weight", "norm-norm_qc_tabs", "norm-reset_normalization",
+            "norm-export_session", "norm-k_penalty_weight", "norm-norm_qc_tabs", "norm-reset_normalization",
             "norm-run_normalization", "norm-ruv_design", "norm-ruv_estimation_counts", "norm-ruv_k",
             "norm-ruv_k_rule", "norm-ruv_k_seed", "norm-ruv_k_user", "norm-ruv_mode", "norm-ruv_percentage"),
         outputs = c(
@@ -198,7 +199,7 @@ omicNormFrozenUi <- list(
             "norm-ruv_design_summary", "norm-ruv_diag_assay1", "norm-ruv_factors_design_assay1",
             "norm-ruv_factors_design_text_assay1", "norm-ruv_k_estimate_assay1", "norm-ruv_k_separation_plot",
             "norm-ruv_qc_ui"),
-        testids = c("trx-norm-reset", "trx-norm-run", "trx-norm-ruv-design", "trx-norm-ruv-mode"),
+        testids = c("trx-norm-export-session", "trx-norm-reset", "trx-norm-run", "trx-norm-ruv-design", "trx-norm-ruv-mode"),
         tabs = c("RUV QC", "PCA", "RLE", "Log")))
 # OMIC_NORM_FROZEN_UI_END
 
