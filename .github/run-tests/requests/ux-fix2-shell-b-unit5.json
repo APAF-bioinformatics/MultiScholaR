@@ -1,0 +1,28 @@
+{
+  "requested_by": "shell lane audit corrections: tests of the edited RUV table and tile",
+  "label": "shell lane audit corrections: tests of the edited RUV table and tile",
+  "package_commit": "1fad836c7b2da2a2f66101fd7af907ab9e9b44ea",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-kit240-integration-default.R",
+    "test-kit327-ruv-factors-design.R",
+    "test-omic-norm-module.R",
+    "test-omic-norm-ruv-design.R",
+    "test-trx-norm-module.R",
+    "test-integration-model-tab-mofa.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
