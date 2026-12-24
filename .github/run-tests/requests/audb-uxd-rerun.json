@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audb-uxd-rerun",
+  "label": "audb-uxd-rerun",
+  "package_commit": "696b3b4b9f9fdcd3e9b0680f47379268ddc36f09",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
