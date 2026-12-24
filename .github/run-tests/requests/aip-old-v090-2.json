@@ -1,0 +1,30 @@
+{
+  "requested_by": "Independent audit of ux-fix2-import-prot-1224 (proteomics import repairs)",
+  "label": "aip-old-v090-2",
+  "package_commit": "bdc6d0d5d4c4218dc119e782527926e5600eb70a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/audit/aip-old-projects.R",
+      "args": [
+        "v0.9.0"
+      ],
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
