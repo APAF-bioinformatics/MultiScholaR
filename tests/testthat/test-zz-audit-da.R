@@ -39,7 +39,7 @@ auditNumbered <- function(base, lane_dir, seed) {
 }
 numbered <- function(scen, base, lane_dir, seed, ...) { auditProtLane(scen, base, ...); auditLanes[[scen]]$audit_dir <- auditNumbered(scen, lane_dir, seed) }
 lanes$dia_num <- function(n) numbered(n, "prot_dia", "prot_dia", "report.tsv", bal(all8), c2, after = rerun)
-lanes$limpa_num <- function(n) numbered(n, "prot_dia_limpa", "prot_dia", "report.tsv", bal(all8), c2, qc = list(norm_method = "cyclicloess"))
+lanes$limpa_num <- function(n) numbered(n, "prot_dia_limpa", "prot_dia_limpa", "report.tsv", bal(all8), c2, qc = list(norm_method = "cyclicloess"))
 lanes$lfq_num <- function(n) numbered(n, "prot_lfq", "prot_lfq", "proteinGroups.txt", bal(all10), c2)
 
 # ---- lipidomics and metabolomics ----
