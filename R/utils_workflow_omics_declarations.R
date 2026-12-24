@@ -1986,6 +1986,15 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
     list(fit = fit, reference = reference)
 }
 
+#' A comparison one assay's fit cannot estimate, in the contrast's errors and the model record.
+#' @noRd
+omicsDaRefuseAssay <- function(accepted, assay, refused, whole) {
+    refused <- daAssayNotEstimable(refused, whole, assay)
+    accepted$errors[[assay]] <- daNotEstimableLines(refused)
+    accepted$model$not_estimable <- unique(c(accepted$model$not_estimable, refused))
+    accepted
+}
+
 #' Differential abundance for one contrast (KIT-076; whole matrix, product only): per assay the saved fit, the contrast
 #' half of the omic's kernel, the orchestrator's table. A failure of this contrast on an assay is recorded under
 #' `errors` and costs nothing else; store errors are not caught. The product keeps what the module's list is rebuilt
@@ -2022,19 +2031,21 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
             }
-            # VAL-1258: a comparison the model cannot estimate is not tested; it is named with the reason
-            refused <- daSplitEstimableDesign(da_design(object), parameters$formula, contrast,
-                object@args$ruvBatchDeclaration$ruv_batch_column, parameters$friendly_name)$not_estimable
-            if (length(refused)) {
-                accepted$errors <- stats::setNames(rep(list(daNotEstimableLines(refused)), length(assays)), names(assays))
-                accepted$model$not_estimable <- lapply(refused, `[`, c("comparison", "reason"))
-                return(accepted)
-            }
+            # VAL-1258: a comparison the model cannot estimate is not tested; it is named with the reason, assay by assay
+            batch_column <- object@args$ruvBatchDeclaration$ruv_batch_column
+            whole <- daSplitEstimableDesign(design, parameters$formula, contrast, batch_column,
+                parameters$friendly_name)$not_estimable
             products <- list()
             for (assay in names(assays)) {
                 input <- binding$da_assay_input(assays[[assay]], assay, design, object@sample_id,
                     methods::slot(object, binding$id_slot), object@annotation_id_column)
                 if (is.null(input)) next
+                refused <- daSplitEstimableDesign(design, parameters$formula, contrast, batch_column, parameters$friendly_name,
+                    samples = colnames(input$expr_matrix), sample_column = object@sample_id)$not_estimable
+                if (length(refused)) {
+                    accepted <- omicsDaRefuseAssay(accepted, assay, refused, whole)
+                    next
+                }
                 # KIT-309 (F-01; KIT-303, KIT-308): the correction RUV-III-C recorded, applied as `runLipidsDA` and
                 # `runMetabolitesDA` apply it: the VAL-492 refusal (outside any tryCatch: a refusal is not a failed assay), the
                 # VAL-499 degrees of freedom, the VAL-500 note, and the features RUV-III-C could not correct as rows without values.
@@ -2154,26 +2165,36 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
             }
-            # VAL-1258: a comparison the model cannot estimate is not tested; it is named with the reason
-            refused <- daSplitEstimableDesign(da_design(object), parameters$formula, contrast,
-                object@args$ruvBatchDeclaration$ruv_batch_column, parameters$friendly_name)$not_estimable
-            if (length(refused)) {
-                accepted$errors <- stats::setNames(rep(list(daNotEstimableLines(refused)), length(assays)), names(assays))
-                accepted$model$not_estimable <- lapply(refused, `[`, c("comparison", "reason"))
-                return(accepted)
-            }
+            # VAL-1258: a comparison the model cannot estimate is not tested; it is named with the reason, assay by assay
+            batch_column <- object@args$ruvBatchDeclaration$ruv_batch_column
+            whole <- daSplitEstimableDesign(design, parameters$formula, contrast, batch_column,
+                parameters$friendly_name)$not_estimable
             products <- list()
             for (assay in names(assays)) {
                 tested <- object@args$ruv_uncorrected_assays[[assay]] %||% assays[[assay]]
                 input <- binding$da_assay_input(tested, assay, design, object@sample_id,
                     methods::slot(object, binding$id_slot), object@annotation_id_column)
                 if (is.null(input)) next
+                refused <- daSplitEstimableDesign(design, parameters$formula, contrast, batch_column, parameters$friendly_name,
+                    samples = colnames(input$expr_matrix), sample_column = object@sample_id)$not_estimable
+                if (length(refused)) {
+                    accepted <- omicsDaRefuseAssay(accepted, assay, refused, whole)
+                    next
+                }
                 # KIT-127's DA input: the supplied controls left out, W in the design and the formula (M28's checks).
                 ruv_input <- tryCatch(applyOmicsRuvFactorsToDaInput(input$expr_matrix, design, parameters$formula,
                     object@sample_id, ruv_factors[[assay]], assay, object@group_id, object@technical_replicate_id, contrast),
                     error = function(e) list(error = conditionMessage(e)))
                 if (!is.null(ruv_input$error)) {
                     accepted$errors[[assay]] <- ruv_input$error
+                    next
+                }
+                # the factors are terms of the model: judged again with them in it
+                refused <- daSplitEstimableDesign(ruv_input$design_matrix, ruv_input$formula_string, contrast,
+                    ruv_factors[[assay]][["ruv_batch_column", exact = TRUE]], parameters$friendly_name,
+                    samples = colnames(ruv_input$expr_matrix), sample_column = object@sample_id)$not_estimable
+                if (length(refused)) {
+                    accepted <- omicsDaRefuseAssay(accepted, assay, refused, whole)
                     next
                 }
                 fit <- omicsDaAssayFit(binding, store, ruv_input$expr_matrix, ruv_input$design_matrix, ruv_input$formula_string,

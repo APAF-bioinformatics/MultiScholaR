@@ -633,6 +633,7 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
 #' @param q_value_column The name of the q-value column (tidyverse style).
 #' @param fdr_value_column The name of the fdr-value column (tidyverse style).
 #' @description Run the linear model fitting and statistical tests for a set of contrasts, then adjust with Empirical Bayes function. A protein with no value in any analysed sample is not tested and is listed (`features_without_values`).
+#' A comparison the model cannot estimate (its groups cannot be separated from another term) raises a warning that names it; its table is returned all the same.
 #' @return A list containing two elements. $results returns a list of tables containing logFC and q-values. $fit.eb returns the Empiracle Bayes output object. `features_without_values`: present only when the data held proteins with no value in any analysed sample; their ids. Such a protein is a row of every table without statistics (`AveExpr` missing).
 #' @export
 #' @param weights,treat_lfc_cutoff,eBayes_trend,eBayes_robust Runtime inputs used by this function; see the usage section for accepted values.
@@ -674,6 +675,13 @@ runTestsContrasts <- function(data,
   message("   runTestsContrasts: Creating contrast matrix...")
   contr.matrix <- makeOmicsContrasts(contrast_strings, colnames(design_m))
   message(sprintf("   runTestsContrasts: contr.matrix dims = %d x %d", nrow(contr.matrix), ncol(contr.matrix)))
+  # VAL-1258: the app leaves such a comparison out before this call; a script gets its table as before, with a warning
+  unestimable <- daSplitEstimableContrasts(design_m, contrast_strings, design_matrix, formula_string)$not_estimable
+  if (length(unestimable)) {
+    warning(paste("The model cannot estimate the comparison(s)",
+      paste(vapply(unestimable, function(item) item$comparison, character(1L)), collapse = ", "),
+      "under this formula; their fold changes and p-values do not measure them."), call. = FALSE)
+  }
 
   # Check weights
   if (!is.null(weights) && !(length(weights) == 1L && is.na(weights))) { # KIT-064 (roar BUG-05): a matrix has no scalar NA

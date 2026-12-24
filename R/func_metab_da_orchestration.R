@@ -255,14 +255,17 @@ runMetabolitesDA <- function(
         da_design <- design_matrix
         da_formula <- formula_string
         # VAL-1258: the comparisons the model cannot estimate are left out of this assay's test and listed with the reason
-        split <- daSplitEstimableDesign(design_matrix, formula_string, contrast_strings,
-            theObject@args$ruvBatchDeclaration$ruv_batch_column, friendly_names)
+        batch_column <- theObject@args$ruvBatchDeclaration$ruv_batch_column
+        whole <- daSplitEstimableDesign(design_matrix, formula_string, contrast_strings, batch_column, friendly_names)
+        split <- daSplitEstimableDesign(design_matrix, formula_string, contrast_strings, batch_column, friendly_names,
+            samples = colnames(expr_matrix), sample_column = sample_id_col)
         if (length(split$not_estimable)) {
-            not_estimable <- c(not_estimable, lapply(split$not_estimable, `[`, c("comparison", "reason")))
-            logger::log_info(paste(daNotEstimableLines(split$not_estimable), collapse = " "))
+            refused <- daAssayNotEstimable(split$not_estimable, whole$not_estimable, assay_name)
+            not_estimable <- c(not_estimable, refused)
+            logger::log_info(paste(daNotEstimableLines(refused), collapse = " "))
         }
         if (!length(split$contrasts)) {
-            failed_assays[[assay_name]] <- paste(daNotEstimableLines(split$not_estimable), collapse = " ")
+            failed_assays[[assay_name]] <- paste(daNotEstimableLines(refused), collapse = " ")
             next
         }
         assay_contrasts <- split$contrasts
@@ -274,6 +277,20 @@ runMetabolitesDA <- function(
             expr_matrix <- da_input$expr_matrix
             da_design <- da_input$design_matrix
             da_formula <- da_input$formula_string
+            # the factors are terms of the model: judged again with them in it
+            with_factors <- daSplitEstimableDesign(da_design, da_formula, assay_contrasts, batch_column,
+                friendly_names[match(assay_contrasts, contrast_strings)], samples = colnames(expr_matrix),
+                sample_column = sample_id_col)
+            if (length(with_factors$not_estimable)) {
+                refused <- daAssayNotEstimable(with_factors$not_estimable, whole$not_estimable, assay_name)
+                not_estimable <- c(not_estimable, refused)
+                logger::log_info(paste(daNotEstimableLines(refused), collapse = " "))
+            }
+            if (!length(with_factors$contrasts)) {
+                failed_assays[[assay_name]] <- paste(daNotEstimableLines(refused), collapse = " ")
+                next
+            }
+            assay_contrasts <- with_factors$contrasts
         }
 
         # KIT-303 (VAL-499, VAL-492, VAL-500): an assay corrected by the legacy RUV-III-C route (no factors in the model) is

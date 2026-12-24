@@ -50,6 +50,12 @@ daNotEstimableReason <- function(x, weight, design, formula, estimable) {
     if (is.null(full)) return(unknown)
     term_of <- c("(Intercept)", attr(stats::terms(model_formula), "term.labels"))[attr(full, "assign") + 1L]
     term_of <- term_of[match(colnames(x), colnames(full))]
+    # too many unwanted-variation factors are their own cause, never the batch's
+    factors <- grepl(DA_RESIDUAL_DF_FACTOR_PATTERN, colnames(x))
+    if (any(factors) && !any(weight[factors] != 0) && estimable(x[, !factors, drop = FALSE], weight[!factors])) {
+        return(sprintf(paste("the model has %d unwanted-variation factor(s), too many for these samples to still show the",
+            "difference between %s; run the RUV step with fewer factors"), sum(factors), subject))
+    }
     for (term in setdiff(unique(term_of[!is.na(term_of)]), c("(Intercept)", "group"))) {
         removed <- !is.na(term_of) & term_of == term
         if (any(weight[removed] != 0) || !estimable(x[, !removed, drop = FALSE], weight[!removed])) next
@@ -65,6 +71,19 @@ daNotEstimableReason <- function(x, weight, design, formula, estimable) {
         return(sprintf("the difference between %s cannot be separated from %s", subject, label))
     }
     unknown
+}
+
+#' The refusals of one assay: a comparison the whole design can estimate and this assay's fit cannot names the assay.
+#' @param refused,whole The refusals on the assay's fitted model and on the whole design. @param assay The assay's name.
+#' @return `refused`, as `list(comparison, reason)`.
+#' @noRd
+daAssayNotEstimable <- function(refused, whole, assay) {
+    everywhere <- vapply(whole, function(item) as.character(item$comparison), character(1L))
+    lapply(refused, function(item) {
+        comparison <- as.character(item$comparison)
+        if (!comparison %in% everywhere) comparison <- sprintf("%s (assay %s)", comparison, assay)
+        list(comparison = comparison, reason = item$reason)
+    })
 }
 
 #' One sentence for each comparison a model could not estimate.
@@ -88,8 +107,11 @@ daAbortWhenNoneEstimable <- function(split) {
 #' routes build (a declared batch is a term of it). Where it cannot be built, nothing is judged (the fit says why).
 #' @inheritParams daSplitEstimableContrasts
 #' @param batch_column The declared batch column, or NULL.
+#' @param samples,sample_column The samples that are fitted (an assay that lacks some) and the design's column that names
+#'   them; NULL judges every design row.
 #' @noRd
-daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NULL, names = NULL) {
+daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NULL, names = NULL, samples = NULL,
+                                   sample_column = NULL) {
     all_kept <- list(contrasts = contrasts, not_estimable = list())
     built <- tryCatch({
         design <- asOmicsDesignLabels(as.data.frame(design))
@@ -97,9 +119,14 @@ daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NU
             design <- ruvBatchFactorDesign(design, batch_column)
             if (!batch_column %in% all.vars(stats::as.formula(formula))) formula <- paste(formula, "+", batch_column)
         }
+        if (!is.null(samples) && !is.null(sample_column) && sample_column %in% base::names(design)) {
+            rownames(design) <- as.character(design[[sample_column]])
+        } else samples <- NULL
         model_formula <- stats::as.formula(formula)
-        list(x = stats::model.matrix(model_formula, stats::model.frame(model_formula, design)), design = design,
-            formula = formula)
+        x <- stats::model.matrix(model_formula, stats::model.frame(model_formula, design))
+        # the model is built on every sample, as the fit builds it, and judged on the samples that are fitted
+        if (!is.null(samples) && any(rownames(x) %in% samples)) x <- x[rownames(x) %in% samples, , drop = FALSE]
+        list(x = x, design = design, formula = formula)
     }, error = function(e) NULL)
     if (is.null(built)) return(all_kept)
     daSplitEstimableContrasts(built$x, contrasts, built$design, built$formula, names)

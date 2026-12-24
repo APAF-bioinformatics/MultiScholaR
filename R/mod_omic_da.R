@@ -60,7 +60,7 @@ mod_omic_da_server <- function(id, workflow_data, experiment_paths, omic_type, e
 omicDaTabState <- function() {
     shiny::reactiveValues(da_results_list = NULL, contrasts_available = NULL, assays_available = NULL, analysis_complete = FALSE,
         current_state_name = NULL, formula_from_s4 = NULL, current_row_clusters = NULL, current_col_clusters = NULL,
-        current_heatmap_plot = NULL)
+        current_heatmap_plot = NULL, not_tested = character())
 }
 
 #' The DA tab's lines of the factor-tied-to-groups warning (KIT-129 fifth pass item 5): from the analysis record of the
@@ -109,7 +109,7 @@ omicDaRuvAssociationTags <- function(lines) {
 #' of the run, in an ungated slot (a formula with covariates has a df without any RUV); warning 2 inside it only with
 #' the gate on.
 #' @noRd
-registerOmicDaPreRunWarnings <- function(output, workflowData, omicType, input = list()) {
+registerOmicDaPreRunWarnings <- function(output, workflowData, omicType, input = list(), notTested = function() character()) {
     if (omicGuiRuvDesignEnabled(omicType)) {
         output$ruv_association_warning <- shiny::renderUI({
             workflowData$state_update_trigger
@@ -121,8 +121,14 @@ registerOmicDaPreRunWarnings <- function(output, workflowData, omicType, input =
         # VAL-1259: how each column of numbers in the formula will be used, before Run and on a newly opened project
         planned <- daPlannedColumnUseLines(workflowData$design_matrix,
             input$formula_string %||% resolveOmicsDesignFormula(workflowData$config_list))
+        record <- omicDaResidualDfTags(workflowData$state_manager, omicType, said = planned)
+        # VAL-1258: why the last run left a comparison untested stays on the page until the next run; said once
+        refused <- notTested()
+        refused <- refused[!vapply(refused, function(line) grepl(line, paste(as.character(record), collapse = ""), fixed = TRUE), NA)]
         shiny::tagList(if (length(planned)) shiny::tags$div(class = "da-column-use", lapply(planned, shiny::tags$p)),
-            omicDaResidualDfTags(workflowData$state_manager, omicType, said = planned))
+            lapply(refused, function(line) {
+                shiny::tags$p(class = "ruv-design-warning", role = "alert", shiny::tags$strong(line))
+            }), record)
     })
     invisible(output)
 }
@@ -139,7 +145,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         shiny::observeEvent(input$load_filtered_session, loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
     }
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
-    registerOmicDaPreRunWarnings(output, workflowData, omicType, input)
+    registerOmicDaPreRunWarnings(output, workflowData, omicType, input, function() tab$not_tested)
     # KIT-407 (VAL-925): the notice on the default test for a contrast whose smaller group is large; per contrast, with the selector.
     if (isTRUE(da$test_choice)) {
         output$da_test_notice <- shiny::renderUI({
@@ -454,6 +460,8 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     # KIT-407 (VAL-925): the test of an omic that offers the choice (a setting only then, so the other omics' are as they were).
     if (isTRUE(da$test_choice)) settings$da_test <- daTestMethod(input$da_test)
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
+    shiny::removeNotification("da_not_tested")
+    tab$not_tested <- character()
     loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
     current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))
     if (!is.list(current) || !identical(current$class, da$source$class)) {
@@ -473,13 +481,7 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
         shiny::showNotification("No contrasts defined. Please define contrasts in the design tab.", type = "error", duration = 5)
         return(invisible(NULL))
     }
-    # A formula that cannot be read at all is said in plain words, not as the parser's own message.
-    if (isTRUE(da$model$editable) && inherits(try(stats::as.formula(settings$formula_string), silent = TRUE), "try-error")) {
-        shiny::showNotification(paste(omicsDesignFormulaErrors(workflowData$design_matrix,
-            list(deAnalysisParameters = list(formula_string = settings$formula_string)), "Analysis"), collapse = " "),
-            type = "error", duration = 10)
-        return(invisible(NULL))
-    }
+    if (isTRUE(da$model$editable) && omicDaFormulaUnreadable(settings$formula_string)) return(invisible(NULL))
     first <- isTRUE(da$preflight_first)
     refused <- if (first) omicDaPreflight(workflowData, current, contrasts, settings, da, binding, running = FALSE)
     if (!is.null(refused)) return(invisible(refused))
@@ -529,7 +531,7 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
                     completeOmicDaRun(results, tab, workflowData, session, experimentPaths, da, binding,
                         export = if (is.function(da$run$export_report)) da$run$export_report(export) else export)
                 },
-                failed = function(error) failOmicDaRun(conditionMessage(error)),
+                failed = function(error) failOmicDaRun(conditionMessage(error), tab),
                 invalidate = function() {
                     tab$da_results_list <- NULL
                     tab$analysis_complete <- FALSE
@@ -544,14 +546,24 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
         completeOmicDaRun(results, tab, workflowData, session, experimentPaths, da, binding)
         list(status = "success", results = results)
     }, error = function(e) {
-        failOmicDaRun(conditionMessage(e))
+        failOmicDaRun(conditionMessage(e), tab)
         list(status = "error", errorMessage = conditionMessage(e))
     })
 }
 
+#' A formula that cannot be read at all is said in plain words, not as the parser's own message.
+#' @return TRUE when the formula box holds no formula; the user has been told.
+#' @noRd
+omicDaFormulaUnreadable <- function(formula) {
+    if (!inherits(try(stats::as.formula(formula), silent = TRUE), "try-error")) return(FALSE)
+    shiny::showNotification(omicsDesignFormulaProblem(formula, data.frame(), "Analysis", ""), type = "error", duration = 10)
+    TRUE
+}
+
 #' A failed run: the running notice removed and the error shown.
 #' @noRd
-failOmicDaRun <- function(message) {
+failOmicDaRun <- function(message, tab = NULL) {
+    if (!is.null(tab) && startsWith(message, "The comparison ")) tab$not_tested <- message
     logger::log_error(sprintf("   DA analysis error: %s", message))
     shiny::removeNotification("da_running")
     shiny::showNotification(sprintf("Analysis error: %s", message), type = "error", duration = 10)
@@ -600,8 +612,9 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
             all(startsWith(as.character(unlist(errors)), "The comparison "))
         }, logical(1))
         if (any(refused)) {
-            shiny::showNotification(paste(unique(as.character(unlist(results$failed_contrasts[refused]))), collapse = " "),
-                type = "warning", duration = NULL)
+            tab$not_tested <- unique(as.character(unlist(results$failed_contrasts[refused])))
+            shiny::showNotification(paste(tab$not_tested, collapse = " "), type = "warning", duration = NULL,
+                id = "da_not_tested")
         }
         if (any(!refused)) {
             shiny::showNotification(sprintf("%s failed for: %s", omicDaTerm(da, TRUE),
@@ -744,7 +757,7 @@ omicDaHeatmapSavePrefix <- function(save_prefix, contrast) gsub("[^A-Za-z0-9_]",
 omicDaPluginTabState <- function() {
     shiny::reactiveValues(da_results_list = NULL, contrasts_available = NULL, analysis_complete = FALSE,
         volcano_plot_identity = NULL, current_s4_object = NULL, formula_from_s4 = NULL, current_row_clusters = NULL,
-        current_col_clusters = NULL)
+        current_col_clusters = NULL, not_tested = character())
 }
 
 #' The server of an omic whose group has plugins (mod_prot_da_server.R:9-57 at fe97aac1): its `init`, `load` and `run`
@@ -759,7 +772,7 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
     registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
     registerOmicDaPluginRunGate(session, tab, workflowData)
-    registerOmicDaPreRunWarnings(output, workflowData, omicType, input)
+    registerOmicDaPreRunWarnings(output, workflowData, omicType, input, function() tab$not_tested)
     registerOmicDaRouteWording(session, workflowData)
     omicGuiFunction(da$plugins[["load"]])(input, output, session, tab, workflowData, experimentPaths)
     omicGuiFunction(da$plugins[["run"]])(input, output, session, session$ns, tab, workflowData, experimentPaths,

@@ -105,3 +105,72 @@ test_that("a saved proteomics folder whose formula names no column of its design
     readConfig = function(file) readConfigFile(file, create_workers = FALSE), showNotification = function(...) NULL)),
     "no column named 'nosuch'", fixed = TRUE)
 })
+
+# VAL-1258: estimability is judged on the model that is fitted, on the samples that are fitted.
+
+.uxfm_crossed <- function() {
+  data.frame(Run = paste0("s", 1:6), group = rep(c("WT", "KO"), each = 3L), stringsAsFactors = FALSE)
+}
+
+test_that("a comparison an assay's own samples cannot estimate is refused for that assay, and named", {
+  design <- data.frame(Run = paste0("s", 1:8), group = rep(c("WT", "KO"), each = 4L),
+    batch = c("a", "a", "b", "b", "a", "a", "b", "b"), stringsAsFactors = FALSE)
+  whole <- daSplitEstimableDesign(design, "~ 0 + group + batch", "groupKO-groupWT")
+  expect_length(whole$not_estimable, 0L)
+  # the assay holds only the WT samples of batch a and the KO samples of batch b
+  assay <- daSplitEstimableDesign(design, "~ 0 + group + batch", "groupKO-groupWT",
+    samples = c("s1", "s2", "s7", "s8"), sample_column = "Run")
+  expect_length(assay$contrasts, 0L)
+  named <- daAssayNotEstimable(assay$not_estimable, whole$not_estimable, "lc_pos")
+  expect_match(daNotEstimableLines(named), "(assay lc_pos) was not tested", fixed = TRUE)
+})
+
+test_that("too many unwanted-variation factors are named as the cause, not the batch", {
+  design <- cbind(.uxfm_crossed(), batch = c("a", "b", "a", "b", "a", "b"))
+  set.seed(1L)
+  for (factor in paste0("W", 1:4)) design[[factor]] <- stats::rnorm(6L)
+  split <- daSplitEstimableDesign(design, "~ 0 + group + W1 + W2 + W3 + W4 + batch", "groupKO-groupWT")
+  expect_length(split$contrasts, 0L)
+  expect_match(split$not_estimable[[1L]]$reason, "4 unwanted-variation factor(s), too many", fixed = TRUE)
+})
+
+for (omic in c("lipid", "metab")) local({
+  omic <- omic
+  test_that(sprintf("%s: a model with more columns than the samples carry is refused with the factors in it", omic), {
+    skip_if_not_installed("limma")
+    design <- .uxfm_crossed()
+    set.seed(2L)
+    w <- matrix(stats::rnorm(30L), 6L, 5L, dimnames = list(design$Run, paste0("W", 1:5)))
+    values <- matrix(stats::rnorm(60L, 20), 10L, 6L, dimnames = list(paste0("f", 1:10), design$Run))
+    input <- applyOmicsRuvFactorsToDaInput(values, design, "~ 0 + group", "Run",
+      list(assay = "a", status = "applied", W = w, not_tested = character()), "a", "group", NULL, "groupKO-groupWT")
+    split <- daSplitEstimableDesign(input$design_matrix, input$formula_string, "groupKO-groupWT", NULL, "KO-WT",
+      samples = colnames(input$expr_matrix), sample_column = "Run")
+    expect_length(split$contrasts, 0L)
+  })
+})
+
+test_that("a script that tests a comparison the model cannot estimate is warned, and gets its table", {
+  design <- data.frame(group = rep(c("WT", "KO"), each = 3L), batch = rep(c("a", "b"), each = 3L),
+    replicates = rep(1:3, 2L))
+  rownames(design) <- paste0("s", 1:6)
+  set.seed(3L)
+  values <- matrix(stats::rnorm(60L, 20), 10L, 6L, dimnames = list(paste0("f", 1:10), rownames(design)))
+  expect_warning(result <- suppressMessages(runTestsContrasts(values, "KOvsWT=groupKO-groupWT", design,
+    "~ 0 + group + batch")), "cannot estimate the comparison(s) KOvsWT", fixed = TRUE)
+  expect_length(result$results, 1L)
+})
+
+test_that("the reason a run tested nothing stays on the page, once", {
+  bus <- shiny::reactiveValues(design_matrix = NULL, config_list = NULL)
+  refused <- shiny::reactiveVal("The comparison KO-WT was not tested: it cannot be separated.")
+  shiny::testServer(function(input, output, session) {
+    registerOmicDaPreRunWarnings(output, bus, "lipidomics", input, function() refused())
+  }, {
+    session$flushReact()
+    expect_match(output$da_residual_df_lines$html, "was not tested", fixed = TRUE)
+    refused(character())
+    session$flushReact()
+    expect_false(grepl("was not tested", paste(output$da_residual_df_lines$html, collapse = ""), fixed = TRUE))
+  })
+})
