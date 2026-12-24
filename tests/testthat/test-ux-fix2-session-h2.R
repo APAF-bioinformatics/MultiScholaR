@@ -34,8 +34,11 @@ h2Load <- function(case, paths, chosen = NULL, replace = FALSE, open_project = "
   testthat::local_mocked_bindings(showNotification = function(ui, ...) notes <<- c(notes, ui), showModal = quietFn,
     removeNotification = quietFn, updateSelectInput = quietFn, updateTextAreaInput = quietFn, .package = "shiny")
   config <- omicGuiConfig(case$omic)
-  result <- shiny::withReactiveDomain(session, loadOmicDaSession(session, workflow, new.env(), paths, config$da,
-    config$binding$binding, chosen, replace = replace, open_project = open_project))
+  # Only the arguments the code under test takes, so that the tests also run on the code before.
+  arguments <- list(session, workflow, new.env(), paths, config$da, config$binding$binding, chosen = chosen,
+    replace = replace, open_project = open_project)
+  known <- !nzchar(names(arguments)) | names(arguments) %in% names(formals(loadOmicDaSession))
+  result <- shiny::withReactiveDomain(session, do.call(loadOmicDaSession, arguments[known]))
   list(result = result, workflow = workflow, notes = paste(notes, collapse = " | "))
 }
 

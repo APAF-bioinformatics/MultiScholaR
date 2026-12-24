@@ -14,6 +14,10 @@
 
  * DRAFT WORDING FOR THE OWNER (VAL-1254). The design tab keeps the saved order of groups and factors after a load. A load that moves files aside says which step writes the summary files, and a transcriptomics session saved in another project says which one.
 
+ * Lipidomics, metabolomics and RNA-seq (VAL-1254): a load can no longer mix a saved analysis with another one. A project that holds a different analysis refuses the file and changes nothing; over the project's own analysis you are asked first, and its differential results, figures, summaries and integration input are moved into a replaced_by_session_load folder. This also applies to saved .rds files.
+
+ * After a load the Normalization tab shows the settings the run used, and a new export records them instead of the page's defaults. A saved .rds file without a data table, or a damaged one, is refused with a plain message before anything is changed. The internal-standard tables are shown for an assay without an annotation column.
+
  * DRAFT WORDING FOR THE OWNER (VAL-1254). After a saved session is loaded, the step bar ticks the steps it holds, the Normalization tab shows the run again (where the session file holds it) and the message says what to press next.
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). RNA-seq: when no unwanted variation was removed, the figures, their titles and the log no longer name RUV.
 
