@@ -28,8 +28,8 @@ omicsParityLoad <- function(case, files, root) {
     removeNotification = quietFn, updateSelectInput = quietFn, updateTextAreaInput = quietFn, .package = "shiny")
   config <- omicGuiConfig(case$omic)
   tab <- new.env()
-  shiny::withReactiveDomain(session, shiny::isolate(loadOmicDaSession(session, workflow, tab,
-    list(source_dir = source_dir), config$da, config$binding$binding)))
+  shiny::withReactiveDomain(session, loadOmicDaSession(session, workflow, tab, list(source_dir = source_dir), config$da,
+    config$binding$binding))
   list(workflow = workflow, tab = tab, notes = paste(notes, collapse = " | "))
 }
 
