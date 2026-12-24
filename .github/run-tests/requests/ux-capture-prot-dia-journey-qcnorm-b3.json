@@ -1,0 +1,36 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm round two: real-app journey, route prot_dia",
+ "label": "ux-capture qcnorm-b3 prot_dia shipped ruv",
+ "package_commit": "fa952a4236cb581c1136e34860ebeafb81d9883b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 8,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-capture/run-route.R",
+   "args": [
+    "prot_dia",
+    "journey"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out",
+    "UX_QVALUE_LATE": "1",
+    "UX_SHIPPED_RUV": "1"
+   },
+   "out": "ux-out/prot_dia/journey",
+   "timeout_minutes": 52
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
