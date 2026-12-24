@@ -425,41 +425,95 @@ setupDefaultProjectDir <- function(windows = setupOnWindows(), home = fs::path_h
   normalizePath("~", winslash = "/")
 }
 
-#' G6-11. Whether the analysis can work in a project folder: the saved tables of a proteomics analysis are published
-#' with a hard link (fastduckdb), and the project is locked while a step runs. exFAT and FAT32 disks have no hard links,
-#' and some network folders refuse the lock; a plain test write succeeds on both, so the two operations themselves are
-#' tried, in a folder that is removed again.
+#' G6-11. Runs a check inside a folder of its own in a project folder, and removes that folder again.
 #' @param folder An existing folder.
-#' @param linkFn,lockFn The two operations (arguments, so that tests can make them fail).
-#' @return NULL, or why the folder cannot be used.
+#' @param check Function of the probe folder.
+#' @return What `check` returns, or NA when the probe folder cannot be made.
 #' @noRd
-setupFolderProblem <- function(folder, linkFn = file.link, lockFn = filelock::lock) {
-  # One fixed name: a network folder keeps the lock file that could not be locked (its handle stays open until the
-  # application closes), and repeated tries then leave one such folder, not one each.
+setupProbeFolder <- function(folder, check) {
   probe <- file.path(folder, ".multischolar-check")
   suppressWarnings(dir.create(probe))
-  if (!dir.exists(probe)) return("files cannot be created in it")
+  if (!dir.exists(probe)) return(NA)
   on.exit(unlink(probe, recursive = TRUE, force = TRUE))
-  unlink(file.path(probe, c("a", "b")))
-  source <- file.path(probe, "a")
-  if (!tryCatch({
-    writeLines("MultiScholaR folder check", source)
-    TRUE
-  }, error = function(e) FALSE, warning = function(w) FALSE)) return("files cannot be written in it")
-  linked <- tryCatch(suppressWarnings(linkFn(source, file.path(probe, "b"))), error = function(e) FALSE)
-  if (!isTRUE(linked)) {
-    return("its disk cannot create hard links, which saving results needs (USB drives in exFAT or FAT32 format cannot)")
-  }
-  lock <- tryCatch(lockFn(file.path(probe, "lock"), timeout = 0), error = function(e) NULL)
-  if (is.null(lock)) return("files in it cannot be locked, which running a step needs (network folders often cannot)")
-  tryCatch(filelock::unlock(lock), error = function(e) NULL)
-  NULL
+  unlink(file.path(probe, c("a", "b", "lock")))
+  check(probe)
 }
 
-#' The refusal of a project folder that `setupFolderProblem` found unusable (DRAFT wording).
+#' G6-11. Whether a file can be locked, tried in a process of its own: a network folder that refuses the lock keeps the
+#' file open until its process ends, and the probe folder could not be removed.
+#' @param path The lock file.
+#' @param runFn The runner (tests pass a stub).
+#' @return FALSE when the lock was refused; TRUE when it was taken or could not be tried.
 #' @noRd
-setupFolderProblemText <- function(problem) {
-  paste0("MultiScholaR cannot work in this folder: ", problem, ". Choose a folder on this computer's own disk.")
+setupLockWorks <- function(path, runFn = processx::run) {
+  code <- paste("lock <- tryCatch(filelock::lock(commandArgs(TRUE)[[1L]], timeout = 0), error = function(e) NULL);",
+    "quit(status = if (is.null(lock)) 3L else 0L)")
+  result <- tryCatch(runFn(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", code, path),
+    env = backgroundTaskEnvironment(), error_on_status = FALSE, timeout = 30), error = function(error) NULL)
+  !identical(result$status, 3L)
+}
+
+#' G6-11. Why a new proteomics project cannot be made in a folder: files cannot be written there, or cannot be locked,
+#' which running a step needs. A plain test write succeeds on a folder that refuses the lock, so the lock is tried.
+#' @param folder An existing folder.
+#' @param lockFn Whether a file can be locked (an argument, so that tests can make it fail).
+#' @return NULL, or why the folder cannot be used.
+#' @noRd
+setupFolderProblem <- function(folder, lockFn = setupLockWorks) {
+  result <- setupProbeFolder(folder, function(probe) {
+    if (!tryCatch({
+      writeLines("MultiScholaR folder check", file.path(probe, "a"))
+      TRUE
+    }, error = function(e) FALSE, warning = function(w) FALSE)) return("files cannot be written in it")
+    if (!isTRUE(lockFn(file.path(probe, "lock")))) {
+      return("files in it cannot be locked, which running a step needs (network folders often cannot)")
+    }
+    ""
+  })
+  if (is.na(result)) return("files cannot be created in it")
+  if (nzchar(result)) result else NULL
+}
+
+#' G6-11. Whether a folder's disk has hard links, which publishing the tables of a DIA import needs (fastduckdb).
+#' exFAT and FAT32 disks have none.
+#' @param folder An existing folder.
+#' @param linkFn The operation (an argument, so that tests can make it fail).
+#' @return FALSE when a link could not be made in a folder that takes files; TRUE otherwise.
+#' @noRd
+setupFolderHasHardLinks <- function(folder, linkFn = file.link) {
+  result <- setupProbeFolder(folder, function(probe) {
+    source <- file.path(probe, "a")
+    if (!tryCatch({
+      writeLines("MultiScholaR folder check", source)
+      TRUE
+    }, error = function(e) FALSE, warning = function(w) FALSE)) return(TRUE)
+    isTRUE(tryCatch(suppressWarnings(linkFn(source, file.path(probe, "b"))), error = function(e) FALSE))
+  })
+  !identical(result, FALSE)
+}
+
+#' G6-11. What Continue says about a proteomics project's folder. A project that exists is never refused, and its own
+#' folder is judged; a new one is judged by the folder it will be made in.
+#' @param project_dir The folder chosen.
+#' @param base_dir The project's folder.
+#' @param problemFn,linksFn The two checks (arguments, so that tests can make them fail).
+#' @return `list(refusal, warnings)`: a refusal for Continue (or NULL), and what to warn about.
+#' @noRd
+setupFolderVerdict <- function(project_dir, base_dir, problemFn = setupFolderProblem,
+                               linksFn = setupFolderHasHardLinks) {
+  existing <- dir.exists(base_dir)
+  folder <- if (existing) base_dir else project_dir
+  problem <- problemFn(folder)
+  if (!is.null(problem) && !existing) {
+    return(list(refusal = paste0("MultiScholaR cannot work in this folder: ", problem,
+      ". Choose a folder on this computer's own disk."), warnings = character()))
+  }
+  list(refusal = NULL, warnings = c(
+    if (!is.null(problem)) paste0("This project's folder may not work: ", problem,
+      ". If a step fails, copy the project to this computer's own disk."),
+    if (!isTRUE(linksFn(folder))) paste("This disk cannot create hard links (USB drives in exFAT or FAT32 format, and",
+      "some network folders): new DIA and DIA with limpa imports do not work on it. LFQ and TMT imports, and DIA",
+      "projects already imported here, run. For new DIA data, choose a folder on this computer's own disk.")))
 }
 
 #' KIT-374. Create a folder (a function, so tests can make it fail).
@@ -838,13 +892,14 @@ app_server <- function(input, output, session) {
       return()
     }
 
-    # G6-11: refused before any work is done. Only proteomics saves its tables this way (the failures seen were there).
-    if ("proteomics" %in% values$selected_omics) {
-      problem <- setupFolderProblem(project_dir)
-      if (!is.null(problem)) {
-        showFolderProblem(setupFolderProblemText(problem))
-        return()
-      }
+    # G6-11: a new project that cannot work is refused before any work is done; an existing one never is. Only
+    # proteomics saves its tables this way (the failures seen were there).
+    folder_verdict <- if ("proteomics" %in% values$selected_omics) {
+      setupFolderVerdict(project_dir, file.path(project_dir, label))
+    }
+    if (!is.null(folder_verdict$refusal)) {
+      showFolderProblem(folder_verdict$refusal)
+      return()
     }
 
     # KIT-351 (D3): an omic's server keeps the folder it started with, so a different folder is refused
@@ -905,6 +960,8 @@ app_server <- function(input, output, session) {
       # Using a reactiveVal to trigger the setup process
       setup_action("create_new")
     }
+    # G6-11: after the question about an existing project, so that it comes first.
+    for (warning_text in folder_verdict$warnings) showNotification(warning_text, type = "warning", duration = NULL)
   })
 
   # Reactive value to control the setup process
