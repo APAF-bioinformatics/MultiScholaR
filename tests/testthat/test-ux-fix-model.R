@@ -113,7 +113,7 @@ test_that("a reopened lipid or metabolite session shows the formula it holds", {
     out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
       fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load)))
     expect_identical(out$status, "success", info = omic)
-    expect_identical(out$formula, .uxm_batched, info = omic)
+    expect_identical(out[["formula"]], .uxm_batched, info = omic)
   }
 })
 
@@ -137,11 +137,11 @@ test_that("the formula saved later, as the files record it, wins, whatever the f
   now <- Sys.time()
   for (omic in c("lipid", "metab")) {
     later <- .uxm_reopen(omic, saved_time = now - 60, recorded_time = now)
-    expect_identical(later$formula, .uxm_batched, info = omic)
-    expect_null(later$formula_choice, info = omic)
+    expect_identical(later[["formula"]], .uxm_batched, info = omic)
+    expect_null(later$ask_formula, info = omic)
     earlier <- .uxm_reopen(omic, saved_time = now, recorded_time = now - 60)
-    expect_identical(earlier$formula, "~ 0 + group", info = omic)
-    expect_null(earlier$formula_choice, info = omic)
+    expect_identical(earlier[["formula"]], "~ 0 + group", info = omic)
+    expect_null(earlier$ask_formula, info = omic)
   }
 })
 
@@ -150,8 +150,8 @@ test_that("when nothing recorded decides, neither formula is taken and both are 
     for (times in list(list(Sys.time(), NULL), list(NULL, Sys.time()))) {
       out <- .uxm_reopen(omic, saved_time = times[[1L]], recorded_time = times[[2L]])
       expect_identical(out$status, "success", info = omic)
-      expect_null(out$formula, info = omic)
-      expect_identical(out$formula_choice, list(session = "~ 0 + group", project = .uxm_batched), info = omic)
+      expect_null(out[["formula"]], info = omic)
+      expect_identical(out$ask_formula, list(session = "~ 0 + group", project = .uxm_batched), info = omic)
     }
   }
 })
@@ -215,8 +215,11 @@ test_that("the fitted formula goes to the configuration and config.ini, changing
   recordFittedDaFormula(workflow, source_dir, .uxm_batched)
   after <- readLines(path)
   expect_identical(workflow$config_list$deAnalysisParameters$formula_string, .uxm_batched)
-  expect_length(after, length(before))
-  expect_identical(after[after != before], paste("formula_string =", .uxm_batched))
+  # The one other line added is the time the formula was saved.
+  stamp <- grepl("^; formula saved:", after)
+  expect_identical(sum(stamp), 1L)
+  expect_length(after[!stamp], length(before))
+  expect_identical(after[!stamp][after[!stamp] != before], paste("formula_string =", .uxm_batched))
 })
 
 test_that("study_parameters' settings name the formula the analysis record says was fitted", {
@@ -356,6 +359,7 @@ for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT")) local({
       data$Precursor.Charge <- 2L
       data$Stripped.Sequence <- paste0(data$Protein.Ids, "AAK")
       data$Precursor.Quantity <- data$Intensity
+      data$Q.Value <- data$PG.Q.Value <- data$Global.Q.Value <- data$Global.PG.Q.Value <- data$Lib.Q.Value <- 0.001
     } else if (type == "TMT") data$Abundance <- data$Intensity
     utils::write.table(data, file.path(folder, "data_cln.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
     writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
@@ -409,18 +413,6 @@ test_that("an imported design's numeric batch column merges with the data's Batc
 }
 .uxm_gap_text <- "no value in 'batch' for S3, S9, and the model formula uses that column"
 
-test_that("the lipid and metabolite engines stop on a design value that is missing", {
-  values <- .uxm_values()
-  for (fit in list(fitLipidDaAssayModel, fitMetabDaAssayModel)) {
-    for (value in list(NA, "", "  ")) {
-      expect_error(fit(values, .uxm_gap(value), .uxm_batched), .uxm_gap_text, class = "omics_da_design_values_missing")
-    }
-    # A column the formula does not use, and a sample that is not in the data, stop nothing.
-    expect_s4_class(suppressMessages(fit(values, .uxm_gap(), "~ 0 + group")), "MArrayLM")
-    expect_s4_class(suppressMessages(fit(values[, -c(3L, 9L)], .uxm_gap(), .uxm_batched)), "MArrayLM")
-  }
-})
-
 test_that("the proteomics engines and their preflight stop on a design value that is missing", {
   values <- .uxm_values()
   design <- .uxm_gap()
@@ -452,7 +444,7 @@ for (omic in c("lipidomics", "metabolomics")) local({
     binding <- if (lipid) lipidomicsDeclarationBinding else metabolomicsDeclarationBinding
     contrasts <- (if (lipid) module_ci_lipid_da_contrasts else module_ci_metab_da_contrasts)("multi_group")
     design <- object@design_matrix
-    design$batch <- "b1"
+    design$batch <- rep_len(c("b1", "b2"), nrow(design))
     design$batch[[2L]] <- NA
     object@design_matrix <- design
     said <- sprintf("no value in 'batch' for %s, and the model formula uses that column", design[[object@sample_id]][[2L]])
@@ -461,4 +453,10 @@ for (omic in c("lipidomics", "metabolomics")) local({
     expect_error(suppressMessages(run(object, contrasts_tbl = contrasts, formula_string = "~ 0 + group + batch")), said,
       fixed = TRUE)
   })
+})
+
+test_that("a missing value stops nothing when the sample is not in the data or the formula does not use the column", {
+  design <- .uxm_gap()
+  expect_true(assertOmicsDaDesignValues(design, "~ 0 + group", design$Run, "Run"))
+  expect_true(assertOmicsDaDesignValues(design, .uxm_batched, design$Run[-c(3L, 9L)], "Run"))
 })

@@ -130,7 +130,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             saved <- args$daAnalysisUI$formula_string %||% args$deAnalysisParameters$formula_string %||%
                 args$daAnalysisParameters$formula_string
             reopened <- reopenedDaFormula(saved, session_data$export_timestamp, source_dir)
-            out$formula_choice <- reopened$choice
+            out$ask_formula <- reopened$choice
             formula <- reopened$formula
             if (!is.null(formula) && nzchar(formula)) {
                 tab$formula_from_s4 <- formula
