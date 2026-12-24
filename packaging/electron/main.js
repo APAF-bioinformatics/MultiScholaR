@@ -505,7 +505,7 @@ function logFiles() {
 
 // One box; resolves with the pressed button's label. "Open the logs folder" opens it and asks again. With the
 // lifecycle log set no box is opened (the answer is null). One box at a time (audit minor 5): a box waits until the open
-// one is answered. An open box cannot be closed from here: the system's box on Linux does not obey the abort signal. Not
+// one is answered. The open one is not taken away for a newer one: on Linux it stayed on screen under the newer one. Not
 // shown, and resolving with DROPPED: a second "stopped" box, and the closing question while the "not answering" box,
 // which offers closing itself, is open.
 const DROPPED = Symbol('dropped');
@@ -584,7 +584,7 @@ async function pageStoppedBox() {
 }
 
 // G6-01: a page that stops answering is noticed by asking it something small every 5 s. Chromium's own 'unresponsive'
-// needs input and was not raised in the runs. On Windows the box closes by itself when the page answers again.
+// needs input and was not raised in the runs. The box closes by itself when the page answers again.
 const HANG_AFTER_MS = 30000;
 
 let lastProjectDir = null; // for "Open the project folder" while the page does not answer
@@ -606,9 +606,9 @@ function watchPage(contents) {
         asked.box = new AbortController();
         const choice = await askBox(texts.NOT_ANSWERING, ['Wait', CLOSE, RESTART], { cancelId: 0, signal: asked.box.signal,
           kind: 'hang' });
-        // An explicit choice counts even if the page has answered since: on Linux the box stays until it is answered.
+        if (waiting !== asked || asked.box.signal.aborted) return;
         if (choice === CLOSE || choice === RESTART) endApplication(choice === RESTART);
-        else if (waiting === asked && !asked.box.signal.aborted) arm();
+        else arm();
       }, HANG_AFTER_MS);
     };
     arm();
