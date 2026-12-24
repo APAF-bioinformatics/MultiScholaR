@@ -1,0 +1,31 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: standard labels",
+ "label": "uxfix2-qcnorm-b-labels",
+ "package_commit": "503142e5d73eba67b4a0282dc411540755822f06",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-g116-internal-standards.R",
+  "test-kit214-sample-columns.R",
+  "test-kit326-sepsis-fixes.R",
+  "test-omics-qc-core.R",
+  "test-ux-h1-typed-slider-value-browser.R",
+  "test-module-ci-metab-qc.R",
+  "test-kit235-lipid-metab-report-parser.R",
+  "test-kit260-itsd-default-pattern.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
