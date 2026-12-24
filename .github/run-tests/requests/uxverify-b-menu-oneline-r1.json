@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX audit verifier B: menu-oneline",
+  "label": "uxverify-b menu-oneline",
+  "package_commit": "c0192f522842376a1dfa4a50ca593ec3c6578207",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-b/run.R",
+      "args": [
+        "menu-oneline",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out",
+        "UXVB_FIX": "oneline"
+      },
+      "out": "ux-out",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 75
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
