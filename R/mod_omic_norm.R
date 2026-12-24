@@ -278,6 +278,33 @@ runOmicNormPreQc <- function(workflowData, experimentPaths, normData, addLog, ge
 #' @noRd
 omicNormRunButtonTexts <- function() list(busy = "Please wait: a step is still running...")
 
+#' The managed actions that save nothing and are asked for again, without an error, when the project moves on under them:
+#' the RUV choice diagnostics and the correlation tab's final PCA.
+#' @noRd
+workflowManagedQuietStale <- function(operation) grepl("(ruv[-_]diagnostics|_final_pca)$", operation)
+
+#' Buttons that save a change at the press (Finalize QC, the correlation filter's Apply and Skip) are greyed out while a
+#' step is running whose result that change would make outdated: the step would be refused and, inside a normalisation
+#' run, the run would stop. They stay usable while only a `workflowManagedQuietStale` action runs.
+#' @param omicType The binding's omic type.
+#' @param buttons The buttons' input ids in the calling module.
+#' @return NULL, invisibly.
+#' @noRd
+registerOmicCommitButtonState <- function(omicType, buttons) {
+    runner <- workflowOmicsManagedActions(omicType)
+    if (is.null(runner)) return(invisible(NULL))
+    shown <- new.env(parent = emptyenv())
+    shown$open <- TRUE
+    shiny::observe({
+        action <- if (is.function(runner$step$active)) runner$step$active()
+        open <- is.null(action) || workflowManagedQuietStale(action$operation)
+        if (identical(open, shown$open)) return()
+        shown$open <- open
+        for (button in buttons) shinyjs::toggleState(button, condition = open)
+    })
+    invisible(NULL)
+}
+
 #' KIT-261: under a managed session the Run button follows the omic's runner (a step of any of its tabs): disabled, with
 #' the busy label, while a step runs; enabled with its own label when none does. Sent only on a change (the first state
 #' is idle). Nothing is registered without a runner (in process); a runner without a step (a test double) counts as idle.

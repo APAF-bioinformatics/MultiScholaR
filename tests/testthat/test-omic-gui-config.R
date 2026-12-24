@@ -1372,7 +1372,8 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
         list(valid = FALSE, errors = "refused"))
     expect_identical(preflight_args, list(designMatrix = object@design_matrix, assayList = object@metabolite_data,
         contrastsTbl = contrasts, formulaString = "~ 0 + group", sampleIdCol = object@sample_id, groupCol = object@group_id,
-        requireContrasts = TRUE))
+        requireContrasts = TRUE, columnMapping = list(metabolite_id_col = object@metabolite_id_column,
+            annotation_col = object@annotation_id_column)))
     # The texts, the download and proteomics' plugins.
     for (da in list(lipid, metab)) {
         expect_identical(da$texts, c(status_ready = "Ready. Press 'Run Differential Abundance' to test {tested}.",

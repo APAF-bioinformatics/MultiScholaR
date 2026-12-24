@@ -88,6 +88,15 @@ omicsIdsAsText <- function(ids) {
     text
 }
 
+#' The named identifier columns of one table as text (`omicsIdsAsText`). Identifiers are labels: an ID column read as
+#' numbers is converted once, where the table enters the app and where the data object is made.
+#' @noRd
+omicsIdColumnsAsText <- function(table, columns) {
+    # only a numeric column is written back, so a table that needs no conversion is not copied
+    for (column in intersect(columns, names(table))) if (is.numeric(table[[column]])) table[[column]] <- omicsIdsAsText(table[[column]])
+    table
+}
+
 #' The rows of one contrast's table that were tested (a fold change and, where the table holds one, a p-value).
 #' @return `list(data, untested)`: the tested rows and the number left out.
 #' @noRd
@@ -134,9 +143,24 @@ daAddQvalueNote <- function(long, qvalue_warnings) {
     hit <- long$comparison %in% names_of_key
     if ("friendly_name" %in% names(long)) hit <- hit | long$friendly_name %in% names_of_key
     if (!is.na(keys$assay[[i]]) && "assay" %in% names(long)) hit <- hit & long$assay == keys$assay[[i]]
-    note[which(hit)] <- DA_QVALUE_NOTE
+    note[which(hit & !is.na(long$fdr_qvalue))] <- DA_QVALUE_NOTE
   }
   daPlaceQvalueNote(long, note)
+}
+
+#' The note on each row of one comparison's table whose q-value fell back: empty on a row without a q-value.
+#' @noRd
+daQvalueNoteRows <- function(table, fell_back) {
+  note <- rep(if (fell_back) DA_QVALUE_NOTE else "", nrow(table))
+  if ("fdr_qvalue" %in% names(table)) note[is.na(table$fdr_qvalue)] <- ""
+  note
+}
+
+#' A threshold as the summary text writes it: three decimals, a smaller one in full ("1e-30", not "0.000").
+#' @noRd
+daThresholdText <- function(q) {
+  if (!length(q) || is.na(q)) return("(empty)")
+  if (q > 0 && q < 0.0005) format(q) else sprintf("%.3f", q)
 }
 
 #' `long` with `q_value_note` directly after `fdr_qvalue`.

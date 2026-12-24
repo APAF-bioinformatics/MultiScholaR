@@ -298,7 +298,8 @@ runProtNormRuvSkipAtRuvHead <- function(input, output, workflowData, normData, e
   texts <- protNormRuvSkipTexts()
   runner <- workflowOmicsManagedActions("proteomics")
   if (!is.null(runner) && !is.null(shiny::isolate(runner$step$active()))) {
-    showNotificationFn(texts$busy, type = "warning", duration = 10)
+    logger::log_warn("A press of the RUV-III Skip was refused: a step is running")
+    showNotificationFn(texts$busy, type = "warning", duration = NULL)
     return(invisible(FALSE))
   }
   analysed <- identical(workflowDaResultStatus(manager), "current") ||

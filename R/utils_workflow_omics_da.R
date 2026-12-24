@@ -87,13 +87,17 @@ readSessionFileOrigin <- function(path) {
 sessionOriginQuestion <- function(path, open_project, source_dir) {
     if (is.null(path) || !length(source_dir) || !file.exists(path)) return(NULL)
     origin <- readSessionFileOrigin(path)
-    if (is.null(origin) || identical(as.character(origin$project), as.character(open_project))) return(NULL)
+    if (is.null(origin)) return(NULL)
+    name <- function(value) if (length(value) == 1L && !is.na(value) && nzchar(value)) as.character(value)
+    origin$project <- name(origin$project)
+    open_project <- name(open_project)
+    if (identical(origin$project, open_project) && !is.null(open_project)) return(NULL)
     inside <- startsWith(normalizePath(path, winslash = "/"), paste0(normalizePath(source_dir, winslash = "/", mustWork = FALSE), "/"))
     saved <- if (is.null(origin$saved)) "the file does not record when it was saved" else paste("saved on", origin$saved)
     from <- if (!is.null(origin$project)) sprintf("This saved data comes from another project, '%s' (%s).", origin$project, saved) else
         if (!inside) sprintf("This saved data does not record which project it came from (%s), and the file is not in the open project's folder.", saved)
     if (is.null(from)) return(NULL)
-    sprintf("%s Loading it brings its data into the open project '%s'.", from, open_project)
+    sprintf("%s Loading it brings its data into the open project%s.", from, if (is.null(open_project)) "" else sprintf(" '%s'", open_project))
 }
 
 #' Lipidomics' and metabolomics' load: the session archive, or an `.rds` (chosen, or the latest where no archive was

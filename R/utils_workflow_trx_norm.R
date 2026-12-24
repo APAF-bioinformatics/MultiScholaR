@@ -59,7 +59,7 @@ runTrxNormPublicationsInProcess <- function(manager, experiment_paths, addLog, g
     for (stage in c("raw", "tmm", "ruvs")) {
         runWorkflowOmicsPublicationInProcess(transcriptomicsDeclarationBinding, manager, "trx_qc_figures", list(stage = stage),
             experiment_paths)
-        addLog(sprintf("PCA and RLE (%s) generated", stage))
+        addLog(trxNormFiguresLogText(stage, gridValue$chosen$k))
     }
     runWorkflowOmicsPublicationInProcess(transcriptomicsDeclarationBinding, manager, "trx_ruv_publication", list(), experiment_paths)
     runWorkflowOmicsPublicationInProcess(transcriptomicsDeclarationBinding, manager, "trx_composite_figure",
@@ -98,6 +98,14 @@ trxNormRuvsLogText <- function(k) {
     "TMM normalisation done. No unwanted variation was removed."
 }
 
+#' The log line of one stage's figures. The last stage is the state the differential analysis reads; with no unwanted
+#' factor it is not named after RUV.
+#' @noRd
+trxNormFiguresLogText <- function(stage, k) {
+    if (identical(stage, "ruvs") && isTRUE(k == 0L)) return("PCA and RLE (after TMM; no unwanted variation removed) generated")
+    sprintf("PCA and RLE (%s) generated", stage)
+}
+
 #' The managed sequence: the raw figures and TMM/logCPM, then the grid, then the RUVs commit and its figures. Each later
 #' action names the products the earlier ones delivered, so each runs once those have. The arguments are the frame's
 #' managed call (`runOmicNormPipeline`); `binding` and `manager` are not read.
@@ -105,7 +113,7 @@ trxNormRuvsLogText <- function(k) {
 #' @noRd
 runTrxNormManaged <- function(binding, runner, manager, settings, normData, config, addLog, finish, failed) {
     held <- new.env(parent = emptyenv())
-    figures <- function(stage) omicsManagedProduct("trx_qc_figures", list(stage = stage), function(result) addLog(sprintf("PCA and RLE (%s) generated", stage)))
+    figures <- function(stage) omicsManagedProduct("trx_qc_figures", list(stage = stage), function(result) addLog(trxNormFiguresLogText(stage, held$k)))
     after_grid <- function() runner$run(list(
         omicsManagedCommit(trxNormRuvsStep(held$logcpm, held$grid, held$k), config, function(result) {
             # KIT-129 fourth pass items 3, 4: what the run did, with the RUVs step's check, for the RUV design section.
@@ -168,7 +176,8 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         return(invisible(FALSE))
     }
     normData$post_filter_obj <- getWorkflowStateReference(manager)
-    addLog(sprintf("Running TMM, the RUV grid (%s) and RUVs", settings$ruv_mode))
+    addLog(if (identical(settings$ruv_design, "none")) "Running TMM; no unwanted variation is to be removed" else
+        sprintf("Running TMM, the RUV grid (%s) and RUVs", settings$ruv_mode))
     failed <- function(error) {
         message <- paste("Normalization error:", trxConditionText(error))
         addLog(message)

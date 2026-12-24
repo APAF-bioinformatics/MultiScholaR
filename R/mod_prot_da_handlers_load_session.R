@@ -358,7 +358,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         logger::log_error(error_msg)
 
         shiny::showNotification(
-          error_msg,
+          paste("The saved session could not be loaded.", e$message),
           type = "error",
           duration = 10
         )

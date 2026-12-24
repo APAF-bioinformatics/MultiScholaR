@@ -181,7 +181,7 @@ trxPageCounts <- function(page, runs, id_column) {
     m <- as.matrix(page[, runs, drop = FALSE])
     # as.matrix of a frame with no rows is logical; the template's output types are the counts'.
     if (!nrow(m)) storage.mode(m) <- "double"
-    rownames(m) <- page[[id_column]]
+    rownames(m) <- omicsIdsAsText(page[[id_column]])
     m
 }
 
@@ -1103,7 +1103,7 @@ trxStageMatrix <- function(manager, source, stage, x) {
 trxSaveFigure <- function(plot, directory, name, width, height) {
     dir.create(directory, recursive = TRUE, showWarnings = FALSE)
     for (extension in c(".png", ".pdf")) {
-        ggplot2::ggsave(file.path(directory, paste0(name, extension)), plot, width = width, height = height, dpi = 300)
+        saveFigureFile(file.path(directory, paste0(name, extension)), plot, width = width, height = height, dpi = 300)
     }
     # KIT-131: the PNG device on Windows writes nothing, and says nothing, from 260 characters.
     checkWorkflowFigureFiles(file.path(directory, paste0(name, c(".png", ".pdf"))), "a figure was drawn but its file was not written")
@@ -1162,8 +1162,8 @@ computeWorkflowTrxQcFiguresAction <- function(manager, request, variant) {
         directory <- omicsStagedPublicationDir(request, "gene_qc_dir")
         # The last stage of a run without an unwanted factor removed nothing; its title says so (the file name is unchanged).
         shown <- if (identical(stage, "ruvs") && !any(startsWith(names(x$design), "W_"))) "after TMM (no unwanted variation removed)" else stage
-        ggplot2::ggsave(file.path(directory, paste0("trx_", stage, "_pca.png")), trxPcaPlot(stats$pca, paste("PCA:", shown)), width = 7, height = 6, dpi = 150)
-        ggplot2::ggsave(file.path(directory, paste0("trx_", stage, "_rle.png")), trxRlePlot(stats$rle, paste("RLE:", shown)), width = 9, height = 6, dpi = 150)
+        saveFigureFile(file.path(directory, paste0("trx_", stage, "_pca.png")), trxPcaPlot(stats$pca, paste("PCA:", shown)), width = 7, height = 6, dpi = 150)
+        saveFigureFile(file.path(directory, paste0("trx_", stage, "_rle.png")), trxRlePlot(stats$rle, paste("RLE:", shown)), width = 9, height = 6, dpi = 150)
         checkWorkflowFigureFiles(file.path(directory, paste0("trx_", stage, c("_pca.png", "_rle.png"))), "a figure was drawn but its file was not written")
         list(saved = TRUE, stats = saveWorkflowStateValue(manager$.context, stats, "trx-qc-stats", codec = "rds"))
     })

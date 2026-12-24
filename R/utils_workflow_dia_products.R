@@ -176,7 +176,7 @@ styleWorkflowDiaQcPlot <- function(product, style) {
 #' @return Explicit rendered-asset envelope.
 #' @noRd
 renderWorkflowDiaQcProduct <- function(product, style, format, dimensions,
-    dpi = 150, savePlotFn = ggplot2::ggsave) {
+    dpi = 150, savePlotFn = saveFigureFile) {
   if (!format %in% c("png", "pdf") || !is.integer(dimensions) ||
       length(dimensions) != 2L || anyNA(dimensions) || any(dimensions < 1L) ||
       !is.numeric(dpi) || length(dpi) != 1L || !is.finite(dpi) || dpi <= 0) {

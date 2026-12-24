@@ -15,6 +15,13 @@
  * DRAFT WORDING FOR THE OWNER (VAL-1254). The design tab keeps the saved order of groups and factors after a load. A load that moves files aside says which step writes the summary files, and a transcriptomics session saved in another project says which one.
 
  * DRAFT WORDING FOR THE OWNER (VAL-1254). After a saved session is loaded, the step bar ticks the steps it holds, the Normalization tab shows the run again (where the session file holds it) and the message says what to press next.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, figures). Saved PDF figures keep Greek and other letters that R's standard PDF device wrote as dots (for example "α-tocopherol"), in proteomics, lipidomics, metabolomics, transcriptomics and integration. Where R has Cairo graphics, ordinary letters in these PDFs are now set in the system's sans-serif font instead of Helvetica; size and layout are unchanged.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). When no sample is left (for example after a correlation filter that removed all of them), pressing Run says so and what to do; in lipidomics and metabolomics it ended the app session.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Numeric identifiers such as 100000 are no longer written as 1e+05. Unequal group sizes no longer lose the before-normalisation columns. The status line says what Run would refuse instead of "Ready".
+
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). RNA-seq: when no unwanted variation was removed, the figures, their titles and the log no longer name RUV.
 
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Lipidomics, metabolomics and transcriptomics: a numeric identifier column no longer stops differential analysis; identifiers are read as labels.
@@ -42,6 +49,9 @@
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Proteomics results files: the columns that were named raw. are now log2_before_normalisation. and hold the values after quality control and before normalisation; where those are not available the columns are left out and the app says why. Statistics are unchanged.
 
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Result figures have a description for screen readers; a volcano plot's description gives the counts it shows.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). While another step is running, the differential analysis page says so and its Run button waits; a refused press stays on screen. It can no longer run before the correlation filter has been applied or skipped.
+
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). "Load Filtered Session" now asks before loading saved data that another project wrote, naming that project and the date; where an older file records no project and is not in the open project's folder, it says so. Saved proteomics sessions now record the project that wrote them.
 
  * DRAFT WORDING FOR THE OWNER (UX review, wrap-up of the audit findings). Text only. On DIA with limpa, after a RUV-III request that failed, choosing the no-RUV option does not end the failure by itself: the messages now say to press "Compute RUV-III Covariates" to confirm. Where no search over control proteins ran, the RUV plot and table say so instead of "Run normalization...". The label of the control search, the help above its table and the share-of-controls line are corrected for a supplied control list and for runs with no recorded share. Protein replicate filter: supplied control proteins are kept if they have any value. The "skipped" notice for between-sample normalisation says the method is None, the default for this route. The Undo question mentions a running step only while one is running: the tab's own step "is stopped"; for a step on another tab, named, it says that undoing does not stop it but that its result will not be used. Where the imported data is no longer in the session, the Undo button of the Q-value Filter tab is greyed out and says "Nothing to undo on this tab".

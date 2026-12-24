@@ -40,7 +40,8 @@ diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready =
     if (isTRUE(analysisComplete)) {
         diaDaStatusText(length(contrastsAvailable))
     } else if (isTRUE(ready) && length(blocker) == 1L && !is.null(texts[["status_not_ready"]])) {
-        paste0("[NOT READY] ", blocker)
+        # the panel's label already says "not ready"
+        paste0("[NOT READY] ", sub("^Not ready yet: finish", "Finish", blocker))
     } else if (!isTRUE(ready) && !is.null(texts[["status_not_ready"]])) {
         texts[["status_not_ready"]]
     } else if (length(contrastsAvailable) && !is.null(texts[["status_ready_n"]])) {
@@ -330,7 +331,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                     sprintf(paste("The fold-change cutoff box (%.2f) differs from the cutoff the analysis ran at (%.2f);",
                         "the interactive volcano plot uses the analysis's cutoff."), lfcCutoff, as.numeric(run_lfc))
                 return(paste(c(sprintf("Total proteins: %d", counts$total),
-                    sprintf("Significant (%s < %.3f): %d", decided_label, daQValThresh, counts$significant),
+                    sprintf("Significant (%s < %s): %d", decided_label, daThresholdText(daQValThresh), counts$significant),
                     sprintf("Up-regulated: %d", counts$up), sprintf("Down-regulated: %d", counts$down),
                     # KIT-309 (VAL-531): the rows without a p-value split by reason; the two sum to `not_tested`; the second line
                     # is shown only above 0 (the first stays shown at 0, KIT-204)
@@ -365,7 +366,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
 
                     paste(c(
                         sprintf("Total proteins: %d", total_genes),
-                        sprintf("Significant (%s < %.3f): %d", decided_label, daQValThresh, significant),
+                        sprintf("Significant (%s < %s): %d", decided_label, daThresholdText(daQValThresh), significant),
                         sprintf("Up-regulated: %d", up_reg),
                         sprintf("Down-regulated: %d", down_reg),
                         not_tested,
@@ -411,7 +412,7 @@ diaDaDownloadContent <- function(daResultsList, file, manager = getDIAActiveMana
     before <- protDaBeforeNormalisation(manager)
     columns <- unique(unlist(lapply(results, `[[`, "columns"), use.names = FALSE))
     columns <- if (is.null(before)) columns[!startsWith(columns, "raw.")] else
-        sub("^raw\\.", "log2_before_normalisation.", columns)
+        sub("^raw\\.", "log2_before_normalisation.", columns[!isDaRawPadding(columns)])
     noted <- any(vapply(results, function(result) length(result$qvalue_warnings) > 0L, logical(1)))
     if (noted && !"q_value_note" %in% columns) columns <- append(columns, "q_value_note", after = match("fdr_qvalue", columns, nomatch = length(columns)))
     first <- TRUE
@@ -420,7 +421,7 @@ diaDaDownloadContent <- function(daResultsList, file, manager = getDIAActiveMana
         table <- as.data.frame(materializeDIATable(manager$.context, result$tables$da_proteins_long, NULL))
         labelled <- labelProtDaBeforeColumns(table, before, daResultsList$protein_id_column)
         table <- labelled$table
-        if (noted) table$q_value_note <- rep(if (length(result$qvalue_warnings)) DA_QVALUE_NOTE else "", nrow(table))
+        if (noted) table$q_value_note <- daQvalueNoteRows(table, length(result$qvalue_warnings) > 0L)
         reason <- reason %||% labelled$reason
         for (absent in setdiff(columns, names(table))) table[[absent]] <- NA
         utils::write.table(table[, columns, drop = FALSE], file, sep = ",", dec = ".", qmethod = "double",

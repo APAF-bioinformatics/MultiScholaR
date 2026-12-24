@@ -1204,7 +1204,7 @@
         "transcriptomics_workflow-de-contrasts_display": "Sera_vs_RPMI",
         "transcriptomics_workflow-de-da_residual_df_lines": "<NULL>",
         "transcriptomics_workflow-de-da_results_table": "<req>",
-        "transcriptomics_workflow-de-da_status": "Ready. Press 'Run Differential Expression' to test Sera_vs_RPMI. The test uses your filtered read counts and allows for sequencing depth (TMM factors).",
+        "transcriptomics_workflow-de-da_status": "Ready. Press 'Run Differential Expression' to test Sera_vs_RPMI. The test uses your filtered read counts and allows for sequencing depth (TMM factors). It also adjusts for 2 unwanted factors from the normalisation.",
         "transcriptomics_workflow-de-da_summary_stats": "<req>",
         "transcriptomics_workflow-de-da_test_notice": "<ui> 02ec7841b973d3ca24667511689d185f1c6b7cd008a67204325bf6f93063c217",
         "transcriptomics_workflow-de-download_da_results": "<download>",

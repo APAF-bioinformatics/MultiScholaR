@@ -30,3 +30,16 @@ test_that("a native archive's project is read from its manifest", {
     withr::with_dir(staged, utils::tar(archive, "manifest.json", tar = "internal"))
     expect_identical(readSessionFileOrigin(archive), list(project = "trial B", saved = "2026-12-20 14:05"))
 })
+
+test_that("the replace question says that saved files stay only for the omics where loading leaves them", {
+    kept <- "Loading the saved data replaces the analysis that is open. Your differential results on this page will be cleared; the files already saved in the project folder stay."
+    moved <- paste("Loading the saved data replaces the analysis that is open. Your differential results on this page will be cleared.",
+        "Files in the project folder that differ from the saved data are moved into a folder named replaced_by_session_load; other files stay.")
+    for (omic in c("lipidomics", "metabolomics")) {
+        expect_identical(daSessionReplaceText(omic, "/p/lipid_filtered_session_data_latest.rds"), kept)
+        expect_identical(daSessionReplaceText(omic, "/p/session.msdia.tar"), moved)
+        expect_identical(daSessionReplaceText(omic, "/p/filtered_session_latest.json"), moved)
+    }
+    expect_identical(daSessionReplaceText("transcriptomics"),
+        "Loading the saved data replaces the analysis that is open. Your differential results on this page will be cleared.")
+})

@@ -333,6 +333,7 @@ omicDaNothingPassesText <- function(results, contrast, assay, show, q, lfc, colu
     if (is.null(results) || !nrow(results) || !isTRUE(show %in% c("significant", "up", "down"))) return(NULL)
     if (!isTRUE(assay %in% c("All", "Combined"))) results <- omicDaFilterRows(results, contrast, assay, "all_or_combined") else
         results <- omicDaFilterRows(results, contrast, NULL, "all_or_combined")
+    if (!length(q) || is.na(q)) return(sprintf("The threshold box is empty. Enter a threshold to see which %s pass.", noun))
     passes <- which(results[[columns$significance]] < q)
     if (show == "up") passes <- passes[which(results[[columns$fold_change]][passes] > lfc)]
     if (show == "down") passes <- passes[which(results[[columns$fold_change]][passes] < -lfc)]
@@ -371,15 +372,18 @@ omicDaSummaryText <- function(daResults, selectedContrast, selectedAssay, daQVal
         } else untested & results[[id_column]] %in% unlist(ruv_ids, use.names = FALSE)
     }
     paste(c(sprintf("Total %s: %d", summary$noun, total),
-        sprintf("Significant (%s < %.3f): %d (%.1f%%)", summary$significance_label, counted_at, sig, 100 * sig / max(total, 1)),
+        sprintf("Significant (%s < %s): %d (%.1f%%)", summary$significance_label, daThresholdText(counted_at), sig, 100 * sig / max(total, 1)),
         sprintf("  Up-regulated: %d", sum(results$significant == "Up", na.rm = TRUE)),
         sprintf("  Down-regulated: %d", sum(results$significant == "Down", na.rm = TRUE)),
         if (isTRUE(summary$not_tested)) sprintf("Not tested (no value in a compared group): %d", sum(untested & !by_ruv)),
         if (isTRUE(summary$not_tested) && any(by_ruv)) sprintf("Not tested (RUV could not correct them, because of missing values): %d", sum(by_ruv)),
-        if (!isTRUE(all.equal(counted_at, as.numeric(daQValThresh)))) sprintf(paste("The threshold box (%s < %.3f) differs",
-            "from the threshold the analysis ran at (%s < %.3f); %s use the box."),
-            summary$significance_label, daQValThresh, summary$significance_label, counted_at,
-            boxConsumers)),
+        if (!isTRUE(all.equal(counted_at, as.numeric(daQValThresh)))) {
+            if (!length(daQValThresh) || is.na(daQValThresh)) sprintf(paste("The threshold box is empty; the analysis ran at %s < %s.",
+                "Enter a number in the box for %s."), summary$significance_label, daThresholdText(counted_at), boxConsumers) else
+                sprintf(paste("The threshold box (%s < %s) differs from the threshold the analysis ran at (%s < %s); %s use the box."),
+                    summary$significance_label, daThresholdText(daQValThresh), summary$significance_label, daThresholdText(counted_at),
+                    boxConsumers)
+        }),
         collapse = "\n")
 }
 

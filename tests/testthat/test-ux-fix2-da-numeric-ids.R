@@ -1,39 +1,70 @@
-# G2-05: an identifier column that holds only numbers runs through the differential analysis; identifiers are labels.
+# Audit M2: identifiers are labels. An all-digit ID column is read as numbers, and 100000 must not become 1e+05.
+numericIds <- c(100000, 200000, 1000000, 1001)
+numericIdText <- c("100000", "200000", "1000000", "1001")
 
-g205Assay <- function(ids) {
-    data.frame(id = ids, name = paste("feature", seq_along(ids)), s1 = c(1, 2, 3), s2 = c(2, 3, 4),
-        s3 = c(3, 5, 7), s4 = c(4, 6, 9))
+numericIdTable <- function(idColumn, annotationColumn = "Name") {
+  table <- data.frame(id = numericIds, name = c("007", "met2", "met3", "met4"), s1 = c(5, 6, 7, 8), s2 = c(8, 7, 6, 5))
+  names(table)[1:2] <- c(idColumn, annotationColumn)
+  table
 }
-g205Design <- data.frame(Run = paste0("s", 1:4), group = c("A", "A", "B", "B"))
 
-test_that("G2-05: numeric and text identifiers name the matrix rows and the annotation alike", {
-    for (prepare in list(prepareLipidDaAssayInput, prepareMetabDaAssayInput)) {
-        numbers <- prepare(g205Assay(c(1, 100000, 200000)), "a", g205Design, "Run", "id", "name")
-        expect_identical(rownames(numbers$expr_matrix), c("1", "100000", "200000"))
-        expect_identical(numbers$annotation_info[[1L]], c("1", "100000", "200000"))
-        text <- prepare(g205Assay(c("007", "A-1", "100000")), "a", g205Design, "Run", "id", "name")
-        expect_identical(rownames(text$expr_matrix), c("007", "A-1", "100000"))
-        expect_identical(text$annotation_info[[1L]], c("007", "A-1", "100000"))
-    }
+test_that("lipid, metabolite and RNA data objects hold their identifiers as text", {
+  design <- data.frame(Sample_ID = c("s1", "s2"), group = c("A", "B"))
+  lipid <- createLipidomicsAssayData(list(pos = numericIdTable("database_identifier", "lipid_identification")), design)
+  expect_identical(lipid@lipid_data$pos$database_identifier, numericIdText)
+  expect_identical(lipid@lipid_data$pos$lipid_identification[[1L]], "007")
+  metab <- createMetaboliteAssayData(list(pos = numericIdTable("database_identifier", "metabolite_identification")), design)
+  expect_identical(metab@metabolite_data$pos$database_identifier, numericIdText)
+  trx <- createTranscriptomicsAssayData(list(counts = numericIdTable("GeneID", "GeneName")),
+    data.frame(Run = c("s1", "s2"), group = c("A", "B")), c("A", "B"))
+  expect_identical(trx@count_data$counts$GeneID, numericIdText)
+  expect_identical(rownames(trxAssayInputs(trx)$counts), numericIdText)
 })
 
-test_that("G2-05: numeric gene identifiers join the transcriptomics results", {
-    top <- data.frame(logFC = c(1, -1), FDR = c(0.01, 0.02), row.names = c("100000", "7157"))
-    counts <- data.frame(GeneID = c(7157, 100000), GeneName = c("TP53", ""))
-    out <- trxAnnotateDe(top, counts, "B-A")$de_annotated
-    expect_identical(out$GeneID, c("100000", "7157"))
-    expect_identical(out$DisplaySymbol, c("100000", "TP53"))
+test_that("a page of counts names its rows by the identifier as written", {
+  page <- numericIdTable("GeneID", "GeneName")
+  expect_identical(rownames(trxPageCounts(page, c("s1", "s2"), "GeneID")), numericIdText)
 })
 
-test_that("G2-05: the preflight before the run does not take a numeric identifier column for a sample", {
-    design <- data.frame(Run = c("s1", "s2", "s3", "s4"), group = rep(c("A", "B"), each = 2), replicates = c(1, 2, 1, 2))
-    contrasts <- data.frame(contrasts = "groupB-groupA", friendly_names = "B_vs_A")
-    assay <- data.frame(Feature.Name = 1001:1003, s1 = c(1, 2, 3), s2 = c(2, 3, 4), s3 = c(3, 4, 5), s4 = c(4, 5, 6))
-    metab <- methods::new("MetaboliteAssayData", metabolite_data = list(a = assay), design_matrix = design,
-        metabolite_id_column = "Feature.Name", annotation_id_column = "Feature.Name", sample_id = "Run", group_id = "group")
-    preflight <- omicGuiMetabDa()$preflight(metab, contrasts, "~ 0 + group")
-    expect_identical(preflight$errors, character())
-    lipid <- methods::new("LipidomicsAssayData", lipid_data = list(a = assay), design_matrix = design,
-        lipid_id_column = "Feature.Name", annotation_id_column = "Feature.Name", sample_id = "Run", group_id = "group")
-    expect_identical(validateLipidDaAnalysisPreflight(lipid, contrasts, "~ 0 + group")$errors, character())
+test_that("a proteomics import holds numeric protein and gene identifiers as text", {
+  read <- function(filepath, use_precursor_norm) list(
+    data = data.frame(Protein.Group = numericIds, Protein.Ids = numericIds, Genes = numericIds, Run = "r1", Precursor.Quantity = 1:4),
+    column_mapping = list(protein_col = "Protein.Group"))
+  result <- importProteomicsData("diann", "unused", readers = list(diann = read))
+  for (column in c("Protein.Group", "Protein.Ids", "Genes")) expect_identical(result$data[[column]], numericIdText)
+  expect_identical(result$data$Precursor.Quantity, 1:4)
+})
+
+test_that("the lipid, metabolite and RNA imports write and return all-digit identifiers as written", {
+  for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+    id <- if (omic == "transcriptomics") "GeneID" else "database_identifier"
+    name <- if (omic == "transcriptomics") "GeneName" else "Name"
+    dir <- file.path(tempfile(paste0("ux-ids-", omic)), "source")
+    dir.create(dir, recursive = TRUE)
+    file <- file.path(dir, "a1.tsv")
+    writeLines(c(paste(id, name, "s1", "s2", sep = "\t"),
+      paste(numericIdText, paste0("n", 1:4), 5:8, 8:5, sep = "\t")), file)
+    config <- omicGuiConfig(omic)
+    preview <- config$import$preview(file, import = config$import)
+    result <- importOmicsTables(list(assay1_name = config$import$assay_names[[1L]] %||% "counts", assay1_data = preview$assay_data,
+      assay1_file = file, vendor_format = "custom", detected_format = preview$detected_format, id_col = id,
+      annotation_col = name, sample_columns = c("s1", "s2"), sanitize_names = FALSE, is_pattern = "",
+      experiment_paths = list(source_dir = dir)), config)
+    expect_identical(result$assays[[1L]][[id]], numericIdText, label = omic)
+    written <- list.files(dir, pattern = "[.](tsv|tab|csv)$", full.names = TRUE, recursive = TRUE)
+    text <- unlist(lapply(setdiff(written, file), readLines))
+    expect_false(any(grepl("e[+]0", text)), label = paste(omic, "saved files"))
+  }
+})
+
+test_that("an existing proteomics design is read back with its identifiers as written", {
+  file <- tempfile(fileext = ".tab")
+  writeLines(c("Protein.Group\tRun\tPrecursor.Quantity", paste(numericIdText, "r1", 1:4, sep = "\t")), file)
+  read <- eval(formals(loadProtDesignImportedConfigAndTables)$readTabular, environment(loadProtDesignImportedConfigAndTables))
+  expect_identical(read(file)$Protein.Group, numericIdText)
+})
+
+test_that("the MaxLFQ roll-up reads its protein accessions back as text", {
+  body <- paste(deparse(computeDIAReferenceIQRollup), collapse = " ")
+  expect_match(body, "omicsIdColumnsAsText(read_fn(iqOutputFile", fixed = TRUE)
 })

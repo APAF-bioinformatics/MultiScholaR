@@ -1623,7 +1623,7 @@ integrationWriteResults <- function(results, staged, texts = integrationGuiTexts
     safe <- function(text) gsub("[^A-Za-z0-9_-]", "_", text)
     save <- function(plot, name) {
         path <- file.path(staged$mofa_plots_dir, paste0(safe(name), ".", p$figure_format))
-        ggplot2::ggsave(path, plot, width = p$figure_width, height = p$figure_height, units = "in", dpi = p$figure_dpi)
+        saveFigureFile(path, plot, width = p$figure_width, height = p$figure_height, units = "in", dpi = p$figure_dpi)
         path
     }
     figures <- c(save(integrationPlotVariance(results, texts), "variance_explained"),
