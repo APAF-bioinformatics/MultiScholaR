@@ -87,3 +87,19 @@ omicsIdsAsText <- function(ids) {
     text[is.na(ids)] <- NA_character_
     text
 }
+
+#' The rows of one contrast's table that were tested (a fold change and, where the table holds one, a p-value).
+#' @return `list(data, untested)`: the tested rows and the number left out.
+#' @noRd
+omicDaTestedRows <- function(contrast_data) {
+    untested <- is.na(contrast_data$logFC)
+    if ("raw_pvalue" %in% names(contrast_data)) untested <- untested | is.na(contrast_data$raw_pvalue)
+    list(data = contrast_data[!untested, , drop = FALSE], untested = sum(untested))
+}
+
+#' The sentence under an interactive volcano that leaves untested features out.
+#' @noRd
+omicDaUntestedText <- function(n, noun) {
+    if (n == 1L) return(sprintf("1 %s could not be tested and is not shown.", noun))
+    sprintf("%d %ss could not be tested and are not shown.", n, noun)
+}

@@ -593,7 +593,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
         assays <- unique(long$assay)
         if (is.null(assays) && single) assays <- names(results$significant_counts)
         shiny::updateSelectInput(session, "volcano_assay", choices = c("Combined", assays),
-            selected = if (single) assays[[1L]] else "Combined")
+            selected = if (length(assays)) assays[[1L]] else "Combined")
         shiny::updateSelectInput(session, "heatmap_assay", choices = c("Combined", assays), selected = "Combined")
         shiny::updateSelectInput(session, "table_assay", choices = c("All", unique(long$assay)), selected = "All")
         logger::log_info(sprintf("   Updated dropdowns: %d contrasts, %d assays", length(contrasts), length(assays)))
@@ -601,7 +601,7 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
             tableAssayChoices = c("All", unique(long$assay)))
     }
     logger::log_info("   Writing DA results to disk...")
-    export <- if (!is.null(export)) reportWorkflowOmicsDaExport(export, heatmaps = omicDaSavesHeatmaps(da)) else exportOmicDaInProcess(workflowData, experimentPaths, da, binding)
+    export <- if (!is.null(export)) omicDaReportExport(export, experimentPaths, da) else exportOmicDaInProcess(workflowData, experimentPaths, da, binding)
     # KIT-243 (part D): the publication completed on either path, so its marker is cleared.
     if (identical(export$status, "completed")) clearWorkflowDaPublicationPending(experimentPaths)
     invisible(c(choices, list(export = export)))
@@ -635,7 +635,17 @@ exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding) {
             list(), experimentPaths)
     }, error = function(e) list(success = FALSE, message = conditionMessage(e)))
     if (is.function(da$run$export_report)) display <- da$run$export_report(display)
-    reportWorkflowOmicsDaExport(display, shiny::showNotification, heatmaps = omicDaSavesHeatmaps(da))
+    omicDaReportExport(display, experimentPaths, da)
+}
+
+#' The export's notice, naming heat maps only when their files were written (G2-09); a heat map that was expected and is
+#' not on disk is said.
+#' @noRd
+omicDaReportExport <- function(export, experimentPaths, da) {
+    expected <- omicDaSavesHeatmaps(da)
+    graphs <- experimentPaths$publication_graphs_dir
+    written <- expected && (is.null(graphs) || length(list.files(file.path(graphs, "Heatmaps"))) > 0L)
+    reportWorkflowOmicsDaExport(export, shiny::showNotification, heatmaps = written, heatmaps_missing = expected && !written)
 }
 
 # ------------------------------------------------------------------------------------------------

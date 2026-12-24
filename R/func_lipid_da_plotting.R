@@ -153,6 +153,9 @@ generateLipidDAVolcanoPlotGlimma <- function(
     # Prepare volcano plot annotation table with Inf/NaN protection.
     # Zero FDR values stand in at a tenth of the smallest positive FDR; when no positive FDR exists
     # the floor is .Machine$double.xmin (KIT-069, roar BUG-17: min(numeric(0)) is Inf and dropped every row).
+    # G2-10: a feature with no value in a compared group was not tested; it is left out of the plot and counted below it.
+    tested <- omicDaTestedRows(contrast_data)
+    contrast_data <- tested$data
     positive_fdr <- contrast_data[[fdr_col]][is.finite(contrast_data[[fdr_col]]) & contrast_data[[fdr_col]] > 0]
     zero_fdr_floor <- if (length(positive_fdr) > 0) min(positive_fdr) * 0.1 else .Machine$double.xmin
     volcano_tab <- contrast_data |>
@@ -213,7 +216,7 @@ generateLipidDAVolcanoPlotGlimma <- function(
         counts_mat[is.na(counts_mat) | is.nan(counts_mat) | is.infinite(counts_mat)] <- 0
     }
 
-    dm <- theObject@design_matrix
+    dm <- as.data.frame(theObject@design_matrix)
     rownames(dm) <- dm[[theObject@sample_id]]
     groups <- dm[sample_cols, theObject@group_id]
 
@@ -256,8 +259,8 @@ generateLipidDAVolcanoPlotGlimma <- function(
     rownames(clean_anno) <- as.character(volcano_tab$lipid_id)
 
     # 3. Prepare status vector (1 = Up, -1 = Down, 0 = Not Sig)
-    status_vec <- ifelse(volcano_tab$significant == "Up", 1,
-                    ifelse(volcano_tab$significant == "Down", -1, 0))
+    status_vec <- ifelse(volcano_tab$significant %in% "Up", 1,
+                    ifelse(volcano_tab$significant %in% "Down", -1, 0))
 
     # Generate Glimma widget
     tryCatch(
@@ -286,6 +289,10 @@ generateLipidDAVolcanoPlotGlimma <- function(
             if (missing_drawn_at_zero) {
                 glimma_widget <- htmlwidgets::prependContent(glimma_widget,
                     htmltools::tags$p(class = "help-block", omicGuiLog2Texts()[["volcano_missing"]]))
+            }
+            if (tested$untested > 0L) {
+                glimma_widget <- htmlwidgets::appendContent(glimma_widget,
+                    htmltools::tags$p(class = "help-block", omicDaUntestedText(tested$untested, "lipid")))
             }
 
             logger::log_info("--- Exiting generateLipidDAVolcanoPlotGlimma (success) ---")
@@ -553,7 +560,7 @@ generateLipidDAHeatmap <- function(
     )
 
     # Get column annotations (groups)
-    dm <- theObject@design_matrix
+    dm <- as.data.frame(theObject@design_matrix)
     rownames(dm) <- dm[[theObject@sample_id]]
     col_groups <- dm[colnames(expr_matrix), theObject@group_id]
 

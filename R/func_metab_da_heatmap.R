@@ -247,7 +247,7 @@ generateMetabDAHeatmap <- function(
     )
 
     # Get column annotations (groups)
-    dm <- theObject@design_matrix
+    dm <- as.data.frame(theObject@design_matrix)
     rownames(dm) <- dm[[theObject@sample_id]]
     col_groups <- dm[colnames(expr_matrix), theObject@group_id]
 
