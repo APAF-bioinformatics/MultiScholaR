@@ -1276,6 +1276,7 @@ restartOmicNormState <- function(normData, workflowData, omicType) {
     normData$ruv_optimization_results <- normData$correlation_results <- list()
     normData$qc_plot_paths <- list()
     normData$normalization_log <- character(0)
+    normData$itsd_outcome <- NULL # the "Last run: N internal standards" line (lane qcnorm)
     normData$plot_refresh_trigger <- shiny::isolate(normData$plot_refresh_trigger %||% 0) + 1
     invisible(normData)
 }

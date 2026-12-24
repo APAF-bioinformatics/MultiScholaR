@@ -154,6 +154,7 @@ test_that("(a) parity: trx refuses a misaligned design at finalise, with no comm
 # (tabs, peptide_DIA, protein_DIA/TMT/LFQ); ids, id_counts and outputs are unchanged.
 # UX wrap-up (2026-12-24): re-frozen from run 51422410939 after "Revert" became "Undo last step" and the replicate filter's
 # control sentence changed; ids, id_counts and outputs are unchanged.
+# G3-02 (2026-12-25): one id more in the three shared omics, "Undo last step" on Finalize QC.
 omicQcFrozen <- list(
     # The tab's own UI (the well panel, title and `dynamic_qc_tabs` slot).
     static = c(lipid_qc = "8961d9dce8d1c7b7cc0e567d3178fcf5ce894824e37c7e3975ab0d10de268878",
@@ -197,7 +198,7 @@ omicQcFrozen <- list(
         prot_DIA_LIMPA = "b78791ba561d4441ad8cefc91881f4e1734c55b9a29bc95fb233c0b4a938a252",
         prot_TMT = "4952ee03c41953bfa964e2d2f9510234b55749561dc0fa41fe7d7facf584737c",
         prot_LFQ = "4952ee03c41953bfa964e2d2f9510234b55749561dc0fa41fe7d7facf584737c"),
-    id_counts = c(lipid_qc = 43L, metab_qc = 43L, trx_qc = 40L, prot_DIA = 94L, prot_DIA_LIMPA = 47L,
+    id_counts = c(lipid_qc = 44L, metab_qc = 44L, trx_qc = 41L, prot_DIA = 94L, prot_DIA_LIMPA = 47L,
         prot_TMT = 39L, prot_LFQ = 39L),
     # The outputs the tab's server and its started sub-modules register (proteomics' start on the
     # design's trigger only).

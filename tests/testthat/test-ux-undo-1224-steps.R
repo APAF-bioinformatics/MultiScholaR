@@ -30,7 +30,12 @@ test_that("G1-07: the guard asks only when there is something to lose; only the 
     handler <- NULL
     shown <- 0L
     guard <- installReimportGuard(list(), list(ns = function(id) id), bus, omicGuiConfig("proteomics"),
-        observeEventFn = function(event, expr) handler <<- function() expr,
+        # Evaluated at each press, as an observer is (a promise would run once only).
+        observeEventFn = function(event, expr) {
+            body <- substitute(expr)
+            caller <- parent.frame()
+            handler <<- function() eval(body, caller)
+        },
         showModal = function(ui) shown <<- shown + 1L, removeModal = function() NULL)
     proceeded <- 0L
     readable <- FALSE
