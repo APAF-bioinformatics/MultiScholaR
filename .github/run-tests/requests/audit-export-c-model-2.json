@@ -1,0 +1,23 @@
+{
+  "requested_by": "Third audit of ux-fix-export-1224: DA model after a changed formula, 39749503 versus d26cf5cd",
+  "label": "audit-export-c-model-2",
+  "package_commit": "9f7df76dade65c4ab5b5516a64c43d67a7fc6b00",
+  "base_commit": "904cafd0b5cea5d52057bfcc06c2b82a1d763096",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export6-probes.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
