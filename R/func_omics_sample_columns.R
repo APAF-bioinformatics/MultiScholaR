@@ -73,6 +73,10 @@ OMICS_VENDOR_NON_SAMPLE_COLUMNS <- c(
 #' @noRd
 OMICS_VENDOR_NON_SAMPLE_PATTERN <- "^(annot\\.|group area:|group cv|ratio:|p-value:|adj\\. p-value:|log2 fold change:|mzcloud|mzvault)"
 
+#' Names a first column that runs 1 to n is often given; beside a gene-ID column it is not taken as a sample.
+#' @noRd
+OMICS_ORDINAL_NAMES <- c("x", "no", "n")
+
 #' Names of a column that numbers the rows, and of a gene-ID column (exact lower-case names).
 #' @noRd
 OMICS_ROW_NUMBER_NAMES <- c("", "row", "rownum", "row_number", "index", "unnamed: 0")
@@ -124,6 +128,21 @@ omicsRowNumberColumns <- function(table) {
         found[[1L]] <- is.numeric(x) && !anyNA(x) && (all(x == seq_len(rows)) || all(x == seq_len(rows) - 1L))
     }
     found
+}
+
+#' A first column called X, No or n that numbers the rows of a table with a gene-ID column further on; `character()`
+#' when there is none.
+#' @noRd
+omicsOrdinalColumn <- function(table) {
+    names <- tolower(trimws(names(table)))
+    if (length(names) > 1L && names[[1L]] %in% OMICS_ORDINAL_NAMES && any(names[-1L] %in% OMICS_GENE_ID_NAMES) &&
+        omicsRowNumberColumns(table)[[1L]]) names(table)[[1L]] else character()
+}
+
+#' The columns of a count table that are not samples, among `columns`: by name, or because they number the rows.
+#' @noRd
+omicsCountNonSample <- function(table, columns) {
+    omicsNonSampleColumns(columns, "counts") | columns %in% omicsOrdinalColumn(table)
 }
 
 #' The statistic columns of an MS-DIAL alignment table: those marked `Average` or `Stdev` in a line above the names.

@@ -224,11 +224,11 @@ test_that("B4: gene identifiers, positions and row numbers are not samples", {
   x <- audit_table("GeneID", whole = TRUE)
   x$EntrezID <- 7000L + seq_len(8)
   x$Start <- 100L * seq_len(8)
-  x <- cbind(index = seq_len(8), x)
+  x <- cbind(n = seq_len(8), x)
   path <- audit_write(x, "ids.tsv")
   expect_identical(previewTrxCountsImport(path)$import_result$sample_columns, audit_samples)
   lines <- readLines(path)
-  lines[[1]] <- sub("^index\t", "\t", lines[[1]])
+  lines[[1]] <- sub("^n\t", "\t", lines[[1]])
   writeLines(lines, path)
   preview <- previewTrxCountsImport(path)
   expect_identical(preview$import_result$sample_columns, audit_samples)
@@ -425,7 +425,8 @@ test_that("Thousands commas that nothing contradicts are read, with every 1,234 
     expect_identical(preview$assay_data$KO_2, c(1234, 5, 6))
     expect_identical(preview$assay_data$WT_1, c(1234.5, 0.5, 7))
     expect_identical(preview$assay_data$PubChem, x$PubChem)
-    expect_identical(audit_notes(preview), character())
+    expect_identical(audit_notes(preview), paste("Commas are read as thousands marks: 1,234,567 in column KO_1 is read",
+      "as 1234567. Check that this is right. The same applies to: KO_2, WT_1."))
   }
   counts <- previewTrxCountsImport(audit_lines("GeneID\tS1", "A\t1,234,567", "B\t1,234", name = "n.tsv"))
   expect_identical(counts$assay_data$S1, c(1234567, 1234))
@@ -483,4 +484,146 @@ test_that("N2: a second gene-ID column of numbers is kept as the names when ther
   preview <- previewTrxCountsImport(audit_write(x, "entrez.tsv"))
   expect_identical(preview$updates$annotation$selected, "EntrezID")
   expect_identical(preview$import_result$sample_columns, audit_samples)
+})
+
+# Third audit (F1 to F5): made-up data only.
+
+test_that("F1: a list column never decides silently how the samples' commas are read", {
+  path <- audit_lines("Alignment ID\tName\tFragments\tKO_1\tKO_2", "F1\ta\t184,104,125\t18,234\t17,120",
+    "F2\tb\t184,104,130\t19,101\t20,300", name = "frag.txt")
+  preview <- audit_preview("metabolomics", path)
+  expect_identical(audit_notes(preview), paste("Commas are read as thousands marks: 184,104,125 in column Fragments",
+    "is read as 184104125. Check that this is right. The same applies to: KO_1, KO_2."))
+  marks <- preview$import_result$number_marks
+  expect_identical(omicImportMarkRefusal(marks, c("Fragments", "KO_1", "KO_2")), character())
+  expect_identical(omicImportMarkRefusal(marks, c("KO_1", "KO_2")), paste("Column 'KO_1' holds \"18,234\": it is not",
+    "clear whether its mark is a decimal mark or separates thousands, because only columns that are not ticked as",
+    "samples ('Fragments') showed which. Save the table with a point as the decimal mark and no thousands separators,",
+    "then choose it again."))
+  # The semicolon rule holds beside thousands commas.
+  expect_error(audit_preview("metabolomics", audit_lines("Alignment ID;Name;Fragments;KO_1", "F1;a;184,104,125;1.100",
+    "F2;b;184,104,130;25.000", name = "s.csv")), "Column 'KO_1' holds \"1.100\"", fixed = TRUE)
+})
+
+test_that("F1 on the page: without the list column ticked the table is not imported", {
+  skip_if_not(workflowOwnerCapable())
+  path <- audit_lines("Alignment ID\tName\tFragments\tKO_1\tKO_2", "F1\ta\t184,104,125\t18,234\t17,120",
+    "F2\tb\t184,104,130\t19,101\t20,300", name = "frag.txt")
+  audit_server("metabolomics", function(session, choose, columns, mapping, text) {
+    columns()
+    choose(path)
+    session$setInputs(sample_tick = c("KO_1", "KO_2"))
+    expect_match(text("validation_summary"), "only columns that are not ticked as samples", fixed = TRUE)
+    expect_match(text("validation_summary"), "alert-danger", fixed = TRUE)
+    session$setInputs(process_import = 1L)
+    expect_null(mapping())
+  })
+})
+
+test_that("F1: random tables with known values are never read wrongly without a message", {
+  set.seed(20261225)
+  import <- omicGuiConfig("metabolomics")$import
+  samples <- c("KO_1", "KO_2", "WT_1")
+  lists <- list(Fragments = c("184,104,125", "184,104,130", "184,125,300", "99,100,101"),
+    Position = c("9,12", "9", "11", "7"), Version = c("1.5", "1.5", "2.0", "1.5"), Codes = c("5,7", "6", "8", "9"))
+  silent <- character()
+  dir <- tempfile()
+  for (i in seq_len(300)) {
+    mark <- sample(c(".", ","), 1)
+    grouped <- mark == "." && stats::runif(1) < 0.5
+    sep <- sample(c("\t", ",", ";"), 1)
+    digits <- sample(0:3, 1)
+    top <- sample(c(999, 2e6, 30), 1)
+    truth <- lapply(stats::setNames(samples, samples), function(s) round(stats::runif(4, 1, top), digits))
+    x <- data.frame(id = sprintf("F%d", 1:4), Name = c("a", "b", "c", "d"))
+    names(x)[1] <- "Alignment ID"
+    for (name in names(lists)) if (stats::runif(1) < 0.25) x[[name]] <- lists[[name]]
+    for (s in samples) {
+      written <- formatC(truth[[s]], format = "f", digits = digits, big.mark = if (grouped) "," else "")
+      x[[s]] <- if (mark == ",") sub(".", ",", written, fixed = TRUE) else written
+    }
+    path <- audit_write(x, "r.txt", sep, sep == ",", dir)
+    preview <- tryCatch(suppressWarnings(import$preview(path, import = import, format = "msdial")),
+      omics_import_unreadable = function(e) NULL)
+    if (is.null(preview)) next
+    said <- c(audit_notes(preview), preview$import_result$text_sample_columns$column)
+    read <- preview$import_result$sample_columns
+    right <- vapply(samples, function(s) isTRUE(all.equal(preview$assay_data[[s]], truth[[s]])), logical(1))
+    wrong <- c(samples[!right], setdiff(read, samples))
+    unsaid <- wrong[!vapply(wrong, function(s) any(grepl(s, said, fixed = TRUE)), logical(1))]
+    # A list or version column that is read as it is written is ticked as before and is not a misreading.
+    unsaid <- unsaid[!vapply(unsaid, function(s) !s %in% samples && all(as.character(preview$assay_data[[s]]) ==
+      x[[s]] | suppressWarnings(as.numeric(sub(",", ".", x[[s]], fixed = TRUE))) == preview$assay_data[[s]]),
+      logical(1))]
+    if (length(unsaid)) silent <- c(silent, sprintf("table %d: %s", i, paste(unsaid, collapse = " ")))
+  }
+  expect_identical(silent, character())
+})
+
+test_that("A comma that could be thousands beside a decimal point is refused for a true reason", {
+  expect_error(audit_preview("metabolomics", audit_lines("Alignment ID\tName\tKO_1\tKO_2", "F1\ta\t100.5\t1,234",
+    "F2\tb\t2.5\t7", name = "t.txt")), paste("a point is used as the decimal mark, and it is not clear whether the",
+    "comma is a second decimal mark or separates thousands"), fixed = TRUE)
+})
+
+test_that("F2: ticks sent by an earlier drawing of the boxes are not heard", {
+  skip_if_not(workflowOwnerCapable())
+  usual <- audit_write(audit_table(), "usual.tsv")
+  audit_server("metabolomics", function(session, choose, columns, mapping, text) {
+    columns()
+    choose(usual)
+    invisible(text("sample_columns_display"))
+    session$setInputs(tick_drawing = "0", sample_tick = audit_samples[-1])
+    expect_match(text("sample_count"), "6 sample columns", fixed = TRUE)
+  })
+})
+
+test_that("F3: a first column that numbers the rows beside a gene-ID column is listed, not ticked", {
+  for (name in c("X", "No", "n")) {
+    x <- stats::setNames(data.frame(1:4, c("E1", "E2", "E3", "E4"), c(5, 8, 4, 1)), c(name, "GeneID", "KO_1"))
+    preview <- previewTrxCountsImport(audit_write(x, "x.tsv"))
+    expect_identical(preview$import_result$sample_columns, "KO_1", info = name)
+  }
+  x <- stats::setNames(data.frame(c("E1", "E2", "E3", "E4"), 1:4, c(5, 8, 4, 1)), c("GeneID", "n", "KO_1"))
+  expect_identical(previewTrxCountsImport(audit_write(x, "y.tsv"))$import_result$sample_columns, c("n", "KO_1"))
+})
+
+test_that("F3 on the page: the numbering column is named and can be ticked", {
+  skip_if_not(workflowOwnerCapable())
+  x <- cbind(n = 1:8, audit_table("GeneID", whole = TRUE))
+  path <- audit_write(x, "n.tsv")
+  audit_server("transcriptomics", function(session, choose, columns, mapping, text) {
+    columns()
+    choose(path)
+    expect_match(text("validation_summary"), "Column n only numbers the rows, so it is not ticked as a sample.",
+      fixed = TRUE)
+    expect_match(text("sample_columns_display"), "value=\"n\"", fixed = TRUE)
+    session$setInputs(extra_tick = "n")
+    expect_match(text("sample_count"), "7 sample columns", fixed = TRUE)
+  })
+})
+
+test_that("F4: a left-out column kept as text is named with the reason", {
+  preview <- audit_preview("metabolomics", audit_lines("Alignment ID;Name;Reference_1;KO_1", "F1;a;1.100;5",
+    "F2;b;2.200;7", name = "r.csv"))
+  expect_identical(audit_notes(preview), paste("These columns cannot be ticked as samples, because in a file separated",
+    "by semicolons it is not clear whether the point in \"1.100\" is a decimal mark or separates thousands:",
+    "Reference_1. If one is a sample, save the table with a point as the decimal mark and no thousands separators,",
+    "then choose it again."))
+})
+
+test_that("F5: the page says that it is reading the file", {
+  skip_if_not(workflowOwnerCapable())
+  path <- audit_write(audit_table(), "one.tsv")
+  shown <- new.env()
+  shown$text <- character()
+  testthat::local_mocked_bindings(showNotification = function(ui, ...) {
+    shown$text <- c(shown$text, paste(as.character(ui), collapse = " "))
+    "id"
+  }, removeNotification = function(...) NULL, .package = "shiny")
+  audit_server("metabolomics", function(session, choose, columns, mapping, text) {
+    columns()
+    choose(path)
+    expect_true("Reading the file ..." %in% shown$text)
+  })
 })

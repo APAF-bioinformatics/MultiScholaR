@@ -210,6 +210,7 @@ importMetabMSDIALData <- function(
     read_as_missing <- omicsImportTextCellsReadAsMissing(parse_problems, sample_columns)
     if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
     if (nrow(read$number_notes)) result$number_notes <- read$number_notes
+    if (length(read$number_marks)) result$number_marks <- read$number_marks
     return(result)
 }
 

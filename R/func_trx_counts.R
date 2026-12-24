@@ -76,9 +76,10 @@ previewTrxCountsImport <- function(path, import = NULL, format = NULL) {
     id <- proposeTrxGeneIdColumn(data)
     name <- proposeTrxGeneNameColumn(data, id)
     others <- setdiff(headers, c(id, name))
-    result <- list(data = data, sample_columns = others[!omicsNonSampleColumns(others, "counts")])
+    result <- list(data = data, sample_columns = others[!omicsCountNonSample(data, others)])
     notes <- omicsImportCheckNumbers(data, path, delim %||% layout$delim, layout, "counts", decimal)
     if (nrow(notes)) result$number_notes <- notes
+    if (length(decimal$marks)) result$number_marks <- decimal$marks
     list(headers = headers, detected_format = "trx_counts", format_confidence = 1,
         import_result = result,
         assay_data = data,

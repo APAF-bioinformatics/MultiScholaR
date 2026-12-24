@@ -439,26 +439,51 @@ omicImportTextColumnLines <- function(import_result, samples, from_reader, prefi
     lines
 }
 
-#' The card's lines about how numbers are written: one for decimal commas and one for decimal points that could also
-#' separate thousands (for sample columns only), and one for numbers with a space or apostrophe between thousands.
+#' The card's lines about how numbers are written: how the sample columns' commas or points that could also separate
+#' thousands were read, numbers with a space or apostrophe between thousands, and left-out columns kept as text.
 #' @param notes `omicsImportNumberNotes()`, or NULL. @param samples The sample columns in use.
 #' @noRd
 omicImportNumberNoteLines <- function(notes, samples, prefix = "") {
     if (!NROW(notes)) return(character())
-    check <- function(kind, mark, read) {
+    check <- function(kind, lead, read) {
         note <- notes[notes$kind == kind & notes$column %in% samples, , drop = FALSE]
         if (!nrow(note)) return(character())
-        sprintf(paste("%sNumbers are read with a decimal %s: %s in column %s is read as %s. Check that this is right."),
-            prefix, mark, note$value[[1L]], note$column[[1L]], read(note$value[[1L]]))
+        line <- sprintf("%s%s: %s in column %s is read as %s. Check that this is right.", prefix, lead,
+            note$value[[1L]], note$column[[1L]], read(note$value[[1L]]))
+        if (nrow(note) == 1L) return(line)
+        paste0(line, " The same applies to: ", paste(note$column[-1L], collapse = ", "), ".")
     }
     spaced <- notes[notes$kind == "spaced", , drop = FALSE]
-    c(check("comma", "comma", function(x) sub(",", ".", x, fixed = TRUE)),
-        check("point", "point", function(x) format(as.numeric(x), digits = 15L)),
+    unread <- notes[notes$kind == "unread", , drop = FALSE]
+    c(check("grouped", "Commas are read as thousands marks", function(x) gsub(",", "", x, fixed = TRUE)),
+        check("comma", "Numbers are read with a decimal comma", function(x) sub(",", ".", x, fixed = TRUE)),
+        check("point", "Numbers are read with a decimal point", function(x) format(as.numeric(x), digits = 15L)),
         if (nrow(spaced)) {
             sprintf(paste("%sThese columns were not read as numbers, because a space or an apostrophe separates",
                 "their thousands, for example \"%s\": %s. Save the table without thousands separators, then choose",
                 "it again."), prefix, spaced$value[[1L]], paste(spaced$column, collapse = ", "))
+        },
+        if (nrow(unread)) {
+            sprintf(paste("%sThese columns cannot be ticked as samples, because in a file separated by semicolons it",
+                "is not clear whether the point in \"%s\" is a decimal mark or separates thousands: %s. If one is a",
+                "sample, save the table with a point as the decimal mark and no thousands separators, then choose it",
+                "again."), prefix, unread$value[[1L]], paste(unread$column, collapse = ", "))
         })
+}
+
+#' Why the table cannot be imported with these ticks: a mark that could be read either way was decided only by columns
+#' that are not ticked as samples. `character()` when a ticked column decides it, or nothing has to be decided.
+#' @param marks A reader's `number_marks`, or NULL.
+#' @noRd
+omicImportMarkRefusal <- function(marks, samples, prefix = "") {
+    open <- which(marks$columns %in% samples)
+    if (!length(open) || any(marks$by %in% samples)) return(character())
+    named <- function(x) paste(sprintf("'%s'", omicsImportPrintable(x, 80L)), collapse = ", ")
+    sprintf(paste("%sColumn %s holds \"%s\": it is not clear whether its mark is a decimal mark or separates",
+        "thousands, because only columns that are not ticked as samples (%s) showed which. Save the table with a point",
+        "as the decimal mark and no thousands separators, then choose it again."), prefix,
+        named(marks$columns[[open[[1L]]]]), omicsImportPrintable(marks$value[[open[[1L]]]], 40L),
+        named(utils::head(marks$by, 3L)))
 }
 
 #' The first assay's mapping validation, passed (with the omic's feature count and any warnings) or
@@ -681,6 +706,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             omicsImportPrintable(name))))
     }
     load_preview <- function() {
+        busy <- shiny::showNotification("Reading the file ...", duration = NULL, closeButton = FALSE)
+        on.exit(shiny::removeNotification(busy), add = TRUE)
         shiny::req(local_data$assay1_file)
         path <- local_data$assay1_file
         local_data$assay1_error <- NULL
@@ -712,6 +739,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     }
     # KIT-342 (M10): the second assay is read for the check only; the import itself reads the file as before.
     load_second_preview <- function() {
+        busy <- shiny::showNotification("Reading the file ...", duration = NULL, closeButton = FALSE)
+        on.exit(shiny::removeNotification(busy), add = TRUE)
         path <- local_data$assay2_file
         local_data$assay2_error <- NULL
         local_data$assay2_data <- NULL
@@ -831,7 +860,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         shiny::req(local_data$assay1_data)
         if (counts) {
             others <- setdiff(names(local_data$assay1_data), c(id_col(), annotation_col()))
-            return(others[!omicsNonSampleColumns(others, "counts")])
+            return(others[!omicsCountNonSample(local_data$assay1_data, others)])
         }
         resolveOmicsImportSampleColumns(local_data$assay1_data, input$vendor_format, input$sample_cols_pattern,
             local_data$assay1_import_result, if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS)
@@ -848,19 +877,29 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         added <- intersect(left_out_columns(), local_data$ticked_extra)
         if (length(added)) intersect(names(local_data$assay1_data), c(chosen, added)) else chosen
     })
+    # The boxes are drawn again whenever the table or a column choice changes, and the page's answer to an earlier
+    # drawing can arrive after the next one is made: each drawing is numbered, and only the current one is heard.
+    drawing <- new.env(parent = emptyenv())
+    drawing$number <- 0L
+    current_drawing <- function() {
+        sent <- shiny::isolate(input$tick_drawing)
+        is.null(sent) || identical(as.character(sent), as.character(drawing$number))
+    }
     shiny::observeEvent(input$sample_tick, {
+        if (!current_drawing()) return()
         local_data$unticked <- setdiff(shiny::isolate(candidate_columns()), input$sample_tick)
     }, ignoreNULL = FALSE, ignoreInit = TRUE)
     shiny::observeEvent(input$extra_tick, {
+        if (!current_drawing()) return()
         local_data$ticked_extra <- as.character(input$extra_tick)
     }, ignoreNULL = FALSE, ignoreInit = TRUE)
     # What the boxes on the page say, when they have been drawn.
     boxes_differ <- function() {
         sent <- names(input)
-        ("sample_tick" %in% sent && !setequal(as.character(input$sample_tick),
+        current_drawing() && (("sample_tick" %in% sent && !setequal(as.character(input$sample_tick),
             setdiff(candidate_columns(), local_data$unticked))) ||
             ("extra_tick" %in% sent && length(left_out_columns()) > 0L &&
-                !setequal(as.character(input$extra_tick), intersect(left_out_columns(), local_data$ticked_extra)))
+                !setequal(as.character(input$extra_tick), intersect(left_out_columns(), local_data$ticked_extra))))
     }
 
     # KIT-417: whether the first file's sample columns are the reader's (not a custom pattern that selected columns).
@@ -911,7 +950,11 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         pattern <- if (identical(input$vendor_format, "custom")) input$sample_cols_pattern
         unmatched <- isTRUE(nzchar(pattern)) && !any(tryCatch(
             grepl(pattern, names(local_data$assay1_data), ignore.case = TRUE), error = function(e) FALSE))
+        drawing$number <- drawing$number + 1L
         shiny::tagList(
+            # Sent with the boxes' own values, so the server knows which drawing they come from.
+            shiny::div(style = "display: none;",
+                shiny::textInput(session$ns("tick_drawing"), NULL, value = drawing$number)),
             if (unmatched) shiny::div(class = "alert alert-warning", "No column name matches this pattern."),
             shiny::p(shiny::textOutput(session$ns("sample_count"), inline = TRUE)),
             # `data-read` makes the boxes be drawn again after every read, also when the list itself is the same.
@@ -947,6 +990,14 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         boxes <- Filter(Negate(is.null), list(local_data$assay1_error, local_data$assay2_error))
         lapply(boxes, function(lines) shiny::div(class = "alert alert-danger", lapply(lines, shiny::p)))
     })
+    # A column that is not a ticked sample never decides how the samples' numbers are read.
+    mark_refusals <- function() {
+        c(omicImportMarkRefusal(local_data$assay1_import_result$number_marks, sample_columns()),
+            if (!is.null(local_data$assay2_data)) {
+                omicImportMarkRefusal(local_data$assay2_import_result$number_marks, sample_columns(),
+                    paste0(local_data$assay2_shown, ": "))
+            })
+    }
     output$validation_summary <- shiny::renderUI({
         shiny::req(local_data$assay1_data)
         shiny::req(id_col())
@@ -1004,6 +1055,17 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         first$errors <- c(first$errors, errors)
         first$valid <- isTRUE(first$valid) && !length(errors)
         first$warnings <- c(first$warnings, warnings)
+        ordinal <- if (counts) setdiff(omicsOrdinalColumn(local_data$assay1_data), c(sample_columns(), id_col()))
+        if (length(ordinal)) {
+            first$warnings <- c(first$warnings, sprintf(
+                "Column %s only numbers the rows, so it is not ticked as a sample. Tick it if it is one.",
+                omicsImportPrintable(ordinal)))
+        }
+        refused <- mark_refusals()
+        if (length(refused)) {
+            first$errors <- c(first$errors, refused)
+            first$valid <- FALSE
+        }
         if (length(notice)) {
             notice <- omicsImportPrintable(notice)
             if (first$valid) first$warnings <- c(first$warnings, notice) else first$errors <- c(first$errors, notice)
@@ -1051,6 +1113,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                 "check the columns, then press Process Imported Data.")))
         }
         if (!length(sample_columns())) return(stop_with(OMIC_IMPORT_NO_SAMPLE_TEXT))
+        refused <- mark_refusals()
+        if (length(refused)) return(stop_with(refused[[1L]]))
         if (boxes_differ()) {
             local_data$reads <- local_data$reads + 1L
             return(stop_with(paste("The ticked boxes did not match the columns to be imported, so nothing was imported.",
