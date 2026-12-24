@@ -147,6 +147,10 @@ test_that("an export pressed before the correlation filter, or again after a new
     expect_identical(notes, uxfStepText)
 })
 
+# The export as the running app calls it: inside a Shiny session, which its progress bar needs.
+uxfExport <- function(fixture, norm) protNormCoreQuiet(shiny::withReactiveDomain(shiny::MockShinySession$new(),
+    protNormExportSessionForCopy(uxfSettings, fixture$workflow, norm, fixture$paths)))
+
 # A finished proteomics analysis on which the export button was never pressed, and its publication copy. The bus gets
 # the normalisation tab's export as the tab registers it.
 uxfFinished <- function(envir = parent.frame()) {
@@ -155,8 +159,7 @@ uxfFinished <- function(envir = parent.frame()) {
     uxfNormalise(fixture, norm)
     uxfSkipCorrelation(fixture, norm)
     fixture$norm <- norm
-    fixture$workflow$export_session_for_copy <- function() protNormCoreQuiet(
-        protNormExportSessionForCopy(uxfSettings, fixture$workflow, norm, fixture$paths))
+    fixture$workflow$export_session_for_copy <- function() uxfExport(fixture, norm)
     fixture
 }
 
