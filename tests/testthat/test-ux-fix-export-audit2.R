@@ -233,7 +233,7 @@ test_that("the copy log does not call a figure that was never due a failure", {
         failures <- NULL
         text <- utils::capture.output(suppressWarnings(suppressMessages(failures <- copy("transcriptomics", "uxa",
             data.frame(contrasts = "B-A"), data.frame(Sample_ID = "S1"), force = TRUE, ...))))
-        list(lines = grep("^RUVIII Before and After", text, value = TRUE),
+        list(lines = grep("^RUVIII Before and After .*(->|not made)", text, value = TRUE),
             failed = vapply(failures, function(failure) failure$display_name, ""))
     }
     due <- log()
@@ -242,4 +242,22 @@ test_that("the copy log does not call a figure that was never due a failure", {
     expect_length(never$lines, 2L)
     expect_false(any(grepl("FAIL", never$lines)))
     expect_false(any(startsWith(never$failed, "RUVIII Before and After")))
+})
+
+test_that("a Copy with no enrichment list and no file that was never due reaches the file copy", {
+    for (omic in c("proteomics", "lipidomics", "metabolomics")) {
+        config <- omicGuiConfig(omic)$summary
+        config$copy$gate <- NULL
+        uxfGlobalDirs()
+        called <- FALSE
+        out <- NULL
+        utils::capture.output(suppressWarnings(suppressMessages(out <- copyWorkflowSummaryResults(config, list(),
+            stats::setNames(list(uxfPaths()), omic), omic, "uxa", "d", argsSaved = TRUE,
+            notify = function(...) NULL, copyFn = function(...) {
+                called <<- TRUE
+                list()
+            }))))
+        expect_true(called, info = omic)
+        expect_null(out$error, info = omic)
+    }
 })

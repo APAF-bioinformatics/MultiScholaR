@@ -725,7 +725,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         notMade <- workflowSummaryNotDue(workflowData, omicType)
         copy <- function(...) copyFn(omic_type = omicType, experiment_label = label, contrasts_tbl = contrastsTbl,
             design_matrix = designMatrix, force = TRUE, ...)
-        failures <- tryCatch(do.call(copy, c(if (!is.null(enrichmentFiles)) list(enrichment_files = enrichmentFiles),
+        failures <- tryCatch(do.call(copy, c(list(), if (!is.null(enrichmentFiles)) list(enrichment_files = enrichmentFiles),
             if (length(notMade)) list(not_made = notMade))), finally = {
                 reclaimWorkflowSummaryCopyMemory()
                 if (!is.null(ownReport)) ownReport()
