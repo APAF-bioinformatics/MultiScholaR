@@ -1334,8 +1334,9 @@ test_that("finalizeProtNormRuvCleanupStep tracks protein counts and saves normal
       expect_equal(theObject, "ruv_obj")
       structure(list(clean = TRUE), class = "clean_obj")
     },
+    # G3-18: the step counts the table before its cleanup too, to say how many proteins were removed.
     countDistinctProteinsFn = function(s4Object) {
-      expect_true(inherits(s4Object, "clean_obj"))
+      expect_true(inherits(s4Object, "clean_obj") || identical(s4Object, "ruv_obj"))
       42
     },
     updateProteinFilteringFn = function(...) "filter_plot",
