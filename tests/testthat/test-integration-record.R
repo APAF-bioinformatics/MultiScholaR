@@ -887,6 +887,9 @@ test_that("UX audit M3: the record, report and study parameters of an out-of-dat
     expect_match(read("analysis_record.json"), "model_table_changed", fixed = TRUE)
     expect_match(read("integration_report.docx"), sentence, fixed = TRUE)
     expect_match(read("study_parameters.txt"), sentence, fixed = TRUE)
+    model <- openxlsx::read.xlsx(file.path(paths$study_report_dir, "analysis_record.xlsx"), sheet = "integration_model",
+        check.names = FALSE)
+    expect_identical(sum(grepl(sentence, model[[2L]], fixed = TRUE)), 1L)
 })
 
 test_that("UX audit M3: an enrichment of an out-of-date model ticks nothing and is named; co-regulation says so", {
@@ -937,4 +940,21 @@ test_that("UX audit N3: a new model starts with all factors shown", {
         session$flushReact()
         expect_true(length(seen$selected) > 0L && all(seen$selected == "all"))
     })
+})
+
+test_that("model_names.tsv is written beside model.hdf5 only when the model file holds stand-ins", {
+    standIns <- data.frame(kind = "sample", stand_in = "nonascii_sample_000001", name = "Jos\u00e9_1",
+        stringsAsFactors = FALSE)
+    for (with in c(FALSE, TRUE)) {
+        project <- intRecProject()
+        trainer <- function(views, options) c(intRecTrainer()(views, options), if (with) list(stand_in_names = standIns))
+        journey <- intRecJourney(project, trainer = trainer)
+        bundle <- integrationWriteRecordBundle(journey$manager, file.path(project$root, "bundle"), renderFn = intRecRender)
+        expect_identical("model_names.tsv" %in% basename(bundle$files), with)
+        if (with) {
+            written <- utils::read.delim(file.path(project$root, "bundle", "model_names.tsv"), encoding = "UTF-8")
+            expect_identical(written$name_in_model_file, "nonascii_sample_000001")
+            expect_identical(written$name, "Jos\u00e9_1")
+        }
+    }
 })

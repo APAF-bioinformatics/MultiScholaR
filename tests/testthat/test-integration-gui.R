@@ -1122,7 +1122,7 @@ test_that("UX audit M1 N4: run-order numbers raise no warning, and a differently
     expect_null(checks$numbers)
     expect_identical(checks$spelled, "KO, ko")
     html <- as.character(integrationPairingWarningsUi(preview, texts))
-    expect_match(html, "differ only in capitals", fixed = TRUE)
+    expect_match(html, "differ only in capitals, spaces or punctuation", fixed = TRUE)
     expect_match(texts[["align_pairing"]], "cannot detect every wrong pairing", fixed = TRUE)
 })
 
@@ -1169,4 +1169,97 @@ test_that("UX audit N2 N5: without a model the question names none, and acceptin
     })
     expect_false(grepl("model", asked$dialog, fixed = TRUE))
     expect_match(asked$dialog, "b.disabled = true", fixed = TRUE)
+})
+
+# A second search before the browser has reported the list's ticks must not untick anything.
+test_that("a search pressed again before the browser answers keeps every tick, and a removed tick stays removed", {
+    ticked <- function(html) {
+        inputs <- regmatches(html, gregexpr("<input[^>]*type=\"checkbox\"[^>]*>", html))[[1L]]
+        sub(".*value=\"([^\"]*)\".*", "\\1", grep("checked=", inputs, value = TRUE))
+    }
+    project <- intGuiProject(c("proteomics", "lipidomics"))
+    bus <- intGuiBus()
+    shiny::testServer(mod_integration_import_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        all <- ticked(output$view_choice$html)
+        expect_gt(length(all), 1L)
+        # Nothing reported yet: two further searches.
+        session$setInputs(rescan = 1)
+        session$setInputs(rescan = 2)
+        expect_identical(ticked(output$view_choice$html), all)
+        session$setInputs(views = all)
+        session$setInputs(views = all[-1L])
+        # A new omic, then the search pressed twice with no answer between: the browser may send none at all.
+        dir <- file.path(project$paths$integration_dir, "metabolomics")
+        dir.create(dir)
+        stopifnot(all(file.copy(list.files(file.path(intGuiCorpus(), "metabolomics"), full.names = TRUE), dir)))
+        session$setInputs(rescan = 3)
+        new <- setdiff(bus$integration_scan$views$view, all)
+        expect_gt(length(new), 0L)
+        session$setInputs(rescan = 4)
+        expect_setequal(ticked(output$view_choice$html), c(all[-1L], new))
+        # The removed tick put back by the user is remembered as put back.
+        session$setInputs(views = c(all, new))
+        session$setInputs(rescan = 5)
+        expect_setequal(ticked(output$view_choice$html), c(all, new))
+        # Every tick removed stays removed.
+        session$setInputs(views = NULL)
+        session$setInputs(rescan = 6)
+        expect_length(ticked(output$view_choice$html), 0L)
+    })
+})
+
+# Two real groups whose names differ only in punctuation are not offered for merging.
+test_that("group names alike but for punctuation are asked about only when one of them is absent from an omic", {
+    texts <- integrationGuiTexts()
+    preview <- function(a, b, unmeasured = character()) {
+        samples <- data.frame(biological_sample = c("s1", "s2", "s3", "s4"), group = c(a, a, b, b),
+            protein_runs = c("p1", "p2", "p3", "p4"), lipid_runs = c("l1", "l2", "l3", "l4"), stringsAsFactors = FALSE)
+        samples$lipid_runs[samples$group %in% unmeasured] <- ""
+        list(aligned = list(samples = samples), views = c("protein", "lipid"),
+            replicates = data.frame(view = c("protein", "lipid"), omic = c("proteomics", "lipidomics")))
+    }
+    for (pair in list(c("1.5", "15"), c("CD4+", "CD4-"), c("KO", "KO-"), c("A+", "A-"))) {
+        expect_identical(integrationPairingChecks(preview(pair[[1L]], pair[[2L]]), texts)$spelled, character(),
+            info = paste(pair, collapse = " / "))
+    }
+    expect_identical(integrationPairingChecks(preview("KO", "ko", "ko"), texts)$spelled, "KO, ko")
+    html <- as.character(integrationPairingWarningsUi(preview("CD4+", "CD4-", "CD4-"), texts))
+    expect_match(html, "Is this one group spelled two ways?", fixed = TRUE)
+    # One sample without a run does not make its group absent.
+    one <- preview("1.5", "15")
+    one$aligned$samples$lipid_runs[[1L]] <- ""
+    expect_identical(integrationPairingChecks(one, texts)$spelled, character())
+})
+
+# A match confirmed earlier and no longer in use does not stay under its name.
+test_that("confirming without an uploaded match sets an earlier match file aside", {
+    samples <- data.frame(biological_sample = c("a", "b"), group = c("x", "y"), stringsAsFactors = FALSE)
+    match <- data.frame(omic = "proteomics", run = "r1", biological_sample = "a", stringsAsFactors = FALSE)
+    dir <- withr::local_tempdir()
+    with <- integrationSaveConfirmed(samples, match, dir)
+    before <- readBin(with$sample_match, "raw", file.size(with$sample_match))
+    without <- integrationSaveConfirmed(samples, NULL, dir)
+    expect_null(without$sample_match)
+    expect_false(file.exists(file.path(dir, "integration_sample_match.tsv")))
+    earlier <- file.path(dir, "integration_sample_match_earlier.tsv")
+    expect_identical(readBin(earlier, "raw", file.size(earlier)), before)
+    # A folder in the way of the earlier file's new name: nothing is confirmed and both files stay.
+    again <- integrationSaveConfirmed(samples, match, dir)
+    design <- readLines(again$design)
+    unlink(earlier)
+    dir.create(file.path(earlier, "x"), recursive = TRUE)
+    expect_error(integrationSaveConfirmed(samples[1L, ], NULL, dir), class = "integration_file_not_saved")
+    expect_identical(readLines(again$design), design)
+    expect_true(file.exists(again$sample_match))
+})
+
+# The reason a pairing was not tested is one line, so that it stays in its row of the saved table.
+test_that("the reason a pairing was not tested holds no line break", {
+    withr::local_options(cli.width = 40L)
+    values <- data.frame(biological_sample = paste0("s", 1:4), group = c("a", "a", "b", "b"), Factor1 = c(1, 2, 3, 5),
+        stringsAsFactors = FALSE)
+    table <- integrationPairingAssociation(values, "Factor1", stats::setNames(c("1", "1", "2", "2"), values$biological_sample))
+    expect_match(table$reason, "exactly one sample of each group in each batch", fixed = TRUE)
+    expect_false(grepl("\n", table$reason, fixed = TRUE))
 })
