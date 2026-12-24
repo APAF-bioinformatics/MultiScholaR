@@ -44,3 +44,25 @@ test_that("G1-20: every dot of both plots is at minus log10 of its value", {
   cp_dots <- ggplot2::layer_data(cp_plot, 2L)
   expect_equal(sort(cp_dots$y), sort(-log10(cp@result$qvalue)), tolerance = 1e-12)
 })
+
+# --- G1-21: the files of earlier runs leave the pathway folder; nothing else does ----------------------------------
+
+test_that("G1-21: after a run without terms no table of an earlier run stays, and other files are untouched", {
+  dir <- withr::local_tempdir()
+  pathway <- file.path(dir, "pathway_enrichment")
+  dir.create(file.path(pathway, "string_db"), recursive = TRUE)
+  earlier <- c("B_vs_A_up_enrichment_results.tsv", "B_vs_A_up_enrichment_plot.html",
+    "B_vs_A_up_enrichment_plot.png", "B_vs_A_down_enrichment_results.tsv")
+  mine <- c("notes.txt", "my_figure.png", "string_db/x_up_enrichment_results.tsv")
+  writeLines("old", file.path(pathway, "B_vs_A_down_enrichment_results.tsv"))
+  for (file in c(earlier, mine)) writeLines(file, file.path(pathway, file))
+  results <- createEnrichmentResults(data.frame(contrasts = "B_vs_A"))
+  results@enrichment_data <- list(B_vs_A = list(up = NULL, down = list(result = data.frame(term_id = "GO:1"))))
+
+  moved_to <- archiveEarlierEnrichmentFiles(pathway, results)
+
+  expect_setequal(list.files(pathway, recursive = TRUE), c("B_vs_A_down_enrichment_results.tsv", mine))
+  expect_setequal(list.files(moved_to), earlier[1:3])
+  expect_identical(dirname(moved_to), paste0(pathway, "_earlier_runs"))
+  expect_null(archiveEarlierEnrichmentFiles(pathway, results))
+})

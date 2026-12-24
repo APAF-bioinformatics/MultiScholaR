@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (enrichment, files of earlier runs). Proteomics enrichment: when a run is saved, result files of earlier runs that it did not write again are moved from the pathway_enrichment folder into a dated folder under pathway_enrichment_earlier_runs. Nothing is deleted and other files stay where they are.
  * DRAFT WORDING FOR THE OWNER (enrichment, organism box). Proteomics enrichment: editing the organism box after a run no longer changes the organism, taxonomy number or method that the status and the downloaded summary give for the finished result; with an empty box the zip holds the results again. The page says to press Run Enrichment Analysis to use the new organism.
  * DRAFT WORDING FOR THE OWNER (enrichment plots). Enrichment plots: dots are spread sideways only, so each stands at the height of its own p-value. Before, they were also moved up and down at random and a term could appear on the wrong side of the cutoff line. Tables and counts were right.
  * DRAFT WORDING FOR THE OWNER (enrichment, negative cutoff). Proteomics enrichment: a fold-change cutoff typed with a minus sign is refused, under its box and at the run, and the sign is never changed for you. Before, -1 in the down box put proteins that had gone up by less than two-fold into the down list. To check an earlier analysis, look for down_log2fc_cutoff or up_log2fc_cutoff below 0 in study_parameters.txt. A record of such a run can no longer be replayed.
