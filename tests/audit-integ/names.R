@@ -1,0 +1,15 @@
+venv <- file.path(tempdir(), "mofa-venv")
+system(sprintf("python3 -m venv %s && %s/bin/pip install -q mofapy2==0.7.3 numpy==1.26.4 scipy==1.12.0 pandas==2.2.1 h5py==3.10.0 scikit-learn==1.4.0", venv, venv)); Sys.setenv(RETICULATE_PYTHON = file.path(venv, "bin", "python"))
+dir.create("audit-out", showWarnings = FALSE); suppressMessages(pkgload::load_all(".", quiet = TRUE, export_all = TRUE, helpers = FALSE))
+opt <- list(scale_views = TRUE, center_groups = TRUE, num_factors = 3L, convergence_mode = "fast", maxiter = 50L, seed = 1L, precision = "double")
+mk <- function(samples, ids, views = c("met", "prot")) { set.seed(1); stats::setNames(lapply(views, function(v) matrix(rnorm(length(ids) * length(samples)), length(ids), dimnames = list(paste0(v, ":", ids), samples))), views) }
+go <- function(label, v) { r <- tryCatch(integrationTrainMofa(v, opt), error = function(e) e)
+  if (inherits(r, "error")) return(cat("NAMES", label, "ERROR", conditionMessage(r), "\n"))
+  cat("NAMES", label, "| samples kept:", identical(rownames(r$factors), colnames(v[[1]])), "| features kept:", all(mapply(function(w, m) identical(rownames(w), rownames(m)), r$weights, v)), "| view names:", names(r$weights), "| any stand-in left:", any(grepl("nonascii", unlist(c(rownames(r$factors), lapply(r$weights, rownames), r$messages)))), "\n") }
+s <- c("Jos\u00e9_1", "Jose\u0301_1", "Jose_1", paste0("S", 1:27)); f <- paste0("f", 1:30)
+go("composed, decomposed, plain", mk(s, f))
+go("shared feature name", mk(paste0("S", 1:30), c("\u03b2-alanine", f)))
+go("real feature named like a stand-in", mk(paste0("S", 1:30), c("nonascii_feature_000001", "\u03b2-alanine", f)))
+go("real sample named like a stand-in", mk(c("nonascii_sample_000001", "\u0394", paste0("S", 1:28)), f))
+go("non-ASCII data set name", mk(paste0("S", 1:30), f, c("lip_\u03b2", "prot")))
+go("Latin-1 marked names", { v <- mk(s[-2], f); x <- iconv(colnames(v[[1]]), "UTF-8", "latin1"); lapply(v, function(m) { colnames(m) <- x; m }) })
