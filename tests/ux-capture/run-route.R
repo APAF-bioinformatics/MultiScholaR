@@ -2,10 +2,11 @@
 #   MULTISCHOLAR_UX_CAPTURE_DIR=ux-out Rscript tests/ux-capture/run-route.R <route> <journey|controls>
 # journey: drives the route and captures every page and state, then scans each page (axe-core, Tab key, downloads).
 # early, after: the control test, in its own app sessions: before any data (press too early, bad input), after the journey.
+# after2: the after phase walking the tabs in the other order, so the two together reach more controls in their time limit.
 # The exit status is 0 whenever evidence was produced; app failures are findings, written to findings.json.
 
 arguments <- commandArgs(trailingOnly = TRUE)
-if (length(arguments) != 2L || !arguments[[2L]] %in% c("journey", "early", "after")) stop("usage: run-route.R <route> <journey|early|after>")
+if (length(arguments) != 2L || !arguments[[2L]] %in% c("journey", "early", "after", "after2")) stop("usage: run-route.R <route> <journey|early|after|after2>")
 route <- arguments[[1L]]
 mode <- arguments[[2L]]
 root <- Sys.getenv("MULTISCHOLAR_UX_CAPTURE_DIR")
@@ -199,7 +200,7 @@ if (identical(mode, "journey")) {
   start(x)
   completed <- run_stages(x, definition$stages, "journey")
   write_summary()
-  tryCatch(uxPagePass(x$driver, out, deadline = Sys.time() + 9 * 60), error = function(e) finding("page pass", "", conditionMessage(e)))
+  tryCatch(uxPagePass(x$driver, out, deadline = Sys.time() + 14 * 60), error = function(e) finding("page pass", "", conditionMessage(e)))
   uxProjectFiles(x$project_root, file.path(out, "project-files.json"))
   jsonlite::write_json(x$notes, file.path(out, "notes.json"), auto_unbox = TRUE, null = "null", pretty = TRUE)
   stop_context(x)
@@ -211,9 +212,10 @@ if (identical(mode, "journey")) {
   make <- function(name) { x <- new_context(name); start(x); x }
   stages <- definition$stages
   if (identical(mode, "early")) stages <- stages[1L]
-  if (identical(mode, "after") && !is.null(definition$sweep_after)) stages <- stages[seq_len(match(definition$sweep_after, names(stages)))]
+  if (startsWith(mode, "after") && !is.null(definition$sweep_after)) stages <- stages[seq_len(match(definition$sweep_after, names(stages)))]
   completed <- uxControlPhase(mode, make, function(x) run_stages(x, stages, mode), stop_context, seconds,
-    only = if (identical(mode, "after")) definition$sweep_only, finding = finding)
+    only = if (startsWith(mode, "after")) definition$sweep_only, finding = finding,
+    reverse = !identical(mode, "after2"))  # after2 walks the tabs forward, so it reaches what "after" runs out of time for
   uxWriteControls(out)
 }
 uxWriteInventory()

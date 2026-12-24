@@ -319,7 +319,7 @@ uxSweepPage <- function(driver, state, phase, x, only = NULL) {
 # A control-test phase: a fresh session brought to its starting point by `prepare`, then every page swept. After a hang
 # or a disconnect the control concerned is already recorded; the session is rebuilt (at most `restarts` times) and the
 # sweep goes on with what is left.
-uxControlPhase <- function(name, make, prepare, close, seconds, only = NULL, finding = function(...) NULL, restarts = 3L) {
+uxControlPhase <- function(name, make, prepare, close, seconds, only = NULL, finding = function(...) NULL, restarts = 3L, reverse = TRUE) {
   .uxc$deadline <- Sys.time() + seconds
   for (attempt in seq_len(restarts + 1L)) {
     x <- make(paste0(name, attempt))
@@ -329,7 +329,7 @@ uxControlPhase <- function(name, make, prepare, close, seconds, only = NULL, fin
       sweep <- function(driver, state) uxSweepPage(driver, state, name, x, only = only)
       first <- uxState(x$driver)
       if (!is.null(first)) sweep(x$driver, first)
-      for (round in 1:2) uxWalk(x$driver, sweep, reverse = TRUE)
+      for (round in 1:2) uxWalk(x$driver, sweep, reverse = reverse)
       FALSE
     }, ux_lost = function(e) { finding(name, "control", conditionMessage(e)); TRUE },
       error = function(e) { finding(name, "sweep", conditionMessage(e)); FALSE })
