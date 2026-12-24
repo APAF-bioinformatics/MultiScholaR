@@ -1,0 +1,41 @@
+{
+ "requested_by": "qcnorm",
+ "label": "the files not yet green on the final head",
+ "package_commit": "40679ae1cd29b2c58799447ee0fcd93f95189929",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-module-ci-metab-norm.R",
+  "test-workflow-saved-exports.R",
+  "test-module-ci-lipid-norm.R",
+  "test-kit254-omics-correlation-skip.R",
+  "test-kit257-norm-own-files.R",
+  "test-kit259b-second-correction.R",
+  "test-kit259-pearson-histogram-figure-failure.R",
+  "test-omic-gui-config.R",
+  "test-omic-norm-module.R",
+  "test-workflow-checkpoint-harness.R",
+  "test-workflow-gui-diagnostic.R",
+  "test-kit214-sample-columns.R",
+  "test-kit260-itsd-default-pattern.R",
+  "test-kit326-sepsis-fixes.R",
+  "test-omics-qc-core.R",
+  "test-ux-h1-typed-slider-value-browser.R",
+  "test-workflow-ruv-pearson-diagnostic.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
