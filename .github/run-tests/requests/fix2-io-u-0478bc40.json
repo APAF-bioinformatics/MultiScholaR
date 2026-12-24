@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX fix round two, import-omics third audit: the item tests on the corrected head",
+ "label": "fix2-io-u-0478bc40",
+ "package_commit": "0478bc40eeb018d874de73f78dae4ee2fcd54fa7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-fix2-import-omics-app.R",
+  "test-kit380-chooser-paths.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
