@@ -1,0 +1,33 @@
+{
+  "requested_by": "qcrules agent: pooled samples left out (VAL-1257)",
+  "label": "samplerole-b leftout failfirst 2bf795507",
+  "package_commit": "2bf795507ac868963821b31fbf544ae03beaafe0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-g130-left-out.R",
+    "test-ux-g130-sample-role.R",
+    "test-integration-input-lipid-metab.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-proteomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120,
+    "test-kit411-gui-entry-mask.R": 120,
+    "test-kit424-gui-entry-mask.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
