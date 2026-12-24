@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (enrichment, unused tab). Proteomics enrichment: the tab of the method the run did not use no longer shows the other method's plot; it shows only the sentence saying which tab holds the results.
  * DRAFT WORDING FOR THE OWNER (enrichment, significant terms). Proteomics enrichment with clusterProfiler: the status, the summary box and the downloaded summary now give, for each list, how many of the tested terms are significant (for example 82 of 808), and the table on the page and in the zip has a Significant column. Before, every term with a listed protein was counted as a result, so a list with nothing significant looked like a success. The saved tables are unchanged.
  * DRAFT WORDING FOR THE OWNER (enrichment, files of earlier runs). Proteomics enrichment: when a run is saved, result files of earlier runs that it did not write again are moved from the pathway_enrichment folder into a dated folder under pathway_enrichment_earlier_runs. Nothing is deleted and other files stay where they are.
  * DRAFT WORDING FOR THE OWNER (enrichment, organism box). Proteomics enrichment: editing the organism box after a run no longer changes the organism, taxonomy number or method that the status and the downloaded summary give for the finished result; with an empty box the zip holds the results again. The page says to press Run Enrichment Analysis to use the new organism.

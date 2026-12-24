@@ -106,3 +106,22 @@ test_that("G1-17: a list with no significant term shows 0 of the tested number i
   table <- utils::read.delim(file.path(out, "clusterProfileR_results.tsv"))
   expect_identical(table$Significant, rep("no", rows))
 })
+
+# --- G3-35: the tab the run did not use has no figure --------------------------------------------------------------
+
+test_that("G3-35: the unused tab shows the sentence and draws no plot, and no table", {
+  gost <- list(result = data.frame(source = "GO:BP", term_name = "a", term_id = "GO:1", term_size = 10,
+    intersection_size = 2, p_value = 0.01, stringsAsFactors = FALSE),
+    meta = list(query_metadata = list(user_threshold = 0.05)))
+  results <- createEnrichmentResults(data.frame(contrasts = "B_vs_A"))
+  results@enrichment_data <- list(B_vs_A = list(up = gost, down = NULL))
+  shown <- function(input, output, session) {
+    output$plot <- renderProtEnrichClusterProfilerPlot(TRUE, results, "B_vs_A",
+      unusedMessage = function() omicEnrichUnusedTabMessage("gprofiler2", "clusterprofiler"))
+  }
+  shiny::testServer(shown, {
+    expect_error(output$plot, "This run used g:Profiler, so this tab is empty", fixed = TRUE)
+  })
+  expect_null(omicEnrichUnusedTabMessage("gprofiler2", "gprofiler2"))
+  expect_null(omicEnrichUnusedTabMessage(NULL, "gprofiler2"))
+})
