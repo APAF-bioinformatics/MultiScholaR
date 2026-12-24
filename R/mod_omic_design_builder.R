@@ -319,6 +319,7 @@ omicsDesignDiaLongAdapter <- function() {
         },
         rename_refusal = protDesignRenameRefusal,
         reset_toast = protDesignResetToast,
+        announce = TRUE,
         assign_metadata = applyProtDesignMetadataAssignment,
         tech_reps = applyProtDesignTechRepAssignment,
         reset_modal = protDesignResetModal,
@@ -589,18 +590,19 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
         unbatched <- omicsDesignBatchMissingRuns(state$design_matrix(), state$removed_samples())
         if (length(unbatched) > 0) {
-            shiny::showNotification(omicsDesignBatchMissingText(unbatched), type = "error", duration = NULL)
+            shiny::showNotification(omicsDesignRefusedText(omicsDesignBatchMissingText(unbatched)), type = "error",
+                duration = NULL)
             return(NULL)
         }
         finalResult <- adapter$save(state$design_matrix(), state$removed_samples(), adapter$read_data(state$data_cln),
             columnMapping(), state$contrasts(), configList(), state$formula())
         if (is.null(finalResult)) {
-            shiny::showNotification(builderTexts[["no_assignment"]], type = "warning")
+            shiny::showNotification(omicsDesignRefusedText(builderTexts[["no_assignment"]]), type = "warning")
             return(NULL)
         }
         # KIT-128 (audit K128-2): the shared save refuses replicate numbers shared without the technical-replicate action.
         if (is.character(finalResult)) {
-            shiny::showNotification(finalResult, type = "error", duration = NULL)
+            shiny::showNotification(omicsDesignRefusedText(finalResult), type = "error", duration = NULL)
             return(NULL)
         }
         # G2-12: the renamed sample columns are saved with the design (wide tables; the long table is renamed itself).
@@ -611,7 +613,10 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         state$snapshots(c(state$snapshots(), list(list(saved = finalResult$design_matrix,
             design_matrix = state$design_matrix(), removed_samples = state$removed_samples(),
             groups = state$groups(), factors = state$factors(), renames = state$renames()))))
-        shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
+        # G3-03: the wide omics say "saved" once, after the commit; proteomics' text here announces the work to come.
+        if (identical(adapter$announce, TRUE)) {
+            shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
+        }
     })))
     invisible(NULL)
 }

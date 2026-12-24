@@ -52,7 +52,8 @@ hydrateProtDesignBuilderResults <- function(results, workflowData) {
 
 #' A20. The save's success text: a design saved with no comparison says so (DRAFT wording for the owner).
 #' @noRd
-protDesignSaveSuccessMessage <- function(contrastsTbl) {
+protDesignSaveSuccessMessage <- function(contrastsTbl, design = NULL) {
+  if (NROW(contrastsTbl) > 0L && !is.null(design)) return(omicsDesignSavedMessage(design, contrastsTbl))
   if (NROW(contrastsTbl) > 0L) return("Design matrix and contrasts saved successfully!")
   paste("Design saved without comparisons. The differential analysis will then compare every pair of groups;",
     "to choose the comparisons yourself, add them in the Contrasts tab and save again.")
@@ -72,7 +73,7 @@ runProtDesignBuilderSaveFlow <- function(
     logger::log_error(msg)
     # KIT-351 (K351-01): a refusal closes the Processing window too.
     if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(msg, type = "error", duration = 15)
+    shiny::showNotification(omicsDesignRefusedText(msg), type = "error", duration = 15)
     return(FALSE)
   }
 
@@ -89,7 +90,7 @@ runProtDesignBuilderSaveFlow <- function(
     msg <- paste("Invalid proteomics design:", paste(preflight$errors, collapse = "; "))
     logger::log_error(msg)
     if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(msg, type = "error", duration = 15)
+    shiny::showNotification(omicsDesignRefusedText(msg), type = "error", duration = 15)
     return(FALSE)
   }
 
@@ -118,7 +119,7 @@ runProtDesignBuilderSaveFlow <- function(
       experimentPaths = experimentPaths,
       session = session,
       qcTrigger = qcTrigger,
-      successMessage = protDesignSaveSuccessMessage(results$contrasts_tbl),
+      successMessage = protDesignSaveSuccessMessage(results$contrasts_tbl, results$design_matrix),
       debugQcTrigger = TRUE
     )
     # KIT-412: after a background UniProt lookup these run when it ends, in today's order.

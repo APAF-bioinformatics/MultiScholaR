@@ -186,3 +186,28 @@ omicsDesignRecordedRenames <- function(tables, mapping) {
     if (!length(renames) || !all(names(renames) %in% unlist(lapply(tables, names)))) return(character(0))
     renames
 }
+
+#' A refused save's text: what was not done, then why (DRAFT wording for the owner).
+#' @noRd
+omicsDesignRefusedText <- function(reason) paste("The design was not saved.", reason)
+
+#' The one message after a design is saved: what was saved and what to do next (DRAFT wording for the owner).
+#' @param design The saved design table (`group` per sample).
+#' @param contrasts The saved comparisons (`friendly_names`), or NULL.
+#' @noRd
+omicsDesignSavedMessage <- function(design, contrasts) {
+    if (NROW(contrasts) == 0L) {
+        return(paste("Design saved without comparisons. The differential analysis needs at least one:",
+            "add it on the Contrasts tab and save again."))
+    }
+    groups <- as.character(design$group)
+    groups <- groups[!is.na(groups) & nzchar(groups)]
+    counts <- table(groups)
+    names <- contrasts$friendly_names %||% contrasts$contrasts
+    comparisons <- gsub("_vs_", " vs ", as.character(names), fixed = TRUE)
+    sprintf("Design matrix and contrasts saved successfully! %d samples in %d group%s (%s), %d comparison%s (%s). %s",
+        length(groups), length(counts), if (length(counts) == 1L) "" else "s",
+        paste(names(counts), as.integer(counts), collapse = ", "), length(comparisons),
+        if (length(comparisons) == 1L) "" else "s", paste(comparisons, collapse = ", "),
+        "Next: open the Quality Control tab.")
+}

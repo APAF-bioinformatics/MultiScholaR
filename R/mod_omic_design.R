@@ -340,7 +340,7 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
     committed <- tryCatch(commitOmicsDesign(workflowData, results, experimentPaths$source_dir, config),
         omics_design_refused = function(e) {
             logger::log_error(e$message)
-            shiny::showNotification(e$message, type = "error", duration = 15)
+            shiny::showNotification(omicsDesignRefusedText(e$message), type = "error", duration = 15)
             shiny::removeModal()
             NULL
         },
@@ -360,7 +360,8 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
         status$design_matrix <- "complete"
         workflowData$tab_status <- status
         shiny::removeModal()
-        shiny::showNotification("Design matrix and contrasts saved successfully!", type = "message")
+        shiny::showNotification(omicsDesignSavedMessage(results$design_matrix, results$contrasts_tbl),
+            type = "message", duration = 15)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
         # KIT-128: transcriptomics sums technical replicates per biological unit at this step (trxDesignObject).
         summed <- if (methods::.hasSlot(committed$object, "args")) committed$object@args$technical_replicates_summed

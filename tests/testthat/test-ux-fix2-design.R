@@ -1,5 +1,23 @@
 # Repairs of the Design page from the 2026-12-24 UX audit (lane "design").
 
+uxFix2CaptureEvents <- function(env = parent.frame()) {
+    seen <- new.env(parent = emptyenv())
+    seen$events <- character()
+    add <- function(event) seen$events <- c(seen$events, event)
+    testthat::local_mocked_bindings(
+        showNotification = function(ui, ..., type = "default", duration = 5, id = NULL) {
+            add(sprintf("note[%s|%s|%s]: %s", type, if (is.null(duration)) "NULL" else duration, id %||% "",
+                paste(as.character(ui), collapse = " ")))
+            invisible(NULL)
+        },
+        removeNotification = function(id, ...) add(paste("remove_note:", id)),
+        showModal = function(ui, ...) add("modal"),
+        removeModal = function(...) add("remove_modal"),
+        .package = "shiny", .env = env)
+    seen
+}
+
+
 uxFix2Contrasts <- function() {
   data.frame(contrasts = "groupKO-groupWT", friendly_names = "KO_vs_WT", full_format = "KO_vs_WT=groupKO-groupWT",
     stringsAsFactors = FALSE)
@@ -214,4 +232,38 @@ test_that("G2-21 the standalone design applet opens with the folders setupDirect
   project_dirs$proteomics_exp$results_dir <- file.path(tempdir(), "ux-fix2-absent")
   expect_error(RunApplet("designMatrix", "proteomics", "exp", force = TRUE), class = "design_applet_folder_missing")
   expect_identical(opened, 1L)
+})
+
+test_that("G3-03 a saved, a refused and a cancelled save each give one message", {
+  payload <- module_ci_lipid_design_payload(layout = "lc_pair")
+  config <- omicGuiConfig("lipidomics")
+  seen <- uxFix2CaptureEvents()
+  shiny::testServer(mod_lipid_design_builder_server, args = list(data_tbl = function() payload$data_cln,
+    config_list = shiny::reactive(payload$config_list), column_mapping = shiny::reactive(payload$column_mapping)), {
+    session$flushReact()
+    session$setInputs(formula_string = "~ 0 + group", save_results = 1L)
+    session$setInputs(selected_runs = c("WT_1", "WT_2"), factor1_select = "WT", factor2_select = "",
+      factor3_select = "", replicate_start = 1L, assign_metadata = 1L)
+    session$setInputs(selected_runs = c("KO_1", "KO_2"), factor1_select = "KO", assign_metadata = 2L)
+    session$setInputs(save_results = 2L)
+  })
+  expect_identical(seen$events,
+    "note[warning|5|]: The design was not saved. No samples have been assigned to groups.")
+
+  expect_identical(omicsDesignSavedMessage(payload$design_matrix, payload$contrasts_tbl), paste(
+    "Design matrix and contrasts saved successfully! 4 samples in 2 groups (KO 2, WT 2), 1 comparison (KO vs WT).",
+    "Next: open the Quality Control tab."))
+  expect_match(omicsDesignSavedMessage(payload$design_matrix, NULL), "Design saved without comparisons", fixed = TRUE)
+
+  session <- shiny::MockShinySession$new()
+  seen <- uxFix2CaptureEvents()
+  ran <- FALSE
+  shiny::withReactiveDomain(session, {
+    registerOmicsDesignResaveConfirmation(session)
+    assign(omicsDesignResaveKey(session), function() ran <<- TRUE, envir = session$userData)
+    session$flushReact()
+    session$setInputs(cancel_design_resave = 1L)
+  })
+  expect_false(ran)
+  expect_true(any(grepl("The design was not saved.", seen$events, fixed = TRUE)))
 })

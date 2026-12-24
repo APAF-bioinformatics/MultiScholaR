@@ -1075,7 +1075,7 @@ runOmicsDesignResaveGate <- function(session, verdict, later, commit, unchanged,
         assign(omicsDesignResaveKey(session), function() unchanged(), envir = session$userData)
         showModal(shiny::modalDialog(title = "Save the changed settings?",
             shiny::p(omicsDesignLimitedText(limited)),
-            footer = shiny::tagList(shiny::modalButton("Cancel"),
+            footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel"),
                 shiny::actionButton(session$ns("confirm_design_resave"), "Save", class = "btn-warning")),
             easyClose = FALSE))
         return(invisible("limited"))
@@ -1089,7 +1089,7 @@ runOmicsDesignResaveGate <- function(session, verdict, later, commit, unchanged,
     assign(omicsDesignResaveKey(session), function() commit(cut = TRUE), envir = session$userData)
     showModal(shiny::modalDialog(title = "Save the changed design?",
         shiny::p(omicsDesignResaveConfirmText()),
-        footer = shiny::tagList(shiny::modalButton("Cancel"),
+        footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel"),
             shiny::actionButton(session$ns("confirm_design_resave"), "Save", class = "btn-warning")),
         easyClose = FALSE))
     invisible(verdict)
@@ -1112,6 +1112,12 @@ registerOmicsDesignResaveConfirmation <- function(session) {
         shiny::removeModal()
         # KIT-351 (D1): an error in the confirmed save is shown and logged; it does not end the session.
         if (is.function(pending)) runOmicsDesignGuardedSave(pending)
+    }, ignoreInit = TRUE)
+    # G3-03: a cancelled save says so.
+    shiny::observeEvent(session$input$cancel_design_resave, {
+        assign(key, NULL, envir = session$userData)
+        shiny::removeModal()
+        shiny::showNotification(omicsDesignRefusedText("Your earlier save is unchanged."), type = "warning")
     }, ignoreInit = TRUE)
     invisible(NULL)
 }
