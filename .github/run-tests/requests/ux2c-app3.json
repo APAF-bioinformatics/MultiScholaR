@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session c: session journeys in the app on the final head",
+  "label": "ux2c-app3",
+  "package_commit": "33c89081873855c7db9d38d68485334cd00405cf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session-e2e.R",
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
