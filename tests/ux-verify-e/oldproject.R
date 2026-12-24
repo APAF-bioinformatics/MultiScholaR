@@ -5,7 +5,7 @@ dir.create(out, recursive = TRUE, showWarnings = FALSE); out <- normalizePath(ou
 keep <- file.path(tempdir(), "uxve-old-project")
 old <- file.path(dirname(tempdir()), paste0("uxve-tree-", tag))
 system2("git", c("fetch", "origin", "tag", tag, "--no-tags"))
-stopifnot(system2("git", c("worktree", "add", "--detach", old, tag)) == 0L)
+if (!dir.exists(old)) stopifnot(system2("git", c("worktree", "add", "--detach", old, tag)) == 0L)
 file.copy(c("tests/ux-capture", "tests/ux-verify-e"), file.path(old, "tests"), recursive = TRUE)
 library_dir <- file.path(tempdir(), "uxve-old-library"); dir.create(library_dir)
 rscript <- file.path(R.home("bin"), "Rscript")
