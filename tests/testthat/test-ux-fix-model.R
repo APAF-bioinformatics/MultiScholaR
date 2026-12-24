@@ -471,7 +471,9 @@ test_that("the formula decided at a session load is the one the box keeps after 
 
   da_data <- shiny::reactiveValues(current_s4_object = NULL, contrasts_available = NULL, formula_from_s4 = NULL)
   manager <- new.env(parent = emptyenv())
-  workflow_data <- shiny::reactiveValues(state_manager = manager, tab_status = list(), state_update_trigger = NULL)
+  manager$getState <- function(state) object
+  workflow_data <- shiny::reactiveValues(state_manager = manager, tab_status = list(), state_update_trigger = NULL,
+    design_formula_saved = NULL)
   box <- character()
   testthat::local_mocked_bindings(withProgress = function(message, value, expr) force(expr),
     incProgress = function(...) NULL, showNotification = function(...) NULL,
@@ -479,14 +481,114 @@ test_that("the formula decided at a session load is the one the box keeps after 
 
   shiny::testServer(function(input, output, session) {
     da_server_load_session_handler(input, output, session, da_data, workflow_data, list(source_dir = source_dir))
-    # What the analysis tab's state-update observer does: the box takes the saved object's formula.
-    shiny::observeEvent(workflow_data$state_update_trigger,
-      shiny::updateTextAreaInput(session, "formula_string", value = "~ 0 + group"))
+    # The analysis tab's own state-update observer, which refills the box after the load.
+    da_server_init_handlers(input, output, session, da_data, workflow_data, NULL)
   }, {
     session$setInputs(load_filtered_session = 1)
     session$flushReact()
   })
 
   expect_identical(utils::tail(box, 1L), .uxm_batched)
-  expect_true("~ 0 + group" %in% box)
+  expect_false("~ 0 + group" %in% box)
+})
+
+test_that("a refill of the proteomics box takes the configured formula and leaves a typed one alone", {
+  object <- module_ci_prot_da_object()
+  selected_tab <- shiny::reactiveVal(NULL)
+  bus <- shiny::reactiveValues(state_manager = list(current_state = "normalized", getState = function(state) object),
+    state_update_trigger = NULL, design_formula_saved = NULL, contrasts_tbl = NULL,
+    config_list = list(deAnalysisParameters = list(formula_string = .uxm_batched)))
+  box <- character()
+  testthat::local_mocked_bindings(updateTextAreaInput = function(session, inputId, value = NULL, ...) {
+    box <<- c(box, value)
+  }, showNotification = function(...) NULL, .package = "shiny")
+
+  shiny::testServer(function(input, output, session) {
+    da_data <- shiny::reactiveValues()
+    da_server_init_handlers(input, output, session, da_data, bus, selected_tab)
+  }, {
+    session$setInputs(formula_string = "~ 0 + group")
+    selected_tab("da")
+    session$flushReact()
+    # The box holds the configured formula, not the saved object's older one.
+    expect_identical(box, .uxm_batched)
+    # Normalisation run again: nothing was saved since, so the box (perhaps edited) is not written.
+    bus$state_update_trigger <- Sys.time()
+    session$flushReact()
+    selected_tab("qc")
+    session$flushReact()
+    selected_tab("da")
+    session$flushReact()
+    expect_identical(box, .uxm_batched)
+    # A design saved again, with the same formula, writes it.
+    countOmicsDesignFormula(bus, .uxm_batched)
+    bus$state_update_trigger <- Sys.time() + 1
+    session$flushReact()
+    expect_identical(box, c(.uxm_batched, .uxm_batched))
+  })
+})
+
+test_that("with no configured formula the proteomics box takes the saved object's", {
+  written <- character()
+  testthat::local_mocked_bindings(updateTextAreaInput = function(session, inputId, value = NULL, ...) {
+    written <<- c(written, value)
+  }, .package = "shiny")
+  showProtDaFormula(NULL, shiny::reactiveValues(), shiny::reactiveValues(config_list = list()),
+    list(deAnalysisParameters = list(formula_string = "~ 0 + group + batch")))
+  expect_identical(written, "~ 0 + group + batch")
+})
+
+# F3: batch names that are not R names, and an interaction term, give model columns limma's contrast step refuses.
+.uxm_named_batches <- function(values) {
+  design <- .uxm_design()
+  design$batch <- values[match(as.character(design$batch), c("1", "2", "10"))]
+  design
+}
+
+test_that("lipid, metabolite and protein fits take batch names that are not R names, and interaction terms", {
+  values <- .uxm_values()
+  cases <- list(list(c("2024-01-05", "2024-01-06", "2024-02-01"), "~ 0 + group + batch"),
+    list(c("plate-1", "plate-2", "plate-10"), "~ 0 + group + batch"), list(c("day 1", "day 2", "day 10"), "~ 0 + group + batch"),
+    list(c("a", "b", "c"), "~ 0 + group + group:batch"))
+  for (case in cases) {
+    design <- `rownames<-`(.uxm_named_batches(case[[1L]]), .uxm_design()$Run)
+    x <- stats::model.matrix(stats::as.formula(case[[2L]]), asOmicsDesignLabels(design))
+    plain <- x
+    colnames(plain) <- make.names(colnames(x))
+    expected <- limma::eBayes(limma::contrasts.fit(limma::lmFit(values, plain),
+      limma::makeContrasts(contrasts = "groupKO-groupWT", levels = colnames(plain))), trend = TRUE, robust = TRUE)
+    lipid <- suppressMessages(applyLipidDaContrasts(fitLipidDaAssayModel(values, design, case[[2L]], "Run"),
+      "groupKO-groupWT", eBayes_trend = TRUE, eBayes_robust = TRUE))
+    expect_identical(colnames(lipid$fit.eb$design %||% x), colnames(x), info = case[[2L]])
+    expect_equal(unname(lipid$fit.eb$p.value[, 1L]), unname(expected$p.value[, 1L]), info = case[[2L]])
+    prot <- suppressMessages(runTestsContrasts(values, "KO_vs_WT=groupKO-groupWT", design, case[[2L]],
+      eBayes_trend = TRUE, eBayes_robust = TRUE))
+    expect_equal(unname(prot$fit.eb$p.value[, 1L]), unname(expected$p.value[, 1L]), info = case[[2L]])
+    matrix <- makeOmicsContrasts("KO_vs_WT=groupKO-groupWT", colnames(x))
+    expect_identical(dimnames(matrix), list(Levels = colnames(x), Contrasts = "KO_vs_WT=groupKO-groupWT"))
+  }
+})
+
+test_that("comparisons over names that already worked are limma's own matrix", {
+  columns <- c("groupKO", "groupWT", "batch10", "batch2")
+  expect_identical(makeOmicsContrasts("groupKO-groupWT", columns),
+    limma::makeContrasts(contrasts = "groupKO-groupWT", levels = columns))
+})
+
+test_that("a group name that cannot be written in a comparison is named at the design save", {
+  design <- .uxm_design()
+  design$group <- sub("KO", "day 1", design$group)
+  checked <- validateOmicsDesignContrasts(design, data.frame(contrasts = "groupday 1-groupWT"),
+    omicsDesignRules("lipidomics"))
+  expect_false(checked$valid)
+  expect_match(paste(checked$errors, collapse = " "), "the group name 'day 1' cannot be used in a comparison", fixed = TRUE)
+})
+
+test_that("an unusable formula is refused at the design save with a plain sentence", {
+  design <- .uxm_design()
+  check <- function(formula) paste(validateOmicsDesignContrasts(design, data.frame(contrasts = "groupKO-groupWT"),
+    omicsDesignRules("lipidomics"), formulaString = formula)$errors, collapse = " ")
+  expect_match(check("~ 0 + group + nosuch"), "the design has no column named 'nosuch'", fixed = TRUE)
+  expect_match(check("~ 0 + group +"), "it is not a complete formula", fixed = TRUE)
+  expect_identical(check("~ 0 + group + batch"), "")
 })

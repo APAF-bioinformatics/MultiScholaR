@@ -531,6 +531,64 @@ test_that("KIT-277 F2b (S1): the formula a lipidomics or metabolomics Save place
     }
 })
 
+kit277LastSavedScenario <- function(lane_id) {
+    kit277Once(paste0("last-saved-", lane_id), function() kit277Lane(lane_id, "da", function(api, probe) {
+        lane <- probe$lane
+        out <- list()
+        batches <- function(first) {
+            design <- guiEntryReadDesign(api)
+            api$set(stats::setNames(list("design"), api$tabs))
+            for (value in c("1", "2")) {
+                rows <- seq_along(design$sample) %% 2L == (if (value == first) 1L else 0L)
+                api$set(list(`design-builder-selected_runs` = design$sample[rows], `design-builder-batch_value` = value))
+                kit277Click(api, "design-builder-assign_batch")
+            }
+        }
+        formulaOnly <- function() {
+            kit277Resave(api, lane, "formula")
+            kit277Confirm(api, lane)
+            probe$flush()
+        }
+        # A formula-only save, then a save of a changed design with the other formula.
+        formulaOnly()
+        batches("1")
+        api$set(list(`design-builder-formula_string` = "~ 0 + group"))
+        kit277Click(api, "design-builder-save_results")
+        kit277Confirm(api, lane)
+        probe$flush()
+        out$save <- kit277State(api, probe)$box
+        out$save_head <- omicDaDesignFormula(shiny::isolate(api$workflow_data))
+        # A formula-only save, then a folder of a changed design with the other formula.
+        formulaOnly()
+        folder <- kit277ExportedDesign(probe, function(design) {
+            design$batch <- rev(design$batch)
+            design
+        })
+        config <- ini::read.ini(file.path(folder, "config.ini"))
+        config$deAnalysisParameters$formula_string <- "~ 0 + group"
+        ini::write.ini(config, file.path(folder, "config.ini"))
+        out$between <- kit277State(api, probe)$box
+        kit277Import(api, lane, folder)
+        kit277Confirm(api, lane)
+        probe$flush()
+        out$import <- kit277State(api, probe)$box
+        out$import_head <- omicDaDesignFormula(shiny::isolate(api$workflow_data))
+        out
+    }))
+}
+
+for (lane_id in c("lipid_canonical", "metab_lc")) {
+    test_that(paste("the last formula saved or imported is the one the analysis page takes:", lane_id), {
+        kit277Skip("S1")
+        out <- kit277LastSavedScenario(lane_id)
+        expect_identical(out$save, "~ 0 + group", info = lane_id)
+        expect_null(out$save_head, info = lane_id)
+        expect_identical(out$between, kit277NewFormula, info = lane_id)
+        expect_identical(out$import, "~ 0 + group", info = lane_id)
+        expect_null(out$import_head, info = lane_id)
+    })
+}
+
 kit277TrxScenario <- function() {
     kit277Once("formula-trx", function() kit277Lane("trx_screen", "da", function(api, probe) {
         lane <- probe$lane

@@ -602,6 +602,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   )
   # The project's config.ini holds the imported formula, so a reopened project finds it.
   writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list), create = TRUE)
+  countOmicsDesignFormula(workflowData, resolveOmicsDesignFormula(shiny::isolate(workflowData$config_list)))
   # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
   afterProtDesignPostCheckpoint(pending, function() {
     if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)

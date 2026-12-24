@@ -246,6 +246,7 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         }
         workflowData$state_manager$saveState(state_name = design$state_name, s4_data_object = object,
             config_object = results$config_list, description = design$state_description)
+        replaceOmicsDesignFormula(workflowData)
         logger::log_info(sprintf("Design save complete. Files saved to: %s", sourceDir))
         invisible(list(object = object, paths = paths))
     }, error = function(error) {
@@ -685,6 +686,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     manager$saveState(state_name = design$state_name, s4_data_object = object,
         config_object = workflowData$config_list, description = importConfig$state_description)
     writeOmicsImportedDesignFiles(sourceDir, imported$design_file, workflowData$design_matrix, imported$contrasts_tbl)
+    replaceOmicsDesignFormula(workflowData)
     tryCatch({
         importConfig$qc_baseline(theObject = object, step_name = "1_Raw_Data", omics_type = design$label_lower,
             return_grid = FALSE, overwrite = TRUE)
@@ -1279,12 +1281,35 @@ carryOmicsDesignFormula <- function(workflowData, omicType, formulaString, daSta
             setOmicsDaBack(workflowData, daStatusKey, "enrichment_analysis")
         } else {
             setOmicsDaBack(workflowData, daStatusKey, designFormula = formulaString)
-            saved <- workflowData$design_formula_saved
-            workflowData$design_formula_saved <- list(formula = formulaString, counter = (saved$counter %||% 0L) + 1L)
         }
+        countOmicsDesignFormula(workflowData, formulaString)
     }
     rememberOmicsDesignFormula(manager, formulaString)
     omicsDesignLimitedNotice("formula", omicType)
+}
+
+#' Tell the analysis pages that a formula was saved or imported, also when it is the one they already showed.
+#' @noRd
+countOmicsDesignFormula <- function(workflowData, formula) {
+    saved <- shiny::isolate(workflowData$design_formula_saved)
+    workflowData$design_formula_saved <- list(formula = formula, counter = (saved$counter %||% 0L) + 1L)
+    invisible(NULL)
+}
+
+#' A design saved or imported anew: the formula it wrote to the configuration is the one the analysis pages take. A formula
+#' an earlier formula-only save left on the head no longer applies.
+#' @noRd
+replaceOmicsDesignFormula <- function(workflowData) {
+    manager <- workflowData$state_manager
+    if (inherits(manager, "DIAStateAdapter") && !is.null(manager$.context$snapshot$design_formula)) {
+        withWorkflowStateScope(manager, function() {
+            snapshot <- manager$.context$snapshot
+            snapshot$design_formula <- NULL
+            publishWorkflowStateHead(manager$.context, snapshot)
+        })
+    }
+    countOmicsDesignFormula(workflowData,
+        shiny::isolate(workflowData$config_list)[["deAnalysisParameters"]][["formula_string"]])
 }
 
 #' KIT-277 (R01). The formula a design Save placed for a DA tab whose box is its own (lipidomics, metabolomics): the head's

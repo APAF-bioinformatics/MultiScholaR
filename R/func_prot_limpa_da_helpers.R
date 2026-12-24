@@ -54,10 +54,7 @@ dpcDaContrastMatrix <- function(contrast_strings, design_matrix) {
   })
 
   # Create contrast matrix using limma
-  contrast_matrix <- limma::makeContrasts(
-    contrasts = contrast_expressions,
-    levels = colnames(design_matrix)
-  )
+  contrast_matrix <- makeOmicsContrasts(contrast_expressions, colnames(design_matrix))
 
   cat("   convertDpcDAToStandardFormat: Contrast matrix dims:", nrow(contrast_matrix), "x", ncol(contrast_matrix), "\n")
   contrast_matrix

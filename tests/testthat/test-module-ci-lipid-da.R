@@ -133,7 +133,7 @@ test_that("MCI-022.2 formula and contrast preflight rejects invalid DA inputs be
     formulaString = "~ 0 + missing_factor"
   )
   expect_false(invalid_formula$valid)
-  expect_true(any(grepl("cannot produce a model matrix", invalid_formula$errors, fixed = TRUE)))
+  expect_true(any(grepl("cannot be used", invalid_formula$errors, fixed = TRUE)))
 
   # KIT-106 W3: the run button's refusals and preflight are the shared frame's (`runOmicDaAnalysis`), under lipid's
   # configuration; the run itself (`executeOmicDaRun`) must not be reached.
