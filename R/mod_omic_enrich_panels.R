@@ -462,7 +462,7 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
           pageLength = 25,
           scrollX = TRUE,
           dom = "Bfrtip",
-          buttons = c("copy", "csv", "excel")
+          buttons = diaDisplayTablePageButtons()
         ) else diaDisplayTableOptions(25L, scrollX = TRUE, dom = "Bfrtip", buttons = diaDisplayTablePageButtons()),
         extensions = "Buttons",
         rownames = FALSE
@@ -695,7 +695,7 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
           pageLength = 25,
           scrollX = TRUE,
           dom = "Bfrtip",
-          buttons = c("copy", "csv", "excel")
+          buttons = diaDisplayTablePageButtons()
         ) else diaDisplayTableOptions(25L, scrollX = TRUE, dom = "Bfrtip", buttons = diaDisplayTablePageButtons()),
         extensions = "Buttons",
         rownames = FALSE
