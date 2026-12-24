@@ -1,0 +1,39 @@
+{
+ "requested_by": "UX fix designio: existing app lanes",
+ "label": "designio-e2e-35558c0d",
+ "package_commit": "35558c0d118f2727c8a5d986490abd2480952a50",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-lipidomics-canonical.R",
+  "test-e2e-metabolomics-lc-gc.R",
+  "test-e2e-proteomics-dia-limpa.R",
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-proteomics-enrichment.R",
+  "test-e2e-proteomics-tmt-lfq.R",
+  "test-e2e-test-mode-integration.R",
+  "test-e2e-trx-journey.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-e2e-lipidomics-canonical.R": 90,
+  "test-e2e-metabolomics-lc-gc.R": 90,
+  "test-e2e-proteomics-dia-limpa.R": 90,
+  "test-e2e-proteomics-dia.R": 90,
+  "test-e2e-proteomics-enrichment.R": 90,
+  "test-e2e-proteomics-tmt-lfq.R": 90,
+  "test-e2e-test-mode-integration.R": 90,
+  "test-e2e-trx-journey.R": 90
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

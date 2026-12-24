@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX fix designio: app runs of the folder route, session reload and report",
+ "label": "designio-app-35558c0d",
+ "package_commit": "35558c0d118f2727c8a5d986490abd2480952a50",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix-model.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-e2e-ux-fix-model.R": 150
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
