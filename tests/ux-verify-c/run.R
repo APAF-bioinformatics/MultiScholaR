@@ -106,13 +106,14 @@ save_design <- function(x, label, shot = FALSE) { press(x, b("save_results"), 60
 # ---- made-up data -----------------------------------------------------------------------------------------------------
 files <- file.path(tempdir(), "made-up"); dir.create(files)
 runs12 <- c(paste0("KO_", 1:6), paste0("WT_", 1:6)); group12 <- rep(c("KO", "WT"), each = 6); batch12 <- c(1, 1, 1, 2, 2, 3, 1, 2, 2, 3, 3, 3)
-feature_table <- function(path, runs = runs12, group = group12, batch = batch12, n = 60, seed = 7, extra = NULL) {
+feature_table <- function(path, runs = runs12, group = group12, batch = batch12, n = 60, seed = 7, extra = NULL, text_id = TRUE) {
   set.seed(seed)
   base <- rnorm(n, 18, 1.5); diff <- c(rep(1.5, 12), rep(0, n - 12)); b2 <- rnorm(n, 0, 1.2); b3 <- rnorm(n, 0, 1.2)
   m <- sapply(seq_along(runs), function(i) 2^(base + diff * (group[i] == "KO") + b2 * (batch[i] == 2) + b3 * (batch[i] == 3) + rnorm(n, 0, 0.25)))
   colnames(m) <- runs
-  x <- data.frame("Alignment ID" = seq_len(n), "Average Rt(min)" = round(runif(n, 1, 12), 2), "Average Mz" = round(runif(n, 100, 900), 4),
-    "Metabolite name" = paste0("Compound ", seq_len(n)), "Adduct type" = "[M+H]+", round(m, 1), check.names = FALSE)
+  # text IDs and "Name": numeric IDs stop the differential analysis in both omics, and "Metabolite name" is not read as a name in lipidomics (attempt 1)
+  x <- data.frame("Alignment ID" = if (text_id) sprintf("F%03d", seq_len(n)) else seq_len(n), "Average Rt(min)" = round(runif(n, 1, 12), 2), "Average Mz" = round(runif(n, 100, 900), 4),
+    "Name" = paste0("Compound ", seq_len(n)), "Adduct type" = "[M+H]+", round(m, 1), check.names = FALSE)
   if (!is.null(extra)) x <- cbind(x, extra)
   utils::write.table(x, path, sep = "\t", row.names = FALSE, quote = FALSE); path
 }

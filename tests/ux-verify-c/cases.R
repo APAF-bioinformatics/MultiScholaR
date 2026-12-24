@@ -98,7 +98,11 @@ case_imports <- function() {     # metabA-01, 03, 04, 06, 07, 08 and lipid-04, 0
   two("noid", A, noid, "LCMS_Neg", "second file without the ID column")
   two("noname", A, neg_same, "", "second file, no name for it")
   bad <- file.path(files, "bad_second.txt"); file.create(bad); two("badsecond", A, bad, "LCMS_Neg", "second file that cannot be read")
-  step("a pattern under Other/Custom", { x <- new_app("custom"); tryCatch({ upload(x, "assay1", v[["xcms"]]); pick(x, id("import", "vendor_format"), "custom", FALSE); set(x, id("import", "sample_cols_pattern"), "mzML$"); set(x, id("import", if (omic == "metabolomics") "metabolite_id_col_custom" else "lipid_id_col_custom"), "feature_id"); look_import(x, "custom pattern mzML$"); process(x, "custom pattern") }, finally = close_app(x)) })
+  case_custom(v) }
+
+case_custom <- function(v = NULL) {   # metabA-08, 09
+  if (is.null(v)) { source(file.path("tests", "ux-verify-c", "vendor-files.R"), local = TRUE); v <- vendor_files(files) }
+  step("a pattern under Other/Custom", { x <- new_app("custom"); tryCatch({ upload(x, "assay1", v[["xcms"]]); set(x, id("import", "vendor_format"), "custom"); set(x, id("import", "sample_cols_pattern"), "mzML$"); set(x, id("import", if (omic == "metabolomics") "metabolite_id_col_custom" else "lipid_id_col_custom"), "feature_id"); look_import(x, "custom pattern mzML$"); process(x, "custom pattern") }, finally = close_app(x)) })
 }
 
 case_binary <- function() {      # metabA-02, lipid-03
@@ -121,6 +125,13 @@ case_revert <- function() {      # metabA-28, 29, lipid-19
   design_tab(x); say(x, "design page after the reverts"); save_design(x, "Save Design pressed again"); status(x, "after saving the design again")
 }
 
+case_restore <- function() {     # design-05, "Removed Samples Only" straight after the save, and the ways back
+  x <- new_app("restore"); on.exit(close_app(x)); import_table(x, table_file()); design_tab(x); assign_groups(x, twelve()); contrast(x)
+  out_of <- function(note) { set(x, b("main_tabs"), "Remove Samples"); pick(x, b("samples_to_remove"), "KO_6"); press(x, b("remove_samples")); save_design(x, note); status(x, note) }
+  out_of("saved without KO_6"); reset(x, "removed_samples"); rec("runs offered after 'Removed Samples Only' straight after the save", runs = options_of(x, b("selected_runs")))
+  save_design(x, "saved after 'Removed Samples Only'"); f <- file.path(x$paths$source_dir, "design_matrix.tab"); rec("runs in the saved design", runs = as.list(sub("\t.*", "", readLines(f)))); rec("KO_6 in the saved design", line = as.list(grep("^KO_6", readLines(f), value = TRUE)))
+}
+
 case_trxformula <- function() {  # design-03
   x <- new_app("trxformula"); on.exit(close_app(x)); import_table(x, table_file()); design_with_batch(x, "~ 0 + batch + group"); rec("comparisons shown", shown = text(x, b("defined_contrasts_display"))); qc_norm(x); da_tab(x); say(x, "analysis page", TRUE); h$e2e_click_testid(x$d, "trx-da-run", timeout = 60000L); say(x, "Run with ~ 0 + batch + group saved", TRUE, wait = 240000, duration = 3000); snapshot(x, "odd_formula"); status(x, "after the run")
   design_tab(x); formula_tab(x, BATCHED); save_design(x, "formula changed to group + batch"); if (!isTRUE(tryCatch({ qc_norm(x); TRUE }, error = function(e) FALSE))) status(x, "after the formula save"); da_tab(x); h$e2e_click_testid(x$d, "trx-da-run", timeout = 60000L); say(x, "Run with ~ 0 + group + batch saved", TRUE, wait = 240000, duration = 3000); snapshot(x, "batched_formula"); status(x, "after the second run")
@@ -138,6 +149,6 @@ case_applet <- function() {      # design-04, with the real setupDirectories()
   first <- start(FALSE, "default"); first$wait(180000); first$kill(); rec("default call", log = as.list(utils::tail(readLines(file.path(out, "applet-default.log")), 12)))
   p <- start(TRUE, "force"); for (i in 1:180) { Sys.sleep(1); if (!p$is_alive() || !inherits(try(suppressWarnings(readLines("http://127.0.0.1:7461", n = 1L)), silent = TRUE), "try-error")) break }
   if (p$is_alive()) { x <- new.env(); x$name <- "applet"; x$d <- shinytest2::AppDriver$new("http://127.0.0.1:7461", name = "applet", width = 1440L, height = 900L, load_timeout = 180000L, timeout = 60000L); .ux$console_seen <- 0L; b <<- function(i) paste0("designBuilder-", i)
-    say(x, "applet open", TRUE); o <- unlist(jsonlite::fromJSON(options_of(x, b("selected_runs")))); g <- ifelse(grepl("KO", o), "KO", "WT"); names(g) <- o; step("design in the applet", { assign_groups(x, g); contrast(x); press(x, b("save_results"), 60000L); say(x, "after Save in the applet", TRUE, wait = 30000) }); Sys.sleep(5); rec("applet process alive after Save", alive = p$is_alive()); try(x$d$stop(), silent = TRUE) }
+    say(x, "applet open", TRUE); o <- unlist(jsonlite::fromJSON(options_of(x, b("selected_runs")))); g <- ifelse(grepl("KO", o), "KO", "WT"); names(g) <- o; step("design in the applet", { Sys.sleep(15); assign_groups(x, g); rec("applet after the first assignment", table = table_text(x), info = substr(js(x, "document.body.innerText"), 1, 1200)); if (!grepl("KO | KO", table_text(x), fixed = TRUE)) assign_groups(x, g); rec("applet before the save", table = table_text(x)); contrast(x); press(x, b("save_results"), 60000L); say(x, "after Save in the applet", TRUE, wait = 30000) }); Sys.sleep(5); rec("applet process alive after Save", alive = p$is_alive()); try(x$d$stop(), silent = TRUE) }
   p$wait(20000); p$kill(); rec("force = TRUE", log = as.list(utils::tail(readLines(file.path(out, "applet-force.log")), 25)))
 }
