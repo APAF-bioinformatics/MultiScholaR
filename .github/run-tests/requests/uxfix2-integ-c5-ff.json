@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 integration lane: DRAFT marks removed and the RNA cut-off sentence",
+  "label": "uxfix2 integration c5 fail-first",
+  "package_commit": "8b44c4192f86ae213c3411d594d1bf20a5f49487",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-gui.R",
+    "test-integration-record.R",
+    "test-kit439-coregulation-export.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
