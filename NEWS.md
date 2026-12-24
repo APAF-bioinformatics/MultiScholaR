@@ -2,6 +2,10 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Importing a design folder into a project that already has a saved design now replaces the whole set of design files (design, comparisons, data tables, column mapping), so the project's folder never holds new groups with old values. The earlier set is kept in an `earlier_design_<date>` folder. If a file cannot be written, the earlier files stay as they were and the app says so. If you imported a corrected folder with v0.9.0 to v0.9.2 and later opened that project's folder again, compare its `design_matrix.tab` with its data tables.
+ * Other comparisons imported with the same design and data now replace the project's comparisons file, and a design saved with no comparison no longer leaves the earlier file behind.
+ * Lipidomics and metabolomics: "Load Filtered Session" now brings back the model formula the session was saved with, not the one from the first design save.
+ * Replaying an older analysis record names each sample with no value in a design column once, and no longer says that a transcriptomics batch was read as numbers.
  * Proteomics: a new project that opens a saved design folder (DIA, DIA with limpa, LFQ, TMT) now shows the folder's samples, groups, factors and comparisons on the Design page, which was empty before. You can edit and save the design there again. Results, saved tables and files are the same as before.
  * DRAFT WORDING FOR THE OWNER (UX review, reopened sessions). When a saved session and the project's config.ini hold different model formulas, the app no longer decides by the files' dates (they change when a project is copied, unzipped or synchronised). It takes the formula recorded as saved later (config.ini now records when its formula was saved); when nothing recorded decides, it shows both formulas and you choose.
  * DRAFT WORDING FOR THE OWNER (UX review, replay). An analysis record made before batch, group and factor columns were read as labels replays with its own numbers (the column enters the model as a number, as when it was recorded), and the replay says so. A new run records the label rule.

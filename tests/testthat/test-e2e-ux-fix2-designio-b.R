@@ -30,13 +30,13 @@ library(testthat)
 # The design table as the page shows it (all rows), or NULL when the page shows no table.
 .uxd_table <- function(app) {
   id <- jsonlite::toJSON(.uxd_builder(app, "data_table"), auto_unbox = TRUE)
-  script <- sprintf(paste0("(function(){var t=jQuery(document.getElementById(%s)).find('table').filter(function(){",
-    "return jQuery.fn.dataTable.isDataTable(this)}).first(); if(!t.length) return null; var api=t.DataTable();",
-    "if(api.page.len()!==-1){api.page.len(-1).draw(); return 'wait';}",
-    "return JSON.stringify({head: api.columns().header().toArray().map(function(h){return h.textContent}),",
-    "rows: Array.from(api.table().body().querySelectorAll('tr')).map(function(r){",
+  script <- sprintf(paste0("(function(){var el=document.getElementById(%s); if(!el) return null;",
+    "var size=el.querySelector('.dataTables_length select'); if(size && size.value!=='100'){size.value='100';",
+    "jQuery(size).trigger('change'); return 'wait';}",
+    "var head=el.querySelector('.dataTables_scrollHead thead tr')||el.querySelector('thead tr'); if(!head) return null;",
+    "return JSON.stringify({head: Array.from(head.cells).map(function(c){return c.textContent.trim()}),",
+    "rows: Array.from(el.querySelectorAll('tbody tr')).map(function(r){",
     "return Array.from(r.cells).map(function(c){return c.textContent})})})})()"), id)
-  table <- NULL
   head <- rows <- character()
   for (attempt in 1:20) {
     found <- app$driver$get_js(script)
@@ -49,15 +49,11 @@ library(testthat)
     }
     Sys.sleep(1)
   }
-  if (!length(rows)) {
-    cat("UXD", app$label, "table not read; the element holds:", substr(gsub("[[:space:]]+", " ", app$driver$get_js(sprintf(
-      "(document.getElementById(%s)||{}).innerText || ''", id))), 1L, 400L), "\n")
-    return(NULL)
-  }
+  if (!length(rows)) return(NULL)
   out <- as.data.frame(matrix(unlist(rows), ncol = length(head), byrow = TRUE, dimnames = list(NULL, head)),
     stringsAsFactors = FALSE, check.names = FALSE)
   names(out)[tolower(names(out)) == "run"] <- "Run"
-  out[, names(out) != "" & names(out) != " ", drop = FALSE]
+  out[, names(out) != "", drop = FALSE]
 }
 
 .uxd_text <- function(app, output) {

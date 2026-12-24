@@ -274,7 +274,7 @@ omicsDesignSaveFailed <- function(message, cond = NULL) {
     if (is.null(cond)) cond <- simpleError(message)
     logOmicsDesignSaveError(cond)
     shiny::removeModal()
-    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
+    shiny::showNotification(omicsDesignSaveFailureText(cond), type = "error", duration = 15)
     invisible(NULL)
 }
 
@@ -319,7 +319,7 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
             written <- results
             written$data_cln <- resolveWorkflowOwnedValue(results$data_cln, manager)
             tryCatch(writeOmicsDesignArtifacts(experimentPaths$source_dir, written, workflowData$column_mapping,
-                results$config_list), error = function(e) logger::log_warn(paste("Design files not written:", e$message)))
+                results$config_list), error = notifyOmicsDesignNotWritten)
             runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = results$contrasts_tbl,
                 config_list = results$config_list), config, formula)
         }, limited = if (asks) list(formula = formula) else character())
@@ -648,8 +648,10 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
             commit = commit,
             unchanged = function() {
                 shiny::removeNotification("importing_design")
-                runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = imported$contrasts_tbl,
+                carried <- runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = imported$contrasts_tbl,
                     config_list = imported$config_list), config, formula)
+                # Other comparisons with the same design and data are still this folder's design.
+                if (isTRUE(carried)) writeOmicsImportedDesign(workflowData, imported, experimentPaths$source_dir, config)
             }, limited = if (asks) list(formula = formula) else character())
     }, error = function(e) {
         msg <- paste("Error during import:", e$message)

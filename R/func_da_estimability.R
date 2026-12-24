@@ -23,9 +23,9 @@ daSplitEstimableContrasts <- function(x, contrasts, design, formula, names = NUL
     if (is.null(names)) names <- ifelse(grepl("=", contrasts, fixed = TRUE), trimws(sub("=.*$", "", contrasts)),
         trimws(gsub("\\bgroup", "", contrasts)))
     if (identical(getOption("MultiScholaR.estimability_rule"), "tested")) {
-        cli::cli_inform(paste("The differential analysis was replayed with the rule it was recorded under: the",
-            "comparison{?s} {.val {names[refused]}} {?was/were} tested although the model cannot separate {?it/them}",
-            "from another term of the formula. A new run refuses {?it/them}."))
+        sayWorkflowReplayOnce(cli::format_inline(paste("The differential analysis was replayed with the rule it was",
+            "recorded under: the comparison{?s} {.val {names[refused]}} {?was/were} tested although the model cannot",
+            "separate {?it/them} from another term of the formula. A new run refuses {?it/them}.")))
         return(all_kept)
     }
     list(contrasts = contrasts[-refused], not_estimable = lapply(refused, function(i) {

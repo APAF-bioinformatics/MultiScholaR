@@ -488,7 +488,11 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
 #' KIT-351. The one text a failed design save shows (DRAFT; the owner sets the final wording). The technical detail is
 #' in the R log (`logOmicsDesignSaveError`).
 #' @noRd
-omicsDesignSaveFailureText <- function() {
+omicsDesignSaveFailureText <- function(cond = NULL) {
+    # A design file that could not be written says which, and what to do.
+    for (at in list(cond, cond$original)) {
+        if (inherits(at, "omics_design_set_not_written")) return(conditionMessage(at))
+    }
     paste("Error saving design matrix results. The details are in the log. Try saving again; if it fails again,",
         "restart the app.")
 }

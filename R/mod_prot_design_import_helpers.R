@@ -512,9 +512,12 @@ runProtDesignImportConfirmationFlow <- function(
         workflowData$config_list <- importedConfig
         applyOmicsDesignUnchanged(workflowData, list(contrasts_tbl = importedArtifacts$importedContrasts,
           config_list = workflowData$config_list), "differential_expression", quiet = length(detected) > 0L)
-        if (length(detected)) {
-          carryProtDesignLimited(workflowData, experimentPaths, importArtifacts, taxonId, organismName, detected,
-            hydrateFastaSidecar)
+        carried <- !length(detected) || isTRUE(carryProtDesignLimited(workflowData, experimentPaths, importArtifacts,
+          taxonId, organismName, detected, hydrateFastaSidecar))
+        # Other comparisons with the same design and data are still this folder's design.
+        if (carried) {
+          writeProtImportedDesignFiles(workflowData, experimentPaths, importArtifacts, importedArtifacts,
+            importedArtifacts$importedDesign, shiny::isolate(workflowData$state_manager$workflow_type))
         }
       }, limited = asking)))
     }
@@ -540,6 +543,15 @@ adoptProtDesignImportedTable <- function(workflowData) {
     data_type = if (type %in% c("DIA", "DIA_LIMPA")) "peptide" else "protein",
     column_mapping = shiny::isolate(workflowData$column_mapping)), shiny::isolate(workflowData$data_tbl))
   invisible(NULL)
+}
+
+#' Proteomics' imported design written to the project (`writeOmicsImportedDesignFiles()`).
+#' @noRd
+writeProtImportedDesignFiles <- function(workflowData, experimentPaths, importArtifacts, importedArtifacts, design,
+    workflowType) {
+  writeOmicsImportedDesignFiles(experimentPaths$source_dir, importArtifacts$designFile, design,
+    importedArtifacts$importedContrasts, configList = shiny::isolate(workflowData$config_list),
+    controlList = shiny::isolate(workflowData$ruv_control_list), workflowType = workflowType)
 }
 
 #' The import's commit (KIT-247: `runProtDesignImportConfirmationFlow` decides first); `cut` sets the previous design's
@@ -597,8 +609,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     fasta = appliedFasta))
   rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
     workflowData$config_list, workflowData$ruv_control_list)
-  writeOmicsImportedDesignFiles(experimentPaths$source_dir, importArtifacts$designFile,
-    shiny::isolate(workflowData$design_matrix), importedArtifacts$importedContrasts)
+  written <- writeProtImportedDesignFiles(workflowData, experimentPaths, importArtifacts, importedArtifacts,
+    shiny::isolate(workflowData$design_matrix), workflowType)
   didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
   # KIT-368: the builder adopts the imported design, in the group order the folder records (or first appearance).
   signalOmicsDesignImported(designImported, workflowData, importedArtifacts$importedGroupOrder)
@@ -617,8 +629,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     successMessage = successMessage,
     successNotificationId = successNotificationId
   )
-  # The project's config.ini holds the imported formula, so a reopened project finds it.
-  writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list), create = TRUE)
+  # The project's config.ini holds the imported formula, so a reopened project finds it (not beside an earlier design).
+  if (isTRUE(written)) writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list), create = TRUE)
   countOmicsDesignFormula(workflowData, resolveOmicsDesignFormula(shiny::isolate(workflowData$config_list)))
   # The Design page lists the samples of `data_tbl`. Last: an import refused above leaves the session's table as it was.
   adoptProtDesignImportedTable(workflowData)

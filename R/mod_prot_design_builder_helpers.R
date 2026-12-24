@@ -1,4 +1,14 @@
 persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) {
+  # The saved design is one set of files: replaced whole, or left whole (`replaceOmicsDesignSet`).
+  replaceOmicsDesignSet(sourceDir, function(folder) {
+    writeProtDesignSetFiles(results, workflowData, folder)
+  }, keep = if (!"ruv_control_list" %in% names(results)) OMICS_DESIGN_CONTROL_LIST_FILE,
+    keepEarlier = isTRUE(results$imported))
+}
+
+#' The files of `persistProtDesignBuilderArtifacts()`, written into `sourceDir` (the set's temporary folder).
+#' @noRd
+writeProtDesignSetFiles <- function(results, workflowData, sourceDir) {
   designMatrixPath <- file.path(sourceDir, "design_matrix.tab")
   logger::log_info(paste("Writing design matrix to:", designMatrixPath))
   utils::write.table(results$design_matrix, file = designMatrixPath, sep = "\t", row.names = FALSE, quote = FALSE)
@@ -7,11 +17,7 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
   logger::log_info(paste("Writing cleaned data to:", dataClnPath))
   writeDIADesignTable(workflowData$state_manager, results$data_reference, dataClnPath)
 
-  if (!is.null(results$contrasts_tbl) && nrow(results$contrasts_tbl) > 0) {
-    contrastPath <- file.path(sourceDir, "contrast_strings.tab")
-    logger::log_info(paste("Writing contrasts to:", contrastPath))
-    writeLines(results$contrasts_tbl$contrasts, contrastPath)
-  }
+  writeOmicsDesignContrastsFile(sourceDir, results$contrasts_tbl)
 
   manifestPath <- file.path(sourceDir, "manifest.json")
   manifestData <- c(list(
@@ -140,7 +146,7 @@ runProtDesignBuilderSaveFlow <- function(
     # KIT-351 (D2, K351-10): the processing modal is closed with the one plain text shown; the detail is in the log.
     logOmicsDesignSaveError(e)
     if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
+    shiny::showNotification(omicsDesignSaveFailureText(e), type = "error", duration = 15)
     FALSE
   })
 }
@@ -213,7 +219,7 @@ runProtDesignBuilderObserverShell <- function(
     sourceDir <- experimentPaths$source_dir
     if (!is.null(sourceDir) && dir.exists(sourceDir)) {
       tryCatch(persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir),
-        error = function(e) logger::log_warn(paste("Design files not written:", e$message)))
+        error = notifyOmicsDesignNotWritten)
     }
     if (!is.null(formula)) {
       tryCatch(shiny::showNotification(carryOmicsDesignFormula(workflowData, "proteomics", formula[["to"]],

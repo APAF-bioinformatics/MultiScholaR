@@ -1152,18 +1152,43 @@ workflowVoomModerationRecord <- function() {
     if (workflowVoomModerationCurrent()) list(voom_moderation = workflowReplayRuleMarkers$voom_moderation$current) else list()
 }
 
-#' Say that a DA replayed under the earlier design-column rule, when that rule changes its model.
+#' Say a sentence about a replay once: one replay fits a model several times (each assay, the check before the fit).
+#' @noRd
+sayWorkflowReplayOnce <- function(text) {
+    said <- getOption("MultiScholaR.replay_said")
+    if (is.environment(said)) {
+        if (!is.null(said[[text]])) return(invisible(NULL))
+        said[[text]] <- TRUE
+    }
+    cli::cli_inform("{text}")
+    invisible(NULL)
+}
+
+#' Say that a DA replayed under the earlier design-column rule, when that rule changes its model, and which samples with
+#' no value in a column of the formula are not in that model (a new run stops and asks for the value).
 #' @param binding The omic's declaration binding, or NULL for proteomics.
 #' @noRd
 sayWorkflowReplayDesignColumns <- function(manager, binding, formula) {
-    columns <- withWorkflowStateScope(manager, function() {
+    design <- withWorkflowStateScope(manager, function() {
         reference <- getWorkflowStateReference(manager)
-        design <- if (is.null(binding)) readDIAExecutionComponents(manager, reference, fields = "design_matrix")@design_matrix else
+        if (is.null(binding)) readDIAExecutionComponents(manager, reference, fields = "design_matrix")@design_matrix else
             readWorkflowOmicsMetadata(binding, manager, reference)$design_matrix
-        omicsDesignNumberLabelColumns(design, formula)
     })
-    if (length(columns)) cli::cli_inform(paste("The differential analysis was replayed with the rule it was recorded",
-        "under: the design column{?s} {.val {columns}} entered the model as numbers. A new run reads them as labels."))
+    # Transcriptomics has always read these columns as labels.
+    columns <- if (identical(binding$omic_type, "transcriptomics")) character() else
+        omicsDesignNumberLabelColumns(design, formula)
+    if (length(columns)) sayWorkflowReplayOnce(cli::format_inline(paste("The differential analysis was replayed with the",
+        "rule it was recorded under: the design column{?s} {.val {columns}} entered the model as numbers. A new run reads",
+        "them as labels.")))
+    used <- intersect(all.vars(stats::as.formula(formula)), names(design))
+    assigned <- is.na(design$group) | design$group != ""
+    for (column in used) {
+        empty <- assigned & (is.na(design[[column]]) | !nzchar(trimws(as.character(design[[column]]))))
+        samples <- as.character(design[[intersect(c("Run", "Sample", names(design)), names(design))[[1L]]]])[empty]
+        if (length(samples)) sayWorkflowReplayOnce(cli::format_inline(paste("Replayed as recorded: {cli::qty(samples)}",
+            "sample{?s} {.val {samples}} {?has/have} no value in {.val {column}} and {?is/are} not in the model.",
+            "A new run stops and asks for the value.")))
+    }
     invisible(columns)
 }
 
@@ -1379,6 +1404,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
         cli::cli_abort("step {.val {enrichment_steps[[1L]]$state}} cannot be replayed without the record's DA analysis",
             class = "workflow_replay_unsupported")
     }
+    withr::local_options(MultiScholaR.replay_said = new.env(parent = emptyenv()))
     # Inputs first: a record whose files do not match the project is refused before any step runs.
     # KIT-031: an omics route records one `<input prefix><n>` role per imported assay file (`lipid_assay_<n>`,
     # `metab_assay_<n>`); KIT-094: the roles are the bindings' `design_input_prefix`.
