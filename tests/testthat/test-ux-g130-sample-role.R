@@ -93,8 +93,6 @@ test_that("the transcript filter and model leave pooled samples out, on TMM fact
     expect_identical(ncol(fit$counts), 6L)
     excluded <- pdata$sample_role != "sample"
     filtered <- trxExpressionFilter(counts, pdata$group, excluded = excluded)
-    changed <- counts
-    changed[, excluded] <- 0L
     expect_identical(ncol(filtered$filtered_counts), 8L)
     expect_identical(filtered$min_sample_size, 3)
 })
