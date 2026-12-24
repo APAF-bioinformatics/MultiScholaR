@@ -509,14 +509,17 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     error = function(e) logger::log_warn(paste("The download button could not be changed:", conditionMessage(e)))))
   # G1-19: the organism and method of the shown results are those of their run, never of the box as it now reads.
   run_method <- function(used) omicEnrichRunMethod(used, config, supported())
-  registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale, run_method)
+  # G3-41: what the status says of a run that did not finish, until the next Run.
+  unfinished <- shiny::reactiveVal(NULL)
+  registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale, run_method, unfinished,
+    function() omicEnrichRecordedFastaGeneNames(workflowData, config))
   if (isTRUE(config$annotation_table$supported)) registerOmicEnrichAnnotationColumns(input, session)
   # KIT-418: the Run goes to a background task with a Cancel button when the application is running.
   background <- omicEnrichBackgroundState(session)
   shiny::observeEvent(input$enrichment_cancel, cancelOmicEnrich(background), ignoreInit = TRUE)
   shiny::observeEvent(input$run_enrichment_analysis,
     runOmicEnrichAnalysis(input, tab, workflowData, experimentPaths, config, ran, session = session,
-      background = background))
+      background = background, unfinished = unfinished))
   unused <- function(service) {
     if (!isTRUE(tab$analysis_complete)) return(NULL)
     omicEnrichUnusedTabMessage(run_method(ran())$method, service)
@@ -695,6 +698,29 @@ omicEnrichManifestCurrent <- function(workflowData, held) {
   })
 }
 
+#' Show a notice of a run and remember it, so that the next run can take it away (G3-36). A success notice leaves by
+#' itself; a warning or an error stays until the next run when its caller gives no duration.
+#' @param session The tab's session, or NULL (the notice is then not remembered). @param ... `shiny::showNotification`'s.
+#' @noRd
+omicEnrichRememberNotice <- function(session, id) {
+  if (is.null(session) || !is.character(id)) return(invisible(NULL))
+  session$userData$omicEnrichNotices <- c(session$userData$omicEnrichNotices, id)
+  invisible(NULL)
+}
+
+#' How long a notice stays: as asked; a success notice with no duration leaves after 10 seconds.
+#' @noRd
+omicEnrichNoticeDuration <- function(type, duration) if (identical(type, "message")) duration %||% 10 else duration
+
+#' Take away the notices of the run before (G3-36).
+#' @noRd
+omicEnrichClearNotices <- function(session) {
+  if (is.null(session)) return(invisible(NULL))
+  for (id in unique(session$userData$omicEnrichNotices)) shiny::removeNotification(id)
+  session$userData$omicEnrichNotices <- NULL
+  invisible(NULL)
+}
+
 #' The Run (mod_prot_enrich_observer_helpers.R:1-162 at 6129b546, the manifest path): the working notice, the core's run
 #' on the manifest the tab holds, inside the progress, then the tab's values from the core's returned list and the
 #' completion notice; on failure the error notice. The tab keeps its manifest (F107-01); the source reference is held
@@ -703,11 +729,13 @@ omicEnrichManifestCurrent <- function(workflowData, held) {
 #' failed the core has shown its warning, the tab holds the results and is not marked complete.
 #' @noRd
 runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, config, ran = function(...) NULL,
-                                  session = NULL, background = NULL) {
+                                  session = NULL, background = NULL, unfinished = function(...) NULL) {
   # KIT-418: a run in progress is not started twice (the Run button is disabled; this is the guard behind it).
   if (!is.null(background) && isTRUE(background$active)) return(invisible(FALSE))
   cat("=== STARTING ENRICHMENT ANALYSIS ===\n")
   shiny::req(input$selected_contrast, tab$da_results_data)
+  omicEnrichClearNotices(session) # G3-36: the notices of the run before are no longer about anything
+  unfinished(NULL)
   if (!nzchar(trimws(input$organism_taxid %||% ""))) {
     # KIT-116 (AX-11): the Run stops before anything is written, as since KIT-107, and now says why.
     shiny::showNotification("Enter the organism's taxonomy ID before running the enrichment analysis.",
@@ -743,7 +771,7 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
     omicEnrichAnnotationTableParameter(input, config)) # KIT-432 B3
   if (!is.null(background) && !is.null(session) && omicEnrichBackgroundRoute()) {
     return(invisible(startOmicEnrichBackground(session, background, tab, workflowData, experimentPaths, config,
-      parameters, ran)))
+      parameters, ran, unfinished)))
   }
   shiny::showNotification("Running enrichment analysis...", id = "enrichment_working", duration = NULL)
   completed <- tryCatch({
@@ -751,14 +779,17 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
       holdOmicEnrichRun(tab, runWorkflowEnrichment(workflowData, config, tab$da_results_data,
         parameters = parameters,
         paths = experimentPaths,
-        notify = function(message, type, duration) shiny::showNotification(message, type = type, duration = duration),
+        notify = function(message, type, duration) omicEnrichRememberNotice(session,
+          shiny::showNotification(message, type = type, duration = omicEnrichNoticeDuration(type, duration))),
         progress = function(value, detail) shiny::incProgress(value, detail = detail),
         refuse_missing_da = TRUE)))
     isTRUE(run$saved$saved)
   }, error = function(e) {
     message(sprintf("*** ERROR in enrichment analysis: %s", e$message))
     cat(sprintf("*** ERROR in enrichment analysis: %s ***\n", e$message))
-    shiny::showNotification(sprintf("Error in enrichment analysis: %s", e$message), type = "error", duration = 10)
+    omicEnrichRememberNotice(session, shiny::showNotification(sprintf("Error in enrichment analysis: %s", e$message),
+      type = "error", duration = NULL))
+    if (inherits(e, "workflow_enrichment_service")) unfinished(omicEnrichUnreachableText()) # G3-41
     FALSE
   })
   # The tab holds the source reference after the run, success or failure (the start commit's `on.exit`).
@@ -810,6 +841,27 @@ holdOmicEnrichOptionalFields <- function(tab, source) {
 # The outputs.
 # ------------------------------------------------------------------------------------------------
 
+#' DRAFT wording (the owner sets it): the status after a run that g:Profiler did not answer (G3-41).
+#' @noRd
+omicEnrichUnreachableText <- function() {
+  paste("Not finished: g:Profiler could not be reached, so nothing was saved. Check the internet connection and press Run",
+    "again. Your settings are kept.")
+}
+
+#' The status line on the gene names taken from the FASTA file (G3-36; DRAFT), for the shown comparison; NULL when the
+#' run recorded no count or none came from the file.
+#' @param recorded The step's `enrichment_fasta_gene_names` outcome. @param selectedContrast The shown comparison.
+#' @noRd
+omicEnrichFastaStatusLine <- function(recorded, selectedContrast) {
+  if (!is.character(recorded) || length(recorded) != 1L || is.na(recorded)) return(NULL)
+  entries <- strsplit(recorded, "; ", fixed = TRUE)[[1L]]
+  entry <- entries[startsWith(entries, paste0(selectedContrast, ": "))]
+  if (!length(entry)) return(NULL)
+  found <- regmatches(entry[[1L]], regexec("background ([0-9]+) of ([0-9]+)$", entry[[1L]]))[[1L]]
+  if (length(found) != 3L || as.integer(found[[2L]]) == 0L) return(NULL)
+  sprintf("Gene names tested in this comparison: %s. Of these, %s came from the FASTA file.", found[[3L]], found[[2L]])
+}
+
 #' The method information of the run whose results the tab shows (G1-19), from that run's taxonomy ID; NULL before a run.
 #' @param used The run's parameters (`ran()`). @param config The omic's `enrichment` group. @param supported g:Profiler's
 #'   organisms.
@@ -828,7 +880,8 @@ omicEnrichOrganismChangedNotice <- function() {
 #' The method, contrasts and status texts (mod_prot_enrich_registration_helpers.R at 6129b546).
 #' @noRd
 registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = function(...) NULL,
-                                            stale = function() FALSE, runMethod = function(used) NULL) {
+                                            stale = function() FALSE, runMethod = function(used) NULL,
+                                            unfinished = function() NULL, fastaGeneNames = function() NULL) {
   output$analysis_method_display <- shiny::renderText(formatProtEnrichAnalysisMethodText(method()))
   output$contrasts_display <- shiny::renderText(formatProtEnrichContrastsText(tab$contrasts_available))
   output$enrichment_status <- shiny::renderText({
@@ -841,6 +894,14 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
       stringdbResults = tab$stringdb_results,
       significanceRule = used$significance_rule %||% "qvalue",
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list) # KIT-203: the run's rule, never the selector's
+    if (isTRUE(tab$analysis_complete)) { # G3-36: a line in the status box, not a notice
+      text <- paste(c(text, omicEnrichFastaStatusLine(fastaGeneNames(), input$selected_contrast)), collapse = "\n\n")
+    }
+    if (!is.null(unfinished())) { # G3-41
+      text <- if (isTRUE(tab$analysis_complete)) {
+        paste(unfinished(), "The result below is from the earlier run.", text, sep = "\n\n")
+      } else unfinished()
+    }
     if (isTRUE(tab$analysis_complete) && !is.null(used$organism_taxid) &&
         !identical(trimws(input$organism_taxid %||% ""), trimws(used$organism_taxid))) {
       text <- paste(omicEnrichOrganismChangedNotice(), text, sep = "\n\n")

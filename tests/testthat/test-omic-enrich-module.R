@@ -4188,19 +4188,34 @@ test_that("(R3, A107-04) a service that never answers fails the Run with its mes
         failed = omicEnrichR3RunWithGost(function(...) stop("could not resolve host"), 1L),
         run = omicEnrichW1Run(2L))), live = TRUE)
     expect_identical(seen$failed$notes, c("[default NULL enrichment_working] Running enrichment analysis...",
-        paste("[error 10 -] Error in enrichment analysis: The enrichment service did not answer, so nothing was saved.",
+        paste("[error NULL -] Error in enrichment analysis: The enrichment service did not answer, so nothing was saved.",
             "g:Profiler did not answer after 2 attempts: could not resolve host"),
         "remove enrichment_working"))
     for (field in c("tab_status", "history", "states", "product", "resources", "display")) {
         expect_identical(seen$failed[[field]], "<unchanged>", info = field)
     }
     expect_identical(seen$failed$bus[["enrichment_analysis_results"]], "<NULL>")
-    expect_identical(seen$failed$values[["enrichment_status"]], seen$select$values[["enrichment_status"]])
+    # G3-41: the status keeps the reason until the next Run.
+    expect_identical(seen$failed$values[["enrichment_status"]], paste("Not finished: g:Profiler could not be reached,",
+        "so nothing was saved. Check the internet connection and press Run again. Your settings are kept."))
     # The same tab then runs to completion on the answering service, as W1 (b)'s kernel_gprofiler run does.
     frozen <- omicEnrichW1Frozen$kernel_gprofiler$run
     for (field in c("notes", "history", "states", "product", "resources", "display", "tab_status")) {
         expect_identical(seen$run[[field]], frozen[[field]], info = field)
     }
+})
+
+test_that("(G3-41) the first list without an answer ends the Run: no further list is sent", {
+    skip_if_not_installed("gprofiler2")
+    w1 <- omicEnrichW1CaseSpec("kernel_gprofiler", environment())[[1L]]
+    calls <- 0L
+    seen <- omicEnrichW1Drive(w1$setup, c(w1$steps[c("da", "open", "select")], list(
+        failed = omicEnrichR3RunWithGost(function(...) {
+            calls <<- calls + 1L
+            stop("could not resolve host")
+        }, 1L))), live = TRUE)
+    expect_identical(seen$failed$errors, character())
+    expect_identical(calls, 2L) # one list, the two attempts of this test
 })
 
 test_that("(R3, A107-04) a service that answers with no significant terms completes the Run, as before", {

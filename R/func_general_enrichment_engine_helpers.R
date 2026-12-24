@@ -92,7 +92,8 @@ perform_enrichment <- function(data_subset,
   last_error <- NULL
 
 
-  while (is.null(result) && attempt <= max_retries) {
+  # G3-41: an answer of no terms is an answer; only an attempt that got none is repeated.
+  while (!answered && attempt <= max_retries) {
     message(sprintf("   perform_enrichment Attempt %d: Calling gprofiler2::gost()...", attempt))
     
     tryCatch({

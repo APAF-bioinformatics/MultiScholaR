@@ -1407,7 +1407,8 @@ workflowEnrichmentFinish <- function(context, process_fn) {
             parameters$up_cutoff, parameters$down_cutoff, workflow = workflow)
         if (!is.null(fasta_found)) {
             outcomes$enrichment_fasta_gene_names <- fasta_found$outcome
-            notify(workflowEnrichmentFastaNotice(fasta_found), "message", NULL)
+            # G3-36: a known count is a line in the tab's status box (none when it is zero), not a notice.
+            if (is.null(fasta_found$counts)) notify(workflowEnrichmentFastaNotice(fasta_found), "message", NULL)
         }
     }
     results <- declared$results

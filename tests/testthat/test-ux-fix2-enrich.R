@@ -125,3 +125,18 @@ test_that("G3-35: the unused tab shows the sentence and draws no plot, and no ta
   expect_null(omicEnrichUnusedTabMessage("gprofiler2", "gprofiler2"))
   expect_null(omicEnrichUnusedTabMessage(NULL, "gprofiler2"))
 })
+
+# --- G3-41: g:Profiler not reached ---------------------------------------------------------------------------------
+
+test_that("G3-41: a list that g:Profiler answered with no terms is asked once", {
+  skip_if_not_installed("gprofiler2")
+  calls <- 0L
+  testthat::local_mocked_bindings(gost = function(...) {
+    calls <<- calls + 1L
+    NULL
+  }, .package = "gprofiler2")
+  suppressMessages(perform_enrichment(data.frame(gene_name = c("A", "B")), species = "hsapiens", threshold = 0.05,
+    sources = "GO:BP", domain_scope = "custom", custom_bg = c("A", "B", "C"), wait_time = 0,
+    protein_id_column = "gene_name"))
+  expect_identical(calls, 1L)
+})
