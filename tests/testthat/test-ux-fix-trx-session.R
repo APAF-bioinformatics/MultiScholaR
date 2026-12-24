@@ -53,7 +53,9 @@ trxSessionFinish <- function(owner, contrasts, paths) {
   runWorkflowOmicsPublicationInProcess(transcriptomicsDeclarationBinding, owner, "trx_da_publication", list(), paths)
   object <- withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, "trx_ruvs"))
   inputs <- trxAssayInputs(object)
+  # Stored products are named by content ids that differ between two runs of one analysis.
   strip <- function(x) {
+    if (is.character(x)) x[grepl("^[0-9a-f]{64}$", x)] <- "<stored>"
     if (!is.list(x)) return(x)
     if (!is.null(names(x))) {
       x <- x[!grepl("entity_id|_at$|^products$|^store_identity$|^generated", names(x))]
@@ -114,6 +116,7 @@ for (ruv in c(TRUE, FALSE)) {
     exported <- trxSessionNormalised(file.path(root, "b"), corpus, design, ruv)
     messages <- trxSessionExport(exported)
     expect_match(paste(messages, collapse = " "), "Session data exported successfully")
+    done_before <- buildWorkflowAnalysisRecord(exported$owner)$steps
     expect_true(file.exists(file.path(exported$source_dir, "filtered_session_latest.json")))
     expect_true(file.exists(file.path(exported$source_dir, "filtered_session_summary.txt")))
 
@@ -132,13 +135,16 @@ for (ruv in c(TRUE, FALSE)) {
       project <- helpers$trxSessionEmptyProject(target)
       loaded <- shiny::isolate(loadTrxDaSession(project$session, project$workflow, project$tab, project$paths))
       owner <- project$workflow$state_manager
-      list(status = loaded$status, message = loaded$message, tab_status = project$workflow$tab_status,
+      before <- if (!is.null(owner)) buildWorkflowAnalysisRecord(owner)$steps
+      list(before = before, status = loaded$status, message = loaded$message, tab_status = project$workflow$tab_status,
         marked = length(project$session$userData$exported_work),
         sources = list.files(project$paths$source_dir),
         result = helpers$trxSessionFinish(owner, project$workflow$contrasts_tbl, project$paths))
     }, list(package = trxDeclRoot(), target = target))
 
     expect_identical(actual$status, "success")
+    # The record of the loaded analysis is the exporting project's, step for step, values and ids alike.
+    expect_identical(actual$before, done_before)
     # The desktop window's shared "exported" signal, where the application has it.
     if (!is.null(get0("markSessionExported", mode = "function"))) expect_identical(actual$marked, 1L)
     expect_match(actual$message, "loaded. Next: press 'Run Differential Expression'")
@@ -186,19 +192,19 @@ test_that("a damaged or foreign session file is refused in a sentence and the op
     expect_identical(loaded$message, trxSessionRefusalTexts()$damaged, info = file)
   }
 
-  # A lipidomics owner's archive (the same format) is refused by its omic.
-  lipid <- file.path(root, "lipid")
-  dir.create(lipid)
-  session <- omicsOwnerSession()
-  bus <- list2env(list(state_update_trigger = NULL))
-  bus$state_manager <- createDIASessionOwner(bus, list(source_dir = lipid), session, omic_type = "lipidomics")
-  shiny::withReactiveDomain(session, bindWorkflowOwnerTypeAtDesign(bus, "LIPIDOMICS", "msdial"))
-  other <- withWorkflowStateScope(bus$state_manager, function() {
-    runDIANativeSessionExport(bus$state_manager, list(export_timestamp = Sys.time()), lipid)
-  })
+  # A proteomics session (the same format) is refused by its omic.
+  native <- new.env()
+  for (e in parse(testthat::test_path("test-workflow-native-session.R"))) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-")) && identical(e[[2L]], as.name("makeDIANativeSessionFixture"))) {
+      native$make <- eval(e[[3L]], environment())
+    }
+  }
+  prot <- native$make(withr::local_tempdir())
+  withr::defer(closeDIAStateAdapter(prot$manager))
+  other <- runDIANativeSessionExport(prot$manager, prot$metadata, withr::local_tempdir())
   loaded <- shiny::isolate(loadTrxDaSession(open$session, open$workflow, new.env(), open$paths,
     chosen = other$publication$archive_path))
-  expect_identical(loaded$message, sprintf(trxSessionRefusalTexts()$other, "lipidomics"))
+  expect_identical(loaded$message, sprintf(trxSessionRefusalTexts()$other, "proteomics"))
 
   expect_identical(open$workflow$state_manager, owner)
   expect_identical(getWorkflowStateReference(owner), head)
