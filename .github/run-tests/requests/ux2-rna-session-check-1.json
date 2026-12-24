@@ -1,0 +1,18 @@
+{
+  "requested_by": "VAL-1254: R CMD check with install on the final head, against the base",
+  "label": "ux2-rna-session check",
+  "package_commit": "1938bc75eff5ac8159bbd811110172b09b154eaf",
+  "base_commit": "caf1066ba5155c95f93caf326a21f6daaafb5370",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
