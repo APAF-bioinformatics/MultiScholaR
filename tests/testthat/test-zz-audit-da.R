@@ -92,7 +92,7 @@ for (o in c("lipidomics", "metabolomics")) local({
 })
 
 # ---- transcriptomics ----
-trxLane <- function(n, ids = "text", ruv = NULL, test = NULL, k = NULL) {
+trxLane <- function(n, ids = "text", ruv = NULL, test = NULL, k = NULL, design_id = NULL, rule = NULL) {
   src <- normalizePath(testthat::test_path("..", "testdata", "e2e", "trx_screen")); dir <- file.path(tempdir(), paste0("in-", n)); dir.create(dir, showWarnings = FALSE)
   x <- utils::read.delim(file.path(src, "counts.tsv"), check.names = FALSE)
   if (ids == "plain") x$GeneID <- 1000L + seq_len(nrow(x))
@@ -103,7 +103,7 @@ trxLane <- function(n, ids = "text", ruv = NULL, test = NULL, k = NULL) {
     steps <- auditKeep(guiEntryTrxSteps(lane), "refusal|summary")
     steps <- auditReplace(steps, "import", function(api) { api$defaults(function(id) mod_omic_import_ui(id, omicGuiConfig("transcriptomics")), "import"); api$upload("import-assay1_file_std", file.path(dir, "counts.tsv")); api$set(list(`import-process_import` = 1L)) })
     steps <- auditReplace(steps, "design", function(api) auditDesign(api, design, list(c("Sera", "RPMI"), c("Late", "RPMI"), c("Sera", "Late")), "design-builder-"))
-    steps <- auditReplace(steps, "norm", function(api) { api$defaults(function(id) mod_omic_norm_ui(id, omicGuiConfig("transcriptomics")$norm), "norm"); if (!is.null(ruv)) api$set(list(`norm-ruv_mode` = ruv)); if (!is.null(k)) api$set(list(`norm-ruv_k` = k)); api$set(list(`norm-run_normalization` = 1L)) })
+    steps <- auditReplace(steps, "norm", function(api) { api$defaults(function(id) mod_omic_norm_ui(id, omicGuiConfig("transcriptomics")$norm), "norm"); if (!is.null(ruv)) api$set(list(`norm-ruv_mode` = ruv)); if (!is.null(k)) api$set(list(`norm-ruv_k` = k)); if (!is.null(design_id)) api$set(list(`norm-ruv_design` = design_id)); if (!is.null(rule)) api$set(list(`norm-ruv_k_rule` = rule, `norm-ruv_k_user` = 1)); api$set(list(`norm-run_normalization` = 1L)) })
     da <- function(click) function(api) { if (click == 1L) api$defaults(function(id) mod_omic_da_ui(id, omicGuiConfig("transcriptomics")$da), "de"); if (!is.null(test)) api$set(list(`de-da_test` = test)); api$set(stats::setNames(list(click), "de-run_da_analysis")) }
     steps <- auditReplace(steps, "da", da(1L))
     dump <- function(label) auditStep(paste0("dump_", label), "de", function(api) auditDump(api, n, label))
@@ -114,6 +114,17 @@ trxLane <- function(n, ids = "text", ruv = NULL, test = NULL, k = NULL) {
 lanes$trx_text <- function(n) trxLane(n); lanes$trx_num <- function(n) trxLane(n, "numeric")
 lanes$trx_auto <- function(n) trxLane(n, ruv = "automatic"); lanes$trx_manual <- function(n) trxLane(n, ruv = "manual", k = 1L)
 lanes$trx_plain <- function(n) trxLane(n, "plain"); lanes$trx_none <- function(n) trxLane(n, ruv = "skip"); lanes$trx_numnone <- function(n) trxLane(n, "numeric", ruv = "skip")
+lanes$trx_dnone <- function(n) trxLane(n, design_id = "none"); lanes$trx_dnonenum <- function(n) trxLane(n, "numeric", design_id = "none")
+lanes$trx_dgroups <- function(n) trxLane(n, design_id = "groups_all_features", rule = "user"); lanes$trx_dfirst <- function(n) trxLane(n, design_id = "first_pass_nulls", rule = "user")
+renorm <- function(ruv) function(dump) list(
+  auditStep("norm2", "normalization", function(api) { api$set(list(`normalization-ruv_mode` = ruv, `normalization-norm_method` = "quantile")); api$set(list(`normalization-run_normalization` = 7L)) }),
+  auditStep("corr2", "normalization", function(api) api$set(list(`normalization-apply_correlation_filter` = 7L))),
+  auditStep("export2", "normalization", function(api) api$set(list(`normalization-export_filtered_session` = 7L))),
+  auditStep("da2", "da", function(api) { api$set(stats::setNames(list(7L), paste0(p, "run_da_analysis"))); api$set(stats::setNames(list(7L), paste0(p, "acknowledge_qvalue_warning"))) }), dump("run2"))
+lanes$lfq_renorm <- function(n) auditProtLane(n, "prot_lfq", bal(all10), c2, after = renorm("skip"))
+lanes$lfq_ruv <- function(n) auditProtLane(n, "prot_lfq", bal(all10), c2, after = renorm("automatic"))
+stale <- function(dump, short) list(auditStep("none_pass", "de", function(api) { api$set(list(`de-da_q_val_thresh` = 1e-300)); api$set(list(`de-run_da_analysis` = 2L)) }), dump("none_pass"))
+lanes$metab_stale <- function(n) wideLane(n, "metabolomics", "text", more = stale)
 lanes$trx_voom <- function(n) trxLane(n, test = "limma_voom"); lanes$trx_wilcox <- function(n) trxLane(n, test = "wilcoxon")
 
 for (s in scen) local({
