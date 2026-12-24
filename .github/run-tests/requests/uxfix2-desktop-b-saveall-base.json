@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX round two, desktop lane: Save All",
+  "label": "Save All: test on 2dc2e594 before the repair",
+  "package_commit": "89162c1f4d7fd9ff758de4d52e741fe3d1c0471e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-save-all.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 120,
+    "test-prot-norm-core.R": 120
+  },
+  "extra_packages": [
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
