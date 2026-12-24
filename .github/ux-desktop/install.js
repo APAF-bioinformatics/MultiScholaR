@@ -173,12 +173,14 @@ async function uninstall(prefix, state) {
     // the uninstaller's "Are you sure" box: press OK once
     const box = L.windows().find((w) => w.title === 'MultiScholaR Uninstall');
     if (box && !answered && i >= 2) { shot(`${prefix}-question`); L.ps('lclick', box.x + 163, box.y + 105); answered = true; log('pressed OK on the question'); await sleep(8000); shot(`${prefix}-after-ok`); L.logWindows(`${prefix} after OK`); }
+    else if (box && answered) { const t = `${prefix}-removed-box`; shot(t); log('second box', [box.w, box.h], 'files still there', fs.existsSync(L.EXE)); L.ps('lclick', box.x + 358, box.y + 156); await sleep(10000); shot(`${t}-after-ok`); log('after OK on the second box: files still there', fs.existsSync(L.EXE)); }
     if (i <= 5 || i === 8) { shot(`${prefix}-later-${i}`); L.logWindows(`${prefix} later ${i}`); } if (i >= 4 && !fs.existsSync(L.EXE)) break; }
   if (state) log('open application', { exit: String(state.exit), processes: L.shortProcs().length });
   installed();
 }
 S.w11 = async () => {
   L.ps('resolution', 1920, 1080);
+  if (process.env.UX_CLOSED_ONLY) { log('uninstall with the application closed'); await uninstall('r10-windows-uninstall-closed'); log('left', { program: fs.existsSync(L.APPDIR), roaming: fs.existsSync(path.join(process.env.APPDATA, 'MultiScholaR')) }); return; }
   const { state, page } = await L.start();
   await page.testid('tile-proteomics'); await sleep(1000);
   log('uninstall while the application is open');

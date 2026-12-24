@@ -388,7 +388,7 @@ jobs:
           UX_OUT: ${{ github.workspace }}/ux-out/g2
         run: |
           New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          foreach ($s in "worker prot".Split(" ")) { node .github\ux-desktop\fix2.js $s; "$s ended with $LASTEXITCODE" }
+          $env:UX_CLOSED_ONLY = "1"; node .github\ux-desktop\install.js w11; "w11 ended with $LASTEXITCODE"
           exit 0
       - name: "Check what will be uploaded (g2)"
         if: ${{ always() }}
