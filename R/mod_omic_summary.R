@@ -297,8 +297,11 @@ omicSummaryProgress <- function(value, detail) shiny::incProgress(value, detail 
 #' current analysis (a session opened again).
 #' @noRd
 omicSummaryArgsSaved <- function(values, workflowData, paths) {
-    shiny::isolate(isTRUE(values$workflow_args_saved) ||
-        identical(workflowSummarySaveStatus(workflowData$state_manager, paths$source_dir), "current"))
+    shiny::isolate({
+        status <- workflowSummarySaveStatus(workflowData$state_manager, paths$source_dir)
+        # a Save of this session does not stand once the analysis has changed
+        identical(status, "current") || isTRUE(values$workflow_args_saved) && !identical(status, "changed")
+    })
 }
 
 #' The session summary's first line and status words on the saved arguments.

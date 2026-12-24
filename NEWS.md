@@ -2,6 +2,12 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Proteomics: when a differential analysis is run again with settings used before, its record keeps the replicate correlation and replicate decision of that analysis, not of the last one run.
+ * Proteomics: opening a session file names a project file as differing, or a file as not restored, only when the session file holds that file.
+ * The summary page no longer says "Arguments saved" after the analysis has changed since the Save.
+ * The notice that study_parameters.txt was not written is shown only when writing it failed.
+ * Copying again after a report made without "Save Workflow Arguments" keeps the report's settings file for the same analysis; the placeholder file now says that Save was not pressed.
+ * Proteomics: opening a session file without protein counts no longer leaves the previous analysis's counts in place.
  * After reopening a session, running the same differential analysis again no longer makes 'Copy to Publication Directory' ask for a new Save (DIA, label-free, TMT).
  * A session file now brings back the protein counts, so that a Save after reopening keeps them in study_parameters.txt.
  * With 'Save Workflow Arguments' never pressed, the page no longer says that the arguments were saved after a copy or a report.
