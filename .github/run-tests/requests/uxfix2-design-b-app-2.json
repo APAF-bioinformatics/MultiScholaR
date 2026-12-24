@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix lane design: app run again (test mechanics, no result: the dialog was filled before it was shown)",
+  "label": "uxfix2-design-b-app-2",
+  "package_commit": "2757182f7b5f428c961dec68186a9be4e98e9920",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
