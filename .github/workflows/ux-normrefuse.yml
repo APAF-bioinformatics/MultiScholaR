@@ -5,7 +5,7 @@ name: UX norm refusal count
 
 on:
   push:
-    branches: [ux-fix2-normrefuse-1224-app]
+    branches: [ux-fix2-normrefuse-1224-appbase]
     paths: [.github/workflows/ux-normrefuse.yml, .github/ux-desktop/routes.js]
 
 permissions:
@@ -29,12 +29,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        route: [nr-metab, nr-lipid, nr-trx]
-        arm: [F, D, S]
-        exclude:
-          - { route: nr-metab, arm: S }
-          - { route: nr-lipid, arm: S }
-          - { route: nr-trx, arm: F }
+        route: [nr-trx]
+        arm: [D, S]
     runs-on: ubuntu-22.04
     timeout-minutes: 300
     env:
@@ -183,7 +179,7 @@ jobs:
         shell: bash
         env:
           NR_ARM: ${{ matrix.arm }}
-          NR_MODES: app
+          NR_MODES: app browser
         run: |
           set +e
           export UX_OUT="$GITHUB_WORKSPACE/ux-out/a1"; mkdir -p "$UX_OUT"
