@@ -514,10 +514,15 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   run_method <- function(used) omicEnrichRunMethod(used, config, supported())
   # G3-41: what the status says of a run that did not finish, until the next Run.
   unfinished <- shiny::reactiveVal(NULL)
+  held <- function() {
+    workflowData$state_update_trigger
+    workflowData$tab_status
+    omicEnrichHoldsNormalised(workflowData)
+  }
   registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale, run_method, unfinished,
     function() omicEnrichRecordedFastaGeneNames(workflowData, config),
-    function() omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir),
-    function() omicEnrichNoDaText(experimentPaths$source_dir))
+    function() omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir, held()),
+    function() omicEnrichNoDaText(experimentPaths$source_dir, held()))
   if (isTRUE(config$annotation_table$supported)) registerOmicEnrichAnnotationColumns(input, session)
   # KIT-418: the Run goes to a background task with a Cancel button when the application is running.
   background <- omicEnrichBackgroundState(session)
@@ -568,7 +573,8 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
         correctionMethod = used$correction_method %||% input$correction_method, # G3-37
         notRunNote = if (!isTRUE(tab$analysis_complete)) {
           paste(c("No enrichment analysis has finished on this page, so there are no results to download.",
-            omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir)), collapse = "\n")
+            omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir,
+              omicEnrichHoldsNormalised(workflowData))), collapse = "\n")
         })
     })
 
@@ -760,7 +766,8 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
   if (!is.null(background) && isTRUE(background$active)) return(invisible(FALSE))
   cat("=== STARTING ENRICHMENT ANALYSIS ===\n")
   if (is.null(tab$da_results_data)) { # never a silent Run
-    omicEnrichRememberNotice(session, shiny::showNotification(omicEnrichNoDaText(experimentPaths$source_dir),
+    omicEnrichRememberNotice(session, shiny::showNotification(
+      omicEnrichNoDaText(experimentPaths$source_dir, omicEnrichHoldsNormalised(workflowData)),
       type = "warning", duration = 10))
     return(invisible(FALSE))
   }
@@ -965,12 +972,15 @@ omicEnrichWholeTableText <- function() {
 }
 
 #' DRAFT wording: what is missing when the tab holds no differential analysis, and the shortest way to one. A project
-#' that saved its normalised data needs no earlier step again: 'Load Filtered Session' brings that data back.
+#' that saved its normalised data needs no earlier step again: 'Load Filtered Session' brings that data back. A session
+#' that holds the normalised table needs no load (`held`).
 #' @noRd
-omicEnrichNoDaText <- function(source_dir = NULL) {
+omicEnrichNoDaText <- function(source_dir = NULL, held = FALSE) {
   saved <- length(source_dir) && any(file.exists(file.path(source_dir,
     c("filtered_session_latest.json", "filtered_session_data_latest.rds"))))
-  way <- if (saved) {
+  way <- if (held) {
+    "On the Differential Expression tab, press 'Run DA Analysis'."
+  } else if (saved) {
     paste("On the Differential Expression tab, press 'Load Filtered Session', and if no results appear there,",
       "'Run DA Analysis'.")
   } else "Run the analysis up to the differential analysis (Differential Expression tab)."
@@ -978,16 +988,23 @@ omicEnrichNoDaText <- function(source_dir = NULL) {
     "Then come back to this tab and press 'Run Enrichment Analysis'.")
 }
 
+#' Whether the session's table is at the last normalisation step, from which the differential analysis tab runs.
+#' @noRd
+omicEnrichHoldsNormalised <- function(workflowData) {
+  isTRUE(tryCatch(shiny::isolate(workflowData$state_manager)$current_state == "correlation_filtered",
+    error = function(e) FALSE))
+}
+
 #' What the page says when it shows no results and the project folder holds result tables of an earlier run (a project
 #' opened again): where they are, and how to see results here. NULL otherwise. DRAFT wording.
 #' @noRd
-omicEnrichEarlierRunNote <- function(tab, pathway_dir, source_dir = NULL) {
+omicEnrichEarlierRunNote <- function(tab, pathway_dir, source_dir = NULL, held = FALSE) {
   shown <- isTRUE(tab$analysis_complete) || !is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results)
   if (shown || !length(pathway_dir) ||
       !length(list.files(pathway_dir, pattern = "_enrichment_results[.]tsv$"))) return(NULL)
   # A project opened again holds no differential analysis yet, and the Run needs one.
   again <- if (is.null(tab$da_results_data)) {
-    omicEnrichNoDaText(source_dir)
+    omicEnrichNoDaText(source_dir, held)
   } else "Press 'Run Enrichment Analysis' to run again and see results here."
   paste0("The result tables of an earlier enrichment run are in the project folder: ", pathway_dir,
     "\nThey are not shown on this page. ", again)

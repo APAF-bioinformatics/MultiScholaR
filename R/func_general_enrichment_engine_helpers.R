@@ -173,7 +173,7 @@ gprofilerGostNotingReply <- function(note) {
   own <- new.env(parent = environment(ask))
   own$gprofiler_request <- function(...) {
     reply <- request(...)
-    note(is.list(reply) && !is.null(reply[["result"]])) # an empty list of terms is a result; null is not
+    note(is.list(reply) && is.list(reply[["result"]])) # a table or an empty list is a result; null or a text is not
     reply
   }
   environment(ask) <- own

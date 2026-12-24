@@ -515,3 +515,33 @@ test_that("the Run button's state is sent again when a tab is opened", {
     expect_identical(enabled, c(FALSE, FALSE))
   })
 })
+
+# --- The third audit's corrections ----------------------------------------------------------------------------------
+
+test_that("N2: a result that is not a list or a table is no answer", {
+  skip_if_not_installed("gprofiler2")
+  testthat::local_mocked_bindings(get_version_info = function(...) list(gprofiler_version = "e111_eg58_p18"),
+    gprofiler_request = function(url, payload) list(result = "maintenance"), .package = "gprofiler2")
+  failed <- FALSE
+  suppressMessages(withCallingHandlers(perform_enrichment(data.frame(id = c("A", "B")), species = "hsapiens",
+    threshold = 0.05, sources = "GO:BP", domain_scope = "custom", custom_bg = c("A", "B", "C"), max_retries = 2,
+    wait_time = 0, protein_id_column = "id"), multischolar_enrichment_service_failure = function(c) failed <<- TRUE))
+  expect_true(failed)
+})
+
+test_that("N1: a session that holds the normalised table is sent to 'Run DA Analysis', not to the saved session", {
+  dir <- withr::local_tempdir()
+  writeLines("x", file.path(dir, "filtered_session_data_latest.rds"))
+  shown <- character()
+  testthat::local_mocked_bindings(showNotification = function(ui, ...) {
+    shown <<- c(shown, as.character(ui))
+    "id"
+  }, .package = "shiny")
+  ask <- function(state) utils::capture.output(runOmicEnrichAnalysis(list(), list(da_results_data = NULL),
+    list(state_manager = list(current_state = state)), list(source_dir = dir), list()))
+  ask("correlation_filtered")
+  ask("initial")
+  expect_match(shown[[1L]], "press 'Run DA Analysis'.", fixed = TRUE)
+  expect_no_match(shown[[1L]], "Load Filtered Session", fixed = TRUE)
+  expect_match(shown[[2L]], "press 'Load Filtered Session'", fixed = TRUE)
+})
