@@ -2,7 +2,7 @@
   "requested_by": "UX round two, desktop lane: affected test files and R CMD check, head against v0.9-staging",
   "label": "desktop lane affected tests",
   "package_commit": "99905100e2a9af0f9d8a197610a5379506d36f51",
-  "base_commit": "caf1066ba5155c95f93caf326a21f6daaafb5370",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
   "tools_ref": "",
   "tests": [
     "test-app-shell-shared.R",
