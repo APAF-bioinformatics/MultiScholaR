@@ -1,0 +1,25 @@
+{
+  "requested_by": "qcrules agent: sample types, audit points (VAL-1253)",
+  "label": "samplerole-b app 5454b1fc6",
+  "package_commit": "5454b1fc6773794b7c554c20cc2a87dbd2249b11",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-sr-trx.R",
+    "test-zz-sr-app.R",
+    "test-zz-sr-dia.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
