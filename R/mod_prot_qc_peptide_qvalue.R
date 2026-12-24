@@ -235,6 +235,7 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
     
     qvalue_plot <- shiny::reactiveVal(NULL)
     qvalue_plot_identity <- shiny::reactiveVal("Q-value filtering summary")
+    dropOmicQcOnRestart(workflow_data, output, "peptide_qc-qvalue_filter", list(qvalue_plot), "qvalue_results") # G3-01, G1-07
 
     # KIT-014: the managed worker when the session carries a managed application (KIT-008 pattern), else the
     # same registered declaration in process.

@@ -154,6 +154,7 @@ test_that("(a) parity: trx refuses a misaligned design at finalise, with no comm
 # (tabs, peptide_DIA, protein_DIA/TMT/LFQ); ids, id_counts and outputs are unchanged.
 # UX wrap-up (2026-12-24): re-frozen from run 51422410939 after "Revert" became "Undo last step" and the replicate filter's
 # control sentence changed; ids, id_counts and outputs are unchanged.
+# G3-02 (2026-12-25): one id more in the three shared omics, "Undo last step" on Finalize QC.
 omicQcFrozen <- list(
     # The tab's own UI (the well panel, title and `dynamic_qc_tabs` slot).
     static = c(lipid_qc = "8961d9dce8d1c7b7cc0e567d3178fcf5ce894824e37c7e3975ab0d10de268878",
@@ -162,9 +163,9 @@ omicQcFrozen <- list(
         prot_qc = "d63c209d7d09e7c861a4fb8d8ce551dba62601f4a438acf37cd6026a71c38e28"),
     # The tabset the server renders into `dynamic_qc_tabs`. KIT-335 (VAL-822): lipid_qc and metab_qc (and the two intensity
     # sub-tabs below) re-frozen from the runner (48149706965, then 48168435746 after the help text rewrite): the percentile slider starts at 1, the two help lines describe the group-aware share.
-    tabs = c(lipid_qc = "d1ccb153066a2bba1f7f3500a8f828d417d934f83f21bc5b3ad98a0edde6b716",
-        metab_qc = "91b6e76b910726d22e56bb86e93acf82d178854b5d21eec87ec4cde72eceb741",
-        trx_qc = "a1c9b5c785c77bbe66ec85d1cacc44070bd13a93d53389c55e6605cdfed7a6bb",
+    tabs = c(lipid_qc = "678043b2d596693a7a1b4f91323b913a47250e9ba91ab70dc72464bcd6fce705",
+        metab_qc = "d7b94981ee0cc9cee8ad94dbecf1b627bce16764b6b002839074c30306cf4190",
+        trx_qc = "332529873e7afd7f81d20630cce00bd66231eed8966687b5c0c85a7849204aa8",
         prot_DIA = "7173280b17052db93b2ca8e0c04e654045b0e215d594d8c99654234f537e9377",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
         # help; VAL-1203 (14e2d9bf9 and its correction pass): Scale removed, the estimand help added (was c3fc49c4999d..., then a8c20023bcab..., then 0aea18c50041... (run 50408286312), then 3f9f39b2c131... (run 50416421303 re-freeze)); re-frozen at KIT-109 (the file passes at 08e9b25e~1 and fails at 08e9b25e by these two digests only).
@@ -176,13 +177,13 @@ omicQcFrozen <- list(
     subtabs = c(lipid_intensity = "60dc957de7d39f2508c7276aa773dd586f124d96b9566d8819b3e74293481fea",
         lipid_duplicates = "c88cc0cdacba66e19b7e6457d0223b520c7f8745b60312cf1f06640b2271de02",
         lipid_itsd = "170b43b378bba78675dc709af69a3e2c9b681d2009cf5204ace141219eb06a3c",
-        lipid_finalize = "ec4f0eb994c6aa86c64f94da669a0c29a9b3f720cc8ccb836f43e4652bee9d29",
+        lipid_finalize = "95bb55a2f280c3f0ea49878b8b7f780bab7d406e114ddf79eaf2d9b80b7f4476",
         metab_intensity = "3afecf76423a999e25cd4202bf4d5db8340731849fbc6fdeb22360940651e083",
         metab_duplicates = "66efd831f2ccd79b8c23087be763115fd43f0fbfae068f187ead5173a36e722c",
         metab_itsd = "61e1573dea276708607283f90aa59e24b65875df19c1505efb0d4f4baee18eee",
-        metab_finalize = "ec4f0eb994c6aa86c64f94da669a0c29a9b3f720cc8ccb836f43e4652bee9d29",
+        metab_finalize = "95bb55a2f280c3f0ea49878b8b7f780bab7d406e114ddf79eaf2d9b80b7f4476",
         trx_filter = "41e56b422ecce7e338b13b551a8eb01f1ddf6df8f293c789d4fc1ce0f3db5e08",
-        trx_finalize = "f6222a49d9e94286d7d550239f88465620d8348d5493c008d5a1e947e92a7fc9",
+        trx_finalize = "4ab0cc3d4f8ff27a315a83caa11aaa1b2c221846c1bd561a5ff3d33afaea090f",
         prot_peptide_DIA = "45654c91fe09bd73c55257912ad3d0ffc7192ced37c82e17f314a138fbafe24c",
         prot_peptide_DIA_LIMPA = "75b6a65f6ebb7b34aaaf3c0420a8c8b56b8faa2aa865b2095ec6b8f5af279cb0",
         prot_protein_DIA = "a4c5a0261a9bacdf323e401341837db9ea577016f6d884bb088778958793a4bb",
@@ -190,14 +191,14 @@ omicQcFrozen <- list(
         prot_protein_TMT = "5cdb9681c355c0c384e195496aa0db85bd679be4deaecc8153471703e79895d1",
         prot_protein_LFQ = "5cdb9681c355c0c384e195496aa0db85bd679be4deaecc8153471703e79895d1"),
     # The namespaced ids and test ids in the rendered tabset.
-    ids = c(lipid_qc = "5054cfbe096760518e45ca8d2c09b73d885adb9efdb7b946d5e90447685af6c5",
-        metab_qc = "5dde5e558f4818a2fa18005b438758bb72199a41228532d3032e76be9e9255f7",
-        trx_qc = "ac1ad5e3a2ff8a4e82b07c6a4e641a2082c4099cf059cc10bcf0e8841f176301",
+    ids = c(lipid_qc = "22ea84e84adf975db3fafdc7b3a3efe3006fc7461cc3232ca13a96d0b0547859",
+        metab_qc = "2ca7c5798d54cda590b4525f411c341b77d6479b03fb9cf073f10c1a867b60a4",
+        trx_qc = "8a029b9048a9cf6a3aa49a663d7a43efebc9edad027d76b60e7193460e380367",
         prot_DIA = "718c024732fed8dc11f1cbd664da539ef3a8a82ad922103dda44001888f46aa1",
         prot_DIA_LIMPA = "b78791ba561d4441ad8cefc91881f4e1734c55b9a29bc95fb233c0b4a938a252",
         prot_TMT = "4952ee03c41953bfa964e2d2f9510234b55749561dc0fa41fe7d7facf584737c",
         prot_LFQ = "4952ee03c41953bfa964e2d2f9510234b55749561dc0fa41fe7d7facf584737c"),
-    id_counts = c(lipid_qc = 43L, metab_qc = 43L, trx_qc = 40L, prot_DIA = 94L, prot_DIA_LIMPA = 47L,
+    id_counts = c(lipid_qc = 44L, metab_qc = 44L, trx_qc = 41L, prot_DIA = 94L, prot_DIA_LIMPA = 47L,
         prot_TMT = 39L, prot_LFQ = 39L),
     # The outputs the tab's server and its started sub-modules register (proteomics' start on the
     # design's trigger only).

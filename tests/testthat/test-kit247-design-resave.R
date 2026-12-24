@@ -230,9 +230,11 @@ kit247Import <- function(api, lane, folder) {
         api$set(list(`design_matrix-import_dir_text` = folder, `design_matrix-import_taxon_id` = 9606L,
             `design_matrix-import_organism_name` = "Homo sapiens"))
         kit247Click(api, "design_matrix-confirm_import")
+        kit247Click(api, "design_matrix-foreign_design_confirm") # G1-07: asked for a folder outside the project
     } else {
         api$set(list(`design-import_dir` = folder))
         kit247Click(api, "design-confirm_import")
+        kit247Click(api, "design-foreign_design_confirm") # G1-07
     }
 }
 
@@ -528,7 +530,8 @@ test_that("KIT-247 W288b (VAL-331, edited by KIT-277): a proteomics Import Exist
         api$set(list(`design_matrix-import_dir_text` = folder, `design_matrix-import_taxon_id` = 10090L,
             `design_matrix-import_organism_name` = "Mus musculus"))
         kit247Click(api, "design_matrix-confirm_import")
-        asked <- probe$modals() > before$modals
+        kit247Click(api, "design_matrix-foreign_design_confirm") # G1-07: the copy is outside the project
+        asked <- probe$modals() > before$modals + 1L
         if (asked) kit247Click(api, "design_matrix-confirm_design_resave")
         probe$flush()
         list(before = before, asked = asked, history = probe$history(), head = probe$head(),

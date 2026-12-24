@@ -213,6 +213,7 @@ mod_prot_qc_peptide_rollup_server <- function(id, workflow_data, omic_type, expe
     
     rollup_plot <- shiny::reactiveVal(NULL)
     rollup_plot_identity <- shiny::reactiveVal("Precursor rollup summary")
+    dropOmicQcOnRestart(workflow_data, output, "peptide_qc-rollup", list(rollup_plot), "rollup_results") # G3-01, G1-07
 
     # KIT-008: the P14 rollup runs on the managed worker (admission cap, recovery) when the session carries a
     # managed application; an unmanaged launch runs the same declaration in process.

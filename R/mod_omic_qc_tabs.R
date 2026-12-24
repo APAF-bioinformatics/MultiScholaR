@@ -360,6 +360,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
         stats(NULL)
         plot(NULL)
     }, paste("Reverted", binding$feature_noun, "intensity filter to"))
+    dropOmicQcOnRestart(workflow_data, output, "intensity", list(stats, plot), "filter_results") # G3-01, G1-07
 
     output$assay_results_tabs <- shiny::renderUI(omicQcIntensityAssayTabsUi(stats(), session$ns, texts))
     registerOmicQcPlotOutput(output, plot)
@@ -564,6 +565,7 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
         duplicates(NULL)
         plot(NULL)
     }, "Reverted duplicate resolution to")
+    dropOmicQcOnRestart(workflow_data, output, "duplicates", list(resolved, duplicates, plot), "resolution_results") # G3-01, G1-07
 
     registerOmicQcPlotOutput(output, plot)
     invisible(NULL)
@@ -648,6 +650,7 @@ registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
     working <- config$qc$notification_ids[["itsd"]]
     metrics <- shiny::reactiveVal(NULL)
     long <- shiny::reactiveVal(NULL)
+    dropOmicQcOnRestart(workflow_data, output, "itsd", list(metrics, long), "is_results") # G1-07
 
     # KIT-101 F-24: Analyze is display-only, and a click made before the start is not run either.
     analyze_after_start <- qcClickAfterStart(input, "analyze_is")
@@ -702,10 +705,12 @@ mod_omic_qc_finalize_ui <- function(id, config) {
         shiny::fluidRow(
             shiny::column(6, shiny::wellPanel(
                 shiny::h4("QC Processing Summary"),
-                shiny::p("Review the QC processing steps before finalizing. To undo a step, press Revert on that step's tab."),
+                shiny::p(paste("Review the QC processing steps before finalizing. To undo the last step, press 'Undo last step'",
+                    "under the history.")),
                 shiny::hr(),
                 shiny::h5("Processing History"),
                 shiny::uiOutput(ns("state_history")),
+                shiny::actionButton(ns("undo_last"), "Undo last step", class = "btn-warning", icon = shiny::icon("undo")),
                 shiny::hr(),
                 shiny::div(shiny::actionButton(ns("finalize_qc"), "Finalize QC", class = "btn-success", width = "100%",
                     icon = shiny::icon("check"))))),
@@ -724,7 +729,9 @@ mod_omic_qc_finalize_ui <- function(id, config) {
 #' @noRd
 mod_omic_qc_finalize_server <- function(id, workflow_data, omic_type, experiment_label, config) {
     shiny::moduleServer(id, function(input, output, session) {
-        registerOmicQcFinalize(input, output, workflow_data, omic_type, config)
+        plot <- registerOmicQcFinalize(input, output, workflow_data, omic_type, config)
+        registerOmicQcRevertObserver(input, output, "undo_last", workflow_data, "finalize_results",
+            function() plot(NULL), "Undid the last quality-control step to", "Undo last step")
     })
 }
 
@@ -1023,5 +1030,6 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
         runOmicQcFinalize(workflow_data, omic_type, plot, output, config)
     })
     registerOmicQcPlotOutput(output, plot)
-    invisible(NULL)
+    dropOmicQcOnRestart(workflow_data, output, "s4_finalize", list(plot), "finalize_results") # G3-01, G1-07
+    invisible(plot)
 }

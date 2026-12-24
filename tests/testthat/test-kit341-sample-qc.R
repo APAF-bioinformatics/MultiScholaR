@@ -308,7 +308,7 @@ test_that("KIT-341 the sample check refuses a normalised head; the step names an
       session$flushReact()
     }))
   expect_identical(out$read, 0L)
-  expect_match(omicNormStepName(metabolomicsDeclarationBinding, "metab_samples_removed"), "Sample Quality", fixed = TRUE)
+  expect_match(omicNormStepName(metabolomicsDeclarationBinding, "metab_samples_removed"), "Samples removed (your choice)", fixed = TRUE)
   expect_true(omicDaLoadedStateRefused(metabolomicsDeclarationBinding, "metab_samples_removed"))
 })
 

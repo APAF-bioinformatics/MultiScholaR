@@ -23,25 +23,45 @@ test_that("G1-07: after the question, the second import starts from an empty ana
     expect_false(omicAnalysisExists(bus))
 })
 
-test_that("G1-07: the guard asks only when there is something to lose, and Keep changes nothing", {
+test_that("G1-07: the guard asks only when there is something to lose; only the confirmed, checked file restarts", {
     fixture <- protNormCoreOwner()
     bus <- fixture$workflow
     bus$tab_status <- undo1224Status()
-    handlers <- list()
+    handler <- NULL
     shown <- 0L
-    ran <- 0L
     guard <- installReimportGuard(list(), list(ns = function(id) id), bus, omicGuiConfig("proteomics"),
-        observeEventFn = function(event, handler) handlers[[length(handlers) + 1L]] <<- substitute(handler),
+        # Evaluated at each press, as an observer is (a promise would run once only).
+        observeEventFn = function(event, expr) {
+            body <- substitute(expr)
+            caller <- parent.frame()
+            handler <<- function() eval(body, caller)
+        },
         showModal = function(ui) shown <<- shown + 1L, removeModal = function() NULL)
-    guard(function() ran <<- ran + 1L)
-    expect_identical(c(shown, ran), c(1L, 0L))
-    expect_true(length(diaStateHistory(fixture$manager)) > 1L)
+    proceeded <- 0L
+    readable <- FALSE
+    importFile <- function(restart) {
+        proceeded <<- proceeded + 1L
+        if (readable) restart()
+    }
+    guard(importFile)
+    expect_identical(c(shown, proceeded), c(1L, 0L)) # asked; nothing runs until it is answered
     expect_identical(bus$tab_status, undo1224Status())
+    handler() # "Import and start again" with a file that cannot be read
+    expect_identical(proceeded, 1L)
+    expect_true(length(diaStateHistory(fixture$manager)) > 1L) # M2: the open analysis stays
+    expect_identical(bus$tab_status, undo1224Status())
+    readable <- TRUE
+    guard(importFile)
+    bus$uniprot_dat_cln <- data.frame(x = 1)
+    handler()
+    expect_identical(diaStateHistory(fixture$manager), "initial")
+    expect_null(bus$uniprot_dat_cln) # M1
 
     empty <- list2env(list(state_manager = NULL, design_matrix = NULL), parent = emptyenv())
+    ran <- 0L
     guard <- installReimportGuard(list(), list(ns = identity), empty, omicGuiConfig("proteomics"),
-        observeEventFn = function(event, handler) NULL, showModal = function(ui) stop("asked"))
-    guard(function() ran <<- ran + 1L)
+        observeEventFn = function(event, expr) NULL, showModal = function(ui) stop("asked"))
+    guard(function(restart) ran <<- ran + 1L)
     expect_identical(ran, 1L)
 })
 

@@ -164,6 +164,7 @@ mod_prot_qc_peptide_accession_server <- function(id, workflow_data, omic_type, e
   shiny::moduleServer(id, function(input, output, session) {
     accession_plot <- shiny::reactiveVal(NULL)
     accession_plot_identity <- shiny::reactiveVal("Peptide accession cleanup summary")
+    dropOmicQcOnRestart(workflow_data, output, "peptide_qc-accession_cleanup", list(accession_plot), "peptide_accession_results") # G3-01, G1-07
 
     managed_step <- installWorkflowManagedStep(session, input, workflow_data, "peptide_accession_cleanup",
       publication = list(experiment_label = experiment_label, experiment_paths = experiment_paths, omic_type = omic_type),

@@ -264,7 +264,8 @@ k194TrxRun <- function(project, nd, inputs, seen, runner = NULL) {
 k207Texts <- list(
     summary = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
         "normalisation was reset, after it ran. Run the normalisation (and the correlation filter or its Skip) again, or,",
-        "if you have only just pressed Reset, press Revert once in a Quality Control sub-tab; then press this button again."),
+        "if you have only just pressed Reset, open the Quality Control tab, then Finalize QC, and press 'Undo last step' once;",
+        "then press this button again."),
     summary_trx = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
         "normalisation was reset, after it ran. Run the normalisation again, then press this button again."),
     summary_none = paste("No normalisation has been run in this session, so there is no final table to save. Run the",

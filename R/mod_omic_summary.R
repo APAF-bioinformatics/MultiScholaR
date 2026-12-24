@@ -198,6 +198,16 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     # KIT-212 (VAL-172; implementation audit K212-I02): the DA the last successful Copy was made under, kept outside
     # `values` (whose fields the Summary captures record).
     copied <- new.env(parent = emptyenv())
+    # G1-07, G3-01: nothing saved, copied or reported for an earlier analysis counts.
+    onOmicAnalysisRestart(workflowData, function() {
+        values$workflow_args_saved <- values$files_copied <- values$report_generated <- FALSE
+        values$report_path <- NULL
+        copied$da <- NULL
+        output$session_summary <- shiny::renderText("Ready to save workflow parameters and generate report")
+        output$copy_status <- output$export_state_status <- shiny::renderText(NULL)
+        output$report_ready <- shiny::reactive(FALSE)
+        shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
+    }, "session_summary")
 
     output$template_status <- shiny::renderText({
         shiny::req(projectDirs)
@@ -461,6 +471,7 @@ omicSummaryGithub <- function(output, label, description, org, email, username, 
 #' @noRd
 registerOmicSummaryExportStep <- function(input, output, session, step, workflowData, experimentPaths, omicType) {
     shown <- shiny::reactiveVal(NULL)
+    onOmicAnalysisRestart(workflowData, function() shown(NULL), "session_summary") # G1-07, G3-01
     choice <- step$choice
     output[[choice$output]] <- shiny::renderUI({
         workflowData$tab_status

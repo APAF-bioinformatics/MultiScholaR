@@ -227,6 +227,7 @@ mod_prot_qc_peptide_sample_server <- function(id, workflow_data, omic_type, expe
     
     sample_plot <- shiny::reactiveVal(NULL)
     sample_plot_identity <- shiny::reactiveVal("Sample quality filtering summary")
+    dropOmicQcOnRestart(workflow_data, output, "peptide_qc-sample_filter", list(sample_plot), "sample_results") # G3-01, G1-07
     restored_cutoff <- shiny::reactiveVal(NULL)
     shiny::observeEvent(workflow_data$native_session_restored, {
       value <- workflow_data$qc_params$peptide_qc$sample_filter$min_peptides_per_sample

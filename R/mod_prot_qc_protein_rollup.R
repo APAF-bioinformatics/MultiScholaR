@@ -251,6 +251,7 @@ mod_prot_qc_protein_rollup_server <- function(id, workflow_data, experiment_path
     
     iq_rollup_plot <- shiny::reactiveVal(NULL)
     iq_rollup_plot_identity <- shiny::reactiveVal("IQ protein rollup summary")
+    dropOmicQcOnRestart(workflow_data, output, "protein_qc-rollup", list(iq_rollup_plot), "iq_rollup_results") # G3-01, G1-07
     iq_rollup_plot_value <- iq_rollup_plot
 
     # KIT-015: the managed worker when the session carries a managed application (KIT-008 pattern), else the

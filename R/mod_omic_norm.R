@@ -72,7 +72,13 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     panels <- names(norm$panels)
     normData <- omicNormReactiveState()
     addLog <- omicNormAddLog(normData)
-    onOmicAnalysisRestart(workflowData, function() restartOmicNormState(normData, workflowData, omicType)) # G1-07
+    onOmicAnalysisRestart(workflowData, function() {
+        restartOmicNormState(normData, workflowData, omicType)
+        if (identical(omicType, "proteomics")) { # the texts the proteomics steps assign
+            resetProtNormOutputs(output)
+            output$ruv_covariates_summary <- shiny::renderText(NULL)
+        }
+    }, "normalization") # G1-07, G3-01
     getPlotAesthetics <- omicNormPlotAestheticsGetter(input)
     # Fixed assay names are set once (trx: its one count table); otherwise they are read from the head state.
     if (is.null(norm$assay_names)) {
@@ -99,6 +105,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
                 workflowData$state_update_trigger
                 protNormRuvPendingForDa(workflowData)
             })
+        registerProtNormNextStep(output, session, workflowData, normData) # G3-19
         omicGuiFunction(norm$server)(input, output, session, list(workflow_data = workflowData, experiment_paths = experimentPaths,
             omic_type = omicType, experiment_label = experimentLabel, selected_tab = selectedTab, norm_data = normData,
             add_log = addLog, plot_aesthetics = getPlotAesthetics, config = config))
@@ -959,12 +966,14 @@ publishOmicNormExport <- function(manager, workflowData, normData, input, source
 omicNormGuardTexts <- function() {
     list(
         qc_lead = "quality-control steps cannot be applied to a table that has already been normalised.",
-        qc_revert = paste("To change quality control, open the %s sub-tab and press Revert until the current step is %s, the last",
-            "quality-control result before normalisation; then apply the steps again and press \"Run Normalization Pipeline\"."),
+        qc_revert = paste("To change quality control, open the Quality Control tab, then Finalize QC, and press 'Undo last step'",
+            "under the processing history until %s is marked (current): the last quality-control result before normalisation.",
+            "Then apply the steps again and press \"Run Normalization Pipeline\" on the Normalization tab."),
         run_lead = "this table has already been normalised, so it cannot be normalised again.",
         run_unknown_lead = "this tab does not know which table the earlier normalisation started from, so it cannot run it again.",
-        run_revert = paste("In the Quality Control tab, open the %s sub-tab and press Revert until the current step is %s, the last",
-            "quality-control result before normalisation, then press \"Run Normalization Pipeline\"."),
+        run_revert = paste("Open the Quality Control tab, then Finalize QC, and press 'Undo last step' under the processing",
+            "history until %s is marked (current): the last quality-control result before normalisation. Then press",
+            "\"Run Normalization Pipeline\" on the Normalization tab."),
         no_step = paste("This table was loaded from a saved normalised session, or no quality-control result before normalisation",
             "is left in this session, so it cannot be filtered or normalised again here. To change quality control or",
             "normalisation, import the data again."),
@@ -989,7 +998,8 @@ omicNormGuardTexts <- function() {
         # KIT-207: the Summary's refusals (drafts for the owner's wording pass, VAL-41), by the guard's case.
         summary = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
             "normalisation was reset, after it ran. Run the normalisation (and the correlation filter or its Skip) again, or,",
-            "if you have only just pressed Reset, press Revert once in a Quality Control sub-tab; then press this button again."),
+            "if you have only just pressed Reset, open the Quality Control tab, then Finalize QC, and press 'Undo last step' once;",
+            "then press this button again."),
         summary_trx = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",
             "normalisation was reset, after it ran. Run the normalisation again, then press this button again."),
         summary_none = paste("No normalisation has been run in this session, so there is no final table to save. Run the",
@@ -1123,28 +1133,19 @@ omicNormPreNormalisationStep <- function(binding, manager) {
     NULL
 }
 
-#' A state named as the QC sub-tab that made it, with the name the Revert output shows (F-s).
+#' A state named as the processing history on Finalize QC shows it.
 #' @noRd
-omicNormStepName <- function(binding, state) {
-    titles <- c(raw_data_s4 = "the design step (before quality control)", intensity_filtered = "Intensity Filter",
-        duplicates_resolved = "Duplicate Resolution", samples_removed = "Sample Quality", qc_complete = "Finalize QC", expression_filtered = "Expression Filter",
-        reset = "the table saved by Reset to Pre-Normalization")
-    own <- paste0(binding$prefix, "_")
-    suffix <- if (startsWith(state, own)) substring(state, nchar(own) + 1L) else ""
-    if (!suffix %in% names(titles)) return(sprintf("\"%s\"", state))
-    sprintf("\"%s\" (shown as %s)", titles[[suffix]], state)
-}
+omicNormStepName <- function(binding, state) sprintf("'%s'", omicQcStepLabel(state))
 
 #' A refusal's text: its first sentence, then where to Revert to (or, with no step left, the A07 text).
 #' @param lead The first sentence.
-#' @param revert The Revert sentence's template (`%s` the sub-tab, then the step).
+#' @param revert The Undo sentence's template (`%s` the step).
 #' @noRd
 omicNormRefusalText <- function(binding, manager, lead, revert) {
     texts <- omicNormGuardTexts()
     step <- omicNormPreNormalisationStep(binding, manager)
     if (is.null(step)) return(paste(lead, texts$no_step))
-    sub_tab <- if (omicNormIsTrx(binding)) "Expression Filter" else "Intensity Filter or Duplicate Resolution"
-    paste(lead, sprintf(revert, sub_tab, omicNormStepName(binding, step)))
+    paste(lead, sprintf(revert, omicNormStepName(binding, step)))
 }
 
 #' The QC guard (7.2): a QC step refuses a normalised head. A no-op when the manager is not a session owner.
@@ -1263,7 +1264,10 @@ omicNormCorrelationStart <- function(manager, normData, addLog) {
 #' @noRd
 restartOmicNormState <- function(normData, workflowData, omicType) {
     if (identical(omicType, "proteomics")) resetProtNormReactiveState(normData, workflowData)
-    for (field in c("post_filter_obj", "post_itsd_obj", "post_log2_obj", "post_norm_obj", "ruv_corrected_obj")) {
+    # After an Undo the run's start is kept: Reset itself says whether it can still be brought back (KIT-247).
+    manager <- shiny::isolate(workflowData$state_manager)
+    anew <- is.null(manager) || length(tryCatch(diaStateHistory(manager), error = function(e) character())) <= 1L
+    for (field in c(if (anew) "post_filter_obj", "post_itsd_obj", "post_log2_obj", "post_norm_obj", "ruv_corrected_obj")) {
         normData[[field]] <- NULL
     }
     for (field in c("pre_norm_qc_generated", "normalization_complete", "ruv_complete", "ruv_run_stopped",
@@ -1272,6 +1276,7 @@ restartOmicNormState <- function(normData, workflowData, omicType) {
     normData$ruv_optimization_results <- normData$correlation_results <- list()
     normData$qc_plot_paths <- list()
     normData$normalization_log <- character(0)
+    normData$itsd_outcome <- NULL # the "Last run: N internal standards" line (lane qcnorm)
     normData$plot_refresh_trigger <- shiny::isolate(normData$plot_refresh_trigger %||% 0) + 1
     invisible(normData)
 }

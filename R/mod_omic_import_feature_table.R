@@ -430,7 +430,8 @@ omicImportStatusDisplay <- function(workflow_data, labels = NULL) {
 processOmicImportFeatureTable <- function(workflow_data, request, config, complete,
                                           showNotification = shiny::showNotification,
                                           removeNotification = shiny::removeNotification,
-                                          logError = logger::log_error, logInfo = logger::log_info) {
+                                          logError = logger::log_error, logInfo = logger::log_info,
+                                          beforeCommit = function() invisible(NULL)) {
     working <- config$import$notification_id
     showNotification("Processing imported data...", id = working, duration = NULL)
     tryCatch({
@@ -454,6 +455,8 @@ processOmicImportFeatureTable <- function(workflow_data, request, config, comple
             logInfo(paste(negative_notice, collapse = " "))
             showNotification(paste(negative_notice, collapse = " "), type = "warning", duration = 20)
         }
+        # Audit M2: the earlier analysis is set aside only now that the new file has passed every check.
+        beforeCommit()
         commitOmicImportFeatureTable(workflow_data, payload, config, logInfo)
         removeNotification(working)
         complete()
@@ -687,7 +690,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             is_flag_col = local_data$assay1_import_result$is_flag_col,
             text_sample_columns = local_data$assay1_import_result$text_sample_columns,
             text_cells_read_as_missing = local_data$assay1_import_result$text_cells_read_as_missing)
-        askBeforeImport(function() processOmicImportFeatureTable(workflow_data, request, config, complete))
+        askBeforeImport(function(restart) processOmicImportFeatureTable(workflow_data, request, config, complete,
+            beforeCommit = restart))
     })
     invisible(NULL)
 }

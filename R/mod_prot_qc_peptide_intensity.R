@@ -380,6 +380,7 @@ mod_prot_qc_peptide_intensity_server <- function(id, workflow_data, omic_type, e
   shiny::moduleServer(id, function(input, output, session) {
     intensity_plot <- shiny::reactiveVal(NULL)
     intensity_plot_identity <- shiny::reactiveVal("Peptide intensity filtering summary")
+    dropOmicQcOnRestart(workflow_data, output, "peptide_qc-intensity_filter", list(intensity_plot), "intensity_results") # G3-01, G1-07
 
     # KIT-014: the managed worker when the session carries a managed application (KIT-008 pattern), else the
     # same registered declaration in process.

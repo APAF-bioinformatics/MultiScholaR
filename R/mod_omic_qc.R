@@ -54,11 +54,13 @@ qcClickAfterStart <- function(input, id) {
 #' @param results_output The output id of the sub-tab's results text.
 #' @param clear Function of no arguments clearing the sub-tab's display.
 #' @param log_label The log line's start ("Reverted lipid intensity filter to").
+#' @param button_text The button's label while there is something to undo.
 #' @return `input`, invisibly.
 #' @noRd
-registerOmicQcRevertObserver <- function(input, output, button, workflow_data, results_output, clear, log_label) {
+registerOmicQcRevertObserver <- function(input, output, button, workflow_data, results_output, clear, log_label,
+                                       button_text = "Revert") {
     # G1-34: the proteomics Undo (question, floor at the saved design, off with nothing to undo).
-    installQcUndoGuard(input, button, workflow_data, label_button = FALSE, accept = qcClickAfterStart(input, button), undo = function() {
+    installQcUndoGuard(input, button, workflow_data, label_button = button_text, accept = qcClickAfterStart(input, button), undo = function() {
         tryCatch({
             history <- workflow_data$state_manager$getHistory()
             if (length(history) <= 1) stop("No previous state to revert to.")
