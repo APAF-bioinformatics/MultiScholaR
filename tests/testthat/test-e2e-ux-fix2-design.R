@@ -105,9 +105,13 @@ library(testthat)
       .uxd_click(app, "remove_samples")
     }
     .uxd_set(app, "main_tabs", "Assign Metadata")
-    .uxd_select(app, "selected_runs", assigned, multiple = TRUE)
-    .uxd_set(app, "batch_value", "1")
-    .uxd_click(app, "assign_batch")
+    # Two batches, each holding samples of both groups.
+    second <- unname(vapply(of_group, function(runs) runs[[length(runs)]], ""))
+    for (value in c("1", "2")) {
+      .uxd_select(app, "selected_runs", if (value == "1") setdiff(assigned, second) else second, multiple = TRUE)
+      .uxd_set(app, "batch_value", value)
+      .uxd_click(app, "assign_batch")
+    }
     .uxd_set(app, "main_tabs", "Contrasts")
     for (pair in list(groups, rev(groups))) {
       .uxd_select(app, "contrast_group1", pair[[1L]])
