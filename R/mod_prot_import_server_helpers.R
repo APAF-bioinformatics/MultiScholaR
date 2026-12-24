@@ -306,6 +306,10 @@ registerProtImportObservers <- function(
     logWarn = logger::log_warn,
     messageFn = message
 ) {
+  # The Design page leaves its entries while the organism window is open.
+  if (is.environment(tryCatch(session$userData, error = function(e) NULL))) {
+    session$userData$prot_organism_window <- function() localData$waiting_for_organism_selection
+  }
   observeEventFn(input$capture_checkpoints, {
     updateCheckpointCaptureFn(
       captureCheckpoints = input$capture_checkpoints,

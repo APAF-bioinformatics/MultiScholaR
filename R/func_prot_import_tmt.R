@@ -54,30 +54,40 @@ pdTmtDecimalCommaText <- function(path) {
   if (length(lines) < 2L) return(NULL)
   separator <- if (grepl("\t", lines[[1L]])) "\t" else if (grepl(";", lines[[1L]])) ";" else return(NULL)
   fields <- function(line) gsub("^\"|\"$", "", strsplit(line, separator, fixed = TRUE, useBytes = TRUE)[[1L]])
-  abundance <- which(grepl("^Abundance: |^Abundance[.]", fields(lines[[1L]])))
+  header <- fields(lines[[1L]])
+  abundance <- which(grepl("^Abundance: |^Abundance[.]", header))
   values <- unlist(lapply(lines[-1L], function(line) fields(line)[abundance]))
   # Exactly three digits after the comma could be a thousands separator.
   decimal <- grep("^-?[0-9]+,([0-9]{1,2}|[0-9]{4,})$", values, value = TRUE, useBytes = TRUE)
   if (!length(decimal)) return(NULL)
-  sprintf(paste0("The quantities in %s are written with a decimal comma (for example %s) and its columns are separated ",
+  accession <- if (!any(c("Accession", "Master.Protein.Accessions") %in% header)) {
+    " The table also has no 'Accession' (or 'Master.Protein.Accessions') column: include it in the export."
+  }
+  paste0(sprintf(paste0("The quantities in %s are written with a decimal comma (for example %s) and its columns are separated ",
     "by %s. This import reads a decimal point only. Export the table from Proteome Discoverer again with a point as the ",
     "decimal mark (the Windows number format), or replace the decimal commas with points."),
-    basename(path), decimal[[1L]], if (separator == ";") "semicolons" else "tabs")
+    basename(path), decimal[[1L]], if (separator == ";") "semicolons" else "tabs"), accession)
 }
 
-#' The F numbers of columns that hold the same channels and sample names again and again: every channel-and-name pair
-#' is in more than one of them. Plexes with general sample names, fractions and repeat injections look alike here.
+#' The F numbers that repeat channels and sample names: one with two or more channels whose every channel-and-name pair
+#' is also in another F number, and that other one. Plexes with general sample names, fractions and repeat injections
+#' look alike here; plexes that share a pool beside their own samples do not.
 #' @param columns The file's "Abundance: " (or "Abundance.") column names.
+#' @param use Which of them are to be read.
 #' @return The F numbers, or `character(0)`.
 #' @noRd
-pdTmtRepeatedPlexes <- function(columns) {
+pdTmtRepeatedPlexes <- function(columns, use) {
   f <- ifelse(grepl("^Abundance: F[0-9]+:", columns), sub("^Abundance: (F[0-9]+):.*$", "\\1", columns), NA_character_)
-  if (anyNA(f) || length(unique(f)) < 2L || !any(table(f) > 1L)) return(character(0))
-  status <- pdTmtColumnStatus(columns)
-  use <- if (any(status$read)) status$read else status$unnamed
-  pair <- sub(",[[:space:]]*$", "", sub("^Abundance: F[0-9]+: ", "", columns[use]))
-  if (!length(pair) || any(table(pair) < 2L)) return(character(0))
-  unique(f[use])
+  use <- use & !is.na(f)
+  pair <- sub(",[[:space:]]*$", "", sub("^Abundance: F[0-9]+: ", "", columns))
+  sets <- split(pair[use], f[use])
+  repeated <- character(0)
+  for (one in names(sets)[lengths(sets) > 1L]) {
+    for (other in setdiff(names(sets), one)) {
+      if (all(sets[[one]] %in% sets[[other]])) repeated <- c(repeated, one, other)
+    }
+  }
+  intersect(unique(f[use]), repeated)
 }
 
 #' How many rows of a column hold a value: a number other than 0 (Proteome Discoverer writes 0 for "not quantified").
@@ -128,7 +138,9 @@ inspectPdTmtChannels <- function(path) {
       columns <- header[grepl("^Abundance: |^Abundance[.]", header)]
       columns <- columns[!grepl("^Abundance[.](Ratio|Count)", columns)]
       status <- pdTmtColumnStatus(columns)
-      repeated <- union(repeated, pdTmtRepeatedPlexes(columns))
+      # The answer about unnamed channels changes which columns are read: ask if either choice repeats.
+      repeated <- union(repeated, union(pdTmtRepeatedPlexes(columns, status$read),
+        pdTmtRepeatedPlexes(columns, status$read | status$unnamed)))
     }
     readable <- c(readable, sum(status$read))
     keepable <- c(keepable, sum(status$read | status$unnamed))
@@ -326,7 +338,7 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
     all_plex <- all_plex[!is.na(all_plex)]
     # Every channel column is read, or named: in a refusal, or (by the caller's choice) in the import's record.
     status <- pdTmtColumnStatus(abundance_cols_raw)
-    repeated_f <- pdTmtRepeatedPlexes(abundance_cols_raw)
+    all_columns <- abundance_cols_raw
     keep_unnamed <- rep(FALSE, length(abundance_cols_raw))
     if (!all(status$read)) {
       if (is.null(unread_channels)) checkPdTmtAbundanceColumns(abundance_cols_raw, basename(file_path))
@@ -341,6 +353,8 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
       abundance_cols_raw <- abundance_cols_raw[used]
       keep_unnamed <- keep_unnamed[used]
     }
+    repeated_f <- pdTmtRepeatedPlexes(all_columns, status$read |
+      (identical(unread_channels, "keep_unnamed") & status$unnamed))
     normalized_abundance_names <- ifelse(grepl("^Abundance: ", abundance_cols_raw),
       sub(paste0("^Abundance: F[0-9]+: (", PD_TMT_CHANNEL, "), (.+)$"), "\\1_\\3", abundance_cols_raw),
       sub("^Abundance\\.", "", abundance_cols_raw))
@@ -349,10 +363,10 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
     # F numbers are plexes when at least one of them holds two or more channels (a plex may hold a single one). A table
     # that gives every column its own F number names no plexes, and neither does one with columns without an F number.
     several_plexes <- length(unique(all_plex)) > 1L && !anyNA(column_plex) && any(table(all_plex) > 1L)
-    if (several_plexes && length(repeated_f)) {
+    if (length(repeated_f)) {
       if (is.null(repeated_plexes)) {
-        rlang::abort(sprintf(paste0("%s in %s hold the same channels with the same sample names. The headings cannot ",
-          "tell separate plexes from the same samples measured several times (fractions or repeat injections). If they ",
+        rlang::abort(sprintf(paste0("%s in %s hold the same channels with the same sample names (every channel of one is ",
+          "also in another). The headings cannot tell separate plexes from the same samples measured several times (fractions or repeat injections). If they ",
           "are different samples, read the file with repeated_plexes = \"different_samples\". Otherwise combine them ",
           "in Proteome Discoverer and export the table again."), paste(repeated_f, collapse = ", "),
           basename(file_path)), class = "prot_import_tmt_repeated_names", call = NULL)
@@ -364,9 +378,11 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
         unnumbered = anyNA(column_plex))
     }
     # The same channel and sample name in two plexes (a pool, a reference) are two samples: the F number tells them apart.
-    if (several_plexes && anyDuplicated(normalized_abundance_names) &&
+    # A column without an F number stops the plexes from being entered as the batch, not the samples from being told apart.
+    if (length(unique(all_plex)) > 1L && any(table(all_plex) > 1L) && anyDuplicated(normalized_abundance_names) &&
         !anyDuplicated(paste(column_plex, normalized_abundance_names))) {
-      normalized_abundance_names <- paste(column_plex, normalized_abundance_names, sep = "_")
+      normalized_abundance_names <- ifelse(is.na(column_plex), normalized_abundance_names,
+        paste(column_plex, normalized_abundance_names, sep = "_"))
     }
     duplicate_abundance_names <- unique(normalized_abundance_names[duplicated(normalized_abundance_names)])
     if (length(duplicate_abundance_names) > 0L) {
@@ -510,7 +526,8 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
       cause <- e
       while (!is.null(cause$parent) && !grepl("^prot_import_repeated_protein$", class(cause)[[1L]])) cause <- cause$parent
       if (inherits(cause, "prot_import_repeated_protein")) stop(cause)
-      stop(e)
+      # purrr's wrapper starts its message with "In index"; the refusal for the file is inside it.
+      stop(e$parent %||% e)
     })
     
     # Combine all processed data with error handling
