@@ -224,11 +224,13 @@ trxSessionNormTab <- function(normData) {
         shiny::isolate(stats::setNames(lapply(values, function(field) normData[[field]]), values)))
 }
 
-#' A kept figure as the tab's renderers draw it.
+#' A kept figure as the tab's renderers draw it. It is made without unevaluated arguments, which the `.rds` export of
+#' lipidomics and metabolomics refuses to write.
 #' @noRd
 trxSessionPlot <- function(plot) {
     if (!inherits(plot, "grob")) return(plot)
-    figure <- cowplot::ggdraw() + cowplot::draw_grob(plot)
+    figure <- ggplot2::ggplot() + ggplot2::annotation_custom(plot) + ggplot2::theme_void()
+    figure$plot_env <- rlang::base_env()
     attr(figure, "session_grob") <- plot
     figure
 }

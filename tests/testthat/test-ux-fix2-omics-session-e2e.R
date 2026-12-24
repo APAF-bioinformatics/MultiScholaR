@@ -71,7 +71,13 @@ library(testthat)
       cat("\n---- window log ----\n", utils::tail(utils::capture.output(print(driver$get_logs())), 150), sep = "\n")
       stop(error)
     })
-    question <- .omics_session_text(driver, ".modal-body")
+    # The window reads the file before it asks, so the question can arrive after the first idle moment.
+    until <- Sys.time() + 120
+    repeat {
+      question <- .omics_session_text(driver, ".modal-body")
+      if (grepl("[[:alpha:]]", question) || Sys.time() > until) break
+      Sys.sleep(1)
+    }
     cat("\n---- question ----\n", question, "\n")
     driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
       jsonlite::toJSON(input("da", "confirm_load_session"), auto_unbox = TRUE)))
