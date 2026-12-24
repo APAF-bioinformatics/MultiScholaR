@@ -39,6 +39,26 @@ test_that("G1-36: an integration counts while its trained model has no saved res
   expect_length(desktopUnsavedWork(list(integration = bus), character()), 0L)
 })
 
+# The first built-app run of this lane: reading the export button's label after every flush kept R busy for a minute
+# before a pressed button was looked at.
+test_that("G1-36: telling the window after each flush builds each omic's configuration once", {
+  built <- 0L
+  local_mocked_bindings(omicGuiConfig = function(omic_type) {
+    built <<- built + 1L
+    list(norm = list(panels = list(export = list(label = "Export Filtered Data Session"))))
+  })
+  flush <- NULL
+  sent <- list()
+  session <- list(userData = new.env(), onFlushed = function(callback, once) flush <<- callback,
+    sendCustomMessage = function(type, message) sent[[length(sent) + 1L]] <<- message)
+  bus <- list(state_manager = WorkflowState$new(), tab_status = list(setup_import = "complete"))
+  registerDesktopState(session, list(workflow_state = list(proteomics = bus)))
+  for (i in 1:20) flush()
+  expect_identical(built, 1L)
+  expect_length(sent, 1L)
+  expect_match(sent[[1L]]$unsaved[[1L]], "Export Filtered Data Session")
+})
+
 # G6-15: Glimma's "Save Plot" entries are `<a href="#">`. In the volcano's frame a press also loaded the application.
 test_that("G6-15: pressing a Glimma save entry keeps the volcano's page in its frame", {
   skip_if_not_installed("chromote")
