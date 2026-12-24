@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent re-audit of the UX shell repair: colours at the final head",
+  "label": "audit-shell-b-1224-colours",
+  "package_commit": "945cafdd3a67980b222f06ac636221f1873a9004",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-colours.R",
+    "test-ux-fix2-shell-keys.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
