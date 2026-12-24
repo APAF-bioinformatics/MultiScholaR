@@ -1,0 +1,20 @@
+{
+  "requested_by": "qcrules agent: saved tables identical without special samples (VAL-1253)",
+  "label": "samplerole hash 5ce91a810",
+  "package_commit": "5ce91a81077c6e7dc5e25f01a2b8434d1c3e2dbf",
+  "base_commit": "60508583f67f2edd9544b9d09a1896d185809779",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-sr-hash.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
