@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX fix model: diagnosis of the saved metabolomics folder import, base",
+  "label": "uxmodel-diag-base-016aea0e",
+  "package_commit": "016aea0eba13613ac0c8ae5f6781cf423c990eb7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix-model.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-ux-fix-model.R": 60
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
