@@ -1,0 +1,45 @@
+{
+  "requested_by": "UX round two, desktop lane: re-audit items",
+  "label": "uxfix2-desktop-b-reaudit-final",
+  "package_commit": "34fa8a9352bc6e425386b6e0cb0b5c001d6ac5ba",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-desktop.R",
+    "test-ux-save-all.R",
+    "test-omic-da-module.R",
+    "test-app-shell-shared.R",
+    "test-kit234-workbooks-withdrawn.R",
+    "test-kit240-integration-default.R",
+    "test-kit351-save-design-session.R",
+    "test-kit373-setup-busy.R",
+    "test-kit374-path-warning.R",
+    "test-kit381-chooser-newdir.R",
+    "test-module-ci-prot-design.R",
+    "test-utils-test-mode.R",
+    "test-ux-fix-import-1222.R",
+    "test-kit250-organism-dialog.R",
+    "test-kit265-organism-routes.R",
+    "test-kit302-psm-import.R",
+    "test-omics-da-core.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-import-core.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 120,
+    "test-prot-norm-core.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
