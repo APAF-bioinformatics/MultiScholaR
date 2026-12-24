@@ -324,3 +324,60 @@ test_that("UXD metabolomics: the Design page of a project opened from a saved fo
 test_that("UXD transcriptomics: the Design page of a project opened from a saved folder", {
   .uxd_other("trx_screen", "transcriptomics")
 })
+
+# VAL-1259: a saved folder with a donor column and an age column, opened in a new project: the analysis page says how each
+# will be used before anything is run.
+.uxd_labels <- function(lane_id, omic) {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[[lane_id]]
+  saved <- file.path(tempdir(), paste0("uxd-labels-", lane_id, "-", Sys.getpid()))
+  first <- .uxd_start(paste0("UXDL-", lane_id), omic)
+  e2e_with_failure_artifacts(first$driver, first$label, {
+    if (identical(omic, "proteomics")) {
+      guiEntryInstallUniprotCache(e2e_proteomics_project_paths(dirname(dirname(dirname(first$source_dir))), first$label))
+      e2e_wait_for_selector(first$driver, "prot-import-process", timeout = 180000L)
+      e2e_wait_for_idle(first$driver, timeout = 180000L)
+    }
+    e2e_upload_lane_inputs(first$driver, lane)
+    e2e_click_process_import(first$driver, omic)
+    e2e_wait_for_step_status(first$driver, omic, "setup_import", "complete", timeout = 180000L)
+    .uxd_design(first, lane)
+    .uxd_copy(first, saved)
+  })
+  e2e_stop_driver(first$driver)
+  design <- utils::read.delim(file.path(saved, "design_matrix.tab"), check.names = FALSE)
+  design$donor <- stats::ave(seq_len(nrow(design)), design$group, FUN = seq_along)
+  design$age <- 20 + seq_len(nrow(design))
+  utils::write.table(design, file.path(saved, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+  config <- readLines(file.path(saved, "config.ini"))
+  config[grepl("^\\s*formula_string\\s*=", config)] <- "formula_string = ~ 0 + group + donor + age"
+  writeLines(config, file.path(saved, "config.ini"))
+  second <- .uxd_start(paste0("UXDLB-", lane_id), omic)
+  e2e_with_failure_artifacts(second$driver, second$label, {
+    if (identical(omic, "proteomics")) {
+      guiEntryInstallUniprotCache(e2e_proteomics_project_paths(dirname(dirname(dirname(second$source_dir))), second$label))
+    }
+    .uxd_import(second, saved)
+    e2e_switch_workflow_tab(second$driver, omic, if (identical(omic, "proteomics")) "differential_expression" else "de",
+      timeout = 120000L)
+    e2e_wait_for_idle(second$driver, timeout = 120000L)
+    text <- ""
+    for (attempt in 1:30) {
+      text <- second$driver$get_js(
+        "Array.from(document.querySelectorAll('[id$=\"-da_residual_df_lines\"]')).map(function(e){return e.innerText}).join(' ')")
+      if (nzchar(text)) break
+      Sys.sleep(2)
+    }
+    cat("UXD", second$label, "analysis page before Run:", gsub("[[:space:]]+", " ", text), "\n")
+    expect_match(text, "'donor' holds numbers and is used as labels", fixed = TRUE)
+    expect_match(text, "'age' is used as a number", fixed = TRUE)
+  })
+}
+
+test_that("UXD MaxQuant LFQ: the analysis page says how number columns are used before Run", {
+  .uxd_labels("prot_lfq", "proteomics")
+})
+
+test_that("UXD lipidomics: the analysis page says how number columns are used before Run", {
+  .uxd_labels("lipid_canonical", "lipidomics")
+})
