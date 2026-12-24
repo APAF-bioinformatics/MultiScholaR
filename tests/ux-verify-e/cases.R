@@ -155,6 +155,12 @@ stricter <- function(x, label) {
   probe(x, paste0(label, "-stricter"))
 }
 undo_everything <- function(x, label = "all-undone") {
+  if (omic != "proteomics") { # the other omics' Revert, pressed until the history stops changing
+    qc_tab(x, "", if (omic == "transcriptomics") "Expression Filter" else "Intensity Filter")
+    undo_until(x, id("qc", if (omic == "transcriptomics") "filter-revert_filter" else "intensity-revert_filter"), NULL, paste0(label, "-omic"))
+    shot(x, label, "every Quality Control step undone"); probe(x, label)
+    return(invisible(NULL))
+  }
   button <- if (limpa || lane$workflow_type == "DIA") "peptide_qc-qvalue_filter-revert_qvalue" else "protein_qc-cleanup-revert_accession_cleanup"
   if (grepl("^peptide", button)) qc_tab(x, "peptide", "Q-Value Filter") else qc_tab(x, "protein", "Accession Cleanup")
   # a step's own Undo may only undo that step's part: go through the pages from the last to the first
