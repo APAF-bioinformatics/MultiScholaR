@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of ux-fix-model-1224 (model formula and batch labels)",
+  "label": "audit-model-blocked-1",
+  "package_commit": "5e73af63970e0664993383608103ca65dfda50f8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzaud-blocked.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
