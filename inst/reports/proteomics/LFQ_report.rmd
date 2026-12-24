@@ -1629,10 +1629,6 @@ results_data <- tryCatch({
 
 `r results_data$content$method_details`
 
-```{r qc-steps-not-applied, echo=FALSE, results='asis'}
-cat(MultiScholaR:::qcStepsReportSentence(file.path(report_source_dir, "analysis_record.json")))
-```
-
 # Results
 
 `r results_data$content$results`
