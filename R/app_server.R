@@ -151,18 +151,52 @@ windowsLongPathsEnabled <- function(readFn = function() {
   isTRUE(length(value) == 1L && !is.na(value) && suppressWarnings(as.numeric(value)) == 1)
 }
 
-#' KIT-374. The default "Directory Path". On Windows it is `<profile>/MultiScholaR`: a short folder the user can always
-#' create, outside the OneDrive-redirected Documents folder that `~` means to R on Windows. An empty profile path, and any
-#' other system, keep `normalizePath("~")`.
+#' KIT-374. The default "Directory Path": `<profile>/MultiScholaR`, a short folder the user can always create; on Windows
+#' outside the OneDrive-redirected Documents folder that `~` means to R there, and on Linux not the bare home folder
+#' (G6-11). An empty profile path keeps `normalizePath("~")`.
 #' @param windows Whether the Windows rules apply.
 #' @param home The user's profile folder.
 #' @noRd
 setupDefaultProjectDir <- function(windows = setupOnWindows(), home = fs::path_home()) {
   home <- as.character(home)
-  if (windows && length(home) == 1L && !is.na(home) && nzchar(home)) {
-    return(file.path(gsub("\\\\", "/", home), "MultiScholaR"))
+  if (length(home) == 1L && !is.na(home) && nzchar(home)) {
+    if (windows) home <- gsub("\\\\", "/", home)
+    return(file.path(home, "MultiScholaR"))
   }
   normalizePath("~", winslash = "/")
+}
+
+#' G6-11. Whether the analysis can work in a project folder: the saved tables of a proteomics analysis are published
+#' with a hard link (fastduckdb), and the project is locked while a step runs. exFAT and FAT32 disks have no hard links,
+#' and some network folders refuse the lock; a plain test write succeeds on both, so the two operations themselves are
+#' tried, in a folder that is removed again.
+#' @param folder An existing folder.
+#' @param linkFn,lockFn The two operations (arguments, so that tests can make them fail).
+#' @return NULL, or why the folder cannot be used.
+#' @noRd
+setupFolderProblem <- function(folder, linkFn = file.link, lockFn = filelock::lock) {
+  probe <- tempfile(".multischolar-check-", tmpdir = folder)
+  if (!suppressWarnings(dir.create(probe))) return("files cannot be created in it")
+  on.exit(unlink(probe, recursive = TRUE, force = TRUE))
+  source <- file.path(probe, "a")
+  if (!tryCatch({
+    writeLines("MultiScholaR folder check", source)
+    TRUE
+  }, error = function(e) FALSE, warning = function(w) FALSE)) return("files cannot be written in it")
+  linked <- tryCatch(suppressWarnings(linkFn(source, file.path(probe, "b"))), error = function(e) FALSE)
+  if (!isTRUE(linked)) {
+    return("its disk cannot create hard links, which saving results needs (USB drives in exFAT or FAT32 format cannot)")
+  }
+  lock <- tryCatch(lockFn(file.path(probe, "lock"), timeout = 0), error = function(e) NULL)
+  if (is.null(lock)) return("files in it cannot be locked, which running a step needs (network folders often cannot)")
+  tryCatch(filelock::unlock(lock), error = function(e) NULL)
+  NULL
+}
+
+#' The refusal of a project folder that `setupFolderProblem` found unusable (DRAFT wording).
+#' @noRd
+setupFolderProblemText <- function(problem) {
+  paste0("MultiScholaR cannot work in this folder: ", problem, ". Choose a folder on this computer's own disk.")
 }
 
 #' KIT-374. Create a folder (a function, so tests can make it fail).
@@ -426,6 +460,10 @@ app_server <- function(input, output, session) {
           # KIT-381 (DRAFT)
           shiny::p(
             "MultiScholaR creates a new folder, named with the experiment label, inside the folder you choose. You do not need to create it."
+          ),
+          # G6-11 (DRAFT)
+          shiny::p(
+            "Choose a folder on this computer's own disk. USB drives, network folders and synchronised folders (OneDrive, Dropbox) can make steps fail."
           )
         )
       ),
@@ -494,7 +532,7 @@ app_server <- function(input, output, session) {
     on_windows <- setupOnWindows()
     default_dir <- setupDefaultProjectDir(windows = on_windows)
     path_key <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
-    is_default_dir <- on_windows && identical(path_key(input$project_dir), path_key(default_dir))
+    is_default_dir <- identical(path_key(input$project_dir), path_key(default_dir))
     if (is_default_dir && !dir.exists(input$project_dir) && !setupCreateFolder(input$project_dir)) {
       showNotification(setupDefaultFolderFailedText(input$project_dir), type = "error", duration = NULL)
       return()
@@ -508,6 +546,15 @@ app_server <- function(input, output, session) {
         duration = NULL
       )
       return()
+    }
+
+    # G6-11: refused before any work is done. Only proteomics saves its tables this way (the failures seen were there).
+    if ("proteomics" %in% values$selected_omics) {
+      problem <- setupFolderProblem(input$project_dir)
+      if (!is.null(problem)) {
+        showNotification(setupFolderProblemText(problem), type = "error", duration = NULL)
+        return()
+      }
     }
 
     # KIT-351 (D3): an omic's server keeps the folder it started with, so a different folder is refused
