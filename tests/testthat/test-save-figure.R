@@ -28,3 +28,44 @@ test_that("the enrichment plot's PDF keeps a Greek term", {
     expect_no_warning(written <- integrationEnrichmentWriteFiles(value, "e", dir, dir))
     expect_length(written$figures, 2L)
 })
+
+# Figures drawn on an open device: a base plot, a heat map and a third page in one file.
+sfPages <- function() {
+    plot(1:3, main = "\u03b1-tocopherol Jos\u00e9")
+    stats::heatmap(matrix(c(1:8, 8:1), 4L, dimnames = list(paste0("\u03b2-", 1:4), paste0("\u0394", 1:4))))
+    plot(1:3, main = "\u0394KO")
+}
+
+# The pages of a PDF written by either device (Cairo compresses the objects that describe them).
+sfPageCount <- function(path) {
+    bytes <- readBin(path, "raw", file.size(path))
+    starts <- grepRaw("[^d]stream\r?\n", bytes, all = TRUE) + 1L
+    ends <- grepRaw("endstream", bytes, all = TRUE, fixed = TRUE)
+    unpacked <- unlist(lapply(starts, function(start) {
+        body <- grepRaw("\n", bytes, offset = start) + 1L
+        chunk <- bytes[body:(min(ends[ends > start]) - 1L)]
+        tryCatch(suppressWarnings(memDecompress(chunk, "gzip")), error = function(e) NULL)
+    }))
+    whole <- c(bytes, unpacked)
+    text <- rawToChar(whole[whole != as.raw(0L)])
+    lengths(regmatches(text, gregexpr("/Type */Page[^s]", text, useBytes = TRUE)))
+}
+
+test_that("an open PDF device keeps Greek letters and every page", {
+    testthat::skip_if_not(isTRUE(unname(capabilities("cairo"))), "R has no Cairo graphics")
+    path <- withr::local_tempfile(fileext = ".pdf")
+    expect_no_warning({
+        expect_identical(openFigurePdf(path), path)
+        sfPages()
+        grDevices::dev.off()
+    })
+    expect_identical(sfPageCount(path), 3L)
+})
+
+test_that("without Cairo the device still opens, with every page", {
+    path <- withr::local_tempfile(fileext = ".pdf")
+    openFigurePdf(path, width = 6, height = 5, cairo = FALSE)
+    suppressWarnings(sfPages())
+    grDevices::dev.off()
+    expect_identical(sfPageCount(path), 3L)
+})
