@@ -219,7 +219,7 @@ withSharedLipidIntensityUiMocks <- function(captured,
     renderUI = function(expr) {
       eval(substitute(expr), parent.frame())
     },
-    renderPlot = function(expr) {
+    renderPlot = function(expr, ...) {
       if (isTRUE(evaluate_plot)) {
         eval(substitute(expr), parent.frame())
       }

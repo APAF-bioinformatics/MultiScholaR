@@ -336,7 +336,10 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                     # is shown only above 0 (the first stays shown at 0, KIT-204)
                     sprintf("Not tested (no value in a compared group): %d", counts$not_tested - (counts$not_tested_ruv %||% 0)),
                     if ((counts$not_tested_ruv %||% 0) > 0) sprintf("Not tested (%s): %d", diaDaRuvReason(daResultsList$model$model), counts$not_tested_ruv),
-                    sprintf("Fold-change cutoff: %.2f", lfcCutoff), note), collapse = "\n"))
+                    sprintf("Fold-change cutoff: %.2f", lfcCutoff), note,
+                    # G1-26: the selected comparison's q-value fallback, beside the table
+                    if (length(tryCatch(selectDIAContrastReference(daResultsList, tableContrast)$qvalue_warnings,
+                        error = function(error) NULL))) daQvalueRepeatText(tableContrast, NA_character_)), collapse = "\n"))
             }
             if (!is.null(daResultsList$da_proteins_long)) {
                 # Filter for selected contrast
@@ -385,6 +388,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
 #' CSV, as lipid, metab and trx download theirs. On the native session each contrast's saved long table (the table the
 #' tab pages) is read from the store in turn, one contrast in memory at a time, and appended; a column a contrast's
 #' table lacks is written as NA. A results list that holds `da_proteins_long` is written as it is.
+#' In either case the `raw.*` columns become `log2_before_normalisation.*`, or are left out with the reason notified.
 #' @param daResultsList The tab's results: the accepted manifest, or a list with `da_proteins_long`.
 #' @param file The file to write.
 #' @param manager The session owner whose store holds the manifest's tables.
@@ -394,7 +398,9 @@ diaDaDownloadContent <- function(daResultsList, file, manager = getDIAActiveMana
     shiny::req(daResultsList)
     if (!isDIAResultManifest(daResultsList)) {
         shiny::req(daResultsList$da_proteins_long)
-        utils::write.csv(daResultsList$da_proteins_long, file, row.names = FALSE)
+        labelled <- labelProtDaBeforeColumns(daResultsList$da_proteins_long)
+        noticeProtDaBeforeReason(labelled$reason)
+        utils::write.csv(labelled$table, file, row.names = FALSE)
         return(invisible(file))
     }
     if (!inherits(manager, "DIAStateAdapter")) {
@@ -402,14 +408,25 @@ diaDaDownloadContent <- function(daResultsList, file, manager = getDIAActiveMana
     }
     results <- Filter(function(result) !is.null(result$tables$da_proteins_long), daResultsList$results)
     shiny::req(length(results) > 0L)
+    before <- protDaBeforeNormalisation(manager)
     columns <- unique(unlist(lapply(results, `[[`, "columns"), use.names = FALSE))
+    columns <- if (is.null(before)) columns[!startsWith(columns, "raw.")] else
+        sub("^raw\\.", "log2_before_normalisation.", columns)
+    noted <- any(vapply(results, function(result) length(result$qvalue_warnings) > 0L, logical(1)))
+    if (noted && !"q_value_note" %in% columns) columns <- append(columns, "q_value_note", after = match("fdr_qvalue", columns, nomatch = length(columns)))
     first <- TRUE
+    reason <- NULL
     for (result in results) {
         table <- as.data.frame(materializeDIATable(manager$.context, result$tables$da_proteins_long, NULL))
+        labelled <- labelProtDaBeforeColumns(table, before, daResultsList$protein_id_column)
+        table <- labelled$table
+        if (noted) table$q_value_note <- rep(if (length(result$qvalue_warnings)) DA_QVALUE_NOTE else "", nrow(table))
+        reason <- reason %||% labelled$reason
         for (absent in setdiff(columns, names(table))) table[[absent]] <- NA
         utils::write.table(table[, columns, drop = FALSE], file, sep = ",", dec = ".", qmethod = "double",
             row.names = FALSE, col.names = first, append = !first)
         first <- FALSE
     }
+    noticeProtDaBeforeReason(reason)
     invisible(file)
 }

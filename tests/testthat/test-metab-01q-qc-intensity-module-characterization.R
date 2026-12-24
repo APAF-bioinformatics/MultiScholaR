@@ -271,7 +271,7 @@ test_that("metabolomics intensity module preserves apply filter public behavior"
     renderUI = function(expr) {
       eval(substitute(expr), parent.frame())
     },
-    renderPlot = function(expr) {
+    renderPlot = function(expr, ...) {
       eval(substitute(expr), parent.frame())
     },
     req = function(...) list(...)[[1]],
@@ -387,7 +387,7 @@ test_that("metabolomics intensity module preserves revert public behavior", {
     renderUI = function(expr) {
       eval(substitute(expr), parent.frame())
     },
-    renderPlot = function(expr) {
+    renderPlot = function(expr, ...) {
       eval(substitute(expr), parent.frame())
     },
     req = function(...) list(...)[[1]],
@@ -596,7 +596,7 @@ test_that("metabolomics intensity module server delegates the assay tabs render 
     renderUI = function(expr) {
       eval(substitute(expr), parent.frame())
     },
-    renderPlot = function(expr) {
+    renderPlot = function(expr, ...) {
       substitute(expr)
     },
     req = function(...) {
@@ -1144,7 +1144,7 @@ test_that("metabolomics intensity module server delegates the filter-plot render
     observeEvent = function(eventExpr, handlerExpr, ...) invisible(NULL),
     renderUI = function(expr) substitute(expr),
     renderText = function(expr) substitute(expr),
-    renderPlot = function(expr) eval(substitute(expr), parent.frame()),
+    renderPlot = function(expr, ...) eval(substitute(expr), parent.frame()),
     req = function(...) list(...)[[1]],
     .env = asNamespace("shiny")
   )
@@ -1370,7 +1370,7 @@ test_that("metabolomics intensity module apply observer delegates QC plot refres
       eval(substitute(expr), parent.frame())
     },
     renderUI = function(expr) substitute(expr),
-    renderPlot = function(expr) substitute(expr),
+    renderPlot = function(expr, ...) substitute(expr),
     req = function(...) list(...)[[1]],
     showNotification = function(message, ...) {
       captured$notifications[[length(captured$notifications) + 1L]] <- c(
@@ -1534,7 +1534,7 @@ test_that("metabolomics intensity module revert observer delegates reset and rep
       eval(substitute(expr), parent.frame())
     },
     renderUI = function(expr) substitute(expr),
-    renderPlot = function(expr) substitute(expr),
+    renderPlot = function(expr, ...) substitute(expr),
     req = function(...) list(...)[[1]],
     showNotification = function(message, ...) {
       captured$notifications[[length(captured$notifications) + 1L]] <- c(
