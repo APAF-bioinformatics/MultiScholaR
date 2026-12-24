@@ -106,7 +106,8 @@ intRecRender <- function(record_path, output_dir, format) {
 }
 
 # The journey through the tabs: import, the uploaded match confirmed, training, results saved, record saved.
-intRecJourney <- function(project, renderFn = intRecRender, .local_envir = parent.frame(), model_inputs = list()) {
+intRecJourney <- function(project, renderFn = intRecRender, .local_envir = parent.frame(), model_inputs = list(),
+    trainer = intRecTrainer()) {
     paths <- project$paths
     bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))
     withr::defer(if (!is.null(shiny::isolate(bus$state_manager))) closeWorkflowStateOwner(shiny::isolate(bus$state_manager)),
@@ -126,7 +127,7 @@ intRecJourney <- function(project, renderFn = intRecRender, .local_envir = paren
             type = "text/tab-separated-values", datapath = upload, stringsAsFactors = FALSE))
         session$setInputs(confirm = 1)
     })
-    shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = paths, trainer = intRecTrainer(),
+    shiny::testServer(mod_integration_model_server, args = list(workflow_data = bus, paths = paths, trainer = trainer,
         probe = function() list(available = TRUE, reason = NA_character_),
         withProgressFn = function(message, value, expr) force(expr)), {
         do.call(session$setInputs, c(list(run = 1), model_inputs))
@@ -783,12 +784,12 @@ test_that("UX G1-23: a changed sample table says so on Model, Results and Record
 test_that("UX G1-24: the advisories are the same whatever factors are shown, on the tab and in the record", {
     testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
     project <- intRecProject()
-    journey <- intRecJourney(project)
+    warned <- paste("WARNING: Factor(s) 1, 2, 3 are strongly correlated with the average expression of features for",
+        "at least one of your omics.")
+    journey <- intRecJourney(project, trainer = intRecTrainer(messages = warned))
     manager <- journey$manager
     model <- shiny::isolate(journey$bus$integration_model)
     value <- withWorkflowStateScope(manager, function() hydrateSavedWorkflowEntity(manager$.context$store, model$reference)$value)
-    value$messages <- paste("WARNING: Factor(s) 1, 2, 3 are strongly correlated with the average expression of features for",
-        "at least one of your omics.")
     object <- integrationImportedObject(manager)
     results <- function(parameters) integrationResults(value, object, parameters, manager = manager,
         model_parameters = model$parameters)
