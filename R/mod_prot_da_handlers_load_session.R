@@ -57,7 +57,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           } else {
             session_data <- resolveDIAOwnedExport(workflow_data$state_manager, latest_session_file)
             owned_generation <- !is.null(session_data)
-            if (!owned_generation) session_data <- readRDS(latest_session_file)
+            if (!owned_generation) session_data <- readSavedSessionFile(latest_session_file, paste("this file is not a saved",
+              "MultiScholaR session. Choose a file whose name ends in .msdia.tar or .rds."))
           }
           validateProtDaFilteredSession(session_data, source_dir = source_dir, manager = workflow_data$state_manager)
           if (!owned_generation && ingestDIANativeLegacySession(session_data,
@@ -331,6 +332,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S")
         )
 
+        markSessionExported(workflow_data) # the loaded work is the file's
         shiny::showNotification(
           summary_msg,
           type = "message",

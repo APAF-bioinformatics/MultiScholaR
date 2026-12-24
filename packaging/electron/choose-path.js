@@ -3,11 +3,14 @@
 // file does not load electron, so the built-in test runner can run it (choose-path.test.js). main.js calls it from the
 // one IPC handler; preload.js is the only other part of the channel.
 //
-// Request: { kind: 'file' | 'folder', title?: string }, nothing else. No filters (the package's resolver checks the
-// type), no start folder, no multiple selection. The answer is one path string or null.
+// Request: { kind: 'file' | 'folder', title?: string, types?: string[] }, nothing else. `types` are file name endings for
+// a file window, shown first with all files as second choice (the package's resolver still checks the type). No start
+// folder, no multiple selection. The answer is one path string or null.
 
 const KINDS = ['file', 'folder'];
 const MAX_TITLE = 200;
+const MAX_TYPES = 20;
+const TYPE = /^[A-Za-z0-9]{1,12}$/;
 
 // The reason words are the ones the shell log may carry (KIT-382, F382-09): frame, origin, arguments.
 function checkRequest(request) {
@@ -15,10 +18,15 @@ function checkRequest(request) {
   const prototype = Object.getPrototypeOf(request);
   if (prototype !== Object.prototype && prototype !== null) return false;
   const keys = Object.keys(request);
-  if (!keys.every((key) => key === 'kind' || key === 'title')) return false;
+  if (!keys.every((key) => key === 'kind' || key === 'title' || key === 'types')) return false;
   if (!KINDS.includes(request.kind)) return false;
   if ('title' in request && request.title !== undefined) {
     if (typeof request.title !== 'string' || request.title.length > MAX_TITLE) return false;
+  }
+  if ('types' in request && request.types !== undefined) {
+    const types = request.types;
+    if (request.kind !== 'file' || !Array.isArray(types) || types.length > MAX_TYPES) return false;
+    if (!types.every((type) => typeof type === 'string' && TYPE.test(type))) return false;
   }
   return true;
 }
@@ -39,10 +47,14 @@ function checkChoosePathCall({ senderUrl, isMainFrame, isOurWindow, origin, requ
   return { ok: true };
 }
 
-// The options of dialog.showOpenDialog: properties and title only.
+// The options of dialog.showOpenDialog: properties, title and, for a file window with known types, the two filters.
 function dialogOptions(request) {
   const options = { properties: [request.kind === 'file' ? 'openFile' : 'openDirectory'] };
   if (typeof request.title === 'string' && request.title !== '') options.title = request.title;
+  if (Array.isArray(request.types) && request.types.length > 0) {
+    options.filters = [{ name: `Supported files (${request.types.map((type) => `.${type}`).join(', ')})`,
+      extensions: [...request.types] }, { name: 'All files', extensions: ['*'] }];
+  }
   return options;
 }
 

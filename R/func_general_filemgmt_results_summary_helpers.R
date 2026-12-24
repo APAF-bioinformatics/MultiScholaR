@@ -365,14 +365,18 @@ copyToResultsSummary <- function(omic_type,
             files_to_copy <- c(files_to_copy, list(list(source = factors_design, dest = "QC_figures", is_dir = FALSE,
                 display_name = "RUV factors against the study design")))
         }
+        # Only Save Heatmap writes this folder; without a saved heat map there is nothing to copy.
+        heatmap_dir <- file.path(current_paths$publication_graphs_dir, "Heatmap")
+        heatmap_saved <- length(list.files(heatmap_dir, recursive = TRUE)) > 0L
         files_to_copy <- c(files_to_copy, list(
             list(source = composite_pdf, dest = "QC_figures", is_dir = FALSE, display_name = "Composite QC (PDF)", new_name = paste0(omic_type, "_composite_QC_figure.pdf")),
             list(source = composite_png, dest = "QC_figures", is_dir = FALSE, display_name = "Composite QC (PNG)", new_name = paste0(omic_type, "_composite_QC_figure.png")),
             list(source = file.path(current_paths$publication_graphs_dir, "Interactive_Volcano_Plots"), dest = "Publication_figures/Interactive_Volcano_Plots", is_dir = TRUE, display_name = "Interactive Volcano Plots"),
             list(source = file.path(current_paths$publication_graphs_dir, "NumSigDaMolecules"), dest = "Publication_figures/NumSigDaMolecules", is_dir = TRUE, display_name = "Num Sig DA Molecules"),
             list(source = file.path(current_paths$publication_graphs_dir, "Volcano_Plots"), dest = "Publication_figures/Volcano_Plots", is_dir = TRUE, display_name = "Volcano Plots"),
-            list(source = file.path(current_paths$publication_graphs_dir, "Heatmap"), dest = "Publication_figures/Heatmap", is_dir = TRUE, display_name = "Interactive Heatmaps"),
             list(source = current_paths$pathway_dir, dest = "Publication_figures/Enrichment_Plots", is_dir = TRUE, display_name = "Pathway Enrichment Plots")
+        ), if (heatmap_saved) list(
+            list(source = heatmap_dir, dest = "Publication_figures/Heatmap", is_dir = TRUE, display_name = "Interactive Heatmaps")
         ))
     } else if (dir.exists(current_paths$pathway_dir) &&
         length(list.files(current_paths$pathway_dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)) > 0) {
@@ -455,8 +459,26 @@ copyToResultsSummary <- function(omic_type,
         if (isDIANativeSession(getDIAActiveManager())) {
             files_to_copy <- Filter(\(entry) !entry$source %in% c(ruv_rds_path, norm_rds_path),
                 files_to_copy)
-            copyDIANativeSessionArtifact(current_paths$source_dir,
-                file.path(current_paths$results_summary_dir, "Publication_tables", "filtered_session.msdia.tar"))
+            session_target <- file.path(current_paths$results_summary_dir, "Publication_tables", "filtered_session.msdia.tar")
+            session_state <- diaNativeSessionFileState(getDIAActiveManager(), current_paths$source_dir)
+            if (identical(session_state, "current")) {
+                copyDIANativeSessionArtifact(current_paths$source_dir, session_target)
+            } else {
+                # an absent, older or unreadable session file is named, never copied as the current one
+                why <- switch(session_state,
+                    missing = "none could be made",
+                    older = "the last one is older than the current table",
+                    damaged = "the record of the last one cannot be read")
+                named <- sprintf(paste("Session file to reopen this analysis (%s. Press 'Export Filtered Data",
+                    "Session' on the Normalization tab, then 'Copy to Publication Directory' again)"), why)
+                if (isDIASessionOwnerPending(getDIAActiveManager())) named <- paste("Session file to reopen this analysis",
+                    "(none can be made yet for a project started with 'Import Existing Design')")
+                failed_copies[[length(failed_copies) + 1]] <- list(type = "session_file",
+                    source = file.path(current_paths$source_dir, "filtered_session_latest.json"),
+                    destination = session_target,
+                    display_name = named,
+                    error = session_state)
+            }
         }
         # KIT-273 (VAL-317 (2), VAL-332): on DIA with limpa the matrix (RUV-III correction) or the design with the factors
         # (RUV-III covariates) the current differential analysis used, written from the store by that analysis's own record.
@@ -549,18 +571,7 @@ copyToResultsSummary <- function(omic_type,
             cat(sprintf("COPY: Added %d additional correlation heatmap files\n", length(corr_files)))
         }
 
-        # Heatmap directory for DA heatmaps
-        heatmap_dir <- file.path(current_paths$publication_graphs_dir, "Heatmaps")
-        if (dir.exists(heatmap_dir)) {
-            files_to_copy <- c(files_to_copy, list(
-                list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, display_name = "DA Heatmaps")
-            ))
-            cat("COPY: Added Heatmaps directory\n")
-        } else {
-            files_to_copy <- c(files_to_copy, list(
-                list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, display_name = "DA Heatmaps")
-            ))
-        }
+        files_to_copy <- c(files_to_copy, omicsDaHeatmapCopySpec(current_paths))
 
         # Normalized results (check for RUV vs non-RUV like proteomics)
         ruv_tsv_path <- file.path(current_paths$feature_qc_dir, "ruv_normalised_results.tsv")
@@ -647,17 +658,7 @@ copyToResultsSummary <- function(omic_type,
             cat(sprintf("COPY: Added %d lipidomics ITSD figures\n", length(itsd_files)))
         }
 
-        heatmap_dir <- file.path(current_paths$publication_graphs_dir, "Heatmaps")
-        if (dir.exists(heatmap_dir)) {
-            files_to_copy <- c(files_to_copy, list(
-                list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, display_name = "DA Heatmaps")
-            ))
-            cat("COPY: Added lipidomics Heatmaps directory\n")
-        } else {
-            files_to_copy <- c(files_to_copy, list(
-                list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, display_name = "DA Heatmaps")
-            ))
-        }
+        files_to_copy <- c(files_to_copy, omicsDaHeatmapCopySpec(current_paths))
 
         num_sig_de_dir <- file.path(current_paths$publication_graphs_dir, "NumSigDeMolecules")
         if (dir.exists(num_sig_de_dir)) {
@@ -787,7 +788,10 @@ copyToResultsSummary <- function(omic_type,
     dir.create(pub_tables_dir, recursive = TRUE, showWarnings = FALSE)
     tryCatch(
         {
-            openxlsx::saveWorkbook(da_wb, da_results_excel_path, overwrite = TRUE)
+            # openxlsx only warns when the file cannot be written.
+            if (!isTRUE(openxlsx::saveWorkbook(da_wb, da_results_excel_path, overwrite = TRUE, returnValue = TRUE))) {
+                stop("the file could not be written")
+            }
             cat(paste("Successfully saved DA results to:", da_results_excel_path, "\n"))
         },
         error = function(e) {
@@ -796,20 +800,35 @@ copyToResultsSummary <- function(omic_type,
         }
     )
 
+    # The report tells a workbook that could not be saved from an analysis that saved no result table by this note.
+    enrichment_not_saved <- file.path(pub_tables_dir, reportEnrichmentNotSavedName(omic_type))
+    if (file.exists(enrichment_not_saved)) unlink(enrichment_not_saved)
+
     # KIT-326: no enrichment tables, no enrichment workbook (it held an empty index sheet; transcriptomics and metabolomics
     # have no enrichment step).
     if (length(enrichment_tsv_files) > 0L) tryCatch(
         {
-            openxlsx::saveWorkbook(enrichment_wb, enrichment_excel_path, overwrite = TRUE)
+            if (!isTRUE(openxlsx::saveWorkbook(enrichment_wb, enrichment_excel_path, overwrite = TRUE, returnValue = TRUE))) {
+                stop("the file could not be written")
+            }
             cat(paste("Successfully saved Enrichment results to:", enrichment_excel_path, "\n"))
         },
         error = function(e) {
             warning(sprintf("Failed to save Enrichment results workbook %s: %s", enrichment_excel_path, e$message))
             failed_copies[[length(failed_copies) + 1]] <<- list(type = "workbook_save", path = enrichment_excel_path, error = e$message)
+            try(writeLines("The enrichment results workbook could not be saved.", enrichment_not_saved), silent = TRUE)
         }
     )
     rm(da_wb, enrichment_wb)
     gc(FALSE)
+
+    # Before a differential analysis its figures and tables were never made: that is not a failed copy (every omic).
+    if (!workflowSummaryHasDaResults(current_paths, omic_type)) {
+        da_made <- c("Interactive Volcano Plots", "Num Sig DA Molecules", "Volcano Plots", "Num Sig DE Molecules",
+            "Top DE Genes")
+        files_to_copy <- Filter(function(spec) !isTRUE(spec$display_name %in% da_made) || file.exists(spec$source),
+            files_to_copy)
+    }
 
     cat("\nCopying individual files/folders to Results Summary for ", omic_label, "...\n")
     cat("\nCopying individual files/folders to Results Summary for ", omic_label, "...\n")
@@ -822,6 +841,7 @@ copyToResultsSummary <- function(omic_type,
 
             copy_success <- TRUE
             error_msg <- NULL
+            not_written <- NULL
 
             if (!is.null(file_spec$type) && file_spec$type == "object") {
                 # ENHANCED: Use robust object sourcing - check environment first, then file
@@ -947,6 +967,7 @@ copyToResultsSummary <- function(omic_type,
                         })
 
                         if (!all(copy_results)) {
+                            not_written <- file.path(dest_dir_final, all_source_files_rel[!unlist(copy_results)])
                             copy_success <- FALSE
                             error_msg <- sprintf("Failed to copy %d/%d files from %s", failed_in_dir, length(all_source_files_rel), file_spec$source)
                         } else {
@@ -973,7 +994,10 @@ copyToResultsSummary <- function(omic_type,
             }
 
             if (!source_exists || !copy_success) {
-                failed_copies[[length(failed_copies) + 1]] <- list(type = if (!is.null(file_spec$type) && file_spec$type == "object") "object" else if (file_spec$is_dir) "directory" else "file", source = source_display, destination = dest_dir_final, display_name = file_spec$display_name, error = error_msg)
+                # The files that were not written, for the page.
+                if (is.null(not_written) && !isTRUE(file_spec$is_dir)) not_written <- file.path(dest_dir_final,
+                    file_spec$save_as %||% file_spec$new_name %||% basename(file_spec$source))
+                failed_copies[[length(failed_copies) + 1]] <- list(files = not_written, type = if (!is.null(file_spec$type) && file_spec$type == "object") "object" else if (file_spec$is_dir) "directory" else "file", source = source_display, destination = dest_dir_final, display_name = file_spec$display_name, error = error_msg)
             }
             cat(sprintf("%-35s [%s -> %s] %s\n", file_spec$display_name, if (source_exists) "[OK]" else "[FAIL]", if (copy_success && source_exists) "[OK]" else "[FAIL]", if (!is.null(file_spec$type) && file_spec$type == "object") "Object" else if (file_spec$is_dir) "Directory" else "File"))
             if (!is.null(error_msg)) cat(sprintf("%35s Error: %s\n", "", error_msg))
@@ -1002,6 +1026,17 @@ copyToResultsSummary <- function(omic_type,
             display_name = "Enrichment files not made by the current enrichment")
     }
     invisible(failed_copies)
+}
+
+#' The heat maps the lipidomics and metabolomics differential analysis writes (`Heatmaps/`), listed when there are any.
+#' Their absence is not a failed copy (the Summary says that none is included).
+#' @param current_paths The experiment's paths.
+#' @return A list of no or one file specification in `copyToResultsSummary`'s shape.
+#' @noRd
+omicsDaHeatmapCopySpec <- function(current_paths) {
+    heatmap_dir <- file.path(current_paths$publication_graphs_dir, "Heatmaps")
+    if (!length(list.files(heatmap_dir, recursive = TRUE))) return(list())
+    list(list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, display_name = "DA Heatmaps"))
 }
 
 #' The transcriptomics results-summary files (KIT-097's output map): KIT-095's publication operations' files by the

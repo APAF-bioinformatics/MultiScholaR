@@ -150,7 +150,9 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
         table <- DT::datatable(shown()$table, rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE), class = "compact stripe")
         flagged <- unique(shown()$table$Flagged[nzchar(shown()$table$Flagged)])
         if (!length(flagged)) return(table)
-        DT::formatStyle(table, "Flagged", target = "row", backgroundColor = DT::styleEqual(flagged, rep("#fff3cd", length(flagged))))
+        # G4-02: dark text on the yellow row in both themes; the cell says "Check".
+        DT::formatStyle(table, "Flagged", target = "row", backgroundColor = DT::styleEqual(flagged, rep("#fff3cd", length(flagged))),
+            color = DT::styleEqual(flagged, rep("#1a1a1a", length(flagged))))
     })
     output$sample_heatmap <- shiny::renderPlot({
         shiny::req(shown())

@@ -156,7 +156,7 @@ test_that("the interactive volcano page is a saved rendered asset the module sho
         shown <- generateProtDAVolcanoPlotGlimma(manifest, "groupB_vs_groupA", da_q_val_thresh = 0.05, args_row_id = "Protein.Group")
         expect_s3_class(shown, "shiny.tag")
         expect_identical(shown$name, "iframe")
-        expect_identical(shown$attribs$srcdoc, page)
+        expect_identical(shown$attribs$srcdoc, daVolcanoPageDocument(page))
         expect_identical("Glimma" %in% loadedNamespaces(), loaded_before)
     })
 })

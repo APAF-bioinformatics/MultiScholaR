@@ -934,6 +934,7 @@ publishOmicNormExport <- function(manager, workflowData, normData, input, source
             result$exportArtifacts
         })
     })
+    markSessionExported(workflowData)
     addLog(paste("Exported comprehensive session data to:", artifacts$session_filepath))
     shiny::showNotification(sprintf("Session data exported successfully!\nSaved as: %s\nSee summary file for details.",
         artifacts$session_filename), type = "message", duration = 10)

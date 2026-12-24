@@ -35,6 +35,7 @@ SystemRequirements: optional GNU coreutils sync, dd, sha256sum and cp, bash and
 Depends: R (>= 4.6.0)
 Roxygen: list(markdown = TRUE)
 Collate: 
+    'utils_app_accessibility.R'
     'func_general_s4_generics.R'
     'func_general_s4_objects.R'
     'func_general_s4_plotting_methods.R'
@@ -344,6 +345,7 @@ Collate:
     'utils_shiny_logging.R'
     'utils_test_mode.R'
     'utils_chooser_paths.R'
+    'utils_desktop_shell.R'
     'utils_workflow_state.R'
     'utils_workflow_saved_entities.R'
     'utils_workflow_execution.R'

@@ -482,6 +482,7 @@ commitOmicImportFeatureTable <- function(workflow_data, payload, config, logInfo
         logInfo(sprintf("Workflow type set to: %s", workflow_type))
     }
     workflow_data$processing_log$setup_import <- payload$processing_log
+    workflow_data$import_stamp <- basename(tempfile("import-")) # G1-36: a new import is work that was not exported
     logInfo(sprintf("%s import complete: %d assays, %d total %s", shell$label, length(payload$assays),
         sum(vapply(payload$assays, nrow, integer(1))), tolower(config$import$validation_noun)))
     invisible(workflow_data)
