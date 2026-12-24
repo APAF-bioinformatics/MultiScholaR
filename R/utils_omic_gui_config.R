@@ -2606,6 +2606,12 @@ omicGuiTrxAssayNames <- function() {
 validateTrxCountMapping <- function(data, id_column, sample_columns) {
     validation <- validateLipidColumnMapping(data, id_column, sample_columns)
     if (!is.null(validation$summary$n_lipids)) validation$summary$n_genes <- validation$summary$n_lipids
+    # G3-10: the shared check words its findings for lipids; on RNA data they name genes and where to resolve them.
+    repeated <- if (!is.null(validation$summary$n_lipids)) length(unique(data[[id_column]][duplicated(data[[id_column]])])) else 0L
+    validation$warnings[grepl("duplicate lipid IDs detected", validation$warnings, fixed = TRUE)] <- sprintf(
+        "%d gene %s on more than one row. You can keep one row for %s on Quality Control, Duplicate Genes.", repeated,
+        if (repeated == 1L) "ID appears" else "IDs appear", if (repeated == 1L) "it" else "each")
+    validation$errors <- gsub("Lipid ID", "Gene ID", validation$errors, fixed = TRUE)
     validation
 }
 
@@ -3799,9 +3805,9 @@ omicGuiTrxImport <- function() {
             "column per sample, named exactly as in the design. Counts must be whole numbers: a",
             "missing, negative or fractional count is refused, with no rounding. Sample names are",
             "kept as they are in the file."),
-        assay_name = "counts", id_label = "Gene ID Column", id_custom_label = "Lipid ID Column",
+        assay_name = "counts", id_label = "Gene ID Column", id_custom_label = "Gene ID Column",
         id_custom_placeholder = "e.g., Compound_ID", annotation_label = "Gene Name Column",
-        annotation_custom_placeholder = "e.g., Lipid_Name",
+        annotation_custom_placeholder = "e.g., Gene_Name",
         # ui:113; trxDesignObject reads `lipid_id_col` (trx:195); ui:255
         second_assay = FALSE, id_mapping_key = "lipid_id_col", aux_inputs = character(),
         # output:5; trx:117

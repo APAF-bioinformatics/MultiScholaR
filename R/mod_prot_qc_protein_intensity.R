@@ -94,7 +94,7 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
             width = "100%"
           ),
           shiny::helpText(paste("Values at or below this percentile of all values are marked in the results table;",
-            "marking does not remove proteins. The figure quoted with the flag was measured at 1 %.")),
+            "marking does not remove proteins. Treat a significant result that rests on a marked value with caution.")),
           
           shiny::hr(),
           shiny::div(

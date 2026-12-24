@@ -120,4 +120,7 @@ protImportPanelServer <- function(input, output, session, workflow_data, experim
       session = session,
       activeFormatReactive = import_paths$activeFormat
     )
+    # G3-10: the DIA-NN workflow choice is not shown for an LFQ or TMT file.
+    shiny::observe(shinyjs::toggle("dia_route_panel", condition = !isTRUE(tryCatch(import_paths$activeFormat(),
+      error = function(e) NULL) %in% c("fragpipe", "maxquant", "pd_tmt"))))
 }

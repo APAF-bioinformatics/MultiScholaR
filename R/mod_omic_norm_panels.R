@@ -66,7 +66,9 @@ omicNormOptionSections <- function(ns, norm) {
         between_sample = list(shiny::hr(), shiny::h4("Between-Sample Normalization"),
             testid(shiny::selectInput(ns("norm_method"), "Normalization Method:", choices = panels$between_sample$methods,
                 selected = panels$between_sample$default, width = "100%"), norm$testids[["method"]]),
-            shiny::helpText(panels$between_sample$help %||% "Method for between-sample normalization")),
+            shiny::helpText(panels$between_sample$help %||% "Method for between-sample normalization"),
+            # G3-10: what a route says about the method (proteomics' server; empty for the other omics).
+            shiny::uiOutput(ns("norm_method_note"))),
         tmm_logcpm = list(shiny::hr(), shiny::h4("TMM and logCPM"),
             shiny::helpText("edgeR TMM normalisation factors of the filtered counts; log2 counts per million with a prior count of 2.")),
         # KIT-129 W2: with the gate on, today's RUV controls leave the column for the RUV design section above it
@@ -1309,14 +1311,39 @@ omicNormRuvSingleResult <- function(ns) {
             DT::dataTableOutput(ns("ruv_optimization_table")))))
 }
 
+#' The correlation tab's help texts for a route (G3-10): only DIA with limpa has the covariates button.
+#' @noRd
+omicNormCorrelationHelp <- function(route) {
+    filter <- "Samples whose correlation with the other samples of their group is below the threshold are removed from the rest of the analysis."
+    skip <- "Keeps every sample. Then go to Differential Expression."
+    if (identical(route, "DIA_LIMPA")) {
+        filter <- paste(filter, "On DIA with limpa, if you chose a RUV approach, press 'Compute RUV-III Covariates' below the results after this filter to apply it.")
+        skip <- "Keeps every sample. Then go to Differential Expression (if you chose a RUV approach, first press 'Compute RUV-III Covariates' below)."
+    }
+    list(filter = filter, skip = skip)
+}
+
+#' What a route says about the between-sample method (G3-10); NULL where it says nothing of its own.
+#' @noRd
+protNormMethodRouteNote <- function(route, method) {
+    if (identical(route, "DIA_LIMPA")) {
+        return("This is the method you chose in Quality Control > Between-Sample Normalisation. To change it, use that step.")
+    }
+    if (identical(route, "TMT") && identical(method, "none")) {
+        return(paste("None applies no further normalisation. MultiScholaR reads the 'Abundance:' columns of Proteome",
+            "Discoverer, not its normalised ones."))
+    }
+    NULL
+}
+
 #' The correlation filtering tab, the normalisation's final step (mod_lipid_norm_ui_helpers.R:311-371 at f8d4c5fc).
 #' @noRd
 omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
     shiny::tabPanel("Correlation Filtering", icon = shiny::icon("filter"), shiny::br(), shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
             shiny::h5("Sample Correlation Filtering"),
-            shiny::helpText(if (is.null(slot)) "Samples whose correlation with the other samples of their group is below the threshold are removed from the rest of the analysis."
-                else "Filter samples based on their correlation with other samples in the same group. Low correlation indicates potential technical issues. On DIA with limpa, if you chose a RUV approach, press 'Compute RUV-III Covariates' below the results after this filter to apply it."),
+            # G3-10: proteomics (`slot`) words the two help texts for its route on the server.
+            if (is.null(slot)) shiny::helpText(omicNormCorrelationHelp(NULL)$filter) else shiny::uiOutput(ns("correlation_help")),
             omicSliderWithNumber(shiny::sliderInput(ns("min_pearson_correlation_threshold"), "Min. Pearson Correlation Threshold:", min = 0.0, max = 1.0,
                 value = 0.5, step = 0.05, width = "100%")),
             shiny::helpText("Samples with correlation below this threshold are removed from the rest of the analysis."),
@@ -1326,8 +1353,8 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
             shiny::br(), shiny::br(),
             shiny::actionButton(ns("skip_correlation_filter"), "Skip the correlation filter (keep all samples)", class = "btn-info", width = "100%",
                 icon = shiny::icon("forward")),
-            shiny::helpText(if (is.null(slot)) "Keeps every sample. Then open the differential analysis tab."
-                else "Keeps every sample. Then go to Differential Expression (on DIA with limpa, if you chose a RUV approach, first press 'Compute RUV-III Covariates' below)."),
+            if (is.null(slot)) shiny::helpText("Keeps every sample. Then open the differential analysis tab.")
+                else shiny::uiOutput(ns("correlation_skip_help")),
             shiny::br(), shiny::br(),
             shiny::h5("Filter Results"),
             # M18: long lines wrap instead of being cut off at the right.
