@@ -1,0 +1,17 @@
+{
+  "requested_by": "Audit of the session parity repair: the same journeys on the follow-up branch ux-fix2-session-c-1224; synthetic data",
+  "label": "aupar3-c",
+  "package_commit": "13686c7261bfbcba33190547b31487bb702a5c10",
+  "base_commit": "none",
+  "tests": [
+    "test-zz-parity-app-lipid.R",
+    "test-zz-parity-app-metab.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
