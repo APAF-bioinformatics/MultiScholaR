@@ -12,19 +12,37 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
 .uxd_lane <- function(lane_id, omic) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
-  app <- .uxm_start(paste0("UXD-", lane_id), omic)
+  saved <- file.path(tempdir(), paste0("uxd-saved-", lane_id, "-", Sys.getpid()))
+  # The Design page refuses a batch entered for some samples only, so the gap comes from a saved folder's design file.
+  first <- .uxm_start(paste0("UXD-", lane_id), omic)
+  first$lane_id <- lane_id
+  e2e_with_failure_artifacts(first$driver, first$label, {
+    if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(first$paths)
+    e2e_upload_lane_inputs(first$driver, lane)
+    e2e_click_process_import(first$driver, omic)
+    e2e_wait_for_step_status(first$driver, omic, "setup_import", "complete", timeout = 180000L)
+    .uxm_design(first, lane)
+    dir.create(saved)
+    file.copy(list.files(first$paths$source_dir, pattern = "^(design_matrix|contrast_strings|data_cln.*|assay_manifest|column_mapping|manifest|config)\\.(tab|txt|json|ini)$",
+      full.names = TRUE), saved)
+  })
+  e2e_stop_driver(first$driver)
+  design <- utils::read.delim(file.path(saved, "design_matrix.tab"), colClasses = "character", check.names = FALSE)
+  missing <- design$Run[[1L]]
+  design$batch[[1L]] <- ""
+  utils::write.table(design, file.path(saved, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+
+  app <- .uxm_start(paste0("UXDB-", lane_id), omic)
   app$lane_id <- lane_id
   e2e_with_failure_artifacts(app$driver, app$label, {
     if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(app$paths)
-    e2e_upload_lane_inputs(app$driver, lane)
-    e2e_click_process_import(app$driver, omic)
-    e2e_wait_for_step_status(app$driver, omic, "setup_import", "complete", timeout = 180000L)
-    missing <- e2e_read_lane_design(lane)$sample[[1L]]
     .uxm_tab(app, "design")
-    e2e_set_input_and_idle(app$driver, e2e_input_id(omic, "design", "builder-main_tabs"), "Assign Metadata", timeout = 60000L)
-    missing <- e2e_match_available_values(missing,
-      e2e_selectize_option_values(app$driver, e2e_input_id(omic, "design", "builder-selected_runs"), timeout = 60000L))
-    .uxm_design(app, lane, unbatched = missing)
+    e2e_click_input_id(app$driver, e2e_input_id(omic, "design", "show_import_modal"), timeout = 120000L)
+    e2e_set_input_and_idle(app$driver, e2e_input_id(omic, "design",
+      if (identical(omic, "proteomics")) "import_dir_text" else "import_dir"), saved, timeout = 60000L)
+    e2e_click_input_id(app$driver, e2e_input_id(omic, "design", "confirm_import"), timeout = 120000L)
+    e2e_wait_for_idle(app$driver, timeout = 120000L)
+    e2e_wait_for_step_status(app$driver, omic, "design_matrix", "complete", timeout = 180000L)
     .uxm_qc_norm(app)
     da <- function(input) e2e_input_id(omic, "da", input)
     said <- function(text) e2e_wait_for_js(app$driver, sprintf(
