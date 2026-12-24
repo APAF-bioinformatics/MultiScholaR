@@ -101,8 +101,8 @@ stricter <- function(x, label) {
   if (limpa) {
     qc_tab(x, "protein", "Peptide Count Filter")
     undo_until(x, id("qc", "protein_qc-peptide_count-revert_peptide_count"), "peptide_count_filtered", paste0(label, "-undo"))
-    set(x, id("qc", "protein_qc-peptide_count-num_peptides_per_protein_thresh"), 12)
-    set(x, id("qc", "protein_qc-peptide_count-num_peptidoforms_per_protein_thresh"), 12)
+    set(x, id("qc", "protein_qc-peptide_count-num_peptides_per_protein_thresh"), 3)
+    set(x, id("qc", "protein_qc-peptide_count-num_peptidoforms_per_protein_thresh"), 3)
     press(x, id("qc", "protein_qc-peptide_count-apply_peptide_count"), paste(label, "stricter Peptide Count Filter"), 600)
   } else if (omic == "proteomics") {
     qc_tab(x, "protein", "Protein Intensity Filter")
