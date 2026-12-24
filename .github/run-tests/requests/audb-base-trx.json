@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audb-base-trx",
+  "label": "audb-base-trx",
+  "package_commit": "2e8e08514b0d1944085116373a26c3aa41b82b2c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-b-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "trx_screen",
+    "MULTISCHOLAR_AUD_ONLY": "J,P"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
