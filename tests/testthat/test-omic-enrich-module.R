@@ -4191,8 +4191,7 @@ test_that("(R3, A107-04) a service that never answers fails the Run with its mes
     }
     expect_identical(seen$failed$bus[["enrichment_analysis_results"]], "<NULL>")
     # G3-41: the status keeps the reason until the next Run.
-    expect_identical(seen$failed$values[["enrichment_status"]], paste("Not finished: g:Profiler could not be reached,",
-        "so nothing was saved. Check the internet connection and press Run again. Your settings are kept."))
+    expect_identical(seen$failed$values[["enrichment_status"]], omicEnrichUnreachableText())
     # The same tab then runs to completion on the answering service, as W1 (b)'s kernel_gprofiler run does.
     frozen <- omicEnrichW1Frozen$kernel_gprofiler$run
     # G3-36: the Run first takes down the failed Run's message.
@@ -4245,10 +4244,7 @@ test_that("(L1) after a Run that was not saved the download is refused, never pa
                 .package = "MultiScholaR")
             ctx$set(up_cutoff = 0.5)
             omicEnrichW1Run(2L)(ctx)
-            refused <<- tryCatch({
-                ctx$read("download_enrichment_results")
-                "downloaded"
-            }, error = conditionMessage)
+            refused <<- ctx$read("download_enrichment_results")
         })))
     expect_match(refused, "The last run was not saved", fixed = TRUE)
 })

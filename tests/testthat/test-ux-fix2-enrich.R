@@ -345,6 +345,15 @@ test_that("N3: the notice of out-of-date results is one the next Run takes down"
   expect_identical(session$userData$omicEnrichNotices, "stale-1")
 })
 
+test_that("a notice is shown when there is no session to remember it in", {
+  shown <- FALSE
+  omicEnrichRememberNotice(NULL, {
+    shown <- TRUE
+    "n"
+  })
+  expect_true(shown)
+})
+
 test_that("N4: a very large cutoff is shown in powers of ten", {
   expect_identical(protEnrichValue(1e300), "1e+300")
   expect_identical(c(protEnrichValue(0.05), protEnrichValue(0), protEnrichValue(1e6)), c("0.05", "0", "1000000"))

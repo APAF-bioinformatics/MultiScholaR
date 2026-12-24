@@ -716,6 +716,7 @@ omicEnrichManifestCurrent <- function(workflowData, held) {
 #' @param session The tab's session, or NULL (the notice is then not remembered). @param ... `shiny::showNotification`'s.
 #' @noRd
 omicEnrichRememberNotice <- function(session, id) {
+  force(id) # the notice is shown also when there is no session to remember it in
   if (is.null(session) || !is.character(id)) return(invisible(NULL))
   session$userData$omicEnrichNotices <- c(session$userData$omicEnrichNotices, id)
   invisible(NULL)
