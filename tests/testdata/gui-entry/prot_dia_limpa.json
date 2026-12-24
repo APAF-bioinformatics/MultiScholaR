@@ -3785,7 +3785,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "Session loaded successfully!\n\nData Summary:\n- Proteins: 393\n- Samples: 8\n- Contrasts: 1\n- State: ruv_covariates\n- Export time: <TIME>\n\nReady for differential abundance analysis."
+          "message": "Session of <TIME> loaded.\n\nData Summary:\n- Proteins: 393\n- Samples: 8\n- Contrasts: 1\n- State: ruv_covariates\n- Export time: <TIME>\n\nNext: press 'Run DA Analysis'."
         }
       ]
     },

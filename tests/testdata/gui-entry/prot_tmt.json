@@ -2576,7 +2576,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "Session loaded successfully!\n\nData Summary:\n- Proteins: 400\n- Samples: 10\n- Contrasts: 1\n- State: correlation_filtered\n- Export time: <TIME>\n\nReady for differential abundance analysis."
+          "message": "Session of <TIME> loaded.\n\nData Summary:\n- Proteins: 400\n- Samples: 10\n- Contrasts: 1\n- State: correlation_filtered\n- Export time: <TIME>\n\nNext: press 'Run DA Analysis'."
         }
       ]
     },

@@ -2498,7 +2498,7 @@
         },
         {
           "type": "message",
-          "message": "Session loaded successfully!"
+          "message": "Session of <TIME> loaded. Next: press 'Run Differential Abundance'."
         }
       ]
     },

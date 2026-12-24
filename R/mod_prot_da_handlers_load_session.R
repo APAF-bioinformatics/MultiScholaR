@@ -286,6 +286,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # KIT-306 (AUDIT-KIT-306 F04 a): while a failed RUV covariates request stands the statuses stay as it left them.
           if (!protNormRuvFailed(workflow_data)) {
             updated_status <- workflow_data$tab_status
+            # G1-35 (8): the step bar ticks every step the session holds.
+            updated_status$setup_import <- updated_status$design_matrix <- updated_status$quality_control <- "complete"
             updated_status$normalization <- "complete"
             updated_status$differential_expression <- "pending"
             workflow_data$tab_status <- updated_status
@@ -330,7 +332,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
         # Create summary message
         summary_msg <- sprintf(
-          "Session loaded successfully!\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\nReady for differential abundance analysis.",
+          "Session of %s loaded.\n\nData Summary:\n- Proteins: %d\n- Samples: %d\n- Contrasts: %d\n- State: %s\n- Export time: %s\n\nNext: press 'Run DA Analysis'.",
+          format(session_data$export_timestamp, "%Y-%m-%d %H:%M"),
           session_data$final_protein_count,
           session_data$final_sample_count,
           ifelse(is.null(session_data$contrasts_tbl), 0, nrow(session_data$contrasts_tbl)),

@@ -1628,6 +1628,12 @@ e2e_run_prot_da <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
   e2e_wait_for_selector(driver, "prot-tab-da", timeout = timeout)
   e2e_click_da_load_session(driver, "proteomics")
+  e2e_wait_for_js(driver, sprintf(
+    "Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){return (n.textContent||'').indexOf(%s)!==-1;})",
+    jsonlite::toJSON("Next: press 'Run DA Analysis'.", auto_unbox = TRUE)), timeout = timeout)
+  for (step in c("setup_import", "design_matrix", "quality_control", "normalization")) {
+    e2e_wait_for_step_status(driver, "proteomics", step, "complete", timeout = timeout)
+  }
   e2e_click_da_run(driver, "proteomics")
   e2e_click_optional_input_id(
     driver,
