@@ -115,6 +115,19 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     expect_match(panel, "Separation: ")
     reports$second <- finish(second, labels[["second"]])
     e2e_assert_no_error_notifications(second)
+    # Load again over the finished analysis: the window stays alive and the step can be run again. A question before the
+    # replacement, where the application asks one, is answered.
+    e2e_switch_workflow_tab(second, "transcriptomics", "de", timeout = timeout)
+    e2e_click_testid(second, "trx-da-load-session", timeout = timeout)
+    e2e_wait_for_idle(second, timeout = timeout)
+    second$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
+      jsonlite::toJSON(h$.e2e_trx("da", "confirm_load_session"), auto_unbox = TRUE)))
+    e2e_wait_for_step_status(second, "transcriptomics", "differential_analysis", "pending", timeout = timeout)
+    e2e_wait_for_idle(second, timeout = timeout)
+    cat("\n---- loaded again ----\n", .trx_session_text(second, ".shiny-notification"), "\n")
+    e2e_click_testid(second, "trx-da-run", timeout = timeout)
+    e2e_wait_for_step_status(second, "transcriptomics", "differential_analysis", "complete", timeout = timeout)
+    e2e_assert_no_error_notifications(second)
   })
 
   tables <- lapply(paths, function(p) {
