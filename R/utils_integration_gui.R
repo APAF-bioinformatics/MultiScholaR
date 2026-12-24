@@ -61,7 +61,8 @@ integrationGuiTexts <- function() {
         tab_import = " Import",
         step_import = "Import",
         tab_alignment = " Sample Matching",
-        step_alignment = "Samples",
+        # UX review G3-33: the step bar names the tabs as they are named.
+        step_alignment = "Sample Matching",
         workflow_label = "Integration",
         # The Import tab.
         import_heading = "Import processed omics",
@@ -940,7 +941,7 @@ integrationGuiTexts <- function() {
         step_record = "Record",
         # KIT-141: the Enrichment tab.
         tab_enrichment = " Enrichment",
-        step_enrichment = "Enrichment",
+        step_enrichment = "Enrichment (optional)",
         enrich_heading = "Enrichment of a factor",
         enrich_intro = paste("Find the biological processes, pathways or compound classes that follow a factor. Every",
             "measured feature of the chosen data set, not only those given to the model, is ranked by how closely its",
@@ -1408,7 +1409,7 @@ integrationGuiTexts <- function() {
         # KIT-438 (DRAFT WORDING FOR THE OWNER; WORDING-093 rows K438-*): the co- and anti-regulation tab's own strings (the cell
         # headers, class words, summary sentences, caveats, notices and refusals are KIT-436's, below).
         tab_coregulation = " Co- and anti-regulation",
-        step_coregulation = "Co-regulation",
+        step_coregulation = "Co- and anti-regulation (optional)",
         cor_view_intro_glyph = paste("Each gene is drawn as a pair of markers: the upper marker is its RNA, the lower marker its",
             "protein. The fill is the log2 fold change on one colour scale for both; a circle means the change was called in that",
             "data set, a square means it was not."),

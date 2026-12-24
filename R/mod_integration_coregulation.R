@@ -831,6 +831,12 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             if (!usable(current)) return()
             workflow_data$integration_coregulation <- list(comparison = current$settings$comparison$rna_id,
                 alpha = current$settings$alpha, colour_limit = current$settings$colour_limit)
+            # UX review G3-33: the step is done once its grid can be drawn.
+            status <- shiny::isolate(workflow_data$tab_status)
+            if (!identical(status$integration_coregulation, "complete")) {
+                status$integration_coregulation <- "complete"
+                workflow_data$tab_status <- status
+            }
         })
         list(result = result, layout = view_layout, table = table_data, comparisons = comparisons, shown = shown_ids,
             selected = selected, selected_row = selected_row, matched = matched, marks = marks)

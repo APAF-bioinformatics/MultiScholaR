@@ -75,7 +75,8 @@ mod_integration_server <- function(id, project_dirs, omic_type = "integration", 
             server <- omicGuiFunction(paste0("mod_", tab$component, "_server"))
             server(tab$module_id, workflow_data, paths, config$texts)
         }
-        steps <- omicWorkflowSteps(shell$tabs)
+        # UX review G3-33: a step that may be left out does not hold the current position once a later one has opened.
+        steps <- omicWorkflowSteps(shell$tabs, optional = c("integration_enrichment", "integration_coregulation"))
         output$workflow_progress <- shiny::renderUI(render_workflow_stepper(steps, workflow_data$tab_status))
         installOmicWorkflowChain(workflow_data, shell)
         workflow_data
