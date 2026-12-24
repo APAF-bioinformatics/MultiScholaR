@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: the merge failures on the reports head alone",
+ "label": "uxfix2-qcnorm-b-reports-alone",
+ "package_commit": "e0d989987dd7e94b3ffe3a06a06ec88026a0bc48",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omics-summary-core.R",
+  "test-omic-summary-module.R",
+  "test-ux-fix-export-audit.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
