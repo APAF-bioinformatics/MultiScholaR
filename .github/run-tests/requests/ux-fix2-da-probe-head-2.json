@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX audit fix lane da: temporary real-app probe of the differential analysis pages and files (rerun: Collate line missing, install failed)",
+  "label": "ux-fix2-da-probe-head-2",
+  "package_commit": "6632b543a5e5b48d4a70e8c9514b7155968b316e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-da-app-wide.R",
+    "test-zz-da-app-prot.R",
+    "test-zz-da-app-trx.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
