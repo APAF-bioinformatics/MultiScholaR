@@ -8,7 +8,7 @@ New-LocalUser -Name audit2 -Password (ConvertTo-SecureString $pw -AsPlainText -F
 `$f = if (`$args[0]) { 'C:\auditout\watch.txt' } else { 'C:\auditout\cmd.txt' }
 Remove-Item C:\auditout\o.txt -ErrorAction SilentlyContinue
 `$i = 0; while (-not (Test-Path `$f) -and `$i++ -lt 50) { Start-Sleep -Milliseconds 100 }
-`$p = Start-Process cmd.exe -ArgumentList "/s /c `"(`$(Get-Content `$f)) > C:\auditout\o.txt 2>&1`"" -Credential `$c -WorkingDirectory C:\ -PassThru -WindowStyle Hidden
+`$p = Start-Process cmd.exe -ArgumentList ("/c (" + (Get-Content `$f) + ") > C:\auditout\o.txt 2>&1") -Credential `$c -WorkingDirectory C:\ -PassThru -WindowStyle Hidden
 `$p.WaitForExit(50000) | Out-Null; (Get-Content C:\auditout\o.txt) -join ' / '
 "@ | Set-Content C:\auditout\as-other.ps1
 Copy-Item (Get-Command node).Source C:\auditout\node.exe; $env:AUDIT_NODE = 'C:\auditout\node.exe'
