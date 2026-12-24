@@ -519,16 +519,9 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     # KIT-407 (VAL-925): the test of an omic that offers the choice (a setting only then, so the other omics' are as they were).
     if (isTRUE(da$test_choice)) settings$da_test <- daTestMethod(input$da_test)
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
-<<<<<<< HEAD
-    loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
-    current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))
-    if (!is.list(current) || !identical(current$class, da$source$class)) {
-        shiny::showNotification(omicDaNoSourceText(workflowData, da$source), type = "error", duration = 10)
-=======
     data <- omicDaRunData(tab, workflowData, da, binding)
     if (identical(data$refusal, "no_data")) {
-        shiny::showNotification(da$source$no_data, type = "error", duration = 5)
->>>>>>> origin/ux-fix2-da-1224
+        shiny::showNotification(omicDaNoSourceText(workflowData, da$source), type = "error", duration = 10)
         return(invisible(NULL))
     }
     if (identical(data$refusal, "not_normalised")) {
