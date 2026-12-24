@@ -1,0 +1,32 @@
+{
+ "requested_by": "Independent audit of ux-fix2-import-omics-1224: the import in the real app, made-up data",
+ "label": "audit import-omics state base",
+ "package_commit": "cfad206231ef20267aae119b1de0f600c9f8673d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/audit-imom/run.R",
+   "args": [
+    "state",
+    "base"
+   ],
+   "out": "audit-out",
+   "timeout_minutes": 50
+  }
+ ]
+}
