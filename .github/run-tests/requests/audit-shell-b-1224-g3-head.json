@@ -1,0 +1,70 @@
+{
+  "requested_by": "Independent re-audit of the UX shell repair: audit-shell-b-1224-g3-head",
+  "label": "audit-shell-b-1224-g3-head",
+  "package_commit": "73a70c50cb52e5212686ed1e1b5d035268d23c18",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "prot_tmt",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/prot_tmt/contrast",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "prot_lfq",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/prot_lfq/contrast",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "prot_lfq_fragpipe",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/prot_lfq_fragpipe/contrast",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "ruv_prot",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/ruv_prot/contrast",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
