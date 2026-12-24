@@ -317,6 +317,13 @@ registerOmicDaVolcanoStaticOutput <- function(output, input, tab, da) {
 #' @noRd
 registerOmicDaHeatmapPlotOutput <- function(output, input, tab, workflowData, da, binding) {
     output$heatmap_plot <- shiny::renderPlot({
+        results <- tab$da_results_list
+        if (!is.null(results) && !is.null(input$heatmap_contrast)) {
+            display <- omicDaMethodDisplay(da, results, binding$long_table)
+            nothing <- omicDaNothingPassesText(results[[binding$long_table]], input$heatmap_contrast, input$heatmap_assay,
+                "significant", input$da_q_val_thresh, 0, display$columns, display$summary$significance_label, display$summary$noun)
+            shiny::validate(shiny::need(is.null(nothing), nothing))
+        }
         state <- omicDaHeatmapState(omicsDaResultsWithRowReader(binding, tab$da_results_list, tab, workflowData),
             input$heatmap_contrast, input$heatmap_assay, input$heatmap_top_n, input$heatmap_clustering, input$heatmap_scaling,
             input$heatmap_cluster_method, input$heatmap_distance_method, input$heatmap_color_scheme, input$heatmap_show_labels,
@@ -358,9 +365,14 @@ registerOmicDaTableOutputs <- function(output, input, tab, da, binding) {
     output$da_results_table <- DT::renderDT({
         results <- tab$da_results_list
         shiny::req(results)
+        display <- omicDaMethodDisplay(da, results, binding$long_table)
+        nothing <- omicDaNothingPassesText(results[[binding$long_table]], input$table_contrast, input$table_assay,
+            input$table_significance, input$da_q_val_thresh, input$treat_lfc_cutoff, display$columns,
+            display$summary$significance_label, display$summary$noun)
+        shiny::validate(shiny::need(is.null(nothing), paste(nothing, "Choose Show: All Results to see every",
+            paste0(sub("s$", "", display$summary$noun), "."))))
         omicDaTableWidget(results[[binding$long_table]], input$table_contrast, input$table_assay, input$table_significance,
-            input$da_q_val_thresh, input$treat_lfc_cutoff, input$table_max_rows,
-            omicDaMethodDisplay(da, results, binding$long_table)$columns, da$table_filter)
+            input$da_q_val_thresh, input$treat_lfc_cutoff, input$table_max_rows, display$columns, da$table_filter)
     })
     registerOmicDaDownloadOutput(output, tab, da, binding)
 }

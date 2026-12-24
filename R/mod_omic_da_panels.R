@@ -322,6 +322,24 @@ omicDaFilterRows <- function(results, selectedContrast, selectedAssay, tableFilt
     results
 }
 
+#' What an empty results table or heat map says when nothing passes the threshold (G3-24), or NULL when rows pass.
+#' @param show The table's "Show:" choice (`significant`, `up`, `down`); the heat map draws the significant rows.
+#' @param assay The selected assay; NULL, "All" or "Combined" for every assay.
+#' @param noun The omic's features ("lipids").
+#' @noRd
+omicDaNothingPassesText <- function(results, contrast, assay, show, q, lfc, columns, label, noun) {
+    if (is.null(results) || !nrow(results) || !show %in% c("significant", "up", "down")) return(NULL)
+    if (!isTRUE(assay %in% c("All", "Combined"))) results <- omicDaFilterRows(results, contrast, assay, "all_or_combined") else
+        results <- omicDaFilterRows(results, contrast, NULL, "all_or_combined")
+    passes <- which(results[[columns$significance]] < q)
+    if (show == "up") passes <- passes[which(results[[columns$fold_change]][passes] > lfc)]
+    if (show == "down") passes <- passes[which(results[[columns$fold_change]][passes] < -lfc)]
+    if (length(passes)) return(NULL)
+    direction <- switch(show, significant = "", up = sprintf(" with log2 fold change above %s", format(lfc)),
+        down = sprintf(" with log2 fold change below -%s", format(lfc)))
+    sprintf("No %s passes %s < %s%s for %s.", sub("s$", "", noun), label, format(q), direction, contrast)
+}
+
 #' The summary statistics of a contrast and an assay (mod_lipid_da_results_helpers.R:1-41 at 2269a45f), in the group's
 #' noun and significance label.
 #' @param summary The group's `summary` (`noun`, `significance_label`; KIT-172: with `not_tested`, also the count of
