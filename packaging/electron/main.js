@@ -16,7 +16,7 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 // folder (the application's working files) to %LOCALAPPDATA%\MultiScholaR\run\<stamp> or
 // $XDG_STATE_HOME/multischolar/run/<stamp>, the last five kept.
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, screen, session, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, screen, session, shell } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -897,10 +897,9 @@ async function showWaitingPage() {
   const chosen = await session.defaultSession.cookies.get({ name: 'msrDarkMode' }).catch(() => []);
   const light = chosen.length > 0 && chosen[chosen.length - 1].value === 'false';
   if (light) window.setBackgroundColor('#ecf0f5');
-  let logo = '';
-  try {
-    logo = `<img alt="" width="96" height="96" src="data:image/png;base64,${fs.readFileSync(path.join(resources, 'icon.png')).toString('base64')}">`;
-  } catch (error) { /* an unpackaged start has no icon */ }
+  // Scaled down: the icon at full size makes the page's address too long for Chromium to load.
+  const icon = nativeImage.createFromPath(path.join(resources, 'icon.png')); // empty in an unpackaged start
+  const logo = icon.isEmpty() ? '' : `<img alt="" width="96" height="96" src="${icon.resize({ width: 192, height: 192, quality: 'best' }).toDataURL()}">`;
   const waiting = `<!doctype html><meta charset="utf-8"><title>MultiScholaR</title><style>
 body{font:15px sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;margin:0;
 padding:0 24px;text-align:center;background:${light ? '#ecf0f5' : DARK};color:${light ? '#333' : '#e4e4e4'}}
