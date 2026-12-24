@@ -145,6 +145,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               formula_from_s4 <- reopenedDaFormula(
                 loaded_args$daAnalysisUI$formula_string %||% loaded_args$deAnalysisParameters$formula_string,
                 latest_session_file, source_dir)
+              workflow_data$config_list <- setOmicsDesignFormula(workflow_data$config_list, formula_from_s4)
               da_data$formula_from_s4 <- formula_from_s4
 
               # Update UI with formula from S4

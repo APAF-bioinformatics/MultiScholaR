@@ -568,7 +568,6 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   # after the checkpoint, so an import refused there is never named as the project's input.
   recordDIAWorkflowInputs(workflowData$state_manager, c(design_file = importArtifacts$designFile,
     fasta = appliedFasta))
-  writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list))
   rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
     workflowData$config_list, workflowData$ruv_control_list)
   didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
@@ -589,6 +588,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     successMessage = successMessage,
     successNotificationId = successNotificationId
   )
+  # The project's config.ini holds the imported formula, so a reopened project finds it.
+  writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list))
   # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
   afterProtDesignPostCheckpoint(pending, function() {
     if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
