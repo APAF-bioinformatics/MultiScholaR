@@ -1057,3 +1057,12 @@ test_that("UX G3-33: the step bar uses the tab names and marks Enrichment and co
     html <- as.character(render_workflow_stepper(steps, status))
     expect_false(grepl("step-current", html, fixed = TRUE))
 })
+
+# UX review G3-42: the test names under the searchable tables are attributes, not text on the page.
+test_that("UX G3-42: no integration page prints its test names", {
+    for (ui in list(mod_integration_import_ui("x"), mod_integration_alignment_ui("x"), mod_integration_results_ui("x"))) {
+        html <- as.character(htmltools::renderTags(ui)$html)
+        text <- gsub("<script.*?</script>|<[^>]*>", " ", html)
+        expect_false(grepl("integration-(import|alignment|results)-", text))
+    }
+})

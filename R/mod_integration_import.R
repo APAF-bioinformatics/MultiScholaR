@@ -32,10 +32,10 @@ mod_integration_import_ui <- function(id) {
         testid(shiny::actionButton(ns("rescan"), texts[["import_rescan"]], icon = shiny::icon("sync")),
             "integration-import-rescan"),
         shiny::h4(texts[["omics_heading"]]),
-        testid(DT::DTOutput(ns("omics_table")), "integration-import-omics"),
+        testid(shiny::div(DT::DTOutput(ns("omics_table"))), "integration-import-omics"),
         shiny::uiOutput(ns("not_ready")),
         shiny::h4(texts[["views_heading"]]),
-        testid(DT::DTOutput(ns("views_table")), "integration-import-views"),
+        testid(shiny::div(DT::DTOutput(ns("views_table"))), "integration-import-views"),
         shiny::uiOutput(ns("view_choice")),
         # UX review G1-37: the button is off from the press until the app is idle again, so that a second press during an
         # import does nothing.

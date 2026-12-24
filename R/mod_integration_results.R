@@ -66,7 +66,7 @@ mod_integration_results_ui <- function(id) {
         shiny::h4(texts[["concordance_heading"]]),
         testid(shiny::uiOutput(ns("concordance_text")), "integration-results-concordance-text"),
         shiny::h5(texts[["factor_values_heading"]]),
-        testid(DT::DTOutput(ns("factor_values")), "integration-results-factor-values"),
+        testid(shiny::div(DT::DTOutput(ns("factor_values"))), "integration-results-factor-values"),
         # KIT-152: the factor pair plot.
         shiny::h4(texts[["pairs_heading"]]),
         shiny::p(texts[["pairs_intro"]]),
