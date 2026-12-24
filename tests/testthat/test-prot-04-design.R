@@ -1800,7 +1800,7 @@ test_that("registerProtDesignInitialStateSyncObserver wires the initial-state re
     list(
       kind = "bindEvent",
       observer = "observer-registered",
-      eventValues = list("data-table-signal", NULL)
+      eventValues = list("data-table-signal", NULL, FALSE)
     )
   ))
 })

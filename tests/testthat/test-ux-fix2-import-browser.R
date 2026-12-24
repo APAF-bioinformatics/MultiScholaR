@@ -458,45 +458,96 @@ test_that("VAL-1256 in the app: a plex with a single channel keeps its batch thr
   expect_false(identical(run$tables, without$tables))
 })
 
-test_that("re-audit in the app: Cancel in the organism window keeps the unsaved Design page", {
+test_that("re-audit in the app: unsaved Design entries last as long as the table they were made for", {
   skip_if_no_e2e_browser()
-  table <- ux2TwoPlexTable()
+  first <- ux2TwoPlexTable()
+  variant <- function(change) {
+    table <- change(utils::read.delim(first, check.names = FALSE))
+    path <- tempfile("variant-", fileext = ".txt")
+    utils::write.table(table, path, sep = "\t", row.names = FALSE, quote = FALSE)
+    path
+  }
+  other_values <- variant(function(table) {
+    column <- grep("^Abundance: ", names(table))[[1L]]
+    table[[column]] <- table[[column]] * 2
+    table
+  })
+  other_names <- variant(function(table) {
+    columns <- grep("^Abundance: ", names(table))
+    names(table)[columns] <- paste0(names(table)[columns], "x")
+    table
+  })
+  lane <- read_e2e_manifest()$prot_tmt
   session <- ux2Start("ux2-organism")
   driver <- session$driver
-  guiEntryInstallUniprotCache(e2e_proteomics_project_paths(session$root, session$case_id))
+  paths <- e2e_proteomics_project_paths(session$root, session$case_id)
+  guiEntryInstallUniprotCache(paths)
   id <- function(x) e2e_input_id("proteomics", "import", x)
   builder <- function(x) e2e_input_id("proteomics", "design", paste0("builder-", x))
-  page <- function() paste(driver$get_js("document.body.textContent"), collapse = " ")
-  ux2Import(driver, table, "auto", ux2Fasta())
+  designTable <- function(at) {
+    e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
+    e2e_wait_for_idle(driver, timeout = 60000L)
+    Sys.sleep(3)
+    e2e_wait_for_idle(driver, timeout = 60000L)
+    text <- ux2Text(driver, builder("data_table"))
+    ux2Say("Design table %s: %s", at, substr(text, 1L, 400L))
+    text
+  }
+  assign <- function(value) {
+    e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
+    e2e_wait_for_selector(driver, "prot-tab-design", timeout = 60000L)
+    e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = 60000L)
+    runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = 60000L)
+    e2e_set_selectize_values(driver, builder("selected_runs"), runs[[1L]], timeout = 60000L)
+    e2e_set_input_and_idle(driver, builder("batch_value"), value, timeout = 60000L)
+    e2e_click_input_id(driver, builder("assign_batch"), timeout = 60000L)
+    e2e_wait_for_idle(driver, timeout = 60000L)
+    expect_match(designTable(paste("after assigning", value)), value, fixed = TRUE)
+  }
+  importWithWindow <- function(file, answer) {
+    e2e_switch_workflow_tab(driver, "proteomics", "setup_import")
+    ux2Import(driver, file, "auto", ux2Fasta())
+    e2e_set_input(driver, id("mixed_species_fasta"), TRUE)
+    ux2Press(driver)
+    expect_match(ux2Text(driver, "shiny-modal"), "rganism", fixed = TRUE)
+    ux2Answer(driver, answer)
+  }
+  saved <- function() {
+    e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
+    e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+    e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
+    e2e_wait_for_idle(driver, timeout = 60000L)
+    design <- utils::read.delim(file.path(paths$source_dir, "design_matrix.tab"), check.names = FALSE)
+    ux2Say("saved batch: %s", paste(design$Run, design$batch, sep = "=", collapse = ", "))
+    design
+  }
+
+  ux2Import(driver, first, "auto", ux2Fasta())
   ux2Press(driver)
   e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
-  e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
-  e2e_wait_for_selector(driver, "prot-tab-design", timeout = 60000L)
-  e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = 60000L)
-  runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = 60000L)
-  e2e_set_selectize_values(driver, builder("selected_runs"), runs[[1L]], timeout = 60000L)
-  e2e_set_input_and_idle(driver, builder("batch_value"), "ZZBATCH", timeout = 60000L)
-  e2e_click_input_id(driver, builder("assign_batch"), timeout = 60000L)
-  e2e_wait_for_idle(driver, timeout = 60000L)
-  expect_match(page(), "ZZBATCH", fixed = TRUE)
 
-  e2e_switch_workflow_tab(driver, "proteomics", "setup_import")
-  ux2Import(driver, ux2TwoPlexTable(), "auto", ux2Fasta())
-  e2e_set_input(driver, id("mixed_species_fasta"), TRUE)
-  ux2Press(driver)
-  ux2Say("organism window: %s", substr(ux2Text(driver, "shiny-modal"), 1L, 300L))
-  ux2Answer(driver, "cancel_organism")
-  ux2Say("after organism Cancel: %s", ux2Text(driver, id("import_status")))
-  expect_match(ux2Text(driver, id("import_status")), "Your earlier import is unchanged.", fixed = TRUE)
-  e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
-  e2e_wait_for_idle(driver, timeout = 60000L)
-  expect_match(page(), "ZZBATCH", fixed = TRUE)
+  # Exactly the same table with the same settings: the entries still fit, stay, and are what a save writes.
+  assign("ZZBATCH")
+  importWithWindow(first, "cancel_organism")
+  expect_match(designTable("same table, Cancel"), "ZZBATCH", fixed = TRUE)
+  importWithWindow(first, "confirm_organism")
+  expect_match(designTable("same table, confirmed"), "ZZBATCH", fixed = TRUE)
+  expect_true("ZZBATCH" %in% saved()$batch)
 
-  # Confirmed, the new table is shown: the unsaved entry of the old one is gone.
-  e2e_switch_workflow_tab(driver, "proteomics", "setup_import")
-  ux2Press(driver)
-  ux2Answer(driver, "confirm_organism")
-  e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
-  e2e_wait_for_idle(driver, timeout = 60000L)
-  expect_no_match(page(), "ZZBATCH", fixed = TRUE)
+  # The same sample names with other values: Cancel keeps the unsaved entry, a confirmed import clears it.
+  assign("ZZSECOND")
+  importWithWindow(other_values, "cancel_organism")
+  expect_match(designTable("other values, Cancel"), "ZZSECOND", fixed = TRUE)
+  importWithWindow(other_values, "confirm_organism")
+  shown <- designTable("other values, confirmed")
+  expect_match(shown, "F2", fixed = TRUE)
+  expect_no_match(shown, "ZZSECOND|ZZBATCH")
+  expect_setequal(saved()$batch, c("F1", "F2"))
+
+  # Other sample names: the same.
+  assign("ZZTHIRD")
+  importWithWindow(other_names, "confirm_organism")
+  shown <- designTable("other names, confirmed")
+  expect_no_match(shown, "ZZTHIRD|ZZSECOND|ZZBATCH")
+  expect_match(shown, "(?i)wt_1x", perl = TRUE)
 })
