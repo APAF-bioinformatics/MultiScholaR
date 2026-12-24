@@ -37,7 +37,7 @@ ap_record <- function(tag, dir) {
         unlist(s$dimensions$columns), "skipped", isTRUE(s$outcomes$skipped), "\n")
 }
 
-ap_lfq <- function(root) {
+ap_lfq <- function(root, dups = TRUE) {
     manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "aud", "LFQ"), WorkflowState$new(audit_enabled = FALSE))
     manager$.context$reference_states <- TRUE
     manager$setWorkflowType("LFQ")
@@ -50,7 +50,7 @@ ap_lfq <- function(root) {
     m[1:10, 5:8] <- NA                             # one group only: removed by the replicate filter
     m[11:17, ] <- NA; m[11:17, 1] <- 20            # one value: removed by the intensity filter (2 reps, 2 groups or 1)
     wide <- data.frame(Protein.Ids = sprintf("P%05d", 1:120), m); names(wide)[-1] <- runs
-    wide <- rbind(wide, transform(wide[30:33, ]))  # four duplicated accessions
+    if (dups) wide <- rbind(wide, transform(wide[30:33, ]))  # four duplicated accessions
     design <- data.frame(Run = runs, group = sub("_.*", "", runs), replicates = rep(1:4, 2), tech_rep_group = runs)
     object <- ProteinQuantitativeData(protein_quant_table = tibble::as_tibble(wide), protein_id_column = "Protein.Ids",
         protein_id_table = dplyr::distinct(wide, Protein.Ids), design_matrix = design, sample_id = "Run",
@@ -116,11 +116,25 @@ test_that("LFQ: run, undone, run again with other settings, and skipped", {
     s <- ap_steps(x)
     s$accession(); s$intensity(2, 1, 1); s$duplicates(); s$replicate(); s$normalise("cyclicloess", 0.8, FALSE)
     ap_report(x, "A-all")
-    # Undo to the design state; run the intensity filter with other settings only; skip the correlation filter.
+    # The same project as an older version saved it: no outcomes added since (accession cleanup), TMT and LFQ.
+    src <- x$paths$source_dir; json <- file.path(src, "analysis_record.json")
+    r <- jsonlite::read_json(json, simplifyVector = FALSE)
+    for (i in seq_along(r$steps)) r$steps[[i]]$outcomes[c("cleanup_applied", "protein_groups_before", "protein_groups_after", "imputed_rows", "imputation_status")] <- NULL
+    jsonlite::write_json(r, json, auto_unbox = TRUE, null = "null", digits = NA)
+    p <- readLines(file.path(src, "study_parameters.txt")); at <- grep("Accession Cleanup:", p)
+    if (length(at)) writeLines(p[-(at[1] + 0:8)], file.path(src, "study_parameters.txt"))
+    out <- ap_render("proteomics", "LFQ_report.rmd", x$paths, "old")
+    ap_show("A-older|LFQ", ap_md(out))
+})
+
+test_that("LFQ: undone, run again with other settings, skipped", {
+    root <- tempfile("own-"); dir.create(root)
+    x <- ap_lfq(root, dups = FALSE); on.exit(closeDIAStateAdapter(x$manager))
+    s <- ap_steps(x)
+    s$accession(); s$intensity(2, 1, 1); s$duplicates(); s$replicate(); s$normalise("cyclicloess", 0.8, FALSE)
     withDIAStateScope(x$manager, function() selectDIAStateReference(x$manager, "protein_s4_initial"))
     s$intensity(3, 2, 5); s$normalise("quantile", 0, TRUE)
     ap_report(x, "B-undone-redone", "LFQ_report.rmd")
-    # Undo again; no quality control at all.
     withDIAStateScope(x$manager, function() selectDIAStateReference(x$manager, "protein_s4_initial"))
     s$normalise("none", 0, TRUE)
     ap_report(x, "C-none", "LFQ_report.rmd")

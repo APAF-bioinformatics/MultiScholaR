@@ -230,7 +230,5 @@ library(testthat)
 }
 `%||%` <- function(a, b) if (!is.null(a)) a else b
 
-test_that("UXR prot_dia report", {
-  .uxf_proteomics_lane("prot_dia")
-})
 
+for (lane in c("prot_dia", "prot_dia_limpa", "prot_lfq", "prot_tmt")) test_that(paste("UXR", lane), .uxf_proteomics_lane(lane))
