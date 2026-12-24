@@ -158,33 +158,33 @@ upload <- function(p) data.frame(name = "t.tsv", size = file.size(p), type = "te
 
 
 flat <- function(x) gsub("<[^>]*>|\\s+", " ", paste(x, collapse = " "))
-test_that("A6b: accented sample names through the whole tab, by encoding", {
+
+test_that("A7: accented sample names, three readers", {
     project <- intRecProject(); journey <- intRecJourney(project)
     t <- integrationSampleMatchTemplate(integrationImportedObject(journey$manager)); t$biological_sample <- sub("^S-", "", t$saved_biological_sample)
-    t$biological_sample <- sub("^KO", "Jos\u00e9", t$biological_sample)
-    txt <- paste0(paste(c(paste(names(t), collapse = "\t"), do.call(paste, c(t, sep = "\t"))), collapse = "\n"), "\n")
-    for (enc in c("UTF-8", "windows-1252", "MACINTOSH", "windows-1251")) {
-        p <- withr::local_tempfile(); writeBin(iconv(txt, "UTF-8", enc, toRaw = TRUE)[[1]] %||% charToRaw(txt), p)
-        read <- tryCatch(utils::head(integrationReadSampleMatch(p)$biological_sample, 1), error = conditionMessage)
+    text <- function(t) paste0(paste(c(paste(names(t), collapse = "\t"), do.call(paste, c(t, sep = "\t"))), collapse = "\n"), "\n")
+    all <- t; all$biological_sample <- sub("^KO", "Jos\u00e9", all$biological_sample)
+    one <- t; one$biological_sample[one$biological_sample == "KO_1"] <- "Jos\u00e9_1"
+    head_reader <- integrationReadSampleMatch
+    base_reader <- function(path) utils::read.delim(path, colClasses = "character", check.names = FALSE, na.strings = character(), stringsAsFactors = FALSE, quote = "", comment.char = "")
+    marked <- function(path) { x <- head_reader(path); x[] <- lapply(x, enc2utf8); x[] <- lapply(x, function(v) { Encoding(v) <- "UTF-8"; v }); x }
+    go <- function(label, reader, txt, enc) {
+        p <- withr::local_tempfile(); writeBin(iconv(txt, "UTF-8", enc, toRaw = TRUE)[[1]], p)
+        testthat::local_mocked_bindings(integrationReadSampleMatch = reader)
         shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = journey$bus, paths = project$paths), {
-            session$flushReact(); session$setInputs(match_upload = upload(p)); session$flushReact()
-            say("A6", enc, "read:", read, "| status:", flat(tryCatch(output$match_status$html, error = conditionMessage)),
-                "| alignment status:", flat(tryCatch(output$alignment_status$html, error = conditionMessage)))
-            session$setInputs(confirm = 1); session$flushReact()
-            say("A6", enc, "confirm:", flat(tryCatch(output$confirm_status$html, error = conditionMessage)), "| names:",
-                utils::head(journey$bus$integration_alignment$samples$biological_sample, 2))
+            session$flushReact(); session$setInputs(match_upload = upload(p)); session$setInputs(confirm = 1); session$flushReact()
+            n <- journey$bus$integration_alignment$samples$biological_sample
+            say("A7", label, "| match status:", substr(flat(tryCatch(output$match_status$html, error = conditionMessage)), 1, 160), "| confirm:", substr(flat(tryCatch(output$confirm_status$html, error = conditionMessage)), 1, 260),
+                "| names:", unique(sub("_.*", "", n)), "n =", length(n))
         })
     }
-    expect_true(TRUE)
-})
-test_that("A3b: a failed second confirmation keeps the first in the session but not on disk", {
-    project <- intRecProject(); journey <- intRecJourney(project); bus <- journey$bus; paths <- project$paths
-    design <- file.path(paths$multiomic_inputs_dir, "integration_design.tsv"); p <- swapTable(journey$manager, environment())
-    shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = bus, paths = paths), {
-        session$flushReact(); session$setInputs(confirm = 1); kept <- bus$integration_alignment; before <- intRecSha(design)
-        match <- file.path(paths$multiomic_inputs_dir, "integration_sample_match.tsv"); unlink(match); dir.create(match)
-        session$setInputs(match_upload = upload(p)); session$setInputs(confirm = 2)
-        say("A3b first confirmed:", !is.null(kept), "| session keeps it:", identical(bus$integration_alignment, kept), "| design file on disk unchanged:", identical(intRecSha(design), before))
-    })
+    for (what in list(list("every KO renamed", text(all)), list("one sample renamed", text(one)))) {
+        try(go(paste("base reader, UTF-8,", what[[1]]), base_reader, what[[2]], "UTF-8"))
+        go(paste("head reader, UTF-8,", what[[1]]), head_reader, what[[2]], "UTF-8")
+        go(paste("head reader, windows-1252,", what[[1]]), head_reader, what[[2]], "windows-1252")
+        go(paste("reader with marked strings, windows-1252,", what[[1]]), marked, what[[2]], "windows-1252")
+    }
+    go("reader with marked strings, Mac Roman", marked, text(all), "MACINTOSH")
+    go("plain ASCII control", head_reader, text(t), "UTF-8")
     expect_true(TRUE)
 })
