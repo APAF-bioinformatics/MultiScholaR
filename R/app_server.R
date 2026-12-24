@@ -250,11 +250,12 @@ setupFolderVerdict <- function(project_dir, base_dir, problemFn = setupFolderPro
       ". Choose a folder on this computer's own disk."), warnings = character()))
   }
   list(refusal = NULL, warnings = c(
-    if (!is.null(problem)) paste0("This project's folder may not work: ", problem,
+    lock = if (!is.null(problem)) paste0("This project's folder may not work: ", problem,
       ". If a step fails, copy the project to this computer's own disk."),
-    if (!isTRUE(linksFn(folder))) paste("This disk cannot create hard links (USB drives in exFAT or FAT32 format, and",
-      "some network folders): new DIA and DIA with limpa imports do not work on it. LFQ and TMT imports, and DIA",
-      "projects already imported here, run. For new DIA data, choose a folder on this computer's own disk.")))
+    links = if (!isTRUE(linksFn(folder))) paste("This disk cannot create hard links (USB drives in exFAT or FAT32 format, and",
+      "some network folders): new DIA and DIA with limpa imports do not work on it. LFQ and TMT imports run. An",
+      "exported DIA session can be loaded and analysed here, but peptide quality control does not work. For DIA",
+      "data, copy the project to this computer's own disk, or make a new one there.")))
 }
 
 #' KIT-374. Create a folder (a function, so tests can make it fail).
@@ -675,7 +676,10 @@ app_server <- function(input, output, session) {
       setup_action("create_new")
     }
     # G6-11: after the question about an existing project, so that it comes first.
-    for (warning_text in folder_verdict$warnings) showNotification(warning_text, type = "warning", duration = NULL)
+    for (name in names(folder_verdict$warnings)) {
+      showNotification(folder_verdict$warnings[[name]], type = "warning", duration = NULL,
+        id = paste0("setup_folder_", name))
+    }
   })
 
   # Reactive value to control the setup process

@@ -289,7 +289,12 @@ omicDaVolcanoPageFactory <- function(workflowData, experimentPaths, da, binding)
     }
     function(da_results_list, selected_contrast, selected_assay, da_q_val_thresh) {
         if (!is.null(da$contrast_entry)) selected_contrast <- da$contrast_entry(workflowData, selected_contrast)
-        omicDaVolcanoPageFrame(factory(da_results_list, selected_contrast, selected_assay, da_q_val_thresh))
+        frame <- omicDaVolcanoPageFrame(factory(da_results_list, selected_contrast, selected_assay, da_q_val_thresh))
+        # G6-08: lipids and metabolites have one volcano per assay; the saved figures' names say which.
+        if (inherits(frame, "shiny.tag") && isTRUE(binding$omic_type %in% c("lipidomics", "metabolomics"))) {
+            frame <- htmltools::tagAppendAttributes(frame, `data-assay` = selected_assay)
+        }
+        frame
     }
 }
 
@@ -319,13 +324,14 @@ omicDaVolcanoPageFrame <- function(page) {
 #' @noRd
 daVolcanoPageDocument <- function(page) {
     guard <- paste0("<script>(function() { var plot = 'volcano_plot';",
+        " function clean(text) { return Array.from(text.replace(/[^\\p{L}\\p{M}\\p{N}.+-]+/gu, '_')).slice(0, 80).join(''); }",
         " function name(kind, type) { var frame = window.frameElement, comparison = '', omic = '';",
         " if (frame) { comparison = (frame.getAttribute('title') || '').replace(/^Interactive volcano */, '').split('=')[0];",
         " for (var at = frame; at; at = at.parentElement) { var found = /^([a-z]+)_workflow/.exec(at.id || '');",
         " if (found) { omic = found[1]; break; } } }",
         " var now = new Date(), two = function(n) { return (n < 10 ? '0' : '') + n; };",
         " var day = now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate());",
-        " return [omic, kind, comparison.replace(/[^A-Za-z0-9.-]+/g, '_').slice(0, 80), day].filter(Boolean).join('_') +",
+        " return [omic, kind, clean((frame && frame.getAttribute('data-assay')) || ''), clean(comparison), day].filter(Boolean).join('_') +",
         " '.' + type; }",
         " document.addEventListener('click', function(event) {",
         " var link = event.target && event.target.closest && event.target.closest('a[href=\"#\"]');",

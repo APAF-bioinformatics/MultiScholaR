@@ -69,7 +69,7 @@ desktopStateContent <- function(manager) {
 # Keyed by the saved state's id, which never changes what it names.
 desktopStateContentCache <- new.env(parent = emptyenv())
 
-#' The identity of an omic's finished work: it changes when data are imported again, when the design changes and when a
+#' The identity of an omic's finished work: it changes when data are imported again, when the design or the comparisons change and when a
 #' step is added, repeated or reverted. For an integration it is the trained model (its inputs are files that are
 #' imported again). NULL while nothing is finished. A differential analysis does not change it.
 #' @param workflow_data The omic's bus.
@@ -92,7 +92,7 @@ sessionWorkFingerprint <- function(workflow_data) {
     } else {
       manager$states[[state]]$timestamp
     }
-    digest::digest(list(state, history, saved, import, workflow_data$design_matrix))
+    digest::digest(list(state, history, saved, import, workflow_data$design_matrix, workflow_data$contrasts_tbl))
   })
 }
 
