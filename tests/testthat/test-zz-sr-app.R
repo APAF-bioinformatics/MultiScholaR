@@ -84,3 +84,5 @@ srRun <- function(lane_id, omic) {
 }
 
 test_that("probe: sample types in the app, MaxQuant LFQ", { skip_if_no_e2e_browser(); srRun("prot_lfq", "proteomics"); expect_true(TRUE) })
+test_that("probe: sample types in the app, lipidomics", { skip_if_no_e2e_browser(); srRun("lipid_canonical", "lipidomics"); expect_true(TRUE) })
+test_that("probe: sample types in the app, metabolomics", { skip_if_no_e2e_browser(); srRun(grep("metab", names(read_e2e_manifest()), value = TRUE)[[1L]], "metabolomics"); expect_true(TRUE) })
