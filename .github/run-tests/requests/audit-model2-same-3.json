@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of ux-fix-model-1224 (model formula and batch labels)",
+  "label": "audit-model2-same-3",
+  "package_commit": "7a0858477aa4ab6d09ad0e2b2a33da60d44c7ca0",
+  "base_commit": "acf2116592ee89eb9e65e122b8fed27ee90ac6e8",
+  "tools_ref": "",
+  "tests": [
+    "test-zzaud-same-prot-lfq.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 100,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
