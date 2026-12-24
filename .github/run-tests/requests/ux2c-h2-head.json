@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux fix2 session-c: parity audit repairs, session and load tests",
+  "label": "ux2c-h2-head",
+  "package_commit": "1f456b27c19e93e0245c1f1dcbece7ed112e85ef",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-h2.R",
+    "test-ux-fix2-session-c.R",
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix2-rna-session.R",
+    "test-ux-fix-trx-session.R",
+    "test-workflow-omics-sessions.R",
+    "test-ux-fix2-da-session-origin.R",
+    "test-omics-da-core.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 35,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
