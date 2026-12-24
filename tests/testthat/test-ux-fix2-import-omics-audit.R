@@ -207,7 +207,9 @@ test_that("B1: nothing is imported when the boxes and the columns to import diff
 
 test_that("B3: (None) for the gene names is a choice the page receives", {
   skip_if_not(workflowOwnerCapable())
-  path <- audit_write(audit_table("GeneID", whole = TRUE), "counts.tsv")
+  counts <- audit_table("GeneID", whole = TRUE)
+  counts$Name <- NULL
+  path <- audit_write(counts, "counts.tsv")
   expect_identical(omicImportNameChoices(list(choices = c("(None)" = "", "GeneID"), selected = ""))$selected, "(none)")
   audit_server("transcriptomics", function(session, choose, columns, mapping, text) {
     columns()

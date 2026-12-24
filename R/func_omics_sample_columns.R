@@ -105,19 +105,24 @@ omicsNonSampleColumns <- function(headers, layout = c("msdial", "lipidsearch", "
     known
 }
 
-#' Which columns only number the rows: whole numbers from 0 or 1 in order, over at least three rows.
+#' Whether the first column only numbers the rows: whole numbers from 0 or 1 in order, over at least three rows. Only
+#' the first column: that is where a program writes them, and a sample further on could hold any numbers.
+#' @return A logical vector the length of the table's columns.
 #' @noRd
 omicsRowNumberColumns <- function(table) {
     rows <- nrow(table)
-    unname(vapply(table, function(x) {
-        rows >= 3L && is.numeric(x) && !anyNA(x) && (all(x == seq_len(rows)) || all(x == seq_len(rows) - 1L))
-    }, logical(1)))
+    found <- logical(ncol(table))
+    if (rows >= 3L && ncol(table)) {
+        x <- table[[1L]]
+        found[[1L]] <- is.numeric(x) && !anyNA(x) && (all(x == seq_len(rows)) || all(x == seq_len(rows) - 1L))
+    }
+    found
 }
 
 #' The columns of a count table that are not samples, among `columns`: by name, or because they number the rows.
 #' @noRd
 omicsCountNonSample <- function(table, columns) {
-    omicsNonSampleColumns(columns, "counts") | omicsRowNumberColumns(table[columns])
+    omicsNonSampleColumns(columns, "counts") | columns %in% names(table)[omicsRowNumberColumns(table)]
 }
 
 #' The statistic columns of an MS-DIAL alignment table: those marked `Average` or `Stdev` in a line above the names.

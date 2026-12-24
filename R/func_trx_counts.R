@@ -62,7 +62,8 @@ previewTrxCountsImport <- function(path, import = NULL, format = NULL) {
     data <- tryCatch(vroom::vroom(path, delim = delim,
         show_col_types = FALSE, progress = FALSE, altrep = FALSE,
         locale = omicsImportLocale(layout$encoding, decimal)),
-        error = \(e) omicsImportAbort("The file could not be read as a table.", "omics_import_unreadable"))
+        error = \(e) if (is.null(layout$delim)) omicsImportOneColumnAbort() else
+            omicsImportAbort("The file could not be read as a table.", "omics_import_unreadable"))
     omicsImportCheckGrouped(data, path, delim, layout, "counts")
     # KIT-410: a count column the first rows left empty is read again, so the refusal counts only its blank cells.
     data <- recoverSparseNumericColumns(data, path, decimal = decimal)

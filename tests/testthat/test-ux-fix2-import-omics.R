@@ -229,7 +229,7 @@ test_that("G1-28: the list follows the name pattern and says when nothing matche
         session$setInputs(vendor_format = "custom", metabolite_id_col_custom = "Alignment ID",
             annotation_col_custom = "Name", sample_cols_pattern = "^(KO|WT)_")
         expect_match(output$sample_count, "6 sample columns will be imported.", fixed = TRUE)
-        expect_match(uxfText(output$sample_columns_display), "Not used as samples: Alignment ID, Name, m.z.", fixed = TRUE)
+        expect_match(uxfText(output$sample_columns_display), "Not used as samples: Alignment ID, Name.", fixed = TRUE)
         session$setInputs(sample_cols_pattern = "nothing_like_this")
         expect_match(uxfText(output$sample_columns_display), "No column name matches this pattern.", fixed = TRUE)
     })
@@ -329,7 +329,7 @@ test_that("G3-13: the imported box names its file and says when a newer choice i
             session$setInputs(process_import = 1)
             expect_match(uxfText(output$import_status), "Imported: old.tsv", fixed = TRUE, info = omic)
             uxfChoose(session, new)
-            expect_match(uxfText(output$import_status), paste("Imported so far: old.tsv (6 samples). The file you have",
+            expect_match(uxfText(output$import_status), paste("Imported so far: old.tsv (6 samples). The file",
                 "choice now on this page is not imported yet. Press Process Imported Data."), fixed = TRUE, info = omic)
         })
     }
