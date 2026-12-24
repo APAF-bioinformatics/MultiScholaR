@@ -550,6 +550,58 @@ async function s4(tag) {
   }
   return r;
 }
+// Which of the session file's own project files differ from the project's (the restore refuses a different one).
+const SESSION_DIFF = `a <- commandArgs(TRUE)
+ns <- loadNamespace("MultiScholaR"); tmp <- tempfile("diag"); dir.create(tmp)
+im <- ns$openDIANativeSession(a[1], tmp); base <- a[2]; r <- file.path(base, "results", "proteomics")
+roots <- c(source = file.path(base, "scripts", "proteomics"), protein_qc = file.path(r, "protein_qc"), peptide_qc = file.path(r, "peptide_qc"),
+  da = file.path(r, "da_proteins"), publication_graphs = file.path(r, "publication_graphs"))
+n <- c(absent = 0L, same = 0L, DIFFERENT = 0L)
+for (d in im$dependencies) {
+  part <- strsplit(d$destination, "/", fixed = TRUE)[[1L]]
+  if (!part[[1L]] %in% names(roots)) next
+  t <- file.path(roots[[part[[1L]]]], paste(part[-1L], collapse = "/"))
+  state <- if (!file.exists(t)) "absent" else if (tools::md5sum(t) == tools::md5sum(d$path)) "same" else "DIFFERENT"
+  n[[state]] <- n[[state]] + 1L
+  if (state == "DIFFERENT") cat("DIFFERENT", d$destination, "in session", file.size(d$path), "bytes, in project", file.size(t), "bytes, project file written", format(file.mtime(t), "%H:%M:%OS1"), "\\n")
+}
+cat("counts", paste(names(n), n), "\\n")`;
+function diagSession(tag) {
+  const archives = [...files(path.join(BASE, 'scripts')).keys()].filter((p) => /\.msdia\.tar$/.test(p)).sort();
+  if (!archives.length) return log('SESSION DIFF', tag, 'no session file in the project');
+  const script = path.join(L.WORK, 'session-diff.R');
+  fs.writeFileSync(script, SESSION_DIFF);
+  const out = L.sh(RSCRIPT, ['--vanilla', script, archives[archives.length - 1], BASE], { timeout: 180000 });
+  log('SESSION DIFF', tag, path.basename(archives[archives.length - 1]), out.slice(0, 3000));
+}
+// Attempt 2: a saved session opened again with nothing else pressed after the report; the file made by the copy, then
+// the file made by 'Export Filtered Data Session'.
+async function loadRoute() {
+  for (const variant of ['copyfile', 'button']) {
+    PROJECTS = path.join(L.WORK, 'projects', `${ROUTE}-${variant}`); BASE = path.join(PROJECTS, LABEL);
+    log('VARIANT', variant);
+    try {
+      L.killAll(); await sleep(2000);
+      cacheFor();
+      await start();
+      await step('setup', setup); await pipeline();
+      if (variant === 'button') await normButtons(variant);
+      await step('analyse', () => analyse(false));
+      await copyReport(variant);
+      diagSession(`${variant}-before-restart`);
+      await L.stop(); L.saveAppLogs(`${variant}-before-restart`);
+      await start();
+      await step('reopen', setup);
+      await step('tab-da-reopened', async () => { await goTab('da', variant); });
+      diagSession(`${variant}-after-reopen-before-load`);
+      await press(`${variant}-reopened`, 'load-session', T(`${short}-da-load-session`));
+      await step('analyse-reopened', () => analyse(false));
+      await copyReport(`${variant}-loaded`);
+    } catch (e) { log('VARIANT FAILED', variant, e.message.slice(0, 400)); shot(`variant-${variant}-failed`); }
+    try { await L.stop(); } catch (e) { L.killAll(); }
+    L.saveAppLogs(variant);
+  }
+}
 // Windows: files held as an office program holds them; `pick` chooses them. The hold is proved by trying to write.
 async function held(name, pick, fn) {
   const list = [...files(PROJECTS).keys()].filter((p) => pick(rel(p)));
@@ -608,6 +660,7 @@ async function reRoute() {
   await sp('reopened-not-loaded', 'copy', 600000);
   await sp('reopened-not-loaded', 'generate', 900000);
   await step('tab-da-reopened', async () => { await goTab('da', 'reopened'); });
+  diagSession('before-load');
   await press('reopened', 'load-session', T(`${short}-da-load-session`));
   await step('analyse-reopened', () => analyse(false));
   await copyReport('reopened-loaded');
@@ -672,7 +725,7 @@ async function pathRoute() {
 
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('s4-') ? s4Repeat() : reRoute());
+  await (ROUTE.startsWith('s4-') ? s4Repeat() : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
 }, 85);
