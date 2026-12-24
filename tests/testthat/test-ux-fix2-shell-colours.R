@@ -104,6 +104,17 @@ test_that("contrast on every tab of a metabolomics analysis with the RUV design 
   uxfShow(driver, "metabolomics")
   click("-apply_filter")
   driver$wait_for_js("!!document.querySelector('#shiny-tab-metabolomics_tab table.table-striped')", timeout = 120000L)
+  seen <- character()
+  both <- function(where) {
+    for (theme in c("dark", "light")) {
+      driver$run_js(sprintf("if (document.body.classList.contains('dark-mode') !== %s) toggleDarkMode();", tolower(theme == "dark")))
+      Sys.sleep(1)
+      bad <- uxfScanColours(driver, where, theme)
+      if (nzchar(bad)) seen <<- c(seen, paste(theme, where, bad))
+    }
+  }
+  Sys.sleep(3)
+  both("metabolomics intensity table")
   e2e_run_metab_qc_finalize(driver, timeout = 120000L)
   e2e_wait_for_step_status(driver, "metabolomics", "quality_control", "complete", timeout = 120000L)
   e2e_switch_workflow_tab(driver, "metabolomics", "norm", timeout = 60000L)
@@ -119,8 +130,17 @@ test_that("contrast on every tab of a metabolomics analysis with the RUV design 
   }, error = function(error) FALSE)
   message("UXF4 ruv association table drawn: ", drawn)
   expect_true(drawn)
+  # The RUV QC tab that holds the table.
+  driver$run_js(paste0("(function() { var t = document.querySelector('[id$=\"ruv_design_association_table\"]'); if (!t) return; ",
+    "var chain = []; for (var e = t; e; e = e.parentElement) if (e.classList.contains('tab-pane') && e.id) chain.unshift(e.id); ",
+    "chain.forEach(function(id) { var a = document.querySelector('a[href=\"#' + id + '\"]'); if (a) a.click(); }); })()"))
+  Sys.sleep(5)
+  uxfShow(driver, "metabolomics")
+  message("UXF4 ruv table shown: ", driver$get_js(
+    "(function() { var t = document.querySelector('[id$=\"ruv_design_association_table\"] table'); return !!t && t.getClientRects().length > 0; })()"))
+  both("metabolomics RUV table")
   result <- uxf3Scan(driver, "metabolomics")
   message("UXF4 ruv table | ", gsub("\\s+", " ", driver$get_js(
     "(function() { var t = document.querySelector('[id$=\"ruv_design_association_table\"] table'); return t ? t.textContent.slice(0, 300) : 'none'; })()")))
-  expect_identical(result$problems, character())
+  expect_identical(c(seen, result$problems), character())
 })
