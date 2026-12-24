@@ -1,0 +1,23 @@
+{
+  "requested_by": "qcrules agent: sample types in the app and switch numbers (VAL-1253)",
+  "label": "samplerole app3 0d05c2fdf",
+  "package_commit": "0d05c2fdf288cb2d10840742b56a625d19c05f62",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-sr-app.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
