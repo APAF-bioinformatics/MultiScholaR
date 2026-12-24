@@ -1,0 +1,25 @@
+{
+ "requested_by": "qcrules agent: confirming run of the RUV factors (VAL-1257)",
+ "label": "samplerole-b ruvapp full 9de3afcd2",
+ "package_commit": "9de3afcd2073a0ed0e409cc410f52cede610ab71",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-ruvapp-set-nobatch.R",
+  "test-zz-ruvapp-set-balanced.R",
+  "test-zz-ruvapp-set-partly.R",
+  "test-zz-ruvapp-material-nobatch.R",
+  "test-zz-ruvapp-material-balanced.R",
+  "test-zz-ruvapp-material-partly.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
