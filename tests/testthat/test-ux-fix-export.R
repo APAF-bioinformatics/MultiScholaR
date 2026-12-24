@@ -411,7 +411,7 @@ test_that("on a project from a saved design folder a session export is refused w
         uxfNormalise(fixture, norm)
         uxfSkipCorrelation(fixture, norm)
         error <- tryCatch({
-            uxfExport(fixture, norm)
+            protNormCoreQuiet(protNormExportSessionForCopy(uxfSettings, fixture$workflow, norm, fixture$paths))
             NULL
         }, error = function(e) e)
         expect_match(cli::ansi_strip(conditionMessage(error)), "started with 'Import Existing Design'", fixed = TRUE,
