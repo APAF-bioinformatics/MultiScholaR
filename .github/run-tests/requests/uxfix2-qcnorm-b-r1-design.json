@@ -1,0 +1,24 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: design UI digests on the round-one head",
+ "label": "uxfix2-qcnorm-b-r1-design",
+ "package_commit": "673e6298c79f3049eb3de19eddcb8cc8e4d92c08",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-design-module.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
