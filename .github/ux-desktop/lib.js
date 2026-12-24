@@ -132,7 +132,7 @@ class Page {
       if (t) {
         this.ws = new WebSocket(t.webSocketDebuggerUrl);
         await new Promise((res, rej) => { this.ws.onopen = res; this.ws.onerror = rej; setTimeout(rej, 10000); });
-        this.ws.onmessage = (m) => { const d = JSON.parse(m.data); const w = this.waiting.get(d.id); if (w) { this.waiting.delete(d.id); w(d); } };
+        this.ws.onmessage = (m) => { const d = JSON.parse(m.data); if (d.method && this.onevent) this.onevent(d); const w = this.waiting.get(d.id); if (w) { this.waiting.delete(d.id); w(d); } };
         return this;
       }
       await sleep(500);

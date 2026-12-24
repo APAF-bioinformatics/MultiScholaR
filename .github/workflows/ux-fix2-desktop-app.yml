@@ -193,7 +193,7 @@ jobs:
         run: |
           set +e
           mkdir -p "$UX_OUT"
-          for s in worker prot; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2.js "$s" || echo "$s ended with $?"; done
+          for s in qcdelay; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2.js "$s" || echo "$s ended with $?"; done
       - name: "Check what will be uploaded (g2)"
         if: ${{ always() }}
         run: python3 .github/ux-desktop/guard.py ux-out

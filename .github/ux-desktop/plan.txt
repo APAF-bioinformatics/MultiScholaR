@@ -1,3 +1,3 @@
-linux: 
-windows: w9
-# fourth run: Windows uninstall message and that OK finishes the removal
+linux: all
+windows: 
+# fifth run: QC click delay, product head

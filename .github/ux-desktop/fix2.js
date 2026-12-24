@@ -234,6 +234,40 @@ S.worker = async () => {
   log('stop the step and close', { gone: await waitGone(60000), processes: running() });
 };
 
+// Where the time goes between pressing a QC button and the step starting: the frames of the page's socket and R's CPU time.
+S.qcdelay = async () => {
+  const dir = projects('qcdelay');
+  const { page } = await L.start();
+  await F.home(page);
+  await F.setup(page, 'evidence', dir);
+  F.uniprotCache(dir, 'evidence');
+  await F.importData(page, F.small);
+  await F.design(page);
+  let frames = 0;
+  page.onevent = (d) => {
+    const way = d.method === 'Network.webSocketFrameSent' ? 'sent' : d.method === 'Network.webSocketFrameReceived' ? 'got' : null;
+    if (!way) return;
+    const text = String((d.params.response || {}).payloadData || '');
+    if (frames++ < 4000) log('frame', way, String(text.length), text.slice(0, 160).replace(/\s+/g, ' '));
+  };
+  await page.send('Network.enable');
+  const cpu = () => L.sh('bash', ['-c', "ps -eo pid,ppid,stat,pcpu,cputime,rss,comm --sort=-cputime | grep -E ' R$|Rscript| R ' | head -6"], { quiet: true });
+  const read = () => page.eval(`({busy:document.documentElement.classList.contains('shiny-busy'),hidden:document.visibilityState,
+    notices:Array.from(document.querySelectorAll('.shiny-notification')).map(n=>n.innerText.trim().replace(/\\s+/g,' ').slice(0,100))})`, 4000).catch((e) => ({ error: e.message }));
+  const action = await F.qc(page, 'peptide_qc-qvalue_filter-apply_qvalue_filter');
+  await page.idle(3000, 600000);
+  log('at the click', await read(), cpu());
+  await page.eval(`document.querySelector('[id="${action}"]').click()`);
+  const t = Date.now();
+  while (Date.now() - t < 240000) {
+    await sleep(5000);
+    const now = await read();
+    log('after', `${((Date.now() - t) / 1000).toFixed(0)} s`, now, cpu());
+    if ((now.notices || []).some((n) => /finished|saved|Error/i.test(n))) break;
+  }
+  shot('q-end');
+};
+
 // G1-36 (finished, exported), G6-08, G6-09 (project folder), G6-15, G6-16
 S.prot = async () => {
   fs.mkdirSync(downloads(), { recursive: true });
