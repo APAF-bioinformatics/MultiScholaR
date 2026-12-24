@@ -210,6 +210,43 @@ run_case <- function() {
         normalise(x, "apply", "repair"); covariates(x, "repair"); analyse(x, "repair"); summarise(x, "repair", FALSE)
       })
     },
+    # lipidomics, metabolomics (and the floor part for RNA): back to before the normalisation, one sample removed, the later buttons; then everything undone
+    feature = {
+      trx <- identical(omic, "transcriptomics")
+      how <- if (identical(omic, "metabolomics")) "skip" else "apply"
+      prefix <- switch(omic, lipidomics = "lipid", metabolomics = "metab", "trx")
+      page <- if (trx) "Expression Filter" else "Intensity Filter"
+      button <- id("qc", if (trx) "filter-revert_filter" else "intensity-revert_filter")
+      step("qc", stages$qc(x)); probe(x, "qc")
+      step("normalise", normalise(x, how))
+      step("da", analyse(x, "first"))
+      if (!trx) {
+        step("stricter", {
+          qc_tab(x, "", page)
+          undo_until(x, button, paste0(prefix, "_qc_complete"), "undo", 6L)
+          qc_tab(x, "", "Sample Quality")
+          press(x, id("qc", "samples-check_samples"), "Check Samples", 600)
+          samples <- js(x, sprintf("(function(){var e=document.getElementById(%s);return e&&e.selectize?Object.keys(e.selectize.options).join('|'):null;})()", q(id("qc", "samples-samples_to_remove"))))
+          note("samples to choose", samples)
+          js(x, sprintf("(function(){document.getElementById(%s).selectize.setValue([%s]);return true;})()", q(id("qc", "samples-samples_to_remove")), q(strsplit(samples, "|", fixed = TRUE)[[1L]][[1L]])))
+          settle(x)
+          press(x, id("qc", "samples-remove_samples"), "one sample removed", 600)
+          probe(x, "one-sample-removed")
+          tab(x, id("qc", if (omic == "lipidomics") "lipid_qc_tabs" else "metab_qc_tabs"), "Finalize QC")
+          press(x, id("qc", "s4_finalize-finalize_qc"), "Finalize QC", 300)
+          probe(x, "stricter")
+        })
+        step("summary at once", summarise(x, "stale", TRUE))
+        step("correlation apply", correlation(x, "apply", "stale-apply"))
+        step("correlation skip", correlation(x, "skip", "stale-skip"))
+        step("da", analyse(x, "stale"))
+        step("right order", { normalise(x, how, "right"); analyse(x, "right"); summarise(x, "right", FALSE) })
+        step("again 1", { normalise(x, "apply", "again1"); analyse(x, "again1") })
+        step("again 2", { normalise(x, "apply", "again2"); analyse(x, "again2"); analyse(x, "again2-second-press") })
+      }
+      step("everything undone", { qc_tab(x, "", page); undo_until(x, button, NULL, "all-undone"); shot(x, "all-undone", "everything undone"); probe(x, "all-undone") })
+      step("floor", { normalise(x, how, "floor"); analyse(x, "floor"); summarise(x, "floor", TRUE) })
+    },
     # every later button after a changed step, without normalising again; then the old export; then the right order
     later = {
       step("qc", stages$qc(x)); probe(x, "qc")
