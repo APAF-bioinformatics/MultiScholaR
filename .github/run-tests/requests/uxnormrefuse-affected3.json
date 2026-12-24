@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX normrefuse 3: globals test after the one-line change, 731c4ea2 vs staging",
+  "label": "uxnormrefuse affected 3",
+  "package_commit": "731c4ea2c025295e308dc801f13d1b28c031d90e",
+  "base_commit": "caf1066ba5155c95f93caf326a21f6daaafb5370",
+  "tools_ref": "731c4ea2c025295e308dc801f13d1b28c031d90e",
+  "tests": [
+    "test-omics-module-globals.R",
+    "test-ux-normrefuse-commit-buttons.R",
+    "test-kit261-norm-run-button.R",
+    "test-omic-qc-module.R",
+    "test-omic-norm-module.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
