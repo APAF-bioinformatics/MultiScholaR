@@ -568,12 +568,6 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             shiny::showNotification(omicsDesignBatchMissingText(unbatched), type = "error", duration = NULL)
             return(NULL)
         }
-        # An empty formula would be written empty while the comparisons and the analysis page assume another one.
-        if (!is.null(input$formula_string) && !nzchar(trimws(input$formula_string))) {
-            shiny::showNotification(paste("The design was not saved: the model formula is empty. Enter one, for example",
-                "~ 0 + group, and save again."), type = "error", duration = NULL)
-            return(NULL)
-        }
         finalResult <- adapter$save(state$design_matrix(), state$removed_samples(), adapter$read_data(state$data_cln),
             columnMapping(), state$contrasts(), configList(), input$formula_string)
         if (is.null(finalResult)) {
@@ -583,6 +577,12 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         # KIT-128 (audit K128-2): the shared save refuses replicate numbers shared without the technical-replicate action.
         if (is.character(finalResult)) {
             shiny::showNotification(finalResult, type = "error", duration = NULL)
+            return(NULL)
+        }
+        # An empty formula would be written empty while the comparisons and the analysis page assume another one.
+        if (!is.null(input$formula_string) && !nzchar(trimws(input$formula_string))) {
+            shiny::showNotification(paste("The design was not saved: the model formula is empty. Enter one, for example",
+                "~ 0 + group, and save again."), type = "error", duration = NULL)
             return(NULL)
         }
         setResult(finalResult)
