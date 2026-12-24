@@ -60,7 +60,30 @@ library(testthat)
       experiment_label = label, case_id = paste0(label, "-report"), description = "G1-35 session journey",
       timeout = 240000L))
   }
-  load_file <- function(driver, file) {
+  # The factor order of the design tab and the internal-standard tables of the Normalization tab, as the page shows them.
+  shown <- function(driver) {
+    e2e_switch_workflow_tab(driver, omic, "design", timeout = 240000L)
+    Sys.sleep(3)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    information <- .omics_session_text(driver, paste0("#", input("design", "builder-session_info")))
+    e2e_switch_workflow_tab(driver, omic, "norm", timeout = 240000L)
+    e2e_set_input_and_idle(driver, input("norm", "norm_qc_tabs"), "ITSD Selection", timeout = 240000L)
+    Sys.sleep(5)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    list(factors = sub("(?s).*Available factors: ([^\n]*).*", "\\1", information, perl = TRUE),
+      itsd = .omics_session_text(driver, paste0("#", input("norm", "itsd_selection_ui"), " tbody")))
+  }
+  # A file is chosen and Load is pressed before it has arrived (in one step of the page, so the upload cannot win).
+  load_early <- function(driver) {
+    driver$get_js(sprintf("$(document.getElementById(%s)).trigger('change'); document.querySelector('[data-testid=%s]').click(); true",
+      jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE), paste0(prefix, "-da-load-session")))
+    Sys.sleep(1)
+    expect_match(.omics_session_text(driver, ".shiny-notification"), "The file is still being uploaded", fixed = TRUE)
+    expect_no_match(.omics_session_text(driver, ".shiny-notification"), "loaded. Next", fixed = TRUE)
+    Sys.sleep(10)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+  }
+  load_file <- function(driver, file, early = FALSE) {
     e2e_upload_file(driver, input("da", "session_archive_standard"), file)
     e2e_wait_for_idle(driver, timeout = 240000L)
     # A large file is still being sent when the window first falls idle; Load before it has arrived reads the project's
@@ -70,6 +93,7 @@ library(testthat)
       if (Sys.time() > until) stop("Timed out waiting for the chosen session file to arrive", call. = FALSE)
       Sys.sleep(0.5)
     }
+    if (early) load_early(driver)
     # A window that stops while loading says why in its own log.
     tryCatch({
       e2e_click_testid(driver, paste0(prefix, "-da-load-session"), timeout = 240000L)
@@ -115,6 +139,7 @@ library(testthat)
       seen$summary <- .omics_session_text(first, paste0("#", input("norm", "ruv_design_summary")))
     }
     cat("\n---- after export ----\n", .omics_session_text(first, ".shiny-notification"), "\n")
+    if (!ruv) seen$shown <- shown(first)
     e2e_switch_workflow_tab(first, omic, "de", timeout = 240000L)
     finish(first, labels[["first"]])
     e2e_assert_no_error_notifications(first)
@@ -133,7 +158,7 @@ library(testthat)
   on.exit(e2e_stop_driver(second), add = TRUE)
   e2e_with_failure_artifacts(second, labels[["second"]], {
     e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
-    question <- load_file(second, archive)
+    question <- load_file(second, archive, early = !ruv)
     expect_match(question, "comes from another project")
     e2e_wait_for_step_status(second, omic, "normalization", "complete", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)
@@ -146,6 +171,12 @@ library(testthat)
     e2e_switch_workflow_tab(second, omic, "norm", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)
     cat("\n---- normalisation tab ----\n", .omics_session_text(second, ".tab-pane.active"), "\n")
+    if (!ruv) {
+      after <- shown(second)
+      cat("\n---- factors and internal standards, before and after ----\n", seen$shown$factors, "|", after$factors, "\n",
+        substr(seen$shown$itsd, 1L, 400L), "\n", substr(after$itsd, 1L, 400L), "\n")
+      expect_identical(after, seen$shown)
+    }
     if (ruv) {
       Sys.sleep(5)
       e2e_wait_for_idle(second, timeout = 240000L)

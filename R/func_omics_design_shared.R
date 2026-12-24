@@ -509,7 +509,7 @@ omicsDesignExistingValue <- function(value) {
 #'   `contrasts`), or NULL when no sample column is found.
 #' @noRd
 buildOmicsDesignInitialState <- function(assayList, configList, colMap, config, existingDesignMatrix = NULL,
-                                         existingContrasts = NULL) {
+                                         existingContrasts = NULL, existingGroupOrder = NULL) {
     runOrder <- config$design$run_order
     if (!is.function(runOrder)) {
         cli::cli_abort("the {config$shell$omic_type} design configuration has no run order.",
@@ -532,8 +532,12 @@ buildOmicsDesignInitialState <- function(assayList, configList, colMap, config, 
         for (column in intersect(c("factor1", "factor2"), names(existing))) {
             factors <- c(factors, unique(assigned(existing[[column]])))
         }
+        # VAL-1254: in the group order the design save recorded, not the order of the rows.
+        order <- as.character(omicsDesignExistingValue(existingGroupOrder))
+        groups <- unique(assigned(existing$group))
         return(list(design_matrix = existing, data_cln = assayList, sample_names = sampleNames,
-            groups = unique(assigned(existing$group)), factors = unique(factors), formula = formulaString,
+            groups = c(intersect(order, groups), setdiff(groups, order)),
+            factors = omicsDesignFactorsForOrder(existing, order, unique(factors)), formula = formulaString,
             contrasts = buildOmicsDesignContrastState(contrasts)))
     }
     designMatrix <- tibble::tibble(Run = runOrder(sampleNames), group = NA_character_, factor1 = NA_character_,
