@@ -1,0 +1,28 @@
+{
+  "requested_by": "shell lane: the merge with the desktop lane after the re-audit nits",
+  "label": "shell lane: the merge with the desktop lane after the re-audit nits",
+  "package_commit": "6e86309ce9a9808e1d845a4e0057017b02704e69",
+  "base_commit": "720fc097a60db60f41d365094ee79fe0938b7bcf",
+  "tools_ref": "",
+  "tests": [
+    "test-app-shell-shared.R",
+    "test-kit373-setup-busy.R",
+    "test-kit374-path-warning.R",
+    "test-ux-fix2-desktop.R",
+    "test-ux-fix2-shell-browser.R",
+    "test-ux-fix2-shell.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
