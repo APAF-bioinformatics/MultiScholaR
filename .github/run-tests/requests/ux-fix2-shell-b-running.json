@@ -1,0 +1,25 @@
+{
+  "requested_by": "shell lane: Start Analysis during running steps, keyboard, RUV table probe",
+  "label": "shell lane: Start Analysis during running steps, keyboard, RUV table probe",
+  "package_commit": "b6ad0cc0a4ac8018f6992b6c55e7112b72fa450f",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-running.R",
+    "test-ux-fix2-shell-keys.R",
+    "test-ux-fix2-shell-ruv.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
