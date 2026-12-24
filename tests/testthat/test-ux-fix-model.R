@@ -697,3 +697,31 @@ test_that("a comparison not tested and a model column left out are written in th
   expect_match(text, "The comparison C_vs_A was not tested: A and C", fixed = TRUE)
   expect_match(text, "The model column 'batch2' repeats what the other columns of the model already hold", fixed = TRUE)
 })
+
+test_that("the project's comparisons file is always the session's after an import", {
+  design <- .uxm_design()
+  source_dir <- withr::local_tempdir()
+  path <- file.path(source_dir, "contrast_strings.tab")
+  target <- file.path(source_dir, "design_matrix.tab")
+  for (design_file in list(file.path(withr::local_tempdir(), "design.tab"), target)) {
+    writeLines("groupKO-groupWT", path) # an earlier design's comparison
+    writeOmicsImportedDesignFiles(source_dir, design_file, design, NULL)
+    expect_false(file.exists(path), info = design_file)
+  }
+  writeOmicsImportedDesignFiles(source_dir, "elsewhere.tab", design, data.frame(contrasts = "groupWT-groupKO"))
+  expect_identical(readLines(path), "groupWT-groupKO")
+})
+
+test_that("renames recorded in a folder's column mapping are never applied again", {
+  design <- .uxm_design()
+  folder <- .uxm_folder(design, type = "lipidomics")
+  data <- data.frame(Lipid = c("L1", "L2"))
+  for (run in design$Run) data[[run]] <- c(1.5, 2.5)
+  utils::write.table(data, file.path(folder, "data_cln_pos.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+  writeLines("pos", file.path(folder, "assay_manifest.txt"))
+  jsonlite::write_json(list(lipid_id_col = "Lipid", sample_columns = design$Run,
+    sample_renames = list(S1 = "S2", S2 = "S1")), file.path(folder, "column_mapping.json"), auto_unbox = TRUE)
+  imported <- suppressMessages(readOmicsDesignImport(folder, omicGuiConfig("lipidomics")))
+  expect_null(imported$column_mapping$sample_renames)
+  expect_identical(imported$column_mapping$lipid_id_col, "Lipid")
+})
