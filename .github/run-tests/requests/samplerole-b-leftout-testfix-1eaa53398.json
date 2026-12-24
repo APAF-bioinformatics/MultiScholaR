@@ -1,0 +1,24 @@
+{
+ "requested_by": "qcrules agent: pairing of left-out samples",
+ "label": "samplerole-b leftout testfix 1eaa53398",
+ "package_commit": "1eaa5339814d94ca9f7f952a33db8232718b7e11",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-g130-left-out.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
