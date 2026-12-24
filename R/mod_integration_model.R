@@ -185,6 +185,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 shiny::p(sprintf(texts[["run_done"]], format(result$trained_at, "%Y-%m-%d %H:%M"))),
                 if (identical(result$status, "hit")) shiny::p(texts[["run_reused"]]),
                 shiny::p(sprintf(texts[["run_count"]], length(model$references))),
+                shiny::p("The model stays in the app until you close it. Save the results and the record to keep them."),
                 if (changed) shiny::p(shiny::strong(texts[["run_settings_changed"]]))))
         })
         output$result <- shiny::renderUI({
