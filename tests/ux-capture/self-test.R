@@ -18,10 +18,10 @@ app <- function() {
         shiny::selectInput("letter", "A letter", c("a", "b", "c")), shiny::checkboxInput("box", "A box"),
         shiny::fileInput("file", "A file"), shiny::textOutput("said")),
       shiny::tabPanel("Two", shiny::actionButton("hang", "Never returns"), shiny::actionButton("after", "After the hang"))),
-    shiny::div(style = "visibility:hidden", shiny::textOutput("ticker")))
+    shiny::div(style = "visibility:hidden", shiny::textOutput("test_state_digest")))
   server <- function(input, output, session) {
-    output$ticker <- shiny::renderText({ shiny::invalidateLater(250); format(Sys.time(), "%OS3") })
-    shiny::outputOptions(output, "ticker", suspendWhenHidden = FALSE)
+    output$test_state_digest <- shiny::renderText({ shiny::invalidateLater(250); Sys.sleep(0.05); format(Sys.time(), "%OS3") })
+    shiny::outputOptions(output, "test_state_digest", suspendWhenHidden = FALSE)
     output$said <- shiny::renderText(if (input$ok) "hello" else "")
     shiny::observeEvent(input$popup, shiny::showModal(shiny::modalDialog("A pop-up", footer = shiny::tagList(
       shiny::modalButton("Cancel"), shiny::actionButton("yes", "Yes", class = "btn-primary")))))

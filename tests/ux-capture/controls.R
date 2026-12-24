@@ -106,7 +106,7 @@ uxObserve <- function(driver, action, project_root = NULL, limit = .uxc$limit) {
   seconds <- round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1)
   after <- uxState(driver)
   console <- uxNewConsole(driver)
-  if (!idle) {
+  if (!idle && isTRUE(.ux$idle_hung)) {
     return(list(result = sprintf("timed out: app still busy after %d s", limit), seconds = seconds, detail = .ux$idle_note,
       console = console))
   }
@@ -131,6 +131,7 @@ uxObserve <- function(driver, action, project_root = NULL, limit = .uxc$limit) {
     else if (changed) "page changed"
     else "no visible response"
   out <- list(result = result, seconds = seconds)
+  if (!idle) out$page_kept_updating <- .ux$idle_note
   if (length(notes)) out$messages <- as.list(substr(notes, 1L, 800L))
   if (length(alerts)) out$alerts <- as.list(substr(alerts, 1L, 800L))
   if (length(errors)) out$output_errors <- lapply(errors, function(o) list(id = o$id, text = o$text))

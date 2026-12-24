@@ -200,6 +200,8 @@ uxIdle <- function(driver, duration = 500, timeout = 8000) {
     if (Sys.time() >= end) break
     Sys.sleep(0.15)
   }
+  # a page that keeps updating but is not continuously busy has not hung
+  .ux$idle_hung <- is.null(state) || state$busy >= 700
   .ux$idle_note <- if (is.null(state)) "the page did not answer" else
     sprintf("busy for %.0f s without a break; last Shiny event %.0f s ago (%s)", state$busy / 1000, state$quiet / 1000, state$last)
   FALSE
