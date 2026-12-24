@@ -63,6 +63,13 @@ library(testthat)
   load_file <- function(driver, file) {
     e2e_upload_file(driver, input("da", "session_archive_standard"), file)
     e2e_wait_for_idle(driver, timeout = 240000L)
+    # A large file is still being sent when the window first falls idle; Load before it has arrived reads the project's
+    # own latest export instead.
+    until <- Sys.time() + 120
+    while (!identical(driver$get_value(input = input("da", "session_archive_standard"))$name, basename(file))) {
+      if (Sys.time() > until) stop("Timed out waiting for the chosen session file to arrive", call. = FALSE)
+      Sys.sleep(0.5)
+    }
     # A window that stops while loading says why in its own log.
     tryCatch({
       e2e_click_testid(driver, paste0(prefix, "-da-load-session"), timeout = 240000L)
@@ -79,19 +86,6 @@ library(testthat)
       Sys.sleep(1)
     }
     cat("\n---- question ----\n", question, "\n")
-    if (!grepl("[[:alpha:]]", question)) {
-      cat("\n---- no question: notices ----\n", .omics_session_text(driver, ".shiny-notification"), "\n")
-      cat("\n---- no question: chooser ----\n", .omics_session_text(driver, ".tab-pane.active"), "\n")
-      logs <- utils::capture.output(print(driver$get_logs()))
-      cat("\n---- no question: load lines of the window log ----\n",
-        utils::tail(grep("LOAD|[Ll]oad(ed|ing)? |[Ss]ession file|[Ee]rror|Warning|session_archive|uploadEnd|uploadInit", logs,
-          value = TRUE), 120), sep = "\n")
-      cat("\n---- no question: chosen file ----\n")
-      print(tryCatch(driver$get_value(input = input("da", "session_archive_standard"))$name, error = conditionMessage))
-      cat("\n---- no question: page heading ----\n", .omics_session_text(driver, ".content-header"),
-        driver$get_js(sprintf("(document.getElementById(%s)||{}).offsetParent!==null",
-          jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE))), "\n")
-    }
     driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
       jsonlite::toJSON(input("da", "confirm_load_session"), auto_unbox = TRUE)))
     question
