@@ -86,7 +86,7 @@ test_that("B1: the settings of the saved differential analysis go back on the ta
   expect_identical(sent$da_test, "limma_voom")
   expect_equal(sent$da_q_val_thresh, 0.1)
   expect_equal(sent$treat_lfc_cutoff, 0)
-  expect_match(loaded$message, "limma-voom (significance threshold 0.1)", fixed = TRUE)
+  expect_match(loaded$message, "limma-voom (significance threshold 0.1, fold-change line ", fixed = TRUE)
   expect_match(readLines(file.path(exported$source_dir, "filtered_session_summary.txt")), "had been run", all = FALSE)
 })
 

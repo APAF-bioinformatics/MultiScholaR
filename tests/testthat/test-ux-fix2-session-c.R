@@ -155,8 +155,8 @@ test_that("a load that moves files aside says which step writes the summary file
   empty <- trx_fix$trxSessionEmptyProject(file.path(root, "elsewhere"))
   other <- load_into(empty, archive_of(first))
   expect_identical(other$status, "success", info = other$message)
-  expect_match(other$message, sprintf("It was saved in another project, '%s'.",
-    basename(dirname(dirname(first$source_dir)))), fixed = TRUE)
+  expect_match(other$message, sprintf("^Session of project '%s', saved [-0-9: ]+, loaded\\. Next: press",
+    basename(dirname(dirname(first$source_dir)))))
   expect_no_match(other$message, "Save Workflow Arguments", fixed = TRUE)
 
   writeLines("newer", file.path(first$paths$da_output_dir, "newer.tsv"))
@@ -164,4 +164,107 @@ test_that("a load that moves files aside says which step writes the summary file
   expect_identical(own$status, "success", info = own$message)
   expect_match(own$message, "Session Summary tab writes them when you press 'Save Workflow Arguments'", fixed = TRUE)
   expect_no_match(own$message, "another project", fixed = TRUE)
+})
+
+project_ids <- function(project) readLines(file.path(project$paths$source_dir, "session_project_id.txt"))
+
+test_that("a project that receives another project's session keeps its own identity; a new import ends the loan", {
+  trx_fix$trxSessionSkip()
+  root <- withr::local_tempdir()
+  first <- trx_fix$project(root)
+  trx_fix$trxSessionExport(first)
+  receiving <- trx_fix$trxSessionEmptyProject(file.path(root, "receiving"))
+  expect_identical(load_into(receiving, archive_of(first))$status, "success")
+  own <- project_ids(receiving)
+  expect_length(own, 2L)
+  expect_false(identical(own[[1L]], project_ids(first)[[1L]]))
+  expect_true(startsWith(own[[2L]], paste0(project_ids(first)[[1L]], " ")))
+
+  # The same analysis again, after its own differential analysis: asked, not refused.
+  trx_fix$trxSessionFinish(receiving$workflow$state_manager, receiving$workflow$contrasts_tbl, receiving$paths)
+  again <- load_into(receiving, archive_of(first))
+  expect_identical(again$status, "confirm", info = again$message)
+
+  # A new import writes its own design table: the session is then another analysis' and is refused.
+  design <- file.path(receiving$paths$source_dir, "design_matrix.tab")
+  expect_true(file.exists(design))
+  cat("another\timport\n", file = design, append = TRUE)
+  before <- tree(receiving$paths)
+  refused <- load_into(receiving, archive_of(first), replace = TRUE)
+  expect_identical(refused$message, trxSessionRefusalTexts()$different)
+  expect_identical(tree(receiving$paths), before)
+
+  # What the receiving project exports carries its own identity: the first project, holding newer work, refuses it.
+  file.copy(file.path(first$paths$source_dir, "design_matrix.tab"), design, overwrite = TRUE)
+  trx_fix$trxSessionExport(receiving)
+  trx_fix$trxSessionFinish(first$workflow$state_manager, first$workflow$contrasts_tbl, first$paths)
+  expect_identical(load_into(first, archive_of(receiving))$message, trxSessionRefusalTexts()$different)
+})
+
+test_that("Load and replace sets the summary back and moves the replaced analysis's integration input aside", {
+  trx_fix$trxSessionSkip()
+  root <- withr::local_tempdir()
+  first <- trx_fix$project(root)
+  trx_fix$trxSessionExport(first)
+  integration <- first$paths$integration_dir
+  dir.create(file.path(integration, "transcriptomics"), recursive = TRUE, showWarnings = FALSE)
+  replaced <- c("transcriptomics_normalized_data.tsv", "transcriptomics/input.json")
+  for (name in c(replaced, "proteomics_x.tsv")) writeLines("of the analysis on screen", file.path(integration, name))
+  trx_fix$trxSessionFinish(first$owner, first$workflow$contrasts_tbl, first$paths)
+  first$workflow$tab_status <- list(setup_import = "complete", design_matrix = "complete", quality_control = "complete",
+    normalization = "complete", differential_analysis = "complete", session_summary = "complete")
+  loaded <- load_into(first, replace = TRUE)
+  expect_identical(loaded$status, "success", info = loaded$message)
+  expect_identical(first$workflow$tab_status$session_summary, "pending")
+  expect_identical(list.files(integration, recursive = TRUE), "proteomics_x.tsv")
+  aside <- list.files(first$source_dir, pattern = "^replaced_by_session_load_", full.names = TRUE)
+  expect_true(all(file.exists(file.path(aside, "integration", replaced))))
+})
+
+for (omic in c("lipidomics", "metabolomics")) {
+  test_that(sprintf("a %s load that replaces an analysis moves its integration input aside and resets the summary", omic), {
+    skip_if_not(workflowOwnerCapable())
+    case <- omicsSessionCase(omic)
+    root <- withr::local_tempdir()
+    exported <- omicsParityExported(case, file.path(root, "a"))
+    source_dir <- file.path(root, "b", "source")
+    integration <- file.path(root, "b", "integration")
+    dir.create(source_dir, recursive = TRUE)
+    dir.create(file.path(integration, omic), recursive = TRUE)
+    writeLines("another analysis", file.path(source_dir, "design_matrix.tab"))
+    writeLines("another design", file.path(exported$source_dir, "design_matrix.tab"))
+    omicsSessionExport(case, exported$workflow, exported$source_dir)
+    replaced <- c(paste0(omic, "_run_final_s4.RDS"), file.path(omic, "input.json"))
+    for (name in c(replaced, "proteomics_x.tsv")) writeLines("replaced", file.path(integration, name))
+    file.copy(list.files(exported$source_dir, full.names = TRUE), source_dir)
+    writeLines("another analysis", file.path(source_dir, "design_matrix.tab"))
+    session <- omicsOwnerSession()
+    workflow <- omicsSessionWorkflow(case, source_dir, session, commit = FALSE)
+    workflow$tab_status <- c(omicsParityStatus()[1:5], list(session_summary = "complete"))
+    testthat::local_mocked_bindings(showNotification = quietFn, removeNotification = quietFn, updateSelectInput = quietFn,
+      updateTextAreaInput = quietFn, .package = "shiny")
+    config <- omicGuiConfig(case$omic)
+    result <- shiny::withReactiveDomain(session, loadOmicDaSession(session, workflow, new.env(),
+      list(source_dir = source_dir, integration_dir = integration), config$da, config$binding$binding))
+    expect_identical(result$status, "success", info = result$message)
+    expect_identical(workflow$tab_status$session_summary, "pending")
+    expect_identical(list.files(integration, recursive = TRUE), "proteomics_x.tsv")
+  })
+}
+
+test_that("the load message names the restored cutoff, or says that the thresholds on the page are kept", {
+  settings <- list(da_test = "limma_voom", da_q_val_thresh = 0.1, treat_lfc_cutoff = 0.5)
+  expect_match(trxSessionRestoredText(settings, NULL), "(significance threshold 0.1, fold-change line 0.5).", fixed = TRUE)
+  settings$da_test <- NULL
+  expect_match(trxSessionRestoredText(settings, NULL, "lipidomics"),
+    "significance threshold 0.1, log fold-change cutoff 0.5.", fixed = TRUE)
+  expect_match(trxSessionRestoredText(list(), NULL), "the thresholds on this page are kept", fixed = TRUE)
+})
+
+test_that("a file name too long for a session file is refused in a sentence", {
+  file <- withr::local_tempfile()
+  writeLines("x", file)
+  spec <- list(list(source = file, destination = paste0("publication_graphs/", strrep("n", 250), ".txt")))
+  expect_error(checkTrxSessionExportFiles(spec), "its name is too long for a session file",
+    class = "trx_session_export_refused")
 })
