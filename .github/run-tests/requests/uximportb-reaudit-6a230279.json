@@ -1,0 +1,49 @@
+{
+  "requested_by": "UX fix2 import-prot: re-audit repairs, affected files and R CMD check",
+  "label": "uximportb-reaudit-6a230279",
+  "package_commit": "6a230279e01e705ae887dac2393f50d78f321e9d",
+  "base_commit": "e9878ca0150181a7eb54b77ec59b561a2132cd8e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit222-replicate-keys.R",
+    "test-kit250-organism-dialog.R",
+    "test-kit256-tech-rep-selection-cleared.R",
+    "test-kit265-organism-routes.R",
+    "test-kit302-psm-import.R",
+    "test-kit314-batch-declaration.R",
+    "test-module-ci-prot-import.R",
+    "test-perf107-audit.R",
+    "test-perf107-checkpoints.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-prot-01-import.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-prot-04-design.R",
+    "test-prot-import-quantity-text.R",
+    "test-prot-import-tmt-direct-shared.R",
+    "test-ux-fix2-import-1224.R",
+    "test-ux-fix2-import-browser.R",
+    "test-ux-fix-import-1222.R",
+    "test-val1203-organism-source.R",
+    "test-workflow-gui-memory-lifetimes.R",
+    "test-workflow-native-session.R",
+    "test-workflow-server-shared.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
