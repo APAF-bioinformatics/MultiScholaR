@@ -13,7 +13,7 @@ test_that("G6-11: a folder that cannot lock is a problem, a disk without hard li
   expect_false(setupLockWorks("x", runFn = function(...) list(status = 3L)))
 })
 
-test_that("G6-11: an existing project is never refused, its own folder is judged, and a missing link only warns", {
+test_that("G6-11: a folder without file locks refuses a new and an existing project, a missing link only warns", {
   root <- withr::local_tempdir()
   base <- file.path(root, "old")
   dir.create(base)
@@ -22,9 +22,13 @@ test_that("G6-11: an existing project is never refused, its own folder is judged
   new <- setupFolderVerdict(root, file.path(root, "new"), problemFn = no_lock, linksFn = function(folder) TRUE)
   expect_match(new$refusal, "cannot work in this folder")
   old <- setupFolderVerdict(root, base, problemFn = no_lock, linksFn = function(folder) TRUE)
-  expect_null(old$refusal)
-  expect_match(old$warnings, "may not work")
+  expect_match(old$refusal, "cannot open this project here")
+  expect_match(old$refusal, "Copy the project to this computer's own disk and open it there")
   expect_identical(seen, c(root, base))
+  unwritable <- setupFolderVerdict(root, base, problemFn = function(folder) "files cannot be written in it",
+    linksFn = function(folder) TRUE)
+  expect_null(unwritable$refusal)
+  expect_match(unwritable$warnings, "may not work")
   exfat <- setupFolderVerdict(root, file.path(root, "new"), problemFn = function(folder) NULL,
     linksFn = function(folder) FALSE)
   expect_null(exfat$refusal)
