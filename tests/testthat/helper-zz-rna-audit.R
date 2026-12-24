@@ -83,7 +83,7 @@ zzLoad <- function(d, archive = NULL, tag = "load") { zzTab(d, "de")
   zzNotes(d, tag); zzStatus(d, tag); zz(tag, "TEST SELECTED:", d$get_value(input = zzId("da", "da_test"))); zzTab(d, "norm"); Sys.sleep(3); zz(tag, "RUV OPTION SELECTED:", d$get_value(input = zzId("norm", "ruv_design")), "| summary:", substr(zzText(d, zzId("norm", "ruv_design_summary")), 1, 500)); zzTab(d, "de") }
 zzDa <- function(d, tag) { zzTab(d, "de"); Sys.sleep(2); zz(tag, "TEST RUN:", d$get_value(input = zzId("da", "da_test"))); e2e_click_testid(d, "trx-da-run", timeout = zzT); zzStep(d, "differential_analysis"); e2e_wait_for_idle(d, timeout = zzT) }
 zzSummary <- function(d, label, tag) { s <- function(i) zzId("summary", i); zzTab(d, "summary"); e2e_wait_for_selector(d, "trx-tab-summary", timeout = zzT)
-  e2e_click_testid(d, "trx-summary-ruviii-export", timeout = zzT); Sys.sleep(2); e2e_wait_for_output_text(d, s("ruviii_status"), "complete|M = |no |not |No ", timeout = zzT)
+  e2e_click_testid(d, "trx-summary-ruviii-export", timeout = zzT); Sys.sleep(15); e2e_wait_for_idle(d, timeout = zzT); zzNotes(d, paste(tag, "ruviii"))
   zz(tag, "ruviii:", zzText(d, s("ruviii_status")))
   e2e_set_input_and_idle(d, s("experiment_label"), label, timeout = zzT); e2e_set_input_and_idle(d, s("description"), "audit", timeout = zzT)
   for (b in c("save-args", "copy-publication", "generate-report")) { e2e_click_testid(d, paste0("trx-summary-", b), timeout = 600000L); e2e_wait_for_idle(d, timeout = 600000L); zzNotes(d, paste(tag, b)) }
