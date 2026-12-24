@@ -419,6 +419,12 @@ setMethod(
     # Memory tracking - After helper
     reportMemoryDelta(pre_helper_mem, "helper function", context = "filterSamplesByProteinCorrelationThreshold")
 
+    samples <- setdiff(colnames(theObject@protein_quant_table), theObject@protein_id_column)
+    if (length(samples) && !length(setdiff(colnames(filtered_table), theObject@protein_id_column))) {
+      omicsCorrelationRefuseEmpty(length(samples), pearson_correlation_per_pair$pearson_correlation,
+        min_pearson_correlation_threshold)
+    }
+
     theObject@protein_quant_table <- filtered_table
 
     # Memory tracking - Before cleanDesignMatrix

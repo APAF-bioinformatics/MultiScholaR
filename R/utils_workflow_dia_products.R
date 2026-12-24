@@ -2344,11 +2344,16 @@ runDIAReferenceCorrelation <- function(workflow, norm_data, paths, threshold,
     withDIAStateScope(manager, function() {
         assertDIAExportReady(manager, allow_action = "correlation")
         source <- diaCorrelationSource(manager, norm_data)
-        # KIT-257 (VAL-250): the earlier results table (either name) goes before anything is computed or committed.
-        removed <- removeProtNormOwnFiles(paths, "correlation")
-        withProtNormRemovedFiles(removed, {
+        # KIT-257 (VAL-250): the earlier results table (either name) goes before anything is committed; a threshold that
+        # would leave no sample is refused first, and then nothing is removed.
+        removed <- NULL
+        remove <- function() if (is.null(removed)) removed <<- removeProtNormOwnFiles(paths, "correlation")
+        tryCatch({
             original <- readDIAStateMetadata(manager, source)$data
-            run <- if (skipped) list(final = source) else computeDIAReferenceCorrelation(manager, source, grouping(), threshold)
+            run <- if (skipped) {
+                remove()
+                list(final = source)
+            } else computeDIAReferenceCorrelation(manager, source, grouping(), threshold, before_selection = remove)
             commit <- diaCorrelationCommit(manager, run$final, threshold, skipped)
             if (!is.null(commit)) {
                 # KIT-248 (VAL-238): the Skip records itself, only when it commits (a second Skip commits nothing and leaves
@@ -2361,6 +2366,10 @@ runDIAReferenceCorrelation <- function(workflow, norm_data, paths, threshold,
             }
             publishDIAReferenceCorrelation(manager, run, workflow, norm_data, paths, threshold, skipped, omic_type,
                 experiment_label, aesthetics)
+        }, error = function(e) {
+            # A failure of the pairs themselves still removes the earlier table, as before.
+            if (!omicsCorrelationRefused(e)) remove()
+            stop(protNormTagRemovedFiles(e, removed))
         })
     })
 }
@@ -2425,12 +2434,30 @@ diaPearsonPairsParameters <- function(grouping) list(group = grouping, tech_rep_
 #' `computeWorkflowDiaPearsonSelectionAction`).
 #' @return `list(pairs, final)`: the pairs product and the selection's checkpoint.
 #' @noRd
-computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold) {
+computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold, before_selection = function() NULL) {
     pairs <- runSavedOperation(manager, diaPearsonPairsOperation(), source, diaPearsonPairsParameters(grouping))
+    diaCorrelationAssertSamples(manager, source, pairs$value, threshold)
+    before_selection()
     selection <- runSavedOperation(manager, diaPearsonSelectionOperation(), source,
         list(pairs = pairs$reference$entity_id, threshold = threshold, correlations = pairs$value),
         dependencies = list(pairs$reference))
     list(pairs = pairs$reference, final = selection$value)
+}
+
+#' Refuse a threshold that would leave no sample, before anything is removed or committed: a sample stays when a pair
+#' of it reaches the threshold, or when it is in no pair (`filterSamplesByProteinCorrelationThresholdHelper`).
+#' @param pairs The sample pairs' correlations.
+#' @noRd
+diaCorrelationAssertSamples <- function(manager, source, pairs, threshold) {
+    data <- readDIAStateMetadata(manager, source)$data
+    samples <- setdiff(as.character(unlist(data$dimensions$columns)), data$slots$protein_id_column)
+    columns <- paste0(data$slots$sample_id %||% "Run", c(".x", ".y"))
+    if (!length(samples) || !all(c(columns, "pearson_correlation") %in% names(pairs))) return(invisible(NULL))
+    passing <- !is.na(pairs$pearson_correlation) & pairs$pearson_correlation >= threshold
+    of <- function(rows) as.character(unlist(lapply(columns, function(column) pairs[[column]][rows]), use.names = FALSE))
+    kept <- union(of(passing), setdiff(samples, of(TRUE)))
+    if (!length(intersect(samples, kept))) omicsCorrelationRefuseEmpty(length(samples), pairs$pearson_correlation, threshold)
+    invisible(NULL)
 }
 
 #' The correlation filter's commit description (KIT-111 D3), shared by the in-process runner and the worker's completion.
