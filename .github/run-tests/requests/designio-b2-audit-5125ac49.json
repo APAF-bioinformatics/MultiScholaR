@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-b: auditor's M1 and M2 probes on the repair",
+  "label": "designio-b2-audit-5125ac49",
+  "package_commit": "5125ac49af3a83ab9dcf03beac2938874f33215e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-audit-designio.R",
+    "test-e2e-audit-designio-mix.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

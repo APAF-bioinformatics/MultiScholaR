@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-b: app checks of the Design page, all omics, and the model lanes",
+  "label": "designio-b2-app-0930c167",
+  "package_commit": "0930c1675eac8e1ff0e72132fd6c078ea3b3cae1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-b.R",
+    "test-e2e-ux-fix-model.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
