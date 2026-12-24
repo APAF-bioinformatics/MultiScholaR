@@ -260,3 +260,92 @@ test_that("the download before any run says so and claims no failure", {
   expect_match(written, "No result files: there are no terms to save.", fixed = TRUE)
   expect_no_match(written, "gprofiler2 terms", fixed = TRUE)
 })
+
+# --- The audit's corrections ---------------------------------------------------------------------------------------
+
+test_that("M1: under the q-value rule the tested number is the number of terms in the result and its saved table", {
+  skip_if_not_installed("clusterProfiler")
+  terms <- data.frame(term = rep(paste0("GO:", 1:3), each = 20), gene = paste0("P", c(1:20, 8:27, 60:79)))
+  result <- suppressMessages(clusterProfiler::enricher(gene = paste0("P", 1:12), universe = paste0("P", 1:100),
+    TERM2GENE = terms, pvalueCutoff = 1, qvalueCutoff = 1))
+  # The third term holds no protein of the list, so it has no row although it is one of the gene sets.
+  expect_identical(c(nrow(result@result), length(result@geneSets)), c(2L, 3L))
+  expect_identical(enrichmentTermSignificance(result)$tested, 2L)
+})
+
+test_that("L2: a file of the user whose name ends like the app's stays; L3: nothing movable leaves no dated folder", {
+  dir <- withr::local_tempdir()
+  pathway <- file.path(dir, "pathway_enrichment")
+  dir.create(pathway)
+  mine <- c("my_checked_copy_B_vs_A_up_enrichment_results.tsv", "Figure3_up_enrichment_plot.png")
+  earlier <- c("B_vs_A_up_enrichment_results.tsv", "C_vs_A_down_enrichment_plot.png")
+  for (file in c(mine, earlier)) writeLines(file, file.path(pathway, file))
+  results <- createEnrichmentResults(tibble::tibble(contrasts = "B_vs_A"))
+  results@enrichment_data <- list(B_vs_A = list(up = NULL, down = NULL))
+  Sys.chmod(pathway, "555")
+  withr::defer(Sys.chmod(pathway, "755"))
+  skip_if(file.access(pathway, 2L) == 0L, "the folder stays writable for this user")
+  warned <- tryCatch(archiveEarlierEnrichmentFiles(pathway, results, "C_vs_A"),
+    workflow_enrichment_earlier_files = conditionMessage)
+  expect_match(warned, "pathway_enrichment", fixed = TRUE)
+  expect_false(dir.exists(paste0(pathway, "_earlier_runs")))
+  Sys.chmod(pathway, "755")
+  moved_to <- archiveEarlierEnrichmentFiles(pathway, results, "C_vs_A")
+  expect_setequal(list.files(moved_to), earlier)
+  expect_setequal(list.files(pathway), mine)
+})
+
+test_that("L4: a service that fails is not put down to the user's connection", {
+  expect_match(omicEnrichUnreachableText(), "g:Profiler did not answer or could not be reached", fixed = TRUE)
+  expect_match(omicEnrichUnreachableText(), "try again later", fixed = TRUE)
+})
+
+test_that("L5: a reply without a result field is asked again; an empty result is an answer", {
+  skip_if_not_installed("gprofiler2")
+  calls <- 0L
+  reply <- NULL
+  testthat::local_mocked_bindings(get_version_info = function(...) list(gprofiler_version = "e111_eg58_p18"),
+    gprofiler_request = function(url, payload) {
+      calls <<- calls + 1L
+      reply
+    }, .package = "gprofiler2")
+  ask <- function() {
+    calls <<- 0L
+    failed <- FALSE
+    value <- suppressMessages(withCallingHandlers(perform_enrichment(data.frame(id = c("A", "B")), species = "hsapiens",
+      threshold = 0.05, sources = "GO:BP", domain_scope = "custom", custom_bg = c("A", "B", "C"), max_retries = 2,
+      wait_time = 0, protein_id_column = "id"), multischolar_enrichment_service_failure = function(c) failed <<- TRUE))
+    list(value = value, calls = calls, failed = failed)
+  }
+  reply <- list(message = "internal error")
+  expect_identical(ask(), list(value = NULL, calls = 2L, failed = TRUE))
+  reply <- list(result = list(), meta = list())
+  expect_identical(ask(), list(value = NULL, calls = 1L, failed = FALSE))
+})
+
+test_that("N1: a list without any returned term gives no count", {
+  expect_identical(protEnrichSignificantLines(list(), character()[c("up", "down")], "up"),
+    "Up list: the run returned no terms for this list.")
+})
+
+test_that("N2: an empty cutoff box is named in plain words", {
+  expect_error(validateProtEnrichProcessParameters("9606", NA_real_, 0, 0.05), "Enter a number in the up cutoff box.",
+    fixed = TRUE)
+  expect_error(validateProtEnrichProcessParameters("9606", 0, 0, NULL), "Enter a number in the Q-value cutoff box.",
+    fixed = TRUE)
+})
+
+test_that("N3: the notice of out-of-date results is one the next Run takes down", {
+  session <- list(userData = new.env())
+  testthat::local_mocked_bindings(showNotification = function(...) "stale-1",
+    removeNotification = function(...) NULL, .package = "shiny")
+  testthat::local_mocked_bindings(omicEnrichManifestCurrent = function(...) FALSE)
+  utils::capture.output(runOmicEnrichAnalysis(list(selected_contrast = "B_vs_A", organism_taxid = "9606",
+    up_cutoff = 0, down_cutoff = 0), list(da_results_data = list()), NULL, NULL, list(), session = session))
+  expect_identical(session$userData$omicEnrichNotices, "stale-1")
+})
+
+test_that("N4: a very large cutoff is shown in powers of ten", {
+  expect_identical(protEnrichValue(1e300), "1e+300")
+  expect_identical(c(protEnrichValue(0.05), protEnrichValue(0), protEnrichValue(1e6)), c("0.05", "0", "1000000"))
+})

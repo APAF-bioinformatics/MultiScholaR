@@ -4235,6 +4235,24 @@ test_that("(R3, A107-05) a run the service answered records the database version
         "gprofiler2 ; e2e_fake_gost ; database_version ; enrichment of 1 contrasts, taxon 9606")
 })
 
+test_that("(L1) after a Run that was not saved the download is refused, never paired with an earlier Run's settings", {
+    w1 <- omicEnrichW1CaseSpec("gprofiler", environment())[[1L]]
+    refused <- NULL
+    omicEnrichW1Drive(w1$setup, c(w1$steps[c("da", "open", "select")], list(
+        first = omicEnrichW1Run(1L),
+        failed = function(ctx) {
+            testthat::local_mocked_bindings(commitWorkflowEnrichmentProduct = function(manager, ...) stop("disk full"),
+                .package = "MultiScholaR")
+            ctx$set(up_cutoff = 0.5)
+            omicEnrichW1Run(2L)(ctx)
+            refused <<- tryCatch({
+                ctx$read("download_enrichment_results")
+                "downloaded"
+            }, error = conditionMessage)
+        })))
+    expect_match(refused, "The last run was not saved", fixed = TRUE)
+})
+
 test_that("(R3, A107-08) a failed commit is shown as a warning, the tab is not marked complete, and the next Run completes", {
     w1 <- omicEnrichW1CaseSpec("gprofiler", environment())[[1L]]
     seen <- omicEnrichW1Drive(w1$setup, c(w1$steps[c("da", "open", "select")], list(
