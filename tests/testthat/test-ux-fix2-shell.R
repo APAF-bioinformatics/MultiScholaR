@@ -181,6 +181,7 @@ test_that("G4-05: an omic with nothing imported can be unticked; one with data s
 test_that("G4-05: the folder of an earlier project gives its label and the folder that holds it", {
   base <- withr::local_tempdir()
   dir.create(file.path(base, "study", "results"), recursive = TRUE)
+  dir.create(file.path(base, "study", "scripts"))
   expect_identical(earlierProjectParts(paste0('"', file.path(base, "study"), '/"')), list(label = "study", dir = base))
   expect_null(earlierProjectParts(base))
   expect_null(earlierProjectParts(file.path(base, "missing")))
@@ -314,6 +315,10 @@ test_that("G3-31: folders that were not made are reported, and no analysis is st
     expect_true(any(grepl("The project folders could not be created in ", seen$notes, fixed = TRUE)))
     expect_null(values$project_dirs)
     expect_identical(values$initialized_omics, character())
+    # Starting again, as the notice says, takes it away.
+    seen$removed <- character()
+    session$setInputs(start_analysis = 2)
+    expect_true("setup_folders_failed" %in% seen$removed)
   }))
 })
 
@@ -359,4 +364,54 @@ test_that("Integration > Model: no sentence says a model is kept in the project"
   texts <- integrationGuiTexts()
   expect_identical(sprintf(texts[["run_count"]], 2L), "Models trained since the import: 2. The latest is shown.")
   expect_identical(sprintf(texts[["result_saved"]], "abc"), "The model file's SHA-256 checksum is abc.")
+})
+
+test_that("G4-05: a folder that only holds data is not a project; an omic's scripts folder or two folders are", {
+  base <- withr::local_tempdir()
+  make <- function(name, ...) {
+    for (folder in c(...)) dir.create(file.path(base, name, folder), recursive = TRUE)
+    earlierProjectParts(file.path(base, name))
+  }
+  expect_null(make("data_only", "data"))
+  expect_null(make("results_only", "results"))
+  expect_identical(make("scripts_omic", "scripts/lipidomics")$label, "scripts_omic")
+  expect_identical(make("two_of_three", "results", "results_summary")$label, "two_of_three")
+})
+
+test_that("G1-41: the question names the tabs, what can be opened again, and the earlier-project request", {
+  asked <- as.character(projectOpenModal("one", "/x/one", integration = TRUE))
+  expect_match(asked, "save the results on the Results tab and the record on the Record tab", fixed = TRUE)
+  expect_match(asked, "The record contains the model file.", fixed = TRUE)
+  expect_match(asked, "Only normalised data that you exported, or a saved DIA peptide checkpoint, can be opened again",
+    fixed = TRUE)
+  expect_match(asked, "A saved design can be reused.", fixed = TRUE)
+  expect_no_match(asked, "Tick its omics there", fixed = TRUE)
+  expect_match(as.character(projectOpenModal("one", "/x/one", earlier = TRUE)), "Tick its omics there", fixed = TRUE)
+})
+
+test_that("G1-41: closing a project puts the GitHub options back, and a new session starts with an empty log", {
+  withr::local_options(list(github_org = NULL, github_user_email = "mine@example.org", github_user_name = NULL))
+  at_start <- list(github_org = NULL, github_user_email = "mine@example.org", github_user_name = NULL)
+  options(github_org = "first-project", github_user_email = "other@example.org", github_user_name = "other")
+  envir <- new.env()
+  closeOpenProject(list(), NULL, character(), envir, options_at_start = at_start)
+  expect_null(getOption("github_org"))
+  expect_null(getOption("github_user_name"))
+  expect_identical(getOption("github_user_email"), "mine@example.org")
+  log_messages("ERROR left by the first project")
+  seen <- shell2Harness()
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    expect_no_match(paste(shiny::isolate(log_messages()), collapse = " "), "left by the first project", fixed = TRUE)
+  }))
+})
+
+test_that("G4-06: no creation line for a label that cannot name a folder", {
+  seen <- shell2Harness()
+  base <- withr::local_tempdir()
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$setInputs(experiment_label = "a:b", project_dir = base)
+    expect_identical(output$project_path_preview, "")
+    session$setInputs(experiment_label = "good")
+    expect_identical(output$project_path_preview, paste("The project will be created at:", file.path(base, "good")))
+  }))
 })

@@ -73,18 +73,25 @@ overwriteConfirmText <- function(folder, omics = character()) {
 #' to keep it, and offers to go on or to start another project.
 #' @param label,folder The open project.
 #' @param integration Whether the project has an Integration page.
+#' @param earlier Whether the question was opened with "Use the folder of an earlier project".
 #' @noRd
-projectOpenModal <- function(label, folder, integration = FALSE) {
+projectOpenModal <- function(label, folder, integration = FALSE, earlier = FALSE) {
   shiny::modalDialog(
     title = "Start another project?",
     shiny::p(paste0("The project ", label, " is open, in ", folder, ".")),
     shiny::p(paste(
       "Starting another project closes it. Files already written stay in that folder and are not changed. A step that",
-      "is still running is stopped. Steps that were not exported cannot be opened again."
+      "is still running is stopped. Only normalised data that you exported, or a saved DIA peptide checkpoint, can be",
+      "opened again; the differential analysis and the enrichment are then run again. A saved design can be reused."
     )),
     shiny::p(paste0(
       "To keep your normalised data, first press the export button on the Normalization tab of each analysis that has one.",
-      if (integration) " For Integration, save the results and the record on the Results tab." else ""
+      if (integration) paste(" For Integration, save the results on the Results tab and the record on the Record tab.",
+        "The record contains the model file.") else ""
+    )),
+    if (earlier) shiny::p(paste(
+      "To open an earlier project: the new page starts empty. Tick its omics there and press",
+      "\"Use the folder of an earlier project\" again."
     )),
     footer = shiny::tagList(
       shiny::modalButton(paste("Go on with", label)),
@@ -130,13 +137,16 @@ omicHasWork <- function(workflow_data) {
 
 #' G1-41. Closes what the open project holds in this R process, before the page is loaded again for another one:
 #' running managed jobs and their folder lease, the state owners (their locks and workers), the global variables the
-#' analysis wrote, and the log shown in the page. Background tasks and worker steps end with the session itself.
+#' analysis wrote, the GitHub options a push set, and the log shown in the page. Background tasks and worker steps end
+#' with the session itself. It ends every controller of the application and removes globals written by any session, so
+#' a second browser window on the same R process would lose its project too; the desktop application has one window.
 #' @param workflow_states The omics' buses.
 #' @param execution The managed application, or NULL.
 #' @param globals_at_start The names in `envir` when the session started.
 #' @param envir The global environment.
+#' @param options_at_start The options a project sets, as they were when the session started.
 #' @noRd
-closeOpenProject <- function(workflow_states, execution, globals_at_start, envir = .GlobalEnv) {
+closeOpenProject <- function(workflow_states, execution, globals_at_start, envir = .GlobalEnv, options_at_start = list()) {
   if (inherits(execution, "WorkflowExecutionApplication")) {
     for (owner in execution$controllers) closeWorkflowExecutionController(owner)
   }
@@ -150,6 +160,7 @@ closeOpenProject <- function(workflow_states, execution, globals_at_start, envir
     c("project_dirs", "config_list", "uniprot_dat_cln")
   )
   rm(list = intersect(written, ls(envir, all.names = TRUE)), envir = envir)
+  if (length(options_at_start) > 0L) options(options_at_start)
   log_messages("")
   invisible(NULL)
 }
@@ -170,7 +181,10 @@ earlierProjectParts <- function(path) {
   path <- setupCleanPath(path)
   if (length(path) != 1L || !nzchar(path)) return(NULL)
   path <- sub("(?<=[^/\\\\:])[/\\\\]+$", "", path, perl = TRUE)
-  if (!dir.exists(path) || !any(dir.exists(file.path(path, c("results", "results_summary", "scripts", "data"))))) {
+  # A project has an omic's scripts folder, or two of its three folders; a folder with only `data` is anyone's folder.
+  omics <- c("proteomics", "metabolomics", "lipidomics", "transcriptomics", "integration")
+  if (!dir.exists(path) || !(any(dir.exists(file.path(path, "scripts", omics))) ||
+    sum(dir.exists(file.path(path, c("results", "results_summary", "scripts")))) >= 2L)) {
     return(NULL)
   }
   list(label = basename(path), dir = dirname(path))
@@ -284,6 +298,7 @@ setupModalUi <- function(label, project_dir) {
         shiny::textOutput("project_path_preview"),
         # KIT-381 (DRAFT)
         shiny::p(
+          id = "new_folder_help",
           "MultiScholaR creates a new folder, named with the experiment label, inside the folder you choose. You do not need to create it."
         ),
         shiny::h4("Use the folder of an earlier project"),
@@ -564,6 +579,8 @@ app_server <- function(input, output, session) {
   })
 
   # Set up volumes for shinyFiles at the top level
+  # A project left by "Start another project" can write its last lines after it was closed.
+  log_messages("")
   logger::log_info("--- MultiScholaR App Starting ---")
   volumes <- NULL
   if (requireNamespace("shinyFiles", quietly = TRUE)) {
@@ -615,10 +632,12 @@ app_server <- function(input, output, session) {
 
   # G1-41: the names in the global environment before this session wrote any.
   globals_at_start <- ls(.GlobalEnv, all.names = TRUE)
+  project_options <- c("github_org", "github_user_email", "github_user_name")
+  options_at_start <- stats::setNames(lapply(project_options, getOption), project_options)
 
   # Start Analysis, and "Use the folder of an earlier project": both open the setup window, or, with a project open,
   # the question about starting another one.
-  openProjectSetup <- function(label) {
+  openProjectSetup <- function(label, earlier = FALSE) {
     open <- length(values$initialized_omics) > 0L
     if (!open && length(values$selected_omics) == 0) {
       showNotification(
@@ -629,19 +648,22 @@ app_server <- function(input, output, session) {
     }
     if (open) {
       showModal(projectOpenModal(values$experiment_label, values$project_base_dir,
-        integration = "integration" %in% values$initialized_omics))
+        integration = "integration" %in% values$initialized_omics, earlier = earlier))
       return()
     }
+    # The notice of a folder that could not be made has said to start again: it goes when that is done.
+    removeNotification("setup_folders_failed")
     clearFolderProblem()
     showModal(setupModalUi(label, setupDefaultProjectDir()))
   }
   observeEvent(input$start_analysis, openProjectSetup(paste0("analysis_", format(Sys.Date(), "%Y%m%d"))))
-  observeEvent(input$use_earlier_project, openProjectSetup(""))
+  observeEvent(input$use_earlier_project, openProjectSetup("", earlier = TRUE))
 
   # G1-41: the servers of the open project keep its folder, so another project needs a new session.
   observeEvent(input$start_other_project, {
     closed <- tryCatch({
-      closeOpenProject(shiny::isolate(values$workflow_state), session$userData$workflow_execution, globals_at_start)
+      closeOpenProject(shiny::isolate(values$workflow_state), session$userData$workflow_execution, globals_at_start,
+        options_at_start = options_at_start)
       TRUE
     }, error = function(error) {
       logger::log_error(paste("The open project could not be closed:", conditionMessage(error)))
@@ -665,7 +687,14 @@ app_server <- function(input, output, session) {
     shiny::req(input$experiment_label, input$project_dir)
     folder <- file.path(setupCleanPath(input$project_dir), input$experiment_label)
     exists <- !is.null(earlierProjectParts(folder))
+    if (!exists && !is.null(experimentLabelProblem(trimws(input$experiment_label)))) return("")
     paste(if (exists) "A project is already at:" else "The project will be created at:", folder)
+  })
+  # Not under "A project is already at:".
+  observe({
+    shiny::req(input$experiment_label, input$project_dir)
+    folder <- file.path(setupCleanPath(input$project_dir), input$experiment_label)
+    shinyjs::toggle(id = "new_folder_help", condition = is.null(earlierProjectParts(folder)))
   })
 
   # G3-31: a message about the folder stands under the folder box, and goes when the box changes or Continue is accepted.
@@ -991,7 +1020,7 @@ app_server <- function(input, output, session) {
         # The setup window is closed by now, so this one is a notice.
         showNotification(paste0("The project folders could not be created in ", experiment_dir,
           ". Check that you may write there and that the disk is not full, then press Start Analysis again."),
-          type = "error", duration = NULL)
+          type = "error", duration = NULL, id = "setup_folders_failed")
       }
     )
 
