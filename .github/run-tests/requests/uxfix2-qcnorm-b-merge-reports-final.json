@@ -1,0 +1,35 @@
+{
+ "requested_by": "test-omics-summary-core.R",
+ "label": "merge with reports 079aa8a54",
+ "package_commit": "26293a64149935d4b1cc689109f2b8d9d1b28887",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-summary-module.R",
+  "test-ux-fix-export-audit.R",
+  "test-ux-g132b-qvalue-after-later-steps.R",
+  "test-ux-g132b-skipped-imputation.R",
+  "test-ux-merge-report-steps-once.R",
+  "test-ux-g132-qc-not-applied.R",
+  "test-gui-entry-proteomics.R",
+  "test-workflow-analysis-record.R",
+  "test-kit235-lipid-metab-report-parser.R",
+  "test-kit227-report-ruv-sentences.R",
+  "test-kit213-study-parameters-labels.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
