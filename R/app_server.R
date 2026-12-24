@@ -789,7 +789,7 @@ app_server <- function(input, output, session) {
                   omic, typeof(result), class(result)
                 ))
 
-                return(result)
+                result
               } else {
                 message(sprintf("   [%s] Function exists check: FALSE", omic))
                 shiny::div(

@@ -846,7 +846,7 @@ app_ui <- function(request) {
         ),
 
         # Dynamic tab items will be added here
-        testid(uiOutput("dynamic_tabs"), "dynamic-tabs-container")
+        testid(uiOutput("dynamic_tabs", class = "tab-content"), "dynamic-tabs-container")
       ),
 
       # Log Terminal UI
