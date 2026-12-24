@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 session c: diagnose the upload gate on the server side",
+  "label": "ux2c-diag3",
+  "package_commit": "c8f84a8135b5463f35a9d7616acab51d9d783a84",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
