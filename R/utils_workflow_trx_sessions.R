@@ -353,7 +353,10 @@ openTrxSessionArchive <- function(archive, source_dir) {
             schema <- tryCatch(jsonlite::read_json(file.path(directory, "manifest.json"))$schema, error = function(e) NULL)
             isTRUE(suppressWarnings(as.integer(sub("^multischolar[.]dia_native_session[.]v", "", schema %||% ""))) > 3L)
         }, logical(1)))
-        full <- inherits(error, "saved_entity_write") || grepl("no space|permission denied|cannot write", reason, ignore.case = TRUE)
+        # A cut file and a full disk both stop the unpacking; what the unpacking reported tells them apart.
+        logs <- list.files(setdiff(staged(), before), pattern = "[.]log$", full.names = TRUE)
+        full <- any(grepl("no space left|permission denied|read-only file system|disk quota",
+            c(reason, unlist(lapply(logs, readLines, warn = FALSE))), ignore.case = TRUE))
         refuse(trxSessionRefusalTexts()[[if (newer) "newer" else if (full) "write" else "damaged"]])
     })
     workflow <- imported$manager$.context$store$identity$workflow_id
@@ -426,7 +429,8 @@ trxSessionLoadRule <- function(imported, metadata, workflowData, paths) {
     checkTrxSessionLinks(roots, targets)
     found <- trxSessionProjectFiles(roots, targets)
     manager <- shiny::isolate(workflowData$state_manager)
-    history <- if (inherits(manager, "DIAStateAdapter")) unlist(manager$getHistory()) else NULL
+    # A new owner's history holds "initial" only: it has no work yet.
+    history <- if (inherits(manager, "DIAStateAdapter")) setdiff(unlist(manager$getHistory()), "initial")
     all_files <- trxSessionFolderFiles(roots)
     empty <- !length(history) && !any(!all_files %in% "source/config.ini")
     if (empty) return("load")

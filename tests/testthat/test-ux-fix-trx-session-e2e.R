@@ -91,13 +91,21 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     .trx_session_wait_for(function() file.exists(pointer), 300, "the session file")
     e2e_wait_for_idle(first, timeout = timeout)
     cat("\n---- after export ----\n", .trx_session_text(first, ".shiny-notification"), "\n")
+    seen_summary <- .trx_session_text(first, paste0("#", norm("ruv_design_summary")))
     reports$first <- finish(first, labels[["first"]], choose_test = TRUE)
+    # Exported again after the differential analysis, so that the session holds it.
+    e2e_switch_workflow_tab(first, "transcriptomics", "norm", timeout = timeout)
+    e2e_click_testid(first, "trx-norm-export-session", timeout = timeout)
+    .trx_session_wait_for(function() length(list.files(paths$first$source_dir, pattern = "[.]msdia[.]tar$")) == 2L, 300,
+      "the second session file")
+    e2e_wait_for_idle(first, timeout = timeout)
     e2e_assert_no_error_notifications(first)
   })
   e2e_stop_driver(first)
 
   archive <- list.files(paths$first$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
-  expect_length(archive, 1L)
+  expect_length(archive, 2L)
+  archive <- archive[[which.max(file.mtime(archive))]]
   cat("\nSession file bytes:", file.size(archive), "\n")
 
   second <- start(labels[["second"]])
@@ -117,8 +125,6 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     e2e_wait_for_idle(second, timeout = timeout)
     panel <- .trx_session_text(second, ".tab-pane.active")
     cat("\n---- normalisation tab ----\n", panel, "\n")
-    # The control-gene search of the exporting window is on the loaded tab.
-    expect_match(panel, "Best k: [0-9]")
     # The options of the run and the test of the saved analysis are back on the page, after the tabs have settled.
     Sys.sleep(5)
     e2e_wait_for_idle(second, timeout = timeout)
@@ -130,6 +136,8 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     expect_identical(restored$ruv_k_rule, "user")
     expect_equal(as.numeric(restored$ruv_k_user), 2)
     expect_identical(restored$da_test, "limma_voom")
+    # What the run did is on the loaded tab as the exporting window showed it.
+    expect_identical(.trx_session_text(second, paste0("#", h$.e2e_trx("norm", "ruv_design_summary"))), seen_summary)
     expect_match(notes, "limma-voom")
     reports$second <- finish(second, labels[["second"]])
     e2e_assert_no_error_notifications(second)
