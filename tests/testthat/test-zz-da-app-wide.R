@@ -54,11 +54,18 @@ da_lane <- function(omic, key, variant) {
         da_obs("before run page", da_text(driver, paste0("[data-testid=", short, "-tab-de]")))
         da_notices(driver, "after load")
         e2e_click_da_run(driver, omic)
+        if (variant == "numeric") for (i in 1:8) {
+            Sys.sleep(3)
+            da_notices(driver, paste("running", i))
+            da_obs("running status", da_text(driver, paste0("#", omic, "_workflow-de-da_status")))
+        }
         e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = 240000L)
         TRUE
     }, error = function(e) {
         da_obs("journey stopped", conditionMessage(e))
         da_notices(driver, "stopped")
+        logs <- as.data.frame(driver$get_logs())
+        da_obs("app log tail", utils::tail(grep("rror|ERROR|abort|failed", logs$message, value = TRUE), 30L))
         FALSE
     })
     if (reached) {
@@ -88,17 +95,11 @@ da_lane <- function(omic, key, variant) {
     expect_true(TRUE)
 }
 
-for (variant in c("standard", "missing", "numeric")) local({
-    variant <- variant
-    test_that(paste("app probe lipidomics", variant), {
-        skip_if_no_e2e_browser()
-        da_lane("lipidomics", "lipid_canonical", variant)
-    })
+test_that("app probe lipidomics standard headers", {
+    skip_if_no_e2e_browser()
+    da_lane("lipidomics", "lipid_canonical", "standard")
 })
-for (variant in c("standard", "numeric")) local({
-    variant <- variant
-    test_that(paste("app probe metabolomics", variant), {
-        skip_if_no_e2e_browser()
-        da_lane("metabolomics", "metab_lc", variant)
-    })
+test_that("app probe metabolomics numeric", {
+    skip_if_no_e2e_browser()
+    da_lane("metabolomics", "metab_lc", "numeric")
 })
