@@ -1,0 +1,43 @@
+{
+  "requested_by": "Report sentences: one correction pass, report test files on the final head",
+  "label": "uxfix2-reports-final-r1",
+  "package_commit": "7ad708feb963370d0f012c69c9cbc274c4f26be9",
+  "base_commit": "4161733d90330e65958b61326129bf66573b22d2",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-report-sentences.R",
+    "test-ux-fix-report-enrichment.R",
+    "test-kit227-report-ruv-sentences.R",
+    "test-kit236-report-sentences.R",
+    "test-kit280-prot-threshold-values.R",
+    "test-kit272-prot-box-panel-text.R",
+    "test-go-propagation.R",
+    "test-prot-summary-report-templates.R",
+    "test-kit434-replicate-averaging.R",
+    "test-kit325-da-significance-method.R",
+    "test-kit327-report-paragraph.R",
+    "test-kit331-da-residual-df.R",
+    "test-kit219-enrichment-files-current.R",
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-kit235-lipid-metab-report-parser.R",
+    "test-kit260-itsd-default-pattern.R",
+    "test-kit274-trx-no-ruv-export.R",
+    "test-kit320-batch-exact-se.R",
+    "test-kit407-trx-da-test-choice.R",
+    "test-workflow-analysis-record.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit266-limpa-combined-qc-figure.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
