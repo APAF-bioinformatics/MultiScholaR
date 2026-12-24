@@ -44,55 +44,26 @@ validateTrxCounts <- function(counts) {
 # (`omicGuiConfig("transcriptomics")$import`).
 
 #' The import's preview of a count table, in `previewOmicsImport()`'s shape: read as the notebook reads
-#' it (vroom), the id column proposed (`GeneID` when present) and the name column (`GeneName`, else the first
-#' other column that holds text; none when there is no such column, G1-10), every other column a sample
-#' except the known non-sample columns (`omicsNonSampleColumns()`).
+#' it (vroom), the id and name columns proposed (`GeneID`, `GeneName` when present), every other column
+#' a sample (as the trx import's preview at c1041c56).
 #' @param path The count table.
 #' @param import The omic's `config$import`; not used (the count table has one format and reader).
 #' @noRd
-previewTrxCountsImport <- function(path, import = NULL, format = NULL) {
-    omicsImportCheckTextFile(path)
-    layout <- omicsImportTextLayout(path)
-    if (is.null(layout$delim)) omicsImportOneColumnAbort()
+previewTrxCountsImport <- function(path, import = NULL) {
     # KIT-237 R2: read in full (altrep = FALSE); a lazy read keeps the file mapped, and Windows then refuses to
     # overwrite or delete it while the session holds the table. The values are the same.
-    # A file that is not UTF-8 needs its separator given: vroom cannot guess it then.
-    data <- tryCatch(vroom::vroom(path, delim = if (layout$encoding != "UTF-8") layout$delim,
-        show_col_types = FALSE, progress = FALSE, altrep = FALSE,
-        locale = vroom::locale(encoding = layout$encoding)),
-        error = \(e) omicsImportAbort("The file could not be read as a table.", "omics_import_unreadable"))
+    data <- vroom::vroom(path, show_col_types = FALSE, progress = FALSE, altrep = FALSE)
     # KIT-410: a count column the first rows left empty is read again, so the refusal counts only its blank cells.
     data <- recoverSparseNumericColumns(data, path)
     # The reader's lazy problems pointer is not a value the session can hold by reference.
     attr(data, "problems") <- NULL
     headers <- names(data)
-    if (length(headers) < 2L) omicsImportOneColumnAbort()
     id <- if ("GeneID" %in% headers) "GeneID" else headers[[1L]]
-    name <- proposeTrxGeneNameColumn(data, id)
-    others <- setdiff(headers, c(id, name))
+    name <- if ("GeneName" %in% headers) "GeneName" else setdiff(headers, id)[[1L]]
     list(headers = headers, detected_format = "trx_counts", format_confidence = 1,
-        import_result = list(data = data, sample_columns = others[!omicsNonSampleColumns(others, "counts")]),
-        assay_data = data,
+        import_result = list(data = data, sample_columns = setdiff(headers, c(id, name))), assay_data = data,
         updates = list(id = list(choices = headers, selected = id),
-            annotation = list(choices = c("(None)" = "", headers), selected = name), is_pattern = NULL))
-}
-
-#' The gene-name column to propose: `GeneName`, else the first other column in which fewer than half of the filled
-#' cells are numbers; `""` when there is none (a column of counts is a sample, G1-10).
-#' @noRd
-proposeTrxGeneNameColumn <- function(data, id) {
-    if ("GeneName" %in% names(data)) return("GeneName")
-    for (column in setdiff(names(data), id)) {
-        if (trxColumnHoldsText(data[[column]])) return(column)
-    }
-    ""
-}
-
-#' Whether fewer than half of a column's filled cells are numbers.
-#' @noRd
-trxColumnHoldsText <- function(values) {
-    filled <- values[!is.na(values) & nzchar(trimws(as.character(values)))]
-    length(filled) > 0L && !is.numeric(values) && mean(omicsImportNumberCells(filled)) < 0.5
+            annotation = list(choices = headers, selected = name), is_pattern = NULL))
 }
 
 #' KIT-093's count policy at import on every column but the id and name columns: the `check` plugin of

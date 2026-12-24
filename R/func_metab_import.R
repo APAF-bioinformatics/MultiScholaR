@@ -153,10 +153,25 @@ importMetabMSDIALData <- function(
         stop("File not found: ", filepath)
     }
     
-    read <- readOmicsImportTable(filepath, skip_rows)
-    data <- read$data
-    # KIT-417 (O2): the cells vroom could not parse as numbers, taken before the sparse columns were read again.
-    parse_problems <- read$problems
+    # Detect delimiter from file extension
+    file_ext <- tolower(tools::file_ext(filepath))
+    delim <- if (file_ext == "csv") "," else "\t"
+    
+    # Read data
+    data <- tryCatch({
+        vroom::vroom(
+            filepath
+            , delim = delim
+            , skip = skip_rows
+            , show_col_types = FALSE
+        )
+    }, error = function(e) {
+        stop("Failed to read file: ", e$message)
+    })
+    
+    # KIT-417 (O2): the cells vroom could not parse as numbers, taken before the sparse columns are read again.
+    parse_problems <- omicsImportVroomProblems(data)
+    data <- recoverSparseNumericColumns(data, filepath, skip_rows)
     headers <- names(data)
     logger::log_info(sprintf("Read %d rows and %d columns", nrow(data), ncol(data)))
     
@@ -179,15 +194,52 @@ importMetabMSDIALData <- function(
         , adduct = findMetabMatchingColumn(headers, defaults$adduct)
     )
     
-    # Identify sample columns: numeric columns that are not known annotation columns (omicsNonSampleColumns).
+    # Identify sample columns (numeric columns not in known annotation columns)
+    # These patterns match MS-DIAL annotation columns that should NOT be treated as samples
+    known_annotation_patterns <- c(
+        # ID and name columns
+        "peak id", "alignment id", "^name$", "metabolite name"
+        # Scan and RT columns
+        , "^scan$", "rt left", "^rt \\(min\\)$", "rt right", "average rt", "reference rt"
+        # Mass columns
+        , "precursor m/z", "average mz", "reference m/z", "model masses"
+        # Intensity metrics (these are per-feature, not per-sample)
+        , "^height$", "^area$"
+        # Adduct and isotope
+        , "^adduct$", "adduct type", "^isotope$"
+        # Identification columns
+        , "formula", "ontology", "inchikey", "smiles", "^comment$"
+        # Annotation tags and matching
+        , "annotation tag", "rt matched", "m/z matched", "ms/ms matched"
+        , "rt similarity", "m/z similarity"
+        # Scoring columns
+        , "simple dot product", "weighted dot product", "reverse dot product"
+        , "matched peaks", "total score", "s/n", "snratio"
+        # Spectral data
+        , "ms1 isotopes", "msms spectrum", "ms/ms"
+        # Legacy patterns
+        , "post curation", "fill", "reference", "peak shape", "spectral"
+        , "^row$", "^class$"
+    )
+    
+    sample_columns <- character(0)
+    annotation_columns <- character(0)
+    unlisted_columns <- character(0)
+    
     maf_layout <- isStandardMafLayout(headers)
-    is_annotation <- omicsNonSampleColumns(headers, "msdial") | omicsStatisticColumns(read$preamble, length(headers)) |
-        (maf_layout & tolower(headers) %in% METABOLIGHTS_MAF_ANNOTATION_COLUMNS)
-    is_number <- unname(vapply(headers, function(col) is.numeric(data[[col]]), logical(1)))
-    sample_columns <- headers[!is_annotation & is_number]
-    annotation_columns <- headers[is_annotation | !is_number]
-    unlisted_columns <- headers[!is_annotation & !is_number]
-
+    for (col in headers) {
+        col_lower <- tolower(col)
+        is_annotation <- any(sapply(known_annotation_patterns, function(p) grepl(p, col_lower)))
+        if (maf_layout && col_lower %in% METABOLIGHTS_MAF_ANNOTATION_COLUMNS) is_annotation <- TRUE
+        
+        if (!is_annotation && is.numeric(data[[col]])) {
+            sample_columns <- c(sample_columns, col)
+        } else {
+            annotation_columns <- c(annotation_columns, col)
+            if (!is_annotation) unlisted_columns <- c(unlisted_columns, col)
+        }
+    }
+    
     logger::log_info(sprintf(
         "Detected %d sample columns and %d annotation columns"
         , length(sample_columns)
