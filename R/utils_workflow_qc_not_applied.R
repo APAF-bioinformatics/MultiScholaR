@@ -82,9 +82,9 @@ qcStepsReportSentence <- function(record_path, only = NULL) {
     history <- vapply(record$steps, \(step) as.character(step$state %||% ""), character(1))
     skipped <- history[vapply(record$steps, \(step) isTRUE(unlist(step$outcomes$skipped)), logical(1))]
     skipped <- intersect(skipped, "imputed")
-    if (!is.null(only)) history <- c(history[!history %in% skipped], setdiff(names(qcStepTitles(record$omic_type %||% "",
-        record$workflow)), only))
-    sentence <- qcNotAppliedSentence(history, record$omic_type %||% "", record$workflow, setdiff(skipped, history))
+    history <- history[!history %in% skipped]
+    if (!is.null(only)) history <- c(history, setdiff(names(qcStepTitles(record$omic_type %||% "", record$workflow)), only))
+    sentence <- qcNotAppliedSentence(history, record$omic_type %||% "", record$workflow)
     if (is.null(sentence)) "" else paste0("Quality control. ", sentence, "\n")
 }
 
