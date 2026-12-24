@@ -1,0 +1,52 @@
+{
+  "requested_by": "UX round two, desktop lane: Save All",
+  "label": "Save All: head, differential analysis files and check",
+  "package_commit": "09f7e693b74f8fb6e087c5bd77d42a2f36097ff3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit212-da-current.R",
+    "test-kit220-da-threshold-consumers.R",
+    "test-kit382-chooser-shell.R",
+    "test-module-ci-lipid-da.R",
+    "test-module-ci-lipid-import.R",
+    "test-module-ci-lipid-norm.R",
+    "test-module-ci-metab-da.R",
+    "test-module-ci-metab-import.R",
+    "test-module-ci-metab-norm.R",
+    "test-module-ci-prot-da.R",
+    "test-module-ci-prot-design.R",
+    "test-module-ci-prot-import.R",
+    "test-module-ci-prot-norm.R",
+    "test-module-ci-trx-app.R",
+    "test-module-ci-trx-import.R",
+    "test-omic-da-module.R",
+    "test-omics-da-core.R",
+    "test-prot-07b-da-handlers-compat.R",
+    "test-prot-08-volcano.R",
+    "test-protein-da-golden-master.R",
+    "test-ux-fix2-desktop.R",
+    "test-ux-save-all.R",
+    "test-workflow-dia-products.R",
+    "test-workflow-omics-application-reads.R",
+    "test-workflow-omics-sessions.R",
+    "test-workflow-saved-da.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 120,
+    "test-prot-norm-core.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
