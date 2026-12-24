@@ -67,7 +67,8 @@ test_that("G1-36: an integration counts while its trained model has no saved res
   bus <- list(state_manager = WorkflowState$new(), integration_model = NULL, tab_status = list())
   expect_length(desktopUnsavedWork(list(integration = bus), character()), 0L)
   bus$integration_model <- model
-  expect_match(desktopUnsavedWork(list(integration = bus), character()), "^Integration: ")
+  expect_match(desktopUnsavedWork(list(integration = bus), character()),
+    "^Integration: press \"Save tables and figures to the project\" on its Results tab")
   bus$integration_results <- list(model = "model-1")
   expect_length(desktopUnsavedWork(list(integration = bus), character()), 0L)
 })

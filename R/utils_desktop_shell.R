@@ -119,7 +119,8 @@ markSessionExported <- function(workflow_data, session = shiny::getDefaultReacti
 desktopKeepSentence <- function(omic, workflow_data, labels = new.env(parent = emptyenv())) {
   name <- paste0(toupper(substring(omic, 1L, 1L)), substring(omic, 2L))
   if (identical(omic, "integration")) {
-    return(paste0(name, ": press the save button on its Results tab to keep the results of the model."))
+    return(paste0(name, ": press \"", integrationGuiTexts()[["save_button"]],
+            "\" on its Results tab to keep the results of the model."))
   }
   if (is.null(labels[[omic]])) {
     label <- tryCatch(omicGuiConfig(omic)$norm$panels$export$label, error = function(error) NULL)
