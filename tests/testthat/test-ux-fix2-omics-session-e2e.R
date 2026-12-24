@@ -12,7 +12,7 @@ library(testthat)
   as.character(driver$get_js(script))
 }
 
-.omics_session_journey <- function(omic, lane_id) {
+.omics_session_journey <- function(omic, lane_id, ruv = FALSE) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
   prefix <- c(lipidomics = "lipid", metabolomics = "metab")[[omic]]
@@ -22,9 +22,21 @@ library(testthat)
     metabolomics = e2e_complete_metab_design_from_manifest)[[omic]]
   project_paths <- list(lipidomics = e2e_lipidomics_project_paths, metabolomics = e2e_metabolomics_project_paths)[[omic]]
   report <- list(lipidomics = e2e_run_lipid_summary_report, metabolomics = e2e_run_metab_summary_report)[[omic]]
-  root <- file.path(tempdir(), paste0("E2E-G135-", prefix, "-", Sys.getpid()))
+  if (ruv) {
+    normalise <- function(driver, timeout) {
+      e2e_switch_workflow_tab(driver, omic, "norm", timeout = timeout)
+      e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "apply_itsd"), FALSE, timeout = timeout)
+      e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "ruv_mode"), "automatic", timeout = timeout)
+      e2e_click_testid(driver, paste0(prefix, "-norm-run"), timeout = timeout)
+      e2e_set_input_and_idle(driver, e2e_input_id(omic, "norm", "norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
+      e2e_click_input_id(driver, e2e_input_id(omic, "norm", "skip_correlation_filter"), timeout = timeout)
+      e2e_click_norm_export(driver, omic)
+    }
+  }
+  tag <- paste0(prefix, if (ruv) "-ruv")
+  root <- file.path(tempdir(), paste0("E2E-G135-", tag, "-", Sys.getpid()))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
-  labels <- c(first = paste0("G135-", prefix, "-first"), second = paste0("G135-", prefix, "-second"))
+  labels <- c(first = paste0("G135-", tag, "-first"), second = paste0("G135-", tag, "-second"))
   paths <- lapply(labels, function(label) project_paths(root, label))
   input <- function(tab, id) e2e_input_id(omic, tab, id)
 
@@ -111,6 +123,14 @@ library(testthat)
     e2e_switch_workflow_tab(second, omic, "norm", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)
     cat("\n---- normalisation tab ----\n", .omics_session_text(second, ".tab-pane.active"), "\n")
+    if (ruv) {
+      e2e_set_input_and_idle(second, input("norm", "norm_qc_tabs"), "RUV QC", timeout = 240000L)
+      e2e_wait_for_idle(second, timeout = 240000L)
+      panel <- .omics_session_text(second, ".tab-pane.active")
+      cat("\n---- RUV QC of the loaded tab ----\n", panel, "\n")
+      expect_match(panel, "Best k: [0-9]|Factors removed: [0-9]")
+      expect_match(panel, "Separation: ")
+    }
     # The loaded tab holds the run: it can be exported again.
     e2e_click_norm_export(second, omic)
     until <- Sys.time() + 300
@@ -119,6 +139,7 @@ library(testthat)
       Sys.sleep(1)
     }
     e2e_wait_for_idle(second, timeout = 240000L)
+    e2e_assert_no_error_notifications(second)
     e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
     finish(second, labels[["second"]])
     e2e_assert_no_error_notifications(second)
@@ -155,4 +176,8 @@ test_that("E2E-G135 lipidomics: export, close, load into a new project, run: sam
 
 test_that("E2E-G135 metabolomics: export, close, load into a new project, run: same tables and record", {
   .omics_session_journey("metabolomics", "metab_combined")
+})
+
+test_that("E2E-G135 lipidomics with RUV: the loaded Normalization tab shows the search, exports again and runs the same", {
+  .omics_session_journey("lipidomics", "lipid_canonical", ruv = TRUE)
 })

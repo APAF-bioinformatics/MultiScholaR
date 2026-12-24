@@ -98,10 +98,16 @@ markTrxSessionExported <- function(workflowData, session = shiny::getDefaultReac
 }
 
 #' What the Normalization tab shows of its last run and only the tab holds: the control-gene search's result and what
-#' the run did with the design. A figure is kept as its drawn form, which carries no live objects.
+#' the run did with the design. A figure carries no live objects: transcriptomics keeps its drawn form; lipidomics and
+#' metabolomics keep the plot as their RUV step stored it, because their `.rds` export writes it again after a load.
+#' @param draw Whether to keep a figure's drawn form.
 #' @noRd
-trxSessionNormTab <- function(normData) {
-    drawn <- function(plot) if (inherits(plot, "ggplot")) ggplot2::ggplotGrob(stripProtNormQcPlotOwners(plot)) else plot
+trxSessionNormTab <- function(normData, draw = TRUE) {
+    drawn <- function(plot) {
+        if (!inherits(plot, "ggplot")) return(plot)
+        plot <- stripProtNormQcPlotOwners(plot)
+        if (draw) ggplot2::ggplotGrob(plot) else plot
+    }
     grid <- lapply(shiny::isolate(normData$ruv_optimization_results), function(result) {
         result$cancor_plot <- drawn(result$cancor_plot)
         result
@@ -188,7 +194,7 @@ exportOmicsSessionArchive <- function(omic_type, workflowData, normData, experim
             lapply(omicsSessionNormReferences(), function(field) normData[[field]]), omicsSessionNormReferences())))
         if (length(references)) names(references) <- paste0("norm_", names(references))
         result <- writeOmicsSessionArchive(omic_type, workflowData, experimentPaths, experimentLabel, source_dir,
-            trxSessionNormTab(normData), references)
+            trxSessionNormTab(normData, draw = FALSE), references)
         jsonlite::write_json(list(archive = basename(result$publication$archive_path),
             rds_sha256 = digest::digest(file = legacy_file, algo = "sha256")),
             omicsSessionPairFile(source_dir, basename(legacy_file)), auto_unbox = TRUE)
