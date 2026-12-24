@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-b: the two new unit files",
+  "label": "designio-m3-unit-db00d3bd",
+  "package_commit": "db00d3bd57430ac548622cbaa0ef9ca7e041190c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-folder.R",
+    "test-ux-fix2-design-formula.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
