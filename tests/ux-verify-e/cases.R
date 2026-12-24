@@ -60,9 +60,13 @@ covariates <- function(x, label) {
   shot(x, paste0(label, "-covariates"), "pressed Compute RUV-III Covariates")
   probe(x, paste0(label, "-covariates"))
 }
+by_testid <- function(x, suffix, fallback) {
+  found <- js(x, sprintf("(function(){var e=document.querySelector('[data-testid$=\"%s\"]');if(e&&!e.matches('button,a')){e=e.querySelector('button,a')||e;}return e&&e.id?e.id:null;})()", suffix))
+  if (is.character(found) && nzchar(found) && !startsWith(found, "JS failed")) found else fallback
+}
 export <- function(x, label) {
   go(x, tabs$norm)
-  press(x, id("norm", "export_filtered_session"), paste(label, "export"), 600)
+  press(x, by_testid(x, "norm-export-session", id("norm", "export_filtered_session")), paste(label, "export"), 600)
 }
 analyse <- function(x, label) {
   go(x, tabs$da)
@@ -75,7 +79,7 @@ analyse <- function(x, label) {
 }
 load_session <- function(x, label) {
   go(x, tabs$da)
-  press(x, id("da", "load_filtered_session"), paste(label, "Load Filtered Session"), 600)
+  press(x, by_testid(x, "da-load-session", id("da", "load_filtered_session")), paste(label, "Load Filtered Session"), 600)
   shot(x, paste0(label, "-loaded"), "pressed Load Filtered Session")
   probe(x, paste0(label, "-loaded"))
 }
@@ -136,7 +140,7 @@ stricter <- function(x, label) {
       qc_tab(x, "", value)
       prefix <- js(x, "(function(){var b=Array.from(document.querySelectorAll('[id$=\"-apply_filter\"]')).filter(function(e){return e.checkVisibility();})[0];return b?b.id.replace(/apply_filter$/,''):null;})()")
       note("intensity prefix", prefix)
-      undo_until(x, paste0(prefix, "revert_filter"), sub("-.*", "", paste0(if (omic == "lipidomics") "lipid" else "metab", "_intensity_filtered")), paste0(label, "-undo"), 8L)
+      undo_until(x, paste0(prefix, "revert_filter"), sub("-.*", "", paste0(if (omic == "lipidomics") "lipid" else "metab", "_qc_complete")), paste0(label, "-undo"), 8L)
       probe(x, paste0(label, "-reverted"))
       set(x, paste0(prefix, "min_values_per_group"), 3)
       set(x, paste0(prefix, "min_groups"), 2)

@@ -66,7 +66,7 @@ second_import <- function(x, kind) {
     lines <- readLines(path, warn = FALSE)
     skip <- if (kind == "broken") rep(FALSE, length(lines)) else seq_along(lines) %% 5L != 0L
     skip[[1L]] <- TRUE
-    if (kind == "broken") skip[[2L]] <- TRUE
+    skip[[length(skip)]] <- FALSE
     folder <- file.path(tempdir(), paste0("other-", kind)); dir.create(folder, showWarnings = FALSE)
     other <- file.path(folder, basename(path))
     writeLines(if (kind == "broken") c(sub("\t[^\t]+", "\tNothing", lines[[1L]]), "a\tb") else lines[skip], other)
@@ -154,6 +154,17 @@ run_case <- function() {
       step("undo at floor", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), "undo after the design was saved again"); probe(x, "undo-after-resave") })
       later_buttons(x, "resaved")
       first_run(x, "right", "skip", TRUE)
+      # the design changed (one sample taken out) and saved again after the whole analysis
+      step("changed design", {
+        go(x, design_tab)
+        run <- js(x, sprintf("(function(){var e=document.getElementById(%s);if(!e||!e.selectize){return null;}var k=Object.keys(e.selectize.options).filter(function(v){return v;});e.selectize.setValue([k[0]]);return k[0];})()", q(id("design", "builder-samples_to_remove"))))
+        note("sample taken out of the design", run); settle(x)
+        press(x, id("design", "builder-remove_samples"), "design: remove one sample", 120)
+        save_design(x, "changed")
+      })
+      later_buttons(x, "changed")
+      step("undo after a changed design", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), "undo at the changed design"); probe(x, "changed-floor") })
+      first_run(x, "changed2", "skip", TRUE)
       step("save again, undone", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), "undo 1"); save_design(x, "third"); qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), "undo at the new floor"); probe(x, "floor3") })
     },
     "audit-reimport" = {
@@ -165,8 +176,16 @@ run_case <- function() {
       step("load old export", if (grepl("load", argument)) { load_session(x, "loaded"); analyse(x, "loaded") })
       later_buttons(x, "early")
       step("early normalise", { go(x, tabs$norm); press(x, id("norm", "run_normalization"), "early normalise", 300); probe(x, "early-normalise") })
-      step("design", stages$design(x)); probe(x, "design-again")
+      step("design", stages$design(x)); probe(x, "design-again"); boxes(x, "design-again")
       first_run(x, "redo"); report_link(x, "redo"); boxes(x, "redo"); tree(x, "redo")
+      step("tables", { go(x, tabs$da); set <- js(x, "(function(){var t=document.querySelector('[id$=\"da_results_table\"]');var p=t&&t.closest('.tab-pane');if(!p){return null;}var a=document.querySelector('a[data-value=\"'+p.getAttribute('data-value')+'\"][data-toggle=tab],a[data-value=\"'+p.getAttribute('data-value')+'\"]');if(a){a.click();}return p.getAttribute('data-value');})()"); note("results table tab", set); settle(x, 90, 4000); shot(x, "redo-table", "the results table after the second analysis"); go(x, design_tab); settle(x, 60); shot(x, "redo-design", "the design tab after the second analysis") })
+    },
+    "audit-load" = {
+      first_run(x, "first", "skip", FALSE)
+      if (grepl("undo", argument)) step("undo", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo_until(x, id("qc", last_qc[[3L]]), last_qc[[4L]], "undo", 6L) })
+      else step("second import", { second_import(x, "same"); probe(x, "after-import") })
+      step("load the earlier export", load_session(x, "loaded"))
+      step("analyse", analyse(x, "loaded"))
     },
     "audit-managed" = {
       first_run(x, "first", "apply", FALSE)

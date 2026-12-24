@@ -24,8 +24,11 @@ uxveInstallProbe <- function(dir) {
     values <- shiny::reactiveValuesToList(held$bus, all.names = TRUE)
     values <- values[!vapply(values, is.null, NA)]
     values["state_manager"] <- NULL
-    lapply(values[order(names(values))], function(v) if (is.function(v) || is.environment(v)) class(v)[[1L]] else
-      paste(class(v)[[1L]], paste(dim(v) %||% length(v), collapse = "x"), substr(paste(utils::capture.output(utils::str(v, max.level = 1, give.attr = FALSE, vec.len = 3)), collapse = " "), 1L, 160L)))
+    progress <- grep("^filtering_progress", names(values), value = TRUE)
+    steps <- lapply(values[progress], function(v) tryCatch(paste(unlist(methods::slot(v, "steps")), collapse = " > "), error = function(e) conditionMessage(e)))
+    names(steps) <- paste0(progress, "_steps")
+    c(steps, lapply(values[order(names(values))], function(v) if (is.function(v) || is.environment(v)) class(v)[[1L]] else
+      paste(class(v)[[1L]], paste(dim(v) %||% length(v), collapse = "x"), substr(paste(utils::capture.output(utils::str(v, max.level = 1, give.attr = FALSE, vec.len = 3)), collapse = " "), 1L, 160L))))
   }), error = function(e) conditionMessage(e))
   hash_table <- function(value) {
     value <- as.data.frame(value)

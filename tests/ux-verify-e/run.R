@@ -117,6 +117,13 @@ press <- function(x, id, label = id, seconds = 300) {
   found <- js(x, sprintf("(function(){var e=document.getElementById(%s);if(!e){return JSON.stringify({found:false});}var r={found:true,visible:e.checkVisibility(),disabled:!!e.disabled||e.classList.contains('disabled'),label:(e.innerText||'').trim()};e.click();return JSON.stringify(r);})()", q(id)))
   Sys.sleep(1)
   waited <- settle(x, seconds)
+  if (isTRUE(managed$on)) {
+    # the worker's steps are over when no working message is shown
+    end <- Sys.time() + seconds
+    busy <- "Array.from(document.querySelectorAll('.shiny-notification')).filter(function(e){return /Applying [a-z]+ step|\\.\\.\\.|Running|Preparing/.test(e.innerText||'');}).length>0||!!document.querySelector('.shiny-progress-notification,.shiny-progress')"
+    while (Sys.time() < end && isTRUE(js(x, busy))) Sys.sleep(1)
+    waited <- waited + settle(x, seconds)
+  }
   seen <- js(x, sprintf("JSON.stringify({messages:window.__ve.n.filter(function(m){return m.t>=%s;}).map(function(m){return (m.kind?'['+m.kind+'] ':'')+m.text;}),modals:Array.from(document.querySelectorAll('.modal')).filter(function(e){return e.checkVisibility();}).map(function(e){return e.innerText.replace(/\\s+/g,' ').trim();}),gone:!!document.getElementById('msr-disconnect-box')})", format(from, scientific = FALSE, digits = 15)))
   value <- list(control = tryCatch(jsonlite::fromJSON(found), error = function(e) found), seconds = waited, seen = tryCatch(jsonlite::fromJSON(seen, simplifyVector = FALSE), error = function(e) seen))
   note(paste0("PRESS ", label), value)
