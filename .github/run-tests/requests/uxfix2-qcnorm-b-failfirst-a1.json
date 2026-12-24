@@ -1,0 +1,27 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: H1 M1 M2 tests on the previous head",
+ "label": "uxfix2-qcnorm-b-failfirst-a1",
+ "package_commit": "f9dde7f436281d6830788e762556a289983ef98d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-h1-typed-slider-value-browser.R",
+  "test-kit235-lipid-metab-report-parser.R",
+  "test-module-ci-metab-qc.R",
+  "test-ux-g116-internal-standards.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
