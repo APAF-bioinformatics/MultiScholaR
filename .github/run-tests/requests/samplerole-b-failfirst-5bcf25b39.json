@@ -1,0 +1,21 @@
+{
+  "requested_by": "qcrules agent: sample types, audit points (VAL-1253)",
+  "label": "samplerole-b new tests on base 40c3420d",
+  "package_commit": "5bcf25b39a12d6d89124ddade4b6302ee896f5b7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-design-import-refusal.R",
+    "test-ux-g130-sample-role.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
