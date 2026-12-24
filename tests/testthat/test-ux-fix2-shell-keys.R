@@ -9,6 +9,8 @@ uxf5Driver <- function(name, envir = parent.frame()) {
   assign("e2e_launch_spec", envir = spec, function(launch_surface = "run_app") {
     launch <- function() {
       setwd(app_root)
+      options(multischolar.test_mode = FALSE)
+      Sys.setenv(MULTISCHOLAR_TEST_MODE = "false")
       pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
       run_app()
     }

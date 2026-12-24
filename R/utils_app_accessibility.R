@@ -30,6 +30,7 @@ appAccessibilityCss <- function() {
   body.dark-mode div[style*='background-color: #fef5e7'] { color: #212529; }
   body.dark-mode .table-striped:not([style*='background-color']) > tbody > tr:nth-of-type(odd),
   body.dark-mode .table-hover:not([style*='background-color']) > tbody > tr:hover { background-color: #1f2f55; }
+  body.dark-mode div[style='color: #212529;'] table.table { color: #e4e4e4; }
   body.dark-mode table.dataTable tbody tr[style*='background-color: rgb(255, 243, 205)'],
   body.dark-mode table.dataTable tbody tr[style*='background-color: rgb(255, 243, 205)'] > td {
     background-color: #fff3cd !important;
