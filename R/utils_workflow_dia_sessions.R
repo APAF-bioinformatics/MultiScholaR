@@ -1194,8 +1194,19 @@ sanitizeProtImportTable <- function(table, run_col, make_clean_names = janitor::
     if (is.null(run_col) || !run_col %in% names(table)) return(list(data = table, count = NULL))
     original <- unique(as.character(table[[run_col]]))
     mapping <- stats::setNames(make_clean_names(original), original)
-    table[[run_col]] <- mapping[as.character(table[[run_col]])]
-    list(data = table, count = length(original))
+    # G3-22: unnamed, or the old names travel on the column and the design page shows them in its selection boxes.
+    table[[run_col]] <- unname(mapping[as.character(table[[run_col]])])
+    changed <- which(unname(mapping) != original)
+    list(data = table, count = length(original),
+        example = if (length(changed)) c(original[[changed[[1L]]]], mapping[[changed[[1L]]]]))
+}
+
+#' What the import says about sample names it sanitised: one changed name as an example (DRAFT wording for the owner).
+#' @param example `c(imported name, name now)`, or NULL when no name changed.
+#' @noRd
+protImportSanitizedText <- function(example) {
+    if (is.null(example)) return("Sample names sanitized for R compatibility.")
+    sprintf("Names were simplified at import, for example %s is now %s.", example[[1L]], example[[2L]])
 }
 
 #' Describe import results without retaining the source table in the summary.

@@ -306,3 +306,13 @@ test_that("G3-07 the pages say whether the entered batch is in the model", {
   tmt <- list(options = list(list(id = "none")), selected_with_batch = "batch_in_model")
   expect_match(omicNormRuvBatchUseNote(tmt, "none"), "more than one TMT plex", fixed = TRUE)
 })
+
+test_that("G3-22 sanitised run names carry no old names and the change is said with an example", {
+  sanitized <- sanitizeProtImportTable(data.frame(Run = c("126_WT_1", "126_WT_1", "127_KO_1"), q = 1:3), "Run")
+  expect_null(names(sanitized$data$Run))
+  expect_identical(sanitized$data$Run, c("x126_wt_1", "x126_wt_1", "x127_ko_1"))
+  expect_identical(protImportSanitizedText(sanitized$example),
+    "Names were simplified at import, for example 126_WT_1 is now x126_wt_1.")
+  expect_identical(protImportSanitizedText(sanitizeProtImportTable(data.frame(Run = "a_1"), "Run")$example),
+    "Sample names sanitized for R compatibility.")
+})
