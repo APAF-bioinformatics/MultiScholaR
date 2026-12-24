@@ -136,7 +136,8 @@ omicsImportTextLayout <- function(path) {
 #' @param columns The layout for `omicsNonSampleColumns()`. @param force Look even where nothing in the bytes asks to.
 #' @return A list: `mark` (`"."` or `","`); `grouped`, the positions of the columns whose commas separate thousands;
 #'   `unread`, the positions of left-out columns to be kept as text; `notes` (`omicsImportNumberNotes()`), the columns
-#'   the page asks the user to check. An `omics_import_unreadable` error naming a column and a value.
+#'   the page asks the user to check; `marks`, where one column's numbers decide how another's are read: `by`, those
+#'   columns, `columns` and `value`, the ones decided for. An `omics_import_unreadable` error naming a column and a value.
 #' @noRd
 omicsImportDecimalMark <- function(path, delim, layout, columns, force = FALSE) {
     result <- list(mark = ".", grouped = integer(), unread = integer(), notes = omicsImportNumberNotes())
@@ -172,44 +173,77 @@ omicsImportDecimalMark <- function(path, delim, layout, columns, force = FALSE) 
     # Points that separate thousands (1.234,5 or 1.234.567) are not read.
     for (kind in c("point_both", "point_repeated")) if (!is.null(first(kind))) unsure(first(kind))
     thousands <- first("comma_both") %||% first("comma_repeated")
-    if (!is.null(thousands)) {
-        if (!is.null(first("plain_comma"))) {
-            both_marks(first("plain_comma"), thousands, "a comma both as the decimal mark and between thousands")
-        }
-        result$grouped <- which(vapply(found, function(x) {
-            is.null(x$seen$plain_comma) && !is.null(x$seen$comma %||% x$seen$comma_both %||% x$seen$comma_repeated)
-        }, logical(1)))
-        return(result)
+    if (!is.null(thousands) && !is.null(first("plain_comma"))) {
+        both_marks(first("plain_comma"), thousands, "a comma both as the decimal mark and between thousands")
     }
-    comma <- first("comma")
+    comma <- if (is.null(thousands)) first("comma")
     dot <- first("dot")
-    if (!is.null(comma) && !is.null(dot)) both_marks(dot, comma, "both a point and a comma as the decimal mark")
-    # A semicolon file comes from a country that writes decimal commas, where 1.100 is one thousand one hundred.
-    plain_dot <- !is.null(first("plain_dot"))
+    if (!is.null(comma) && !is.null(dot)) {
+        if (!is.null(first("plain_comma"))) both_marks(dot, comma, "both a point and a comma as the decimal mark")
+        refuse(sprintf(paste("%s and %s: a point is used as the decimal mark, and it is not clear whether the comma is",
+            "a second decimal mark or separates thousands, so the file was not read."), sentence(holds(dot)),
+            holds(comma)), c(dot$column, comma$column))
+    }
+    # A semicolon file comes from a country that writes decimal commas, where 1.100 is one thousand one hundred. A
+    # number such as 1,234.5 shows that the point is the decimal mark.
+    plain_dot <- !is.null(first("plain_dot")) || !is.null(first("comma_both"))
     if (identical(delim, ";") && !is.null(dot) && !plain_dot) unsure(dot)
     if (!is.null(comma)) {
         if (is.null(first("plain_comma"))) unsure(comma)
         result$mark <- ","
-    } else if (is.null(dot) && !is.null(first("plain_comma", found[other])) && is.null(first("dot", found[other]))) {
+    } else if (is.null(thousands) && is.null(dot) && !is.null(first("plain_comma", found[other])) &&
+        is.null(first("dot", found[other]))) {
         result$mark <- ","
+    }
+    has <- function(x, kinds) any(kinds %in% names(x$seen))
+    # The columns whose own numbers say how the mark is meant, and those whose numbers could be read either way.
+    marks <- function(shows, open) {
+        by <- headers[vapply(found, shows, logical(1))]
+        left <- which(vapply(found, open, logical(1)))
+        if (length(by) && length(left)) {
+            list(by = by, columns = headers[left],
+                value = vapply(found[left], function(x) x$seen[[1L]]$value, character(1)))
+        }
+    }
+    if (!is.null(thousands)) {
+        grouped <- c("comma_both", "comma_repeated")
+        result$grouped <- which(vapply(found, function(x) {
+            !has(x, "plain_comma") && has(x, c("comma", grouped))
+        }, logical(1)))
+        result$marks <- marks(function(x) has(x, grouped) && !has(x, "plain_comma"),
+            function(x) has(x, "comma") && !has(x, c("plain_comma", grouped)))
+    } else if (identical(result$mark, ",")) {
+        result$marks <- marks(function(x) has(x, "plain_comma"),
+            function(x) has(x, "comma") && !has(x, "plain_comma"))
+    } else if (identical(delim, ";")) {
+        result$marks <- marks(function(x) has(x, c("plain_dot", "comma_both")),
+            function(x) has(x, "dot") && !has(x, c("plain_dot", "comma_both")))
+    }
+    note <- function(kind, seen, among) {
+        rows <- lapply(among, function(i) {
+            value <- Reduce(function(a, b) a %||% b, lapply(seen, function(form) found[[i]]$seen[[form]]$value), NULL)
+            if (!is.null(value)) omicsImportNumberNotes(kind, headers[[i]], value)
+        })
+        result$notes <<- do.call(rbind, c(list(result$notes), rows))
     }
     if (identical(delim, ";") && identical(result$mark, ".") && !plain_dot) {
         result$unread <- which(other & vapply(found, function(x) {
-            !is.null(x$seen$dot) && is.null(x$seen$plain_dot)
+            has(x, "dot") && !has(x, "plain_dot")
         }, logical(1)))
+        note("unread", "dot", result$unread)
     }
-    # Every mark of these columns could also separate thousands: the page names one for the user to check.
-    kind <- if (identical(result$mark, ",")) "comma" else if (!plain_dot) "dot"
-    if (!is.null(kind)) {
+    # Every mark of these columns could also separate thousands: the page names them for the user to check.
+    if (!is.null(thousands)) note("grouped", c("comma", "comma_repeated", "comma_both"), result$grouped)
+    if (identical(result$mark, ",")) {
+        note("comma", "comma", which(vapply(found, function(x) {
+            has(x, "comma") && !has(x, "plain_comma")
+        }, logical(1))))
+    } else if (!plain_dot) {
         # Masses, retention times and scores are written with three decimals: a left-out one of these asks nothing.
         measure <- other & grepl("m/z|m\\.z|mz|mass|mw|rt|retention|score|similarity|s/n|product", tolower(headers))
-        notes <- lapply(found[!(kind == "dot" & measure)], function(x) {
-            if (!is.null(x$seen[[kind]]) && is.null(x$seen[[paste0("plain_", kind)]])) {
-                omicsImportNumberNotes(if (kind == "comma") "comma" else "point", x$seen[[kind]]$column,
-                    x$seen[[kind]]$value)
-            }
-        })
-        result$notes <- do.call(rbind, c(list(result$notes), notes))
+        note("point", "dot", setdiff(which(!measure & vapply(found, function(x) {
+            has(x, "dot") && !has(x, "plain_dot")
+        }, logical(1))), result$unread))
     }
     result
 }
@@ -218,8 +252,8 @@ omicsImportDecimalMark <- function(path, delim, layout, columns, force = FALSE) 
 #' column that is not a number column.
 #' @noRd
 omicsImportColumnMarks <- function(values, column) {
-    cells <- trimws(values)
-    cells <- cells[!is.na(cells) & nzchar(cells)]
+    # `vroom` has trimmed the cells already; a second pass over millions of them takes seconds.
+    cells <- values[!is.na(values) & nzchar(values)]
     forms <- c(point_both = "^[+-]?[0-9]{1,3}(\\.[0-9]{3})+,[0-9]+$",
         comma_both = "^[+-]?[1-9][0-9]{0,2}(,[0-9]{3})+\\.[0-9]*$",
         point_repeated = "^[+-]?[0-9]{1,3}(\\.[0-9]{3}){2,}$",
@@ -245,7 +279,8 @@ omicsImportColumnMarks <- function(values, column) {
 }
 
 #' The columns the page asks the user to check: `kind` (`comma` or `point`: the mark could also separate thousands;
-#' `spaced`: a space or apostrophe separates thousands), `column` and an example `value`.
+#' `grouped`: commas taken out as thousands marks; `unread`: a left-out column kept as text; `spaced`: a space or
+#' apostrophe separates thousands), `column` and an example `value`.
 #' @noRd
 omicsImportNumberNotes <- function(kind = character(), column = character(), value = character()) {
     data.frame(kind = rep_len(kind, length(column)), column = column, value = value, stringsAsFactors = FALSE)
@@ -383,5 +418,6 @@ readOmicsImportTable <- function(path, skip_rows = 0, columns = "msdial") {
     data <- recoverSparseNumericColumns(data, path, skip, decimal = decimal$mark)
     data <- omicsImportUngroup(data, decimal$grouped)
     list(data = data, problems = problems, decimal = decimal$mark, preamble = if (skip == layout$skip) layout$preamble else list(),
-        number_notes = omicsImportCheckNumbers(data, path, layout$delim %||% "\t", checked, columns, decimal))
+        number_notes = omicsImportCheckNumbers(data, path, layout$delim %||% "\t", checked, columns, decimal),
+        number_marks = decimal$marks)
 }
