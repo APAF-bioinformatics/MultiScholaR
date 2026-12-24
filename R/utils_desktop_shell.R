@@ -41,7 +41,8 @@ sendDesktopStep <- function(session, id, running) {
 #' The identity of an omic's finished work: it changes when a step is added, repeated or reverted. For an integration it
 #' is the trained model (its inputs are files that are imported again). For every other omic it is the state owner's
 #' current state, history and saved table, or the import alone before the first saved state. NULL while nothing is
-#' finished. A differential analysis does not change it: the exported session is the table it runs on.
+#' finished. A lipidomics or metabolomics differential analysis does not change it. A proteomics analysis on DIA data
+#' records its settings on the table it ran on, which changes it: the window asks again until the next export.
 #' @param workflow_data The omic's bus.
 #' @noRd
 sessionWorkFingerprint <- function(workflow_data) {
