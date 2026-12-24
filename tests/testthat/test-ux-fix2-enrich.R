@@ -362,3 +362,22 @@ test_that("N4: a very large cutoff is shown in powers of ten", {
   expect_identical(protEnrichValue(1e300), "1e+300")
   expect_identical(c(protEnrichValue(0.05), protEnrichValue(0), protEnrichValue(1e6)), c("0.05", "0", "1000000"))
 })
+
+test_that("G1-27: the tables' buttons name the page they save, and the page says where the whole table is", {
+  table <- data.frame(ID = "GO:1", pvalue = 0.01)
+  options <- NULL
+  capture <- function(data, ...) {
+    options <<- list(...)$options
+    data
+  }
+  renderProtEnrichClusterProfilerResultsTable(table, renderDtFn = function(expr, ...) expr, datatableFn = capture,
+    formatRoundFn = function(shown, columns) shown)
+  labels <- c("Copy this page", "CSV (this page)", "Excel (this page)")
+  expect_identical(vapply(options$buttons, function(button) button$text, ""), labels)
+  options <- NULL
+  renderProtEnrichGprofilerResultsTable(data.frame(p_value = 0.01, term_name = "a"), renderDtFn = function(expr, ...) expr,
+    datatableFn = capture, formatRoundFn = function(shown, columns) shown)
+  expect_identical(vapply(options$buttons, function(button) button$text, ""), labels)
+  html <- as.character(mod_omic_enrich_ui("x", omicGuiConfig("proteomics")$enrichment))
+  expect_match(html, "buttons save the page on screen", fixed = TRUE)
+})

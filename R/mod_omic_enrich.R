@@ -308,6 +308,7 @@ omicEnrichServiceTab <- function(service, ns) {
             # gprofiler2 results table
             DT::DTOutput(ns("gprofiler_results_table")),
             shiny::helpText("g:Profiler gives adjusted p-values only."), # DRAFT WORDING FOR THE OWNER (G3-38)
+            shiny::helpText(omicEnrichWholeTableText()),
             
             shiny::br(),
             
@@ -374,6 +375,7 @@ omicEnrichServiceTab <- function(service, ns) {
             
             # clusterProfileR results table
             DT::DTOutput(ns("clusterprofiler_results_table")),
+            shiny::helpText(omicEnrichWholeTableText()),
             # KIT-203: what the adjusted columns are (OD1: the kept-terms column named with its family)
             shiny::helpText(paste("p.adjust: Benjamini-Hochberg over the terms with at least one listed protein.",
               "p_adjust_family: Benjamini-Hochberg over every term of 10 to 500 tested proteins. qvalue: Storey's",
@@ -935,6 +937,13 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
 #' @noRd
 omicEnrichUnsavedRunText <- function() {
   "The last run was not saved, so its results cannot be downloaded. Press 'Run Enrichment Analysis' again."
+}
+
+#' DRAFT wording (G1-27): the table's buttons save one page; where the whole table is.
+#' @noRd
+omicEnrichWholeTableText <- function() {
+  paste("The Copy, CSV and Excel buttons save the page on screen. 'Download results for this comparison (.zip)' has every",
+    "row, in both directions.")
 }
 
 #' What the page says when it shows no results and the project folder holds result tables of an earlier run (a project
