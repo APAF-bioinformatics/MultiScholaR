@@ -1820,5 +1820,10 @@ omicSliderNumberScript <- function() {
         "  if (!range) return;",
         "  if (!isNaN(value)) { range.update({from: value}); slider.trigger('change'); }",
         "  this.value = range.result.from;",
+        # The slider's own message waits 250 ms; a button clicked at once would run with the value before the typed one.
+        "  if (window.Shiny && Shiny.setInputValue) Shiny.setInputValue($(this).data('slider'), range.result.from);",
+        "});",
+        "$(document).on('keydown', 'input.slider-number', function(e) {",
+        "  if (e.key === 'Enter') { e.preventDefault(); $(this).trigger('change'); }",
         "});", sep = "\n")
 }

@@ -2,6 +2,9 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * All omics: a number typed beside a threshold slider is the value used, also when the button is clicked at once or Enter is pressed. Before, the previous value could be used.
+ * Lipidomics and metabolomics: the Internal Standards tab gives one CV per standard, also when standards share an annotation; before, they were merged into one.
+ * Lipidomics and metabolomics reports: the number of internal standards used per assay is now shown.
  * Metabolomics and lipidomics: after the correlation filter had removed samples and normalisation was run again, applying the same filter again was refused with an untrue reason. It is now applied.
  * Lipidomics and metabolomics, changes results where affected: internal standards are searched in the annotation column, or in the ID column when there is no annotation column, by the same rule everywhere. The page, the analysis record and the report say how many standards were found in each assay and that internal-standard normalisation was not applied where none was found. With the method None and no standard found, the app asks before running.
  * RUV approaches: the 'Tier' column is now 'Advice', with a word in every row, and the section says to keep the default if you are not sure.
