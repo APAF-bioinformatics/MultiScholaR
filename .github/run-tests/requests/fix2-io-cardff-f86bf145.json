@@ -1,0 +1,24 @@
+{
+ "requested_by": "UX fix round two, import-omics: count card tests on the plain merge with lane import-prot (they must fail)",
+ "label": "import-omics probe card fail-first",
+ "package_commit": "f86bf1456773d43a98ae62343ebe3d0f5cce92de",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-card.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
