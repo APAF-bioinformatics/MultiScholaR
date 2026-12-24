@@ -178,6 +178,10 @@ test_that("H1: a normalised table made from another table than the Quality Contr
     withDIAStateScope(f$manager, function() {
         expect_false(diaNormalisationStale(f$manager, current))
         expect_false(diaNormalisationStale(f$manager, NULL))
+        cat("DBG history", unlist(diaStateHistory(f$manager)), "| qc", diaQcTableState(f$manager), "\n")
+        cat("DBG isref", isSavedWorkflowReference(f$old), isSavedWorkflowReference(current), f$old$entity_id == current$entity_id, "\n")
+        utils::str(list(old = readDIALineageRecord(f$manager, f$old), current = readDIALineageRecord(f$manager, current),
+            qc = readDIALineageRecord(f$manager, getDIAStateReference(f$manager, diaQcTableState(f$manager)))), max.level = 4)
         expect_null(discardDIAStaleNormalisation(f$manager, current))
         expect_match(discardDIAStaleNormalisation(f$manager, f$old), "Run Normalization & RUV", fixed = TRUE)
     })
