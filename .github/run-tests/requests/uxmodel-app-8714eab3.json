@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX fix model: the app test (lipid, metab, LFQ) on the final head",
+  "label": "uxmodel-app-8714eab3",
+  "package_commit": "8714eab3688810f57f69c4f48be9fe3357e2397c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix-model.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-ux-fix-model.R": 90
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,39 @@
+{
+  "requested_by": "UX fix model: existing app lanes on the final head",
+  "label": "uxmodel-e2e-8714eab3",
+  "package_commit": "8714eab3688810f57f69c4f48be9fe3357e2397c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-enrichment.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-test-mode-integration.R",
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-lipidomics-canonical.R": 90,
+    "test-e2e-metabolomics-lc-gc.R": 90,
+    "test-e2e-proteomics-dia-limpa.R": 90,
+    "test-e2e-proteomics-dia.R": 90,
+    "test-e2e-proteomics-enrichment.R": 90,
+    "test-e2e-proteomics-tmt-lfq.R": 90,
+    "test-e2e-test-mode-integration.R": 90,
+    "test-e2e-trx-journey.R": 90
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
