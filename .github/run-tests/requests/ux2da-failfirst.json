@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX audit fix lane da: the lane's new tests on the base code (expected to fail)",
+  "label": "ux2da failfirst",
+  "package_commit": "8c685ce7ae6e0cc6677ac32978b3a1fcdd92dc80",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-da-before-columns.R",
+    "test-ux-fix2-da-empty-and-legend.R",
+    "test-ux-fix2-da-figure-words.R",
+    "test-ux-fix2-da-labels.R",
+    "test-ux-fix2-da-numeric-ids.R",
+    "test-ux-fix2-da-qvalue-note.R",
+    "test-ux-fix2-da-session-origin.R",
+    "test-ux-fix2-da-status.R",
+    "test-ux-fix2-da-table-buttons.R",
+    "test-ux-fix2-da-test-help.R",
+    "test-ux-fix2-da-trx-titles.R",
+    "test-ux-fix2-da-wide-figures.R",
+    "test-workflow-omics-sessions.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
