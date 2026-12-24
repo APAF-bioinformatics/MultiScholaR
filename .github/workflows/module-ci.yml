@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "**"
+      - "!ux-desktop-export-1224" # desktop re-test branch: test scripts only; no module CI
     tags:
       - "v*"
   pull_request:
