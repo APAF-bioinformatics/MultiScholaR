@@ -72,6 +72,10 @@ uxfContrast <- "
       return n.nodeType === 3 && n.textContent.trim(); }).map(function(n) { return n.textContent.trim(); }).join(' ');
     if (!own) return;
     if (el.checkVisibility && !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) return;
+    // A box of one pixel that hides what is in it is read out, not shown.
+    for (var up = el.parentElement; up && up !== document.body; up = up.parentElement) {
+      if (up.getBoundingClientRect().width <= 1 && getComputedStyle(up).overflow === 'hidden') return;
+    }
     var r = el.getBoundingClientRect();
     if (r.width < 2 || r.height < 2 || r.bottom + window.scrollY < 0 || r.right + window.scrollX < 0) return;
     var s = getComputedStyle(el), bg = behind(el);
