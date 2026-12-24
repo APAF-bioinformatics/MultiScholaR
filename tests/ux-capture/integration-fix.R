@@ -260,7 +260,7 @@ uxIntegrationFixStages <- function() {
   })
   accent3 <- list(au_accent3 = function(x) {
     ns <- asNamespace("MultiScholaR"); dir <- file.path(fixBase(x), "integration", "lipidomics")
-    input <- ns$readIntegrationInputWithMatrices(dir); r <- input$manifest
+    hh <- new.env(parent = ns); sys.source("tests/testthat/helper-integration-input.R", hh); input <- hh$readIntegrationInputWithMatrices(dir); r <- input$manifest
     m <- list(omic_type = r$omic_type, workflow = r$workflow, matrix_role = r$matrix_role, scale = r$scale, correction = NULL, source_state = list(name = "audit"), sample_id_column = r$sample_id_column,
       group_column = r$group_column, technical_replicate_column = r$technical_replicate_column, biological_sample_column = r$biological_sample_column)
     mats <- lapply(input$views, `[[`, "matrix"); feats <- lapply(input$views, `[[`, "features")

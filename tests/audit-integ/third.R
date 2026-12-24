@@ -28,7 +28,7 @@ unlockBinding("local_tempdir", asNamespace("withr")); assign("local_tempdir", fu
 project <- e$intRecProject(); paths <- project$paths
 tw <- function(x) if (variant == "twin") { for (k in list(c("\u0394", "~D"), c("\u03b1", "~a"), c("\u03b2", "~b"), c("\u03b3", "~g"), c("\u00e9", "~"), c("\u0301", "~"))) x <- gsub(k[1], k[2], x, fixed = TRUE); x } else x
 rewrite <- function(omic) {
-  dir <- file.path(paths$integration_dir, omic); input <- readIntegrationInputWithMatrices(dir); r <- input$manifest
+  dir <- file.path(paths$integration_dir, omic); input <- e$readIntegrationInputWithMatrices(dir); r <- input$manifest
   m <- list(omic_type = r$omic_type, workflow = r$workflow, matrix_role = r$matrix_role, scale = r$scale, correction = NULL, source_state = list(name = "audit"),
     sample_id_column = r$sample_id_column, group_column = r$group_column, technical_replicate_column = r$technical_replicate_column, biological_sample_column = r$biological_sample_column)
   s <- input$samples; b <- s[[m$biological_sample_column]]
