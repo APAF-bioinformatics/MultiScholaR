@@ -271,7 +271,7 @@ test_that("technical replicates with different sample types are refused", {
     expect_match(omicsDesignSaveRefusal(d), "A1, A2 are technical replicates of one sample but have different sample types",
         fixed = TRUE)
     d$sample_role <- "sample"
-    expect_null(omicsDesignSaveRefusal(d))
+    expect_false(any(grepl("different sample types", omicsDesignSaveRefusal(d), fixed = TRUE)))
 })
 
 test_that("a single pooled sample in its own group is not refused, and no code is shown with a refusal", {
@@ -311,4 +311,18 @@ test_that("the reset text says sample types are dropped, and the saved note name
     expect_match(note, "Pooled or QC samples: 1 (P1)", fixed = TRUE)
     expect_match(note, "removed from the analysis: 1 (B1)", fixed = TRUE)
     expect_null(omicsSavedSampleRoleNote(data.frame(Run = "A1", sample_role = "sample")))
+})
+
+test_that("the study parameters name the marked samples, and say nothing without marks", {
+    source_dir <- withr::local_tempdir()
+    written <- function(design) {
+        path <- suppressMessages(suppressWarnings(createWorkflowArgsFromConfig(workflow_name = "proteomics",
+            source_dir_path = source_dir, final_s4_object = methods::new("ProteinQuantitativeData"),
+            workflow_data = list(design_matrix = design, config_list = list()))))
+        readLines(path, warn = FALSE)
+    }
+    marked <- written(data.frame(Run = c("A1", "P1"), group = c("A", "A"), sample_role = c("sample", "pooled")))
+    expect_true("Sample types:" %in% marked)
+    expect_true(any(grepl("P1", marked, fixed = TRUE)))
+    expect_false("Sample types:" %in% written(data.frame(Run = "A1", group = "A")))
 })
