@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX fix model: audit F3, L3 tests before the repair",
+ "label": "model2-ff3-5d4c6578",
+ "package_commit": "5d4c6578511b2bac447a34581f4c2a762ce08d91",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix-model.R",
+  "test-kit314-batch-declaration.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
