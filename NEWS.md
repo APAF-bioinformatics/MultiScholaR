@@ -2,6 +2,10 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (report, enrichment list). A report with an enrichment workbook no longer prints two false lines saying that a saved result table could not be read.
+ * After a report made without 'Save Workflow Arguments', the settings file in the project's source folder is left as it was before, so that a later copy cannot publish the settings of an earlier analysis; a settings file that could not be written is now said on the page.
+ * Opening a session file in a project that holds its own settings file or analysis record keeps both of the project's (none of the session file's is put beside it) and names the kept files on the page.
+ * A copy that reports a failed results workbook now also names the other files that were not copied; a session file that could not be published during a copy no longer leaves an extra archive in the source folder.
  * DRAFT WORDING FOR THE OWNER (report, quality-control sentences). The method text of the reports now says what the analysis did, read from its saved record. A quality-control step that was not run is said to be not applied (before, the DIA-NN, DIA with limpa, LFQ, TMT and RNA reports described the filters, the accession cleanup and Duplicate Removal as done whatever had been run); the sample quality filter and Duplicate Removal give their counts, including none; a fact the record does not hold is said to be not recorded.
  * DRAFT WORDING FOR THE OWNER (report, DIA peptide intensity filter). The method text now gives the rule the app applies, from the recorded settings (threshold percentile; runs per group and groups in which a peptide had to be observed, or every run of every group). It said that a peptide was removed when 50% or more of the samples were below the threshold, which is not the rule.
  * DRAFT WORDING FOR THE OWNER (report, peptide quantities). The DIA reports said that modified peptides are kept as separate entries. They are not: precursor quantities are summed for each stripped peptide sequence, and the text now says so.

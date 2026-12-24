@@ -183,13 +183,20 @@ protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
   if (!isDIANativeSession(manager) || isDIASessionOwnerPending(manager) || is.null(sourceDir)) return(invisible(NULL))
   wanted <- function() diaNativeSessionFileState(manager, sourceDir) %in% c("missing", "older")
   requests <- function() list.dirs(file.path(sourceDir, ".workflow-export"), recursive = FALSE)
+  published <- function() list.files(sourceDir, pattern = "[.]msdia[.]tar$|^native_export_complete_.*[.]json$")
   attempt <- function(make) {
     context <- manager$.context
     pending <- context$export_pending
     before <- requests()
+    earlier <- published()
     tryCatch(make(), error = function(e) {
       context$export_pending <- pending
       unlink(setdiff(requests(), before), recursive = TRUE)
+      # An archive published before the failure that the latest pointer does not name would only be left behind.
+      new <- setdiff(published(), earlier)
+      latest <- tryCatch(jsonlite::read_json(file.path(sourceDir, "filtered_session_latest.json"))$archive,
+        error = function(e) "", warning = function(w) "")
+      if (length(new) && !any(new %in% latest)) unlink(file.path(sourceDir, new))
       logger::log_warn(logger::skip_formatter(paste("Session file not made:", cli::ansi_strip(conditionMessage(e)))))
     })
   }
