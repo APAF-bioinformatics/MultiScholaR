@@ -1010,6 +1010,79 @@ guardDIANormalizationSource <- function(manager, source) {
     source
 }
 
+#' The states the normalisation tab (and what follows it) adds after the Quality Control tab's table (G1-06).
+#' @noRd
+DIA_AFTER_QC_STATES <- c(DIA_NORMALISATION_TAB_STATES, "ruv_covariates", "enrichment_completed")
+
+#' The state holding the Quality Control tab's current table (G1-06): the last state of the active history before any
+#' normalisation-tab state. "initial" means every step, and the saved design, was undone.
+#' @param manager Session owner.
+#' @return A state name.
+#' @noRd
+diaQcTableState <- function(manager) {
+    history <- diaStateHistory(manager)
+    after <- which(history %in% DIA_AFTER_QC_STATES)
+    history[[if (length(after)) after[[1L]] - 1L else length(history)]]
+}
+
+#' Whether the table a normalisation recorded as its input is another table than the Quality Control tab's (G1-06).
+#' FALSE when either record cannot be read.
+#' @param manager Session owner.
+#' @param input The recorded input reference, or NULL.
+#' @return TRUE or FALSE.
+#' @noRd
+diaNormalisedAnotherTable <- function(manager, input) {
+    if (!isSavedWorkflowReference(input)) return(FALSE)
+    recorded <- readDIALineageRecord(manager, input)
+    current <- readDIALineageRecord(manager, getDIAStateReference(manager, diaQcTableState(manager)))
+    !is.null(recorded) && !is.null(current) && !identical(recorded$components, current$components)
+}
+
+#' The refusal of a normalisation when no table is left (G1-06): only a project saved after every step was undone.
+#' @noRd
+abortDIANoQcTable <- function() {
+    rlang::abort(paste0("All Quality Control steps were undone, so there is no table to normalise. Press 'Save Design' ",
+        "on the Design Matrix tab, do the Quality Control steps, then come back here."),
+        class = "prot_norm_no_qc_table")
+}
+
+#' DIA with limpa: a table recorded by an earlier normalisation, and the results made from it, leave the history when
+#' the Quality Control tab's table is another one (G1-06: a project in which the undone table was already used), so
+#' that "Run Normalization & RUV" starts from the current table.
+#' @param manager,norm_data Session owner and the tab's state.
+#' @return TRUE when the history was cut back, invisibly.
+#' @noRd
+returnDIALimpaToQcTable <- function(manager, norm_data) {
+    if (!usesDIAReferenceStates(manager) || !manager$current_state %in% DIA_AFTER_QC_STATES ||
+        !diaNormalisedAnotherTable(manager, norm_data$normalization_input_reference)) return(invisible(FALSE))
+    selectDIAStateReference(manager, diaQcTableState(manager))
+    norm_data$normalization_input_reference <- NULL
+    invisible(TRUE)
+}
+
+#' The DIA_LIMPA covariates step's refusal of a table that is not the Quality Control tab's (G1-06), for the Apply and
+#' the Skip, before anything is stored: the step was taking the correlation result remembered from before an Undo.
+#' A no-op on any other route or owner.
+#' @param manager,norm_data Session owner and the tab's state.
+#' @return TRUE invisibly, or an error of class `prot_norm_no_qc_table` or `prot_ruv_covariates_input_stale`.
+#' @noRd
+assertDIARuvCovariatesCurrent <- function(manager, norm_data) {
+    if (!usesDIAReferenceStates(manager) || !identical(manager$workflow_type, "DIA_LIMPA")) return(invisible(TRUE))
+    refuse <- function(text) rlang::abort(text, class = "prot_ruv_covariates_input_stale")
+    state <- diaQcTableState(manager)
+    if (identical(state, "initial")) abortDIANoQcTable()
+    spec <- readDIALineageRecord(manager, getDIAStateReference(manager, state))
+    if (identical(spec$class, "PeptideQuantitativeData")) refuse(paste0("The Quality Control tab has no protein table ",
+        "at the moment. Finish the Quality Control steps, press 'Run Normalization & RUV', apply or skip the ",
+        "correlation filter, then press this button again."))
+    # The correlation result belongs to this history only while its state is in it.
+    if (!"correlation_filtered" %in% diaStateHistory(manager) ||
+        diaNormalisedAnotherTable(manager, norm_data$normalization_input_reference))
+        refuse(paste0("The table in the Quality Control tab has changed since normalisation was last run. Press ",
+            "'Run Normalization & RUV', then apply or skip the correlation filter, then press this button again."))
+    invisible(TRUE)
+}
+
 #' The normalisation's source (KIT-182, VAL-48; the ticket's 7.1). At the tab's own state (`normalized`,
 #' `ruv_corrected`, `correlation_filtered`; checked first) the table the previous run read, as before (R3), so a
 #' settings change never normalises a normalised table. Otherwise the head when it is a protein or peptide state with no
@@ -1025,9 +1098,14 @@ diaNormalizationSource <- function(manager, norm_data) {
         manager$.context$snapshot$qc_sources$pre_normalization %||%
         getDIAStateReference(manager, "protein_replicate_filtered") %||% getDIAStateReference(manager)
     if (!usesDIAReferenceStates(manager)) return(today())
+    # G1-06: with every step undone, the remembered table is not the user's table any more.
+    if (identical(manager$current_state, "initial")) abortDIANoQcTable()
     if (manager$current_state %in% DIA_NORMALISATION_TAB_STATES) return(guardDIANormalizationSource(manager, today()))
     head <- getDIAStateReference(manager)
     spec <- readDIALineageRecord(manager, head)
+    if (identical(spec$class, "PeptideQuantitativeData") && !diaNormalisedLineage(manager, spec, head = TRUE))
+        rlang::abort(paste0("Normalisation needs the protein table from Quality Control. Finish the Quality Control ",
+            "steps, then press \"Run Normalization & RUV\" again."), class = "prot_norm_peptide_input")
     if (!is.null(spec) && isTRUE(spec$class %in% c("ProteinQuantitativeData", "PeptideQuantitativeData"))) {
         if (!diaNormalisedLineage(manager, spec, head = TRUE)) return(head)
         abortDIANormalisedInput(manager)
@@ -1108,7 +1186,8 @@ qcUndoPlan <- function(manager, target = NULL) {
     if (length(history) < 2L) return(NULL)
     back <- if (is.null(target)) history[[length(history) - 1L]] else target(history)
     position <- match(back, history)
-    if (length(back) != 1L || is.na(position) || position >= length(history)) return(NULL)
+    # G1-06, G1-34: the saved design's table is the floor; "initial" below it holds no table.
+    if (length(back) != 1L || is.na(position) || position >= length(history) || identical(back, "initial")) return(NULL)
     list(back = back, undone = history[(position + 1L):length(history)])
 }
 
@@ -2137,6 +2216,7 @@ runDIAReferenceRuvCovariates <- function(settings, workflow, norm_data, paths, o
 #' @return The source reference.
 #' @noRd
 diaRuvCovariatesSource <- function(manager, norm_data) {
+    assertDIARuvCovariatesCurrent(manager, norm_data)
     source <- norm_data$ruv_covariates_input_reference %||% norm_data$correlation_filtered_obj %||% getDIAStateReference(manager)
     if (!isSavedWorkflowReference(source)) cli::cli_abort("the correlation step must complete before the RUV covariates")
     norm_data$ruv_covariates_input_reference <- source
