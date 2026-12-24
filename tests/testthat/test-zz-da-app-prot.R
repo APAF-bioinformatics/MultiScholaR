@@ -26,7 +26,7 @@ test_that("app probe proteomics DIA limpa", {
         e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 240000L)
         e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 240000L)
         e2e_run_prot_da(driver, timeout = 60000L)
-        e2e_wait_for_step_status(driver, "proteomics", "differential_analysis", "complete", timeout = 600000L)
+        e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 600000L)
         TRUE
     }, error = function(e) {
         da_obs("journey stopped", conditionMessage(e))
