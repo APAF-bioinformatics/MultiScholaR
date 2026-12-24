@@ -290,6 +290,10 @@ ExtractStudyParametersNew <- function(study_params) {
     missing_values_cutoff = as.numeric(s4_prot_filt$groupwise_percentage_cutoff %||% 33.333),
     min_peptidoforms_per_protein = as.numeric(s4_pep_prot_filt$peptidoforms_per_protein_cutoff %||% 2),
     min_peptides_per_sample = as.numeric(s4_sample_filt$peptides_per_sample_cutoff %||% 500),
+    samples_removed = s4_sample_filt$samples_removed,
+    samples_removed_count = s4_sample_filt$samples_removed_count,
+    samples_before_count = s4_sample_filt$samples_before_count,
+    samples_after_count = s4_sample_filt$samples_after_count,
     normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% "cyclicloess",
     
     # RUV parameters
@@ -380,6 +384,11 @@ FormatMethodDetails <- function(numbers) {
   # filters, the peptide-level accession cleanup, the DPC quantification on the named engine, the peptide-count
   # filter on the quantified proteins, no protein missing-value filter, the between-sample normalisation as run
   # (none by default) and RUV-III factors as covariates of the model, not a correction of the matrix.
+  qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
+  qvalue_text <- MultiScholaR:::reportStepText(qc, "qvalue_filtered", glue::glue(
+    "Low-confidence peptide identifications were removed using q-value and proteotypic peptide filtering, retaining ",
+    "only peptides with a q-value threshold of {qvalue_thresh} and {proteotypic_text}."),
+    "The q-value and proteotypic peptide filter")
   recorded <- function(value) !is.null(value) && !identical(value, "not recorded") && !all(is.na(value))
   limpa_route <- isTRUE(numbers$record_present) && recorded(numbers$dpc_engine)
   if (limpa_route) {
@@ -470,6 +479,11 @@ FormatMethodDetails <- function(numbers) {
     "Whether RUV-III batch correction was applied is not recorded for this analysis."
   }
   }
+  if (limpa_route) {
+    peptide_accession_text <- MultiScholaR:::reportPeptideAccessionText(qc)
+    peptide_count_text <- MultiScholaR:::reportPeptideCountText(qc, min_pep, min_forms)
+    correlation_text <- MultiScholaR:::reportCorrelationText(qc)
+  }
   if (limpa_route) return(glue::glue("
 METHOD DETAILS  
 
@@ -479,15 +493,12 @@ SOP reference: [to be completed by the analyst].
 **Data import, filtering and quantification**
 
 Precursor-level identifications and quantities were imported from the DIA-NN main report 
-(one row per precursor and run). Low-confidence peptide identifications were removed 
-using q-value and proteotypic peptide filtering, retaining only peptides with a 
-q-value threshold of {qvalue_thresh} and {proteotypic_text}. Precursor ion intensities were then 
+(one row per precursor and run). {qvalue_text} Precursor ion intensities were then 
 aggregated into peptide-level quantification values, combining all charge states 
 of the same peptide sequence while keeping different modified peptides 
 (peptidoforms) as separate entries. The peptide quantities were arranged as a 
 peptide-by-sample matrix and log2 transformed (values at or below zero treated as 
-missing); one protein accession was chosen per protein group from the FASTA 
-metadata and duplicate peptides of a resolved group were aggregated.
+missing). {peptide_accession_text}
 
 Protein-level quantification was performed with the limpa package's Detection 
 Probability Curve method, DPC-Quant (Li et al., 2025), on the '{dpc_engine}' engine{dpc_engine_version_text}. 
@@ -496,19 +507,38 @@ missing values, DPC-Quant quantifies proteins and handles missing values in one
 statistical model: a detection probability curve fitted on the peptide matrix{dpc_fit} 
 relates peptide intensity to the probability of detection, and maximum posterior 
 estimates with standard errors are returned for every protein in every sample. 
-Proteins were required to have at least {min_pep} unique peptide(s) and {min_forms} 
-peptidoform(s) to be considered for further analysis. No protein-level missing-value 
+{peptide_count_text} No protein-level missing-value 
 filter applies: the quantified matrix is complete. {limpa_norm_text}
 
 {numbers$ruv_design_methods %||% ruv_text}
 
 At each stage, the samples were checked for batch effects using principal component 
 analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the 
-distribution of the Pearson correlation between replicate samples within groups; 
-samples whose correlation with their group fell below the configured threshold were removed.
+distribution of the Pearson correlation between replicate samples within groups. {correlation_text}
 
 Test conditions, deviations from the method and critical reagent details: [to be completed by the analyst].  ",
 .trim = FALSE))
+
+  qvalue_text_initial <- sub("^Low-confidence", "Initially, low-confidence", qvalue_text)
+  intensity_text <- MultiScholaR:::reportStepText(qc, "intensity_filtered", glue::glue(
+    "Intensity threshold filtering was applied to remove peptides where a significant proportion of samples fell below ",
+    "a specified log-intensity threshold. By default, peptides were excluded if {proportion_pct_text} or more of the ",
+    "samples were below the lowest {intensity_cutoff_pct}st percentile of intensity values."),
+    "The peptide intensity filter")
+  min_peptide_text <- MultiScholaR:::reportStepText(qc, "protein_peptide_filtered", glue::glue(
+    "Proteins were required to have a minimum of {min_peptidoforms} peptides, which could include different ",
+    "modifications of the same sequence, to be considered for further analysis."),
+    "The minimum-peptide filter on proteins")
+  sample_text <- MultiScholaR:::reportSampleFilterText(qc, min_peptides_sample, numbers$samples_removed,
+    numbers$samples_removed_count, numbers$samples_before_count, numbers$samples_after_count)
+  peptide_replicate_text <- MultiScholaR:::reportStepText(qc, "replicate_filtered", paste("Peptides appearing in only one replicate across",
+    "all groups were also excluded to maintain measurement reproducibility."), "The peptide replicate filter")
+  protein_filter_text <- MultiScholaR:::reportStepText(qc, "protein_intensity_filtered", glue::glue(
+    "Proteins with {missing_vals_cutoff} percent or more of the samples with missing values or values below the ",
+    "{intensity_cutoff_pct}st percentile of intensity values ",
+    if (isTRUE(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied)) "were discarded from the analysis."
+    else "are discarded by this filter."),
+    "The protein missing-value filter", rule_if_unknown = TRUE)
 
   glue::glue("
 METHOD DETAILS  
@@ -521,25 +551,14 @@ SOP reference: [to be completed by the analyst].
 Precursor-level identifications and quantities were imported from the DIA-NN main report 
 (one row per precursor and run). Peptide and protein quantification was then performed using a series of filtering and 
 aggregation steps to ensure high-confidence identifications and accurate 
-quantification. Initially, low-confidence peptide identifications were removed 
-using q-value and proteotypic peptide filtering, retaining only peptides with a 
-q-value threshold of {qvalue_thresh} and 
-{proteotypic_text}. Precursor ion intensities were then 
+quantification. {qvalue_text_initial} Precursor ion intensities were then 
 aggregated into peptide-level quantification values, combining all charge states 
 of the same peptide sequence while keeping different modified peptides 
 (peptidoforms) as separate entries.
 
-Intensity threshold filtering was applied to remove peptides where a significant 
-proportion of samples fell below a specified log-intensity threshold. By default, 
-peptides were excluded if {proportion_pct_text} or more 
-of the samples were below the lowest {intensity_cutoff_pct}st 
-percentile of intensity values. Proteins were required to have a minimum of 
-{min_peptidoforms} peptides, which could include different 
-modifications of the same sequence, to be considered for further analysis.
+{intensity_text} {min_peptide_text}
 
-Samples with fewer than {min_peptides_sample} peptides were removed to 
-ensure data quality. Peptides appearing in only one replicate across all groups 
-were also excluded to maintain measurement reproducibility.
+{sample_text} {peptide_replicate_text}
 
 Protein-level quantification was performed using the LIMPA (Linear Model-based 
 Imputation for Proteomics Analysis) package with the Detection Probability Curve 
@@ -556,10 +575,7 @@ substitution. The resulting protein quantification matrix contains complete
 log2-transformed intensity values for each protein across all samples.
 
 Using the protein intensity matrix, zero values were replaced with NA denoting 
-these are missing values. Proteins with {missing_vals_cutoff} percent or 
-more of the samples with missing values or values below the 
-{intensity_cutoff_pct}st percentile of intensity values were 
-discarded from the analysis. The data matrix was then log (base 2) transformed and 
+these are missing values. {protein_filter_text} The data matrix was then log (base 2) transformed and 
 {norm_text}
 
 {numbers$ruv_design_methods %||% ruv_text}
@@ -799,7 +815,8 @@ table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{r
 
 ```{r GO Enrichment Section, echo=FALSE}
 # UPDATED: GO enrichment using new organism and UI parameters
-FormatGOEnrichment <- function(numbers) {
+# `findings` is the list of the terms this analysis found (reportEnrichmentFindings); no term is written here.
+FormatGOEnrichment <- function(numbers, findings = "") {
   # KIT-325 (VAL-714): the noun for the deciding value, from the record fact (DRAFT WORDING FOR THE OWNER)
   q_noun <- if (any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)) "adjusted p-value (Benjamini-Hochberg)" else "q-value"
   # Extract organism info (if available in future iterations)
@@ -984,29 +1001,7 @@ following parameters:
 
 {enrichment_tool_text}
 
-Key findings from the GO enrichment analysis are summarised below for each 
-comparison:
-
-Biological Process:
-• Upregulated processes included cellular stress response, metabolic regulation, 
-  and protein folding pathways
-• Downregulated processes were primarily related to cell adhesion, cytoskeletal 
-  organisation, and vesicular transport
-
-Molecular Function:
-• Proteins with binding functions (particularly nucleotide and protein binding) 
-  were significantly enriched
-• Catalytic activities, especially those involved in redox reactions, showed 
-  significant enrichment patterns
-
-Cellular Component:
-• Significant enrichment was observed for proteins localized to membrane-bound 
-  organelles, particularly mitochondria and endoplasmic reticulum
-• Extracellular components showed differential regulation across conditions
-
-The complete list of enriched GO terms with statistics is provided in the 
-supplementary file 'Pathway_enrichment_results.xlsx' within the Publication_tables 
-folder.",
+{findings}",
 .trim = FALSE)
 }
 ```
@@ -1014,9 +1009,9 @@ folder.",
 ```{r STRING DB Enrichment Section, echo=FALSE}
 # NEW: STRING DB enrichment details
 FormatStringDBEnrichment <- function(numbers) {
-  # Extract STRING DB parameters if available
-  q_val_cutoff_val <- numbers$ui_enrichment_q_value_cutoff %||% 0.05
-  
+  string_files_text <- MultiScholaR:::reportStringDbFilesText(file.path(
+    get0("report_publication_figures_dir", ifnotfound = ""), "Enrichment_Plots", "string_db"))
+
   glue::glue("
 STRING DB FUNCTIONAL ENRICHMENT ANALYSIS
 
@@ -1028,11 +1023,9 @@ KEGG pathways, Reactome, WikiPathways, and protein domain databases (Szklarczyk 
 al., 2023).
 
 Analysis Parameters:
-• Proteins were ranked using a combined score: sign(log2FC) × (-log10(FDR))
-• This ranking approach considers both the magnitude and direction of change along 
-  with statistical significance
 • STRING API version 12.0 was queried with values/ranks enrichment method
-• FDR threshold of {q_val_cutoff_val} was applied for significance
+• How the proteins were ranked and which FDR threshold was applied are not 
+  recorded for this analysis
 
 Enrichment Categories Analysed:
 • Gene Ontology (Biological Process, Molecular Function, Cellular Component)
@@ -1040,12 +1033,7 @@ Enrichment Categories Analysed:
 • Protein interaction networks (STRING clusters)
 • Protein domain annotations (InterPro, Pfam, SMART)
 
-Results are presented in Figures showing the top 5 most significantly enriched 
-terms per category. Terms are coloured by statistical significance (-log10(FDR)) 
-with point size indicating the number of proteins mapped to each category. 
-Complete enrichment results with all significant terms are provided in the 
-supplementary file 'all_enrichment_results.tsv' within the pathway_enrichment 
-folder.
+{string_files_text}
 
 References:
 • Szklarczyk et al. (2023). STRING v12: protein-protein association networks with 
@@ -1570,7 +1558,8 @@ Main <- function() {
         ruv_column = "after RUVIII-C correction"),
       interpretation = FormatAnalystInterpretation(),
       de_details     = FormatDEDetails(analysis_results$numbers),
-      go_enrichment  = FormatGOEnrichment(analysis_results$numbers),
+      go_enrichment  = FormatGOEnrichment(analysis_results$numbers,
+        MultiScholaR:::reportEnrichmentFindings(report_publication_tables_dir)),
       stringdb_enrichment = FormatStringDBEnrichment(analysis_results$numbers)
     ),
     table = analysis_results$table,
@@ -1689,10 +1678,12 @@ cat("*Figure 2: Volcano plots of differentially expressed proteins one per compa
 # Report refuses a folder that holds others.
 enrichment_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots")
 enrichment_ran <- dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
+# A run that saved no plot (no significant term) is still a run: the record's enrichment step says so.
+enrichment_recorded <- MultiScholaR:::reportEnrichmentRecorded(get0("report_source_dir", ifnotfound = NULL))
 cat("# GO Enrichment Analysis
 
 ")
-if (enrichment_ran) cat(results_data$content$go_enrichment, "
+if (enrichment_ran || enrichment_recorded) cat(results_data$content$go_enrichment, "
 
 ") else cat("No enrichment result of the current differential analysis is included.
 
@@ -1716,7 +1707,7 @@ if(dir.exists(enrichment_plots_dir)) {
 ```
 
 ```{r Go Enrichment Caption, echo=FALSE, eval=enrichment_ran, results='asis'}
-cat("*Figure 3: GO enrichment analysis showing pathways enriched in differentially expressed proteins. Plots are ordered alphabetically by comparison and direction.*\n\n")
+cat("*Figure 3: GO enrichment results by comparison and direction. Plots are ordered alphabetically by comparison and direction.*\n\n")
 ```
 
 ```{r stringdb_presence, echo=FALSE, results='asis'}
@@ -1745,7 +1736,7 @@ if(dir.exists(stringdb_plots_dir)) {
 ```
 
 ```{r STRING DB Caption, echo=FALSE, eval=stringdb_ran, results='asis'}
-cat("*Figure 4: STRING DB functional enrichment analysis showing enriched categories organised by: (a) Gene Ontology terms, (b) Pathways (KEGG, Reactome, WikiPathways, STRING clusters), (c) Protein domains (InterPro, Pfam, SMART), and (d) Other functional categories.*\n\n")
+cat("*Figure 4: STRING DB functional enrichment figures found in the publication folder.*\n\n")
 ```
 
 # Software and build

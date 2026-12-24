@@ -60,7 +60,15 @@ show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(pat
 
 ## Filtering and normalisation
 
-Genes were filtered with edgeR's filterByExpr on the TMM-scaled library sizes of the design's groups, and genes with zero variance across the samples were removed (`r value(filter_outcomes$genes_before)` genes before filtering, `r value(filter_outcomes$genes_after_filter_by_expr)` after filterByExpr, `r value(filter_outcomes$genes_after_zero_variance)` retained). TMM normalisation factors were computed with edgeR and log2 counts per million (prior count 2) were derived for the figures.
+```{r filtering-text, results = "asis"}
+# DRAFT wording: the filter is described only when the record holds its step.
+cat(MultiScholaR:::reportStepText(MultiScholaR:::reportStepFacts(report_source_dir), "trx_expression_filtered", paste0(
+  "Genes were filtered with edgeR's filterByExpr on the TMM-scaled library sizes of the design's groups, and genes with ",
+  "zero variance across the samples were removed (", value(filter_outcomes$genes_before), " genes before filtering, ",
+  value(filter_outcomes$genes_after_filter_by_expr), " after filterByExpr, ",
+  value(filter_outcomes$genes_after_zero_variance), " retained)."), "The expression filter"),
+  "TMM normalisation factors were computed with edgeR and log2 counts per million (prior count 2) were derived for the figures.\n\n")
+```
 
 ```{r removal-text, results = "asis"}
 # KIT-341 (DRAFT wording): the samples the analyst removed in the sample quality check; nothing for a run without a removal.

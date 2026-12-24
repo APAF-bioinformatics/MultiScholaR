@@ -251,7 +251,7 @@ ExtractStudyParametersNew <- function(study_params) {
   
   # Extract sample filtering information
   samples_removed <- s4_sample_filt$samples_removed %||% character(0)
-  samples_removed_count <- s4_sample_filt$samples_removed_count %||% 0
+  samples_removed_count <- s4_sample_filt$samples_removed_count %||% NA
   samples_before_count <- s4_sample_filt$samples_before_count %||% NA
   samples_after_count <- s4_sample_filt$samples_after_count %||% NA
   
@@ -417,64 +417,38 @@ FormatMethodDetails <- function(numbers) {
   proteotypic_text <- if (isTRUE(proteotypic_pep_only)) 'only those that are proteotypic' else 'including non-proteotypic peptides'
   
   # Generate FASTA text BEFORE glue block (with robust NULL checks)
-  fasta_text <- tryCatch({
-    if (!is.null(numbers$fasta_format) && !is.na(numbers$fasta_format) && nzchar(numbers$fasta_format)) {
-      if (numbers$fasta_format == "standard_uniprot") {
-        "Protein identifications were validated against a standard UniProt FASTA database, providing comprehensive protein metadata including evidence levels, reviewed status, gene names, and isoform information. This metadata was used to select the highest-quality protein identifications during accession cleanup."
-      } else {
-        paste0("Protein identifications were validated against a ", numbers$fasta_format, 
-               " FASTA database containing ", numbers$fasta_num_sequences %||% "N/A", 
-               " sequences. Note that comprehensive UniProt metadata (protein evidence levels, reviewed status) was not available for this reference database, and accession selection was based primarily on sequence length and alphabetical ordering.")
-      }
-    } else {
-      "Protein identifications were validated against the provided FASTA reference database."
-    }
-  }, error = function(e) {
-    "Protein identifications were validated against the provided FASTA reference database."
-  })
+  qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
+  fasta_text <- MultiScholaR:::reportFastaText(qc, numbers$fasta_format, numbers$fasta_num_sequences,
+    numbers$accession_cleanup_applied)
   
   # Generate accession cleanup text BEFORE glue block (with robust NULL checks)
-  accession_cleanup_text <- tryCatch({
-    cleanup_applied_val <- numbers$accession_cleanup_applied %||% "FALSE"
-    # Handle character "TRUE"/"FALSE" or logical TRUE/FALSE
-    cleanup_applied <- if (is.character(cleanup_applied_val)) {
-      tolower(cleanup_applied_val) == "true"
+  accession_applied_text <- local({
+    # Check metadata availability
+    has_evidence_val <- numbers$fasta_has_protein_evidence %||% "FALSE"
+    has_metadata <- if (is.character(has_evidence_val)) {
+      tolower(has_evidence_val) == "true"
     } else {
-      isTRUE(cleanup_applied_val)
+      isTRUE(has_evidence_val)
     }
     
-    if (cleanup_applied) {
-      # Check metadata availability
-      has_evidence_val <- numbers$fasta_has_protein_evidence %||% "FALSE"
-      has_metadata <- if (is.character(has_evidence_val)) {
-        tolower(has_evidence_val) == "true"
-      } else {
-        isTRUE(has_evidence_val)
-      }
-      
-      metadata_basis <- if (has_metadata) {
-        "protein evidence levels, sequence length, and database annotation quality"
-      } else {
-        "sequence length and alphabetical ordering"
-      }
-      
-      paste0("Protein groups containing multiple accessions (separated by '", 
-             numbers$accession_delimiter %||% ";", 
-             "' delimiters) were resolved by selecting the best representative protein based on ",
-             metadata_basis, 
-             ". Quantitative values for proteins within the same group were aggregated using the '",
-             numbers$accession_aggregation_method %||% "mean",
-             "' method, reducing ",
-             numbers$accession_proteins_before %||% "N/A",
-             " protein groups to ",
-             numbers$accession_proteins_after %||% "N/A",
-             " unique protein identifications.")
+    metadata_basis <- if (has_metadata) {
+      "protein evidence levels, sequence length, and database annotation quality"
     } else {
-      ""
+      "sequence length and alphabetical ordering"
     }
-  }, error = function(e) {
-    ""
+    
+    paste0("Protein groups containing multiple accessions (separated by '", 
+           numbers$accession_delimiter %||% ";", 
+           "' delimiters) were resolved by selecting the best representative protein based on ",
+           metadata_basis, 
+           ". Quantitative values for proteins within the same group were aggregated using the '",
+           numbers$accession_aggregation_method %||% "mean",
+           "' method", if (ReportKnown(numbers$accession_proteins_before) &&
+             ReportKnown(numbers$accession_proteins_after)) paste0(", reducing ", numbers$accession_proteins_before,
+             " protein groups to ", numbers$accession_proteins_after, " unique protein identifications"), ".")
   })
+  accession_cleanup_text <- MultiScholaR:::reportAccessionText(qc, accession_applied_text,
+    numbers$accession_cleanup_applied)
   
   # Generate protein count text BEFORE glue block
   qc_count_text <- if(!is.null(numbers$protein_count_qc) && !is.na(numbers$protein_count_qc)) {
@@ -508,25 +482,26 @@ FormatMethodDetails <- function(numbers) {
     earlier = paste0("Intensities below the ", protein_cutoff_pct, protein_cutoff_suffix, " percentile of all \n",
       "intensities in the table were treated as missing."), dia = TRUE)
   
-  # Generate sample filtering summary text BEFORE glue block
-  sample_filter_summary <- ""
-  if (!is.null(numbers$samples_before_count) && !is.na(numbers$samples_before_count) && 
-      !is.null(numbers$samples_after_count) && !is.na(numbers$samples_after_count)) {
-    sample_filter_summary <- paste0(
-      " Of ", numbers$samples_before_count, " initial samples, ", 
-      numbers$samples_after_count, " samples were retained after filtering."
-    )
-  }
+  # What each quality-control step did, from the analysis record (DRAFT wording). A step that was not applied is said
+  # to be not applied; without a record of the whole history it is said to be not recorded.
+  qvalue_text <- MultiScholaR:::reportStepText(qc, "qvalue_filtered", glue::glue(
+    "Initially, low-confidence peptide identifications were removed using q-value and proteotypic peptide filtering, ",
+    "retaining only peptides with a q-value threshold of {qvalue_thresh} and {proteotypic_text}."),
+    "The q-value and proteotypic peptide filter")
+  intensity_text <- MultiScholaR:::reportStepText(qc, "intensity_filtered", glue::glue(
+    "Intensity threshold filtering was applied to remove peptides where a significant proportion of samples fell below ",
+    "a specified log-intensity threshold. By default, peptides were excluded if {proportion_pct_text} or more of the ",
+    "samples were below the lowest {intensity_cutoff_pct}st percentile of intensity values."),
+    "The peptide intensity filter")
+  min_peptide_text <- MultiScholaR:::reportStepText(qc, "protein_peptide_filtered", glue::glue(
+    "Proteins were required to have a minimum of {min_peptidoforms} peptides, which could include different ",
+    "modifications of the same sequence, to be considered for further analysis."),
+    "The minimum-peptide filter on proteins")
+  sample_text <- MultiScholaR:::reportSampleFilterText(qc, min_peptides_sample, numbers$samples_removed,
+    numbers$samples_removed_count, numbers$samples_before_count, numbers$samples_after_count)
+  peptide_replicate_text <- MultiScholaR:::reportStepText(qc, "replicate_filtered", paste("Peptides appearing in only one replicate across",
+    "all groups were also excluded to maintain measurement reproducibility."), "The peptide replicate filter")
   
-  # Generate removed samples list text BEFORE glue block
-  removed_samples_text <- ""
-  if (!is.null(numbers$samples_removed) && length(numbers$samples_removed) > 0) {
-    removed_samples_text <- paste0(
-      " The following samples were removed due to insufficient peptide counts: ", 
-      paste(numbers$samples_removed, collapse = ", "), "."
-    )
-  }
-
   # KIT-227: the RUV sentence states what was run, by the recorded state: applied, not applied or not recorded (the
   # record's outcome, else the file's sections); the mode (the record's ruv_mode, else the file's separation metric),
   # the analyst's percentage for a manual run and the grouping (the record's, else the file's). A value written as
@@ -621,6 +596,14 @@ FormatMethodDetails <- function(numbers) {
     }
   }
 
+  protein_filter_done <- isTRUE(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied)
+  protein_filter_text <- MultiScholaR:::reportStepText(qc, "protein_intensity_filtered", c(
+    if (protein_filter_done) paste("Protein filtering was then applied based on missing value patterns and intensity",
+      "thresholds to ensure robust statistical analysis. "), glue::glue(
+    "{threshold_values_text} Within each experimental group a protein failed if the share of its ",
+    "values that were missing exceeded the allowed share, {missing_vals_cutoff}% (shown rounded to three decimals); ",
+    "{cross_groups_text}")), "The protein missing-value filter", rule_if_unknown = TRUE)
+
   glue::glue("
 METHOD DETAILS  
 
@@ -632,36 +615,21 @@ SOP reference: [to be completed by the analyst].
 Precursor-level identifications and quantities were imported from the DIA-NN main report 
 (one row per precursor and run). Peptide and protein quantification was then performed using a series of filtering and 
 aggregation steps to ensure high-confidence identifications and accurate 
-quantification. Initially, low-confidence peptide identifications were removed 
-using q-value and proteotypic peptide filtering, retaining only peptides with a 
-q-value threshold of {qvalue_thresh} and 
-{proteotypic_text}. Precursor ion intensities were then 
+quantification. {qvalue_text} Precursor ion intensities were then 
 aggregated into peptide-level quantification values, combining all charge states 
 of the same peptide sequence while keeping different modified peptides 
 (peptidoforms) as separate entries.
 
-Intensity threshold filtering was applied to remove peptides where a significant 
-proportion of samples fell below a specified log-intensity threshold. By default, 
-peptides were excluded if {proportion_pct_text} or more 
-of the samples were below the lowest {intensity_cutoff_pct}st 
-percentile of intensity values. Proteins were required to have a minimum of 
-{min_peptidoforms} peptides, which could include different 
-modifications of the same sequence, to be considered for further analysis.
+{intensity_text} {min_peptide_text}
 
 **Sample quality control and filtering**
 
-Samples with poor performance, indicated by an unusually low number of identified 
-peptides, were identified and removed to ensure data quality and reliable downstream 
-analysis. Such samples may be compromised due to issues in sample preparation, 
-instrument performance, or other technical factors. Including these low-quality samples 
-in downstream analysis could introduce bias and reduce the statistical power to detect 
-true biological differences. Samples with fewer than {min_peptides_sample} peptides 
-were excluded from further analysis. This minimum peptide threshold ensures that all 
-retained samples have sufficient protein coverage for reliable quantification and 
-statistical testing.{sample_filter_summary}{removed_samples_text}
+Samples with an unusually low number of identified peptides may be compromised due to 
+issues in sample preparation, instrument performance, or other technical factors. 
+Including such samples in downstream analysis could introduce bias and reduce the 
+statistical power to detect true biological differences. {sample_text}
 
-Peptides appearing in only one replicate across all groups were also excluded to 
-maintain measurement reproducibility. Protein-level quantification was performed using 
+{peptide_replicate_text} Protein-level quantification was performed using 
 the IQ algorithm, implementing the maxLFQ algorithm to generate protein abundance 
 values. Peptide intensities were aggregated into protein-level quantification without 
 normalisation at this stage, resulting in a protein quantification matrix with 
@@ -674,10 +642,7 @@ log2-transformed intensity values for each protein across all samples.
 {accession_cleanup_text}{mixed_species_text}{qc_count_text}
 
 Using the protein intensity matrix, zero values were replaced with NA denoting 
-these are missing values. Protein filtering was then applied based on missing 
-value patterns and intensity thresholds to ensure robust statistical analysis. 
-{threshold_values_text} Within each experimental group a protein 
-failed if the share of its values that were missing exceeded the allowed share, {missing_vals_cutoff}% (shown rounded to three decimals); {cross_groups_text} 
+these are missing values. {protein_filter_text} 
 The data matrix was then log (base 2) transformed and {norm_text}
 
 {numbers$ruv_design_methods %||% ruv_text}{ruv_count_text}
@@ -841,7 +806,8 @@ table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{r
 
 ```{r GO Enrichment Section, echo=FALSE}
 # UPDATED: GO enrichment using new organism and UI parameters
-FormatGOEnrichment <- function(numbers) {
+# `findings` is the list of the terms this analysis found (reportEnrichmentFindings); no term is written here.
+FormatGOEnrichment <- function(numbers, findings = "") {
   # KIT-325 (VAL-714): the noun for the deciding value, from the record fact (DRAFT WORDING FOR THE OWNER)
   q_noun <- if (any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)) "adjusted p-value (Benjamini-Hochberg)" else "q-value"
   # Extract organism info (if available in future iterations)
@@ -1026,21 +992,7 @@ following parameters:
 
 {enrichment_tool_text}
 
-Key findings from the GO enrichment analysis are summarised below for each 
-comparison:
-
-Biological Process:
-
-
-Molecular Function:
-
-
-Cellular Component:
-
-
-The complete list of enriched GO terms with statistics is provided in the 
-supplementary file 'Pathway_enrichment_results.xlsx' within the Publication_tables 
-folder.",
+{findings}",
 .trim = FALSE)
 }
 ```
@@ -1594,7 +1546,8 @@ Main <- function() {
       interpretation = FormatAnalystInterpretation(),
       de_details     = FormatDEDetails(analysis_results$numbers),
       de_summary     = de_summary_text,
-      go_enrichment  = FormatGOEnrichment(analysis_results$numbers)
+      go_enrichment  = FormatGOEnrichment(analysis_results$numbers,
+        MultiScholaR:::reportEnrichmentFindings(report_publication_tables_dir))
     ),
     table = analysis_results$table,
     numbers = analysis_results$numbers
@@ -1735,10 +1688,12 @@ cat("*Figure 3: Volcano plots of differentially expressed proteins one per compa
 # Report refuses a folder that holds others.
 enrichment_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots")
 enrichment_ran <- dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
+# A run that saved no plot (no significant term) is still a run: the record's enrichment step says so.
+enrichment_recorded <- MultiScholaR:::reportEnrichmentRecorded(get0("report_source_dir", ifnotfound = NULL))
 cat("# GO Enrichment Analysis
 
 ")
-if (enrichment_ran) cat(results_data$content$go_enrichment, "
+if (enrichment_ran || enrichment_recorded) cat(results_data$content$go_enrichment, "
 
 ") else cat("No enrichment result of the current differential analysis is included.
 
@@ -1762,7 +1717,7 @@ if(dir.exists(enrichment_plots_dir)) {
 ```
 
 ```{r Go Enrichment Caption, echo=FALSE, eval=enrichment_ran, results='asis'}
-cat("*Figure 4: GO enrichment analysis showing pathways enriched in differentially expressed proteins. Plots are ordered alphabetically by comparison and direction.*\n\n")
+cat("*Figure 4: GO enrichment results by comparison and direction. Plots are ordered alphabetically by comparison and direction.*\n\n")
 ```
 
 # Software and build

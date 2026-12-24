@@ -443,7 +443,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # paths disabled) is named to the user, not only logged; the copy and the report stay refused until it is written.
         # KIT-052, KIT-206; KIT-207 (SD-4): a file the save could not write, or refused, is named to the user.
         named <- inherits(error, c("workflow_figure_unwritten", "prot_norm_correlation_input_stale", "workflow_export_dependency_missing",
-            "integration_input_invalid"))
+            "integration_input_invalid", "workflow_summary_file_unwritten"))
         if (named) {
             notify(paste("The session could not be saved:", cli::ansi_strip(conditionMessage(error))), "error", NULL)
         }
@@ -453,7 +453,8 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 paste("Description:", description), paste("Timestamp:", Sys.time()),
                 paste("Error:", conditionMessage(error))), basicParamsFile)
         }
-        notify("Study parameters saved with warnings", "warning", 5)
+        # Not said when the settings file itself is what could not be written.
+        if (!inherits(error, "workflow_summary_file_unwritten")) notify("Study parameters saved with warnings", "warning", 5)
         notifyInputRemoved(if (named || reasonShown) "failed" else "failed_unnamed")
         failed(error)
         invisible(basicParamsFile)
@@ -474,10 +475,17 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         assertWorkflowSummaryHeadFinal(workflowData, omicType)
         assertWorkflowSummaryDaCurrent(workflowData, omicType, paths)
         state <- workflowSummaryFinalState(config, workflowData, omicType, catFn)
-        studyParamsFile <- createWorkflowArgsFn(workflow_name = label, description = description,
+        # A settings file another program holds open is named; the raw error does not say which file it was.
+        studyParamsFile <- tryCatch(createWorkflowArgsFn(workflow_name = label, description = description,
             source_dir_path = paths$source_dir, final_s4_object = state$finalS4Object, contrasts_tbl = state$contrastsTbl,
             workflow_data = workflowData,
-            omic_type = omicType)
+            omic_type = omicType), error = function(e) {
+            # Asked of the file itself, not of R's message, which is in the session's language.
+            if (workflowSummaryFileWritable(file.path(paths$source_dir, "study_parameters.txt"))) stop(e)
+            rlang::abort(sprintf(paste("the settings file study_parameters.txt in %s was not written. If it is open in",
+                "another program, close it, then press 'Save Workflow Arguments' again."), paths$source_dir),
+                class = "workflow_summary_file_unwritten")
+        })
         # KIT-031: the analysis record, derived from the owner's head, beside study_parameters.txt.
         if (workflowSummaryRecords(config, workflowData)) {
             recordFile <- file.path(paths$source_dir, "analysis_record.json")
@@ -562,6 +570,99 @@ startWorkflowSummaryIntegrationExport <- function(config, workflowData, omicType
     done(if (route) notice else TRUE)
 }
 
+#' Whether a file can be opened for writing; nothing is written and a file the check made is removed.
+#' @param path The file.
+#' @return TRUE or FALSE.
+#' @noRd
+workflowSummaryFileWritable <- function(path) {
+    existed <- file.exists(path)
+    closed <- function() FALSE
+    writable <- tryCatch({
+        close(file(path, "a"))
+        TRUE
+    }, error = function(e) closed(), warning = function(w) closed())
+    if (writable && !existed) unlink(path)
+    writable
+}
+
+#' Sentences of earlier report templates that are withdrawn because they were not taken from the analysis. A project's
+#' own copy of a template that holds one is replaced by the current template (`workflowReportReplaceWithdrawn`).
+#' @return Character vector of fixed sentences, none of which a current template holds.
+#' @noRd
+workflowReportWithdrawnSentences <- function() c(
+    "Key findings from the GO enrichment analysis are summarised",
+    "Upregulated processes included cellular stress response",
+    # lipidomics and metabolomics: findings that were never filled in
+    "Key findings from the pathway enrichment analysis are summarized",
+    # LFQ and TMT, DIA-NN, DIA with limpa: removals stated whether or not anything was removed
+    "Duplicate protein entries were removed to prevent redundancy",
+    "were identified and removed to ensure data quality",
+    "Samples with fewer than {min_peptides_sample} peptides were removed to",
+    # transcriptomics: a filter described whether or not it was applied
+    "genes with zero variance across the samples were removed (`r")
+
+#' Replace a project's report template that holds a withdrawn sentence by the packaged one. The earlier file is kept
+#' under a name no file has.
+#' @param templatePath The project's template. @param packageFile The packaged template. @param notify The page's notices.
+#' @return TRUE when replaced, FALSE when nothing was to be replaced.
+#' @noRd
+workflowReportReplaceWithdrawn <- function(templatePath, packageFile, notify) {
+    if (!file.exists(templatePath) || !nzchar(packageFile) || !file.exists(packageFile)) return(FALSE)
+    text <- paste(readLines(templatePath, warn = FALSE), collapse = "\n")
+    held <- vapply(workflowReportWithdrawnSentences(), grepl, logical(1), x = text, fixed = TRUE, useBytes = TRUE)
+    if (!any(held)) return(FALSE)
+    stem <- paste0(tools::file_path_sans_ext(templatePath), "_earlier")
+    kept <- paste0(stem, ".rmd")
+    number <- 1L
+    while (file.exists(kept)) {
+        number <- number + 1L
+        kept <- paste0(stem, "_", number, ".rmd")
+    }
+    failed <- sprintf(paste("the report template %s holds withdrawn sentences and could not be replaced. Close it if it",
+        "is open in another program, then press 'Generate Report' again."), templatePath)
+    if (!file.rename(templatePath, kept)) rlang::abort(failed, class = "workflow_report_template_kept")
+    if (!file.copy(packageFile, templatePath)) {
+        file.rename(kept, templatePath)
+        rlang::abort(failed, class = "workflow_report_template_kept")
+    }
+    notify(sprintf(paste("This project's report template held fixed sentences that did not come from your analysis, so",
+        "the current template is used. Your earlier file is kept as %s in %s; if you had changed it, copy your changes",
+        "into %s."), basename(kept), dirname(kept), basename(templatePath)), "warning", NULL)
+    TRUE
+}
+
+#' Whether the project holds differential analysis result tables (the files the copy reads).
+#' @param paths The omic's project folders.
+#' @param omicType The omic.
+#' @return TRUE or FALSE.
+#' @noRd
+workflowSummaryHasDaResults <- function(paths, omicType) {
+    pattern <- if (identical(omicType, "transcriptomics")) "^de_results_.+[.]csv$" else "^(da|de)_.+_long_annot[.]xlsx$"
+    length(list.files(paths$da_output_dir %||% character(), pattern = pattern)) > 0L
+}
+
+#' What a copy lacks because it was never made: no differential analysis, or no heat map (proteomics' `Heatmap/` is
+#' written by 'Save Heatmap', lipidomics' and metabolomics' `Heatmaps/` by the differential analysis).
+#' @param paths The omic's project folders.
+#' @param omicType The omic.
+#' @return One sentence, or NULL.
+#' @noRd
+workflowSummaryNotMadeText <- function(paths, omicType) {
+    if (!workflowSummaryHasDaResults(paths, omicType)) {
+        return("No differential analysis has been run, so the copy holds no differential results.")
+    }
+    folder <- switch(omicType, proteomics = "Heatmap", lipidomics = , metabolomics = "Heatmaps", NULL)
+    graphs <- paths$publication_graphs_dir
+    if (is.null(folder) || is.null(graphs)) return(NULL)
+    # A heat map saved by hand in lipidomics or metabolomics is in `Heatmap/`, which their copy does not take, also
+    # beside the differential analysis's own heat maps.
+    if (!identical(folder, "Heatmap") && length(list.files(file.path(graphs, "Heatmap"), recursive = TRUE))) {
+        return(paste0("The saved heat map is not included in the copy. It is in ", file.path(graphs, "Heatmap"), "."))
+    }
+    if (length(list.files(file.path(graphs, folder), recursive = TRUE))) return(NULL)
+    "No heat map was saved, so the copy holds none."
+}
+
 #' Copy the results to the publication directory: the fallback `study_parameters.txt` when the parameters were not
 #' saved; the contrasts and design from the bus, else the source directory's tables; the `project_dirs` global, assigned
 #' only when absent (`copy$inherits`); the gate (`copy$gate`); the exported `copyToResultsSummary(..., force = TRUE)`;
@@ -611,11 +712,9 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         if (is.null(contrastsTbl) && file.exists(file.path(paths$source_dir, "contrasts_tbl.tab"))) {
             contrastsTbl <- readr::read_tsv(file.path(paths$source_dir, "contrasts_tbl.tab"), show_col_types = FALSE)
         }
+        if (identical(omicType, "proteomics")) protSummaryEnsureSessionFile(workflowData, paths$source_dir)
         if (!is.null(config$copy$gate)) config$copy$gate()
-        if (!exists("project_dirs", envir = .GlobalEnv, inherits = config$copy$inherits)) {
-            catFn("SESSION SUMMARY: Setting project_dirs in global environment\n")
-            assign("project_dirs", projectDirs, envir = .GlobalEnv)
-        }
+        useWorkflowProjectDirs(config, projectDirs, catFn)
         # P-30 route B: the copy's workbook transients are freed by R but kept by the allocator, so its free pages are
         # returned once the copy has returned or failed. `copyToResultsSummary` itself is unchanged for notebook callers.
         # KIT-219 (VAL-187): only the files the current enrichment made are copied; NULL (a manager that is not a
@@ -666,11 +765,12 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             logger::log_error(logger::skip_formatter(paste("Combined results workbook failed:",
                 workflowSummaryWorkbookFailureText(failed))))
         } else if (!is.null(notCurrent)) {
-            notify(paste0(if (length(optional) > 0L) "Publication files copied with optional missing artifacts." else
-                "Publication files copied.", left), "warning", 10)
+            notify(paste0("Publication files copied.", if (length(optional) > 0L)
+                paste0(" ", omicSummaryNotCopiedText(optional)), left), "warning", 10)
+        } else if (length(optional) > 0L) {
+            notify(paste("Publication files copied.", omicSummaryNotCopiedText(optional)), "warning", 10)
         } else {
-            notify(if (length(optional) > 0L) "Publication files copied with optional missing artifacts" else
-                "Publication files copied", if (length(optional) > 0L) "warning" else "message", 5)
+            notify("Publication files copied", "message", 5)
         }
         list(fallbackWritten = fallbackWritten, required = required, optional = optional, failed = failed,
             contrastsTbl = contrastsTbl, designMatrix = designMatrix, error = NULL)
@@ -713,6 +813,20 @@ reclaimWorkflowSummaryCopyMemory <- function() {
     }))
 }
 
+#' The global `project_dirs`, which the copy and the report templates read, set to this project's folders at every
+#' press: it can be left over from before an omic was added, or from an earlier project of this R session.
+#' @param config The omic's summary configuration (`copy$inherits` as in the lookup it replaces).
+#' @param projectDirs The current project's folders by omic.
+#' @return NULL invisibly.
+#' @noRd
+useWorkflowProjectDirs <- function(config, projectDirs, catFn = cat) {
+    if (!identical(get0("project_dirs", envir = .GlobalEnv, inherits = config$copy$inherits), projectDirs)) {
+        catFn("SESSION SUMMARY: Setting project_dirs in global environment\n")
+        assign("project_dirs", projectDirs, envir = .GlobalEnv)
+    }
+    invisible(NULL)
+}
+
 #' Generate the report: the template (`report$template`, a file name or the route's resolver), ensured in the project's
 #' `scripts/<omic>/` (copied from the package's `reports/<dir>/`, else downloaded from GitHub), then the exported
 #' `RenderReport`, then the analysis record bundle (before or after the success notice, `report$record_after_success`).
@@ -748,6 +862,7 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         return(invisible(list(path = NULL, template = NULL, templateSource = NULL, bundleError = NULL)))
     }
     report <- config$report
+    useWorkflowProjectDirs(config, projectDirs, catFn)
     within("Generating report...", {
         # KIT-108 W4: proteomics shows the route's detection first; its resolver returns the template with the route's
         # details (`templateFilename`).
@@ -758,6 +873,14 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         catFn(sprintf("REPORT: Selected template: %s\n", template))
         templatePath <- file.path(paths$base_dir, "scripts", omicType, template)
         templateSource <- "existing"
+        replaced <- tryCatch(workflowReportReplaceWithdrawn(templatePath,
+            system.file("reports", report$dir, template, package = "MultiScholaR"), notify),
+            workflow_report_template_kept = function(e) e)
+        if (inherits(replaced, "error")) {
+            notify(paste("Report generation failed:", cli::ansi_strip(conditionMessage(replaced))), "error", 15)
+            return(list(path = NULL, template = template, templateSource = NULL, bundleError = NULL))
+        }
+        if (replaced) templateSource <- "package"
         missing <- !file.exists(templatePath)
         if (missing || isTRUE(report$checking_progress_always)) {
             progress(0.2, paste("Checking for", template, "template..."))

@@ -444,7 +444,10 @@ test_that("KIT-227 G1: Automatic on the group column prints the base text byte f
             if (identical(name, "TMT")) base_method <- k272Substitute(base_method, k416OldTmtImport, k416NewTmtImport)
             if (identical(case, "file_only") && name %in% k227Proteomics) base_method <- k272Substitute(base_method,
                 k280OldFilterSentence(name), k280NewFilterSentence)
-            expect_identical(head$method, base_method, info = info)
+            # The quality-control sentences before the transformation now follow the record's steps (a later declared
+            # edit; test-ux-fix2-report-sentences.R): from the transformation on, every byte is the base's.
+            transformed <- function(text) sub("(?s)^.*?log \\(base 2\\) transformed", "", text, perl = TRUE)
+            expect_identical(transformed(head$method), transformed(base_method), info = info)
             base_results <- k272Substitute(base$results, k272OldBullet, k272NewBullet)
             base_results <- k272Substitute(base_results, k272OldPca, k272NewPca)
             expect_identical(head$results, base_results, info = info)
