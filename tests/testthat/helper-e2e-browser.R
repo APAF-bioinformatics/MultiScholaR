@@ -1424,6 +1424,8 @@ e2e_run_prot_normalization_export <- function(
     "Correlation Filtering",
     timeout = timeout
   )
+  e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "norm", "min_pearson_correlation_threshold"), 1, timeout = timeout)
+  e2e_click_input_id(driver, e2e_input_id("proteomics", "norm", "apply_correlation_filter"), timeout = timeout)
   e2e_click_input_id(driver, e2e_input_id("proteomics", "norm", "skip_correlation_filter"), timeout = timeout)
   e2e_click_norm_export(driver, "proteomics")
   invisible(driver)
@@ -1474,6 +1476,8 @@ e2e_run_metab_normalization_export <- function(
   e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = timeout)
   e2e_click_testid(driver, "metab-norm-run", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
+  e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), 1, timeout = timeout)
+  e2e_click_input_id(driver, norm("apply_correlation_filter"), timeout = timeout)
   e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = timeout)
   e2e_click_norm_export(driver, "metabolomics")
   invisible(driver)
@@ -1492,6 +1496,8 @@ e2e_run_lipid_normalization_export <- function(
   e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = timeout)
   e2e_click_testid(driver, "lipid-norm-run", timeout = timeout)
   e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = timeout)
+  e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), 1, timeout = timeout)
+  e2e_click_input_id(driver, norm("apply_correlation_filter"), timeout = timeout)
   e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = timeout)
   e2e_click_norm_export(driver, "lipidomics")
   invisible(driver)
