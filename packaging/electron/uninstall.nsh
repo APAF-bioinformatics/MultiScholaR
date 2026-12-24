@@ -32,7 +32,7 @@ Var pid
   ${ifNot} ${isUpdated}
     !insertmacro FIND_PROCESS "${APP_EXECUTABLE_FILENAME}" $R0
     ${if} $R0 == 0
-      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "MultiScholaR is open. If you press OK it is closed now: a step that is running is stopped and its result is not saved, and the open analysis cannot be continued.$\r$\n$\r$\nPress Cancel to keep it open." /SD IDOK IDOK msr_close_app
+      MessageBox MB_OKCANCEL|MB_ICONEXCLAMATION "MultiScholaR is open. If you press OK it is closed now: a step that is running is stopped, and any work that you have not exported is lost.$\r$\n$\r$\nPress Cancel to keep it open." /SD IDOK IDOK msr_close_app
       Quit
       msr_close_app:
       !insertmacro KILL_PROCESS "${APP_EXECUTABLE_FILENAME}" 1
