@@ -208,8 +208,14 @@ test_that("G5-06: every Tab stop shows where it is, in both themes", {
 test_that("G5-08: a message is announced and its close mark works from the keyboard", {
   uxfDriver$run_js("document.querySelector('.sidebar-menu a[data-value=\"home\"]').click();")
   Sys.sleep(1)
+  # G4-05: nothing is imported, so the tile unticks and ticks again; the menu follows.
+  entry <- ".sidebar-menu a[data-value='lipidomics_tab']"
   uxfDriver$run_js("document.getElementById('lipidomics_box').click();")
-  expect_true(uxfWait(function() grepl("stays open", uxfText("#msr-announce"))))
+  expect_true(uxfWait(function() uxfShown(entry) == 0), info = "unticked")
+  uxfDriver$run_js("document.getElementById('lipidomics_box').click();")
+  expect_true(uxfWait(function() uxfShown(entry) == 1), info = "ticked again")
+  uxfDriver$run_js("Shiny.notifications.show({html: 'A test message', duration: null, closeButton: true});")
+  expect_true(uxfWait(function() grepl("A test message", uxfText("#msr-announce"))))
   uxfDriver$run_js("document.querySelector('.shiny-notification-close').focus();")
   expect_identical(uxfJs("document.activeElement.getAttribute('aria-label')"), "Close message")
   before <- uxfShown(".shiny-notification")

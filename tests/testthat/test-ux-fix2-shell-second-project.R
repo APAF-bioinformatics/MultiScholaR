@@ -67,6 +67,9 @@ uxf2StartAnother <- function(driver, label) {
     "&& !!document.getElementById('lipidomics_box') && !!document.getElementById('msr-announce')"
   ), 180), info = "fresh page")
   Sys.sleep(5)
+  # shinytest2 puts its page script in once, after the first load; the reloaded page needs it again.
+  driver$run_js(paste(readLines(system.file("internal", "js", "shiny-tracer.js", package = "shinytest2")), collapse = "\n"))
+  Sys.sleep(1)
   expect_true(js("sessionStorage.getItem('msrBox') === null && !document.getElementById('msr-disconnect-box')"),
     info = "no lost-connection box")
   expect_equal(js("document.querySelectorAll('.omic-selection-box.selected').length"), 0)

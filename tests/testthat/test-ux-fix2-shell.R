@@ -137,17 +137,17 @@ test_that("G1-41: closing the open project removes what it wrote to the global e
 test_that("G1-41: after the answer the project is closed and the page is loaded again", {
   seen <- shell2Harness()
   base <- withr::local_tempdir()
-  closed <- 0L
-  testthat::local_mocked_bindings(closeOpenProject = function(...) closed <<- closed + 1L)
+  done <- character()
+  testthat::local_mocked_bindings(
+    closeOpenProject = function(...) done <<- c(done, "closed"),
+    reloadForNewProject = function(session) done <<- c(done, "reloaded")
+  )
   withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
     shell2Start(session, "lipidomics", base)
-    warnings <- testthat::capture_warnings({
-      session$setInputs(start_other_project = 1)
-      session$flushReact()
-    })
-    expect_true(any(grepl("reload", warnings)))
+    session$setInputs(start_other_project = 1)
+    session$flushReact()
   }))
-  expect_identical(closed, 1L)
+  expect_identical(done, c("closed", "reloaded"))
 })
 
 test_that("G4-05: an omic with nothing imported can be unticked; one with data stays", {

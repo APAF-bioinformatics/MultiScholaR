@@ -144,6 +144,8 @@ test_that("A14: an open analysis stays when untick, a new omic can still be adde
     session$setInputs(confirm_setup = 1)
     session$flushReact()
     expect_identical(values$initialized_omics, "proteomics")
+    # G4-05: with data imported; an omic with nothing imported can be unticked.
+    values$workflow_state$proteomics <- shiny::reactiveValues(tab_status = list(setup_import = "complete"))
     session$setInputs(selected_omics = character(0))
     session$flushReact()
     expect_identical(values$selected_omics, "proteomics")

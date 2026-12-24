@@ -143,6 +143,14 @@ closeOpenProject <- function(workflow_states, execution, globals_at_start, envir
   invisible(NULL)
 }
 
+#' G1-41. Loads the page again for another project. The page is told first, so that the reload is not reported as a
+#' lost connection.
+#' @noRd
+reloadForNewProject <- function(session) {
+  session$sendCustomMessage("msr-fresh-start", TRUE)
+  session$reload()
+}
+
 #' G4-05. The label and folder that reopen an earlier project, from the project's own folder.
 #' @param path The folder the user gave.
 #' @return `list(label, dir)`, or NULL when the folder is not a project.
@@ -631,11 +639,7 @@ app_server <- function(input, output, session) {
       FALSE
     })
     removeModal()
-    if (closed) {
-      # The page is told first, so that the reload is not reported as a lost connection.
-      session$sendCustomMessage("msr-fresh-start", TRUE)
-      session$reload()
-    }
+    if (closed) reloadForNewProject(session)
   })
 
   # G4-05: with a project open, Home names it.
@@ -968,8 +972,10 @@ app_server <- function(input, output, session) {
       error = function(e) {
         logger::log_error(paste("Failed to set up project directories:", e$message))
         removeSetupInProgressNotice()
-        showFolderProblem(paste0("The project folders could not be created in ", experiment_dir,
-          ". Check that you may write there and that the disk is not full, then press Start Analysis again."))
+        # The setup window is closed by now, so this one is a notice.
+        showNotification(paste0("The project folders could not be created in ", experiment_dir,
+          ". Check that you may write there and that the disk is not full, then press Start Analysis again."),
+          type = "error", duration = NULL)
       }
     )
 
