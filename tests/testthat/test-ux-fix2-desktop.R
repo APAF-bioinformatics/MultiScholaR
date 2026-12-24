@@ -141,10 +141,8 @@ test_that("G6-08: a table's CSV button names the file after the table, and the w
 test_that("G6-09: a path box tells the page its file types, and the file window's request carries them", {
   sent <- list()
   session <- list(ns = function(id) paste0("m-", id), sendCustomMessage = function(type, message) sent[[type]] <<- message)
-  shiny::testServer(function(input, output, session_) {
-    registerChooserTypedPath(input, session, "fasta_typed", "file", c("fasta", "FA"), current = shiny::reactiveVal(),
-      accept = function(path) NULL)
-  }, NULL)
+  registerChooserTypedPath(shiny::reactiveValues(), session, "fasta_typed", "file", c("fasta", "FA"),
+    current = shiny::reactiveVal(), accept = function(path) NULL)
   expect_identical(sent[["msr-chooser-types"]], list(box = "m-fasta_typed", types = I(c("fasta", "fa"))))
 
   skip_if_not_installed("chromote")
