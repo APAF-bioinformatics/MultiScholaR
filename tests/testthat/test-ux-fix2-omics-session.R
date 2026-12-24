@@ -93,9 +93,11 @@ test_that("the Normalization tab of a loaded session holds the run: its tables, 
   workflow <- omicsSessionWorkflow(case, source_dir, omicsOwnerSession())
   held <- omicsSessionNormData(case)
   held$post_norm_obj <- getWorkflowStateReference(workflow$state_manager)
-  held$ruv_optimization_results <- list(assay1 = list(best_k = 2L,
-    cancor_plot = stripProtNormQcPlotOwners(ggplot2::ggplot(data.frame(x = 1:2, y = 1:2), ggplot2::aes(x, y)) +
-      ggplot2::geom_point())))
+  # Built away from the test's own variables: a figure keeps the environment it was made in.
+  figure <- local({
+    ggplot2::ggplot(data.frame(x = 1:2, y = 1:2), ggplot2::aes(x, y)) + ggplot2::geom_point()
+  }, envir = new.env(parent = baseenv()))
+  held$ruv_optimization_results <- list(assay1 = list(best_k = 2L, cancor_plot = stripProtNormQcPlotOwners(figure)))
   omicsSessionLipidExport(workflow, source_dir, held)
 
   loaded <- omicsParityLoad(case, list.files(source_dir, full.names = TRUE), file.path(root, "b"))
@@ -146,7 +148,7 @@ test_that("a proteomics session does not take R files from the results folders",
 
 test_that("a loaded proteomics or lipidomics tab is given the RUV options of the saved run", {
   inputs <- list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_user = 3)
-  testthat::local_mocked_bindings(withDIAStateScope = function(manager, expression) force(expression),
+  testthat::local_mocked_bindings(withDIAStateScope = function(manager, expression) expression(),
     getDIAStateReference = function(manager, state) NULL, diaStateHistory = function(manager) "normalized",
     resolveDIAStateValue = function(context, reference) list(ruv_run_inputs = inputs),
     protNormRuvFailed = function(workflowData) FALSE, noticeProtNormScaleNoLongerOffered = function(...) NULL)
@@ -187,3 +189,34 @@ test_that("what a lipidomics load over another analysis does: differing files ar
   expect_identical(readLines(file.path(aside, "source", "design_matrix.tab")), "another analysis")
   expect_identical(readLines(file.path(other, "contrast_strings.tab")), "another analysis")
 })
+
+for (omic in c("lipidomics", "metabolomics")) {
+  test_that(sprintf("a %s session whose assay names do not match is refused before the open analysis is touched", omic), {
+    skip_if_not(workflowOwnerCapable())
+    case <- omicsSessionCase(omic)
+    root <- withr::local_tempdir()
+    source_dir <- file.path(root, "source")
+    dir.create(source_dir, recursive = TRUE)
+    legacy <- omicsSessionLegacyList(case)
+    legacy$assay_names <- c("another_assay", "second_assay")
+    config <- omicGuiConfig(case$omic)
+    saveRDS(legacy, file.path(source_dir, config$da$session_load$file))
+    session <- omicsOwnerSession()
+    workflow <- omicsSessionWorkflow(case, source_dir, session, commit = FALSE)
+    open_manager <- workflow$state_manager
+    open_history <- open_manager$getHistory()
+    open_contrasts <- workflow$contrasts_tbl
+    notes <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) notes <<- c(notes, ui),
+      removeNotification = quietFn, updateSelectInput = quietFn, updateTextAreaInput = quietFn, .package = "shiny")
+    tab <- new.env()
+    result <- shiny::withReactiveDomain(session, loadOmicDaSession(session, workflow, tab,
+      list(source_dir = source_dir), config$da, config$binding$binding))
+    expect_identical(result$status, "error")
+    expect_identical(workflow$state_manager, open_manager)
+    expect_identical(open_manager$getHistory(), open_history)
+    expect_identical(workflow$contrasts_tbl, open_contrasts)
+    expect_null(tab$contrasts_available)
+    expect_match(paste(notes, collapse = " "), "Your open analysis is unchanged.", fixed = TRUE)
+  })
+}
