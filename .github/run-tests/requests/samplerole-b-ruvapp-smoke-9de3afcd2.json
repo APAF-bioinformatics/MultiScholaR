@@ -1,0 +1,22 @@
+{
+ "requested_by": "qcrules agent: confirming run of the RUV factors (VAL-1257)",
+ "label": "samplerole-b ruvapp smoke 9de3afcd2",
+ "package_commit": "9de3afcd2073a0ed0e409cc410f52cede610ab71",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-ruvapp-set-partly.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 200,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {
+  "RUV_SEEDS": "2001:2002"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
