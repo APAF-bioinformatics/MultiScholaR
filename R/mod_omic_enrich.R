@@ -507,7 +507,9 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   })
   shiny::observe(tryCatch(shinyjs::toggleState(id = "download_enrichment_results", condition = !stale()),
     error = function(e) logger::log_warn(paste("The download button could not be changed:", conditionMessage(e)))))
-  registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale)
+  # G1-19: the organism and method of the shown results are those of their run, never of the box as it now reads.
+  run_method <- function(used) omicEnrichRunMethod(used, config, supported())
+  registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale, run_method)
   if (isTRUE(config$annotation_table$supported)) registerOmicEnrichAnnotationColumns(input, session)
   # KIT-418: the Run goes to a background task with a Cancel button when the application is running.
   background <- omicEnrichBackgroundState(session)
@@ -529,7 +531,7 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
       used <- ran()
       writeProtEnrichResultsDownloadArchive(file = file, selectedContrast = input$selected_contrast,
         significanceRule = used$significance_rule %||% "qvalue",
-        methodInfo = method(), organismTaxid = used$organism_taxid %||% input$organism_taxid,
+        methodInfo = run_method(used) %||% method(), organismTaxid = used$organism_taxid %||% input$organism_taxid,
         upCutoff = used$up_cutoff %||% input$up_cutoff, downCutoff = used$down_cutoff %||% input$down_cutoff,
         qCutoff = used$q_cutoff %||% input$q_cutoff, gprofilerResults = tab$gprofiler_results,
         clusterprofilerResults = tab$clusterprofiler_results, stringdbResults = tab$stringdb_results,
@@ -607,9 +609,10 @@ registerOmicEnrichSelectedContrastObserver <- function(input, tab, workflowData,
     if (restoreProtEnrichResultsFromState(tab, workflowData, config)) {
       # KIT-115 (A107-09): the restored run's cutoffs, when its step provenance holds them (KIT-107 D4).
       recorded <- shiny::isolate(workflowData$state_manager)$.context$snapshot$step_provenance[[config$state_name]]$values
-      # KIT-203: and its significance rule; a run recorded without one used the q-value.
-      ran(c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff"), names(recorded))],
-        list(significance_rule = recorded$significance_rule %||% "qvalue")))
+      # KIT-203: and its significance rule; a run recorded without one used the q-value. G1-19: and its organism.
+      ran(c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff", "correction_method"), names(recorded))],
+        list(significance_rule = recorded$significance_rule %||% "qvalue"),
+        if (length(recorded$taxon_id)) list(organism_taxid = format(recorded$taxon_id, scientific = FALSE, trim = TRUE))))
     }
     shiny::req(tab$analysis_complete)
     shiny::req(tab$all_enrichment_results)
@@ -803,22 +806,41 @@ holdOmicEnrichOptionalFields <- function(tab, source) {
 # The outputs.
 # ------------------------------------------------------------------------------------------------
 
+#' The method information of the run whose results the tab shows (G1-19), from that run's taxonomy ID; NULL before a run.
+#' @param used The run's parameters (`ran()`). @param config The omic's `enrichment` group. @param supported g:Profiler's
+#'   organisms.
+#' @noRd
+omicEnrichRunMethod <- function(used, config, supported) {
+  if (is.null(used$organism_taxid)) return(NULL)
+  config[["organism"]]$method(organismTaxid = used$organism_taxid, supportedOrganisms = supported)$methodInfo
+}
+
+#' DRAFT wording (the owner sets it): the line shown while the organism box no longer holds the run's taxonomy ID.
+#' @noRd
+omicEnrichOrganismChangedNotice <- function() {
+  "You changed the organism after this run. Press 'Run Enrichment Analysis' to use it."
+}
+
 #' The method, contrasts and status texts (mod_prot_enrich_registration_helpers.R at 6129b546).
 #' @noRd
 registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = function(...) NULL,
-                                            stale = function() FALSE) {
+                                            stale = function() FALSE, runMethod = function(used) NULL) {
   output$analysis_method_display <- shiny::renderText(formatProtEnrichAnalysisMethodText(method()))
   output$contrasts_display <- shiny::renderText(formatProtEnrichContrastsText(tab$contrasts_available))
   output$enrichment_status <- shiny::renderText({
     used <- ran() # KIT-115 (A107-09)
     text <- formatProtEnrichStatusText(analysisComplete = tab$analysis_complete,
-      methodInfo = if (tab$analysis_complete) method(), selectedContrast = input$selected_contrast,
+      methodInfo = if (tab$analysis_complete) runMethod(used) %||% method(), selectedContrast = input$selected_contrast,
       upCutoff = used$up_cutoff %||% input$up_cutoff, downCutoff = used$down_cutoff %||% input$down_cutoff,
       qCutoff = used$q_cutoff %||% input$q_cutoff,
       gprofilerResults = tab$gprofiler_results, clusterprofilerResults = tab$clusterprofiler_results,
       stringdbResults = tab$stringdb_results,
       significanceRule = used$significance_rule %||% "qvalue",
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list) # KIT-203: the run's rule, never the selector's
+    if (isTRUE(tab$analysis_complete) && !is.null(used$organism_taxid) &&
+        !identical(trimws(input$organism_taxid %||% ""), trimws(used$organism_taxid))) {
+      text <- paste(omicEnrichOrganismChangedNotice(), text, sep = "\n\n")
+    }
     # KIT-449 (KIT-277 I09b): results that are no longer current are not presented as current.
     if (isTRUE(stale())) paste(omicEnrichResultsNotCurrentNotice(), text, sep = "\n\n") else text
   })

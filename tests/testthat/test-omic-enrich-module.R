@@ -3511,6 +3511,22 @@ test_that("(KIT-115 A107-09) the status text and the download's summary keep the
     expect_identical(seen$after$download, seen$before$download)
 })
 
+# G1-19: the organism box edited after a run changes nothing of the finished result's description.
+test_that("(G1-19) after a Run, another or an empty organism box changes neither the status nor the zip", {
+    seen <- omicEnrichW3Drive("gprofiler", list(before = omicEnrichW1Download,
+        changed = function(ctx) ctx$set(organism_taxid = "999999"), other = omicEnrichW1Download,
+        blanked = function(ctx) ctx$set(organism_taxid = ""), blank = omicEnrichW1Download))
+    expect_identical(seen$changed$errors, character())
+    for (step in c("changed", "blanked")) {
+        status <- seen[[step]]$values[["enrichment_status"]]
+        expect_match(status, "You changed the organism after this run", fixed = TRUE, info = step)
+        expect_match(status, "Organism: Homo sapiens", fixed = TRUE, info = step)
+        expect_match(status, "Method: gprofiler2", fixed = TRUE, info = step)
+    }
+    expect_identical(seen$other$download, seen$before$download)
+    expect_identical(seen$blank$download, seen$before$download)
+})
+
 test_that("(W3, F107-02) after an Open on an owner that holds enrichment_completed, selecting a contrast shows the restored tables", {
     reopen <- function(ctx) {
         # An Open: a fresh tab (its initial values) mounted on the bus whose owner holds the completed state.
