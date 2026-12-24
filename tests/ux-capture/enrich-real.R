@@ -1,0 +1,356 @@
+# Real enrichment runs for the UX audit (test tooling only): made-up values on public protein names, the app's own
+# kernels. The app is in test mode until the differential analysis is done (file uploads need it); then the flag file
+# below switches test mode off, so the enrichment tab, the background run and the report act as shipped.
+
+uxEnrId <- function(input) h$e2e_input_id("proteomics", "enrich", input)
+uxJ <- function(x) jsonlite::toJSON(x, auto_unbox = TRUE)
+uxAsShipped <- function(on) if (on) file.create(Sys.getenv("UX_AS_SHIPPED_FLAG")) else unlink(Sys.getenv("UX_AS_SHIPPED_FLAG"))
+
+uxHost <- function(blocked) {
+  if (blocked) system("echo '127.0.0.1 biit.cs.ut.ee' | sudo tee -a /etc/hosts > /dev/null") else
+    system("sudo sed -i '/biit.cs.ut.ee/d' /etc/hosts")
+  uxProgress("g:Profiler host blocked: %s; resolves to %s", blocked, paste(system("getent hosts biit.cs.ut.ee", intern = TRUE), collapse = " "))
+}
+
+uxEnrDesign <- function(lane) function(x) {
+  d <- x$driver; timeout <- uxTimeout
+  design <- h$e2e_read_lane_design(lane); groups <- unique(design$group)
+  builder <- function(input) h$e2e_input_id("proteomics", "design", paste0("builder-", input))
+  h$e2e_switch_workflow_tab(d, "proteomics", "design_matrix")
+  h$e2e_wait_for_selector(d, "prot-tab-design", timeout = timeout)
+  h$e2e_set_input_and_idle(d, builder("main_tabs"), "Factors", timeout = timeout)
+  for (group in groups) {
+    h$e2e_set_input_and_idle(d, builder("new_factor"), group, timeout = timeout)
+    h$e2e_click_input_id(d, builder("add_factor"), timeout = timeout)
+  }
+  h$e2e_set_input_and_idle(d, builder("main_tabs"), "Assign Metadata", timeout = timeout)
+  runs <- h$e2e_selectize_option_values(d, builder("selected_runs"), timeout = timeout)
+  for (group in groups) {
+    h$e2e_set_selectize_values(d, builder("selected_runs"), h$e2e_match_available_values(design$sample[design$group == group], runs), timeout = timeout)
+    h$e2e_wait_for_input_id(d, builder("replicate_start"), timeout = timeout)
+    h$e2e_set_selectize_values(d, builder("factor1_select"), group, timeout = timeout, multiple = FALSE)
+    h$e2e_click_input_id(d, builder("assign_metadata"), timeout = timeout)
+  }
+  h$e2e_set_input_and_idle(d, builder("main_tabs"), "Contrasts", timeout = timeout)
+  for (contrast in unlist(lane$expected_contrasts)) {
+    parts <- strsplit(contrast, "_vs_", fixed = TRUE)[[1L]]
+    choices <- h$e2e_selectize_option_values(d, builder("contrast_group1"), timeout = timeout)
+    h$e2e_set_selectize_values(d, builder("contrast_group1"), h$e2e_match_available_values(parts[[1L]], choices), timeout = timeout, multiple = FALSE)
+    h$e2e_set_selectize_values(d, builder("contrast_group2"), h$e2e_match_available_values(parts[[2L]], choices), timeout = timeout, multiple = FALSE)
+    h$e2e_click_input_id(d, builder("add_contrast"), timeout = timeout)
+  }
+  uxShot(d, "design_contrasts", "the comparisons added", force = TRUE)
+  uxPress(x, builder("save_results"), "save the design (UniProt is asked for the annotation)", minutes = 15)
+  h$e2e_wait_for_step_status(d, "proteomics", "design_matrix", "complete", timeout = 900000L)
+}
+
+uxClickId <- function(d, id) isTRUE(d$get_js(sprintf("(function(){var e=document.getElementById(%s);if(!e||e.disabled){return false;}e.click();return true;})()", uxJ(id))))
+
+uxView <- function(d, name) {
+  tryCatch({
+    shot <- d$get_chromote_session()$Page$captureScreenshot(format = "png", timeout_ = 30)
+    writeBin(jsonlite::base64_dec(shot$data), file.path(.ux$dir, paste0(name, "@view.png")))
+  }, error = function(e) uxProgress("view %s failed: %s", name, conditionMessage(e)))
+}
+
+# A 1440 x `height` piece of the page at normal size, starting just above the element.
+uxPiece <- function(d, element, name, height = 900) {
+  tryCatch({
+    top <- d$get_js(sprintf("(function(){var e=%s;if(!e){return null;}return e.getBoundingClientRect().top+window.scrollY;})()", element))
+    if (is.null(top)) { uxProgress("piece %s: element not found", name); return(invisible()) }
+    shot <- d$get_chromote_session()$Page$captureScreenshot(format = "png", captureBeyondViewport = TRUE,
+      clip = list(x = 0, y = max(0, as.numeric(top) - 20), width = 1440, height = height, scale = 1), timeout_ = 60)
+    writeBin(jsonlite::base64_dec(shot$data), file.path(.ux$dir, paste0(name, ".png")))
+  }, error = function(e) uxProgress("piece %s failed: %s", name, conditionMessage(e)))
+}
+
+uxNotes <- function(d) unlist(tryCatch(d$get_js("Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.className.replace(/shiny-notification/g,'').trim()+' | '+(n.innerText||'').replace(/\\s+/g,' ').trim();})"), error = function(e) NULL))
+
+# Press a button and follow the notifications, the status box and the button until the page is quiet.
+uxPress <- function(x, id, did, minutes = 15, name = NULL, follow = NULL, cancel_after = NULL) {
+  d <- x$driver
+  file <- file.path(.ux$dir, "timeline.tsv")
+  t0 <- Sys.time()
+  note <- function(kind, text) cat(sprintf("%.1f\t%s\t%s\t%s\n", as.numeric(difftime(Sys.time(), t0, units = "secs")), name %||% did, kind, gsub("[\t\n]+", " / ", text)), file = file, append = TRUE)
+  note("pressed", did)
+  if (!uxClickId(d, id)) { note("not pressed", "the button is missing or disabled"); uxProgress("could not press %s", id); return(FALSE) }
+  uxProgress("pressed: %s", did)
+  known <- character(); status_before <- ""; quiet <- 0L; pictures <- 0L; cancelled <- FALSE
+  probe <- sprintf("JSON.stringify((function(){var b=document.getElementById(%s),s=document.getElementById(%s);var root=document.documentElement;return {disabled:!!(b&&b.disabled),busy:root.classList.contains('shiny-busy'),status:s?s.innerText:'',working:/Running the enrichment|Running enrichment/.test(document.getElementById('shiny-notification-panel')?document.getElementById('shiny-notification-panel').innerText:'')};})())",
+    uxJ(id), uxJ(follow %||% ""))
+  repeat {
+    Sys.sleep(0.6)
+    elapsed <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+    state <- tryCatch(jsonlite::fromJSON(d$get_js(probe, timeout = 20000)), error = function(e) NULL)
+    if (is.null(state)) { note("no answer", "the page did not answer for 20 s"); if (elapsed > minutes * 60) break; next }
+    notes <- uxNotes(d)
+    new <- setdiff(notes, known)
+    if (length(new)) {
+      for (text in new) note("notice", text)
+      if (!is.null(name) && pictures < 8L) { pictures <- pictures + 1L; Sys.sleep(0.4); uxView(d, sprintf("%s_notice%d", name, pictures)) }
+    }
+    for (text in setdiff(known, notes)) note("notice gone", substr(text, 1, 120))
+    known <- notes
+    if (!identical(state$status, status_before)) { note("status", state$status); status_before <- state$status }
+    if (!is.null(cancel_after) && !cancelled && elapsed >= cancel_after) {
+      cancelled <- TRUE
+      note("cancel", paste("pressed Cancel:", uxClickId(d, uxEnrId("enrichment_cancel"))))
+    }
+    quiet <- if (state$disabled || state$busy || state$working) 0L else quiet + 1L
+    if (quiet >= 5L && elapsed > 5) break
+    if (elapsed > minutes * 60) { note("time limit", sprintf("still going after %d minutes", minutes)); uxProgress("time limit: %s", did); break }
+  }
+  note("quiet", "")
+  uxProgress("finished: %s (%.0f s)", did, as.numeric(difftime(Sys.time(), t0, units = "secs")))
+  TRUE
+}
+
+uxEnrRun <- function(x, name, did, ...) uxPress(x, uxEnrId("run_enrichment_analysis"), did, minutes = 12, name = name, follow = uxEnrId("enrichment_status"), ...)
+
+uxEnrSet <- function(x, ...) {
+  values <- list(...)
+  for (input in names(values)) h$e2e_set_input(x$driver, uxEnrId(input), values[[input]], wait = FALSE)
+  uxIdle(x$driver, duration = 1500, timeout = 60000L)
+}
+
+uxZip <- function(x, name) {
+  target <- file.path(.ux$dir, "downloads", name)
+  dir.create(target, recursive = TRUE, showWarnings = FALSE)
+  said <- tryCatch({
+    path <- x$driver$get_download(uxEnrId("download_enrichment_results"))
+    members <- utils::unzip(path, exdir = target)
+    c(paste("file name:", basename(path)), paste("members:", paste(basename(members), file.size(members), collapse = "; ")))
+  }, error = function(e) paste("the download failed:", conditionMessage(e)))
+  writeLines(said, file.path(target, "_download.txt"))
+}
+
+uxTexts <- function(d, name) {
+  out <- function(id) paste(unlist(tryCatch(d$get_js(sprintf("(function(){var e=document.getElementById(%s);return e?e.innerText:'(absent)';})()", uxJ(uxEnrId(id)))), error = function(e) "(no answer)")), collapse = "\n")
+  plot <- function(id) paste(unlist(tryCatch(d$get_js(sprintf("(function(){var e=document.getElementById(%s);if(!e){return ['(absent)'];}var p=e.querySelector('.js-plotly-plot')||e;return ['points: '+e.querySelectorAll('.point').length].concat(Array.from(e.querySelectorAll('svg text')).map(function(t){return t.textContent;}));})()", uxJ(uxEnrId(id)))), error = function(e) "(no answer)")), collapse = " | ")
+  heads <- function(id) paste(unlist(tryCatch(d$get_js(sprintf("(function(){var e=document.getElementById(%s);if(!e){return [];}var q=e.querySelectorAll('.dataTables_scrollHead th');if(!q.length){q=e.querySelectorAll('thead th');}var w=e.getBoundingClientRect();return Array.from(q).map(function(t){var r=t.getBoundingClientRect();return t.innerText+' ['+(r.left>=w.left&&r.right<=w.right+1?'on screen':'off')+']';});})()", uxJ(uxEnrId(id)))), error = function(e) character())), collapse = " | ")
+  value <- function(id) paste(unlist(tryCatch(d$get_js(sprintf("(function(){var e=document.getElementById(%s);return e?String(e.value):'(absent)';})()", uxJ(uxEnrId(id)))), error = function(e) "(no answer)")), collapse = "")
+  parts <- c("== inputs", paste(c("selected_contrast", "up_cutoff", "down_cutoff", "q_cutoff", "organism_taxid", "significance_rule", "correction_method"), vapply(c("selected_contrast", "up_cutoff", "down_cutoff", "q_cutoff", "organism_taxid", "significance_rule", "correction_method"), value, ""), sep = ": "),
+    "== method box", out("analysis_method_display"), "== status", out("enrichment_status"),
+    "== g:Profiler summary", out("gprofiler_summary_stats"), "== clusterProfiler summary", out("clusterprofiler_summary_stats"),
+    "== g:Profiler plot texts", plot("gprofiler_plot"), "== clusterProfiler plot texts", plot("clusterprofiler_plot"),
+    "== g:Profiler table columns", heads("gprofiler_results_table"), "== clusterProfiler table columns", heads("clusterprofiler_results_table"),
+    "== g:Profiler table", out("gprofiler_results_table"), "== clusterProfiler table", out("clusterprofiler_results_table"),
+    "== notices on screen", uxNotes(d))
+  writeLines(parts, file.path(.ux$dir, paste0(name, ".txt")), useBytes = TRUE)
+}
+
+# One state of the enrichment tab: the whole page, the plot and the table at normal size, every text, the download.
+uxEnrShot <- function(x, name, did, tab = NULL, zip = FALSE) {
+  d <- x$driver
+  if (!is.null(tab)) uxEnrSet(x, enrichment_method_tabs = tab)
+  uxIdle(d, duration = 2500, timeout = 120000L)
+  tab <- d$get_js(sprintf("(function(){var a=document.querySelector('#%s li.active a');return a?a.getAttribute('data-value'):null;})()", gsub("([^A-Za-z0-9_-])", "\\\\\\1", uxEnrId("enrichment_method_tabs"))))
+  uxShot(d, name, did, force = TRUE)
+  prefix <- if (identical(tab, "clusterprofiler")) "clusterprofiler" else "gprofiler"
+  uxPiece(d, sprintf("document.getElementById(%s)", uxJ(uxEnrId(paste0(prefix, "_plot")))), paste0(name, "_plot"), 620)
+  uxPiece(d, sprintf("document.getElementById(%s)", uxJ(uxEnrId(paste0(prefix, "_results_table")))), paste0(name, "_table"), 900)
+  uxPiece(d, sprintf("document.getElementById(%s)", uxJ(uxEnrId("enrichment_status"))), paste0(name, "_status"), 620)
+  uxTexts(d, name)
+  if (zip) uxZip(x, name)
+}
+
+uxEnrAll <- function(x, name, did, contrasts, tab, zip = TRUE) for (contrast in contrasts) {
+  uxEnrSet(x, selected_contrast = contrast)
+  uxEnrShot(x, paste0(name, "_", contrast), paste(did, "comparison", contrast), tab = tab, zip = zip)
+}
+
+uxEnrTab <- function(x) {
+  h$e2e_switch_workflow_tab(x$driver, "proteomics", "enrichment_analysis", timeout = uxTimeout)
+  uxIdle(x$driver, duration = 2000, timeout = 60000L)
+}
+
+# What the run left in the project: the pathway folder and the publication folder, without the interactive pages.
+uxKeep <- function(x, name) {
+  base <- h$e2e_project_base_dir(x$project_root, x$label)
+  for (part in c("results/proteomics/pathway_enrichment", "results_summary/proteomics", "scripts/proteomics/study_parameters.txt")) {
+    files <- if (dir.exists(file.path(base, part))) list.files(file.path(base, part), recursive = TRUE) else if (file.exists(file.path(base, part))) "" else character()
+    keep <- files[!grepl("[.](html|pdf|rds|parquet)$", files, ignore.case = TRUE)]
+    keep <- keep[grepl("nrich|athway|study_param|record|docx|args", paste0(part, keep), ignore.case = TRUE)]
+    for (file in keep) {
+      to <- file.path(.ux$dir, "project", name, part, file)
+      dir.create(dirname(to), recursive = TRUE, showWarnings = FALSE)
+      file.copy(if (nzchar(file)) file.path(base, part, file) else file.path(base, part), to)
+    }
+    writeLines(files, file.path(.ux$dir, paste0("project-", name, "-", gsub("/", "_", part), "-files.txt")))
+  }
+  books <- list.files(file.path(.ux$dir, "project", name), pattern = "nrich.*[.]xlsx$", recursive = TRUE, full.names = TRUE)
+  for (book in books) for (sheet in openxlsx::getSheetNames(book)) tryCatch({
+    table <- openxlsx::read.xlsx(book, sheet = sheet)
+    utils::write.table(utils::head(table, 3000), paste0(book, "-", gsub("[^A-Za-z0-9]+", "_", sheet), ".tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+  }, error = function(e) uxProgress("sheet %s: %s", sheet, conditionMessage(e)))
+}
+
+uxEnrReport <- function(name) function(x) {
+  d <- x$driver
+  sid <- function(input) h$e2e_input_id("proteomics", "summary", input)
+  h$e2e_switch_workflow_tab(d, "proteomics", "session_summary", timeout = uxTimeout)
+  uxIdle(d, duration = 2000, timeout = 60000L)
+  h$e2e_set_input(d, sid("experiment_label"), x$label, wait = FALSE)
+  h$e2e_set_input(d, sid("description"), "Made-up values on public protein names", wait = FALSE)
+  uxIdle(d, duration = 1000)
+  press <- function(testid, did) {
+    id <- d$get_js(sprintf("(function(){var e=document.querySelector('[data-testid=\"%s\"]');if(!e){return null;}return e.id||(e.querySelector('button,a')||{}).id||null;})()", testid))
+    uxPress(x, id %||% testid, did, minutes = 15, name = paste0(name, "_", testid))
+    uxShot(d, paste0(name, "_", testid), did, force = TRUE)
+  }
+  press("prot-summary-save-args", "Save Parameters")
+  press("prot-summary-copy-publication", "Copy to Publication Directory")
+  press("prot-summary-generate-report", "Generate Report")
+  said <- tryCatch({
+    path <- d$get_download(sid("download_report"))
+    file.copy(path, file.path(.ux$dir, paste0("report_", name, ".docx")), overwrite = TRUE)
+    paste("report:", basename(path), file.size(path))
+  }, error = function(e) paste("report download failed:", conditionMessage(e)))
+  uxProgress("%s", said)
+  uxKeep(x, name)
+}
+
+uxEnrReopen <- function(x) {
+  uxAsShipped(FALSE)
+  uxRestart(x)
+  d <- x$driver
+  h$e2e_wait_for_selector(d, "tile-proteomics", timeout = 60000L)
+  for (testid in c("tile-proteomics", "btn-start-analysis")) h$e2e_click_testid(d, testid, timeout = 60000L)
+  h$e2e_set_input(d, "experiment_label", x$label, timeout = 30000L)
+  h$e2e_set_input(d, "project_dir", normalizePath(x$project_root), timeout = 30000L)
+  h$e2e_click_testid(d, "btn-confirm-setup", timeout = 60000L)
+  h$e2e_wait_for_selector(d, "btn-reuse-project", timeout = 60000L)
+  h$e2e_click_testid(d, "btn-reuse-project", timeout = 120000L)
+  uxIdle(d, duration = 5000, timeout = 180000L)
+  uxShot(d, "reopened", "the reopened project", force = TRUE)
+  uxAsShipped(TRUE)
+  uxEnrTab(x)
+  uxIdle(d, duration = 4000, timeout = 120000L)
+}
+
+uxEnrBase <- function(lane) {
+  stages <- uxProtStages(lane)
+  stages$setup <- function(x) uxStageSetup("proteomics", "prot-tab-setup")(x)   # no UniProt cache: the service is asked
+  stages$design <- uxEnrDesign(lane)
+  da <- stages$da
+  stages$da <- function(x) {
+    da(x)
+    .ux$active <- TRUE
+    .ux$deadline <- 0   # only the captures asked for here
+    uxShot(x$driver, "da_done", "the differential analysis", force = TRUE)
+    uxAsShipped(TRUE)
+  }
+  stages[c("setup", "import", "design", "qc", "norm", "da")]
+}
+
+uxEnrLane <- function(species, contrasts) list(lane_id = paste0("real_", species), omic_type = "proteomics", workflow_type = "LFQ",
+  import_tool = "maxquant", use_limpa = FALSE, fixture_dir = file.path("..", "..", "ux-capture", "enrich-real", species),
+  seed_file = "proteinGroups.txt", fasta_file = "proteins.fasta", expected_contrasts = as.list(contrasts), report_template = "LFQ_report.rmd")
+
+# A stage that fails is written down and the next one still runs.
+uxGoOn <- function(stages) Map(function(stage, name) { force(stage); force(name); function(x) tryCatch(stage(x), error = function(e) {
+  finding("journey", name, conditionMessage(e))
+  uxShot(x$driver, paste0("failed_", name), conditionMessage(e), "failure", force = TRUE)
+}) }, stages, names(stages))
+
+uxRealHumanStages <- function() {
+  contrasts <- c("KO_vs_WT", "DRUG_vs_WT", "SHAM_vs_WT")
+  c(uxEnrBase(uxEnrLane("human", contrasts)), uxGoOn(list(
+    unreachable_first = function(x) {
+      uxEnrTab(x)
+      uxEnrShot(x, "h01_before", "the enrichment tab before a run")
+      uxHost(TRUE)
+      on.exit(uxHost(FALSE))
+      uxEnrRun(x, "h02_unreachable", "Run with the g:Profiler address blocked, no earlier result")
+      uxEnrShot(x, "h02_unreachable_after", "after the failed run")
+      Sys.sleep(12)
+      uxEnrShot(x, "h02_unreachable_later", "12 s later")
+    },
+    gprofiler = function(x) {
+      uxEnrRun(x, "h03_run", "Run with g:Profiler")
+      uxEnrAll(x, "h04", "g:Profiler results,", contrasts, "gprofiler2")
+      uxEnrSet(x, selected_contrast = contrasts[[1L]])
+      for (direction in c("up", "down")) {
+        uxEnrSet(x, gprofiler_direction_filter = direction)
+        uxEnrShot(x, paste0("h05_", direction), paste("direction", direction))
+      }
+      uxEnrSet(x, gprofiler_direction_filter = "all")
+      uxEnrShot(x, "h06_other_tab", "the clusterProfiler tab after a g:Profiler run", tab = "clusterprofiler")
+      uxKeep(x, "h_gprofiler")
+    },
+    edit_organism = function(x) {
+      uxEnrSet(x, enrichment_method_tabs = "gprofiler2")
+      for (value in c("999999", "10090", "abc", "", "9606")) {
+        uxEnrSet(x, organism_taxid = value)
+        uxEnrShot(x, paste0("h07_box_", if (nzchar(value)) value else "blank"), paste0("typed '", value, "' in the organism box, Run not pressed"), zip = TRUE)
+      }
+    },
+    report = uxEnrReport("human_gprofiler"),
+    unreachable_again = function(x) {
+      uxEnrTab(x)
+      uxEnrSet(x, up_cutoff = 1, down_cutoff = 1, selected_contrast = contrasts[[1L]])
+      uxHost(TRUE)
+      on.exit(uxHost(FALSE))
+      uxEnrRun(x, "h08_unreachable_again", "Run with new cutoffs and the g:Profiler address blocked, an earlier result on the page")
+      Sys.sleep(12)
+      uxEnrShot(x, "h08_unreachable_again_later", "12 s after the failed run", zip = TRUE)
+    },
+    reopen = function(x) {
+      uxEnrReopen(x)
+      uxEnrSet(x, selected_contrast = contrasts[[1L]])
+      uxEnrShot(x, "h09_reopened", "the enrichment tab of the reopened project", zip = TRUE)
+    })))
+}
+
+uxRealYeastStages <- function() {
+  contrasts <- c("HEAT_vs_WT", "DRUG_vs_WT")
+  c(uxEnrBase(uxEnrLane("yeast", contrasts)), uxGoOn(list(
+    clusterprofiler = function(x) {
+      uxEnrTab(x)
+      uxEnrShot(x, "y01_before", "the enrichment tab before a run")
+      uxEnrRun(x, "y02_cancel", "Run, then Cancel after 2 s", cancel_after = 2)
+      uxEnrShot(x, "y02_cancelled", "after Cancel")
+      uxEnrRun(x, "y03_run", "Run as the page came (taxon from the FASTA file)")
+      uxEnrAll(x, "y04", "clusterProfiler results,", contrasts, "clusterprofiler")
+      uxEnrSet(x, selected_contrast = contrasts[[1L]])
+      for (direction in c("up", "down")) {
+        uxEnrSet(x, clusterprofiler_direction_filter = direction)
+        uxEnrShot(x, paste0("y05_", direction), paste("direction", direction))
+      }
+      uxEnrSet(x, clusterprofiler_direction_filter = "all")
+      uxKeep(x, "y_clusterprofiler")
+    },
+    report = uxEnrReport("yeast_clusterprofiler"),
+    negative = function(x) {
+      uxEnrTab(x)
+      uxEnrSet(x, down_cutoff = -1)
+      uxEnrRun(x, "y06_negative", "Run with -1 in the down cutoff")
+      uxEnrAll(x, "y07_negative", "down cutoff -1,", contrasts, "clusterprofiler")
+      uxKeep(x, "y_negative")
+    },
+    negative_report = uxEnrReport("yeast_negative"),
+    nothing_passes = function(x) {
+      uxEnrTab(x)
+      uxEnrSet(x, up_cutoff = 5, down_cutoff = 5)
+      uxEnrRun(x, "y08_nothing", "Run with cutoffs of 5, no protein passes")
+      uxEnrAll(x, "y08_nothing", "cutoffs of 5,", contrasts[1L], "clusterprofiler")
+      uxKeep(x, "y_nothing")
+    },
+    unknown_organism = function(x) {
+      uxEnrSet(x, up_cutoff = 0, down_cutoff = 0, organism_taxid = "999999")
+      uxEnrRun(x, "y09_unknown", "Run with taxon 999999")
+      uxEnrAll(x, "y09_unknown", "taxon 999999,", contrasts[1L], "clusterprofiler")
+    },
+    species_number = function(x) {
+      uxEnrSet(x, organism_taxid = "4932")
+      uxEnrRun(x, "y10_4932", "Run with the species number 4932")
+      uxEnrAll(x, "y10_4932", "taxon 4932,", contrasts, "gprofiler2")
+      uxKeep(x, "y_4932")
+    },
+    reopen = function(x) {
+      uxEnrReopen(x)
+      uxEnrSet(x, selected_contrast = contrasts[[1L]])
+      uxEnrShot(x, "y11_reopened", "the enrichment tab of the reopened project", zip = TRUE)
+      uxEnrShot(x, "y11_reopened_gprofiler_tab", "its g:Profiler tab", tab = "gprofiler2")
+    })))
+}
