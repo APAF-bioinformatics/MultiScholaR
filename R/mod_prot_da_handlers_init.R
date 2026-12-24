@@ -67,7 +67,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                       }
                     }
 
-                    showProtDaFormula(session, da_data, workflow_data, current_s4$args)
+                    showProtDaFormula(input, session, da_data, workflow_data, current_s4$args)
 
                     # CRITICAL FIX: Validate and fix contrast format to match design matrix columns
                     if (!is.null(da_data$contrasts_available) && !is.null(current_s4$design_matrix)) {
@@ -141,7 +141,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
           if (!is.null(current_s4)) {
             da_data$current_s4_object <- current_s4$reference %||% current_s4$legacy_object
 
-            showProtDaFormula(session, da_data, workflow_data, current_s4$args)
+            showProtDaFormula(input, session, da_data, workflow_data, current_s4$args)
 
             # Get contrasts from design matrix or S4 args
             if (!is.null(current_s4$design_matrix)) {
@@ -208,18 +208,21 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
 }
 
 #' The proteomics analysis box's formula, one rule for every refill: the configured formula (the last one saved, imported,
-#' fitted or loaded), the saved object's arguments only when the configuration holds none. The box is written only when that
-#' formula, or a design save, is new since the last refill, so a formula typed on the page is not replaced.
+#' fitted or loaded), the saved object's arguments only when the configuration holds none. A formula typed on the page is
+#' replaced only when the configured one, or a design save, is new since the last refill.
 #' @noRd
-showProtDaFormula <- function(session, da_data, workflow_data, args) {
+showProtDaFormula <- function(input, session, da_data, workflow_data, args) {
   shiny::isolate({
     formula <- workflow_data$config_list[["deAnalysisParameters"]][["formula_string"]]
     if (!omicsDesignScalarString(formula)) formula <- args$deAnalysisParameters$formula_string
     if (is.null(formula)) return(invisible(NULL))
     da_data$formula_from_s4 <- formula
+    slot <- session$ns("daFormulaRefill")
+    last <- session$userData[[slot]]
     key <- paste(workflow_data$design_formula_saved$counter %||% 0L, formula)
-    if (!identical(da_data$formula_written, key)) {
-      da_data$formula_written <- key
+    typed <- !is.null(last) && !is.null(input$formula_string) && !identical(input$formula_string, last$formula)
+    if (!identical(last$key, key) || !typed) {
+      session$userData[[slot]] <- list(key = key, formula = formula)
       shiny::updateTextAreaInput(session, "formula_string", value = formula)
     }
     invisible(NULL)

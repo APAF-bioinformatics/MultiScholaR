@@ -269,6 +269,7 @@ test_that("a refill of the proteomics box takes the configured formula and leave
     session$flushReact()
     # The box holds the configured formula, not the saved object's older one.
     expect_identical(box, .uxm_batched)
+    session$setInputs(formula_string = "~ 0 + group + typed")
     # Normalisation run again: nothing was saved since, so the box (perhaps edited) is not written.
     bus$state_update_trigger <- Sys.time()
     session$flushReact()
@@ -290,7 +291,8 @@ test_that("with no configured formula the proteomics box takes the saved object'
   testthat::local_mocked_bindings(updateTextAreaInput = function(session, inputId, value = NULL, ...) {
     written <<- c(written, value)
   }, .package = "shiny")
-  showProtDaFormula(NULL, shiny::reactiveValues(), shiny::reactiveValues(config_list = list()),
+  showProtDaFormula(list(), list(ns = identity, userData = new.env()), shiny::reactiveValues(),
+    shiny::reactiveValues(config_list = list()),
     list(deAnalysisParameters = list(formula_string = "~ 0 + group + batch")))
   expect_identical(written, "~ 0 + group + batch")
 })

@@ -1206,7 +1206,8 @@ carryOmicsDesignFormula <- function(workflowData, omicType, formulaString, daSta
 #' Tell the analysis pages that a formula was saved or imported, also when it is the one they already showed.
 #' @noRd
 countOmicsDesignFormula <- function(workflowData, formula) {
-    saved <- shiny::isolate(workflowData$design_formula_saved)
+    # Outside the session's domain: the read takes no dependency and needs nothing of the session.
+    saved <- shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$design_formula_saved))
     workflowData$design_formula_saved <- list(formula = formula, counter = (saved$counter %||% 0L) + 1L)
     invisible(NULL)
 }
@@ -1223,8 +1224,8 @@ replaceOmicsDesignFormula <- function(workflowData) {
             publishWorkflowStateHead(manager$.context, snapshot)
         })
     }
-    countOmicsDesignFormula(workflowData,
-        shiny::isolate(workflowData$config_list)[["deAnalysisParameters"]][["formula_string"]])
+    config <- shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$config_list))
+    countOmicsDesignFormula(workflowData, config[["deAnalysisParameters"]][["formula_string"]])
 }
 
 #' KIT-277 (R01). The formula a design Save placed for a DA tab whose box is its own (lipidomics, metabolomics): the head's
