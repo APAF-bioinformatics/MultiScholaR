@@ -552,28 +552,62 @@ async function s4(tag) {
   return r;
 }
 // Which of the session file's own project files differ from the project's (the restore refuses a different one).
-const SESSION_DIFF = `a <- commandArgs(TRUE)
-ns <- loadNamespace("MultiScholaR"); tmp <- tempfile("diag"); dir.create(tmp)
-im <- ns$openDIANativeSession(a[1], tmp); base <- a[2]; r <- file.path(base, "results", "proteomics")
-roots <- c(source = file.path(base, "scripts", "proteomics"), protein_qc = file.path(r, "protein_qc"), peptide_qc = file.path(r, "peptide_qc"),
-  da = file.path(r, "da_proteins"), publication_graphs = file.path(r, "publication_graphs"))
-n <- c(absent = 0L, same = 0L, DIFFERENT = 0L)
-for (d in im$dependencies) {
-  part <- strsplit(d$destination, "/", fixed = TRUE)[[1L]]
-  if (!part[[1L]] %in% names(roots)) next
-  t <- file.path(roots[[part[[1L]]]], paste(part[-1L], collapse = "/"))
-  state <- if (!file.exists(t)) "absent" else if (tools::md5sum(t) == tools::md5sum(d$path)) "same" else "DIFFERENT"
-  n[[state]] <- n[[state]] + 1L
-  if (state == "DIFFERENT") cat("DIFFERENT", d$destination, "in session", file.size(d$path), "bytes, in project", file.size(t), "bytes, project file written", format(file.mtime(t), "%H:%M:%OS1"), "\\n")
-}
-cat("counts", paste(names(n), n), "\\n")`;
+const crypto = require('crypto');
+const AREAS = { source: ['scripts', 'proteomics'], protein_qc: ['results', 'proteomics', 'protein_qc'], peptide_qc: ['results', 'proteomics', 'peptide_qc'],
+  da: ['results', 'proteomics', 'da_proteins'], publication_graphs: ['results', 'proteomics', 'publication_graphs'] };
+const md5 = (p) => crypto.createHash('md5').update(fs.readFileSync(p)).digest('hex');
+let diagCount = 0;
 function diagSession(tag) {
-  const archives = [...files(path.join(BASE, 'scripts')).keys()].filter((p) => /\.msdia\.tar$/.test(p)).sort();
-  if (!archives.length) return log('SESSION DIFF', tag, 'no session file in the project');
-  const script = path.join(L.WORK, 'session-diff.R');
-  fs.writeFileSync(script, SESSION_DIFF);
-  const out = L.sh(RSCRIPT, ['--vanilla', script, archives[archives.length - 1], BASE], { timeout: 180000 });
-  log('SESSION DIFF', tag, path.basename(archives[archives.length - 1]), out.slice(0, 3000));
+  try {
+    const archives = [...files(path.join(BASE, 'scripts')).keys()].filter((p) => /\.msdia\.tar$/.test(p)).sort();
+    if (!archives.length) return log('SESSION DIFF', tag, 'no session file in the project');
+    const dir = path.join(L.WORK, `diag-${++diagCount}`); fs.mkdirSync(dir, { recursive: true });
+    const tar = WIN ? path.join(process.env.SystemRoot, 'System32', 'tar.exe') : 'tar';
+    L.sh(tar, ['-xf', archives[archives.length - 1], '-C', dir], { timeout: 180000 });
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+    const n = { absent: 0, same: 0, different: 0, skipped: 0 }; const differing = [];
+    for (const d of Object.values(manifest.dependencies || {})) {
+      const [area, ...restPath] = d.destination.split('/');
+      if (!AREAS[area] || !d.member) { n.skipped++; continue; }
+      const target = path.join(BASE, ...AREAS[area], ...restPath);
+      if (!fs.existsSync(target)) n.absent++;
+      else if (md5(target) === md5(path.join(dir, d.member))) n.same++;
+      else { n.different++; differing.push({ file: d.destination, inSession: fs.statSync(path.join(dir, d.member)).size, inProject: fs.statSync(target).size, written: fs.statSync(target).mtime.toISOString().slice(11, 23) }); }
+    }
+    log('SESSION DIFF', tag, path.basename(archives[archives.length - 1]), n, differing.slice(0, 30));
+    fs.rmSync(dir, { recursive: true, force: true });
+  } catch (e) { log('SESSION DIFF', tag, `driver: ${e.message.slice(0, 300)}`); }
+}
+// Which one press after the report stops the saved session from opening again: one project for each.
+async function isolateRoute(laneId) {
+  use(laneId);
+  for (const variant of ['s4', 'save', 'state', 'savefirst']) {
+    PROJECTS = path.join(L.WORK, 'projects', `${ROUTE}-${laneId}-${variant}`); BASE = path.join(PROJECTS, LABEL);
+    log('VARIANT', laneId, variant);
+    try {
+      L.killAll(); await sleep(2000);
+      cacheFor();
+      await start();
+      await step('setup', setup); await pipeline();
+      await step('analyse', () => analyse(false));
+      await toSummary(variant);
+      if (variant === 'savefirst') await sp(variant, 'save', 300000);
+      await sp(variant, 'copy', 600000);
+      await sp(variant, 'generate', 900000);
+      diagSession(`${variant}-after-report`);
+      if (variant === 's4') await s4(variant);
+      if (variant === 'save') { await toSummary(variant); await sp(variant, 'save', 300000); }
+      if (variant === 'state') await sp(variant, 'state', 300000);
+      diagSession(`${variant}-before-restart`);
+      await L.stop(); L.saveAppLogs(`${laneId}-${variant}-before-restart`);
+      await start();
+      await step('reopen', setup);
+      await step('tab-da-reopened', async () => { await goTab('da', variant); });
+      await press(`${variant}-reopened`, 'load-session', T(`${short}-da-load-session`));
+    } catch (e) { log('VARIANT FAILED', variant, e.message.slice(0, 400)); shot(`variant-${laneId}-${variant}-failed`); }
+    try { await L.stop(); } catch (e) { L.killAll(); }
+    L.saveAppLogs(`${laneId}-${variant}`);
+  }
 }
 // Attempt 2: a saved session opened again with nothing else pressed after the report; the file made by the copy, then
 // the file made by 'Export Filtered Data Session'.
@@ -739,7 +773,7 @@ async function pathRoute() {
 
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? saveOrderRoute() : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
+  await (ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? Promise.resolve() : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
 }, 85);
