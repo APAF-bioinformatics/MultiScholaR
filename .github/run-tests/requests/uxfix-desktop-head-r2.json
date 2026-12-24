@@ -1,0 +1,31 @@
+{
+  "requested_by": "Export correction: the five test files the last commit touches or fixes",
+  "label": "uxfix-desktop-head-r2",
+  "package_commit": "d9832c33dcb47caf59d1fa9a96163f4b6036e1a2",
+  "base_commit": "ef3b08a87180dcaecab98f9a3b21318cb10bd8dd",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-export-audit.R",
+    "test-general-filemgmt-report-helpers-shared.R",
+    "test-omic-summary-module.R",
+    "test-omics-summary-core.R",
+    "test-ux-fix-export.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-e2e-ux-export-buttons.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
