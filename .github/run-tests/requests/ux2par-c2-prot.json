@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 session parity: proteomics app journey on the merged head",
+  "label": "ux2par-c2-prot",
+  "package_commit": "3c4b8745d2eea499c8f44e19dae66ebcecf8d3ef",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-dia.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
