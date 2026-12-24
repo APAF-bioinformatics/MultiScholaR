@@ -1,0 +1,24 @@
+{
+  "requested_by": "designio-b: probe 2 on base R code, the Design page after opening a saved folder",
+  "label": "designio-b-probe2-26ef132b",
+  "package_commit": "26ef132ba214bb4d9dc915fbce88abdef2ff1742",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-b.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

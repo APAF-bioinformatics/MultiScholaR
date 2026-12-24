@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-b: fail-first unit test and app check on the repair, four proteomics routes and the other omics",
+  "label": "designio-b-fix-0277f50b",
+  "package_commit": "0277f50b4413a32441504c505b7a64cc8818057f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-b.R",
+    "test-ux-fix2-design-folder.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
