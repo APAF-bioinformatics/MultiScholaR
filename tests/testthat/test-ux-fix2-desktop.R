@@ -137,3 +137,24 @@ test_that("G6-08: a table's CSV button names the file after the table, and the w
   Sys.sleep(4)
   expect_identical(evaluate("document.title"), "MultiScholaR")
 })
+
+test_that("G6-09: a path box tells the page its file types, and the file window's request carries them", {
+  sent <- list()
+  session <- list(ns = function(id) paste0("m-", id), sendCustomMessage = function(type, message) sent[[type]] <<- message)
+  shiny::testServer(function(input, output, session_) {
+    registerChooserTypedPath(input, session, "fasta_typed", "file", c("fasta", "FA"), current = shiny::reactiveVal(),
+      accept = function(path) NULL)
+  }, NULL)
+  expect_identical(sent[["msr-chooser-types"]], list(box = "m-fasta_typed", types = I(c("fasta", "fa"))))
+
+  skip_if_not_installed("chromote")
+  evaluate <- desktopTestPage(paste0("<html><body><input id=\"m-fasta_typed\">",
+    "<button class=\"shinyFiles\" id=\"m-fasta_file\">Select File</button><script>",
+    "var handlers = {}; window.Shiny = { addCustomMessageHandler: function(n, f) { handlers[n] = f; },",
+    " setInputValue: function() {} };",
+    "window.msrShell = { choosePath: function(r) { window.request = r; return Promise.resolve(null); } };",
+    chooserShellScript(), "</script></body></html>"))
+  evaluate("handlers['msr-chooser-types']({ box: 'm-fasta_typed', types: ['fasta', 'fa'] }); document.querySelector('button').click()")
+  Sys.sleep(1)
+  expect_identical(unlist(evaluate("window.request")), c(kind = "file", types1 = "fasta", types2 = "fa"))
+})
