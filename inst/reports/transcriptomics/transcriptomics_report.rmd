@@ -1,6 +1,5 @@
 ---
 title: "`r paste('Transcriptomics analysis for', params$workflow_name, '- report - created on', params$timestamp)`"
-author: "Your_fancy_self"
 date: "`r format(Sys.Date(), '%Y-%m-%d')`"
 output:
   word_document:
@@ -42,18 +41,23 @@ step_outcomes <- function(operation) {
 }
 filter_outcomes <- step_outcomes("trx_expression_filter")
 ruv <- step_outcomes("trx_ruvs")
+# The unwanted-variation step (and the TMM values it computes) is described only when the record holds it.
+facts <- MultiScholaR:::reportStepFacts(report_source_dir)
+ruv_step <- MultiScholaR:::reportStep(facts, "trx_ruvs")
+ruv_recorded <- length(Filter(function(step) identical(step$operation, "trx_ruvs"), record$steps)) > 0
 # KIT-186: a run without RUV records ruv_applied FALSE; the grid of earlier versions records TRUE (its text is unchanged).
-no_ruv <- identical(ruv$ruv_applied, FALSE)
+no_ruv <- !ruv_recorded || identical(ruv$ruv_applied, FALSE)
 da <- record$analyses$differential_abundance
 model <- da$model %||% list()
 # KIT-274: a record written by an earlier build may list an export made without RUV; it returned the TMM logCPM unchanged.
 export <- if (no_ruv) NULL else record$analyses$trx_ruviii_export
-fdr_threshold <- overlay$s4_de_q_val_thresh %||% 0.05
-value <- function(x, digits = 4) if (is.null(x)) "not recorded" else if (is.numeric(x)) format(round(x, digits)) else as.character(x)
+fdr_threshold <- overlay$s4_de_q_val_thresh %||% NA_real_
+value <- function(x, digits = 4) if (is.null(x) || (length(x) == 1L && is.na(x))) "not recorded" else if (is.numeric(x)) format(round(x, digits)) else as.character(x)
 # KIT-327 (VAL-775; DRAFT wording): the normalisation figure has the estimated unwanted factors against the study design
 # below the grid exactly when the run wrote that figure, which Copy carries to the QC figures folder.
 factors_design <- !no_ruv && file.exists(summary_file("QC_figures", "ruv_factors_design.png"))
-show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(path) else cat("Figure not available:", basename(path), "\n")
+show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(path) else
+  knitr::asis_output(paste0("Figure not available: ", basename(path), "\n"))
 ```
 
 # Methods
@@ -62,12 +66,14 @@ show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(pat
 
 ```{r filtering-text, results = "asis"}
 # DRAFT wording: the filter is described only when the record holds its step.
-cat(MultiScholaR:::reportStepText(MultiScholaR:::reportStepFacts(report_source_dir), "trx_expression_filtered", paste0(
+cat(MultiScholaR:::reportStepText(facts, "trx_expression_filtered", paste0(
   "Genes were filtered with edgeR's filterByExpr on the TMM-scaled library sizes of the design's groups, and genes with ",
   "zero variance across the samples were removed (", value(filter_outcomes$genes_before), " genes before filtering, ",
   value(filter_outcomes$genes_after_filter_by_expr), " after filterByExpr, ",
   value(filter_outcomes$genes_after_zero_variance), " retained)."), "The expression filter"),
-  "TMM normalisation factors were computed with edgeR and log2 counts per million (prior count 2) were derived for the figures.\n\n")
+  "\n\n")
+cat(MultiScholaR:::reportOmicsDuplicateText(facts, "trx", "gene"), "\n\n")
+if (ruv_recorded) cat("TMM normalisation factors were computed with edgeR and log2 counts per million (prior count 2) were derived for the figures.\n\n")
 ```
 
 ```{r removal-text, results = "asis"}
@@ -80,7 +86,10 @@ if (is.character(overlay$sample_removal_methods) && nzchar(overlay$sample_remova
 ```{r ruv-text, results = "asis"}
 # KIT-186: a run without RUV (ruv_applied FALSE: the design none, or a declared design whose k is 0) says so. A run that
 # applied RUV prints the two paragraphs of earlier versions, word for word, with the same values.
-if (!no_ruv && identical(overlay$ruv_mode %||% ruv$ruv_mode, "manual")) {
+if (!ruv_recorded) {
+  cat(if (isFALSE(ruv_step$applied)) "No correction for unwanted variation was applied in this analysis.\n\n" else
+    "Whether a correction for unwanted variation was applied is not recorded for this analysis.\n\n")
+} else if (!no_ruv && identical(overlay$ruv_mode %||% ruv$ruv_mode, "manual")) {
   # KIT-227: a manual run searched no grid of percentages; k and the percentage are the analyst's, and the recorded
   # range and scores are not the run's, so neither is printed.
   cat(paste0("Unwanted variation was estimated with RUVs (RUVSeq) on inferred empirical negative control genes: ",
@@ -150,7 +159,7 @@ if (is.null(export)) {
 
 ## Normalisation
 
-```{r cca-panels, fig.cap = "Canonical correlation panels of the RUVs control selection."}
+```{r cca-panels, eval = !no_ruv && (file.exists(summary_file("Publication_figures", "canonical_correlation_panels.png")) || is.null(ruv$ruv_design)), fig.cap = "Canonical correlation panels of the RUVs control selection."}
 show_figure(summary_file("Publication_figures", "canonical_correlation_panels.png"))
 ```
 
@@ -177,8 +186,14 @@ tables <- list.files(summary_file("Publication_tables"), pattern = "^de_results_
 for (path in tables) {
   de <- utils::read.csv(path, check.names = FALSE)
   contrast <- sub("^de_results_(.*)\\.csv$", "\\1", basename(path))
-  cat(sprintf("For %s, %d genes were up and %d down at FDR (BH) < %s, of %d tested.\n\n", contrast,
-    sum(de$FDR < fdr_threshold & de$logFC > 0), sum(de$FDR < fdr_threshold & de$logFC < 0), value(fdr_threshold), nrow(de)))
+  if (is.na(fdr_threshold)) {
+    cat(sprintf("For %s, %d genes were tested; the FDR threshold is not recorded.\n\n", contrast, nrow(de)))
+  } else {
+    up <- sum(de$FDR < fdr_threshold & de$logFC > 0)
+    cat(sprintf("For %s, %s %s up and %d down at FDR (BH) < %s, of %d tested.\n\n", contrast,
+      MultiScholaR:::reportCounted(up, "gene"), if (up == 1L) "was" else "were",
+      sum(de$FDR < fdr_threshold & de$logFC < 0), value(fdr_threshold), nrow(de)))
+  }
 }
 ```
 
@@ -202,12 +217,14 @@ if (file.exists(top_path)) {
 }
 ```
 
-## Integration export
+```{r ruviii-heading, results = "asis", eval = !is.null(export)}
+cat("## Integration export\n")
+```
 
 ```{r ruviii-figure, fig.cap = "PCA and RLE before and after RUVIII (the integration export)."}
 # KIT-264: the figure follows the record's export (an earlier export is not listed, so its leftover file is not shown).
 ruviii_figure <- summary_file("QC_figures", "ruviii_before_and_after.png")
-if (is.null(export)) cat("Figure not available:", basename(ruviii_figure), "\n") else show_figure(ruviii_figure)
+if (!is.null(export)) show_figure(ruviii_figure)
 ```
 
 # Appendix: software

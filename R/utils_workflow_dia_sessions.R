@@ -1394,7 +1394,10 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     # KIT-222 (owner's OD-3): a design whose sample names hold runs of two marking actions is named on open.
     head <- readWorkflowHeadDesignForKeyCheck(manager)
     if (!is.null(head)) noteOmicsDesignReplicateKeyCollisionOnOpen(head$design, head$group_id, head$technical_replicate_id, head$run)
-    if (!is.null(experiment_paths)) restoreDIANativeGuiFiles(imported, experiment_paths)
+    if (!is.null(experiment_paths)) {
+        kept <- attr(restoreDIANativeGuiFiles(imported, experiment_paths), "kept")
+        if (length(kept)) view$kept_files_note <- diaNativeKeptFilesText(kept, experiment_paths$source_dir)
+    }
     manager$.context$experiment_paths <- experiment_paths
     previous <- workflow_data$state_manager
     replaced_root <- if (inherits(previous, "DIAStateAdapter")) dirname(previous$.context$store$directory) else NULL
@@ -1406,6 +1409,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping", "ruv_control_list")) {
         workflow_data[[field]] <- imported$metadata[[field]]
     }
+    # The protein counts study_parameters.txt states; a later Save would otherwise leave them out.
+    if (!is.null(imported$metadata$protein_counts)) workflow_data$protein_counts <- imported$metadata$protein_counts
     restoreDIANativeOrganism(workflow_data, manager)
     workflow_data$native_session_restored <- Sys.time()
     adopted <- TRUE
@@ -1936,11 +1941,22 @@ exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
 #' @param imported Fully validated native session.
 #' @param paths Existing destination experiment paths.
 #' @return The files this call created (character, possibly empty), invisibly, so a failed or
-#'   stale Open can remove them again (KIT-013); conflicting projects are not overwritten.
+#'   stale Open can remove them again (KIT-013); conflicting projects are not overwritten. Its
+#'   attribute `kept`, set only when there are any, names the project's own files that were kept.
 #' @noRd
 restoreDIANativeGuiFiles <- function(imported, paths) {
     roots <- diaNativeGuiRoots(paths)
     copies <- list()
+    kept <- character()
+    # The settings file and the analysis record describe one analysis: where the project holds either of them in another
+    # version than the session file, neither of the session file's is restored beside it.
+    pair <- paste0("source/", c("study_parameters.txt", "analysis_record.json"))
+    ownPair <- any(vapply(pair, function(destination) {
+        target <- file.path(roots[["source"]], basename(destination))
+        if (!file.exists(target)) return(FALSE)
+        held <- Filter(function(dependency) identical(dependency$destination, destination), imported$dependencies)
+        !length(held) || !identical(describeDIANativeFile(target), describeDIANativeFile(held[[1L]]$path))
+    }, logical(1)))
     for (dependency in imported$dependencies) {
         parts <- strsplit(dependency$destination, "/", fixed = TRUE)[[1L]]
         if (!parts[[1L]] %in% names(roots)) next
@@ -1959,12 +1975,16 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
             if (!identical(describeDIANativeFile(target), source)) {
                 # Text files the application writes again after a session file was made (a Save, a later export): the
                 # project's own file is kept.
-                if (dependency$destination %in% paste0("source/", c("study_parameters.txt", "analysis_record.json",
-                    "filtered_session_summary.txt"))) next
+                if (dependency$destination %in% c(pair, "source/filtered_session_summary.txt")) {
+                    kept <- c(kept, basename(target))
+                    next
+                }
                 cli::cli_abort("native restore conflicts with project files; choose a fresh project",
                     class = "saved_entity_conflict")
             }
-        } else copies[[target]] <- list(source = dependency$path, description = source, root = root)
+        } else if (!(ownPair && dependency$destination %in% pair)) {
+            copies[[target]] <- list(source = dependency$path, description = source, root = root)
+        }
     }
     created <- character()
     completed <- FALSE
@@ -1980,7 +2000,20 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         syncWorkflowExportPaths(c(target, dirname(target), spec$root), spec$root)
     }
     completed <- TRUE
+    # A file of the pair that only the project holds is kept too.
+    if (ownPair) kept <- unique(c(kept, basename(pair)[file.exists(file.path(roots[["source"]], basename(pair)))]))
+    if (length(kept)) attr(created, "kept") <- kept
     invisible(created)
+}
+
+#' The sentence on the project's own files that an Open kept.
+#' @noRd
+diaNativeKeptFilesText <- function(kept, source_dir) {
+    paste0("This project already holds its own ", paste(kept, collapse = " and "), " in ", source_dir,
+        ", which ", if (length(kept) == 1L) "differs" else "differ", " from the session file's. ",
+        if (length(kept) == 1L) "It was kept." else "They were kept.",
+        if (any(c("study_parameters.txt", "analysis_record.json") %in% kept))
+            " The session file's settings file and analysis record were not restored.")
 }
 
 #' Remove the GUI files a restore created, after the Open that restored them failed.

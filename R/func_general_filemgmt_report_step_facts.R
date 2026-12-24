@@ -7,8 +7,9 @@
 
 #' The quality-control steps of the analysis record beside the report.
 #' @param source_dir The report's source directory (holds `analysis_record.json`).
-#' @return `list(complete, steps)`: `complete` is TRUE when the record's history starts at the import or design step,
-#'   so that a missing step is a step that was not applied.
+#' @return `list(complete, steps, states, resources)`: `complete` is TRUE when the record's history starts at the
+#'   import or design step, so that a missing step is a step that was not applied; `resources` are the recorded queries
+#'   to outside services.
 #' @noRd
 reportStepFacts <- function(source_dir) {
     path <- if (is.null(source_dir)) "" else file.path(source_dir, "analysis_record.json")
@@ -19,7 +20,7 @@ reportStepFacts <- function(source_dir) {
     states <- vapply(steps, function(step) as.character(step$state %||% ""), character(1))
     complete <- any(states %in% c("raw_data_s4", "protein_s4_initial") | grepl("(^|_)design_builder$",
         vapply(steps, function(step) as.character(step$operation %||% ""), character(1))))
-    list(complete = complete, steps = steps, states = states)
+    list(complete = complete, steps = steps, states = states, resources = record$external_resources %||% list())
 }
 
 #' One step: `applied` TRUE, FALSE (not in a complete history, or recorded as skipped) or NA (not recorded).
@@ -55,10 +56,258 @@ reportStepText <- function(facts, state, applied_text, name, rule_if_unknown = F
     applied <- reportStep(facts, state)$applied
     if (isTRUE(applied)) return(paste(applied_text, collapse = ""))
     if (isFALSE(applied)) return(paste(name, "was not applied in this analysis."))
-    unknown <- paste0("Whether ", tolower(substr(name, 1L, 1L)), substring(name, 2L),
-        " was applied is not recorded for this analysis.")
+    # "Duplicate Removal" is the button's name and keeps its capital
+    subject <- if (startsWith(name, "Duplicate Removal")) name else
+        paste0(tolower(substr(name, 1L, 1L)), substring(name, 2L))
+    unknown <- paste("Whether", subject, "was applied is not recorded for this analysis.")
     if (!rule_if_unknown) return(unknown)
     paste(unknown, "The rule of that filter is as follows.", paste(applied_text, collapse = ""))
+}
+
+#' A number that was recorded: one finite value.
+#' @noRd
+reportRecorded <- function(value) {
+    length(value) == 1L && !is.list(value) && !is.na(value) && !trimws(as.character(value)) %in% c("", "N/A", "NA",
+        "not recorded")
+}
+
+#' A recorded value, else the words for a value that was not recorded.
+#' @noRd
+reportValue <- function(value) if (reportRecorded(value)) as.character(value) else "(not recorded)"
+
+#' "1 protein", "2 proteins".
+#' @noRd
+reportCounted <- function(n, noun) paste(format(n, scientific = FALSE, trim = TRUE),
+    if (isTRUE(n == 1)) noun else paste0(noun, "s"))
+
+#' "1st", "2nd", "11th"; a percentile that is not a whole number takes "th".
+#' @noRd
+reportOrdinal <- function(value) {
+    number <- suppressWarnings(as.numeric(value))[1L]
+    suffix <- "th"
+    if (!is.na(number) && number == round(number) && !(number %% 100) %in% 11:13) {
+        suffix <- switch(as.character(number %% 10), "1" = "st", "2" = "nd", "3" = "rd", "th")
+    }
+    paste0(value, suffix)
+}
+
+#' Sample, file and folder names as text in a report: characters Markdown reads as formatting are escaped.
+#' @noRd
+reportEscapeMarkdown <- function(x) gsub("([\\\\`*_{}<>#|~^$@]|\\[|\\])", "\\\\\\1", as.character(x), perl = TRUE)
+
+#' The samples' names, escaped and listed.
+#' @noRd
+reportNameList <- function(names) paste(reportEscapeMarkdown(as.character(unlist(names))), collapse = ", ")
+
+#' The peptide intensity filter's rule, from the settings its step recorded (DIA).
+#' @noRd
+reportPeptideIntensityText <- function(facts) {
+    step <- reportStep(facts, "intensity_filtered")
+    percentile <- reportStepParameter(step, "peptides_intensity_cutoff_percentile")
+    strict <- reportStepParameter(step, "strict_mode")
+    runs <- reportStepParameter(step, "min_reps_per_group")
+    groups <- reportStepParameter(step, "min_groups")
+    threshold <- if (reportRecorded(percentile)) paste0("the ", reportOrdinal(percentile),
+        " percentile of all peptide quantities") else "an intensity threshold (the percentile is not recorded)"
+    rule <- if (isTRUE(strict)) {
+        "A peptide was kept only when it was observed in every run of every group."
+    } else if (isFALSE(strict) && reportRecorded(runs) && reportRecorded(groups)) {
+        paste0("A peptide was kept when it was observed in at least ", reportCounted(runs, "run"),
+            " of a group, in at least ", reportCounted(groups, "group"), "; the other peptides were removed.")
+    } else "In how many runs and groups a peptide had to be observed is not recorded."
+    reportStepText(facts, "intensity_filtered", paste0("The peptide intensity filter set one threshold for the whole ",
+        "table, at ", threshold, ", and counted a peptide quantity as observed when it was at or above it. ", rule),
+        "The peptide intensity filter")
+}
+
+#' How precursor quantities became peptide quantities (DIA): the sum over the stripped sequence.
+#' @noRd
+reportPeptideRollupText <- function(facts) {
+    applied <- reportStep(facts, "precursor_rollup")$applied
+    if (isTRUE(applied)) return(paste("Precursor quantities were summed into one quantity for each peptide sequence,",
+        "protein and sample, over all charge states and modified forms; modified forms (peptidoforms) of a sequence",
+        "are not kept as separate entries."))
+    if (isFALSE(applied)) return("Precursor quantities were not summed into peptide quantities in this analysis.")
+    "How precursor quantities were combined into peptide quantities is not recorded for this analysis."
+}
+
+#' The protein missing-value filter when it is not recorded whether it ran: its rule, with no cutoff (the saved
+#' settings are then the object's defaults, not choices of the project).
+#' @noRd
+reportProteinFilterUnknownText <- function() paste("Whether the protein missing-value filter was applied is not",
+    "recorded for this analysis. The rule of that filter is as follows. Within each experimental group a protein",
+    "failed if the share of its values that were missing exceeded the allowed share, and it was retained if the share",
+    "of groups in which it failed did not exceed a second allowed share. The two shares, and how low intensities were",
+    "counted, are not recorded.")
+
+#' The minimum-evidence filter on proteins: both thresholds, which a protein had to meet together.
+#' @noRd
+reportMinPeptideText <- function(facts, peptides = NULL, forms = NULL) {
+    step <- reportStep(facts, "protein_peptide_filtered")
+    peptides <- reportStepParameter(step, "num_peptides_per_protein_thresh") %||% peptides
+    forms <- reportStepParameter(step, "num_peptidoforms_per_protein_thresh") %||% forms
+    reportStepText(facts, "protein_peptide_filtered", paste0("Proteins were kept when they had at least ",
+        reportValue(peptides), " distinct peptide sequence(s) and at least ", reportValue(forms),
+        " peptidoform(s), where each modified form of a sequence counts as one peptidoform."),
+        "The minimum-peptide filter on proteins")
+}
+
+#' The peptide replicate filter (DIA).
+#' @noRd
+reportPeptideReplicateText <- function(facts) {
+    column <- reportStepParameter(reportStep(facts, "replicate_filtered"), "replicate_group_column")
+    reportStepText(facts, "replicate_filtered", paste0("The peptide replicate filter kept the peptides observed in at ",
+        "least two runs in at least one group", if (reportRecorded(column)) paste0(" (groups given by the design column '",
+            reportEscapeMarkdown(column), "')"), " and removed the others."), "The peptide replicate filter")
+}
+
+#' Technical-replicate imputation of peptide values (DIA).
+#' @noRd
+reportImputationText <- function(facts) {
+    name <- "Imputation of missing peptide values from technical replicates"
+    step <- reportStep(facts, "imputed")
+    description <- as.character(step$step$description %||% "")[1L]
+    if (isTRUE(step$applied) && (identical(step$step$outcomes$imputation_status, "skipped") ||
+        grepl("^(Skipped technical-replicate imputation|Missing value imputation skipped)", description))) {
+        return(paste(name, "was not applied in this analysis."))
+    }
+    share <- suppressWarnings(as.numeric(reportStepParameter(step, "proportion_missing_values") %||% NA))[1L]
+    count <- reportCount(step$step$outcomes$imputed_rows)
+    reportStepText(facts, "imputed", paste0("Missing peptide values were imputed within technical-replicate groups: ",
+        "the missing value of a run was replaced by the mean of the runs of its group that had a value, when the ",
+        "share of the group's runs without one was at most ",
+        if (is.na(share)) "a set limit (not recorded)" else paste0(format(100 * share), "%"), ". ",
+        if (is.na(count)) "The number of values imputed is not recorded." else if (count == 0L)
+            "No value met that rule, so none was imputed." else paste(reportCounted(count, "value"),
+            if (count == 1L) "was imputed." else "were imputed.")), name)
+}
+
+#' The samples a normalisation step removed because they had no value, or "".
+#' @noRd
+reportNormalisationRemovedText <- function(facts, states, field = "samples_removed") {
+    removed <- unlist(lapply(states, function(state) {
+        step <- reportStep(facts, state)
+        if (isTRUE(step$applied)) step$step$outcomes[[field]]
+    }))
+    removed <- unique(as.character(removed))
+    if (!length(removed)) return("")
+    paste0(reportCounted(length(removed), "sample"), " without any value ",
+        if (length(removed) == 1L) "was" else "were", " removed at normalisation: ", reportNameList(removed), ".")
+}
+
+#' The log2 transformation of a protein table at import, as the design step recorded it (LFQ, TMT).
+#' @noRd
+reportImportLog2Text <- function(facts) {
+    transform <- as.character(reportStepParameter(reportStep(facts, "protein_s4_initial"), "transform") %||% "")[1L]
+    if (grepl("^log2", transform)) {
+        return("At import the protein intensities were log2-transformed; a zero was read as a missing value.")
+    }
+    "Whether the protein intensities were log2-transformed is not recorded for this analysis."
+}
+
+# "N before, M after" from the sizes of a step and the one before it
+reportSizeChange <- function(step, noun) {
+    rows <- reportCount(step$step$dimensions$rows)
+    before <- reportCount(step$previous$dimensions$rows)
+    if (is.na(rows) || is.na(before) || before < rows) return("The number removed is not recorded.")
+    if (before == rows) return(sprintf("It removed none (%s).", reportCounted(rows, noun)))
+    sprintf("Of %s, %d remained.", reportCounted(before, noun), rows)
+}
+
+#' The intensity filter of lipids and metabolites, from the settings and rule markers its step recorded.
+#' @param prefix `lipid` or `metab`. @param settings The parameters' prefix, `lipids` or `metabolites`.
+#' @param noun `lipid` or `metabolite`.
+#' @noRd
+reportOmicsIntensityText <- function(facts, prefix, settings, noun) {
+    state <- paste0(prefix, "_intensity_filtered")
+    step <- reportStep(facts, state)
+    setting <- function(name) reportStepParameter(step, paste0(settings, "_", name))
+    percentile <- setting("intensity_cutoff_percentile")
+    share <- suppressWarnings(as.numeric(setting("proportion_of_samples_below_cutoff") %||% NA))[1L]
+    share <- if (is.na(share)) "a set share (not recorded)" else paste0(format(100 * share), "%")
+    share_rule <- if (identical(reportStepParameter(step, "intensity_filter_share"), "group_aware")) paste0(
+        "in at least one experimental group (groups named like pool, QC or blank not counted) fewer than ", share,
+        " of the group's samples had a value below the threshold (a missing value does not count as below)") else
+        paste0("fewer than ", share, " of all samples had a value below the threshold")
+    count_rule <- if (identical(reportStepParameter(step, "intensity_filter_missing"), "group_counts")) paste0(
+        ", and it had at least ", reportValue(setting("min_values_per_group")), " value(s), or all of a smaller ",
+        "group's, in each of at least ", reportValue(setting("min_groups")), " group(s)") else ""
+    reportStepText(facts, state, paste0("The intensity filter set one threshold per assay, at ",
+        if (reportRecorded(percentile)) paste0("the ", reportOrdinal(percentile), " percentile of the assay's values")
+        else "an intensity percentile (not recorded)", ". A ", noun, " was kept when, ", share_rule, count_rule,
+        "; the others were removed. ", reportSizeChange(step, noun)), "The intensity filter")
+}
+
+#' Duplicate features resolved (lipids, metabolites, genes).
+#' @noRd
+reportOmicsDuplicateText <- function(facts, prefix, noun) {
+    state <- paste0(prefix, "_duplicates_resolved")
+    step <- reportStep(facts, state)
+    kept <- if (identical(prefix, "trx")) "the row with the highest mean count across the design's samples" else
+        if (identical(reportStepParameter(step, "duplicate_resolution_rank"), "measured_then_mean"))
+            "the row measured in the most design samples, then the one with the highest average of its measured values"
+        else "the row with the highest average of its values"
+    reportStepText(facts, state, paste0("Where one ", noun, " identifier was on more than one row, one row was kept: ",
+        kept, ". ", reportSizeChange(step, "row")), "The resolution of duplicate rows")
+}
+
+#' The sample-correlation filter of lipids and metabolites, with the samples it removed or set to missing.
+#' @noRd
+reportOmicsCorrelationText <- function(facts, prefix) {
+    state <- paste0(prefix, "_correlation_filtered")
+    step <- reportStep(facts, state)
+    threshold <- reportValue(reportStepParameter(step, "min_pearson_correlation_threshold"))
+    within <- identical(reportStepParameter(step, "correlation_exclusion"), "within_assay")
+    removed <- as.character(unlist(step$step$outcomes$correlation_removed_from_design))
+    per_assay <- step$step$outcomes$correlation_excluded_per_assay
+    missing <- vapply(names(per_assay), function(assay) {
+        samples <- setdiff(names(per_assay[[assay]]), removed)
+        if (length(samples)) paste0("Set to missing in assay ", reportEscapeMarkdown(assay), ": ",
+            reportNameList(samples), ".") else ""
+    }, character(1))
+    outcome <- c(if (length(removed)) paste0(reportCounted(length(removed), "sample"), " ",
+        if (length(removed) == 1L) "was" else "were", " removed from the analysis: ", reportNameList(removed), "."),
+        missing[nzchar(missing)])
+    if (!length(outcome)) outcome <- if (within) "No sample was removed or set to missing." else
+        "Which samples it removed is not recorded."
+    rule <- if (within) paste0("Within each assay, a sample with no replicate correlation of at least ", threshold,
+        " was set to missing in that assay; a sample left without any value was removed.") else
+        paste0("Samples with no replicate correlation of at least ", threshold, " were removed.")
+    reportStepText(facts, state, paste(c("The sample-correlation filter was applied.", rule, outcome),
+        collapse = " "), "The sample-correlation filter")
+}
+
+#' The sentence on the volcano plots: the figure it names, and the thresholds the comparisons were judged by.
+#' @param treat_state The template's `ReportTreatState()` value. @param criterion Its `ReportFoldChangeCriterion()`.
+#' @param plots_dir The publication folder's `Volcano_Plots`, NULL when the report's folders are not known.
+#' @noRd
+reportVolcanoText <- function(figure, q_noun, q_value, treat_state, criterion, plots_dir, noun) {
+    if (!is.null(plots_dir) && !length(list.files(plots_dir, pattern = "[.](png|jpg|jpeg)$", ignore.case = TRUE))) {
+        return("No volcano plot is included in this report.")
+    }
+    fold <- switch(as.character(treat_state$state %||% "unknown"), treat = criterion,
+        zero = " and no log fold-change threshold", "")
+    paste0("Volcano plots of ", noun, " across all groups are shown in Figure ", figure, ", with a threshold of ",
+        q_noun, " < ", reportValue(q_value), fold, ".")
+}
+
+#' The STRING section: the version and method only where the record holds a STRING query.
+#' @noRd
+reportStringDbText <- function(facts, files_text) {
+    query <- Filter(function(resource) identical(resource$service, "string-db"), facts$resources)
+    record_text <- if (length(query)) {
+        query <- query[[length(query)]]
+        species <- as.character(query$query_summary %||% "")
+        species <- if (grepl("species ", species)) sub(".*species ", "", species) else ""
+        paste0("The analysis record holds a query to STRING version ", reportValue(query$release),
+            " with the values/ranks enrichment method", if (nzchar(species)) paste0(" (species ", species, ")"),
+            ". Which proteins were submitted, how they were ranked, the FDR threshold and the enrichment categories ",
+            "are not recorded.")
+    } else paste("The STRING version, method, ranking, FDR threshold and enrichment categories used to make these",
+        "files are not recorded for this analysis.")
+    paste("STRING DB FUNCTIONAL ENRICHMENT ANALYSIS", paste("The publication folder of this project holds STRING",
+        "functional enrichment files.", record_text), files_text,
+        "Reference: Szklarczyk et al. (2023). Nucleic Acids Research. DOI: 10.1093/nar/gkac1000", sep = "\n\n")
 }
 
 #' The sample quality filter: what it removed, with the counts of the saved filter settings.
@@ -80,10 +329,12 @@ reportSampleFilterText <- function(facts, cutoff, removed = character(), removed
         total <- if (!is.na(before) && !is.na(after)) sprintf("Of %d samples, %d were retained. ", before, after) else ""
         paste0(total, if (count == 0L) "No sample was removed." else paste0(
             sprintf("%d %s removed", count, if (count == 1L) "sample was" else "samples were"),
-            if (length(removed)) paste0(": ", paste(removed, collapse = ", ")), "."))
+            if (length(removed)) paste0(": ", reportNameList(removed)), "."))
     }
+    cutoff <- reportStepParameter(reportStep(facts, "sample_filtered"), "peptides_per_sample_cutoff") %||% cutoff
     reportStepText(facts, "sample_filtered", paste0("The sample quality filter excluded samples with fewer than ",
-        cutoff, " peptides. ", outcome), name)
+        if (reportRecorded(cutoff)) paste(cutoff, "peptides") else "a minimum number of peptides (not recorded)", ". ",
+        outcome), name)
 }
 
 #' Duplicate removal on the protein table: the rows it merged, from the sizes of this step and the one before.
@@ -95,7 +346,8 @@ reportDuplicateText <- function(facts) {
     text <- if (is.na(rows) || is.na(before) || before < rows) {
         "Duplicate Removal was applied to combine rows with the same protein ID."
     } else if (before == rows) {
-        sprintf("Duplicate Removal found no protein ID on more than one row, so it removed none (%d proteins).", rows)
+        sprintf("Duplicate Removal found no protein ID on more than one row, so it removed none (%s).",
+            reportCounted(rows, "protein"))
     } else {
         sprintf("Duplicate Removal combined rows with the same protein ID: %d rows before, %d after.", before, rows)
     }
@@ -135,38 +387,59 @@ reportCorrelationText <- function(facts) {
         "The sample-correlation filter")
 }
 
+#' Whether an accession cleanup step changed identifiers: its recorded outcome, else the saved "Cleanup Applied"
+#' value, else the step's description; NA when none says.
+#' @noRd
+reportAccessionApplied <- function(step, cleanup_applied = NULL) {
+    outcome <- step$step$outcomes$cleanup_applied
+    if (isTRUE(outcome) || isFALSE(outcome)) return(outcome)
+    value <- tolower(as.character(cleanup_applied %||% ""))[1L]
+    if (value %in% c("true", "yes")) return(TRUE)
+    if (value %in% c("false", "no")) return(FALSE)
+    description <- as.character(step$step$description %||% "")[1L]
+    if (grepl("^Skipped", description)) return(FALSE)
+    if (grepl("^Applied", description)) return(TRUE)
+    NA
+}
+
 #' Protein accession cleanup on the protein table (DIA, LFQ, TMT).
 #' @param applied_text The sentences for a cleanup that resolved protein groups.
 #' @param cleanup_applied The saved "Cleanup Applied" value of the study parameters, NULL when the file has none.
 #' @noRd
 reportAccessionText <- function(facts, applied_text, cleanup_applied = NULL) {
-    value <- tolower(as.character(cleanup_applied %||% ""))[1L]
     record_step <- reportStep(facts, "protein_accession_cleaned")
-    step <- record_step$applied
-    if (isFALSE(step)) return("Protein accession cleanup was not applied in this analysis.")
-    if (value %in% c("true", "yes")) return(applied_text)
-    if (value %in% c("false", "no")) return(paste("Protein accession cleanup left the protein identifiers unchanged:",
-        "no protein sequence (FASTA) information was available to it."))
-    rows <- reportCount(record_step$step$dimensions$rows)
-    before <- reportCount(record_step$previous$dimensions$rows)
-    if (isTRUE(step) && !is.na(rows) && !is.na(before)) {
-        return(sprintf("Protein accession cleanup was run: %d proteins before, %d after.", before, rows))
-    }
+    if (isFALSE(record_step$applied)) return("Protein accession cleanup was not applied in this analysis.")
+    applied <- reportAccessionApplied(record_step, cleanup_applied)
+    if (isTRUE(applied)) return(applied_text)
+    if (isFALSE(applied)) return(paste("Protein accession cleanup made no change to the protein identifiers: no",
+        "protein sequence (FASTA) information was available to it."))
     "Whether protein accession cleanup changed the protein identifiers is not recorded for this analysis."
+}
+
+#' The counts clause of an accession cleanup: what was reduced, or that the number did not change.
+#' @noRd
+reportAccessionCounts <- function(before, after) {
+    before <- suppressWarnings(as.integer(before %||% NA))[1L]
+    after <- suppressWarnings(as.integer(after %||% NA))[1L]
+    if (is.na(before) || is.na(after)) return("")
+    if (before == after) return(paste0(". The number of protein groups did not change (", before, ")"))
+    paste0(", reducing ", reportCounted(before, "protein group"), " to ",
+        reportCounted(after, "unique protein identification"))
 }
 
 #' Peptide accession cleanup (DIA with limpa).
 #' @noRd
 reportPeptideAccessionText <- function(facts) {
     step <- reportStep(facts, "peptide_accession_cleaned")
-    applied <- step$step$outcomes$cleanup_applied
+    applied <- reportAccessionApplied(step)
     before <- reportCount(step$step$outcomes$protein_groups_before)
     after <- reportCount(step$step$outcomes$protein_groups_after)
     text <- if (isFALSE(applied)) {
         paste("Peptide accession cleanup made no change: no protein sequence (FASTA) information was available to it.")
-    } else paste0("One protein accession was chosen per protein group from the FASTA metadata and duplicate peptides of ",
-        "a resolved group were aggregated",
-        if (!is.na(before) && !is.na(after)) sprintf(" (%d protein groups before, %d after)", before, after), ".")
+    } else if (isTRUE(applied)) paste0("One protein accession was chosen per protein group from the FASTA metadata ",
+        "and duplicate peptides of a resolved group were aggregated",
+        if (!is.na(before) && !is.na(after)) sprintf(" (protein groups: %d before, %d after)", before, after), ".") else
+        "Whether peptide accession cleanup changed the protein identifiers is not recorded for this analysis."
     reportStepText(facts, "peptide_accession_cleaned", text, "Peptide accession cleanup")
 }
 
@@ -176,9 +449,11 @@ reportPeptideCountText <- function(facts, min_peptides, min_peptidoforms) {
     step <- reportStep(facts, "peptide_count_filtered")
     removed <- reportCount(step$step$outcomes$proteins_removed)
     after <- reportCount(step$step$outcomes$proteins_after)
-    reportStepText(facts, "peptide_count_filtered", paste0("Proteins were required to have at least ", min_peptides,
-        " unique peptide(s) and ", min_peptidoforms, " peptidoform(s) to be considered for further analysis",
-        if (!is.na(removed) && !is.na(after)) sprintf(" (%d proteins removed, %d retained)", removed, after), "."),
+    reportStepText(facts, "peptide_count_filtered", paste0("Proteins were required to have at least ",
+        reportValue(min_peptides), " unique peptide(s) and ", reportValue(min_peptidoforms),
+        " peptidoform(s) to be considered for further analysis",
+        if (!is.na(removed) && !is.na(after)) sprintf(" (%s removed, %d retained)",
+            reportCounted(removed, "protein"), after), "."),
         "The peptide count filter")
 }
 
@@ -209,7 +484,7 @@ reportStringDbFilesText <- function(plots_dir) {
     paste(if (length(plots)) "The STRING figures found in the publication folder are shown below." else
         "No STRING summary figure is in the publication folder.",
         if (length(tables)) paste0("Result tables are in Publication_figures/Enrichment_Plots/string_db: ",
-            paste(sprintf("'%s'", tables), collapse = ", "), ".") else
+            paste(sprintf("'%s'", reportEscapeMarkdown(tables)), collapse = ", "), ".") else
             "No STRING result table is in the publication folder.")
 }
 
@@ -220,18 +495,49 @@ reportStringDbFilesText <- function(plots_dir) {
 reportFastaText <- function(facts, format = NULL, sequences = NULL, cleanup_applied = NULL) {
     known <- function(value) length(value) == 1L && !is.na(value) && !as.character(value) %in% c("", "N/A", "NA")
     if (!known(format)) return("The sequence database (FASTA) used for this analysis is not recorded.")
-    used <- !isFALSE(reportStep(facts, "protein_accession_cleaned")$applied) &&
-        tolower(as.character(cleanup_applied %||% ""))[1L] %in% c("true", "yes")
+    step <- reportStep(facts, "protein_accession_cleaned")
+    used <- !isFALSE(step$applied) && isTRUE(reportAccessionApplied(step, cleanup_applied))
+    size <- if (known(sequences)) paste0(" containing ", sequences, " sequences")
     if (identical(as.character(format), "standard_uniprot")) {
-        return(paste0("Protein identifications were validated against a standard UniProt FASTA database, providing ",
-            "comprehensive protein metadata including evidence levels, reviewed status, gene names, and isoform ",
-            "information.", if (used) paste0(" This metadata was used to select the highest-quality protein ",
-                "identifications during accession cleanup.")))
+        return(paste0("Protein annotation (evidence levels, reviewed status, gene names and isoform information) was ",
+            "read from the headers of the supplied FASTA file, which are in the standard UniProt format",
+            if (known(sequences)) paste0("; the file holds ", sequences, " sequences"), ".", if (used)
+                " This annotation was used to choose one accession per protein group during accession cleanup."))
     }
-    paste0("Protein identifications were validated against a ", format, " FASTA database",
-        if (known(sequences)) paste0(" containing ", sequences, " sequences"), ". Note that comprehensive UniProt ",
-        "metadata (protein evidence levels, reviewed status) was not available for this reference database",
-        if (used) ", and accession selection was based primarily on sequence length and alphabetical ordering", ".")
+    paste0("Protein annotation was taken from the supplied ", format, " FASTA file", size, ". Comprehensive UniProt ",
+        "metadata (protein evidence levels, reviewed status) was not available for this reference database.",
+        if (used) " Accessions were chosen mainly by sequence length and alphabetical order.")
+}
+
+#' The words for the matrix the differential abundance model was fitted to, by what was applied to it.
+#' @param declared The record's declared RUV design (`design`, per-assay `k`), or NULL.
+#' @param ruv_applied TRUE, FALSE or not recorded.
+#' @noRd
+reportDaMatrixText <- function(declared, ruv_applied, norm_method, per_assay = FALSE) {
+    base <- if (!reportRecorded(norm_method)) "the abundance matrix" else if (identical(as.character(norm_method), "none"))
+        "the abundance matrix without between-sample normalisation" else "the normalised abundance matrix"
+    if (!is.null(declared)) {
+        if (identical(declared$design, "none")) return(paste0("on ", base, ", with no RUV factors (the declared RUV design 'none')"))
+        k <- declared$k
+        k_text <- if (length(k) && !all(is.na(k))) paste0(" (", paste0(names(k), ": ", k, " factors", collapse = "; "), ")") else ""
+        return(paste0("on the uncorrected abundance matrix, with ", if (per_assay) "each assay's" else "the",
+            " RUV factors as covariates in the model", k_text))
+    }
+    if (isTRUE(as.logical(ruv_applied))) return("using the RUV-III corrected abundance matrix")
+    if (isFALSE(as.logical(ruv_applied))) return(paste0("using ", base, ", with no RUV-III correction"))
+    paste0("using ", base, " (whether RUV-III correction was applied is not recorded)")
+}
+
+#' The source-code fields of study_parameters.txt, only those that hold a value; empty when none does.
+#' @noRd
+reportGitText <- function(numbers) {
+    fields <- c(Branch = "branch", Commit = "commit", "Git Timestamp" = "git_timestamp")
+    values <- lapply(fields, function(field) numbers[[field]])
+    values <- values[vapply(values, function(value) length(value) == 1L && reportRecorded(value), logical(1))]
+    if (!length(values)) return("")
+    repository <- numbers$repository
+    if (length(repository) == 1L && reportRecorded(repository)) values <- c(list(Repository = repository), values)
+    paste0(paste0(names(values), ": ", unlist(values), "  \n", collapse = ""))
 }
 
 #' The sentence that opens the protein quality control of the label-free and TMT reports.

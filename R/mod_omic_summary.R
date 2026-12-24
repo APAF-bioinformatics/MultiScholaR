@@ -243,7 +243,8 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         shiny::req(input$enable_github, input$github_org, input$github_email, input$github_username, input$project_id)
         shiny::req(values$report_generated)
         omicSummaryGithub(output, input$experiment_label, input$description, input$github_org, input$github_email,
-            input$github_username, input$project_id, projectDirs, omicType)
+            input$github_username, input$project_id, projectDirs, omicType,
+            saved = omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]]))
     })
 
     shiny::observeEvent(input$export_session_state, {
@@ -292,6 +293,20 @@ omicSummaryNotify <- function(message, type, duration) {
 #' @noRd
 omicSummaryProgress <- function(value, detail) shiny::incProgress(value, detail = detail)
 
+#' Whether the workflow arguments are saved: a Save of this session, or a saved analysis record that describes the
+#' current analysis (a session opened again).
+#' @noRd
+omicSummaryArgsSaved <- function(values, workflowData, paths) {
+    shiny::isolate(isTRUE(values$workflow_args_saved) ||
+        identical(workflowSummarySaveStatus(workflowData$state_manager, paths$source_dir), "current"))
+}
+
+#' The session summary's first line and status words on the saved arguments.
+#' @noRd
+omicSummaryArgsHeading <- function(saved) if (saved) "Workflow args created for:" else "Experiment:"
+omicSummaryArgsWord <- function(saved) if (saved) "Arguments saved [OK]" else
+    "Arguments not saved (press 'Save Workflow Arguments')"
+
 #' The save: the core's `saveWorkflowSummaryParameters`, then the session summary.
 #' @noRd
 omicSummarySave <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
@@ -311,7 +326,7 @@ omicSummarySave <- function(output, values, label, description, projectDirs, omi
                 )
             })
         },
-        failed = function(error) values$workflow_args_saved <- TRUE)
+        failed = function(error) values$workflow_args_saved <- FALSE)
 }
 
 #' The copy: the core's `copyWorkflowSummaryResults` under the progress display, then the copy status and the session
@@ -321,7 +336,6 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     copied <- shiny::withProgress(message = "Copying files to publication directory...",
         copyWorkflowSummaryResults(config, workflowData, projectDirs, omicType, label, description,
             argsSaved = values$workflow_args_saved, notify = omicSummaryNotify))
-    if (isTRUE(copied$fallbackWritten)) values$workflow_args_saved <- TRUE
     if (!is.null(copied$error)) {
         # An earlier copy of this session does not stand for this one: the report is asked for after a copy that works.
         values$files_copied <- FALSE
@@ -334,12 +348,13 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType)),
         collapse = "\n")
     output$copy_status <- shiny::renderText(status)
+    saved <- omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]])
     output$session_summary <- shiny::renderText({
         paste(
-            "Workflow args created for:", label,
+            omicSummaryArgsHeading(saved), label,
             "\nDescription:", description,
             "\nTimestamp:", Sys.time(),
-            paste0("\nStatus: Arguments saved [OK], ", omicSummaryCopyStatusWord(copied))
+            paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", omicSummaryCopyStatusWord(copied))
         )
     })
     invisible(copied)
@@ -388,8 +403,9 @@ omicSummaryWrappedText <- function(output) {
 #' @noRd
 omicSummaryCopyStatusText <- function(copied) {
     if (length(copied$failed) > 0L) {
-        return(paste("The copy is incomplete: the combined results workbook failed:",
-            workflowSummaryWorkbookFailureText(copied$failed), "[FAIL]"))
+        return(paste0("The copy is incomplete: the combined results workbook failed: ",
+            workflowSummaryWorkbookFailureText(copied$failed),
+            if (length(copied$optional) > 0L) paste0(". ", omicSummaryNotCopiedText(copied$optional)), " [FAIL]"))
     }
     if (length(copied$optional) > 0L) {
         # KIT-339 (T05): the count and the names of the files that were not copied (DRAFT wording).
@@ -437,12 +453,14 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
         filename = function() basename(report$path),
         content = function(file) file.copy(report$path, file)
     )
+    saved <- omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]])
     output$session_summary <- shiny::renderText({
         paste(
-            "Workflow args created for:", label,
+            omicSummaryArgsHeading(saved), label,
             "\nDescription:", description,
             "\nTimestamp:", Sys.time(),
-            paste0("\nStatus: Arguments saved [OK], ", values$files_copied_status %||% "Files copied [OK]", ", Report generated [OK]"),
+            paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", values$files_copied_status %||% "Files copied [OK]",
+                ", Report generated [OK]"),
             "\nReport location:", report$path
         )
     })
@@ -451,7 +469,8 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
 
 #' The GitHub push (`pushProjectToGithubFromDirs`), then the session summary.
 #' @noRd
-omicSummaryGithub <- function(output, label, description, org, email, username, projectId, projectDirs, omicType) {
+omicSummaryGithub <- function(output, label, description, org, email, username, projectId, projectDirs, omicType,
+    saved = FALSE) {
     shiny::withProgress(message = "Pushing to GitHub...", tryCatch({
         options(github_org = org, github_user_email = email, github_user_name = username)
         pushProjectToGithubFromDirs(project_dirs = projectDirs, omic_type = omicType, experiment_label = label,
@@ -459,10 +478,11 @@ omicSummaryGithub <- function(output, label, description, org, email, username, 
         shiny::showNotification("Successfully pushed to GitHub", type = "message")
         output$session_summary <- shiny::renderText({
             paste(
-                "Workflow args created for:", label,
+                omicSummaryArgsHeading(saved), label,
                 "\nDescription:", description,
                 "\nTimestamp:", Sys.time(),
-                "\nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK], GitHub pushed [OK]"
+                paste0("\nStatus: ", omicSummaryArgsWord(saved),
+                    ", Files copied [OK], Report generated [OK], GitHub pushed [OK]")
             )
         })
         invisible(TRUE)
