@@ -820,7 +820,8 @@ acceptDIADaManifest <- function(manager, manifest, results) {
 diaDaModelOfSameResults <- function(context, previous, manifest) {
     if (!isSavedWorkflowReference(previous)) return(NULL)
     earlier <- resolveWorkflowStateValue(context, previous)
-    tables <- function(x) vapply(collectDIANativeReferences(x$results), function(reference) reference$entity_id, character(1))
+    tables <- function(x) sort(unname(vapply(collectDIANativeReferences(x$results), function(reference) reference$entity_id,
+        character(1))))
     if (!identical(earlier$source$entity_id, manifest$source$entity_id) ||
         !identical(names(earlier$results), names(manifest$results)) || !identical(tables(earlier), tables(manifest))) return(NULL)
     earlier$model
