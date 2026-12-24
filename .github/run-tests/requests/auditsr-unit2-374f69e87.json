@@ -1,0 +1,20 @@
+{
+  "requested_by": "Audit of sample types (VAL-1253): function probes repaired, base versus head",
+  "label": "auditsr-unit2-374f69e87",
+  "package_commit": "374f69e879b985134a8642d24afe2414462fa7c6",
+  "base_commit": "f00af5fc880cfcfc418e353dad7f09a0ea658191",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-sr-unit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
