@@ -56,7 +56,8 @@ value <- function(x, digits = 4) if (is.null(x) || (length(x) == 1L && is.na(x))
 # KIT-327 (VAL-775; DRAFT wording): the normalisation figure has the estimated unwanted factors against the study design
 # below the grid exactly when the run wrote that figure, which Copy carries to the QC figures folder.
 factors_design <- !no_ruv && file.exists(summary_file("QC_figures", "ruv_factors_design.png"))
-show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(path) else cat("Figure not available:", basename(path), "\n")
+show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(path) else
+  knitr::asis_output(paste0("Figure not available: ", basename(path), "\n"))
 ```
 
 # Methods
@@ -158,7 +159,7 @@ if (is.null(export)) {
 
 ## Normalisation
 
-```{r cca-panels, fig.cap = "Canonical correlation panels of the RUVs control selection."}
+```{r cca-panels, eval = !no_ruv && (file.exists(summary_file("Publication_figures", "canonical_correlation_panels.png")) || is.null(ruv$ruv_design)), fig.cap = "Canonical correlation panels of the RUVs control selection."}
 show_figure(summary_file("Publication_figures", "canonical_correlation_panels.png"))
 ```
 
@@ -216,12 +217,14 @@ if (file.exists(top_path)) {
 }
 ```
 
-## Integration export
+```{r ruviii-heading, results = "asis", eval = !is.null(export)}
+cat("## Integration export\n")
+```
 
 ```{r ruviii-figure, fig.cap = "PCA and RLE before and after RUVIII (the integration export)."}
 # KIT-264: the figure follows the record's export (an earlier export is not listed, so its leftover file is not shown).
 ruviii_figure <- summary_file("QC_figures", "ruviii_before_and_after.png")
-if (is.null(export)) cat("Figure not available:", basename(ruviii_figure), "\n") else show_figure(ruviii_figure)
+if (!is.null(export)) show_figure(ruviii_figure)
 ```
 
 # Appendix: software

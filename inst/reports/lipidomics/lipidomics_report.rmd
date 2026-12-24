@@ -746,7 +746,7 @@ variation across samples.")
       )
     }
   } else if (isFALSE(ruv_applied_val)) {
-    "RUV-III batch correction was not applied. The analysis proceeded directly with normalised data for differential abundance analysis."
+    "RUV-III batch correction was not applied."
   } else {
     "Whether RUV-III batch correction was applied is not recorded for this analysis."
   }
@@ -965,13 +965,8 @@ FormatDEDetails <- function(numbers) {
   # model; (I06) the p-values are TREAT's at a fold-change threshold; (I09) a comparison whose test failed is named.
   declared <- numbers$report_facts$ruv_declared
   declared_none <- !is.null(declared) && identical(declared$design, "none")
-  matrix_text <- if (is.null(declared)) "using the adjusted abundance matrix" else if (declared_none) {
-    "on the normalised abundance matrix, with no RUV factors (the declared RUV design 'none')"
-  } else {
-    k <- declared$k
-    k_text <- if (length(k) && !all(is.na(k))) paste0(" (", paste0(names(k), ": ", k, " factors", collapse = "; "), ")") else ""
-    paste0("on the uncorrected abundance matrix, with each assay's RUV factors as covariates in the model", k_text)
-  }
+  matrix_text <- MultiScholaR:::reportDaMatrixText(declared, numbers$ruv_applied, numbers$normalisation_method,
+    per_assay = TRUE)
   formula_text <- if (!MultiScholaR:::reportRecorded(formula_string_val)) "that is not recorded" else
     if (is.null(declared) || declared_none) paste0("'", formula_string_val, "'") else
       paste0("'", formula_string_val, "' plus each assay's RUV factors")
@@ -1096,6 +1091,9 @@ ReportRecordFacts <- function(design_matrix, study_params) {
     feature_rows <- step$dimensions$rows
     if (!is.numeric(feature_rows) || length(feature_rows) != 1L) next
     operation <- as.character(step$operation %||% "")
+    # a normalisation step run with the method 'none' is not listed: nothing was normalised
+    applied <- unlist(step$outcomes$normalisation_applied_per_assay)
+    if (endsWith(operation, "between_sample_normalisation") && length(applied) && !any(as.logical(applied))) next
     key <- names(labels)[vapply(names(labels), function(k) identical(operation, k) || endsWith(operation, paste0("_", k)),
       logical(1))]
     if (length(key)) counts <- c(counts, paste(labels[[key[[1L]]]], feature_rows))
@@ -1645,12 +1643,11 @@ results_data <- tryCatch(
 
 `r results_data$content$results`
 
-# Version Information
-
-Repository: `r results_data$numbers$repository`
-Branch: `r results_data$numbers$branch`
-Commit: `r results_data$numbers$commit`
-Git Timestamp: `r results_data$numbers$git_timestamp`
+```{r version_information, echo=FALSE, results="asis"}
+# Only what is recorded is printed; the method section already names the version and build.
+git_text <- MultiScholaR:::reportGitText(results_data$numbers)
+if (nzchar(git_text)) cat("# Version Information\n\n", git_text, sep = "")
+```
 
 ```{r QC_metrics, echo=FALSE, warning=FALSE, eval=isTRUE(ReportFileState("report_qc_figures_dir", paste0(params$omic_type, "_composite_QC_figure.png"))), fig.cap="Figure 1: QC metrics across normalization stages"}
 # KIT-236 (F5, D16): drawn only when the composite figure exists; no warning line is printed in the report.

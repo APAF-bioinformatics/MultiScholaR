@@ -500,12 +500,44 @@ reportFastaText <- function(facts, format = NULL, sequences = NULL, cleanup_appl
     size <- if (known(sequences)) paste0(" containing ", sequences, " sequences")
     if (identical(as.character(format), "standard_uniprot")) {
         return(paste0("Protein annotation (evidence levels, reviewed status, gene names and isoform information) was ",
-            "taken from a standard UniProt FASTA database", size, ".", if (used)
+            "read from the headers of the supplied FASTA file, which are in the standard UniProt format",
+            if (known(sequences)) paste0("; the file holds ", sequences, " sequences"), ".", if (used)
                 " This annotation was used to choose one accession per protein group during accession cleanup."))
     }
-    paste0("Protein annotation was taken from a ", format, " FASTA database", size, ". Comprehensive UniProt ",
+    paste0("Protein annotation was taken from the supplied ", format, " FASTA file", size, ". Comprehensive UniProt ",
         "metadata (protein evidence levels, reviewed status) was not available for this reference database.",
         if (used) " Accessions were chosen mainly by sequence length and alphabetical order.")
+}
+
+#' The words for the matrix the differential abundance model was fitted to, by what was applied to it.
+#' @param declared The record's declared RUV design (`design`, per-assay `k`), or NULL.
+#' @param ruv_applied TRUE, FALSE or not recorded.
+#' @noRd
+reportDaMatrixText <- function(declared, ruv_applied, norm_method, per_assay = FALSE) {
+    base <- if (!reportRecorded(norm_method)) "the abundance matrix" else if (identical(as.character(norm_method), "none"))
+        "the abundance matrix without between-sample normalisation" else "the normalised abundance matrix"
+    if (!is.null(declared)) {
+        if (identical(declared$design, "none")) return(paste0("on ", base, ", with no RUV factors (the declared RUV design 'none')"))
+        k <- declared$k
+        k_text <- if (length(k) && !all(is.na(k))) paste0(" (", paste0(names(k), ": ", k, " factors", collapse = "; "), ")") else ""
+        return(paste0("on the uncorrected abundance matrix, with ", if (per_assay) "each assay's" else "the",
+            " RUV factors as covariates in the model", k_text))
+    }
+    if (isTRUE(as.logical(ruv_applied))) return("using the RUV-III corrected abundance matrix")
+    if (isFALSE(as.logical(ruv_applied))) return(paste0("using ", base, ", with no RUV-III correction"))
+    paste0("using ", base, " (whether RUV-III correction was applied is not recorded)")
+}
+
+#' The source-code fields of study_parameters.txt, only those that hold a value; empty when none does.
+#' @noRd
+reportGitText <- function(numbers) {
+    fields <- c(Branch = "branch", Commit = "commit", "Git Timestamp" = "git_timestamp")
+    values <- lapply(fields, function(field) numbers[[field]])
+    values <- values[vapply(values, function(value) length(value) == 1L && reportRecorded(value), logical(1))]
+    if (!length(values)) return("")
+    repository <- numbers$repository
+    if (length(repository) == 1L && reportRecorded(repository)) values <- c(list(Repository = repository), values)
+    paste0(paste0(names(values), ": ", unlist(values), "  \n", collapse = ""))
 }
 
 #' The sentence that opens the protein quality control of the label-free and TMT reports.

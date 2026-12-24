@@ -524,7 +524,7 @@ FormatMethodDetailsLFQ <- function(numbers) {
       "protein abundances between different samples. ", ruv_detail
     )
   } else if (isFALSE(ruv_applied_val)) {
-    "RUV-III batch correction was not applied. The analysis proceeded directly with normalised data for differential abundance analysis."
+    "RUV-III batch correction was not applied."
   } else {
     "Whether RUV-III batch correction was applied is not recorded for this analysis."
   }
@@ -808,6 +808,9 @@ FormatDEDetails <- function(numbers) {
   # KIT-236 (D10): the technical-replicate block, when the record holds it.
   block_text <- ReportBlockClause(numbers, per_assay = FALSE)
   
+  matrix_text <- MultiScholaR:::reportDaMatrixText(numbers$report_facts$ruv_declared, numbers$ruv_applied,
+    numbers$normalisation_method)
+
   trend_robust <- c()
   if(isTRUE(ebayes_trend_val)) trend_robust <- c(trend_robust, "trended")
   if(isTRUE(ebayes_robust_val)) trend_robust <- c(trend_robust, "robust")
@@ -824,8 +827,8 @@ FormatDEDetails <- function(numbers) {
   glue::glue("
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
-Differential abundance analysis of proteins was performed using the adjusted 
-abundance matrix for the comparisons defined in the contrast table. The 'limma' R 
+Differential abundance analysis of proteins was performed {matrix_text}
+for the comparisons defined in the contrast table. The 'limma' R 
 package (Ritchie et al., 2015) was used. A linear model was fitted {formula_words} with the 
 'lmFit' function, and {pvalue_text}.{block_text} 
 {trend_robust_text} {fdr_text} 
@@ -1777,7 +1780,7 @@ if (isTRUE(results_data$numbers$record_present)) {
     results_data$numbers$software_version, results_data$numbers$source_commit, results_data$numbers$build,
     results_data$numbers$r_version, results_data$numbers$blas))
 } else {
-  cat(sprintf("Repository: %s  \nBranch: %s  \nCommit: %s  \nGit Timestamp: %s  \n",
-    results_data$numbers$repository, results_data$numbers$branch, results_data$numbers$commit, results_data$numbers$git_timestamp))
+  git_text <- MultiScholaR:::reportGitText(results_data$numbers)
+  cat(if (nzchar(git_text)) git_text else "The software build is not recorded for this analysis.\n")
 }
 ```
