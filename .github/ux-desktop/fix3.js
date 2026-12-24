@@ -220,6 +220,61 @@ S.second = async () => {
   await closeExpectingNoBox('s-second-export');
 };
 
+// Audit minor 4 and M2: one SIGTERM to the main process, with unsaved work and with a step running; the project reopens.
+const sigterm = async (tag) => {
+  const pid = events('start').slice(-1)[0].pid;
+  const t = Date.now(); process.kill(pid, 'SIGTERM');
+  const gone = await waitGone(30000);
+  log('SIGTERM', tag, { pid, gone, ms: Date.now() - t, left: L.shortProcs(), boxes: events('box').map((e) => e.message), signal: events('terminate-signal').length });
+  if (!gone) { shot(`${tag}-still-running`); L.killAll(); await sleep(2000); }
+};
+S.term = async () => {
+  const dir = projects('term');
+  let { page } = await L.start();
+  await F.home(page);
+  await F.setup(page, 'evidence', dir);
+  F.uniprotCache(dir, 'evidence');
+  await F.importData(page, F.small);
+  await F.design(page);
+  await F.qc(page, 'peptide_qc-rollup-apply_rollup');
+  await unsaved(page, 'before the checkpoint');
+  const save = `#${F.P}save_peptide_checkpoint`;
+  log('checkpoint button shown', await page.eval(`(()=>{const b=document.querySelector('${save}');return !!b&&b.offsetParent!==null})()`));
+  await page.clickId(`${F.P}save_peptide_checkpoint`); await sleep(5000); await busyWait(page); await page.notes('checkpoint saved');
+  await unsaved(page, 'checkpoint saved'); shot('t-checkpoint');
+  await F.tab(page, 'qc'); await page.clickId(F.id.qc('peptide_qc-rollup-apply_rollup')); await sleep(3000); await busyWait(page); await clear(page);
+  await unsaved(page, 'a step after the checkpoint');
+  await sigterm('unsaved');
+  ({ page } = await L.start());
+  await F.home(page); await F.setup(page, 'evidence', dir, { pictures: 't' });
+  log('REOPENED after SIGTERM with unsaved work', await page.eval('!!document.querySelector(\'[data-testid="prot-tab-setup"]\')'));
+  await F.importFields(page, F.bigData());
+  await page.testid('prot-import-process'); await sleep(8000);
+  log('at the signal', await page.eval("({busy: document.documentElement.classList.contains('shiny-busy'), running: (window.msrDesktop||{}).running})").catch((e) => e.message));
+  shot('t-running');
+  await sigterm('step-running');
+  ({ page } = await L.start());
+  await F.home(page); await F.setup(page, 'evidence', dir);
+  log('REOPENED after SIGTERM with a step running', await page.eval('!!document.querySelector(\'[data-testid="prot-tab-setup"]\')'));
+  await F.importData(page, F.small);
+  await unsaved(page, 'imported again'); shot('t-reopened');
+  L.killAll();
+};
+
+// M1: a disk without hard links (exFAT, mounted by the workflow): a warning at setup, DIA refused before any work.
+S.disk = async () => {
+  const { page } = await L.start();
+  await F.home(page);
+  await page.set('experiment_label', 'evidence'); await page.set('project_dir', '/mnt/usb');
+  await page.testid('btn-confirm-setup'); await sleep(6000);
+  await page.notes('setup on exFAT'); shot('d-setup');
+  await F.importFields(page, F.small);
+  await page.testid('prot-import-process'); await sleep(15000); await busyWait(page);
+  await page.notes('import on exFAT'); shot('d-import');
+  log('tree', require('child_process').execSync('find /mnt/usb -type f | head -40').toString());
+  L.killAll();
+};
+
 const name = process.argv[2];
 if (!S[name]) { console.error(`unknown scenario ${name}`); process.exit(2); }
 if (!WIN) L.sh('bash', ['-c', `source "${path.join(L.HERE, 'display.sh')}" 1920 1080`]);

@@ -196,9 +196,9 @@ S.w11 = async () => {
 
 // The follow-up: what the installer and the uninstaller say over an open application, answered both ways.
 async function answerBoxes(exe, prefix, keys, seconds) {
+  const base = new Set(L.windows().map((w) => w.id)); // before the start: listing takes seconds
   const child = spawn(exe, [], { stdio: 'ignore' });
   let exit; child.once('exit', (c) => { exit = c; });
-  const base = new Set(L.windows().map((w) => w.id));
   const t = Date.now(); let n = 0; let last = null; let idle = 0;
   while (Date.now() - t < seconds * 1000 && idle < 15) {
     await sleep(4000);
