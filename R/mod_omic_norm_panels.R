@@ -218,9 +218,10 @@ omicNormRuvOptionTag <- function(option, tiers) {
     shiny::tags$span(title = option$tooltip,
         class = paste(unique(c("ruv-design-option", if (!identical(option$status, "measured")) paste0("is-", option$status),
             if (!is.null(reason)) "is-unavailable")), collapse = " "),
-        cell("tier", if (nzchar(tiers[[option$tier]])) shiny::tags$strong(
-            class = paste0("ruv-design-tier-", gsub("_", "-", option$tier, fixed = TRUE)),
-            tiers[[option$tier]], shiny::tags$span(class = "sr-only", ":"))),
+        cell("tier", if (!is.null(option$advice)) shiny::tags$strong(option$advice, shiny::tags$span(class = "sr-only", ":"))
+            else if (nzchar(tiers[[option$tier]])) shiny::tags$strong(
+                class = paste0("ruv-design-tier-", gsub("_", "-", option$tier, fixed = TRUE)),
+                tiers[[option$tier]], shiny::tags$span(class = "sr-only", ":"))),
         cell("label", option$label, cell("description", option$description)),
         cell("note", option$note,
             if (!is.null(reason)) cell("status", paste("Not available:", reason))))
@@ -243,7 +244,7 @@ omicNormRuvShownTiers <- function(design) {
 #' @noRd
 omicNormRuvOptionHeader <- function() {
     cell <- \(name, ...) shiny::tags$span(class = paste0("ruv-design-", name), ...)
-    shiny::tags$div(class = "ruv-design-header", `aria-hidden` = "true", cell("tier", "Tier"), cell("label", "Approach"),
+    shiny::tags$div(class = "ruv-design-header", `aria-hidden` = "true", cell("tier", "Advice"), cell("label", "Approach"),
         # KIT-400 (DRAFT): the evidence column is gone with the simulated figures.
         cell("note", "When to use it"))
 }
@@ -321,7 +322,7 @@ omicNormRuvKSection <- function(ns, design) {
         shiny::conditionalPanel(condition = omicNormRuvJsIn("ruv_design", with_k), ns = ns, class = "ruv-design-k",
             shiny::h5("Number of factors (k)"),
             shiny::helpText("k is the number of separate patterns of unwanted variation (factors) that are estimated",
-                "and removed."),
+                "and taken into account in the test."),
             shiny::tags$div(class = "ruv-design-k-choice",
                 shiny::radioButtons(ns("ruv_k_rule"), "How the number of factors is chosen:",
                     choices = stats::setNames(first_rules, labels[first_rules]), selected = first[["k_rule"]],
@@ -358,13 +359,19 @@ omicNormRuvDesignSection <- function(ns, norm) {
     if (!isTRUE(design$enabled)) return(NULL)
     presets <- omicNormRuvPresets(design)
     legacy <- names(Filter(\(preset) identical(preset$tier, "legacy"), presets))
-    shiny::tags$section(class = "well ruv-design", `aria-label` = "Unwanted variation (RUV)",
-        shiny::h4("Unwanted variation (RUV)"),
+    run_label <- norm$panels$actions$run_label %||% "Run Normalization Pipeline"
+    shiny::tags$section(class = "well ruv-design", `aria-label` = "Unwanted variation (RUV)", shiny::tags$details(
+        class = "ruv-design-fold",
+        # G4-13: closed to one line that names the approach selected now.
+        shiny::tags$summary("Optional: remove unwanted variation (RUV). Now: ",
+            shiny::tags$strong(shiny::textOutput(ns("ruv_design_now"), inline = TRUE)), ". ", shiny::tags$u("Change")),
         shiny::helpText("Unwanted variation is variation between samples that comes from the measurement rather than",
             "the biology, such as batch, run order or sample handling. RUV (Remove Unwanted Variation) estimates it",
             "as a small number of factors so that it does not distort the differential analysis."),
         shiny::uiOutput(ns("ruv_default_note")),
         omicNormRuvDesignRadio(ns, design, design$tables[[1L]]),
+        shiny::helpText(class = "ruv-design-apply", shiny::uiOutput(ns("ruv_apply_hint"), inline = TRUE),
+            "Choosing alone changes nothing."),
         # KIT-400 (DRAFT, M3a, M3b): what the test uses; the earlier approach is no longer named. With a Skip entry
         # (lipidomics, metabolomics) the sentence names Skip RUV.
         if (length(design$skip_design)) {
@@ -386,7 +393,7 @@ omicNormRuvDesignSection <- function(ns, norm) {
             omicNormRuvDiagnosticsSection(ns, design, norm$assay_slots)),
         omicNormRuvKSection(ns, design),
         shiny::conditionalPanel(condition = omicNormRuvJsIn("ruv_design", legacy), ns = ns, class = "ruv-design-today",
-            omicNormRuvToday(ns, omicNormRuvWithoutSkipMode(norm, design))))
+            omicNormRuvToday(ns, omicNormRuvWithoutSkipMode(norm, design)))))
 }
 
 #' KIT-315 (VAL-561): where the declared `none` is the omic's single Skip entry (`design$skip_design`), the legacy radio
@@ -519,13 +526,26 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
     })
     # VAL-832: the sentence on the default follows the route's table (DIA with limpa opens on RUV, the others on no RUV).
     if (!is.null(output)) {
+        output$ruv_design_now <- shiny::renderText({
+            table <- shown_table()$table
+            id <- input$ruv_design %||% table$selected
+            Find(\(option) identical(option$id, id), table$options)$label %||% ""
+        })
+        output$ruv_search_note <- shiny::renderUI({
+            note <- omicNormRuvSearchNote(normData$ruv_design_result, shown_table()$table$features)
+            if (!is.null(note)) shiny::helpText(note)
+        })
+        output$ruv_apply_hint <- shiny::renderUI({
+            shiny::tags$span(shown_table()$table$texts[["apply_hint"]] %||% sprintf("Then press '%s'.", run_label))
+        })
         # The sentence is shown only while it is true of the pre-selection: with a supplied control list it is not
         # shown on any route, and with technical replicates pre-selected only where a sentence for that exists.
         output$ruv_default_note <- shiny::renderUI({
             table <- shown_table()$table
             text <- switch(as.character(table$selected), technical_replicates = table$texts[["default_technical_replicates"]],
                 batch_in_model = table$texts[["default_batch_in_model"]], supplied_controls = NULL, table$texts[["default_none"]])
-            if (is.null(text)) NULL else shiny::helpText(text)
+            # G3-08 (S-10): one sentence for the user who is not sure, on every route.
+            shiny::helpText(paste(c(text, "If you are not sure, keep the default."), collapse = " "))
         })
     }
     shown <- shiny::reactiveVal(omicNormRuvAvailabilityKey(names(design$tables)[[1L]],
@@ -950,14 +970,40 @@ omicNormRuvMarkTable <- function(table, technical, controls = FALSE, batch = NUL
     if (isTRUE(controls) && "supplied_controls" %in% ids[open]) {
         table$selected <- "supplied_controls"
     }
-    if (identical(table$selected, with_batch)) {
-        # The default is no longer no RUV: the note of the first option does not say that the app starts there.
-        table$options <- lapply(table$options, function(option) {
-            if (identical(option$id, "none")) option$note <- sub(" This is where the app starts.", "", option$note, fixed = TRUE)
-            option
-        })
-    }
+    # G3-08, G4-13 (S-10): a word of advice on every row, and the selected row says that it is the default.
+    table$options <- lapply(table$options, function(option) {
+        default <- identical(option$id, table$selected)
+        option$advice <- if (default) "Default" else omicNormRuvAdvice(option, table$features)
+        if (default) option$note <- paste(option$note, "This is the default for your design.")
+        option
+    })
     table
+}
+
+#' What the search over control proteins of the RUV QC tab chose in the last run (G3-08). NULL before a run, after a run
+#' without RUV and for other omics than proteomics.
+#' @param result `omicNormRuvDesignResult`'s value, or NULL. @param features The omic's features in words.
+#' @return One string, or NULL.
+#' @noRd
+omicNormRuvSearchNote <- function(result, features) {
+    if (is.null(result) || !identical(features, "proteins") || identical(result$design, "none")) return(NULL)
+    if (isTRUE(result$legacy)) return("In this run it chose the controls and the number of factors.")
+    if (identical(result$k_rule, "sweep_bounded")) return("In this run it chose the number of factors.")
+    "In this run it did not choose the number of factors or the controls."
+}
+
+#' The word in the list's "Advice" column for a row that is not the default (G4-13, S-10).
+#' @param option A preset of a table. @param features The omic's features in words.
+#' @return One string.
+#' @noRd
+omicNormRuvAdvice <- function(option, features) {
+    against <- regmatches(option$note %||% "", regexec("^Not advised for ([^.:]+)", option$note %||% ""))[[1L]]
+    if (length(against)) return(paste("Not advised for", against[[2L]]))
+    switch(option$id, groups_all_features = "First choice when RUV is needed",
+        technical_replicates = , batch_in_model = , groups_all_features_batch = "Only if your design has them",
+        supplied_controls = "Only if you have such a list",
+        first_pass_nulls = paste("Only if few", features %||% "features", "change"),
+        none = "If there is no batch effect", "Optional")
 }
 
 #' KIT-314 (VAL-560 B, C), KIT-441. The two batch options on this session: dropped unless the design section is on
@@ -1215,6 +1261,8 @@ omicNormQcTabset <- function(ns, view) {
             "Select internal standards for each assay. Pre-selected candidates are auto-detected from naming patterns (ITSD, IS, labeled compounds).",
             shiny::uiOutput(ns("itsd_selection_ui"))),
         ruv = centred("RUV QC", "chart-line", view$ruv_heading, view$ruv_help,
+            # G3-08: whether the search shown chose anything in the last run (proteomics, with the RUV design section).
+            shiny::uiOutput(ns("ruv_search_note")),
             if (isTRUE(view$ruv_single_result)) omicNormRuvSingleResult(ns) else shiny::uiOutput(ns("ruv_qc_ui")),
             omicNormRuvKDiagnosticSlots(ns, view)),
         pca = figure("PCA", "project-diagram", "pca"),

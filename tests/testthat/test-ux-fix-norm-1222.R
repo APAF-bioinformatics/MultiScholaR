@@ -89,7 +89,9 @@ test_that("A37: the RUV QC tab presents the control search apart from what the r
   withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
   config <- omicGuiConfig("proteomics")$norm
   expect_false(grepl("Parameter Optimization", config$ruv_heading, fixed = TRUE))
-  expect_match(config$ruv_help, "reference only", fixed = TRUE)
+  expect_match(config$ruv_help, "search over several percentages", fixed = TRUE)
+  expect_match(omicNormRuvSearchNote(list(design = "groups_all_features", k_rule = "num_sv_be"), "proteins"),
+    "did not choose", fixed = TRUE)
   html <- as.character(omicNormRuvSingleResult(identity))
   expect_match(html, "What RUV used in this run", fixed = TRUE)
   expect_match(html, "The control search of earlier versions", fixed = TRUE)

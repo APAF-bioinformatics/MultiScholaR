@@ -262,7 +262,7 @@ test_that("T14 the section is a labelled region with one static output per assay
     texts <- kit316PanelTexts()
     design <- list(enabled = TRUE, tables = list(first = list(texts = texts)))
     html <- as.character(omicNormRuvDiagnosticsSection(shiny::NS("norm"), design, 2L))
-    expect_match(html, "<section class=\"ruv-diagnostics\" aria-label=\"What your data show\">", fixed = TRUE)
+    expect_match(html, "<section class=\"ruv-diagnostics\" aria-label=\"What your data show (open to see plots of your own data that help you choose)\">", fixed = TRUE)
     # KIT-400 (D2): closed until opened.
     expect_match(html, "<details>\\s*<summary>")
     expect_false(grepl("<details open", html, fixed = TRUE))

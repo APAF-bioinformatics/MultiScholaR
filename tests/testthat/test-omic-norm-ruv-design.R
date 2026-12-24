@@ -186,12 +186,12 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         expect_match(options$supplied_controls$note, if (feature_omic) "internal standards" else "spike-ins or housekeeping",
             fixed = TRUE, info = name)
         expect_identical(options$first_pass_nulls$note, if (name == "proteomics.dia_limpa") {
-            "Not advised for DIA with limpa: use the first option."
+            omicGuiRuvNotAdvised("DIA with limpa", "proteins")
         } else if (feature_omic) {
-            sprintf("Not advised for %s: use the first option.", features)
+            omicGuiRuvNotAdvised(features, features)
         } else {
             sprintf(paste("Use this one only if your groups were spread evenly over the batches and you expect few %s to",
-                "change. If you are not sure, use the first option."), features)
+                "change."), features)
         }, info = name)
         notes <- vapply(options[c("groups_all_features", "supplied_controls", "first_pass_nulls", "none", ruvDesignBatchIds)], `[[`, "", "note")
         expect_false(any(grepl("false discover|simulat|power|%", notes, ignore.case = TRUE)), info = name)
@@ -214,9 +214,10 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         expect_identical(substr(tooltip, 1L, nchar(text)), text, info = name)
         expect_match(substring(tooltip, nchar(text) + 2L), "^RUV-III with the experimental groups as replicate sets", info = name)
     }
-    expect_match(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$none$note, "For DIA with limpa the app starts on the first option",
+    expect_match(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$none$note, "For DIA with limpa the default removes unwanted variation instead.",
         fixed = TRUE)
-    expect_match(ruvDesignOptions(tables[["proteomics.classic"]])$none$note, "This is where the app starts.", fixed = TRUE)
+    marked <- omicNormRuvMarkTable(tables[["proteomics.classic"]], technical = FALSE)
+    expect_match(Find(\(option) identical(option$id, "none"), marked$options)$note, "This is the default for your design.", fixed = TRUE)
     expect_identical(ruvDesignOptions(tables[["transcriptomics.genes"]])$technical_replicates$note, "Not offered in transcriptomics.")
     # R2: no default list promised for lipids and metabolites.
     for (name in c("lipidomics.features", "metabolomics.features")) {
