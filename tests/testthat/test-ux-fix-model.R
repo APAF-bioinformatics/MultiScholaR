@@ -224,7 +224,8 @@ test_that("the DIA-limpa fit takes a batch held as a number as a label (limpa's 
   counts <- matrix(2L, nrow(x), ncol(x), dimnames = dimnames(x))
   elist <- methods::new("EList", list(E = x,
     genes = data.frame(NPrec = rep(2L, nrow(x)), PropObs = rep(1, nrow(x)), row.names = rownames(x)),
-    other = list(standard.error = matrix(0.2, nrow(x), ncol(x), dimnames = dimnames(x)), n.observations = counts)))
+    other = list(standard.error = matrix(stats::runif(length(x), 0.1, 0.4), nrow(x), ncol(x), dimnames = dimnames(x)),
+      n.observations = counts)))
   quant <- data.frame(Protein.Group = rownames(x), x, check.names = FALSE, row.names = NULL)
   object <- methods::new("ProteinQuantitativeData", protein_quant_table = quant, protein_id_column = "Protein.Group",
     protein_id_table = data.frame(Protein.Group = rownames(x)), design_matrix = design, sample_id = "Run",
