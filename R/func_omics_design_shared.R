@@ -65,7 +65,7 @@ omicsDesignScalarString <- function(value) {
 
 #' The label columns of a design table.
 #' @noRd
-OMICS_DESIGN_LABEL_COLUMNS <- c("group", "factor1", "factor2", "factor3", "batch", "tech_rep_group")
+OMICS_DESIGN_LABEL_COLUMNS <- c("group", "factor1", "factor2", "factor3", "batch", "tech_rep_group", "sample_role")
 
 #' The column types a design file is read with: the run names and the label columns as the text typed ("01"
 #' stays "01", empty is missing), every other column guessed.
@@ -422,6 +422,8 @@ validateOmicsDesignDaPreflight <- function(designMatrix, assayList, rules, contr
 #' @noRd
 omicsDesignUnassignedRuns <- function(designMatrix, removedSamples = character(0)) {
     if (!is.data.frame(designMatrix) || !all(c("Run", "group") %in% names(designMatrix))) return(character())
+    roles <- settleOmicsSampleRoles(designMatrix, removedSamples)
+    removedSamples <- c(removedSamples, names(roles$removed)) # VAL-1253: a blank or empty sample needs no group
     unassigned <- is.na(designMatrix$group) | trimws(as.character(designMatrix$group)) == ""
     runs <- setdiff(as.character(designMatrix$Run[unassigned]), as.character(removedSamples))
     # No run assigned at all is the save's own "No samples have been assigned to groups." refusal, as before.
@@ -1157,17 +1159,20 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
 #' @return A list (`design_matrix`, `data_cln`, `contrasts_tbl`, `config_list`), NULL, or the refusal's text.
 #' @noRd
 buildOmicsDesignSavePayload <- function(designMatrix, removedSamples = character(0), dataCln, colMap, contrastData,
-                                        configList, formulaString, idKey, unmarkedWithoutColumn = TRUE) {
+                                        configList, formulaString, idKey, unmarkedWithoutColumn = TRUE, suggestRoles = TRUE) {
     # KIT-237 R2: no design yet (no data imported) is the same refusal as no assigned run, not an error.
     if (is.null(designMatrix)) return(NULL)
-    designMatrixFinal <- buildOmicsDesignSaveDesignMatrix(designMatrix, removedSamples)
+    # VAL-1253: blank and empty samples leave the design here; pooled and QC samples stay, marked.
+    settled <- settleOmicsSampleRoles(designMatrix, removedSamples, suggest = suggestRoles)
+    designMatrixFinal <- buildOmicsDesignSaveDesignMatrix(settled$design, removedSamples)
     if (nrow(designMatrixFinal) == 0) return(NULL)
     refusal <- omicsDesignSaveRefusal(designMatrixFinal, unmarkedWithoutColumn = unmarkedWithoutColumn)
     if (!is.null(refusal)) return(refusal)
     configList[["deAnalysisParameters"]][["formula_string"]] <- formulaString
+    configList <- recordOmicsRemovedSamples(configList, settled$removed)
     list(design_matrix = designMatrixFinal,
         data_cln = buildOmicsDesignSaveDataList(dataCln, designMatrixFinal$Run, colMap, idKey),
-        contrasts_tbl = buildOmicsDesignSaveContrastsTable(contrastData, formulaString),
+        contrasts_tbl = omicsOfferedContrasts(buildOmicsDesignSaveContrastsTable(contrastData, formulaString), settled$design),
         config_list = configList)
 }
 
