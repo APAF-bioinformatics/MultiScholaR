@@ -156,11 +156,16 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               reopened <- reopenedDaFormula(
                 loaded_args$daAnalysisUI$formula_string %||% loaded_args$deAnalysisParameters$formula_string,
                 session_data$export_timestamp, source_dir)
-              if (is.null(reopened$choice)) use_formula(reopened$formula) else
+              if (is.null(reopened$choice)) {
+                use_formula(reopened$formula)
+                # The load's own state update writes the session file's formula into the box; write the decided one after it.
+                shiny::observeEvent(1, use_formula(reopened$formula), once = TRUE, priority = -100)
+              } else {
                 askOmicsDaFormula(input, session, reopened$choice, function(formula) {
                   use_formula(formula)
                   writeOmicsDaFormulaIni(source_dir, shiny::isolate(workflow_data$config_list))
                 })
+              }
             }
           }
 
