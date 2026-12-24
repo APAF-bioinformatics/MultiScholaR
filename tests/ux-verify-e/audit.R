@@ -180,6 +180,13 @@ run_case <- function() {
       first_run(x, "redo"); report_link(x, "redo"); boxes(x, "redo"); tree(x, "redo")
       step("tables", { go(x, tabs$da); set <- js(x, "(function(){var t=document.querySelector('[id$=\"da_results_table\"]');var p=t&&t.closest('.tab-pane');if(!p){return null;}var a=document.querySelector('a[data-value=\"'+p.getAttribute('data-value')+'\"][data-toggle=tab],a[data-value=\"'+p.getAttribute('data-value')+'\"]');if(a){a.click();}return p.getAttribute('data-value');})()"); note("results table tab", set); settle(x, 90, 4000); shot(x, "redo-table", "the results table after the second analysis"); go(x, design_tab); settle(x, 60); shot(x, "redo-design", "the design tab after the second analysis") })
     },
+    "audit-load" = {
+      first_run(x, "first", "skip", FALSE)
+      if (grepl("undo", argument)) step("undo", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo_until(x, id("qc", last_qc[[3L]]), last_qc[[4L]], "undo", 6L) })
+      else step("second import", { second_import(x, "same"); probe(x, "after-import") })
+      step("load the earlier export", load_session(x, "loaded"))
+      step("analyse", analyse(x, "loaded"))
+    },
     "audit-managed" = {
       first_run(x, "first", "apply", FALSE)
       step("stricter", stricter(x, "stricter"))
