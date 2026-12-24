@@ -659,6 +659,12 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         design <- list(entity_id = last$data$components$design_matrix$entity_id, sample_id = slots$sample_id %||% NA_character_,
             group_id = slots$group_id %||% NA_character_, technical_replicate_id = slots$technical_replicate_id %||% NA_character_,
             rows = rows)
+        # VAL-1257: what the marked samples are left out of; no field without marks.
+        left_out <- omicsExcludedRuns(as.data.frame(rows), slots$sample_id %||% "Run")
+        if (length(left_out)) {
+            design$left_out <- sprintf("Pooled or QC samples: %s. They are %s", paste(left_out, collapse = ", "),
+                OMICS_LEFT_OUT_SENTENCE)
+        }
     }
     # KIT-027 audit PH-02: the DA step commits no state of its own; its settings are the accepted result manifest's.
     analyses <- list()

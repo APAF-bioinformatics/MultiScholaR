@@ -521,8 +521,7 @@ omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
                 # KIT-202: the design's samples of this assay (every numeric column under a record's earlier rule).
                 sample_columns <- if (id_column %in% partition$columns) omicsIntensityFilterSampleColumns(
                     names(partition$prototype), partition$numeric_columns(), design_samples, id_column, assay)
-                threshold_columns <- if (omicsPooledInThreshold()) sample_columns else
-                    setdiff(sample_columns, omicsExcludedRuns(design, methods::slot(template, "sample_id")))
+                threshold_columns <- omicsOrdinarySamples(sample_columns, design, methods::slot(template, "sample_id"))
                 intensities <- if (length(threshold_columns)) partition$all_values(threshold_columns)
                 if (!length(intensities) || all(is.na(intensities))) return(partition$write_rows(partition$prototype, identity))
                 threshold <- stats::quantile(intensities, na.rm = TRUE, probs = c(percentile / 100))[1]
@@ -3245,7 +3244,8 @@ omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
             kernel = if (supplied) {
                 replicates <- getRuvIIIReplicateMatrixHelper(assay$design, !!rlang::sym(object@sample_id), !!rlang::sym(grouping))
                 ruvDiagD8Kernel(assay$values, replicates[runs, , drop = FALSE], k, units = assay$units,
-                    groups = length(unique(as.character(assay$design[[object@group_id]]))))
+                    groups = length(unique(as.character(omicsOrdinaryRows(assay$design)[[object@group_id]]))),
+                    left_out = length(omicsExcludedRuns(assay$design, object@sample_id)))
             },
             # D6: the per-factor values the step saved for UVR-070, and whether it ran KIT-313's joint check
             association_factors = unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
@@ -3581,7 +3581,7 @@ omicsIntegrationInputSource <- function(binding, manager) {
     technical <- object@technical_replicate_id
     # The samples every assay holds, in the design's order.
     held <- Reduce(intersect, lapply(assays, names), as.character(design[[sample_column]]))
-    held <- omicsIntegrationSamples(held, design, sample_column)
+    held <- omicsOrdinarySamples(held, design, sample_column)
     samples <- design[match(held, as.character(design[[sample_column]])), , drop = FALSE]
     rownames(samples) <- NULL
     views <- stats::setNames(names(assays), vapply(names(assays), \(assay) integrationInputViewName(binding$omic_type, assay), ""))

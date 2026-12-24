@@ -14,7 +14,12 @@ trxDesignObjectValue <- function(object) {
 trxDesignRefusal <- function(commit, class) {
   shown <- vapply(Filter(function(note) identical(note$type, "error"), commit$notes), `[[`, "", "message")
   testthat::expect_length(shown, 1L)
-  testthat::expect_match(shown, class, fixed = TRUE)
+  # VAL-1253: the design page shows the sentence of each refusal, not its class.
+  sentence <- c(trx_design_runs_missing = "design run(s) not in the counts", trx_design_runs_duplicated = "duplicated run(s)",
+    trx_design_level_unknown = "outside the declared levels", trx_design_group_empty = "empty group(s)",
+    trx_design_runs_extra = "count column(s) not in the design", trx_design_group_singleton = "fewer than two samples")[[class]]
+  testthat::expect_match(shown, sentence, fixed = TRUE)
+  testthat::expect_no_match(shown, "trx_", fixed = TRUE)
 }
 
 test_that("MCI-027.1 the builder keeps the counts file's run order and names; the commit is the design state", {

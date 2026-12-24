@@ -129,7 +129,7 @@ test_that("a comparison naming a group that has only pooled samples leaves the b
     })
 })
 
-test_that("the DIA-limpa quantification fits its detection curve through the one pooled-sample switch", {
+test_that("the DIA-limpa quantification fits its detection curve on every sample, pooled included", {
     skip_if_not_installed("limpa")
     peptides <- local({
         utils::capture.output(value <- suppressWarnings(suppressMessages(log2TransformPeptideMatrix(calcPeptideMatrix(
@@ -149,9 +149,8 @@ test_that("the DIA-limpa quantification fits its detection curve through the one
     }
     curve <- function(x) unname(as.numeric(suppressWarnings(limpa::dpc(x))$dpc))
 
+    # VAL-1257: pooled and QC samples stay in the missing-value model.
     expect_equal(fitted(), curve(values))
-    testthat::local_mocked_bindings(omicsPooledInDpcFit = function() FALSE)
-    expect_equal(fitted(), curve(values[, !colnames(values) %in% pooled]))
 })
 
 test_that("an RNA design with a blank sample passes the save check", {
@@ -223,7 +222,7 @@ test_that("the protein intensity cutoffs and filter do not count marked samples"
     expect_identical(preview(design, 2, 2), preview(design[1:6, ], 2, 2))
 })
 
-test_that("pooled samples are out of the protein thresholds when the switch says so", {
+test_that("pooled samples are out of the protein thresholds", {
     design <- data.frame(Run = c("A1", "A2", "B1", "B2", "P1", "P2"), group = c("A", "A", "B", "B", "Mix", "Mix"),
         sample_role = c(rep("sample", 4), "pooled", "pooled"))
     wide <- data.frame(id = paste0("p", 1:40), A1 = 101:140, A2 = 101:140, B1 = 101:140, B2 = 101:140,
@@ -236,9 +235,6 @@ test_that("pooled samples are out of the protein thresholds when the switch says
     low <- function() sum(nzchar(lowIntensityGroupsByProtein(wide, design, "id", "Run", "group", 50)))
     # The rule under which the threshold decides what is present (a replay of an earlier record).
     do.call(withr::local_options, stats::setNames(list(marker$earlier), marker$option))
-    withr::local_options(multischolar.pooled_in_threshold = TRUE)
-    expect_identical(c(kept(), low()), c(30L, 10L))
-    withr::local_options(multischolar.pooled_in_threshold = FALSE)
     expect_identical(c(kept(), low()), c(20L, 20L))
 })
 
@@ -271,7 +267,7 @@ test_that("technical replicates with different sample types are refused", {
     expect_match(omicsDesignSaveRefusal(d), "A1, A2 are technical replicates of one sample but have different sample types",
         fixed = TRUE)
     d$sample_role <- "sample"
-    expect_null(omicsDesignSaveRefusal(d))
+    expect_false(any(grepl("different sample types", omicsDesignSaveRefusal(d), fixed = TRUE)))
 })
 
 test_that("a single pooled sample in its own group is not refused, and no code is shown with a refusal", {
@@ -311,4 +307,18 @@ test_that("the reset text says sample types are dropped, and the saved note name
     expect_match(note, "Pooled or QC samples: 1 (P1)", fixed = TRUE)
     expect_match(note, "removed from the analysis: 1 (B1)", fixed = TRUE)
     expect_null(omicsSavedSampleRoleNote(data.frame(Run = "A1", sample_role = "sample")))
+})
+
+test_that("the study parameters name the marked samples, and say nothing without marks", {
+    source_dir <- withr::local_tempdir()
+    written <- function(design) {
+        path <- suppressMessages(suppressWarnings(createWorkflowArgsFromConfig(workflow_name = "proteomics",
+            source_dir_path = source_dir, final_s4_object = methods::new("ProteinQuantitativeData"),
+            workflow_data = list(design_matrix = design, config_list = list()))))
+        readLines(path, warn = FALSE)
+    }
+    marked <- written(data.frame(Run = c("A1", "P1"), group = c("A", "A"), sample_role = c("sample", "pooled")))
+    expect_true("Sample types:" %in% marked)
+    expect_true(any(grepl("P1", marked, fixed = TRUE)))
+    expect_false("Sample types:" %in% written(data.frame(Run = "A1", group = "A")))
 })

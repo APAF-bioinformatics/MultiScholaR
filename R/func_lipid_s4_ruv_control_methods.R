@@ -322,6 +322,7 @@ setMethod(
                         num_neg_ctrl = num_neg_ctrl_assay,
                         ruv_qval_cutoff = ruv_qval_cutoff_final,
                         ruv_fdr_method = ruv_fdr_method_final,
+                        left_out = omicsExcludedRuns(design_matrix_filtered, sample_id),
                         # KIT-190 rule (d) (VAL-110, VAL-126); the earlier rule keeps the earlier ranking.
                         candidate_rule = if (identical(getOption("MultiScholaR.ruv_control_grouping", "kept"), "dropped"))
                             "q_table_order" else "p_id_two_groups"

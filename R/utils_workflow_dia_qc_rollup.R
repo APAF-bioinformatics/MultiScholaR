@@ -446,7 +446,7 @@ computeDIAReferencePeptideGroups <- function(manager, reference, section, parame
     threshold <- NULL
     if (section == "peptideIntensityFiltering") {
         quantity <- args$peptide_quantity_column %||% object@norm_quantity_column
-        values <- if (omicsPooledInThreshold()) materializeDIATable(context, source, quantity, scope = scope)[[quantity]] else {
+        values <- if (!length(omicsExcludedRuns(design, object@sample_id))) materializeDIATable(context, source, quantity, scope = scope)[[quantity]] else {
             table <- materializeDIATable(context, source, c(object@sample_id, quantity), scope = scope)
             table[[quantity]][!as.character(table[[object@sample_id]]) %in% omicsExcludedRuns(design, object@sample_id)]
         }

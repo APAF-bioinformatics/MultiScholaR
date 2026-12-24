@@ -121,8 +121,7 @@ setMethod(
             }
 
             # Extract intensity values for this assay
-            threshold_cols <- if (omicsPooledInThreshold()) sample_cols else
-                setdiff(sample_cols, omicsExcludedRuns(theObject@design_matrix, theObject@sample_id))
+            threshold_cols <- omicsOrdinarySamples(sample_cols, theObject@design_matrix, theObject@sample_id)
             all_intensity_values <- assay_table |>
                 dplyr::select(all_of(threshold_cols)) |>
                 unlist()

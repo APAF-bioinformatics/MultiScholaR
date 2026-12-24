@@ -252,7 +252,7 @@ trxPartitionedFilter <- function(binding, store, label, protected = character())
     group <- x$design$group
     excluded <- runs %in% omicsExcludedRuns(x$design, "Run")
     if (any(excluded)) statistics$min_sample_size <- trxFilterMinSampleSize(group[!excluded])
-    if (any(excluded) && !omicsPooledInThreshold()) statistics$median_lib_size <- stats::median(effective[!excluded])
+    if (any(excluded)) statistics$median_lib_size <- stats::median(effective[!excluded])
     id_column <- x$id_column
     x <- dge <- NULL
     kept_expr <- 0L
@@ -426,6 +426,11 @@ trxSeparationRuleK <- function(x, log_cpm, parameters, first_pass = list(share =
     trxRuvCheckAlignment(x$counts, x$design, log_cpm)
     controls <- trxRuvDesignControls(x$counts, x$design, parameters$ruv_design, parameters$ruv_control_ids, first_pass$share,
         first_pass$min)
+    # VAL-1257: k is chosen on the ordinary samples.
+    ordinary <- trxOrdinary(x$counts, x$design)
+    log_cpm <- log_cpm[, ordinary$columns, drop = FALSE]
+    x$counts <- ordinary$counts
+    x$design <- ordinary$design
     groups <- as.character(x$design$group)
     limit <- ruvFactorCountLimit(ncol(x$counts), length(unique(groups)), length(unique(groups)), length(controls$control_genes),
         batch_residual_df = if (!is.null(parameters$ruv_batch_column)) assertProtRuvBatchEstimable(x$design, "group")$residual_df)
@@ -515,7 +520,7 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL, b
     parameters <- trxCanonicalRuvDesignParameters(parameters)
     none <- ruv_design %in% TRX_RUV_DESIGNS_WITHOUT_FACTORS
     # KIT-314: the batch designs carry the declared batch; it must be estimable beside the groups.
-    batch_declaration <- if (!is.null(batch_column)) assertProtRuvBatchEstimable(x$design, "group")
+    batch_declaration <- if (!is.null(batch_column)) assertProtRuvBatchEstimable(omicsOrdinaryRows(x$design), "group")
     supplied <- parameters$ruv_control_ids
     estimated <- !none && is.null(k_record) && is.na(parameters$ruv_k) && identical(parameters$ruv_k_rule, "num_sv_be")
     if (is.null(k_record)) k_record <- list(k = parameters$ruv_k, k_rule = parameters$ruv_k_rule)
@@ -538,11 +543,12 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL, b
     if (estimated) {
         if (!is.matrix(log_cpm)) invalid("the estimated count (ruv_k_rule num_sv_be with no ruv_k) needs the TMM logCPM")
         trxRuvCheckAlignment(x$counts, x$design, log_cpm)
-        groups <- as.character(x$design$group)
-        limit <- ruvFactorCountLimit(ncol(x$counts), length(unique(groups)), length(unique(groups)), length(controls$control_genes),
+        ordinary <- trxOrdinary(x$counts, x$design)
+        groups <- as.character(ordinary$design$group)
+        limit <- ruvFactorCountLimit(ncol(ordinary$counts), length(unique(groups)), length(unique(groups)), length(controls$control_genes),
             batch_residual_df = batch_declaration$residual_df)
         k_record <- resolveRuvFactorCount("num_sv_be", controls$control_rule, limit,
-            estimate_count = \() estimateRuvFactorCount(log_cpm, groups, seed = parameters$ruv_k_seed))
+            estimate_count = \() estimateRuvFactorCount(log_cpm[, ordinary$columns, drop = FALSE], groups, seed = parameters$ruv_k_seed))
         k <- k_record$k
         k_rule <- k_record$k_rule
     }
@@ -1086,7 +1092,7 @@ trxStateCorrectedLogCpm <- function(x) {
     pdata <- data.frame(x$design, row.names = x$design$Run, check.names = FALSE)
     w_matrix <- pdata[, startsWith(names(pdata), "W_"), drop = FALSE]
     log_cpm_tmm <- trxTmmLogCpm(x$counts, x$design$group)$log_cpm_tmm
-    limma::removeBatchEffect(log_cpm_tmm, covariates = w_matrix, design = stats::model.matrix(~ group, data = pdata))
+    trxRemoveFactors(log_cpm_tmm, w_matrix, pdata)
 }
 
 #' One normalisation stage's matrix (genes by runs) for a RUVs state: raw and TMM logCPM, the RUVs display matrix, the
@@ -1441,7 +1447,7 @@ trxIntegrationInputSource <- function(manager) {
         product <- list(type = "trx.tmm_logcpm", entity_id = state$ruvs$logcpm$entity_id, sha256 = state$ruvs$logcpm$payload$sha256)
     }
     sample_ids <- as.character(design[[slots$sample_id]])
-    runs <- omicsIntegrationSamples(intersect(sample_ids, colnames(values)), design, slots$sample_id)
+    runs <- omicsOrdinarySamples(intersect(sample_ids, colnames(values)), design, slots$sample_id)
     samples <- design[match(runs, sample_ids), , drop = FALSE]
     rownames(samples) <- NULL
     ids <- rownames(values)
