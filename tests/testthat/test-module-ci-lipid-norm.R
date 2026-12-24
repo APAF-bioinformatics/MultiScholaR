@@ -352,7 +352,7 @@ test_that("MCI-021.6 DA reload consumes every accepted lipid export variant", {
       testthat::local_mocked_bindings(updateSelectInput = update_select, updateTextAreaInput = update_text,
         showNotification = quiet, removeNotification = quiet, .package = "shiny")
       suppressMessages(shiny::withReactiveDomain(session, loadOmicDaSession(session, workflow, da_data,
-        list(source_dir = dirname(export$latest_file)), omicGuiConfig("lipidomics")$da, lipidomicsDeclarationBinding)))
+        list(source_dir = dirname(export$latest_file)), omicGuiConfig("lipidomics")$da, lipidomicsDeclarationBinding, replace = TRUE)))
     })
 
     expect_identical(result$status, "success")

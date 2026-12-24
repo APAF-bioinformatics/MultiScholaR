@@ -398,7 +398,7 @@ test_that("MCI-015.6 DA reload consumes every accepted metabolomics export varia
         },
         showNotification = quiet, removeNotification = quiet, .package = "shiny")
       suppressMessages(shiny::withReactiveDomain(session, loadOmicDaSession(session, workflow, da_data,
-        list(source_dir = source_dir), omicGuiConfig("metabolomics")$da, metabolomicsDeclarationBinding)))
+        list(source_dir = source_dir), omicGuiConfig("metabolomics")$da, metabolomicsDeclarationBinding, replace = TRUE)))
     })
 
     expect_identical(result$status, "success")

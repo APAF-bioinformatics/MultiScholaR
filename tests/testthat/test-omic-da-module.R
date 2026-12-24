@@ -904,7 +904,11 @@ omicDaW1FeatureSteps <- function(case) {
             ctx$set(run_da_analysis = n)
         }
     }
-    load <- function(ctx) ctx$set(load_filtered_session = 1L)
+    # The project's work was not exported, so the load asks first (VAL-1254); the answer is yes.
+    load <- function(ctx) {
+        ctx$set(load_filtered_session = 1L)
+        ctx$set(confirm_replace_session = 1L)
+    }
     switch(case,
         refusals = list(load_missing = load, run_no_data = run(1L)),
         mismatch = list(load_mismatch = load),

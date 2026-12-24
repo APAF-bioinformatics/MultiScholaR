@@ -223,7 +223,7 @@ k194LegacySession <- function(fixture, object, state, dir) {
 k194Load <- function(fixture, dir) {
     tab <- new.env(parent = emptyenv())
     out <- kit172Quiet(shiny::withReactiveDomain(fixture$session, loadWorkflowOmicsDaSession(fixture$binding, fixture$workflow, tab,
-        list(source_dir = dir), fixture$config$da$session_load)))
+        list(source_dir = dir), fixture$config$da$session_load, replace = TRUE)))
     expect_identical(out$status, "success", info = paste("load precondition:", out$message))
     tab
 }
