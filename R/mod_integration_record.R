@@ -48,13 +48,15 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
     renderFn = renderIntegrationReport, format = "docx", withProgressFn = shiny::withProgress) {
     shiny::moduleServer(id, function(input, output, session) {
         record_texts <- integrationRecordTexts()
-        saved <- shiny::reactiveValues(bundle = NULL, error = NULL, saved_at = NULL)
+        saved <- shiny::reactiveValues(bundle = NULL, error = NULL, saved_at = NULL, unsaved = FALSE)
         # A new model is a new analysis: its record is not saved yet.
         shiny::observeEvent(workflow_data$integration_model, {
             saved$bundle <- NULL
             saved$error <- NULL
+            saved$unsaved <- FALSE
             workflow_data$integration_record <- NULL
         }, ignoreNULL = FALSE, ignoreInit = TRUE)
+        shiny::observeEvent(workflow_data$integration_results, saved$unsaved <- FALSE, ignoreInit = TRUE)
 
         shiny::observeEvent(input$save, {
             saved$error <- NULL
@@ -63,6 +65,13 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
                 saved$error <- list(sentence = record_texts[["record_not_ready"]], detail = NULL)
                 return()
             }
+            # UX review G1-25: without saved results nothing is written, and nothing says that it was.
+            if (is.null(manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$results)) {
+                saved$bundle <- NULL
+                saved$unsaved <- TRUE
+                return()
+            }
+            saved$unsaved <- FALSE
             directory <- paths$study_report_dir %||% file.path(paths$results_dir, "Study_report")
             bundle <- tryCatch(withProgressFn(message = record_texts[["record_working"]], value = 0.5,
                 integrationWriteRecordBundle(manager, directory, format = format, renderFn = renderFn)),
@@ -91,7 +100,11 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             }
             if (is.null(workflow_data$integration_model)) return(shiny::div(class = "alert alert-info", record_texts[["record_not_ready"]]))
             bundle <- saved$bundle
-            if (is.null(bundle)) return(NULL)
+            if (is.null(bundle)) {
+                if (!isTRUE(saved$unsaved) && !is.null(workflow_data$integration_results)) return(NULL)
+                return(shiny::div(class = "alert alert-warning", role = "alert", sprintf(record_texts[["record_unsaved"]],
+                    texts[["save_button"]], record_texts[["record_button"]])))
+            }
             shiny::div(class = "alert alert-success",
                 shiny::p(sprintf(record_texts[["record_done"]], format(saved$saved_at, "%Y-%m-%d %H:%M"), length(bundle$files),
                     bundle$directory)),

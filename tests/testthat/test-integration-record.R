@@ -809,3 +809,36 @@ test_that("UX G1-24: the advisories are the same whatever factors are shown, on 
     expect_false("advisory_association" %in% names(analysis$integration$results))
     expect_true("overall_level_group" %in% vapply(analysis$integration$advisories, `[[`, "", "kind"))
 })
+
+# UX review G1-25: a record is not written, and not called saved, while the model's results are not saved.
+test_that("UX G1-25: without saved results the record button writes nothing and says so", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intRecProject()
+    journey <- intRecJourney(project)
+    bus <- journey$bus
+    manager <- journey$manager
+    texts <- integrationRecordTexts()
+    unsaved <- sprintf(texts[["record_unsaved"]], integrationGuiTexts()[["save_button"]], texts[["record_button"]])
+    # The model as after its training, before "Save tables and figures to the project".
+    withWorkflowStateScope(manager, function() {
+        snapshot <- manager$.context$snapshot
+        snapshot$exports[[INTEGRATION_MODEL_OPERATION]]$results <- NULL
+        publishWorkflowStateHead(manager$.context, snapshot)
+    })
+    bus$integration_results <- NULL
+    status <- shiny::isolate(bus$tab_status)
+    status$integration_record <- "pending"
+    bus$tab_status <- status
+    directory <- file.path(project$root, "unsaved")
+    shiny::testServer(mod_integration_record_server, args = list(workflow_data = bus,
+        paths = list(study_report_dir = directory), renderFn = intRecRender,
+        withProgressFn = function(message, value, expr) force(expr)), {
+        session$flushReact()
+        expect_match(gsub("&#39;", "'", output$record_status$html), unsaved, fixed = TRUE)
+        session$setInputs(save = 1)
+        expect_match(gsub("&#39;", "'", output$record_status$html), unsaved, fixed = TRUE)
+        expect_false(grepl("alert-success", output$record_status$html, fixed = TRUE))
+        expect_false(dir.exists(directory))
+        expect_identical(bus$tab_status$integration_record, "pending")
+    })
+})
