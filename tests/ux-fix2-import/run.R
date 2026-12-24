@@ -15,7 +15,7 @@ h$e2e_launch_spec <- function(launch_surface = "run_app") {
   environment(launch) <- list2env(list(app_root = package), parent = globalenv())
   launch
 }
-say <- function(...) { cat(..., "\n", sep = ""); flush(stdout()) }
+say <- function(...) { cat(format(Sys.time(), "%H:%M:%S "), ..., "\n", sep = ""); flush(stdout()) }
 runs <- c("KO_1", "KO_2", "KO_3", "WT_1", "WT_2", "WT_3")
 files <- file.path(tempdir(), "made-up"); dir.create(files)
 set.seed(11)
@@ -45,18 +45,21 @@ run_omic <- function(omic, code) {
   h$e2e_wait_for_selector(d, paste0(prefix, "-tab-import"), timeout = 120000L)
   base <- h$e2e_project_base_dir(root, paste0("fx_", prefix))
   id <- function(i) h$e2e_input_id(omic, "import", i)
-  idle <- function() try(d$wait_for_idle(duration = 1000, timeout = 60000), silent = TRUE)
+  idle <- function() { t0 <- Sys.time(); r <- try(d$wait_for_idle(duration = 500, timeout = 15000), silent = TRUE); s <- as.numeric(difftime(Sys.time(), t0, units = "secs")); if (inherits(r, "try-error") || s > 5) say("    (idle wait ", round(s), " s)") }
   js <- function(code) tryCatch(d$get_js(code, timeout = 20000), error = function(e) paste("JS ERROR", conditionMessage(e)))
   txt <- function(i) js(sprintf("(function(){var e=document.getElementById('%s');return e?e.innerText.replace(/\\s+/g,' ').trim():'(absent)';})()", id(i)))
   see <- function(label) {
     idle()
+    # How often the app turns busy in 3 s without any input: a page that keeps recalculating would show here.
+    d$run_js("window.__busy = 0; $(document).off('shiny:busy.fx').on('shiny:busy.fx', function(){ window.__busy++; });")
+    Sys.sleep(3); say("  [busy starts in 3 s] ", d$get_js("window.__busy"))
     say("=== ", omic, " | ", label)
     for (i in c("read_error", "validation_summary", "sample_columns_display", "import_status")) say("  [", i, "] ", substr(txt(i), 1, 900))
     say("  [process disabled] ", js(sprintf("document.getElementById('%s').disabled", id("process_import"))),
       " [second name] ", js(sprintf("(function(){var e=document.getElementById('%s');return e?e.value:'';})()", id("assay2_name"))),
       " [notices] ", js("Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText.replace(/\\s+/g,' ');}).join(' || ')"),
       " [disconnected] ", js("!!document.getElementById('shiny-disconnected-overlay')"))
-    try(d$get_screenshot(file.path(out, paste0(omic, "_", gsub("[^A-Za-z0-9]+", "_", label), ".png")), selector = "body"), silent = TRUE)
+    if (grepl("unreadable|unticked|two assays|without gene names|second file with other", label)) try(d$get_screenshot(file.path(out, paste0(omic, "_", gsub("[^A-Za-z0-9]+", "_", label), ".png")), selector = "body"), silent = TRUE)
   }
   upload <- function(path, slot = "assay1") { h$e2e_upload_file(d, id(paste0(slot, "_file_std")), path); idle() }
   process <- function() { js(sprintf("document.getElementById('%s').click()", id("process_import"))); idle(); Sys.sleep(2) }
@@ -74,7 +77,7 @@ run_omic <- function(omic, code) {
     set = function(i, v) { h$e2e_set_input_and_idle(d, id(i), v, timeout = 20000L) }))
 }
 step <- function(label, code) tryCatch(code, error = function(e) say("STEP FAILED ", label, ": ", substr(conditionMessage(e), 1, 800)))
-for (omic in c("metabolomics", "lipidomics")) step(omic, run_omic(omic, function(a) {
+for (omic in "lipidomics") step(omic, run_omic(omic, function(a) {
   good <- write_as(table_of(), "first.tsv"); bin <- random("second.txt")
   a$upload(good); a$see("G1-02 good file")
   a$upload(bin); a$see("G1-02 unreadable file after good"); a$process(); a$see("G1-02 after Process"); a$disk("g102")
