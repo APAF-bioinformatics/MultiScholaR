@@ -1,0 +1,25 @@
+{
+  "requested_by": "Installed-app findings: the new tests fail before the repair",
+  "label": "uxfix-desktop-ff-r1",
+  "package_commit": "e06438b640505224bf92784a2aa98a3f25a19f83",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-export-audit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-e2e-ux-export-buttons.R": 120
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
