@@ -1,0 +1,26 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: aud-d-base-lipid_canonical-2",
+  "label": "aud-d-base-lipid_canonical-2",
+  "package_commit": "2d3abf876e947d8729ff987780e702f14a8419ed",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "lipid_canonical"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
