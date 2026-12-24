@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX audit verifier E: exact prot_dia_limpa base",
+  "label": "uxverify-e exact prot_dia_limpa base",
+  "package_commit": "b39aca42516286778d06b2b05f1997c348f80fa4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "exact",
+        "prot_dia_limpa",
+        "base"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
