@@ -1,0 +1,23 @@
+{
+  "requested_by": "shell lane: the final shell tests on the earlier head",
+  "label": "shell lane: the final shell tests on the earlier head",
+  "package_commit": "84535d71c8054bbc69ccfc0ff260ba34dc20956a",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
