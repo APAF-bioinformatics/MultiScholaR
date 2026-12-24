@@ -81,6 +81,7 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
         searched_at <- NULL
         scan <- shiny::eventReactive(list(input$rescan, imported(), opened()), {
             searched_at <<- Sys.time()
+            Sys.sleep(as.numeric(Sys.getenv("AU_SLOW", "0")))
             integrationScanProject(paths$integration_dir, imported(), texts)
         }, ignoreNULL = FALSE)
         shiny::observe(workflow_data$integration_scan <- scan())
