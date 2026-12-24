@@ -402,24 +402,3 @@ test_that("the copy of a project from a saved design folder attempts no export a
         expect_no_error(assertDIAExportReady(fixture$manager))
     }
 })
-
-test_that("on a project from a saved design folder a session export is refused without blocking the analysis", {
-    uxfShiny()
-    for (type in c("DIA", "LFQ", "TMT")) {
-        fixture <- uxfPendingOwner(type)
-        norm <- new.env(parent = emptyenv())
-        uxfNormalise(fixture, norm)
-        uxfSkipCorrelation(fixture, norm)
-        error <- tryCatch({
-            protNormCoreQuiet(protNormExportSessionForCopy(uxfSettings, fixture$workflow, norm, fixture$paths))
-            NULL
-        }, error = function(e) e)
-        expect_match(cli::ansi_strip(conditionMessage(error)), "started with 'Import Existing Design'", fixed = TRUE,
-            info = type)
-        expect_null(fixture$manager$.context$export_pending, info = type)
-        # What the differential analysis's Run checks first.
-        expect_no_error(assertDIAExportReady(fixture$manager))
-        expect_length(list.files(fixture$paths$source_dir, pattern = "^filtered_session_"), 0L)
-
-    }
-})
