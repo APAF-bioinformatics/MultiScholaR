@@ -569,7 +569,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             return(NULL)
         }
         # An empty formula would be written empty while the comparisons and the analysis page assume another one.
-        if (!nzchar(trimws(input$formula_string %||% ""))) {
+        if (!is.null(input$formula_string) && !nzchar(trimws(input$formula_string))) {
             shiny::showNotification(paste("The design was not saved: the model formula is empty. Enter one, for example",
                 "~ 0 + group, and save again."), type = "error", duration = NULL)
             return(NULL)
