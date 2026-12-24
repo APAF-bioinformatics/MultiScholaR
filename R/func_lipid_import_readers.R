@@ -102,6 +102,7 @@ importLipidMSDIALData <- function(
     if (nrow(found)) result$text_sample_columns <- found
     read_as_missing <- omicsImportTextCellsReadAsMissing(parse_problems, sample_columns)
     if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
+    if (nrow(read$number_notes)) result$number_notes <- read$number_notes
     return(result)
 }
 
@@ -187,6 +188,7 @@ importLipidSearchData <- function(
     if (nrow(found)) result$text_sample_columns <- found
     read_as_missing <- omicsImportTextCellsReadAsMissing(parse_problems, sample_columns)
     if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
+    if (nrow(read$number_notes)) result$number_notes <- read$number_notes
     return(result)
 }
 

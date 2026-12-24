@@ -63,6 +63,8 @@ OMICS_VENDOR_NON_SAMPLE_COLUMNS <- c(
     "m.z", "retention.time", "retention time", "row m/z", "row retention time", "row id", "similarity", "mean",
     "", "unnamed: 0",
     "mass error (ppm)", "isotope similarity", "retention time error (mins)", "compound link",
+    # Compound identifiers written as numbers
+    "pubchem", "pubchem id", "pubchem_id", "pubchem cid", "pubchem_cid",
     # Compound Discoverer
     "checked", "tags", "name", "calc. mw", "molecular weight", "rt [min]", "area (max.)", "# chemspider results",
     "reference ion", "delta mass [ppm]", "msi annotation level", "# compounds", "# features")
@@ -71,14 +73,19 @@ OMICS_VENDOR_NON_SAMPLE_COLUMNS <- c(
 #' @noRd
 OMICS_VENDOR_NON_SAMPLE_PATTERN <- "^(annot\\.|group area:|group cv|ratio:|p-value:|adj\\. p-value:|log2 fold change:|mzcloud|mzvault)"
 
+#' Names of a column that numbers the rows, and of a gene-ID column (exact lower-case names).
+#' @noRd
+OMICS_ROW_NUMBER_NAMES <- c("", "row", "rownum", "row_number", "index", "unnamed: 0")
+#' @noRd
+OMICS_GENE_ID_NAMES <- c("entrezid", "entrez_id", "entrez", "entrezgene", "entrezgene_id", "entrez gene id",
+    "ncbi_gene_id", "geneid", "gene_id")
+
 #' Columns of a gene count table that are not samples (exact lower-case names).
 #' @noRd
 OMICS_COUNT_NON_SAMPLE_COLUMNS <- c("length", "gene_length", "genelength", "effective_length", "effectivelength",
     # Gene identifiers, positions and annotation
-    "entrezid", "entrez_id", "entrez", "entrezgene", "entrezgene_id", "entrez gene id", "ncbi_gene_id", "geneid",
-    "gene_id", "chr", "start", "end", "strand", "biotype", "gene_biotype", "gene_type",
-    # Row numbers
-    "", "row", "rownum", "row_number", "index", "unnamed: 0")
+    OMICS_GENE_ID_NAMES, "chr", "start", "end", "strand", "biotype", "gene_biotype", "gene_type",
+    OMICS_ROW_NUMBER_NAMES)
 
 #' Which columns are never samples, by their names.
 #' @param headers Column names as read (a `...<n>` suffix added to a repeated name is ignored).
@@ -117,12 +124,6 @@ omicsRowNumberColumns <- function(table) {
         found[[1L]] <- is.numeric(x) && !anyNA(x) && (all(x == seq_len(rows)) || all(x == seq_len(rows) - 1L))
     }
     found
-}
-
-#' The columns of a count table that are not samples, among `columns`: by name, or because they number the rows.
-#' @noRd
-omicsCountNonSample <- function(table, columns) {
-    omicsNonSampleColumns(columns, "counts") | columns %in% names(table)[omicsRowNumberColumns(table)]
 }
 
 #' The statistic columns of an MS-DIAL alignment table: those marked `Average` or `Stdev` in a line above the names.
