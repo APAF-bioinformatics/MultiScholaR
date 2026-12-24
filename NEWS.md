@@ -8,6 +8,12 @@
 
  * DRAFT WORDING FOR THE OWNER (VAL-1254). Lipidomics: a session file whose assay names do not match its data is now refused before anything is loaded, as for metabolomics; the open analysis stays as it was.
 
+ * DRAFT WORDING FOR THE OWNER (VAL-1254). Pressing 'Load Filtered Session' while the chosen session file is still uploading now says so and loads nothing, instead of loading the project's last export.
+
+ * DRAFT WORDING FOR THE OWNER (VAL-1254). Lipidomics and metabolomics: after a load, the internal-standard tables show the values before normalisation and the standards selected in the run; a session that holds only normalised values shows no table and says why.
+
+ * DRAFT WORDING FOR THE OWNER (VAL-1254). The design tab keeps the saved order of groups and factors after a load. A load that moves files aside says which step writes the summary files, and a transcriptomics session saved in another project says which one.
+
  * DRAFT WORDING FOR THE OWNER (VAL-1254). After a saved session is loaded, the step bar ticks the steps it holds, the Normalization tab shows the run again (where the session file holds it) and the message says what to press next.
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). RNA-seq: when no unwanted variation was removed, the figures, their titles and the log no longer name RUV.
 

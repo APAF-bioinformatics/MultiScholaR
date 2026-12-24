@@ -221,12 +221,13 @@ omicsDesignWideAdapter <- function(config) {
             list(result = shiny::reactiveVal(NULL), data_cln = omicsBuilderTableVal("design_builder_data_cln", currentOwner))
         },
         initial_state = function(dataTbl, configList, columnMapping, existingDesignMatrix, existingContrasts,
-                                 currentOwner) {
+                                 currentOwner, existingGroupOrder = NULL) {
             shiny::reactive({
                 shiny::req(dataTbl())
                 shiny::req(configList())
                 state <- buildOmicsDesignInitialState(dataTbl(), configList(), columnMapping(), config,
-                    existingDesignMatrix = existingDesignMatrix, existingContrasts = existingContrasts)
+                    existingDesignMatrix = existingDesignMatrix, existingContrasts = existingContrasts,
+                    existingGroupOrder = existingGroupOrder)
                 # KIT-075: a reactive keeps its value; it keeps the tables' reference.
                 state$data_cln <- saveWorkflowOwnedValue(state$data_cln, "design_builder_initial_data_cln", currentOwner())
                 state
@@ -277,7 +278,7 @@ omicsDesignDiaLongAdapter <- function() {
             list(result = builder$resultRv, data_cln = builder$dataClnReactive)
         },
         initial_state = function(dataTbl, configList, columnMapping, existingDesignMatrix, existingContrasts,
-                                 currentOwner) {
+                                 currentOwner, existingGroupOrder = NULL) {
             createProtDesignInitialStateReactive(dataTbl, configList, columnMapping)
         },
         on_start = function(input, session, dataTbl, initialState, state) {
@@ -427,13 +428,16 @@ applyOmicsDesignResetState <- function(scope, initialState, state, updateFormula
 #' @param design_imported Optional reactiveVal owned by the design tab's frame (KIT-368). A committed import of a design
 #'   (`signalOmicsDesignImported()`) sets it, and the builder then adopts that design: its table, groups, factors (in
 #'   the order of the recorded group order) and contrasts. A builder Save never sets it.
+#' @param existing_group_order Optional function returning the group order recorded with the existing design (VAL-1254;
+#'   `wide_assay_list` only); the initial state's groups and factors follow it.
 #' @return A reactiveVal holding the saved result (`design_matrix`, `data_cln` held by reference,
 #'   `contrasts_tbl`, `config_list`; with `group_levels` and `excluded_runs` when configured). For
 #'   `dia_long`, proteomics' saved holder, whose result names the table by `data_reference` under a
 #'   DIA owner.
 #' @noRd
 mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_mapping, existing_design_matrix = NULL,
-                                           existing_contrasts = NULL, state_owner = NULL, config, design_imported = NULL) {
+                                           existing_contrasts = NULL, state_owner = NULL, config, design_imported = NULL,
+                                           existing_group_order = NULL) {
     adapter <- omicsDesignBuilderAdapter(config)
     builder_texts <- config$design$builder_texts
     replicate_testid <- unname(config$design$testids["replicate_start"])
@@ -448,7 +452,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
         result_rv <- holders$result
 
         initial_state <- adapter$initial_state(data_tbl, config_list, column_mapping, existing_design_matrix,
-            existing_contrasts, currentOwner)
+            existing_contrasts, currentOwner, existingGroupOrder = existing_group_order)
 
         # Reactive values for the current, mutable state (MCI-027 reads `design_matrix` by name).
         design_matrix <- shiny::reactiveVal()

@@ -81,6 +81,15 @@ readOmicsDesignGroupOrder <- function(folder) {
     if (length(order)) as.character(unlist(order)) else NULL
 }
 
+#' VAL-1254: the group order recorded in the open project's session folder (the last design save's, or the one a loaded
+#' session put back), or NULL.
+#' @noRd
+omicsDesignRecordedGroupOrder <- function(workflow_data) {
+    folder <- tryCatch(shiny::isolate(workflow_data$state_manager)$.context$experiment_paths$source_dir,
+        error = function(e) NULL)
+    if (length(folder)) readOmicsDesignGroupOrder(folder)
+}
+
 #' KIT-359 (D11, DRAFT wording for the owner). The group order a reopened or imported design uses: the recorded order when
 #' it names exactly the groups of the design file, else the order the groups first appear in the file (never sorted), and
 #' the sentence telling the user which one was used.

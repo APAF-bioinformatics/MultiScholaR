@@ -99,7 +99,9 @@ app_ui <- function(request) {
         # KIT-351: a visible notice above Shiny's grey overlay when the connection is lost.
         shiny::tags$script(shiny::HTML(disconnectNoticeScript())),
         # KIT-382: Browse opens the system's own file or folder window in the desktop app (window.msrShell).
-        shiny::tags$script(shiny::HTML(chooserShellScript()))
+        shiny::tags$script(shiny::HTML(chooserShellScript())),
+        # VAL-1254: Load waits for a chosen session file to arrive.
+        shiny::tags$script(shiny::HTML(sessionUploadWatchScript()))
       ),
 
       # CSS for better styling - use shiny:: prefix

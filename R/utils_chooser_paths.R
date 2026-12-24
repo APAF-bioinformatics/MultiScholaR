@@ -231,3 +231,36 @@ chooserShellScript <- function() {
     "})();\n"
   )
 }
+
+# VAL-1254: a saved session chosen with the browser's file box is read only once its upload has arrived. Until then the
+# input holds nothing, or the file chosen before, and Load would read another session than the one on screen.
+
+#' What Load says while the chosen session file is still on its way (DRAFT wording for the owner).
+#' @noRd
+sessionUploadingText <- function() "The file is still being uploaded. Wait until it is finished, then press Load again."
+
+#' The page script that reports a file as chosen before its upload starts (also for a dropped file, which Shiny announces
+#' as a jQuery `change`).
+#' @noRd
+sessionUploadWatchScript <- function() {
+  paste0(
+    "$(document).on('change', 'input[type=file][id$=\\'session_archive_standard\\']', function() {\n",
+    "  if (this.files && this.files.length && window.Shiny && Shiny.setInputValue) {\n",
+    "    Shiny.setInputValue(this.id + '_chosen', Date.now(), {priority: 'event'});\n",
+    "  }\n",
+    "});\n")
+}
+
+#' The server's side: a file reported as chosen is pending until the file input holds a new value.
+#' @param input The module's `input`.
+#' @return `function()`: `TRUE` when Load may read the file box; while an upload is pending it says so and gives `FALSE`.
+#' @noRd
+registerSessionUploadGate <- function(input) {
+  pending <- FALSE
+  shiny::observeEvent(input$session_archive_standard_chosen, pending <<- TRUE, priority = 100)
+  shiny::observeEvent(input$session_archive_standard, pending <<- FALSE, priority = 90)
+  function() {
+    if (pending) shiny::showNotification(sessionUploadingText(), type = "error", duration = 8)
+    !pending
+  }
+}
