@@ -194,6 +194,22 @@ run_case <- function() {
       step("summary", summarise(x, "stale"))
       step("right order", { normalise(x, "apply", "right"); covariates(x, "right"); analyse(x, "right"); summarise(x, "right", FALSE) })
     },
+    # dia-25, straight to Summary (no other press between), then the repair a user can do
+    direct = {
+      step("qc", stages$qc(x)); probe(x, "qc")
+      step("normalise", normalise(x, "apply"))
+      step("stricter", stricter(x, "stricter"))
+      step("covariates", covariates(x, "stale"))
+      step("da", analyse(x, "stale"))
+      step("enrichment", enrich(x, "stale"))
+      step("export", export(x, "stale"))
+      step("summary", summarise(x, "stale"))
+      step("repair", {
+        qc_tab(x, "protein", "Peptide Count Filter")
+        undo_until(x, id("qc", "protein_qc-peptide_count-revert_peptide_count"), "ruv_covariates", "repair-undo")
+        normalise(x, "apply", "repair"); covariates(x, "repair"); analyse(x, "repair"); summarise(x, "repair", FALSE)
+      })
+    },
     # every later button after a changed step, without normalising again; then the old export; then the right order
     later = {
       step("qc", stages$qc(x)); probe(x, "qc")
