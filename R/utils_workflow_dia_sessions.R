@@ -1214,6 +1214,9 @@ describeProtImportData <- function(result) {
     if (!is.null(result$psm_rollup)) summary$psm_rollup <- result$psm_rollup
     # KIT-409: the import choices a FragPipe or MaxQuant reader actually applied, the same way.
     if (!is.null(result$import_options)) summary$import_options <- result$import_options
+    # Which file or F number each TMT batch came from.
+    if (!is.null(result$tmt_plexes)) summary$tmt_plexes <- result$tmt_plexes
+    if (!is.null(result$tmt_unused_plexes)) summary$tmt_unused_plexes <- result$tmt_unused_plexes
     summary
 }
 

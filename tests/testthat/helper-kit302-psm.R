@@ -105,5 +105,8 @@ kit302ProteinInputs <- function(root) {
 
 kit302ImportDigest <- function(path) {
   result <- suppressMessages(suppressWarnings(importProteomeDiscovererTMTData(path)))
+  # UX round two (G1-08): a zip also reports which file became which batch, for the import page; the data are pinned.
+  result$tmt_plexes <- NULL
+  result$tmt_unused_plexes <- NULL
   digest::digest(result, algo = "sha256")
 }

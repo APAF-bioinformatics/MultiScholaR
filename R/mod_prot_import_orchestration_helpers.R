@@ -253,6 +253,8 @@ readProtImportDataWithStatus <- function(
     , messageFn = message
     , showNotification = shiny::showNotification
     , psmRollup = NULL
+    , unreadChannels = NULL
+    , repeatedPlexes = NULL
 ) {
   updateStatus(sprintf("Reading %s data...", toupper(format)))
   logInfo(sprintf("Reading %s data from %s", format, searchResultsPath))
@@ -271,6 +273,8 @@ readProtImportDataWithStatus <- function(
   )
   # KIT-302: the roll-up options of a confirmed PSM import reach the reader only when there are some.
   if (!is.null(psmRollup)) import_arguments$psmRollup <- psmRollup
+  if (!is.null(unreadChannels)) import_arguments$unreadChannels <- unreadChannels
+  if (!is.null(repeatedPlexes)) import_arguments$repeatedPlexes <- repeatedPlexes
   data_import_result <- withCallingHandlers(do.call(importDataByFormat, import_arguments), prot_import_missing_tokens = function(notice) {
     logInfo(conditionMessage(notice))
     showNotification(conditionMessage(notice), type = "warning", duration = 15) # KIT-345 (P16): closes itself
@@ -409,8 +413,19 @@ runProtImportProcessingSafely <- function(
     , resetWorkflowState = resetProtImportWorkflowStateOnError
     , removeModal = shiny::removeModal
 ) {
+  # A project that already holds an import keeps it when the new one fails.
+  earlier <- if (protImportHoldsImport(workflowData)) {
+    snapshotProtImportState(workflowData, localData, shiny::isolate(localData$experiment_paths))
+  }
   tryCatch(
-    runProcessing()
+    {
+      result <- runProcessing()
+      # Kept while the organism window is open: its Cancel puts the earlier import back.
+      waiting <- isTRUE(shiny::isolate(localData$waiting_for_organism_selection))
+      localData$earlier_import <- if (waiting) earlier
+      if (!waiting) dropProtImportSnapshotCopies(earlier)
+      result
+    }
     , error = function(e) {
       # A refused route change leaves the existing import as it is (nothing has been replaced yet).
       if (inherits(e, "workflow_route_fixed")) {
@@ -420,12 +435,14 @@ runProtImportProcessingSafely <- function(
         localData$processing <- FALSE
         return(invisible(NULL))
       }
-      resetWorkflowState(
+      reset_arguments <- list(
         workflowData = workflowData
         , localData = localData
         , errorMessage = e$message
         , logError = logError
       )
+      if (!is.null(earlier)) reset_arguments$earlierImport <- earlier
+      do.call(resetWorkflowState, reset_arguments)
     }
   )
 }

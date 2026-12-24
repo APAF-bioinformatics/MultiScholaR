@@ -29,11 +29,25 @@ registerProtDesignInitialStateSyncObserver <- function(
     resultRv = NULL,
     resetAllTick = function() NULL
 ) {
+    shown <- NULL
+    # The import module's organism window, when open (`registerProtImportObservers`).
+    windowOpen <- function() {
+        open <- if (is.list(session) || is.environment(session)) session$userData$prot_organism_window
+        is.function(open) && isTRUE(open())
+    }
     observer <- observeFn({
         withDIAStateScope(getDIAActiveManager(), function() {
         restored <- NULL
+        # While that window is open the new table may still be cancelled: the page is left as it is.
+        if (windowOpen()) return(invisible(NULL))
+        # A failed import puts the same table back: what is assigned but not yet saved on the Design page stays.
+        context <- if (inherits(getDIAActiveManager(), "DIAStateAdapter")) getDIAActiveManager()$.context
+        table_shown <- if (!is.null(context)) list(getDIAReactiveReference(dataTbl), resetAllTick())
+        if (!is.null(table_shown) && identical(table_shown, shown) && is.null(context$design_adoption_pending) &&
+            is.null(context$peptide_design_restore)) return(invisible(NULL))
         state <- initialState()
         reqFn(state)
+        shown <<- table_shown
         manager <- getDIAActiveManager()
         if (inherits(manager, "DIAStateAdapter")) {
             reference <- getDIAReactiveReference(dataTbl)
@@ -128,7 +142,7 @@ registerProtDesignInitialStateSyncObserver <- function(
         })
     })
 
-    bindEventFn(observer, getDIAReactiveReference(dataTbl), resetAllTick())
+    bindEventFn(observer, getDIAReactiveReference(dataTbl), resetAllTick(), windowOpen())
 }
 
 createProtDesignBuilderState <- function(
