@@ -152,4 +152,12 @@ run("stripes", function() {
   js(d, sprintf("(function(){window.__audOff=true;var e=document.createElement('div');e.id='aud';e.innerHTML=%s;document.querySelector('#shiny-tab-home').prepend(e);return true;})()", jsonlite::toJSON(html, auto_unbox = TRUE))); Sys.sleep(1)
   say(js(d, "JSON.stringify(window.__audC().filter(function(x){return x.el.indexOf('td')>=0||x.el.indexOf('table')>=0;}))")); shot(d, "intensity-table-dark"); d$stop()
 })
+run("log2", function() {
+  d <- new_driver("log2"); wait(d, "!!document.getElementById('log-terminal-header')", 90); Sys.sleep(4)
+  lg <- "document.getElementById('log-terminal-wrapper').className+' h='+document.getElementById('log-terminal-wrapper').offsetHeight+' content='+(document.getElementById('log-content-wrapper').offsetHeight)+' exp='+document.getElementById('log-terminal-header').getAttribute('aria-expanded')"
+  at <- unlist(js(d, "(function(){var r=document.getElementById('log-terminal-header').getBoundingClientRect();return [r.left+r.width/2,r.top+12];})()")); i <- d$get_chromote_session()$Input
+  press <- function(n = 1L) { i$dispatchMouseEvent(type = "mousePressed", x = at[[1]], y = at[[2]], button = "left", clickCount = n); i$dispatchMouseEvent(type = "mouseReleased", x = at[[1]], y = at[[2]], button = "left", clickCount = n) }
+  say("start ", js(d, lg)); for (gap in c(0.06, 0.12, 0.25, 0.5)) { at <- unlist(js(d, "(function(){var r=document.getElementById('log-terminal-header').getBoundingClientRect();return [r.left+r.width/2,r.top+12];})()")); press(1L); Sys.sleep(gap); press(2L); Sys.sleep(3); say("mouse double click, gap ", gap, ": ", js(d, lg)); shot(d, paste0("log-double-", gap)) }
+  d$stop()
+})
 say("done")
