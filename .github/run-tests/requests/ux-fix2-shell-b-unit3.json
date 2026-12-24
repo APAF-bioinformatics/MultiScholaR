@@ -1,0 +1,30 @@
+{
+  "requested_by": "shell-b final head: affected files and check",
+  "label": "shell-b final head: affected files and check",
+  "package_commit": "13e012b2b3626a28719dcabf6433bcb28a5d6837",
+  "base_commit": "a847db6edc533584ac991e8e09ec2b082f634596",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell.R",
+    "test-ux-fix2-shell-browser.R",
+    "test-kit373-setup-busy.R",
+    "test-ux-fix-import-1222.R",
+    "test-kit374-path-warning.R",
+    "test-kit351-save-design-session.R",
+    "test-app-shell-shared.R",
+    "test-integration-gui.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
