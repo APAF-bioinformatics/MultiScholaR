@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1254: fail-first on the base with the corrected test",
+  "label": "ux2-rna-session fail-first",
+  "package_commit": "e372f3e215ae8e81b370e2f0252f6d35b1eb82eb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
