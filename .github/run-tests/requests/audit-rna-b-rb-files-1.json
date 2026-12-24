@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: re-audit, rb-files",
+  "label": "audit-rna-b-rb-files-1",
+  "package_commit": "ab327fe28f96840d43097724dead63c62aa95a68",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzrb-files.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
