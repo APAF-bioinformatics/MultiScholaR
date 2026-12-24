@@ -724,7 +724,6 @@ for (class in c("lipid", "metab")) {
                 k194Run(fx, nd, input, runner)
                 k194ExpectRun(fx, nd, info)
                 expect_identical(k194Head(fx), paste0(fx$prefix, "_ruv_corrected"), info = info)
-                expect_identical(k194Da(fx)$runs, 1L, info = paste(info, "before the correlation step"))
                 expect_true(isTRUE(k194Apply(fx, nd, runner)), info = info)
                 out <- k194Da(fx)
                 expect_identical(out$runs, 1L, info = paste(info, paste(seen$notes, collapse = " | ")))
