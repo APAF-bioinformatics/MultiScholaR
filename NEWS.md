@@ -29,6 +29,7 @@
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Proteomics results files: the columns that were named raw. are now log2_before_normalisation. and hold the values after quality control and before normalisation; where those are not available the columns are left out and the app says why. Statistics are unchanged.
 
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Result figures have a description for screen readers; a volcano plot's description gives the counts it shows.
+
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). While another step is running, the differential analysis page says so and its Run button waits; a refused press stays on screen. It can no longer run before the correlation filter has been applied or skipped.
 
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). "Load Filtered Session" now asks before loading saved data that another project wrote, naming that project and the date; where an older file records no project and is not in the open project's folder, it says so. Saved proteomics sessions now record the project that wrote them.
