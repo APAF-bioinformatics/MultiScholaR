@@ -185,7 +185,8 @@ RunApplet <- function(applet_type, omic_type, experiment_label,
   }
   
   source_dir <- current_omic_paths$source_dir
-  output_dir <- current_omic_paths$output_dir
+  # setupDirectories() gives a results folder and no output folder.
+  output_dir <- current_omic_paths$output_dir %||% current_omic_paths$results_dir
   
   # --- Run the appropriate applet ---
   if (applet_type == "designMatrix") {
@@ -239,6 +240,18 @@ runDesignMatrixAppletFrom <- function(source_dir, output_dir, omic_type, force, 
       ),
       class = "design_applet_omic_unsupported"
     )
+  }
+  # Checked before the page opens, so that a design is not built that cannot be saved.
+  for (folder in list(source_dir, output_dir)) {
+    if (!is.character(folder) || length(folder) != 1L || !dir.exists(folder)) {
+      cli::cli_abort(
+        c(
+          "the design matrix applet needs the project's source and results folders, and one is missing.",
+          i = "Run {.code setupDirectories()} first. Folder given: {.path {folder %||% '(none)'}}."
+        ),
+        class = "design_applet_folder_missing"
+      )
+    }
   }
   inputs <- readDesignAppletInputs(caller_env)
 

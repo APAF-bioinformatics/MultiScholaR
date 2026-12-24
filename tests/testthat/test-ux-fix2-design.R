@@ -197,3 +197,21 @@ test_that("G1-05 transcriptomics shows its fixed model read-only, and no typed o
   entries <- trxDaContrastEntries(data.frame(full_format = c("KO_vs_WT=KO-WT", "A_vs_B=groupA-groupB")))
   expect_identical(entries, trxContrastsTable(c("KO_vs_WT=groupKO-groupWT", "A_vs_B=groupA-groupB")))
 })
+
+test_that("G2-21 the standalone design applet opens with the folders setupDirectories() returns", {
+  opened <- 0L
+  testthat::local_mocked_bindings(runApp = function(appDir, ...) {
+    opened <<- opened + 1L
+    NULL
+  }, .package = "shiny")
+  data_tbl <- data.frame(Run = c("S1", "S2"), Precursor.Quantity = c(1, 2))
+  config_list <- list(deAnalysisParameters = list(formula_string = "~ 0 + group"))
+  project_dirs <- suppressMessages(setupDirectories(base_dir = withr::local_tempdir(), omic_types = "proteomics",
+    label = "exp", force = TRUE))
+  suppressMessages(RunApplet("designMatrix", "proteomics", "exp", force = TRUE))
+  expect_identical(opened, 1L)
+
+  project_dirs$proteomics_exp$results_dir <- file.path(tempdir(), "ux-fix2-absent")
+  expect_error(RunApplet("designMatrix", "proteomics", "exp", force = TRUE), class = "design_applet_folder_missing")
+  expect_identical(opened, 1L)
+})
