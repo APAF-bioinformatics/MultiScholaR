@@ -152,7 +152,7 @@ function newRunFolder() {
   fs.mkdirSync(folder, { recursive: true });
   const old = fs.readdirSync(parent).sort();
   for (const name of old.slice(0, Math.max(0, old.length - KEEP_RUN_FOLDERS))) {
-    try { fs.rmSync(path.join(parent, name), { recursive: true, force: true }); } catch (error) { /* in use */ }
+    removeFolder(path.join(parent, name));
   }
   return folder;
 }
@@ -687,7 +687,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('before-quit', () => { quitting = true; });
-  // app.quit() does not emit window-all-closed: the made folder is removed on every quit.
+  // A quit by app.quit() (the menu, a stopped engine) does not emit window-all-closed; will-quit comes on every quit.
   app.on('will-quit', removeTempFolder);
 
   app.whenReady().then(async () => {

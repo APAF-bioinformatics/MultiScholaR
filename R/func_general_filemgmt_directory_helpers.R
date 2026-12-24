@@ -9,6 +9,8 @@ createOutputDir <- function(output_dir, no_backup) {
         logerror("output_dir is an empty string")
         q()
     }
+    # A trailing slash would put the backup inside the folder it backs up.
+    output_dir <- sub("([^/\\\\:])[/\\\\]+$", "\\1", output_dir)
     if (dir.exists(output_dir)) {
         if (no_backup) {
             unlink(output_dir, recursive = TRUE)

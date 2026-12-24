@@ -5,7 +5,6 @@
 // test it (temp-folder.test.js).
 
 const { spawnSync } = require('child_process');
-const crypto = require('crypto');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -27,27 +26,35 @@ function shortName(folder) {
 
 const account = () => `${process.env.USERDOMAIN || os.hostname()}\\${os.userInfo().username}`;
 
-// The name prefix of this user's folders, so that one user's start removes only that user's.
-const prefix = () => `MultiScholaR-temp-${crypto.createHash('sha256').update(account().toLowerCase()).digest('hex').slice(0, 8)}-`;
+const PREFIX = 'MultiScholaR-temp-';
 
-// Removal that waits for a file another program (a virus scanner, R just ending) still has open.
+const pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+
+// Removes a folder without ever following a link or junction, at the top or inside; a path that is itself a link is
+// left alone. On Windows the application's fs.rmSync follows junctions, so cmd's rd does it: the folder's name reaches
+// cmd only through a variable, which cmd does not read again. A few short tries, for a file another program (a virus
+// scanner, R just ending) still has open.
 function removeFolder(folder) {
-  try { fs.rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); } catch (error) { /* next start */ }
-}
-
-// What earlier starts of this user could not remove (the application was killed). One start at a time per user (the
-// single-instance lock), so none of these is in use.
-function sweep(parent) {
-  let names = [];
-  try { names = fs.readdirSync(parent); } catch (error) { return; }
-  for (const name of names) if (name.startsWith(prefix())) removeFolder(path.join(parent, name));
+  try {
+    if (fs.lstatSync(folder).isSymbolicLink()) return;
+    if (process.platform !== 'win32') {
+      fs.rmSync(folder, { recursive: true, force: true });
+      return;
+    }
+    const cmd = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'cmd.exe');
+    for (let attempt = 0; attempt < 5 && fs.existsSync(folder); attempt += 1) {
+      if (attempt > 0) pause(200);
+      spawnSync(cmd, ['/d', '/v:off', '/s', '/c', '"rd /s /q "%MSR_REMOVE_FOLDER%""'], { windowsVerbatimArguments: true,
+        windowsHide: true, timeout: 30000, env: { ...process.env, MSR_REMOVE_FOLDER: folder } });
+    }
+  } catch (error) { /* not there, or in use: it stays */ }
 }
 
 // A new folder under ProgramData. It first inherits ProgramData's rights (other users may read and add files); icacls
 // then leaves this user alone, before R puts anything in it.
 function privateFolder(parent) {
   if (spaced(parent)) throw new Error(`${parent} has a space too`);
-  const folder = fs.mkdtempSync(path.join(parent, prefix()));
+  const folder = fs.mkdtempSync(path.join(parent, PREFIX));
   const granted = spawnSync('icacls.exe', [folder, '/inheritance:r', '/grant:r', `${account()}:(OI)(CI)F`],
     { windowsHide: true, timeout: 30000 });
   if (granted.status !== 0) {
@@ -57,11 +64,12 @@ function privateFolder(parent) {
   return folder;
 }
 
-// Changes env so that R can start. Returns the folder made for it (to remove on quit), else null; throws, in words for
+// Changes env so that R can start. Each start removes only the folder it made itself: what an application that was
+// killed left stays (other users can plant entries in ProgramData, so nothing there is removed by its name).
+// Returns the folder made for it (to remove on quit), else null; throws, in words for
 // the start-up dialog, where no folder without a space can be had.
 function spaceFreeTemp(env, isWindows) {
   const programData = env.ProgramData || env.PROGRAMDATA || 'C:\\ProgramData';
-  if (isWindows) sweep(programData);
   const keys = NAMES.map((name) => Object.keys(env).find((key) => (isWindows ? key.toUpperCase() : key) === name))
     .filter((key) => key !== undefined);
   const used = keys.find((key) => env[key] && isFolder(env[key]));
