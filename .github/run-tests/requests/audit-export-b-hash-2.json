@@ -1,0 +1,26 @@
+{
+  "requested_by": "Re-audit of ux-fix-export-1224: limpa tables, new head (the browser did not start in the first run)",
+  "label": "audit-export-b-hash-2",
+  "package_commit": "ae64da0e896c0b03936d060325f296d632c29c59",
+  "base_commit": "",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-dia-limpa.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-trx-journey.R": 120,
+    "test-e2e-proteomics-dia-limpa.R": 120
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,21 @@
+{
+  "requested_by": "Re-audit of ux-fix-export-1224: probes, new head versus 4161733d",
+  "label": "audit-export-b-probes-1",
+  "package_commit": "ae64da0e896c0b03936d060325f296d632c29c59",
+  "base_commit": "287fa08c24fc029491a385b0418ad6b871d4372d",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export2-probes.R",
+    "test-audit-export-probes.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

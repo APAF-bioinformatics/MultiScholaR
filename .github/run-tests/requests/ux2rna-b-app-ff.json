@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 rna-session corrections: app journey on the audited head",
+  "label": "ux2rna-b-app-ff",
+  "package_commit": "d57f05d0f7d8cf8b2c08bbf669289893c2e95c39",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,21 @@
+{
+  "requested_by": "qcrules agent: sample types, audit points (VAL-1253)",
+  "label": "samplerole-b audit failfirst 9bf46d582",
+  "package_commit": "9bf46d582a77c37133d3128f6d8e45ff4a660795",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-g130-sample-role.R",
+    "test-integration-input-lipid-metab.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

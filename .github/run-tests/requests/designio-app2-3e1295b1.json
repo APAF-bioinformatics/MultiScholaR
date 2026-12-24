@@ -1,0 +1,23 @@
+{
+ "requested_by": "UX fix designio: app runs of the missing-batch stop and the two-formulas question after the box repair",
+ "label": "designio-app2-3e1295b1",
+ "package_commit": "3e1295b115870f5f6134651b5c88e5a0bb734603",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix-designio.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

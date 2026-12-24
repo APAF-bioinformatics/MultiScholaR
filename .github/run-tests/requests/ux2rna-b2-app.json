@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 rna-session corrections: app journey, RUV panel on",
+  "label": "ux2rna-b2-app",
+  "package_commit": "cde257f0005f1ffc5f67b1842397b6406769bccf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

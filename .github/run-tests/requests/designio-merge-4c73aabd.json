@@ -1,0 +1,33 @@
+{
+ "requested_by": "UX fix designio: formula box and load files after merging the model corrections",
+ "label": "designio-merge-4c73aabd",
+ "package_commit": "4c73aabddfcfd576a18b601b97e72e3dbfe2e757",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix-model.R",
+  "test-ux-fix-model-replay.R",
+  "test-prot-07b-da-handlers-compat.R",
+  "test-module-ci-prot-da.R",
+  "test-module-ci-lipid-da.R",
+  "test-omic-da-module.R",
+  "test-omics-design-core.R",
+  "test-omics-design-import-refusal.R",
+  "test-e2e-ux-fix-designio.R",
+  "test-e2e-ux-fix-model.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

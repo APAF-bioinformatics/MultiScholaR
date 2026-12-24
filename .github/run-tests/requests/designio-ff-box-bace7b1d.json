@@ -1,0 +1,23 @@
+{
+ "requested_by": "UX fix designio: the session-load formula box test before its repair",
+ "label": "designio-ff-box-bace7b1d",
+ "package_commit": "bace7b1d697180bedde8c41dfa53915f4e5bf70d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix-model.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

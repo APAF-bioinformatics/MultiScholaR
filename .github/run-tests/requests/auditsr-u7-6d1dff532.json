@@ -1,0 +1,20 @@
+{
+  "requested_by": "Audit of sample types (VAL-1253): the protein models against own limma and limpa",
+  "label": "auditsr-u7-6d1dff532",
+  "package_commit": "6d1dff5320cf432765fada8c05d2124669e8a888",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-sr-u7.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

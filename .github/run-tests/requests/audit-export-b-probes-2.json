@@ -1,0 +1,20 @@
+{
+  "requested_by": "Re-audit of ux-fix-export-1224: held workbook probe after a probe fault",
+  "label": "audit-export-b-probes-2",
+  "package_commit": "594618182c9cac4a4012bb832b96b5acf6de260e",
+  "base_commit": "67ca515a11561fe95ce2cbc10299fb697e4d115b",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export3-probes.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

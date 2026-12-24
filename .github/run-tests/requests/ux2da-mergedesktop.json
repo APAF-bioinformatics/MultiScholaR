@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX audit fix lane da: three files on throwaway merge with the desktop branch",
+  "label": "ux2da merge desktop",
+  "package_commit": "d11e8c37980780e81eea24f44d0dae6295723dbe",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-gui-config.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

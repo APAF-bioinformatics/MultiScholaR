@@ -1,0 +1,23 @@
+{
+  "requested_by": "shell lane: RUV association table contrast (col5-after), test opens the tab first",
+  "label": "shell lane: RUV association table contrast (col5-after), test opens the tab first",
+  "package_commit": "708af0e72e35f26e718a8bd33137de2fe0d96257",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-colours.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

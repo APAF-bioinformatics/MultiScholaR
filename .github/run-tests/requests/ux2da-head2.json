@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX audit fix lane da: affected files on the final head",
+  "label": "ux2da head2",
+  "package_commit": "2e177088d1d4966c756688243aad97efa307bd84",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-ux-fix2-da-session-origin.R",
+    "test-workflow-omics-sessions.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
