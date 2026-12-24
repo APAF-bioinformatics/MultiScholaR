@@ -376,7 +376,7 @@ test_that("(W3) the copy classifies copyToResultsSummary's failures by copy$requ
         copyFn = copy)
     expect_null(out$error)
     expect_identical(out$optional, failures)
-    expect_identical(notes$shown, "[warning 5] Publication files copied with optional missing artifacts")
+    expect_identical(notes$shown, "[warning 10] Publication files copied. 1 file could not be copied: Heatmaps.")
     # Unclassified (proteomics' copy$required = NULL): copied whatever is missing.
     config$copy$required <- NULL
     failures <- list(list(display_name = "Design Matrix"))
