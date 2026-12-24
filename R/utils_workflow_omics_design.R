@@ -610,6 +610,15 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     importConfig <- design$design_import
     route <- config$shell$routes[[1L]]
     contrasts <- imported$contrasts_tbl
+    # VAL-1253: the blank and empty samples a file's sample_role column names leave the design and the tables, before
+    # the checks, so that their rows need no group or replicate number.
+    settled <- settleOmicsSampleRoles(imported$design_matrix, suggest = FALSE)
+    if (length(settled$removed)) {
+        imported$design_matrix <- settled$design
+        imported$assay_list <- lapply(imported$assay_list, function(table)
+            table[, !names(table) %in% names(settled$removed), drop = FALSE])
+        imported$config_list <- recordOmicsRemovedSamples(imported$config_list, settled$removed)
+    }
     if (isTRUE(importConfig$preflight)) {
         # KIT-354: the runs the builder removed before it saved are not unknown count columns.
         saved <- omicsDesignImportedLevels(design, list(design_matrix = imported$design_matrix,
@@ -638,15 +647,6 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         writeOmicsDaFormulaIni(sourceDir, imported$config_list, create = TRUE)
     }
     workflowData$column_mapping <- imported$column_mapping
-    # VAL-1253: the blank and empty samples a file's sample_role column names leave the design and the tables.
-    settled <- settleOmicsSampleRoles(imported$design_matrix, suggest = FALSE)
-    if (length(settled$removed)) {
-        imported$design_matrix <- settled$design
-        imported$assay_list <- lapply(imported$assay_list, function(table)
-            table[, !names(table) %in% names(settled$removed), drop = FALSE])
-        imported$config_list <- recordOmicsRemovedSamples(imported$config_list, settled$removed)
-        workflowData$config_list <- imported$config_list
-    }
     contrasts <- omicsOfferedContrasts(contrasts, imported$design_matrix)
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts

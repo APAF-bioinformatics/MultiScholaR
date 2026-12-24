@@ -61,18 +61,27 @@ omicsBuilderExcludedGroups <- function(design, removed = character()) {
 
 #' The panel's text for a design and its comparisons.
 #' @noRd
-omicsBuilderSampleRoleLines <- function(design, removed, contrasts) {
+omicsBuilderSampleRoleLines <- function(design, removed) {
     roles <- omicsBuilderSampleRoles(design, removed)
     if (!length(roles)) return(paste("No pooled, QC, blank or empty samples are marked, and no sample or group name",
         "suggests one. If some samples are, select them here and set their type."))
     groups <- omicsBuilderExcludedGroups(design, removed)
-    dropped <- if (is.data.frame(contrasts) && nrow(contrasts)) {
-        contrasts$contrast_name[contrasts$numerator %in% groups | contrasts$denominator %in% groups]
-    }
     c(omicsSampleRoleText(roles), "Check this list before you press Save Design, and correct it if a name misled.",
-        if (length(groups)) sprintf(paste("No comparison is offered for %s: it has no ordinary sample. Set its samples to",
-            "Ordinary sample to compare it like any other group."), paste(groups, collapse = ", ")),
-        if (length(dropped)) sprintf("These comparisons will be left out: %s.", paste(dropped, collapse = ", ")))
+        if (length(groups)) omicsNoComparisonText(groups))
+}
+
+#' @noRd
+omicsNoComparisonText <- function(groups) {
+    sprintf(paste("No comparison is offered for %s: it has no ordinary sample. Set its samples to Ordinary sample to",
+        "compare it like any other group."), paste(groups, collapse = ", "))
+}
+
+#' Which of the builder's comparisons name one of `groups`, on either side.
+#' @param contrasts The builder's comparisons (`contrast_name`, `numerator`, `denominator`).
+#' @noRd
+omicsBuilderContrastsNaming <- function(contrasts, groups) {
+    contrasts$numerator %in% groups | contrasts$denominator %in% groups |
+        omicsContrastsNaming(contrasts$numerator, groups) | omicsContrastsNaming(contrasts$denominator, groups)
 }
 
 #' The panel's observers and output.
@@ -81,7 +90,7 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
     output$sample_role_summary <- shiny::renderUI({
         design <- state$design_matrix()
         shiny::req(design)
-        lines <- omicsBuilderSampleRoleLines(design, state$removed_samples(), state$contrasts())
+        lines <- omicsBuilderSampleRoleLines(design, state$removed_samples())
         shiny::tagList(lapply(lines, shiny::p))
     })
     shiny::observe({
@@ -90,6 +99,18 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
         runs <- gtools::mixedsort(setdiff(as.character(design$Run), state$removed_samples()))
         selected <- shiny::isolate(input$sample_role_runs)
         shiny::updateSelectizeInput(session, "sample_role_runs", choices = runs, selected = intersect(selected, runs))
+    })
+    # A comparison naming a group that has lost its last ordinary sample leaves the list at once, however it got there.
+    shiny::observe({
+        design <- state$design_matrix()
+        contrasts <- state$contrasts()
+        shiny::req(design, is.data.frame(contrasts), nrow(contrasts))
+        groups <- omicsBuilderExcludedGroups(design, state$removed_samples())
+        dropped <- omicsBuilderContrastsNaming(contrasts, groups)
+        if (!any(dropped)) return()
+        state$contrasts(contrasts[!dropped, , drop = FALSE])
+        shiny::showNotification(paste(omicsNoComparisonText(groups), sprintf("These comparisons will be left out: %s.",
+            paste(contrasts$contrast_name[dropped], collapse = ", "))), type = "warning", duration = NULL)
     })
     shiny::observeEvent(input$set_sample_role, {
         shiny::req(input$sample_role_runs, input$sample_role_type)

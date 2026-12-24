@@ -96,3 +96,22 @@ test_that("the transcript filter and model leave pooled samples out, on TMM fact
     expect_identical(ncol(filtered$filtered_counts), 8L)
     expect_identical(filtered$min_sample_size, 3L)
 })
+
+test_that("a comparison naming a group that has only pooled samples leaves the builder list at once", {
+    runs <- c("A1", "A2", "B1", "B2", "C1", "C2")
+    start <- data.frame(Run = runs, group = rep(c("A", "B", "C"), each = 2), stringsAsFactors = FALSE)
+    listed <- data.frame(contrast_name = c("A.vs.B", "A.vs.C"), numerator = c("A", "A"), denominator = c("B", "C"))
+    state <- list(design_matrix = shiny::reactiveVal(start), removed_samples = shiny::reactiveVal(character()),
+        contrasts = shiny::reactiveVal(listed))
+    shiny::testServer(function(input, output, session) registerOmicsSampleRoleObservers(input, output, session, state), {
+        session$flushReact()
+        expect_identical(shiny::isolate(state$contrasts()), listed)
+        session$setInputs(sample_role_runs = "C1", sample_role_type = "pooled")
+        session$setInputs(set_sample_role = 1L)
+        expect_identical(shiny::isolate(state$contrasts()), listed) # one ordinary sample is left in C
+        session$setInputs(sample_role_runs = "C2", sample_role_type = "pooled")
+        session$setInputs(set_sample_role = 2L)
+        session$flushReact()
+        expect_identical(shiny::isolate(state$contrasts())$contrast_name, "A.vs.B")
+    })
+})
