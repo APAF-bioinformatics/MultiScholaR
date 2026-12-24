@@ -1,0 +1,35 @@
+{
+  "requested_by": "Independent audit of ux-fix-model-1224 (model formula and batch labels)",
+  "label": "audit-model2-files-1",
+  "package_commit": "3fda183231ff4330ab4df02cc038a36413e72435",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-dia-limpa-ruv-rules.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-kit303-applied-k-record.R",
+    "test-tech-reps-limma.R",
+    "test-ux-fix-model.R",
+    "test-workflow-gui-diagnostic.R",
+    "test-workflow-saved-da.R",
+    "test-kit247-design-resave.R",
+    "test-kit331-da-residual-df.R",
+    "test-e2e-ux-fix-model.R",
+    "test-workflow-analysis-record.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
