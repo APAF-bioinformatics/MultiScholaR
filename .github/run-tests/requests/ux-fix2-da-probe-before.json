@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX audit fix lane da: why the values before normalisation are not found in the app",
+  "label": "ux-fix2-da-probe-before",
+  "package_commit": "55a419d3a11326e966db9b5be7eafc70f626dc45",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-da-app-prot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
