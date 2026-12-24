@@ -316,13 +316,14 @@ async function qc() {
 }
 const nid = (x) => id('norm', x);
 async function normalise() {
+  if (ROUTE === 'big') await sleep(90000); // large data: the last QC step must have finished before the next tab is used
   await goTab('norm');
   await sleep(lane.use_limpa ? 25000 : 5000);
   await settle(600000, 4000);
   if (omic === 'proteomics' && !lane.use_limpa) await page.set(nid('ruv_mode'), 'skip');
   if (omic === 'metabolomics' || omic === 'lipidomics') { await page.set(nid('apply_itsd'), false); await page.set(nid('norm_method'), 'none'); await page.set(nid('ruv_mode'), 'skip'); }
   await page.testid(`${short}-norm-run`);
-  await sleep(lane.use_limpa ? 30000 : 8000);
+  await sleep(ROUTE === 'big' ? 180000 : lane.use_limpa ? 30000 : 8000);
   await settle(600000, 4000);
   if (omic === 'transcriptomics') { shot('s05-norm'); return; }
   await page.set(nid('norm_qc_tabs'), 'Correlation Filtering');
