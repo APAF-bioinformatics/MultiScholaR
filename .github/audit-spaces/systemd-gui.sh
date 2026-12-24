@@ -1,7 +1,7 @@
 #!/bin/bash
 # The packaged entry on the systemd route, as the desktop shell starts it and as the shell stops it. $1 repository
 W=/var/tmp/audit-gui; mkdir -p $W; port=4100
-look() { echo "AUDIT GUI $1:"; sudo find /var/tmp /tmp -maxdepth 2 -name 'msr-*' -printf '  %M %u %p\n' 2>/dev/null; echo "  (end)"; }
+look() { echo "AUDIT GUI $1:"; sudo find /var/tmp -maxdepth 3 -path '*/msr-*' -printf '  %M %u %p\n' 2>/dev/null; echo "  (end)"; }
 one() { # label, run folder, how to stop, plant
   local root="$W/$2" log="$W/$1.log"; port=$((port+1)); mkdir -p "$root"
   sudo rm -rf /var/tmp/msr-*

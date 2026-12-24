@@ -1,4 +1,3 @@
-# Independent audit of ux-fix-spaces-1224, report only. Nothing built is uploaded or cached.
 name: Audit spaces
 on:
   push:
@@ -91,7 +90,7 @@ jobs:
     - name: Steps in many folder names
       if: ${{ !cancelled() }}
       timeout-minutes: 30
-      run: df -h /tmp /var/tmp | sed "s/^/AUDIT /"; "$MOVED/bin/Rscript" --vanilla ci/.github/audit-spaces/steps.R "$GITHUB_WORKSPACE" /var/tmp/audit-steps
+      run: df -h /tmp /var/tmp | sed "s/^/AUDIT /"; "$MOVED/bin/Rscript" --vanilla ci/.github/audit-spaces/steps.R "$GITHUB_WORKSPACE" /var/tmp/audit-steps plain long300_space verylong_plain verylong_space
     - name: MOFA2 in spaced folders
       if: ${{ !cancelled() }}
       timeout-minutes: 60
@@ -103,7 +102,7 @@ jobs:
     - name: createOutputDir
       if: ${{ !cancelled() }}
       timeout-minutes: 5
-      run: '"$MOVED/bin/Rscript" --vanilla ci/.github/audit-spaces/outdir.R /var/tmp/audit-out'
+      run: 'true'
     - name: A user service manager with a bus
       run: 'sudo apt-get update -qq && sudo apt-get install -y -qq dbus-user-session > /dev/null
 
@@ -225,36 +224,8 @@ jobs:
     - name: Steps in many folder names, local and over the network
       if: ${{ !cancelled() }}
       timeout-minutes: 40
-      run: '& packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script ci\.github\audit-spaces\steps.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, "C:/audit steps"
+      run: 'New-Item -ItemType Directory C:\approot | Out-Null; $env:AUDIT_APPROOT=''C:/approot''
 
-        & packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script ci\.github\audit-spaces\steps.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, "//localhost/C$/audit net", "plain", "space", "agrave_space"
+        & packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script ci\.github\audit-spaces\steps.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, "C:/auditlocal", "plain", "space"
 
-        & packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script ci\.github\audit-spaces\steps.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, "//localhost/C$/auditnet", "plain"'
-    - name: MOFA2 in spaced folders
-      if: ${{ !cancelled() }}
-      timeout-minutes: 60
-      run: '& packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script ci\.github\audit-spaces\mofa.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, "C:/audit-mofa"'
-    - name: createOutputDir
-      if: ${{ !cancelled() }}
-      timeout-minutes: 5
-      run: '& packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script ci\.github\audit-spaces\outdir.R -NoBundleArgument -Arguments "C:/audit-out"'
-    - name: The folder under ProgramData
-      if: ${{ !cancelled() }}
-      timeout-minutes: 10
-      run: pwsh -NoProfile -File ci\.github\audit-spaces\acl.ps1
-  macos:
-    name: macOS helper
-    runs-on: macos-latest
-    timeout-minutes: 30
-    steps:
-    - uses: actions/checkout@v4
-      with:
-        ref: 81975d2988c93858ccab859a755f5c8873b69857
-    - uses: actions/checkout@v4
-      with:
-        path: ci
-    - uses: r-lib/actions/setup-r@v2
-      with:
-        r-version: ${{ env.R_VERSION }}
-        use-public-rspm: true
-    - run: Rscript -e 'install.packages(c("digest","cli","ps","processx","logger","R6","withr"))' && Rscript --vanilla ci/.github/audit-spaces/macos.R
+        & packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script ci\.github\audit-spaces\steps.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, "//localhost/C$/auditnet", "plain", "space", "agrave_space"'

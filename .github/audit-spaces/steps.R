@@ -8,12 +8,12 @@ local({
         nbsp = "Analyse\u00a0data", ideographic = "Analyse\u3000data", percent = "50% a&b data",
         long_plain = strrep("p", 60), long_space = paste0(strrep("p", 30), " ", strrep("p", 29)))
     if (!win) names <- c(names, tab = "Analyse\tdata", quote = "it's my \"data\"", 
-        verylong_space = paste(rep(paste0(strrep("q", 60), " ", strrep("q", 60)), 5), collapse = "/"))
+        verylong_plain = paste(rep(strrep("q", 121), 5), collapse = "/"), long300_space = paste(rep(paste0(strrep("q", 30), " ", strrep("q", 30)), 3), collapse = "/"), verylong_space = paste(rep(paste0(strrep("q", 60), " ", strrep("q", 60)), 5), collapse = "/"))
     only <- commandArgs(TRUE)[-(1:2)]
     if (length(only)) names <- names[only]
     for (label in names(names)) tryCatch({
         parent <- file.path(base, names[[label]]); dir.create(parent, recursive = TRUE, showWarnings = FALSE)
-        app <- newApp(parent); manager <- newProject(parent, "project")
+        approot <- if (nzchar(Sys.getenv("AUDIT_APPROOT"))) Sys.getenv("AUDIT_APPROOT") else parent; app <- newApp(approot); manager <- newProject(parent, "project")
         owner <- newWorkflowExecutionController(manager, app)
         runWorkflowAction("precursor_rollup", list(state = getDIAStateReference(manager)), list(), owner)
         dir <- owner$job$paths$request_dir
