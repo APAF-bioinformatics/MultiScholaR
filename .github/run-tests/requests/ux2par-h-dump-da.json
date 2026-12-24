@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux fix2 session parity: dump the DA tab captures at the trial merge with lane da",
+  "label": "ux2par da capture dump",
+  "package_commit": "6ffe4039032d17fe1453d9f879da8337f962ef63",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-da-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-da",
+        "test-omic-da-module.R",
+        "MULTISCHOLAR_KIT106_W1_DUMP"
+      ],
+      "env": {},
+      "out": "out-da",
+      "out_pattern": "(\\.dump|\\.txt|\\.tsv)$",
+      "timeout_minutes": 50
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
