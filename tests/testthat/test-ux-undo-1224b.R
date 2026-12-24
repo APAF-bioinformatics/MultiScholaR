@@ -179,7 +179,8 @@ test_that("H1: a normalised table made from another table than the Quality Contr
         expect_false(diaNormalisationStale(f$manager, current))
         expect_false(diaNormalisationStale(f$manager, NULL))
         expect_null(discardDIAStaleNormalisation(f$manager, current))
-        expect_match(discardDIAStaleNormalisation(f$manager, f$old), "Run Normalization & RUV", fixed = TRUE)
+        notice <- discardDIAStaleNormalisation(f$manager, f$old) # once: expect_match() evaluates its object twice
+        expect_match(notice, "Run Normalization & RUV", fixed = TRUE)
     })
     expect_identical(utils::tail(diaStateHistory(f$manager), 1L), "protein_replicate_filtered")
     expect_true(f$manager$.context$normalisation_undone)
