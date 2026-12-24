@@ -383,11 +383,12 @@ reportEnrichmentRecorded <- function(source_dir) {
 reportEnrichmentFindings <- function(tables_dir, max_terms = 10L, omic_type = "proteomics") {
     workbook <- sprintf("Pathway_enrichment_results_%s.xlsx", omic_type)
     path <- file.path(tables_dir, workbook)
-    index <- if (file.exists(path)) {
+    # No workbook: the copy writes none when the analysis saved no result table. NULL: a workbook that cannot be read.
+    index <- tryCatch(if (!file.exists(path)) data.frame() else {
         sheets <- openxlsx::getSheetNames(path)
         value <- openxlsx::read.xlsx(path, sheet = "Enrichment_Index")
         if (is.null(value) || !"Sheet" %in% names(value)) data.frame() else value[value$Sheet %in% sheets, , drop = FALSE]
-    }
+    }, error = function(e) NULL)
     escape <- function(text) gsub("([\\\\`*_{}<>#|^~$@]|\\[|\\])", "\\\\\\1", as.character(text))
     count <- function(n, noun) sprintf("%d %s%s", n, noun, if (n == 1L) "" else "s")
     list_text <- function(row) {

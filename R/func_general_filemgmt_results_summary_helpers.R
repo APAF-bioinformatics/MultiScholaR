@@ -1009,19 +1009,15 @@ copyToResultsSummary <- function(omic_type,
     invisible(failed_copies)
 }
 
-#' The heat maps the lipidomics and metabolomics differential analysis writes (`Heatmaps/`). Listed when there are any,
-#' or when the analysis wrote its tables but no heat map, which is then named as missing; before any analysis there is
-#' nothing to list.
+#' The heat maps the lipidomics and metabolomics differential analysis writes (`Heatmaps/`), listed when there are any.
+#' Their absence is not a failed copy (the Summary says that none is included).
 #' @param current_paths The experiment's paths.
 #' @return A list of no or one file specification in `copyToResultsSummary`'s shape.
 #' @noRd
 omicsDaHeatmapCopySpec <- function(current_paths) {
     heatmap_dir <- file.path(current_paths$publication_graphs_dir, "Heatmaps")
-    made <- length(list.files(heatmap_dir, recursive = TRUE)) > 0L
-    analysed <- length(list.files(current_paths$da_output_dir, pattern = "^(da|de)_.+_long_annot[.]xlsx$")) > 0L
-    if (!made && !analysed) return(list())
-    list(list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, require_files = TRUE,
-        display_name = if (made) "DA Heatmaps" else "DA Heatmaps (the differential analysis made none)"))
+    if (!length(list.files(heatmap_dir, recursive = TRUE))) return(list())
+    list(list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, display_name = "DA Heatmaps"))
 }
 
 #' The transcriptomics results-summary files (KIT-097's output map): KIT-095's publication operations' files by the

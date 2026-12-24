@@ -276,10 +276,7 @@ test_that("UXF lipidomics: the copy message names the heat maps that were not ma
     status <- .uxf_copy_status(driver, "lipidomics", "[", timeout = 240000L)
     maps <- list.files(file.path(paths$publication_graphs_dir, "Heatmaps"))
     cat("UXF lipidomics heat map files:", length(maps), "\n")
-    if (length(maps)) {
-      expect_false(grepl("Heatmaps", status, fixed = TRUE))
-    } else {
-      expect_match(status, "DA Heatmaps (the differential analysis made none)", fixed = TRUE)
-    }
+    expect_false(grepl("Heatmaps", status, fixed = TRUE))
+    if (!length(maps)) expect_match(status, "No heat map was saved, so the copy holds none.", fixed = TRUE)
   })
 })

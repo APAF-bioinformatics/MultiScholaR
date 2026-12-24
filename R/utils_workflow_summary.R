@@ -443,7 +443,7 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         # paths disabled) is named to the user, not only logged; the copy and the report stay refused until it is written.
         # KIT-052, KIT-206; KIT-207 (SD-4): a file the save could not write, or refused, is named to the user.
         named <- inherits(error, c("workflow_figure_unwritten", "prot_norm_correlation_input_stale", "workflow_export_dependency_missing",
-            "integration_input_invalid"))
+            "integration_input_invalid", "workflow_summary_file_unwritten"))
         if (named) {
             notify(paste("The session could not be saved:", cli::ansi_strip(conditionMessage(error))), "error", NULL)
         }
@@ -453,7 +453,8 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 paste("Description:", description), paste("Timestamp:", Sys.time()),
                 paste("Error:", conditionMessage(error))), basicParamsFile)
         }
-        notify("Study parameters saved with warnings", "warning", 5)
+        # Not said when the settings file itself is what could not be written.
+        if (!inherits(error, "workflow_summary_file_unwritten")) notify("Study parameters saved with warnings", "warning", 5)
         notifyInputRemoved(if (named || reasonShown) "failed" else "failed_unnamed")
         failed(error)
         invisible(basicParamsFile)
@@ -474,10 +475,16 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         assertWorkflowSummaryHeadFinal(workflowData, omicType)
         assertWorkflowSummaryDaCurrent(workflowData, omicType, paths)
         state <- workflowSummaryFinalState(config, workflowData, omicType, catFn)
-        studyParamsFile <- createWorkflowArgsFn(workflow_name = label, description = description,
+        # A settings file another program holds open is named; the raw error does not say which file it was.
+        studyParamsFile <- tryCatch(createWorkflowArgsFn(workflow_name = label, description = description,
             source_dir_path = paths$source_dir, final_s4_object = state$finalS4Object, contrasts_tbl = state$contrastsTbl,
             workflow_data = workflowData,
-            omic_type = omicType)
+            omic_type = omicType), error = function(e) {
+            if (!grepl("cannot open|Permission denied", conditionMessage(e))) stop(e)
+            rlang::abort(sprintf(paste("the settings file study_parameters.txt in %s was not written. If it is open in",
+                "another program, close it, then press 'Save Workflow Arguments' again."), paths$source_dir),
+                class = "workflow_summary_file_unwritten")
+        })
         # KIT-031: the analysis record, derived from the owner's head, beside study_parameters.txt.
         if (workflowSummaryRecords(config, workflowData)) {
             recordFile <- file.path(paths$source_dir, "analysis_record.json")
@@ -560,6 +567,38 @@ startWorkflowSummaryIntegrationExport <- function(config, workflowData, omicType
         if (is.null(write)) saveRDSFn(object, path) else write(workflowData, path)
     object <- NULL
     done(if (route) notice else TRUE)
+}
+
+#' Whether the project holds differential analysis result tables (the files the copy reads).
+#' @param paths The omic's project folders.
+#' @param omicType The omic.
+#' @return TRUE or FALSE.
+#' @noRd
+workflowSummaryHasDaResults <- function(paths, omicType) {
+    pattern <- if (identical(omicType, "transcriptomics")) "^de_results_.+[.]csv$" else "^(da|de)_.+_long_annot[.]xlsx$"
+    length(list.files(paths$da_output_dir %||% character(), pattern = pattern)) > 0L
+}
+
+#' What a copy lacks because it was never made: no differential analysis, or no heat map (proteomics' `Heatmap/` is
+#' written by 'Save Heatmap', lipidomics' and metabolomics' `Heatmaps/` by the differential analysis).
+#' @param paths The omic's project folders.
+#' @param omicType The omic.
+#' @return One sentence, or NULL.
+#' @noRd
+workflowSummaryNotMadeText <- function(paths, omicType) {
+    if (!workflowSummaryHasDaResults(paths, omicType)) {
+        return("No differential analysis has been run, so the copy holds no differential results.")
+    }
+    folder <- switch(omicType, proteomics = "Heatmap", lipidomics = , metabolomics = "Heatmaps", NULL)
+    graphs <- paths$publication_graphs_dir
+    if (is.null(folder) || is.null(graphs) || length(list.files(file.path(graphs, folder), recursive = TRUE))) {
+        return(NULL)
+    }
+    # A heat map saved by hand in lipidomics or metabolomics is in `Heatmap/`, which their copy does not take.
+    if (length(list.files(file.path(graphs, "Heatmap"), recursive = TRUE))) {
+        return(paste0("The saved heat map is not included in the copy. It is in ", file.path(graphs, "Heatmap"), "."))
+    }
+    "No heat map was saved, so the copy holds none."
 }
 
 #' Copy the results to the publication directory: the fallback `study_parameters.txt` when the parameters were not

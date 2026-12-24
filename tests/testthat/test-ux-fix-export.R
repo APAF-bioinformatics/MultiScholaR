@@ -396,15 +396,76 @@ test_that("the proteomics copy lists no heat map when none was saved, and copies
     expect_true(file.exists(file.path(paths$results_summary_dir, "Publication_figures", "Heatmap", "prot_B_A_heatmap.png")))
 })
 
-test_that("lipidomics and metabolomics: no heat map is listed before an analysis; an analysis without one is named", {
+test_that("lipidomics and metabolomics: a missing heat map is not a failed copy; the page says none is included", {
     for (omic in c("lipidomics", "metabolomics")) {
         paths <- uxfPaths()
         expect_false(any(grepl("Heatmaps", uxfCopy(omic, paths))), info = omic)
         openxlsx::write.xlsx(data.frame(logFC = 1), file.path(paths$da_output_dir,
             "de_posmode_lipids_B-A_long_annot.xlsx"))
         dir.create(file.path(paths$publication_graphs_dir, "Heatmaps"))
-        expect_true("DA Heatmaps (the differential analysis made none)" %in% uxfCopy(omic, paths), info = omic)
+        expect_false(any(grepl("Heatmaps", uxfCopy(omic, paths))), info = omic)
+        expect_identical(workflowSummaryNotMadeText(paths, omic), "No heat map was saved, so the copy holds none.")
     }
+})
+
+test_that("the copy status says what was never made: no differential analysis, or no heat map", {
+    for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
+        paths <- uxfPaths()
+        expect_identical(workflowSummaryNotMadeText(paths, omic),
+            "No differential analysis has been run, so the copy holds no differential results.", info = omic)
+        name <- if (omic == "transcriptomics") "de_results_B-A.csv" else "de_B-A_long_annot.xlsx"
+        writeLines("x", file.path(paths$da_output_dir, name))
+        folder <- switch(omic, proteomics = "Heatmap", transcriptomics = NULL, "Heatmaps")
+        if (is.null(folder)) {
+            expect_null(workflowSummaryNotMadeText(paths, omic))
+            next
+        }
+        expect_identical(workflowSummaryNotMadeText(paths, omic), "No heat map was saved, so the copy holds none.",
+            info = omic)
+        dir.create(file.path(paths$publication_graphs_dir, folder))
+        writeLines("x", file.path(paths$publication_graphs_dir, folder, "map.png"))
+        expect_null(workflowSummaryNotMadeText(paths, omic))
+    }
+})
+
+test_that("a report refused after a stopped copy says why, and a report without an analysis says what it lacks", {
+    seen <- uxfShiny()
+    uxfGlobalDirs()
+    project <- uxfRealProject("report")
+    reason <- "the results folder holds files of another analysis"
+    stopCopy <- TRUE
+    testthat::local_mocked_bindings(RenderReport = function(...) file.path(project$lipidomics$source_dir, "r.docx"),
+        copyWorkflowSummaryResults = function(...) list(error = if (stopCopy) reason, optional = list(), failed = list()),
+        exportWorkflowAnalysisRecordBundle = function(...) NULL, .package = "MultiScholaR")
+    utils::capture.output(suppressWarnings(suppressMessages(shiny::testServer(mod_omic_summary_server,
+        args = list(project_dirs = project, omic_type = "lipidomics", experiment_label = "uxf",
+            workflow_data = new.env(parent = emptyenv()), config = omicGuiConfig("lipidomics")$summary), {
+            session$setInputs(experiment_label = "uxf", description = "d")
+            session$setInputs(copy_to_publication = 1)
+            session$setInputs(generate_report = 1)
+            expect_true(paste("The report was not made: the last copy to the publication directory stopped. Reason:",
+                reason) %in% seen$notes)
+            stopCopy <<- FALSE
+            session$setInputs(copy_to_publication = 2)
+            expect_match(output$copy_status, "No differential analysis has been run", fixed = TRUE)
+            session$setInputs(generate_report = 2)
+        }))))
+    expect_true(paste("The report was made without differential results: no differential analysis has been run.") %in%
+        seen$notes)
+})
+
+test_that("a settings file that cannot be written is named on the page", {
+    paths <- uxfProject("held")
+    notes <- character()
+    utils::capture.output(suppressWarnings(suppressMessages(saveWorkflowSummaryParameters(
+        omicGuiConfig("lipidomics")$summary, new.env(), paths, "lipidomics", "uxf", "d",
+        notify = function(message, ...) notes <<- c(notes, message), done = function(saved) NULL,
+        failed = function(error) NULL,
+        createWorkflowArgsFn = function(...) stop("cannot open the connection")))))
+    expect_true(paste0("The session could not be saved: the settings file study_parameters.txt in ",
+        paths$lipidomics$source_dir, " was not written. If it is open in another program, close it, then press ",
+        "'Save Workflow Arguments' again.") %in% notes)
+    expect_false("Study parameters saved with warnings" %in% notes)
 })
 
 test_that("the proteomics page names what could not be copied instead of saying all was copied", {

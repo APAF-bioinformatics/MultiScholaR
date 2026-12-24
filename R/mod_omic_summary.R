@@ -215,6 +215,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         copied_result <- omicSummaryCopy(output, values, input$experiment_label, input$description, projectDirs, omicType,
             workflowData, config)
         if (is.null(copied_result$error)) copied$da <- omicSummaryDaReference(workflowData)
+        copied$error <- copied_result$error
     }, ignoreInit = TRUE)
 
     shiny::observeEvent(input$generate_report, {
@@ -223,6 +224,9 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         # KIT-101 F-11: a refused report says why before the gate stops it.
         if (!shiny::isTruthy(input$experiment_label)) {
             shiny::showNotification("Please enter an experiment label before generating the report.", type = "warning")
+        } else if (!isTRUE(values$files_copied) && !is.null(copied$error)) {
+            shiny::showNotification(paste("The report was not made: the last copy to the publication directory stopped.",
+                "Reason:", copied$error), type = "warning", duration = 10)
         } else if (!isTRUE(values$files_copied)) {
             shiny::showNotification(paste("Please copy the results to the publication directory before generating the report",
                 "(Copy to Publication Directory)."), type = "warning")
@@ -324,7 +328,10 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     }
     values$files_copied <- TRUE
     values$files_copied_status <- omicSummaryCopyStatusWord(copied)
-    output$copy_status <- shiny::renderText(omicSummaryCopyStatusText(copied))
+    # What the copy lacks because it was never made, which is not a failed file.
+    status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType)),
+        collapse = "\n")
+    output$copy_status <- shiny::renderText(status)
     output$session_summary <- shiny::renderText({
         paste(
             "Workflow args created for:", label,
@@ -407,6 +414,10 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
     if (is.null(report$path)) return(invisible(report))
     values$report_generated <- TRUE
     values$report_path <- report$path
+    if (!workflowSummaryHasDaResults(projectDirs[[omicType]], omicType)) {
+        shiny::showNotification(paste("The report was made without differential results: no differential analysis has",
+            "been run."), type = "warning", duration = 10)
+    }
     # A33: the step bar marks the Summary done once the report is made.
     status <- workflowData$tab_status
     if (!is.null(status) && "session_summary" %in% names(status)) {
