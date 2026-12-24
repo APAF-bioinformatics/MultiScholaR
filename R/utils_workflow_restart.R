@@ -47,6 +47,54 @@ restartOmicStateHistory <- function(manager) {
     invisible(manager)
 }
 
+#' The Quality Control sub-tab that makes each state, as its module id under the Quality Control module.
+#' @noRd
+omicQcStateTabs <- function(states, omic_type = "") {
+    tabs <- if (identical(omic_type, "proteomics")) {
+        peptide <- c(qvalue_filtered = "qvalue_filter", protein_peptide_filtered = "protein_peptide_filter",
+            precursor_rollup = "rollup", intensity_filtered = "intensity_filter", sample_filtered = "sample_filter",
+            replicate_filtered = "replicate_filter", imputed = "imputation", log2_matrix = "log2_matrix",
+            peptide_accession_cleaned = "accession_cleanup")
+        protein <- c(protein_s4_created = "rollup", protein_accession_cleaned = "cleanup",
+            protein_intensity_filtered = "intensity_filter", duplicates_removed = "duplicate_removal",
+            protein_replicate_filtered = "replicate_filter", protein_dpc_quant = "dpc_quant",
+            protein_normalised = "normalisation", peptide_count_filtered = "peptide_count")
+        c(stats::setNames(paste0("peptide_qc-", peptide), names(peptide)),
+            stats::setNames(paste0("protein_qc-", protein), names(protein)))[states]
+    } else {
+        shared <- c(intensity_filtered = "intensity", expression_filtered = "filter", duplicates_resolved = "duplicates",
+            samples_removed = "samples", qc_complete = "s4_finalize")
+        shared[sub("^(lipid|metab|trx)_", "", states)]
+    }
+    tabs <- unique(unname(tabs[!is.na(tabs)]))
+    # The before-and-after figures of transcriptomics show every step.
+    if (length(tabs) && any(startsWith(states, "trx_"))) tabs <- c(tabs, "compare")
+    tabs
+}
+
+#' G3-01, G1-07: a Quality Control sub-tab lets go of what it drew when the analysis is started again or an Undo takes
+#' its step away. Figures and tables go by the reactive values behind them; the result texts are assigned empty (the next
+#' run assigns them again). Nothing is removed from the browser behind Shiny's back. The tab whose Undo was pressed
+#' keeps its text, which says what was undone.
+#' @param tab The sub-tab as `omicQcStateTabs()` names it.
+#' @param values The tab's `reactiveVal`s behind its figures and tables.
+#' @param texts Output ids the tab's steps assign.
+#' @noRd
+dropOmicQcOnRestart <- function(workflowData, output, tab, values = list(), texts = character()) {
+    session <- shiny::getDefaultReactiveDomain()
+    if (is.null(session)) return(invisible(NULL))
+    drop <- function(keep_text = FALSE) {
+        for (value in values) value(NULL)
+        if (!keep_text) for (id in texts) output[[id]] <- shiny::renderText(NULL)
+    }
+    shiny::observeEvent(workflowData$analysis_restart, drop(), ignoreInit = TRUE)
+    shiny::observeEvent(workflowData$analysis_undone, {
+        undone <- workflowData$analysis_undone
+        if (tab %in% undone$qc) drop(identical(session$ns(""), undone$pressed))
+    }, ignoreInit = TRUE)
+    invisible(NULL)
+}
+
 #' DIA with limpa: the next step, kept beside the Run button (G3-19). NULL on the other routes and before the run.
 #' @param workflowData The workflow bus.
 #' @param normData The normalisation tab's values.
