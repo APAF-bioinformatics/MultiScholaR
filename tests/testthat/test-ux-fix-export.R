@@ -59,6 +59,26 @@ uxfHead <- function(fixture) {
 uxfStepText <- paste("Press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)' on the",
     "Normalization tab first, then export.")
 
+# `copyToResultsSummary` on a project double: its files under `root`, its warnings muffled.
+uxfCopy <- function(omic, paths) {
+    copy <- copyToResultsSummary
+    environment(copy) <- list2env(list(getProjectPaths = function(...) paths), parent = environment(copyToResultsSummary))
+    failures <- NULL
+    utils::capture.output(suppressWarnings(suppressMessages(
+        failures <- copy(omic, "uxf", data.frame(contrasts = "B-A"), data.frame(Sample_ID = "S1"), force = TRUE))))
+    vapply(failures, function(failure) failure$display_name, character(1))
+}
+
+uxfPaths <- function(env = parent.frame()) {
+    root <- withr::local_tempdir(.local_envir = env)
+    paths <- list(results_dir = "results", results_summary_dir = "summary", publication_graphs_dir = "graphs",
+        time_dir = "time", qc_dir = "qc", da_output_dir = "da", pathway_dir = "pathway", source_dir = "source",
+        feature_qc_dir = "feature_qc")
+    paths <- lapply(paths, function(name) file.path(root, name))
+    for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    paths
+}
+
 test_that("the S4 compatibility download works on an ordinary machine and its file reads back as the current table", {
     seen <- uxfShiny()
     fixture <- uxfOwner()
@@ -289,26 +309,6 @@ test_that("a session file R cannot read is refused in plain words (lipidomics an
         "'Export Normalized Data' again, then load it."))
 })
 
-# `copyToResultsSummary` on a project double: its files under `root`, its warnings muffled.
-uxfCopy <- function(omic, paths) {
-    copy <- copyToResultsSummary
-    environment(copy) <- list2env(list(getProjectPaths = function(...) paths), parent = environment(copyToResultsSummary))
-    failures <- NULL
-    utils::capture.output(suppressWarnings(suppressMessages(
-        failures <- copy(omic, "uxf", data.frame(contrasts = "B-A"), data.frame(Sample_ID = "S1"), force = TRUE))))
-    vapply(failures, function(failure) failure$display_name, character(1))
-}
-
-uxfPaths <- function(env = parent.frame()) {
-    root <- withr::local_tempdir(.local_envir = env)
-    paths <- list(results_dir = "results", results_summary_dir = "summary", publication_graphs_dir = "graphs",
-        time_dir = "time", qc_dir = "qc", da_output_dir = "da", pathway_dir = "pathway", source_dir = "source",
-        feature_qc_dir = "feature_qc")
-    paths <- lapply(paths, function(name) file.path(root, name))
-    for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
-    paths
-}
-
 test_that("the proteomics copy lists no heat map when none was saved, and copies a saved one", {
     paths <- uxfPaths()
     expect_false("Interactive Heatmaps" %in% uxfCopy("proteomics", paths))
@@ -355,4 +355,47 @@ test_that("'Download All Results' pressed before the differential analysis says 
     error <- tryCatch(handler(file.path(withr::local_tempdir(), "x.csv")), error = function(e) e)
     expect_s3_class(error, "shiny.silent.error")
     expect_identical(seen$notes, "There are no results to download yet. Run the differential analysis first.")
+})
+
+# A project started with "Import Existing Design": the session's owner is still the pending one (no data import bound
+# it), with the workflow type the saved folder records.
+uxfPendingOwner <- function(type, envir = parent.frame()) {
+    withr::local_options(multischolar.dia_native_sessions = TRUE, multischolar.capture_test_checkpoints = FALSE,
+        .local_envir = envir)
+    bound <- protNormCoreOwner(envir)
+    root <- withr::local_tempdir(.local_envir = envir)
+    paths <- lapply(bound$paths, function(path) sub(bound$root, root, path, fixed = TRUE))
+    for (path in unlist(paths)) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    session <- new.env(parent = emptyenv())
+    session$userData <- new.env(parent = emptyenv())
+    session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
+    workflow <- new.env(parent = emptyenv())
+    workflow$design_matrix <- bound$original@design_matrix
+    workflow$config_list <- bound$original@args
+    workflow$contrasts_tbl <- data.frame(contrasts = "grouptreated-groupcontrol")
+    workflow$state_manager <- createWorkflowSessionOwner(workflow, paths, session)
+    manager <- workflow$state_manager
+    withr::defer(closeDIAStateAdapter(manager), envir = envir)
+    manager$setWorkflowType(type)
+    manager$saveState("protein_replicate_filtered", bound$original, list(), "Import")
+    list(root = root, paths = paths, workflow = workflow, manager = manager)
+}
+
+test_that("the copy of a project from a saved design folder attempts no export and names the session file", {
+    uxfShiny()
+    for (type in c("DIA", "LFQ", "TMT")) {
+        fixture <- uxfPendingOwner(type)
+        norm <- new.env(parent = emptyenv())
+        uxfNormalise(fixture, norm)
+        uxfSkipCorrelation(fixture, norm)
+        attempts <- 0L
+        fixture$workflow$export_session_for_copy <- function() attempts <<- attempts + 1L
+        out <- uxfSessionCopy(fixture)
+        expect_identical(attempts, 0L, info = type)
+        expect_identical(out$named, paste("Session file to reopen this analysis (none can be made yet for a project",
+            "started with 'Import Existing Design')"), info = type)
+        expect_null(fixture$manager$.context$export_pending, info = type)
+        # What the differential analysis's Run checks first.
+        expect_no_error(assertDIAExportReady(fixture$manager))
+    }
 })

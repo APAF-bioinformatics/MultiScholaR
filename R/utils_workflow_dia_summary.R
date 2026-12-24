@@ -167,7 +167,9 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
 #' @noRd
 protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
   manager <- workflowData$state_manager
-  if (!isDIANativeSession(manager) || is.null(sourceDir)) return(invisible(NULL))
+  # A project started with "Import Existing Design" has a pending owner, for which no session file can be made: an
+  # export is not attempted, as a failed one would block the differential analysis.
+  if (!isDIANativeSession(manager) || isDIASessionOwnerPending(manager) || is.null(sourceDir)) return(invisible(NULL))
   wanted <- function() diaNativeSessionFileState(manager, sourceDir) %in% c("missing", "older")
   attempt <- function(make) {
     tryCatch(make(), error = function(e) {
