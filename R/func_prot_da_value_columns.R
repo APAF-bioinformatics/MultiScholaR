@@ -54,7 +54,8 @@ protDaBeforeNormalisation <- function(manager) {
     if (is.null(state)) return(NULL)
     tryCatch(withDIAStateScope(manager, function() {
         reference <- getDIAStateReference(manager, state)
-        object <- readDIAExecutionComponents(manager, reference, fields = "protein_quant_table")
+        # the design matrix too: the object is not valid without the samples its table holds
+        object <- readDIAExecutionComponents(manager, reference, fields = c("protein_quant_table", "design_matrix"))
         list(table = as.data.frame(object@protein_quant_table), id_column = object@protein_id_column)
     }), error = function(e) {
         logger::log_warn(paste("The protein table before normalisation could not be read:", conditionMessage(e)))

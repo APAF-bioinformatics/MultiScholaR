@@ -3362,7 +3362,9 @@ omicGuiMetabDa <- function() {
         if (is.null(formulaString)) return(list(valid = TRUE))
         validateMetabDesignDaPreflight(designMatrix = currentS4@design_matrix, assayList = currentS4@metabolite_data,
             contrastsTbl = contrastsTbl, formulaString = formulaString, sampleIdCol = currentS4@sample_id,
-            groupCol = currentS4@group_id, requireContrasts = TRUE)
+            groupCol = currentS4@group_id, requireContrasts = TRUE,
+            # G2-05: a numeric identifier column is not a sample column.
+            columnMapping = list(metabolite_id_col = currentS4@metabolite_id_column, annotation_col = currentS4@annotation_id_column))
     }
     da
 }

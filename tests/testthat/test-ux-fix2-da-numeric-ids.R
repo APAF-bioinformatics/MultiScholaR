@@ -24,3 +24,16 @@ test_that("G2-05: numeric gene identifiers join the transcriptomics results", {
     expect_identical(out$GeneID, c("100000", "7157"))
     expect_identical(out$DisplaySymbol, c("100000", "TP53"))
 })
+
+test_that("G2-05: the preflight before the run does not take a numeric identifier column for a sample", {
+    design <- data.frame(Run = c("s1", "s2", "s3", "s4"), group = rep(c("A", "B"), each = 2), replicates = c(1, 2, 1, 2))
+    contrasts <- data.frame(contrasts = "groupB-groupA", friendly_names = "B_vs_A")
+    assay <- data.frame(Feature.Name = 1001:1003, s1 = c(1, 2, 3), s2 = c(2, 3, 4), s3 = c(3, 4, 5), s4 = c(4, 5, 6))
+    metab <- methods::new("MetaboliteAssayData", metabolite_data = list(a = assay), design_matrix = design,
+        metabolite_id_column = "Feature.Name", annotation_id_column = "Feature.Name", sample_id = "Run", group_id = "group")
+    preflight <- omicGuiMetabDa()$preflight(metab, contrasts, "~ 0 + group")
+    expect_identical(preflight$errors, character())
+    lipid <- methods::new("LipidomicsAssayData", lipid_data = list(a = assay), design_matrix = design,
+        lipid_id_column = "Feature.Name", annotation_id_column = "Feature.Name", sample_id = "Run", group_id = "group")
+    expect_identical(validateLipidDaAnalysisPreflight(lipid, contrasts, "~ 0 + group")$errors, character())
+})

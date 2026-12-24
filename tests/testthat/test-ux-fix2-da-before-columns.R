@@ -45,3 +45,15 @@ test_that("G1-14: a results download writes no copy of the normalised values und
     diaDaDownloadContent(list(da_proteins_long = g114Long()), file, manager = NULL)
     expect_false(any(startsWith(names(utils::read.csv(file, check.names = FALSE)), "raw.")))
 })
+
+test_that("G1-14: the table before normalisation is read with its design, which the object needs to be valid", {
+    read <- NULL
+    testthat::local_mocked_bindings(protDaStateBeforeNormalisation = function(manager) "before",
+        getDIAStateReference = function(manager, state) state, withDIAStateScope = function(manager, operation) operation(),
+        readDIAExecutionComponents = function(manager, reference, fields) {
+            read <<- fields
+            cli::cli_abort("stop here")
+        })
+    suppressWarnings(protDaBeforeNormalisation(NULL))
+    expect_setequal(read, c("protein_quant_table", "design_matrix"))
+})
