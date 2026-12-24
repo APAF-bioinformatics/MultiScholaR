@@ -40,7 +40,8 @@ diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready =
     if (isTRUE(analysisComplete)) {
         diaDaStatusText(length(contrastsAvailable))
     } else if (isTRUE(ready) && length(blocker) == 1L && !is.null(texts[["status_not_ready"]])) {
-        paste0("[NOT READY] ", blocker)
+        # the panel's label already says "not ready"
+        paste0("[NOT READY] ", sub("^Not ready yet: finish", "Finish", blocker))
     } else if (!isTRUE(ready) && !is.null(texts[["status_not_ready"]])) {
         texts[["status_not_ready"]]
     } else if (length(contrastsAvailable) && !is.null(texts[["status_ready_n"]])) {
