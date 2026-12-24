@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix lane design: norm-tab recorded outputs, with and without the new batch sentence",
+  "label": "uxfix2-design-normdump",
+  "package_commit": "d003a04b2c4c5251c1e3dfb4e5b796187d306c7c",
+  "base_commit": "e42b51f685fbe51628fe8c5f77d15c81a1d6919a",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 20,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_KIT105_W1_DUMP": "/home/runner/work/_temp/out/logs/omic-norm-dump.txt"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
