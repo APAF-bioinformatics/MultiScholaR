@@ -306,6 +306,26 @@ uxRealHumanStages <- function() {
       uxEnrReopen(x)
       uxEnrSet(x, selected_contrast = contrasts[[1L]])
       uxEnrShot(x, "h09_reopened", "the enrichment tab of the reopened project", zip = TRUE)
+    },
+    way_back = function(x) {
+      d <- x$driver
+      button <- function(label) d$get_js(sprintf("(function(){var b=Array.from(document.querySelectorAll('button,a.btn')).filter(function(e){return e.offsetParent&&(e.innerText||'').trim()===%s;})[0];if(!b){return 'absent';}var off=b.disabled||b.classList.contains('disabled');b.click();return off?'disabled':'pressed';})()", uxJ(label)))
+      look <- function(name) {
+        state <- d$get_js(sprintf("JSON.stringify(['run_enrichment_analysis','download_enrichment_results'].map(function(n){var e=document.getElementById(%s.replace('NAME',n));return [n,!e?'absent':(e.offsetParent?'shown':'hidden'),!!(e&&(e.disabled||e.classList.contains('disabled')||e.getAttribute('disabled')!==null))];}))", uxJ(uxEnrId("NAME"))))
+        writeLines(c(state, uxNotes(d)), file.path(.ux$dir, paste0(name, "_buttons.txt")))
+      }
+      look("w01_reopened")
+      h$e2e_switch_workflow_tab(d, "proteomics", "differential_expression", timeout = uxTimeout)
+      uxIdle(d, duration = 3000, timeout = 120000L)
+      uxShot(d, "w02_da_tab", "the differential analysis tab of the reopened project", force = TRUE)
+      uxProgress("Load Filtered Session: %s", button("Load Filtered Session"))
+      uxIdle(d, duration = 8000, timeout = 300000L)
+      uxShot(d, "w03_loaded", "after Load Filtered Session", force = TRUE)
+      writeLines(c(uxNotes(d), d$get_js("document.body.innerText")), file.path(.ux$dir, "w03_loaded.txt"))
+      uxEnrTab(x)
+      uxIdle(d, duration = 5000, timeout = 120000L)
+      uxEnrShot(x, "w04_enrich_after_load", "the enrichment tab after Load Filtered Session")
+      look("w04_enrich_after_load")
     })))
 }
 
