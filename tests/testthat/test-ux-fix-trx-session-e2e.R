@@ -108,7 +108,6 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     e2e_wait_for_idle(second, timeout = timeout)
     e2e_click_testid(second, "trx-da-load-session", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
-    second$get_js(sprintf("document.getElementById(%s).click(); true",
     e2e_wait_for_step_status(second, "transcriptomics", "normalization", "complete", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
     notes <- .trx_session_text(second, ".shiny-notification")
