@@ -45,6 +45,27 @@ pdTmtColumnStatus <- function(columns) {
   list(read = as.logical(read), unnamed = as.logical(unnamed), channel = as.character(channel))
 }
 
+#' Why a tab- or semicolon-separated protein table cannot be read when its quantities have decimal commas: they are
+#' otherwise taken as thousands separators, or the commas as the column separator. NULL when there are none.
+#' @param path The text file.
+#' @noRd
+pdTmtDecimalCommaText <- function(path) {
+  if (tolower(tools::file_ext(path)) %in% c("xlsx", "zip")) return(NULL)
+  lines <- readLines(path, n = 201L, warn = FALSE)
+  if (length(lines) < 2L) return(NULL)
+  separator <- if (grepl("\t", lines[[1L]])) "\t" else if (grepl(";", lines[[1L]])) ";" else return(NULL)
+  fields <- function(line) gsub("^\"|\"$", "", strsplit(line, separator, fixed = TRUE, useBytes = TRUE)[[1L]])
+  abundance <- which(grepl("^Abundance: |^Abundance[.]", fields(lines[[1L]])))
+  values <- unlist(lapply(lines[-1L], function(line) fields(line)[abundance]))
+  # Exactly three digits after the comma could be a thousands separator.
+  decimal <- grep("^-?[0-9]+,([0-9]{1,2}|[0-9]{4,})$", values, value = TRUE, useBytes = TRUE)
+  if (!length(decimal)) return(NULL)
+  sprintf(paste0("The quantities in %s are written with a decimal comma (for example %s) and its columns are separated ",
+    "by %s. This import reads a decimal point only. Export the table from Proteome Discoverer again with a point as the ",
+    "decimal mark (the Windows number format), or replace the decimal commas with points."),
+    basename(path), decimal[[1L]], if (separator == ";") "semicolons" else "tabs")
+}
+
 #' The F numbers of columns that hold the same channels and sample names again and again: every channel-and-name pair
 #' is in more than one of them. Plexes with general sample names, fractions and repeat injections look alike here.
 #' @param columns The file's "Abundance: " (or "Abundance.") column names.
@@ -255,6 +276,14 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
         message(sprintf("      ERROR reading file: %s", e$message))
         stop("Failed to read file: ", e$message, call. = FALSE)
       })
+      # Decimal commas: the reading above takes the commas as the column separator (no 'Accession' column is found) or
+      # as thousands separators (the numbers are wrong). Columns left as text are named by the quantity check below.
+      comma <- pdTmtDecimalCommaText(file_path)
+      abundance <- grepl("^Abundance: |^Abundance[.]", names(data))
+      if (!is.null(comma) && (!any(c("Accession", "Master.Protein.Accessions") %in% names(data)) ||
+          (any(abundance) && all(vapply(data[abundance], is.numeric, logical(1)))))) {
+        rlang::abort(comma, class = "prot_import_non_numeric_quantity", call = NULL)
+      }
     }
     
     log_info(sprintf("File contains %d rows and %d columns", nrow(data), ncol(data)))

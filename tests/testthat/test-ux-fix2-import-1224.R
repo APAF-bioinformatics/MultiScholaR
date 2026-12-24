@@ -428,3 +428,28 @@ test_that("audit: the copies kept for a restore are deleted", {
     expect_identical(list.files(tempdir(), "^kept-import-"), before)
   }
 })
+
+test_that("decimal commas in a tab- or semicolon-separated table are named as the reason", {
+  write <- function(separator, mark, description = FALSE) {
+    table <- data.frame(Accession = sprintf("P%05d", 1:4))
+    if (description) table$Description <- "Protein, mitochondrial"
+    for (column in ux2Abundance("F1", c("126", "127N"), c("KO_1", "WT_1"))) {
+      table[[column]] <- chartr(".", mark, sprintf("%.2f", c(104.5, 22.25, 7, 8.5)))
+    }
+    path <- withr::local_tempfile(fileext = ".txt", .local_envir = parent.frame())
+    utils::write.table(table, path, sep = separator, row.names = FALSE, quote = FALSE)
+    path
+  }
+  for (separator in c("\t", ";")) {
+    # With a Description column full of commas the file was read, with 104,50 taken as 10450.
+    for (description in c(FALSE, TRUE)) {
+      path <- write(separator, ",", description)
+      expect_error(ux2Read(path), "written with a decimal comma|contains text that is not a number")
+      expect_match(protImportRefusalReason(path, "pd_tmt", readProtImportHeaders(path)), "decimal comma", fixed = TRUE)
+    }
+    expect_error(ux2Read(write(separator, ",")), "(for example 104,50) and its columns are separated by", fixed = TRUE)
+    expect_error(ux2Read(write(separator, ",", TRUE)), "written with a decimal comma", fixed = TRUE)
+    expect_identical(ux2Read(write(separator, "."))$data$Abundance[[1L]], 104.5)
+    expect_null(protImportRefusalReason(write(separator, "."), "pd_tmt"))
+  }
+})

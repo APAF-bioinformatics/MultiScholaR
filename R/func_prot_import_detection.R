@@ -266,6 +266,8 @@ protImportRefusalReason <- function(filePath, format, headers = NULL) {
       return(protImportRepeatedIdsText(ids))
     }
     if (!identical(format, "pd_tmt")) return(NULL)
+    comma <- if (!identical(classifyPdTableHeader(readPdTableHeader(filePath))$kind, "psm")) pdTmtDecimalCommaText(filePath)
+    if (!is.null(comma)) return(comma)
     channels <- inspectPdTmtChannels(filePath)
     if (!length(channels$columns)) return(NULL)
     if (channels$can_drop || channels$can_keep) {
