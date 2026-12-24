@@ -136,17 +136,20 @@ omicEnrichW1UiParts <- function(ui) {
 # help and two notes, the cutoff's label and help, the clusterProfiler table legend, the HTML digest (kit-203/dumps/).
 # OMIC_ENRICH_FROZEN_UI_START
 omicEnrichW1FrozenUi <- list(
+    # KIT-432 R1: the annotation-source control (B3) added; the changes are checked against the rendered HTML of base and head.
+    # ux-fix2 enrich: the cutoff labels, help texts and the new lines under the boxes and the table.
     html = "230c3ee3aa8a11e5432389847d8c27e0940bf3e86a17188d0df3b3d0ed72b685",
     inputs = c(
         "enrichment_analysis-annotation_file", "enrichment_analysis-annotation_file_progress",
         "enrichment_analysis-annotation_go_column", "enrichment_analysis-annotation_id_column",
-        "enrichment_analysis-annotation_source", "enrichment_analysis-clusterprofiler_direction_filter",
-        "enrichment_analysis-correction_method", "enrichment_analysis-down_cutoff",
-        "enrichment_analysis-download_enrichment_results", "enrichment_analysis-enable_organism_filter",
-        "enrichment_analysis-enrichment_method_tabs", "enrichment_analysis-gprofiler_direction_filter",
-        "enrichment_analysis-organism_taxid", "enrichment_analysis-q_cutoff",
-        "enrichment_analysis-run_enrichment_analysis", "enrichment_analysis-selected_contrast",
-        "enrichment_analysis-significance_rule", "enrichment_analysis-up_cutoff"),
+        "enrichment_analysis-annotation_source",
+        "enrichment_analysis-clusterprofiler_direction_filter", "enrichment_analysis-correction_method",
+        "enrichment_analysis-down_cutoff", "enrichment_analysis-download_enrichment_results",
+        "enrichment_analysis-enable_organism_filter", "enrichment_analysis-enrichment_method_tabs",
+        "enrichment_analysis-gprofiler_direction_filter", "enrichment_analysis-organism_taxid",
+        "enrichment_analysis-q_cutoff", "enrichment_analysis-run_enrichment_analysis",
+        "enrichment_analysis-selected_contrast", "enrichment_analysis-significance_rule",
+        "enrichment_analysis-up_cutoff"),
     outputs = c(
         "enrichment_analysis-analysis_method_display", "enrichment_analysis-clusterprofiler_plot",
         "enrichment_analysis-clusterprofiler_results_table",
@@ -171,8 +174,7 @@ omicEnrichW1FrozenUi <- list(
         `enrichment_analysis-significance_rule` = "Significance rule (clusterProfiler route):",
         `enrichment_analysis-up_cutoff` = "Up list: log2 fold change above"),
     help = c(
-        "Every comparison is analysed when you press Run. This choice only sets which one is shown.",
-        "0 or a positive number. 1 means more than two-fold up.",
+        "Every comparison is analysed when you press Run. This choice only sets which one is shown.", "0 or a positive number. 1 means more than two-fold up.",
         "0 or a positive number, without a minus sign. 1 means more than two-fold down.",
         "Features with a differential-abundance value below this value (on the column that decided significance) form the up and down lists; a term is called significant when its adjusted value (below) is below it.",
         "Used for organisms outside g:Profiler's 13 (the clusterProfiler route); g:Profiler applies its own correction.",
@@ -183,7 +185,8 @@ omicEnrichW1FrozenUi <- list(
         "Enable if using mixed-species FASTA (e.g., with contaminants). Filters DE results to target organism before enrichment analysis.",
         "Automatically determined based on organism support", "Contrasts from DE analysis",
         "g:SCS: More conservative, reduces false positives but may miss terms.",
-        "FDR: Detects more terms but higher false positive risk.", "g:Profiler gives adjusted p-values only.",
+        "FDR: Detects more terms but higher false positive risk.",
+        "g:Profiler gives adjusted p-values only.",
         "p.adjust: Benjamini-Hochberg over the terms with at least one listed protein. p_adjust_family: Benjamini-Hochberg over every term of 10 to 500 tested proteins. qvalue: Storey's q-value over the terms with at least one listed protein. In the saved table, neg_log10_q is from the q-value whatever the rule."),
     choices = list(
         `enrichment_analysis-annotation_go_column` = character(0),
@@ -202,7 +205,8 @@ omicEnrichW1FrozenUi <- list(
         `enrichment_analysis-enable_organism_filter` = "FALSE",
         `enrichment_analysis-gprofiler_direction_filter` = "all",
         `enrichment_analysis-organism_taxid` = "9606", `enrichment_analysis-q_cutoff` = "0.05",
-        `enrichment_analysis-significance_rule` = "bh_whole_family", `enrichment_analysis-up_cutoff` = "0"))
+        `enrichment_analysis-significance_rule` = "bh_whole_family",
+        `enrichment_analysis-up_cutoff` = "0"))
 # OMIC_ENRICH_FROZEN_UI_END
 
 test_that("(a) the enrichment UI keeps its HTML, ids, test ids, tab titles, labels, help texts, choices and defaults", {
