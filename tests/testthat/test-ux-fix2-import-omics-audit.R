@@ -437,18 +437,26 @@ test_that("Thousands commas that nothing contradicts are read, with every 1,234 
 test_that("A deleted file and an empty set of ticks are each said plainly at Process", {
   skip_if_not(workflowOwnerCapable())
   path <- audit_write(audit_table(), "gone.tsv")
-  audit_server("metabolomics", {
-    session$setInputs(assay1_name = "A", vendor_format = "msdial", sanitize_names = FALSE, negative_handling = "missing")
-    select_file("assay1", path)
+  shown <- new.env()
+  shown$text <- character()
+  testthat::local_mocked_bindings(showNotification = function(ui, ...) {
+    shown$text <- c(shown$text, paste(as.character(ui), collapse = " "))
+    "id"
+  }, .package = "shiny")
+  audit_server("metabolomics", function(session, choose, columns, mapping, text) {
+    columns()
+    choose(path)
     session$setInputs(sample_tick = character())
-    expect_match(paste(output$validation_summary$html), OMIC_IMPORT_NO_SAMPLE_TEXT, fixed = TRUE)
-    session$setInputs(process_import = 1)
-    expect_true(any(grepl(OMIC_IMPORT_NO_SAMPLE_TEXT, shown, fixed = TRUE)))
-    reads <- local_data$choice
+    expect_match(text("validation_summary"), "No sample column is ticked. Tick at least one sample column.",
+      fixed = TRUE)
+    session$setInputs(process_import = 1L)
+    expect_true(any(grepl("No sample column is ticked. Tick at least one sample column.", shown$text, fixed = TRUE)))
+    session$setInputs(sample_tick = audit_samples)
     unlink(path)
-    session$setInputs(process_import = 2)
-    expect_true(any(grepl("is no longer on disk, so nothing was imported: gone.tsv", shown, fixed = TRUE)))
-    expect_identical(local_data$choice, reads)
-    expect_null(local_data$assay1_error)
+    session$setInputs(process_import = 2L)
+    expect_true(any(grepl("is no longer on disk, so nothing was imported: gone.tsv", shown$text, fixed = TRUE)))
+    expect_false(any(grepl("It has been read again", shown$text, fixed = TRUE)))
+    expect_identical(trimws(text("read_error")), "")
+    expect_null(mapping())
   })
 })
