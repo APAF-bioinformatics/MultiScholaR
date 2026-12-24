@@ -246,7 +246,7 @@ S.holdstart = async () => {
 
 // Run 6: the system's own file and folder windows, opened by a real press on Browse.
 async function typeIntoDialog(file) {
-  if (WIN) { L.ps('keys', file.replace(/[+^%~(){}[\]]/g, '{$&}')); await sleep(800); key('enter'); } else { L.xdo('type', '--delay', '30', file); await sleep(1500); shot('r06-path-typed-in-window'); const d = L.windows().find((w) => /^Select File/.test(w.title)); if (d) { L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 24)); L.xdo('click', '1'); } else key('enter'); }
+  if (WIN) { L.ps('keys', file.replace(/[+^%~(){}[\]]/g, '{$&}')); await sleep(800); key('enter'); } else { L.xdo('type', '--delay', '30', file); await sleep(1500); shot('r06-path-typed-in-window'); const d = L.windows().find((w) => /^Select File/.test(w.title)); if (d) { L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); } else key('enter'); }
   await sleep(3000);
 }
 S.dialogs = async () => {
