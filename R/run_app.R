@@ -239,6 +239,8 @@ runPackagedTrialUnit <- function(folder) {
 #' @noRd
 holdPackagedSystemd <- function(config, shell) {
     on.exit(workflowSystemd(c("stop", config$slice), required = FALSE), add = TRUE)
+    # The units are stopped by now: what they could not remove goes with their private folder.
+    if (!is.null(config$scratch_root)) on.exit(unlink(config$scratch_root, recursive = TRUE), add = TRUE)
     repeat {
         if (!packagedShellAlive(shell)) break
         state <- workflowUnitState(config, config$controller_unit)

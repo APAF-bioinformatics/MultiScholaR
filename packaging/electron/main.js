@@ -24,7 +24,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { checkChoosePathCall, dialogOptions } = require('./choose-path');
-const { spaceFreeTemp } = require('./temp-folder');
+const { spaceFreeTemp, removeFolder } = require('./temp-folder');
 
 const isWindows = process.platform === 'win32';
 const resources = app.isPackaged ? process.resourcesPath : __dirname;
@@ -298,7 +298,7 @@ function startR(port, runFolder, probe) {
 
 function removeTempFolder() {
   if (!madeTempFolder) return;
-  try { fs.rmSync(madeTempFolder, { recursive: true, force: true }); } catch (error) { /* in use */ }
+  removeFolder(madeTempFolder);
 }
 
 // Stops the R process tree: Linux, the process group, then SIGKILL after 5 s; Windows,
@@ -687,6 +687,8 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('before-quit', () => { quitting = true; });
+  // app.quit() does not emit window-all-closed: the made folder is removed on every quit.
+  app.on('will-quit', removeTempFolder);
 
   app.whenReady().then(async () => {
     fs.mkdirSync(app.getPath('logs'), { recursive: true });

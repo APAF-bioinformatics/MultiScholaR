@@ -663,13 +663,14 @@ workflowProcessForget <- function(unit) {
 #' The folder a unit's `TMPDIR` names, and its working directory (KIT-131): `<folder>/<role>-scratch`, beside the
 #' request, so what a stopped unit leaves is the project's and is deleted with the request. R stops at start-up
 #' (`'R_TempDir' contains space`) when that path holds white space, so a project or run folder with a space gets a folder
-#' under the session's temporary folder instead, which R itself guarantees to be free of white space (on Windows by its
-#' short name). A worker's goes under `tempdir()`, which R also removes when the session ends. An application or monitor
-#' unit can outlive the process that launched it, so its folder goes beside that process's `tempdir()`. A systemd unit
-#' counts the files of a RAM-backed `/tmp` against its memory limit, so there `/var/tmp` is used. The name is derived
-#' from `folder`, so the teardown finds it again and no two requests share one. Nothing is published from a scratch
-#' folder by a rename, so a different disk does not change how results are published.
-#' @param config Frozen managed application configuration.
+#' outside it instead: inside one private folder of the launching or controlling R process in `/var/tmp`
+#' (`workflowPrivateScratch`; on disk, where `/tmp` can be memory). Where `/var/tmp` cannot be used (Windows) it goes
+#' under the session's temporary folder, which R guarantees to be free of white space (on Windows by its short name);
+#' an application or monitor unit can outlive the process that launched it, so its folder goes beside that process's
+#' `tempdir()`. The name is derived from `folder`, so the teardown finds it again and no two requests share one. Nothing
+#' is published from a scratch folder by a rename, so a different disk does not change how results are published.
+#' @param config Frozen managed application configuration; `scratch_root` is the launcher's private folder for the
+#'   application's own units.
 #' @param folder The folder holding the unit's request.
 #' @param role Entry role.
 #' @return The scratch folder's path; it is not created.
@@ -677,24 +678,104 @@ workflowProcessForget <- function(unit) {
 workflowUnitScratch <- function(config, folder, role) {
     scratch <- file.path(folder, paste0(role, "-scratch"))
     if (!grepl("[[:space:]]", scratch)) return(scratch)
-    base <- tempdir(check = TRUE)
-    if (!identical(role, "worker")) base <- dirname(base)
-    if (!workflowPlainLauncher(config) && grepl("^/tmp(/|$)", base) && file.access("/var/tmp", 2L) == 0L) base <- "/var/tmp"
-    key <- file.path(normalizePath(folder, winslash = "/", mustWork = FALSE), role)
+    canonical <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
+    shared <- !is.null(config$scratch_root) && !identical(role, "worker") &&
+        identical(canonical(folder), canonical(config$root))
+    base <- if (shared) config$scratch_root else workflowPrivateScratch()
+    if (is.null(base)) {
+        base <- tempdir(check = TRUE)
+        if (!identical(role, "worker")) base <- dirname(base)
+    }
+    key <- file.path(canonical(folder), role)
     file.path(base, paste0("msr-", substr(digest::digest(key, algo = "sha256", serialize = FALSE), 1L, 32L)))
 }
 
 #' Create a unit's scratch folder (`workflowUnitScratch`). A unit whose folder cannot be made is not started: R would
-#' fall back to another temporary folder or stop at start-up.
+#' fall back to another temporary folder or stop at start-up. Outside the request folder the folder must be new: one that
+#' is already there was made by somebody else and is not used.
 #' @inheritParams workflowUnitScratch
 #' @return The folder's path.
 #' @noRd
 createWorkflowUnitScratch <- function(config, folder, role) {
     scratch <- workflowUnitScratch(config, folder, role)
-    dir.create(scratch, showWarnings = FALSE, mode = "0700")
-    if (!dir.exists(scratch))
+    created <- dir.create(scratch, showWarnings = FALSE, mode = "0700")
+    inside <- startsWith(scratch, paste0(folder, "/"))
+    if (!created && !(inside && dir.exists(scratch)))
         cli::cli_abort("cannot create the temporary folder {scratch}", class = "workflow_execution_unsupported")
     scratch
+}
+
+#' The private folders this R process holds (`own`: its own, removed when it ends) and their locks.
+#' @noRd
+workflowScratchState <- new.env(parent = emptyenv())
+
+#' The name prefix of this user's private scratch folders.
+#' @noRd
+workflowScratchPrefix <- function() paste0("multischolar-tmp-", file.info(tempdir())$uid, "-")
+
+#' Take a shared lock on a private scratch folder, held until the process ends or releases it: the sweep leaves a folder
+#' alone while any process holds one.
+#' @param folder The private folder.
+#' @return NULL invisibly.
+#' @noRd
+workflowHoldScratch <- function(folder) {
+    assign(folder, filelock::lock(file.path(folder, ".owner.lock"), exclusive = FALSE, timeout = 0),
+        envir = workflowScratchState)
+    invisible(NULL)
+}
+
+#' A new private folder (mode 0700, an unpredictable name, made by this call) on disk, or NULL where none can be made.
+#' @param parent The folder to make it in.
+#' @return The folder's path, or NULL.
+#' @noRd
+workflowNewScratchFolder <- function(parent = "/var/tmp") {
+    if (!identical(.Platform$OS.type, "unix") || !dir.exists(parent) || file.access(parent, 2L) != 0L) return(NULL)
+    folder <- tempfile(workflowScratchPrefix(), tmpdir = parent)
+    if (!dir.create(folder, showWarnings = FALSE, mode = "0700")) return(NULL)
+    workflowHoldScratch(folder)
+    folder
+}
+
+#' This R process's private folder for its units' scratch folders, made at first use and removed when the session ends.
+#' @inheritParams workflowNewScratchFolder
+#' @return The folder's path, or NULL where none can be made.
+#' @noRd
+workflowPrivateScratch <- function(parent = "/var/tmp") {
+    held <- workflowScratchState$own
+    if (!is.null(held) && dir.exists(held)) return(held)
+    folder <- workflowNewScratchFolder(parent)
+    if (is.null(folder)) return(NULL)
+    if (is.null(held)) reg.finalizer(workflowScratchState, function(state) if (!is.null(state$own))
+        unlink(state$own, recursive = TRUE), onexit = TRUE)
+    workflowScratchState$own <- folder
+    folder
+}
+
+#' Remove the private folders earlier runs of this user left behind (a killed process cannot remove its own): own user,
+#' own name pattern, not a link, not held by any process, not just made.
+#' @param parent The folder holding them.
+#' @param age Seconds a folder must have existed.
+#' @return The removed folders, invisibly.
+#' @noRd
+sweepWorkflowPrivateScratch <- function(parent = "/var/tmp", age = 60) {
+    if (!identical(.Platform$OS.type, "unix") || !dir.exists(parent)) return(invisible(character()))
+    found <- list.files(parent, full.names = TRUE)
+    found <- found[startsWith(basename(found), workflowScratchPrefix())]
+    # A process's own locks do not refuse it, so what it holds is left out by name.
+    found <- found[!basename(found) %in% basename(ls(workflowScratchState))]
+    own <- file.info(tempdir())$uid
+    removed <- character()
+    for (folder in found) {
+        info <- file.info(folder)
+        if (nzchar(Sys.readlink(folder)) || !isTRUE(info$isdir) || !identical(info$uid, own) ||
+            difftime(Sys.time(), info$mtime, units = "secs") < age) next
+        lock <- tryCatch(filelock::lock(file.path(folder, ".owner.lock"), timeout = 0), error = function(error) NULL)
+        if (is.null(lock)) next
+        unlink(folder, recursive = TRUE)
+        filelock::unlock(lock)
+        removed <- c(removed, folder)
+    }
+    invisible(removed)
 }
 
 #' Start a worker for the plain launcher (KIT-131): the same entry point, request file and environment values as the
@@ -1487,6 +1568,7 @@ closeWorkflowPeakWindow <- function(con) {
 #' @noRd
 launchWorkflowApplication <- function(root, diagnostic = FALSE, mode = "gui", test_root = NULL,
     port = 3838L, supervisor_unit = NULL) {
+    sweepWorkflowPrivateScratch()
     # KIT-131: without systemd the application runs here and its workers are plain child processes.
     if (identical(workflowLauncherChoice(getOption("multischolar.workflow_launcher"), Sys.info()[["sysname"]],
         Sys.which("systemctl")), "process"))
@@ -1558,6 +1640,8 @@ launchWorkflowApplication <- function(root, diagnostic = FALSE, mode = "gui", te
         # between slice creation and publication of application.rds.
         writeLines(slice, file.path(root, "application-slice.txt"))
     }
+    # A run folder with a space: the application's and its monitor's scratch folders go in one private folder.
+    if (grepl("[[:space:]]", config$root)) config$scratch_root <- workflowNewScratchFolder()
     config$control_group <- createWorkflowApplicationSlice(stem, policy)
     ready <- FALSE
     on.exit(if (!ready) workflowSystemd(c("stop", slice), required = FALSE))
@@ -1704,6 +1788,7 @@ workflowManagedMain <- function(arguments) {
         cli::cli_abort("application policy differs from server policy")
     app <- WorkflowExecutionApplication$new()
     app$config <- config
+    if (!is.null(config$scratch_root)) workflowHoldScratch(config$scratch_root)
     # KIT-131: the plain launcher has no control group.
     if (!workflowPlainLauncher(config)) app$cgroup <- file.path("/sys/fs/cgroup", sub("^/", "", config$control_group))
     app$pid <- Sys.getpid()
@@ -1774,11 +1859,9 @@ closeWorkflowManagedApplication <- function(app) {
     if (identical(app$config$mode, "gui")) {
         writeWorkflowExecutionMessage(file.path(app$config$root,
             "application-monitor-done.rds"), list(schema = 1L))
-        # A run folder with a space put the application's own scratch outside it (`workflowUnitScratch`).
-        if (!workflowPlainLauncher(app$config)) {
-            scratch <- workflowUnitScratch(app$config, app$config$root, "application")
-            if (!startsWith(scratch, paste0(app$config$root, "/"))) unlink(scratch, recursive = TRUE)
-        }
+        # A run folder with a space put the application's own scratch outside it, in the launcher's private folder.
+        if (!is.null(app$config$scratch_root))
+            unlink(workflowUnitScratch(app$config, app$config$root, "application"), recursive = TRUE)
     }
     app$closed <- TRUE
     if (!is.null(failure)) stop(failure)
@@ -1822,6 +1905,8 @@ workflowMonitorMain <- function(arguments) {
     request <- readWorkflowExecutionRequest(arguments)
     group <- file.path("/sys/fs/cgroup", sub("^/", "", request$config$control_group))
     if (identical(request$scope, "application")) {
+        shared <- request$config$scratch_root
+        if (!is.null(shared)) workflowHoldScratch(shared)
         ready <- file.path(request$directory, "application-monitor-ready.rds")
         writeWorkflowExecutionMessage(ready, list(schema = 1L, pid = Sys.getpid(),
             process = workflowExecutionProcess(), control_group = request$config$control_group))
@@ -1899,6 +1984,8 @@ workflowMonitorMain <- function(arguments) {
             reason = stop_reason)
         writeWorkflowExecutionMessage(file.path(request$directory,
             "application-monitor-result.rds"), result)
+        # The monitor is the last of the application's units; its own scratch is in this folder too.
+        if (!is.null(shared)) unlink(shared, recursive = TRUE)
         if (!is.null(stop_reason)) {
             writeWorkflowExecutionMessage(file.path(request$directory,
                 "application-guard-stop.rds"), c(result, list(
