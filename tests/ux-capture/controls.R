@@ -205,8 +205,11 @@ uxOperate <- function(driver, control, phase, page, x) {
     record$result <- record$first$result
   } else if (control$kind == "file") {
     bad <- uxBadFiles()
-    record$bad_input <- lapply(names(bad), function(name) c(list(input = name),
-      observe(function() { do.call(driver$upload_file, c(stats::setNames(list(bad[[name]]), control$id), list(wait_ = FALSE))); TRUE })))
+    record$bad_input <- lapply(names(bad), function(name) {
+      uxProgress("[%s] bad input '%s' into %s", phase, name, control$key)  # names the file if the app hangs on it
+      c(list(input = name),
+        observe(function() { do.call(driver$upload_file, c(stats::setNames(list(bad[[name]]), control$id), list(wait_ = FALSE))); TRUE }))
+    })
     record$result <- record$bad_input[[1L]]$result
     uxDismiss(driver)
   } else {
