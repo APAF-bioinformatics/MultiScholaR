@@ -429,6 +429,7 @@ run_case <- function() {
       step("table hashes", table_hashes(x, "ordinary"))
     },
     # G1-07: a full analysis, then a different file: what Design, Enrichment and Summary still hold.
+    reimportsame = ,
     reimport2 = {
       step("qc", stages$qc(x))
       step("normalise", normalise(x, if (identical(omic, "metabolomics")) "skip" else "apply"))
@@ -439,7 +440,7 @@ run_case <- function() {
       old_runs <- h$e2e_read_lane_design(lane)[[1L]]
       held(x, "held-before", old_runs)
       step("foreign folder", foreign(x))
-      step("different file", different_file(x))
+      if (!identical(case, "reimportsame")) step("different file", different_file(x))
       step("import", {
         go(x, if (omic == "proteomics") "setup_import" else "import")
         if (omic == "transcriptomics") h$e2e_upload_file(x$driver, id("import", "assay1_file_std"), h$e2e_lane_seed_path(lane)) else h$e2e_upload_lane_inputs(x$driver, lane)
@@ -456,6 +457,7 @@ run_case <- function() {
       if (limpa) step("covariates again", covariates(x, "again"))
       step("da again", analyse(x, "again"))
       held(x, "held-at-end", old_runs)
+      step("pages at the end", { go(x, if (omic == "proteomics") "design_matrix" else "design"); shot(x, "end-design", "design table"); go(x, tabs$da); shot(x, "end-da", "differential analysis"); stages$qc(x); shot(x, "end-qc", "quality control again"); held(x, "held-pages", old_runs) })
     },
     # Undo once on Quality Control after a full run: what the later pages still show (G3-01).
     undoclear = {
