@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1254: session test on the final head (altered-file case made deterministic)",
+  "label": "ux2-rna-session final",
+  "package_commit": "1938bc75eff5ac8159bbd811110172b09b154eaf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
