@@ -1,3 +1,3 @@
-linux: r-dia r-omics r-lfq r-term r-usb
-windows: r-wusb r-winst
-# re-audit run 1
+linux: r2-a r2-b
+windows: r-winst
+# re-audit run 2; r-winst again: the keys did not reach the boxes and a waiting installer blocked the next (mechanics)

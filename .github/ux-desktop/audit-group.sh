@@ -37,5 +37,7 @@ case "$1" in
     go oncopy copied dia UX_PROJ=/mnt/usb/copied UX_MINUTES=30
     chmod 555 "$RUNNER_TEMP/ro" "$RUNNER_TEMP/ro2"
     go oncopy roparent dia UX_PROJ="$RUNNER_TEMP/ro" UX_SHORT=1 UX_RO=1; go setuponly ronew lfq UX_PROJ="$RUNNER_TEMP/ro2" UX_RO=1 ;;
+  r2-a) go regroup regroup lipid; go group group lipid UX_MINUTES=20; go group group metab UX_MINUTES=20 ;;
+  r2-b) go sessions sessions dia UX_MINUTES=44; go group group lfq UX_MINUTES=20 ;;
 esac
 exit 0

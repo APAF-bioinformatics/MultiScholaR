@@ -741,6 +741,38 @@ M.termexport = async () => { // a good export exists; the next one is cut off
   const reload = async () => { await start(); await step('setup', setup); await step('load', async () => { await goTab('da'); await page.testid(`${short}-da-load-session`, 20000); await settle(300000, 4000); await page.notes('loaded'); }); await step('analyse', () => analyse(false)); await desk('loaded and analysed'); log('errors in the log', errorsInLog()); };
   for (const ms of [700, 2500]) { await cut(ms); await reload(); }
 };
+
+const reload = async (tag) => { await start(); await step('setup', setup); await step('load', async () => { await goTab('da'); await page.testid(`${short}-da-load-session`, 20000); await settle(300000, 4000); await page.notes(`loaded ${tag}`); }); log('comparisons after loading', tag, await page.eval(`Array.from(document.querySelectorAll('[id*="-da_"],[id*="contrast"]')).filter(e=>e.offsetParent&&/groupKO|KO_vs|WT_vs/.test(e.innerText||'')).map(e=>e.id+': '+e.innerText.slice(0,120)).slice(0,6)`)); shot(`${TAG}-${ROUTE}-${tag}`); };
+M.regroup = async () => {
+  if (omic === 'proteomics') cacheFor(); await start(); await step('setup', setup); await step('import', importData); await step('design', design); await normal(); await step('analyse', () => analyse(false));
+  await step('names', async () => { const tab = await page.eval(`(()=>{const a=Array.from(document.querySelectorAll('a')).find(x=>x.offsetParent&&/^\\s*Volcano/i.test(x.innerText));if(!a)return null;a.click();return a.innerText})()`); log('volcano tab', tab); await sleep(9000);
+    const pick = `Array.from(document.querySelectorAll('select[id$="volcano_assay"]')).map(e=>({id:e.id,values:Array.from(e.options).map(o=>o.value).concat(Object.keys((e.selectize||{}).options||{}))}))`; const assays = await page.eval(pick); log('assays', assays);
+    for (const v of ((assays[0] || {}).values || [null]).filter((x, i, a) => a.indexOf(x) === i)) { if (v) { await page.select(assays[0].id, [v], false); await sleep(9000); } log('assay', v); shot(`volcano-${ROUTE}-${v}`); await figureNames(); } });
+  await step('comparison added', changeDesign); await desk('comparison added after the export'); await closeAsk('comparison', false); L.killAll(); await sleep(2000);
+  await reload('after-new-comparison'); await desk('loaded');
+};
+M.group = async () => {
+  if (omic === 'proteomics') cacheFor(); await start(); await step('setup', setup); await step('import', importData); await step('design', design); await normal();
+  await goTab('design'); const b = (x) => `${W}${STEP.design}-builder-${x}`; await page.set(b('main_tabs'), 'Assign Metadata'); await sleep(1500);
+  const runs = await page.options(b('selected_runs')); const groups = (await page.options(b('factor1_select'))).filter(Boolean); log('runs', runs, groups);
+  await page.select(b('selected_runs'), [runs[0]]); await sleep(800); const now = await page.eval(`document.getElementById('${W}${STEP.design}').innerText.slice(0,1)`).catch(() => null);
+  for (const g of groups) { await page.select(b('selected_runs'), [runs[0]]); await sleep(500); await page.select(b('factor1_select'), [g], false); await page.clickId(b('assign_metadata')); await sleep(1500); await page.clickId(b('save_results')); await sleep(3000); await page.notes(`group ${g} saved`); shot(`${TAG}-${ROUTE}-${g}`);
+    await page.eval("(()=>{const m=document.querySelector('.modal.in');if(!m)return;const b=Array.from(m.querySelectorAll('button')).filter(e=>/save|continue|yes|confirm/i.test(e.innerText));if(b.length)b[b.length-1].click()})()"); await settle(300000, 4000); await desk(`group ${g} saved`); }
+  await closeAsk('final', false);
+};
+M.sessions = async () => { // control: a second export that is not cut off; then a cut-off one, and the earlier session in a fresh project
+  cacheFor(); await start(); await step('setup', setup); await step('import', importData); await step('design', design); await normal(); await step('analyse', () => analyse(false));
+  await closeAsk('one', false); L.killAll(); await sleep(2000); await reload('first-session'); await closeAsk('two', false); L.killAll(); await sleep(2000);
+  await start(); await step('setup', setup); await step('import', importData); await step('design', design); await normal(); await sleep(1500);
+  const dir = path.join(BASE, 'scripts', 'proteomics'); const list = () => fs.readdirSync(dir).filter((f) => /msdia\.tar$/.test(f)).sort(); log('sessions', list());
+  const before = Object.fromEntries(L.tree(dir, 5000).map((f) => [f, 1]));
+  await goTab('norm'); await page.set(nid('norm_qc_tabs'), 'Correlation Filtering'); await sleep(1500);
+  await page.eval(`Array.from(document.querySelectorAll(${JSON.stringify(T(`${short}-norm-export-session`))})).find(x=>x.offsetParent).click()`); await sleep(1200); await signal('export', BASE); log('changed by the cut export', L.tree(dir, 5000).filter((f) => !before[f]).slice(0, 30)); log('sessions', list());
+  await reload('after-the-cut'); log('errors in the log', errorsInLog()); L.killAll(); await sleep(2000);
+  const last = path.join(dir, list().slice(-1)[0]); const fresh = path.join(L.WORK, 'projects', 'fresh'); F.uniprotCache(fresh, LABEL);
+  await start(); await F.home(page); await F.setup(page, LABEL, fresh); await goTab('da').catch((e) => log('tab', e.message)); const box = await page.eval(`(document.querySelector('[id$="session_archive_typed"]')||{}).id`); log('typed box', box);
+  await page.set(box, last); await sleep(3000); await page.testid(`${short}-da-load-session`, 20000); await settle(300000, 4000); await page.notes('earlier session in a fresh project'); shot('fresh'); log('errors in the log', errorsInLog());
+};
 // integration on the committed corpus
 M.integration = async () => {
   const src = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'integration', 'corpus');

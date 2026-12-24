@@ -225,8 +225,10 @@ async function boxes(exe, args, prefix, plan, seconds) {
   const t = Date.now(); let n = 0; let last = null; let quiet = 0;
   while (Date.now() - t < seconds * 1000 && quiet < 6) {
     await sleep(2500); const all = L.windows().filter((w) => !base.has(w.id) && /Setup|Uninstall/.test(w.title)); const box = all.sort((a, b) => a.h - b.h)[0];
-    const size = box ? `${box.id}:${box.w}x${box.h}` : null;
-    if (box && size !== last && !/^MultiScholaR Setup $/.test(box.title)) { n += 1; last = size; L.ps('front', box.id); await sleep(700); shot(`${prefix}-box-${n}`); const k = plan[n - 1] || 'ok'; log('BOX', prefix, n, box.title, [box.w, box.h], 'answer', k); if (k === 'cancel') { L.ps('keys', '{ESC}'); } else L.ps('keys', '{ENTER}'); await sleep(1500); }
+    const size = box && box.h < 260 ? `${box.id}` : null;
+    if (size && size !== last) { n += 1; last = size; L.ps('front', box.id); await sleep(700); shot(`${prefix}-box-${n}`); const k = plan[n - 1] || 'none';
+      log('BOX', prefix, n, box.title, [box.x, box.y, box.w, box.h], 'answer', k);
+      if (k !== 'none') { L.ps('lclick', box.x + box.w - (k === 'ok' ? 141 : 60), box.y + box.h - 26); await sleep(2500); log('box gone', !L.windows().some((w) => w.id === box.id)); } }
     quiet = exit !== undefined && !box ? quiet + 1 : 0;
   }
   shot(`${prefix}-end`); log('RESULT', prefix, { exit: String(exit), boxes: n, seconds: Math.round((Date.now() - t) / 1000), program: fs.existsSync(L.EXE), processes: L.shortProcs().map((p) => p.kind) });
@@ -239,9 +241,9 @@ S.ra = async () => {
   await boxes(process.env.UX_SETUP, [], 'install-closed', [], 260); L.killAll(); await sleep(3000);
   st = await open(); await boxes(process.env.UX_SETUP, ['/S'], 'install-silent', [], 200); log('app after the silent install', String(st.exit)); L.killAll(); await sleep(3000);
   st = await open(); await boxes(un, [], 'uninstall-cancel', ['ok', 'cancel'], 90); log('app after Cancel in the uninstaller', String(st.exit)); if (st.exit !== undefined) { L.killAll(); await sleep(2000); st = await open(); }
-  await boxes(un, [], 'uninstall-ok', ['ok', 'ok', 'ok'], 200); log('app after the uninstaller', String(st.exit)); await sleep(8000); installed(); L.killAll();
+  await boxes(un, [], 'uninstall-ok', ['ok', 'ok', 'only'], 200); log('app after the uninstaller', String(st.exit)); await sleep(8000); installed(); L.killAll();
   if (!fs.existsSync(L.EXE)) await boxes(process.env.UX_SETUP, ['/S'], 'install-again', [], 200); await sleep(3000); L.killAll(); await sleep(3000);
-  if (fs.existsSync(L.EXE)) await boxes(un, [], 'uninstall-closed', ['ok', 'ok'], 200); installed();
+  if (fs.existsSync(L.EXE)) await boxes(un, [], 'uninstall-closed', ['ok', 'only'], 200); installed();
 };
 if (!S[name]) { console.error(`unknown ${name}`); process.exit(2); }
 L.scenario(name, S[name], Number(process.env.UX_MINUTES || 20));
