@@ -12,7 +12,7 @@ const { sleep, log, shot, key, WIN } = L;
 const ROUTE = process.argv[2];
 const E2E = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'e2e');
 const LANES = JSON.parse(fs.readFileSync(path.join(E2E, 'manifest.json'), 'utf8')).lanes;
-const LANE_ID = { 'pr-hash': 'trx_screen', 'pr-trx-a': 'trx_screen', 'pr-trx-b': 'trx_screen', 'pr-trx-count': 'trx_screen', 'pr-lipid-a': 'lipid_canonical', 'pr-lipid-b': 'lipid_canonical', 'pr-metab-a': 'metab_lc', 'pr-metab-b': 'metab_lc', 'pr-dia': 'prot_dia', 'pr-lfq': 'prot_lfq', 'pr-tmt': 'prot_tmt', 'pr-limpa': 'prot_dia_limpa', 'nr-trx': 'trx_screen', 'nr-metab': 'metab_lc', 'nr-lipid': 'lipid_canonical', dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
+const LANE_ID = { 'pr-q-trx': 'trx_screen', 'pr-q-lipid': 'lipid_canonical', 'pr-lost': 'trx_screen', 'pr-hash': 'trx_screen', 'pr-trx-a': 'trx_screen', 'pr-trx-b': 'trx_screen', 'pr-trx-count': 'trx_screen', 'pr-lipid-a': 'lipid_canonical', 'pr-lipid-b': 'lipid_canonical', 'pr-metab-a': 'metab_lc', 'pr-metab-b': 'metab_lc', 'pr-dia': 'prot_dia', 'pr-lfq': 'prot_lfq', 'pr-tmt': 'prot_tmt', 'pr-limpa': 'prot_dia_limpa', 'nr-trx': 'trx_screen', 'nr-metab': 'metab_lc', 'nr-lipid': 'lipid_canonical', dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
   'dia-stuck': 'prot_dia', 'lfq-stuck': 'prot_lfq', 'dia-path': 'prot_dia',
   'path-space': 'prot_dia', 'path-accent': 'prot_dia',
   'dia-re': 'prot_dia', 'limpa-re': 'prot_dia_limpa', 'lfq-re': 'prot_lfq', 'tmt-re': 'prot_tmt', 'metab-re': 'metab_lc', 'lipid-re': 'lipid_canonical',
@@ -923,12 +923,25 @@ const CASES = {
   async late(r, n) { await qc(); await L.stop(); await start(); await setup(); await settle(120000, 4000); await toNorm(); await watchNotes(); await sampler(); r.first = await clickNow(RUN()); await sleep(n);
     await page.eval(`document.querySelector('[id="${TABSET}"] a[data-value="${TAB.qc}"]').click()`); await page.waitFor(`document.getElementById('${PB().fin}')`, 60000, 'Finalize QC on the page'); r.at = await mark();
     r.finAtShow = await state(ID(PB().fin)); r.second = await clickNow(ID(PB().fin)); await finishNotes(r); await history(r); },
+  // a filter queued behind a quiet picture (the RUV choice diagnostics of the Normalization tab), then Finalize
+  async queuedfin(r, n) { await goTab('qc'); await sleep(1000); await page.eval(`document.querySelector('[id="${TABSET}"] a[data-value="${TAB.norm}"]').click()`); await sampler();
+    r.activeSeen = []; const end = Date.now() + n; while (Date.now() < end) { await sleep(500); r.activeSeen.push(rlogLines().slice(-1)[0]?.slice(0, 160)); }
+    await page.eval(`document.querySelector('[id="${TABSET}"] a[data-value="${TAB.qc}"]').click()`); await watchNotes(); Object.assign(r, await twoPresses(APPLYF(), ID(PB().fin), 2500)); await finishNotes(r); await history(r); },
+  // the project in which the filter was lost: normalised, analysed, saved, reported, opened again
+  async lost(r, n) { await goTab('qc'); await watchNotes(); await sampler(); Object.assign(r, await twoPresses(APPLYF(), ID(PB().fin), n)); await finishNotes(r); await history(r);
+    await normalise(); shot('lost-norm'); await analyse(false); await copyReport('lost'); await sp('lost', 'save', 300000); await copyReport('lost2');
+    for (const p of files(PROJECTS).keys()) if (/(analysis_record\.json|study_parameters\.txt|results_summary\/.*\.(tsv|csv|txt))$/.test(p)) { const t = fs.readFileSync(p, 'utf8'); fs.writeFileSync(path.join(L.OUT, `lost-${rel(p).replace(/[\/ ]/g, '_')}.txt`), t.slice(0, 400000)); }
+    r.tree = L.tree(PROJECTS, 3000).slice(0, 400);
+    await L.stop(); await start(); await setup(); await settle(120000, 4000); await watchNotes(); await sleep(3000); shot('lost-reopened'); r.reopenNotes = await readNotes(); r.reopenScreen = await page.eval(SCREEN); await history(r); shot('lost-reopened-qc'); },
   // the author's order D: Finalize (RNA) or Skip after `n` ms, waiting for a grey button
   async count(r, n) { if (omic === 'transcriptomics') { await goTab('qc'); await watchNotes(); await sampler(); await clickNow(APPLYF()); await sleep(n); r.at = await mark(); await pressWhenOpen(ID(PB().fin), r); }
     else { await qc(); await toNorm(); await watchNotes(); await sampler(); await clickNow(RUN()); await corrTab(); await sleep(n); r.at = await mark(); await pressWhenOpen(ID(PB().skip), r); }
     await finishNotes(r); r.plot = omic === 'transcriptomics' ? null : await plotState(); await history(r); },
 };
 const PLAN = {
+  'pr-q-trx': ['queuedfin 1500', 'queuedfin 4000', 'queuedfin 8000', 'queuedfin 12000', 'queuedfin 16000', 'queuedfin 20000'],
+  'pr-q-lipid': ['queuedfin 1500', 'queuedfin 4000', 'queuedfin 8000', 'queuedfin 12000', 'queuedfin 16000', 'queuedfin 20000'],
+  'pr-lost': ['lost 1000'],
   'pr-trx-a': ['quickfin 0', 'quickfin 50', 'quickfin 150', 'quickfin 300', 'quickfin 500', 'quickfin 700', 'quickfin 1000', 'quickfinhuman 200', 'quickfinhuman 600', 'quickfinhuman 200', 'quickfinhuman 600', 'quickfin 50', 'quickfin 300', 'quickfin 500', 'quickfin 700', 'dblfin 0', 'dblfin 200', 'finrun 0', 'finrun 300'],
   'pr-trx-b': ['quickfinload 200', 'quickfinload 500', 'quickfinload 1000', 'quickfinload 1500', 'quickfinload 500', 'quickfinload 1000', 'quickfinload 2500', 'kill 1500', 'revert 1500', 'revert 100', 'savefilter 1500', 'importfilter 1500', 'late 1500', 'runreset 3000', 'runreset 9000', 'runsave 3000', 'volcano 1500'],
   'pr-trx-count': ['count 1000', 'count 2000', 'count 3000', 'count 4000', 'count 5000', 'count 6000', 'count 7000', 'count 8000', 'count 9000', 'count 10000'],

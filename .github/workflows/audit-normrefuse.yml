@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        route: ${{ fromJSON(github.ref_name == 'audit-normrefuse-1225-base' && '["pr-hash"]' || '["pr-hash","pr-trx-a","pr-trx-b","pr-trx-count","pr-lipid-a","pr-lipid-b","pr-metab-a","pr-metab-b","pr-dia","pr-lfq","pr-tmt","pr-limpa"]') }}
+        route: ${{ fromJSON(github.ref_name == 'audit-normrefuse-1225-base' && '["pr-hash"]' || '["pr-q-trx","pr-q-lipid"]') }}
     runs-on: ubuntu-22.04
     timeout-minutes: 300
     env:
