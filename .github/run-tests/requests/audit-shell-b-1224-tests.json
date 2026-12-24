@@ -1,0 +1,38 @@
+{
+  "requested_by": "Independent re-audit of the UX shell repair: audit-shell-b-1224-tests",
+  "label": "audit-shell-b-1224-tests",
+  "package_commit": "73a70c50cb52e5212686ed1e1b5d035268d23c18",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell.R",
+    "test-ux-fix2-shell-browser.R",
+    "test-ux-fix2-shell-keys.R",
+    "test-ux-fix2-shell-colours.R",
+    "test-app-shell-shared.R",
+    "test-kit351-save-design-session.R",
+    "test-kit373-setup-busy.R",
+    "test-kit374-path-warning.R",
+    "test-ux-fix-import-1222.R",
+    "test-kit341-sample-qc.R",
+    "test-kit234-workbook-removal.R",
+    "test-omic-norm-module.R",
+    "test-run-packaged-application.R",
+    "test-kit341-integration-home.R",
+    "test-integration-gui.R",
+    "test-module-ci-app-shell.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
