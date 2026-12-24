@@ -1,0 +1,20 @@
+{
+  "requested_by": "Audit of ux-fix-export-1224: two probes repaired after a probe fault, one added",
+  "label": "audit-export-probes-2",
+  "package_commit": "996f9daeeee86f208f371f97202d242a4fe34ea1",
+  "base_commit": "ff37d62f7848588db3f5577ed230234d9754382b",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export-probes.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
