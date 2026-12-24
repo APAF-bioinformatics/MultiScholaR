@@ -45,8 +45,14 @@ library(testthat)
   load_file <- function(driver, file) {
     e2e_upload_file(driver, input("da", "session_archive_standard"), file)
     e2e_wait_for_idle(driver, timeout = 240000L)
-    e2e_click_testid(driver, paste0(prefix, "-da-load-session"), timeout = 240000L)
-    e2e_wait_for_idle(driver, timeout = 240000L)
+    # A window that stops while loading says why in its own log.
+    tryCatch({
+      e2e_click_testid(driver, paste0(prefix, "-da-load-session"), timeout = 240000L)
+      e2e_wait_for_idle(driver, timeout = 240000L)
+    }, error = function(error) {
+      cat("\n---- window log ----\n", utils::tail(utils::capture.output(print(driver$get_logs())), 150), sep = "\n")
+      stop(error)
+    })
     question <- .omics_session_text(driver, ".modal-body")
     cat("\n---- question ----\n", question, "\n")
     driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
