@@ -1037,6 +1037,7 @@ runProtNormApplyCorrelationObserver <- function(
   messageFn = message,
   generateRuvCorrectedQcFn = NULL
 ) {
+  if (workflowPressRefused()) return(invisible(FALSE))
   failed <- function(e) handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
     logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
   # KIT-111 D3: on a managed session the pairs and the selection run on the worker and the delivery finishes the tab.
@@ -1151,6 +1152,7 @@ runProtNormSkipCorrelationObserver <- function(
   getRuvGroupingVariableFn = NULL,
   generateRuvCorrectedQcFn = NULL
 ) {
+  if (workflowPressRefused()) return(invisible(FALSE))
   # KIT-266 (VAL-308): the DIA with limpa combined figure is rebuilt with two columns when the filter leaves a RUV result
   # behind it (the head is read before the correlation runs). This observer runs in process even on a managed session, so
   # with a runner the rebuild is dispatched after the state scope has closed, never inside it (S07).
@@ -1265,6 +1267,7 @@ runProtNormResetObserver <- function(
   handleResetErrorFn = handleProtNormResetError,
   messageFn = message
 ) {
+  if (workflowPressRefused()) return(invisible(FALSE))
   withDIAStateScope(getDIAActiveManager(), function() {
   messageFn("Resetting normalization...")
 

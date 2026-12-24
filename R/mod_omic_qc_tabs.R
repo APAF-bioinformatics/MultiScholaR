@@ -961,6 +961,12 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config) {
     binding <- config$binding$binding
     qc <- config$qc
     manager <- workflow_data$state_manager
+    # A second click while this finalisation draws its figure is not told anything: "QC complete" follows.
+    session <- shiny::getDefaultReactiveDomain()
+    finalising <- paste0(binding$prefix, "_finalising")
+    if (!is.null(session) && isTRUE(session$userData[[finalising]]) &&
+        !is.null(shiny::isolate(workflowSessionRunningStep(session)))) return(invisible(NULL))
+    if (workflowPressRefused(session)) return(invisible(NULL))
     tryCatch({
         # KIT-194: no QC step on a normalised table (7.2); the store step below commits at this press, so the press decides.
         assertOmicQcHeadNotNormalised(binding, manager)
@@ -985,15 +991,20 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config) {
         # KIT-082: the figure's metrics read the whole matrix, so a managed session's worker computes them.
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
+            done <- function() {
+                if (!is.null(session)) session$userData[[finalising]] <- FALSE
+                tryCatch(finish(), error = function(error) reportOmicQcFinalizeError(error))
+            }
+            if (!is.null(session)) session$userData[[finalising]] <- TRUE
             runner$run(list(omicsManagedProduct(paste0(binding$prefix, "_filtering_metrics"), list(), function(result) {
                 omicQcTrackingFigure(NULL, omic_type, plot, config,
                     metrics = readWorkflowOmicsFilteringMetrics(manager, result))
             })),
                 # As in process, a figure's failure leaves the tab to complete with no figure; the state is committed.
-                done = function() tryCatch(finish(), error = function(error) reportOmicQcFinalizeError(error)),
+                done = done,
                 failed = function(error) {
                     plot(NULL)
-                    tryCatch(finish(), error = function(error) reportOmicQcFinalizeError(error))
+                    done()
                 })
             return(invisible(NULL))
         }
@@ -1009,7 +1020,8 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
     registerOmicQcStateHistory(output, workflow_data)
     registerOmicQcFinalizeSummary(output, workflow_data, config)
     finalize_after_start <- qcClickAfterStart(input, "finalize_qc") # KIT-101 F-24
-    registerOmicCommitButtonState(config$binding$binding$omic_type, "finalize_qc")
+    # `finalize_without_filter` is the "Finish anyway" button of the QC that was not applied; it calls the same finalise.
+    registerOmicCommitButtonState(config$binding$binding$omic_type, c("finalize_qc", "finalize_without_filter"))
     shiny::observeEvent(input$finalize_qc, {
         if (!finalize_after_start()) return(invisible(NULL))
         shiny::req(workflow_data$state_manager)

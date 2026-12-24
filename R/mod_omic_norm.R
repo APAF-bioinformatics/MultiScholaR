@@ -281,24 +281,33 @@ omicNormRunButtonTexts <- function() list(busy = "Please wait: a step is still r
 #' @noRd
 workflowManagedQuietStale <- function(operation) grepl("(ruv[-_]diagnostics|_final_pca)$", operation)
 
-#' Buttons that save a change at the press (Finalize QC, the correlation filter's Apply and Skip) are greyed out while a
-#' step is running whose result that change would make outdated: the step would be refused and, inside a normalisation
-#' run, the run would stop. They stay usable while only a `workflowManagedQuietStale` action runs.
+#' Buttons that save a change at the press (Finalize QC, the correlation filter's Apply and Skip) are greyed out, with the
+#' Run button's busy text under them, while a step is running whose result that change would make outdated: the step would
+#' be refused and, inside a normalisation run, the run would stop. They stay usable while only a
+#' `workflowManagedQuietStale` action runs. The page's half only; the handlers check again (`workflowPressRefused`).
+#' The state is sent again when a button first binds, so a tab first shown while a step runs is grey too.
 #' @param omicType The binding's omic type.
 #' @param buttons The buttons' input ids in the calling module.
 #' @return NULL, invisibly.
 #' @noRd
 registerOmicCommitButtonState <- function(omicType, buttons) {
-    runner <- workflowOmicsManagedActions(omicType)
-    if (is.null(runner)) return(invisible(NULL))
-    shown <- new.env(parent = emptyenv())
-    shown$open <- TRUE
-    shiny::observe({
-        action <- if (is.function(runner$step$active)) runner$step$active()
-        open <- is.null(action) || workflowManagedQuietStale(action$operation)
-        if (identical(open, shown$open)) return()
-        shown$open <- open
-        for (button in buttons) shinyjs::toggleState(button, condition = open)
+    if (is.null(workflowOmicsManagedActions(omicType))) return(invisible(NULL))
+    session <- shiny::getDefaultReactiveDomain()
+    lapply(buttons, function(button) {
+        note <- session$ns(paste0(button, "_busy_note"))
+        closed <- new.env(parent = emptyenv())
+        closed$sent <- FALSE
+        shiny::observe({
+            session$input[[button]]
+            running <- workflowSessionRunningStep(session)
+            open <- is.null(running) || workflowManagedQuietStale(running$operation %||% "")
+            if (open && !closed$sent) return()
+            closed$sent <- !open
+            shinyjs::toggleState(button, condition = open)
+            shiny::removeUI(selector = paste0("#", note), session = session)
+            if (!open) shiny::insertUI(selector = paste0("#", session$ns(button)), where = "afterEnd",
+                ui = shiny::helpText(id = note, omicNormRunButtonTexts()$busy), session = session)
+        })
     })
     invisible(NULL)
 }
@@ -640,6 +649,7 @@ omicNormResetNothingText <- function() {
 #' tab's flags and results are cleared.
 #' @noRd
 resetOmicNorm <- function(workflowData, normData, addLog, config) {
+    if (workflowPressRefused()) return(invisible(FALSE))
     shiny::req(workflowData$state_manager)
     tryCatch({
         held <- omicNormResetStartHeld(workflowData$state_manager, normData$post_filter_obj)
@@ -704,6 +714,7 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
 #' An omic's own reset (`norm$reset`; KIT-110 D4, trx's `resetTrxNormalisation`), with no `req`, as trx's server called it.
 #' @noRd
 resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
+    if (workflowPressRefused()) return(invisible(FALSE))
     config$norm$reset(workflowData$state_manager, normData, workflowData$config_list, addLog,
         notify = function(...) shiny::showNotification(...), setStatus = omicNormStatusSetter(workflowData))
 }
@@ -752,6 +763,7 @@ omicNormCorrelationNotice <- function(binding, manager, reference) {
 #' `<prefix>_correlation_filtered` (KIT-031, KIT-072); on the worker under a managed session (KIT-078).
 #' @noRd
 applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, config) {
+    if (workflowPressRefused()) return(invisible(FALSE))
     shiny::req(workflowData$state_manager)
     omicNormStoppedNotice(normData)
     shiny::req(normData$ruv_complete || normData$normalization_complete)
@@ -822,6 +834,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
 #' unchanged (it was unhandled, and shiny ended the session).
 #' @noRd
 skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
+    if (workflowPressRefused()) return(invisible(FALSE))
     shiny::req(workflowData$state_manager)
     omicNormStoppedNotice(normData)
     shiny::req(normData$ruv_complete || normData$normalization_complete)
@@ -1005,10 +1018,10 @@ omicNormGuardTexts <- function() {
         # AUDIT-KIT-257-impl I05 (the coordinator's ruling): proteomics, a run that stops after its start removed files.
         removed_then_stopped = paste("The earlier RUV figures and normalised table of this analysis were removed when this run",
             "started; apply or skip the correlation filter again before Copy."),
-        correlation = paste("the current table is not the one the last normalisation produced (Quality Control was reverted since),",
+        correlation = paste("the current table is not the one the last normalisation produced,",
             "so the correlation filter would not use the normalised table the analysis reports. Press \"Run Normalization",
             "Pipeline\" again, then apply or skip the correlation filter."),
-        export = paste("the current table is not the one the last normalisation produced (Quality Control was reverted since),",
+        export = paste("the current table is not the one the last normalisation produced,",
             "so the correlation filter would not use the normalised table the analysis reports. Press \"Run Normalization",
             "Pipeline\" again, then export."),
         da = paste("The current table is not the result of the last normalisation: Quality Control was reverted, or the",

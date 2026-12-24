@@ -770,6 +770,7 @@ omicDaReportExport <- function(export, experimentPaths, da) {
 #' @noRd
 registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experimentPaths, da, binding, experiment_label = NULL) {
     shiny::observeEvent(input$load_filtered_session, {
+        if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
         directory <- omicsDaSessionDir(experimentPaths)
         path <- if (!is.null(directory)) file.path(directory, da$session_load$file)
         replaces <- !is.null(tab$da_results_list)
@@ -784,6 +785,7 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
     })
     shiny::observeEvent(input$confirm_load_session, {
         shiny::removeModal()
+        if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
         replaces <- !is.null(tab$da_results_list)
         res <- loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding)
         if (replaces && identical(res$status, "success")) {

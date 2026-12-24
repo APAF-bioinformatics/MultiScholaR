@@ -200,6 +200,20 @@ workflowSessionRunningStep <- function(session) {
     NULL
 }
 
+#' The server's half of the greyed buttons (`registerOmicCommitButtonState`): a press that would change the data, the
+#' project or the session while a managed step runs, made before the page greyed the button or on a button that is not
+#' greyed, is told so and must change nothing. A `workflowManagedQuietStale` step does not refuse it.
+#' @param session The session.
+#' @param any_step Whether a quiet step refuses too (loading a session replaces what every step reads).
+#' @return TRUE when the press is refused.
+#' @noRd
+workflowPressRefused <- function(session = shiny::getDefaultReactiveDomain(), any_step = FALSE) {
+    running <- shiny::isolate(workflowSessionRunningStep(session))
+    if (is.null(running) || (!any_step && workflowManagedQuietStale(running$operation %||% ""))) return(FALSE)
+    shiny::showNotification(workflowBusyTexts()$press, type = "warning", duration = 8)
+    TRUE
+}
+
 #' Why the differential analysis cannot be run while `running` (`workflowSessionRunningStep`) holds the application.
 #' @noRd
 workflowDaBusyText <- function(running) {

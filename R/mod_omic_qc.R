@@ -60,6 +60,7 @@ registerOmicQcRevertObserver <- function(input, output, button, workflow_data, r
     click_after_start <- qcClickAfterStart(input, button)
     shiny::observeEvent(input[[button]], {
         if (!click_after_start()) return(invisible(NULL))
+        if (workflowPressRefused()) return(invisible(NULL))
         tryCatch({
             history <- workflow_data$state_manager$getHistory()
             if (length(history) <= 1) stop("No previous state to revert to.")
