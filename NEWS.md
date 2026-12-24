@@ -9,6 +9,7 @@
  * DRAFT WORDING FOR THE OWNER (UX audit G6-06 to G6-09, G6-12). Desktop app: the window's size and the light or dark choice are kept; File > Open the project folder; a message after a file is saved; a menu on right click; a start while the app is closing starts it again; the logs of the last 20 starts are kept.
  * DRAFT WORDING FOR THE OWNER (UX audit G6-11). A proteomics project folder on a disk without hard links or file locks (exFAT and FAT32 drives, many network folders) is now refused at setup, with the reason. The default folder on Linux is now MultiScholaR in the home folder.
  * UX audit G6-15: choosing "Summary plot (PNG)" or "(SVG)" in the interactive volcano no longer shows the app's home page inside the plot.
+ * DRAFT WORDING FOR THE OWNER (UX audit G1-36). Windows installer and uninstaller: when the app is open, the question before it is closed now says that a running step and the open analysis are lost.
  * DRAFT WORDING FOR THE OWNER (UX audit G6-09). Desktop app: the system's file window shows the file types the box takes first, with "All files" as second choice.
  * UX audit G6-08: a figure or table saved from the interactive volcano is named after the omic, what it shows, the comparison and the date (before, "vega-export" and "glimmaTable"), and a table saved with a CSV or Excel button is named after the table.
  * UX audit DX-7: a table saved with the CSV button is no longer named "MultiScholaRDesign Matrix Builder.csv".
