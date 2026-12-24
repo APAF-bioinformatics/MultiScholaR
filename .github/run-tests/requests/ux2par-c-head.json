@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 session parity: session tests on the merged head",
+  "label": "ux2par-c-head",
+  "package_commit": "3c4b8745d2eea499c8f44e19dae66ebcecf8d3ef",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix2-rna-session.R",
+    "test-ux-fix-trx-session.R",
+    "test-workflow-omics-sessions.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
