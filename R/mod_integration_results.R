@@ -267,13 +267,18 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             value <- results()
             shiny::req(usable(value), !is.null(value$pairing_association))
             reason <- value$pairing_association$reason[[1L]]
+            # UX review G3-34: where the pairing cannot be tested the reason stands alone, without an empty table.
+            if (all(value$pairing_association$status == "cannot_test")) {
+                return(shiny::tagList(shiny::h4(texts[["pairing_heading"]]), shiny::p(reason)))
+            }
             shiny::tagList(shiny::h4(texts[["pairing_heading"]]),
                 shiny::p(sprintf(texts[["pairing_intro"]], texts[[paste0("padjust_", value$parameters$p_adjust_method)]])),
                 if (!is.na(reason)) shiny::p(reason))
         })
         output$pairing_table <- shiny::renderTable({
             value <- results()
-            shiny::req(usable(value), !is.null(value$pairing_association))
+            shiny::req(usable(value), !is.null(value$pairing_association),
+                !all(value$pairing_association$status == "cannot_test"))
             integrationResultsPairingTable(value, texts)
         }, rownames = FALSE)
         output$claim <- shiny::renderUI({

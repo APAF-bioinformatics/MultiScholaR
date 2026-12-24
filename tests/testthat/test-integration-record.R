@@ -842,3 +842,25 @@ test_that("UX G1-25: without saved results the record button writes nothing and 
         expect_identical(bus$tab_status$integration_record, "pending")
     })
 })
+
+# UX review G3-34: no draft mark, no study's own word for the groups, and no empty table where pairing was not tested.
+test_that("UX G3-34: the integration's words carry no DRAFT mark, and an untested pairing shows its reason alone", {
+    words <- c(integrationGuiTexts(), integrationRecordTexts())
+    words <- words[names(words) != "choice_convergence_mode_medium"]
+    expect_identical(names(words)[grepl("DRAFT", words)], character())
+    expect_identical(names(words)[grepl("\\bmedium\\b|\\bmedia\\b", words)], character())
+    specs <- c(integrationMofaParameterSpec(), integrationResultsParameterSpec())
+    expect_false(any(grepl("DRAFT", vapply(specs, function(entry) entry$settled_by %||% "", ""))))
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intRecProject(pairs = TRUE)
+    journey <- intRecJourney(project)
+    shiny::testServer(mod_integration_results_server, args = list(workflow_data = journey$bus, paths = project$paths), {
+        session$flushReact()
+        table <- session$returned()$pairing_association
+        expect_true(all(table$status == "cannot_test"))
+        intro <- output$pairing_intro$html
+        expect_match(intro, table$reason[[1L]], fixed = TRUE)
+        expect_false(grepl("Arrangements compared", intro, fixed = TRUE))
+        expect_error(output$pairing_table, class = "shiny.silent.error")
+    })
+})

@@ -50,7 +50,7 @@ integrationResultsParameterSpec <- function() {
         # permutation p (complete enumeration where feasible, else a declared number of permutations); the analysis of
         # variance and the Kruskal-Wallis test stay selectable.
         association_test = list(default = "permutation", choices = c("permutation", "anova", "kruskal_wallis"),
-            settled_by = "Added in this version: R-squared with a permutation p replaces the analysis of variance p; DRAFT"),
+            settled_by = "Added in this version: R-squared with a permutation p replaces the analysis of variance p"),
         # The p-values' adjustment across the factors tested.
         p_adjust_method = list(default = "BH", choices = c("BH", "holm", "bonferroni", "none"), settled_by = kept),
         figure_format = list(default = "png", choices = c("png", "pdf"), settled_by = kept),
@@ -395,15 +395,15 @@ integrationOrderings <- function(m) {
 integrationWithinMediumPermutation <- function(y, batch, group) {
     refuse <- function(text) integrationRefuse(text, "integration_pairing_refused")
     if (anyNA(y) || anyNA(batch) || anyNA(group) || length(batch) != length(y) || length(group) != length(y)) {
-        refuse("Pairing was not tested: a sample has no value, batch or medium.")
+        refuse("Pairing was not tested: a sample has no value, batch or group.")
     }
     batch <- as.character(batch)
     group <- as.character(group)
     batches <- sort(unique(batch), method = "radix")
     media <- sort(unique(group), method = "radix")
-    if (length(media) < 2L || length(batches) < 2L) refuse("Pairing was not tested: it needs two or more media and two or more batches.")
+    if (length(media) < 2L || length(batches) < 2L) refuse("Pairing was not tested: it needs two or more groups and two or more batches.")
     if (!all(table(batch, group) == 1L)) {
-        refuse("Pairing was not tested: it needs exactly one sample of each medium in each batch.")
+        refuse("Pairing was not tested: it needs exactly one sample of each group in each batch.")
     }
     m <- length(batches)
     count <- exp((length(media) - 1L) * lgamma(m + 1))

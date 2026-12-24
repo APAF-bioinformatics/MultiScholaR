@@ -348,7 +348,7 @@ integrationMofaParameterSpec <- function() {
         # million of at least INTEGRATION_RNA_MIN_LOG2CPM in at least the smallest group's size of samples); `none` is
         # the rule of earlier versions.
         min_expression = list(default = "rna_log2cpm", choices = c("rna_log2cpm", "none"),
-            settled_by = "Added in this version: a minimum-expression rule for RNA before the variance selection; DRAFT"),
+            settled_by = "Added in this version: a minimum-expression rule for RNA before the variance selection"),
         # KIT-349 (VAL-855, S6): off by default; the group means (and the declared batch) taken out of every feature
         # before the selection and the training, to look below the group effect.
         remove_before_training = list(default = "none", choices = c("none", "group_means", "group_means_and_batch"),
@@ -356,7 +356,7 @@ integrationMofaParameterSpec <- function() {
         # KIT-349 (VAL-864): the leave-out check of which factors the data support trains the model again up to 24 times;
         # it can be turned off (owner 2026-12-11).
         support_check = list(default = TRUE, choices = NULL,
-            settled_by = "Added in this version: the leave-out check of the factors can be turned off; DRAFT"),
+            settled_by = "Added in this version: the leave-out check of the factors can be turned off"),
         # INT-15 (user, 2026-11-21): decided. Training stops by its convergence rule well within 10,000 rounds (none of
         # the 1,020 slow fits of KIT-151 run b passed 3,486); whether it stopped by the rule or at the limit is kept.
         convergence_mode = list(default = "slow", choices = c("fast", "medium", "slow"),
