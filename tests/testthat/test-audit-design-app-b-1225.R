@@ -1,0 +1,84 @@
+# Audit probe (branch audit-design-b-1225 only): renamed samples through the running app to the differential analysis,
+# against the same design made without renaming. Lines starting `AUA`.
+library(testthat)
+for (e in parse("test-e2e-ux-fix2-design.R")) if (identical(e[[1L]], as.name("<-"))) eval(e, globalenv())
+AUA_FILES <- "^(design_matrix|contrast_strings|data_cln.*|assay_manifest|column_mapping|manifest|config)\\.(tab|txt|json|ini)$"
+aua <- function(...) cat("AUA", ..., "\n")
+aua_paths <- function(omic, root, id) { base <- e2e_project_base_dir(root, id); switch(omic, lipidomics = e2e_lipidomics_project_paths(root, id), metabolomics = e2e_metabolomics_project_paths(root, id),
+  proteomics = e2e_proteomics_project_paths(root, id),
+  transcriptomics = list(base_dir = base, source_dir = file.path(base, "scripts", omic), da_output_dir = file.path(base, "results", omic, "da_genes"))) }
+aua_start <- function(id, omic, lane, root = NULL, import = TRUE) {
+  reuse <- !is.null(root); if (!reuse) { root <- file.path(tempdir(), paste0(id, "-", Sys.getpid())); dir.create(root) } else id <- attr(root, "id")
+  driver <- e2e_new_app_driver(case_id = id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L)
+  e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L); e2e_select_omics(driver, omic, assert_digest = TRUE, timeout = 60000L)
+  e2e_complete_project_setup(driver, id, as.character(root), timeout = 60000L)
+  if (reuse) e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+  attr(root, "id") <- id; app <- list(driver = driver, omic = omic, root = root, paths = aua_paths(omic, as.character(root), id))
+  if (omic == "proteomics") guiEntryInstallUniprotCache(app$paths)
+  if (import) {
+    if (omic == "transcriptomics") { e2e_wait_for_selector(driver, "trx-tab-import", timeout = 120000L); e2e_upload_file(driver, e2e_input_id(omic, "import", "assay1_file_std"), e2e_lane_seed_path(lane))
+      e2e_wait_for_idle(driver, timeout = 120000L); Sys.sleep(5); e2e_click_testid(driver, "trx-import-process", timeout = 120000L) }
+    else { e2e_upload_lane_inputs(driver, lane); if (omic == "metabolomics") e2e_set_input_and_idle(driver, e2e_input_id(omic, "import", "annotation_col_custom"), "Adduct"); e2e_click_process_import(driver, omic) }
+    e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 300000L) }
+  .uxd_notes(app, "start"); app
+}
+aua_tab <- function(app) { e2e_switch_workflow_tab(app$driver, app$omic, if (app$omic == "proteomics") "design_matrix" else "design", timeout = 120000L); e2e_wait_for_idle(app$driver, timeout = 120000L) }
+aua_groups <- function(app, lane) { d <- e2e_read_lane_design(lane); lapply(split(d$sample, d$group), e2e_match_available_values, available = .uxd_runs(app)) }
+aua_contrast <- function(app, a, b) { .uxd_set(app, "main_tabs", "Contrasts"); .uxd_select(app, "contrast_group1", a); .uxd_select(app, "contrast_group2", b); .uxd_click(app, "add_contrast") }
+aua_design <- function(app, lane) { aua_tab(app); g <- aua_groups(app, lane); .uxd_set(app, "main_tabs", "Factors")
+  for (f in names(g)) { .uxd_set(app, "new_factor", f); .uxd_click(app, "add_factor") }
+  for (n in names(g)) { .uxd_set(app, "main_tabs", "Assign Metadata"); .uxd_select(app, "selected_runs", g[[n]], TRUE); e2e_wait_for_input_id(app$driver, .uxd_id(app, "replicate_start"), timeout = 60000L)
+    .uxd_select(app, "factor1_select", n); .uxd_click(app, "assign_metadata") }
+  aua_contrast(app, unlist(lane$groups)[[2L]], unlist(lane$groups)[[1L]]); g }
+aua_save <- function(app, when) { .uxd_click(app, "save_results"); Sys.sleep(3); e2e_wait_for_step_status(app$driver, app$omic, "design_matrix", "complete", timeout = 180000L); e2e_wait_for_idle(app$driver, timeout = 180000L)
+  aua(app$omic, when, "|", .uxd_notes(app, when)) }
+aua_rename <- function(app, steps) { .uxd_set(app, "main_tabs", "Rename Samples"); for (s in steps) { .uxd_select(app, "sample_to_rename", s[[1L]]); .uxd_set(app, "new_sample_name", s[[2L]]); .uxd_click(app, "rename_sample") } }
+aua_norm <- function(app) { o <- app$omic; d <- app$driver; t <- 300000L
+  if (o == "transcriptomics") { e2e_switch_workflow_tab(d, o, "qc", timeout = t); e2e_wait_for_selector(d, "trx-tab-qc", timeout = t); e2e_click_testid(d, "trx-qc-apply-filter", timeout = t)
+    e2e_wait_for_r6_state(d, o, "trx_expression_filtered", timeout = t); e2e_set_input_and_idle(d, e2e_input_id(o, "qc", "trx_qc_tabs"), "Finalize QC", timeout = t); e2e_click_input_id(d, e2e_input_id(o, "qc", "s4_finalize-finalize_qc"), timeout = t)
+  } else if (o == "metabolomics") e2e_run_metab_qc_finalize(d, timeout = t) else if (o == "lipidomics") e2e_run_lipid_qc_finalize(d, timeout = t) else e2e_run_prot_protein_qc(d, timeout = t)
+  e2e_wait_for_step_status(d, o, "quality_control", "complete", timeout = t)
+  if (o == "transcriptomics") { e2e_switch_workflow_tab(d, o, "norm", timeout = t); e2e_click_testid(d, "trx-norm-run", timeout = t) } else if (o == "metabolomics") e2e_run_metab_normalization_export(d, timeout = t) else if (o == "lipidomics") e2e_run_lipid_normalization_export(d, timeout = t) else e2e_run_prot_normalization_export(d, timeout = t)
+  e2e_wait_for_step_status(d, o, "normalization", "complete", timeout = t); e2e_wait_for_idle(d, timeout = t); aua(o, "normalised:", .uxd_notes(app, "norm")) }
+aua_da <- function(app, when) { o <- app$omic; d <- app$driver; t <- 300000L; unlink(app$paths$da_output_dir, recursive = TRUE); dir.create(app$paths$da_output_dir)
+  if (o == "transcriptomics") { e2e_switch_workflow_tab(d, o, "de", timeout = t); e2e_click_testid(d, "trx-da-run", timeout = t) } else if (o == "metabolomics") e2e_run_metab_da(d, timeout = t) else if (o == "lipidomics") e2e_run_lipid_da(d, timeout = t) else e2e_run_prot_da(d, timeout = t)
+  try(e2e_wait_for_step_status(d, o, "differential_analysis", "complete", timeout = t)); e2e_wait_for_idle(d, timeout = t); Sys.sleep(5); aua(o, when, "DA says:", .uxd_notes(app, when))
+  files <- list.files(app$paths$da_output_dir, "\\.tsv$", recursive = TRUE, full.names = TRUE); aua(o, when, "files:", basename(files))
+  stats::setNames(lapply(files, utils::read.delim, check.names = FALSE, stringsAsFactors = FALSE), basename(files)) }
+# every numeric column by name, the sample names put back to the imported ones; `now`: imported name -> name afterwards
+aua_compare <- function(omic, when, got, truth, now) {
+  both <- intersect(names(truth), names(got)); aua(omic, when, "tables in both:", length(both), "of", length(truth), "and", length(got))
+  back <- function(x) { hit <- lapply(names(now), function(n) grepl(paste0("(^|[._ ])", now[[n]], "([._ ]|$)"), x)); out <- x
+    for (i in seq_along(now)) out[hit[[i]]] <- sub(now[[i]], paste0("@", names(now)[[i]], "@"), x[hit[[i]]], fixed = TRUE); gsub("@", "", out, fixed = TRUE) }
+  for (f in both) { a <- truth[[f]]; b <- got[[f]]; plain <- names(b); names(b) <- back(names(b)); id <- names(a)[[1L]]
+    key <- function(t) do.call(paste, t[intersect(c(id, grep("^(assay|comparison|contrast|gene_id|lipid_id|metabolite_id|Name|Protein.Ids)$", names(a), value = TRUE)), names(t))])
+    aua(omic, when, f, "same columns after naming back:", setequal(names(a), names(b)), "| same rows:", setequal(key(a), key(b)))
+    if (!setequal(names(a), names(b))) aua(omic, "  columns", setdiff(names(b), names(a)), "/", setdiff(names(a), names(b)))
+    b <- b[match(key(a), key(b)), , drop = FALSE]; common <- intersect(names(a), names(b)); num <- common[vapply(a[common], is.numeric, NA) & vapply(b[common], is.numeric, NA)]
+    worst <- vapply(num, function(n) max(c(0, abs(a[[n]] - b[[n]]) / pmax(1e-300, abs(a[[n]]), 1e-6)), na.rm = TRUE), 0); gaps <- vapply(num, function(n) sum(is.na(a[[n]]) != is.na(b[[n]])), 0L)
+    aua(omic, when, f, "rows", nrow(a), "numeric columns", length(num), "largest relative difference", signif(max(worst), 3), "| above 1e-8:", names(worst)[worst > 1e-8], "| gaps:", sum(gaps), "| sample columns:", grep(paste(names(now), collapse = "|"), plain, value = TRUE)) }
+}
+aua_main <- function(omic, lane_id) test_that(paste("AUA", omic, lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; folder <- tempfile("aua-saved-"); dir.create(folder); prot <- omic == "proteomics"
+  step <- function(what, expr) tryCatch(expr, error = function(e) aua(omic, "ERROR in", what, ":", substr(conditionMessage(e), 1L, 500L)))
+  a <- aua_start(paste0("AUAref-", lane_id), omic, lane); step("reference", { aua_design(a, lane); aua_save(a, "reference saved"); aua_norm(a); truth <- aua_da(a, "reference") }); e2e_stop_driver(a$driver)
+  b <- aua_start(paste0("AUAren-", lane_id), omic, lane)
+  step("renamed", { g <- aua_design(b, lane); w <- g[[unlist(lane$groups)[[1L]]]]; k <- g[[unlist(lane$groups)[[2L]]]]
+    # a swap over the groups, a three-way rotation over the groups, a plain rename
+    aua_rename(b, list(c(w[[1L]], "t1"), c(k[[1L]], w[[1L]]), c("t1", k[[1L]]), c(w[[2L]], "t2"), c(k[[2L]], w[[2L]]), c(k[[3L]], k[[2L]]), c("t2", k[[3L]]), c(w[[3L]], "plain")))
+    now <- stats::setNames(c(k[[1L]], w[[1L]], k[[3L]], w[[2L]], k[[2L]], "plain"), c(w[[1L]], k[[1L]], w[[2L]], k[[2L]], k[[3L]], w[[3L]]))
+    aua(omic, "imported name -> name now:", paste(names(now), now, sep = "->")); aua(omic, "rename messages:", .uxd_notes(b, "renames")); aua_save(b, "renamed saved")
+    file.copy(list.files(b$paths$source_dir, AUA_FILES, full.names = TRUE), folder); aua(omic, "folder:", list.files(folder)); d <- .uxd_design_file(b); aua(omic, "design:", paste(d$Run, d$group, sep = ":"))
+    aua_norm(b); aua_compare(omic, "same session, export and load", aua_da(b, "renamed"), truth, now) })
+  e2e_stop_driver(b$driver)
+  if (omic != "transcriptomics") { r <- aua_start("", omic, lane, root = b$root, import = FALSE)
+    step("session restored in a new app", { aua_compare(omic, "app restarted, session loaded", aua_da(r, "restored"), truth, now); aua_tab(r); aua(omic, "design page after the restore lists:", try(.uxd_runs(r), silent = TRUE), "| messages:", .uxd_notes(r, "after restore")) }); e2e_stop_driver(r$driver) }
+  o <- aua_start(paste0("AUAopen-", lane_id), omic, lane, import = FALSE)
+  step("folder opened", { aua_tab(o); e2e_click_input_id(o$driver, e2e_input_id(omic, "design", "show_import_modal"), timeout = 120000L); f <- e2e_input_id(omic, "design", if (prot) "import_dir_text" else "import_dir")
+    e2e_wait_for_input_id(o$driver, f, timeout = 60000L); e2e_set_input_and_idle(o$driver, f, folder, timeout = 60000L); e2e_click_input_id(o$driver, e2e_input_id(omic, "design", "confirm_import"), timeout = 120000L)
+    e2e_wait_for_step_status(o$driver, omic, "design_matrix", "complete", timeout = 300000L); aua(omic, "folder opened:", .uxd_notes(o, "opened"))
+    if (!prot) { aua_contrast(o, unlist(lane$groups)[[1L]], unlist(lane$groups)[[2L]]); aua_save(o, "saved again"); aua(omic, "contrasts:", readLines(.uxd_file(o, "contrast_strings.tab"))) }
+    d <- .uxd_design_file(o); aua(omic, "design:", paste(d$Run, d$group, sep = ":")); aua_norm(o); aua_compare(omic, "opened in a new project, saved again", aua_da(o, "opened"), truth, now) })
+  e2e_stop_driver(o$driver); expect_true(TRUE)
+})
+aua_lane <- strsplit(Sys.getenv("MULTISCHOLAR_AUA", "lipidomics:lipid_canonical"), ":")[[1L]]; aua_main(aua_lane[[1L]], aua_lane[[2L]])
