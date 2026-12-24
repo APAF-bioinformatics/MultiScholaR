@@ -36,6 +36,11 @@ library(testthat)
   gsub("/[^ ]*/", "<dir>/", lines)
 }
 
+.trx_session_tables <- function(directory) {
+  files <- list.files(directory, pattern = "[.](csv|tsv)$", recursive = TRUE)
+  stats::setNames(tools::md5sum(file.path(directory, files)), files)
+}
+
 test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, run: same tables, told in the report", {
   skip_if_no_e2e_browser()
   skipWithoutTrxDeclReference()
@@ -142,6 +147,13 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     expect_match(notes, "limma-voom")
     reports$second <- finish(second, labels[["second"]])
     e2e_assert_no_error_notifications(second)
+    # Compared before the second load below, which moves these files out of the project.
+    loaded <- list(
+      integration = unname(tools::md5sum(file.path(paths$second$integration_dir, "transcriptomics_normalized_data.tsv"))),
+      record = jsonlite::read_json(file.path(paths$second$source_dir, "analysis_record.json"), simplifyVector = FALSE),
+      tables = .trx_session_tables(paths$second$da_output_dir),
+      summary = lapply(c(QC_figures = "QC_figures", Publication_tables = "Publication_tables"),
+        function(name) sort(list.files(file.path(paths$second$results_summary_dir, name), recursive = TRUE))))
     # Load again over the finished analysis: asked first; the window stays alive and the step can be run again.
     e2e_switch_workflow_tab(second, "transcriptomics", "de", timeout = timeout)
     e2e_click_testid(second, "trx-da-load-session", timeout = timeout)
@@ -158,21 +170,15 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     e2e_assert_no_error_notifications(second)
   })
 
-  tables <- lapply(paths, function(p) {
-    files <- list.files(p$da_output_dir, pattern = "[.](csv|tsv)$", recursive = TRUE)
-    stats::setNames(tools::md5sum(file.path(p$da_output_dir, files)), files)
-  })
+  tables <- list(first = .trx_session_tables(paths$first$da_output_dir), second = loaded$tables)
   expect_true(length(tables$first) > 0L)
   expect_identical(unname(tables$second), unname(tables$first))
   expect_identical(names(tables$second), names(tables$first))
-  integration <- vapply(paths, function(p) {
-    unname(tools::md5sum(file.path(p$integration_dir, "transcriptomics_normalized_data.tsv")))
-  }, "")
-  expect_identical(integration[["second"]], integration[["first"]])
+  expect_identical(loaded$integration,
+    unname(tools::md5sum(file.path(paths$first$integration_dir, "transcriptomics_normalized_data.tsv"))))
 
-  records <- lapply(paths, function(p) {
-    jsonlite::read_json(file.path(p$source_dir, "analysis_record.json"), simplifyVector = FALSE)
-  })
+  records <- list(first = jsonlite::read_json(file.path(paths$first$source_dir, "analysis_record.json"),
+    simplifyVector = FALSE), second = loaded$record)
   operations <- lapply(records, function(record) vapply(record$steps, function(step) step$operation, ""))
   expect_identical(operations$second, operations$first)
   expect_true(all(c("trx_expression_filter", "trx_qc_finalize", "trx_ruvs") %in% operations$second))
@@ -184,7 +190,7 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
   expect_identical(text$second, text$first)
 
   for (name in c("QC_figures", "Publication_tables")) {
-    copied <- lapply(paths, function(p) sort(list.files(file.path(p$results_summary_dir, name), recursive = TRUE)))
-    expect_identical(copied$second, copied$first, info = name)
+    expect_identical(loaded$summary[[name]], sort(list.files(file.path(paths$first$results_summary_dir, name),
+      recursive = TRUE)), info = name)
   }
 })
