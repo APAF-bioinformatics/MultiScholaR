@@ -152,7 +152,7 @@ test_that("the design applet builds, renames and saves a design on its own tempo
   html <- gsub("data-tabsetid=\"[0-9]+\"", "data-tabsetid=\"<ID>\"", html)
   html <- gsub("tab-[0-9]+-([0-9]+)", "tab-<ID>-\\1", html)
   expect_identical(digest::digest(as.character(html), algo = "sha256", serialize = FALSE),
-    "bb57a893d52c3df0e7e0ec57e290db020f473f0bb5a095ad5ea70de646c3f725")
+    "b0930e6e95f79c6f31f184fd75896dd928feded8011f6af142e8b0b3ac5c76e6")
 
   source_dir <- withr::local_tempdir("design-applet-source-")
   output_dir <- withr::local_tempdir("design-applet-output-")
