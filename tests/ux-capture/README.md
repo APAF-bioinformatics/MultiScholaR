@@ -4,8 +4,8 @@ Nothing here is run by the test suite or changes the app. Runs happen on GitHub 
 
 `run-route.R <route> journey` drives one route and writes, per page and state: full-page PNGs at 1440x900 and 1366x768
 (dark, the app's default), one light PNG per page, and a JSON of the page. Then per page: axe-core scan, Tab-key walk,
-downloads. `run-route.R <route> controls` uses its own app sessions and operates every control (before data, and after
-the journey) into `controls.json`.
+downloads. `run-route.R <route> early|after` is the control test in its own app sessions: every control operated before any data
+(`early`) or after the journey (`after`), into `controls.json`. Each route and mode is its own run.
 
 ## Launch for a commit
 

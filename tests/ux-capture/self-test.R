@@ -49,6 +49,7 @@ for (i in 1:3) uxShot(x$driver, paste0("shot", i), "self-test", force = TRUE)
 uxPagePass(x$driver, out, deadline = Sys.time() + 180)
 close(x)
 .uxc$limit <- 20L
+.uxc$sweep_home <- TRUE
 done <- uxControlPhase("after", make, function(x) TRUE, close, 420, finding = function(...) cat("finding", ..., "\n"))
 uxWriteControls(out)
 uxWriteInventory()

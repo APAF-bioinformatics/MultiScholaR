@@ -106,7 +106,10 @@ uxObserve <- function(driver, action, project_root = NULL, limit = .uxc$limit) {
   seconds <- round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1)
   after <- uxState(driver)
   console <- uxNewConsole(driver)
-  if (!idle) return(list(result = sprintf("timed out: app still busy after %d s", limit), seconds = seconds, console = console))
+  if (!idle) {
+    return(list(result = sprintf("timed out: app still busy after %d s", limit), seconds = seconds, detail = .ux$idle_note,
+      console = console))
+  }
   if (is.null(after) || isTRUE(after$disconnected)) {
     return(list(result = "app disconnected", seconds = seconds, console = console))
   }
@@ -263,6 +266,13 @@ uxSweepPage <- function(driver, state, phase, x, only = NULL) {
   page <- uxPageTitle(state)
   if (!is.null(only) && !grepl(only, page)) return(invisible())
   key <- uxPageKey(state)
+  # Home's tiles add omics and start projects: swept by the shell route only, so other routes keep their own project.
+  if (!isTRUE(.uxc$sweep_home) && any(vapply(state$tab_path, function(p) identical(p$value, "home"), logical(1)))) {
+    for (c in uxControlList(driver)) {
+      if (is.null(.uxc$records[[paste(phase, c$key)]])) uxRecord(phase, page, c, list(operated = FALSE, reason = "Home page: operated by the shell route"))
+    }
+    return(invisible())
+  }
   started <- Sys.time()
   page_end <- min(started + .uxc$page_seconds, .uxc$deadline)
   operated <- 0L

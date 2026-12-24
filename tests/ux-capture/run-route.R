@@ -1,11 +1,11 @@
 # UX capture of one route (test tooling only; see tests/ux-capture/README.md). From the package root:
 #   MULTISCHOLAR_UX_CAPTURE_DIR=ux-out Rscript tests/ux-capture/run-route.R <route> <journey|controls>
 # journey: drives the route and captures every page and state, then scans each page (axe-core, Tab key, downloads).
-# controls: its own app sessions; operates every control before data (press too early, bad input) and after the journey.
+# early, after: the control test, in its own app sessions: before any data (press too early, bad input), after the journey.
 # The exit status is 0 whenever evidence was produced; app failures are findings, written to findings.json.
 
 arguments <- commandArgs(trailingOnly = TRUE)
-if (length(arguments) != 2L || !arguments[[2L]] %in% c("journey", "controls")) stop("usage: run-route.R <route> <journey|controls>")
+if (length(arguments) != 2L || !arguments[[2L]] %in% c("journey", "early", "after")) stop("usage: run-route.R <route> <journey|early|after>")
 route <- arguments[[1L]]
 mode <- arguments[[2L]]
 root <- Sys.getenv("MULTISCHOLAR_UX_CAPTURE_DIR")
@@ -41,6 +41,9 @@ h$e2e_launch_spec <- function(launch_surface = "run_app") {
     gost_double = nzchar(Sys.getenv("UX_GOST_DOUBLE")), python = Sys.getenv("RETICULATE_PYTHON"))
   launch <- function() {
     setwd(app_root)
+    # shinytest2 sets warn = 2 in the app's process when the runner is started from the package root (the lanes start
+    # from tests/testthat and do not get it): warnings must not become errors, so the app behaves as shipped
+    options(warn = 0)
     if (nzchar(python)) Sys.setenv(RETICULATE_PYTHON = python)
     options(multischolar.test_mode = test_mode)
     if (!shipped_ruv) options(MultiScholaR.ruv_design_panel = FALSE)
@@ -181,7 +184,7 @@ write_summary <- function() {
     minutes = round(as.numeric(difftime(Sys.time(), started, units = "mins")), 1),
     pages_captured = length(.ux$seen_pages), tabs_in_inventory = length(.ux$tabs_found),
     tabs_captured = sum(names(.ux$tabs_found) %in% .ux$seen_tabs), captures = .ux$seq, png = pngs, findings = length(findings))
-  if (identical(mode, "controls") && file.exists(file.path(out, "controls.json"))) {
+  if (!identical(mode, "journey") && file.exists(file.path(out, "controls.json"))) {
     controls <- jsonlite::fromJSON(file.path(out, "controls.json"), simplifyVector = FALSE)
     summary$controls_total <- controls$total
     summary$controls_operated <- controls$operated
@@ -201,21 +204,16 @@ if (identical(mode, "journey")) {
   jsonlite::write_json(x$notes, file.path(out, "notes.json"), auto_unbox = TRUE, null = "null", pretty = TRUE)
   stop_context(x)
 } else {
-  seconds <- 60 * as.numeric(Sys.getenv("UX_CONTROL_MINUTES", "48"))
+  # One control-test phase per run: "early" (before any data: press too early, bad files on the import page) or "after"
+  # (the finished journey).
+  seconds <- 60 * as.numeric(Sys.getenv("UX_CONTROL_MINUTES", "52"))
+  .uxc$sweep_home <- identical(route, "shell")
   make <- function(name) { x <- new_context(name); start(x); x }
-  stages_to <- function(last) definition$stages[seq_len(match(last, names(definition$stages)))]
-  phase <- function(name, stages, seconds, only = NULL) {
-    uxControlPhase(name, make, function(x) run_stages(x, stages, name), stop_context, seconds, only = only, finding = finding)
-  }
-  if (!isTRUE(definition$applet) && !route %in% c("shell", "chooser")) {
-    # before any data: press too early, and bad files on the import page
-    phase("early", definition$stages[1L], seconds * 0.35)
-    write_summary()
-    stages <- if (is.null(definition$sweep_after)) definition$stages else stages_to(definition$sweep_after)
-    completed <- phase("after", stages, seconds * 0.65, only = definition$sweep_only)
-  } else {
-    completed <- phase("after", definition$stages, seconds)
-  }
+  stages <- definition$stages
+  if (identical(mode, "early")) stages <- stages[1L]
+  if (identical(mode, "after") && !is.null(definition$sweep_after)) stages <- stages[seq_len(match(definition$sweep_after, names(stages)))]
+  completed <- uxControlPhase(mode, make, function(x) run_stages(x, stages, mode), stop_context, seconds,
+    only = if (identical(mode, "after")) definition$sweep_only, finding = finding)
   uxWriteControls(out)
 }
 uxWriteInventory()

@@ -166,30 +166,42 @@ uxState <- function(driver) {
   tryCatch(jsonlite::fromJSON(driver$get_js(uxStateJs, timeout = 30000), simplifyVector = FALSE), error = function(e) NULL)
 }
 
-uxIdleJs <- paste0("(function(){var r=Array.from(document.querySelectorAll('.recalculating')).some(function(e){",
-  "return e.id!=='test_state_digest'&&(!e.checkVisibility||e.checkVisibility());});if(r){return 2;}",
-  "return document.documentElement.classList.contains('shiny-busy')?1:0;})()")
+# Quiet = no Shiny output or input event for `duration` ms (the test-mode state digest, which recalculates every 250 ms,
+# is left out) and the page not continuously busy. Not shinytest2's wait_for_idle: with the digest a quiet window of
+# 300 ms or more never occurs, and every wait ran to its limit (runs 51424543040, 51424548037, 51469078005).
+uxIdleJs <- r"---(
+(function(){
+  var now=Date.now();
+  if(!window.__uxHooked&&window.jQuery){
+    window.__uxHooked=true; window.__uxLast=now; window.__uxName=''; window.__uxBusyAt=null;
+    jQuery(document).on('shiny:value shiny:error shiny:recalculating shiny:inputchanged', function(e){
+      var n=String(e.name||(e.target&&e.target.id)||'');
+      if(n==='test_state_digest'||n.indexOf('.clientdata')===0){return;}
+      window.__uxLast=Date.now(); window.__uxName=n;
+    });
+    var busy=function(){var b=document.documentElement.classList.contains('shiny-busy');
+      if(b&&!window.__uxBusyAt){window.__uxBusyAt=Date.now();}else if(!b){window.__uxBusyAt=null;}};
+    new MutationObserver(busy).observe(document.documentElement,{attributes:true,attributeFilter:['class']}); busy();
+  }
+  return JSON.stringify({quiet:now-(window.__uxLast||now), busy:window.__uxBusyAt?now-window.__uxBusyAt:0, last:window.__uxName||''});
+})()
+)---"
 
-# Not shinytest2's wait_for_idle: in test mode the app's state digest output recalculates every 250 ms, so a quiet
-# window longer than that never occurs and every wait ran to its limit (runs 51424543040, 51424548037). A single busy
-# sample is ignored; two in a row, or a visibly recalculating output, start the quiet window again. Always returns by
-# `timeout` (ms): TRUE when quiet for `duration` (ms).
-uxIdle <- function(driver, duration = 450, timeout = 8000) {
-  end <- Sys.time() + timeout / 1000
-  quiet <- 0
-  busy <- 0L
-  while (Sys.time() < end) {
-    value <- tryCatch(driver$get_js(uxIdleJs, timeout = 5000), error = function(e) 1L)
-    if (identical(as.integer(value), 0L)) {
-      busy <- 0L
-      quiet <- quiet + 150
-    } else {
-      busy <- busy + 1L
-      if (identical(as.integer(value), 2L) || busy >= 2L) quiet <- 0
-    }
-    if (quiet >= duration) return(TRUE)
+# Always returns by `timeout` (ms): TRUE when quiet for `duration` (ms). A timeout leaves what was still going on in
+# .ux$idle_note.
+uxIdle <- function(driver, duration = 500, timeout = 8000) {
+  started <- Sys.time()
+  end <- started + timeout / 1000
+  state <- NULL
+  repeat {
+    state <- tryCatch(jsonlite::fromJSON(driver$get_js(uxIdleJs, timeout = 5000)), error = function(e) NULL)
+    elapsed <- as.numeric(difftime(Sys.time(), started, units = "secs")) * 1000
+    if (!is.null(state) && elapsed >= duration && state$quiet >= duration && state$busy < 700) return(TRUE)
+    if (Sys.time() >= end) break
     Sys.sleep(0.15)
   }
+  .ux$idle_note <- if (is.null(state)) "the page did not answer" else
+    sprintf("busy for %.0f s without a break; last Shiny event %.0f s ago (%s)", state$busy / 1000, state$quiet / 1000, state$last)
   FALSE
 }
 
