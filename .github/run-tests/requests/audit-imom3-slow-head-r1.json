@@ -1,0 +1,32 @@
+{
+ "requested_by": "Second re-audit of ux-fix2-import-omics-1224: the import in the real app, made-up data",
+ "label": "re-audit 2 import-omics slow head",
+ "package_commit": "13417f5ca64cd4600dbf79566524df57c073fb14",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/audit-imom/run.R",
+   "args": [
+    "slow",
+    "head"
+   ],
+   "out": "audit-out",
+   "timeout_minutes": 60
+  }
+ ]
+}
