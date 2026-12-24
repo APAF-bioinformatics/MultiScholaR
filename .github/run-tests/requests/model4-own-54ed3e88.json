@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX fix model: own tests after correcting two of their expectations",
+  "label": "model4-own-54ed3e88",
+  "package_commit": "54ed3e8822c36c16c94ec9e04dadb947ac0412b9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-model.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
