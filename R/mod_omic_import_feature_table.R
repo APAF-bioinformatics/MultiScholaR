@@ -342,10 +342,11 @@ omicImportFormatStatus <- function(detected_format, labels, sample_columns) {
 
 #' The count table's card: what will be read with the chosen columns.
 #' @param data The count table.
-#' @param id_col,name_col The chosen gene ID and gene name columns.
+#' @param id_col,name_col The chosen gene ID and gene name columns (`""` when no name column is chosen).
+#' @param samples The columns the import takes as samples.
+#' @param refusal Why the import would refuse this table; `character()` when it would not.
 #' @noRd
-omicImportCountsStatus <- function(data, id_col, name_col) {
-    samples <- setdiff(names(data), c(id_col, name_col))
+omicImportCountsStatus <- function(data, id_col, name_col, samples, refusal = character()) {
     text <- samples[!vapply(data[samples], is.numeric, logical(1))]
     if (!length(samples)) {
         return(shiny::tags$div(class = "alert alert-danger",
@@ -356,9 +357,11 @@ omicImportCountsStatus <- function(data, id_col, name_col) {
             "These sample columns hold text, so they cannot be read as counts: %s. Check the gene ID and gene name columns below, or choose another file.",
             paste(text, collapse = ", "))))
     }
+    if (length(refusal)) return(shiny::tags$div(class = "alert alert-danger", refusal))
+    named <- if (length(name_col) && nzchar(name_col)) name_col else "none (your gene IDs are used as names)"
     shiny::tags$div(class = "alert alert-success", sprintf(
         "Read as: %s genes, %s samples. Gene ID column: %s. Gene name column: %s. Check that these are right.",
-        format(nrow(data), big.mark = ","), format(length(samples), big.mark = ","), id_col, name_col))
+        format(nrow(data), big.mark = ","), format(length(samples), big.mark = ","), id_col, named))
 }
 
 #' A column choice's status: empty (optional, or a prompt), not found, or found with its message.
@@ -834,11 +837,22 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
 
     output$file_loaded <- shiny::reactive(!is.null(local_data$assay1_data))
     shiny::outputOptions(output, "file_loaded", suspendWhenHidden = FALSE)
+    # The import's own check, without writing anything: a card is red whenever Process would refuse.
+    import_refusal <- shiny::reactive({
+        if (is.null(input$assay1_name)) return(character())
+        request <- import_request(list())
+        request$assay2_data <- local_data$assay2_data
+        tryCatch({
+            suppressMessages(suppressWarnings(import$process(request, config)))
+            character()
+        }, error = function(e) omicImportShownMessage(conditionMessage(e)))
+    })
     output$format_detection_status <- shiny::renderUI({
         shiny::req(local_data$detected_format)
         if (identical(local_data$detected_format, "trx_counts")) {
-            shiny::req(local_data$assay1_data, input[[ids[["id_col"]]]])
-            return(omicImportCountsStatus(local_data$assay1_data, input[[ids[["id_col"]]]], input$annotation_col))
+            shiny::req(local_data$assay1_data, id_col())
+            return(omicImportCountsStatus(local_data$assay1_data, id_col(), annotation_col(), sample_columns(),
+                import_refusal()))
         }
         omicImportFormatStatus(local_data$detected_format, import$format_labels,
             local_data$assay1_import_result$sample_columns)
@@ -948,14 +962,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                 paste0(local_data$assay2_shown, ": ")))
         }
         # The import's own check, without writing anything: the card is red whenever Process would refuse.
-        if (isTRUE(first$valid) && !length(errors) && !is.null(input$assay1_name)) {
-            request <- import_request(list())
-            request$assay2_data <- local_data$assay2_data
-            errors <- tryCatch({
-                suppressMessages(suppressWarnings(import$process(request, config)))
-                character()
-            }, error = function(e) omicImportShownMessage(conditionMessage(e)))
-        }
+        if (isTRUE(first$valid) && !length(errors)) errors <- import_refusal()
         first$errors <- c(first$errors, errors)
         first$valid <- isTRUE(first$valid) && !length(errors)
         first$warnings <- c(first$warnings, warnings)
