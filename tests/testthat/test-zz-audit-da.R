@@ -93,6 +93,7 @@ for (o in c("lipidomics", "metabolomics")) local({
 
 # ---- transcriptomics ----
 trxLane <- function(n, ids = "text", ruv = NULL, test = NULL, k = NULL, design_id = NULL, rule = NULL) {
+  options(audit.panel = !is.null(design_id))
   src <- normalizePath(testthat::test_path("..", "testdata", "e2e", "trx_screen")); dir <- file.path(tempdir(), paste0("in-", n)); dir.create(dir, showWarnings = FALSE)
   x <- utils::read.delim(file.path(src, "counts.tsv"), check.names = FALSE)
   if (ids == "plain") x$GeneID <- 1000L + seq_len(nrow(x))
