@@ -492,8 +492,10 @@ setupFolderHasHardLinks <- function(folder, linkFn = file.link) {
   !identical(result, FALSE)
 }
 
-#' G6-11. What Continue says about a proteomics project's folder. A project that exists is never refused, and its own
-#' folder is judged; a new one is judged by the folder it will be made in.
+#' G6-11. What Continue says about an analysis's project folder. A folder that refuses the file lock cannot run any omic
+#' (seen on a Windows network share: each omic's server failed to start), so a new project there is not made and an
+#' existing one is not opened. An existing project with another problem opens with a warning; its own folder is judged,
+#' a new one by the folder it will be made in.
 #' @param project_dir The folder chosen.
 #' @param base_dir The project's folder.
 #' @param problemFn,linksFn The two checks (arguments, so that tests can make them fail).
@@ -504,16 +506,22 @@ setupFolderVerdict <- function(project_dir, base_dir, problemFn = setupFolderPro
   existing <- dir.exists(base_dir)
   folder <- if (existing) base_dir else project_dir
   problem <- problemFn(folder)
+  if (!is.null(problem) && existing && grepl("cannot be locked", problem, fixed = TRUE)) {
+    return(list(refusal = paste0("MultiScholaR cannot open this project here: files in its folder cannot be locked, which ",
+      "MultiScholaR needs (network folders often cannot). Copy the project to this computer's own disk and open it ",
+      "there."), warnings = character()))
+  }
   if (!is.null(problem) && !existing) {
     return(list(refusal = paste0("MultiScholaR cannot work in this folder: ", problem,
       ". Choose a folder on this computer's own disk."), warnings = character()))
   }
   list(refusal = NULL, warnings = c(
-    if (!is.null(problem)) paste0("This project's folder may not work: ", problem,
+    lock = if (!is.null(problem)) paste0("This project's folder may not work: ", problem,
       ". If a step fails, copy the project to this computer's own disk."),
-    if (!isTRUE(linksFn(folder))) paste("This disk cannot create hard links (USB drives in exFAT or FAT32 format, and",
-      "some network folders): new DIA and DIA with limpa imports do not work on it. LFQ and TMT imports, and DIA",
-      "projects already imported here, run. For new DIA data, choose a folder on this computer's own disk.")))
+    links = if (!isTRUE(linksFn(folder))) paste("This disk cannot create hard links (USB drives in exFAT or FAT32 format, and",
+      "some network folders): new DIA and DIA with limpa imports do not work on it. LFQ and TMT imports run. An",
+      "exported DIA session can be loaded and analysed here, but peptide quality control does not work. For DIA",
+      "data, copy the project to this computer's own disk, or make a new one there.")))
 }
 
 #' KIT-374. Create a folder (a function, so tests can make it fail).
@@ -892,10 +900,11 @@ app_server <- function(input, output, session) {
       return()
     }
 
-    # G6-11: a new project that cannot work is refused before any work is done; an existing one never is. Only
-    # proteomics saves its tables this way (the failures seen were there).
-    folder_verdict <- if ("proteomics" %in% values$selected_omics) {
-      setupFolderVerdict(project_dir, file.path(project_dir, label))
+    # G6-11: a project that cannot run is refused before any work is done. Every omic locks files in its project; only
+    # proteomics (DIA) needs hard links. Integration has not been tried on such a folder and is not judged.
+    folder_verdict <- if (any(c("proteomics", "lipidomics", "metabolomics", "transcriptomics") %in% values$selected_omics)) {
+      setupFolderVerdict(project_dir, file.path(project_dir, label),
+        linksFn = if ("proteomics" %in% values$selected_omics) setupFolderHasHardLinks else function(folder) TRUE)
     }
     if (!is.null(folder_verdict$refusal)) {
       showFolderProblem(folder_verdict$refusal)
@@ -961,7 +970,10 @@ app_server <- function(input, output, session) {
       setup_action("create_new")
     }
     # G6-11: after the question about an existing project, so that it comes first.
-    for (warning_text in folder_verdict$warnings) showNotification(warning_text, type = "warning", duration = NULL)
+    for (name in names(folder_verdict$warnings)) {
+      showNotification(folder_verdict$warnings[[name]], type = "warning", duration = NULL,
+        id = paste0("setup_folder_", name))
+    }
   })
 
   # Reactive value to control the setup process

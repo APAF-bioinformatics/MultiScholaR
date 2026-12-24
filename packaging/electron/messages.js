@@ -20,8 +20,9 @@ function startFailure(kind, detail, files) {
 
 // What is true after a stop, in the words of the page's own banner (disconnectNoticeText).
 const STOPPED = 'Result files already written are in your project folder, but the open analysis cannot be continued: '
-  + 'MultiScholaR starts empty. If you exported a session on the Normalization tab, you can load it on the differential '
-  + 'analysis tab.';
+  + 'MultiScholaR starts empty. If you exported a session on the Normalization tab, you can load it with "Load Filtered '
+  + 'Session" on the Differential Expression tab (Differential Analysis for lipids and metabolites). If you saved a DIA '
+  + 'peptide checkpoint, you can open it on the Proteomics page with "Open peptide checkpoint".';
 
 // G6-03: R ends after the first page.
 function engineStopped(files) {
@@ -81,7 +82,9 @@ function closeQuestion(state) {
   if (unsaved.length > 0) {
     parts.push(`MultiScholaR cannot reopen this analysis after it is closed. Not exported:\n${unsaved.join('\n')}`);
   }
-  parts.push('Files already written to your project folder stay there.');
+  parts.push('Files already written to your project folder stay there. A differential analysis writes its result files '
+    + 'there, but its settings are added to the study parameters record only when you press "Save Workflow Arguments" on '
+    + 'the summary tab.');
   return {
     title: 'Close MultiScholaR?',
     message: state.running ? 'A step is still running.' : 'Finished steps have not been exported.',
@@ -90,4 +93,17 @@ function closeQuestion(state) {
   };
 }
 
-module.exports = { startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, NOT_ANSWERING };
+// A question that had to wait for another box is asked about the state as it is when it can be shown. `open` gives the
+// box that is on screen (or null), `read` the page's state. Resolves with null when the open box offers closing itself.
+async function stateWhenFree(open, read) {
+  for (;;) {
+    while (open()) {
+      if (open().kind === 'hang') return { dropped: true };
+      await open().done;
+    }
+    const state = await read();
+    if (!open()) return { state };
+  }
+}
+
+module.exports = { stateWhenFree, startFailure, engineStopped, lowMemory, closeQuestion, PAGE_STOPPED, NOT_ANSWERING };

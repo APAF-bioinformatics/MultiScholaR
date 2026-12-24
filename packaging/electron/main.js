@@ -649,7 +649,8 @@ function pageState() {
 }
 
 async function confirmClose() {
-  const state = await pageState();
+  const { dropped, state } = await texts.stateWhenFree(() => openBox, pageState);
+  if (dropped) return;
   const question = texts.closeQuestion(state);
   if (question !== null) {
     const { buttons, ...box } = question;
