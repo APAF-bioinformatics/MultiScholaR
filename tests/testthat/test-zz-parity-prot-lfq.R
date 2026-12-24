@@ -21,10 +21,11 @@ zzProt <- function(lane_id) {
     e2e_set_input_and_idle(one, id("norm", "norm_qc_tabs"), "Correlation Filtering", timeout = 60000L); e2e_set_input_and_idle(one, id("norm", "min_pearson_correlation_threshold"), 0.4, timeout = 60000L)
     e2e_click_input_id(one, id("norm", "apply_correlation_filter"), timeout = 240000L); e2e_wait_for_r6_state(one, "proteomics", "correlation_filtered", timeout = 240000L)
     if (identical(lane_id, "prot_dia_limpa")) { e2e_click_input_id(one, id("norm", "apply_ruv_covariates"), timeout = 240000L); e2e_wait_for_r6_state(one, "proteomics", "ruv_covariates", timeout = 240000L) }
-    e2e_click_norm_export(one, "proteomics"); zzWait(function() length(list.files(p1$source_dir, "[.]msdia[.]tar$")) > 0L, 300, "the session file"); Sys.sleep(3); e2e_wait_for_idle(one, timeout = 240000L); zzNotes(one, "one export"); values(one, "one"); da(one); zzNotes(one, "one da")
+    e2e_click_norm_export(one, "proteomics"); zzWait(function() length(list.files(p1$source_dir, "[.]msdia[.]tar$")) > 0L, 300, "the session file"); Sys.sleep(3); e2e_wait_for_idle(one, timeout = 240000L); zzNotes(one, "one export"); e2e_switch_workflow_tab(one, "proteomics", "differential_expression"); for (v in list(list("da_q_val_thresh", 0.1), list("treat_lfc_cutoff", 0.2))) e2e_set_input_and_idle(one, id("da", v[[1]]), v[[2]], timeout = 60000L)
+    da(one); zzNotes(one, "one da"); values(one, "one"); n <- length(list.files(p1$source_dir, "[.]msdia[.]tar$")); e2e_switch_workflow_tab(one, "proteomics", "normalization"); e2e_click_norm_export(one, "proteomics"); try(zzWait(function() length(list.files(p1$source_dir, "[.]msdia[.]tar$")) > n, 120, "the second session file")); Sys.sleep(3); e2e_wait_for_idle(one, timeout = 240000L); zzNotes(one, "one export after da")
   }); one }
   one <- journey("ZZPone", "quantile"); p1 <- e2e_proteomics_project_paths(root, "ZZPone"); e2e_stop_driver(one)
-  t1 <- zzTables(p1$da_output_dir); archive <- list.files(p1$source_dir, "[.]msdia[.]tar$", full.names = TRUE)[[1]]
+  t1 <- zzTables(p1$da_output_dir); archive <- list.files(p1$source_dir, "[.]msdia[.]tar$", full.names = TRUE); archive <- archive[[which.max(file.mtime(archive))]]
   two <- start("ZZPtwo"); on.exit(try(e2e_stop_driver(two)), add = TRUE); p2 <- e2e_proteomics_project_paths(root, "ZZPtwo")
   e2e_with_failure_artifacts(two, "ZZPtwo", {
     dir.create(file.path(p2$protein_qc_dir %||% file.path(p2$results_dir, "protein_qc")), recursive = TRUE, showWarnings = FALSE); extra <- file.path(p2$results_dir, "protein_qc", "left_by_other_analysis.png"); dir.create(dirname(extra), recursive = TRUE, showWarnings = FALSE); writeLines("x", extra)

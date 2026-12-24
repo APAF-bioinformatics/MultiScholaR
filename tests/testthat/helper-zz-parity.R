@@ -63,7 +63,7 @@ zzDaNumbers <- function(dirA, dirB, tag) {
     cat("DA", tag, f, "rows", nrow(a), nrow(b)); id <- names(a)[[1L]]
     k <- intersect(as.character(a[[id]]), as.character(b[[id]])); a <- a[match(k, a[[id]]), ]; b <- b[match(k, b[[id]]), ]
     for (col in intersect(c("logFC", "raw_pvalue", "P.Value", "fdr_qvalue", "adj.P.Val"), intersect(names(a), names(b)))) cat(" |", col, "max diff", format(max(abs(a[[col]] - b[[col]]), na.rm = TRUE), digits = 4))
-    cat(" | signs flipped", sum(sign(a$logFC) != sign(b$logFC), na.rm = TRUE), "\n")
+    fc <- intersect(c("logFC", "log2FC"), names(a)); if (length(fc)) cat(" |", fc[1], "max diff", format(max(abs(a[[fc[1]]] - b[[fc[1]]]), na.rm = TRUE), digits = 4), "signs flipped", sum(sign(a[[fc[1]]]) != sign(b[[fc[1]]]), na.rm = TRUE)); cat("\n")
   }
 }
 # The record: every step with its settings, and the differences of two records.
@@ -132,9 +132,11 @@ zzApp <- function(omic, root, timeout = 240000L) {
   app$da <- function(driver, q = NULL, lfc = NULL, expect = "complete") {
     e2e_switch_workflow_tab(driver, omic, "de", timeout = timeout)
     if (!is.null(q)) app$set(driver, list(da_q_val_thresh = q), "da"); if (!is.null(lfc)) app$set(driver, list(treat_lfc_cutoff = lfc), "da")
-    for (try_n in 1:3) { zzClear(driver); e2e_click_da_run(driver, omic, timeout = timeout); Sys.sleep(2); e2e_wait_for_idle(driver, timeout = timeout)
+    for (try_n in 1:2) { zzClear(driver); e2e_click_da_run(driver, omic, timeout = timeout)
+      seen <- character(); for (k in 1:12) { Sys.sleep(.7); seen <- union(seen, zzText(driver, ".shiny-notification-content")) }
+      e2e_wait_for_idle(driver, timeout = timeout); seen <- union(seen, zzText(driver, ".shiny-notification-content"))
       done <- tryCatch({ e2e_wait_for_step_status(driver, omic, "differential_analysis", expect, timeout = 60000L); TRUE }, error = function(e) FALSE)
-      if (done) break; cat("!! DA not", expect, "after click", try_n, "\n"); zzNotes(driver, "DA click without a result"); cat("modal:", zzText(driver, ".modal-dialog"), "\n") }
+      if (done) break; cat("!! DA not", expect, "after click", try_n, "\n   notices seen:", paste(seen, collapse = " || "), "\n   modal:", zzText(driver, ".modal-dialog"), "\n   status text:", zzText(driver, paste0("#", id("da", "da_status"))), "\n") }
     if (!done) stop("the differential analysis never finished", call. = FALSE)
   }
   app$values <- function(driver, tag) {
@@ -152,10 +154,14 @@ zzApp <- function(omic, root, timeout = 240000L) {
     if (nzchar(trimws(question))) { if (confirm) zzClick(driver, id("da", "confirm_load_session")) else driver$get_js("document.querySelector('.modal-footer [data-dismiss=modal],.modal-footer [data-bs-dismiss=modal]').click(); true"); Sys.sleep(3); e2e_wait_for_idle(driver, timeout = timeout) }
     zzNotes(driver, "after load"); invisible(question)
   }
-  app$report <- function(driver, lane, label) report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label), experiment_label = label, case_id = paste0(label, "-report"), description = "audit", timeout = timeout)
+  app$report <- function(driver, lane, label) {
+    out <- tryCatch(report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label), experiment_label = label, case_id = paste0(label, "-report"), description = "audit", timeout = timeout), error = function(e) { cat("report step:", conditionMessage(e), "\n"); NULL })
+    zzNotes(driver, "report step"); found <- list.files(file.path(root, label, "results_summary", omic), "report.*[.]docx$", full.names = TRUE); cat("report file:", basename(found), file.size(found), "\n"); if (length(found)) found[[1]]
+  }
   app
 }
 zzReportLines <- function(path, labels) {
+  if (is.null(path)) return(character())
   body <- officer::docx_summary(officer::read_docx(path)); lines <- trimws(body$text[!is.na(body$text) & nzchar(trimws(body$text))])
   for (l in labels) lines <- gsub(l, "<project>", lines, fixed = TRUE)
   lines <- gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>", lines); gsub("/[^ ]*/", "<dir>/", lines)
@@ -211,3 +217,7 @@ zzLoadStep <- function(api, file, n, confirm = TRUE) {
 zzGroup <- function(api, tag) { wd <- api$workflow_data; d <- shiny::isolate(wd$design_matrix); o <- tryCatch(withWorkflowStateScope(shiny::isolate(wd$state_manager), function() shiny::isolate(wd$state_manager)$getState()@design_matrix), error = function(e) NULL)
   say <- function(x) if (is.null(x$group)) "no group" else paste0(class(x$group)[1], " {", paste(if (is.factor(x$group)) levels(x$group) else unique(x$group), collapse = ","), "}")
   zzSay("   group order ", tag, ": page's design ", say(d), "; state's design ", say(o)) }
+
+# With this option the app's own report template is used, not the test's short one.
+zzSeed <- e2e_seed_report_template
+e2e_seed_report_template <- function(...) if (isTRUE(getOption("zz.real_report"))) invisible(NULL) else zzSeed(...)

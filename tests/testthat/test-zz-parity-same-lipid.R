@@ -4,7 +4,7 @@ Sys.setenv(MULTISCHOLAR_E2E_RUV_PANEL = "1")
 # which figures and tables does the report of A take?
 zzSame <- function(omic) {
   skip_if_no_e2e_browser()
-  tag <- substr(omic, 1, 5); root <- file.path(tempdir(), paste0("ZZS-", tag)); dir.create(root); app <- zzApp(omic, root)
+  withr::local_options(zz.real_report = TRUE); tag <- substr(omic, 1, 5); root <- file.path(tempdir(), paste0("ZZS-", tag)); dir.create(root); app <- zzApp(omic, root)
   A <- zzStudy(paste0("sA_", tag), omic, seed = 41L); B <- zzStudy(paste0("sB_", tag), omic, seed = 42L)
   whole <- function(label, lane, method, ruv) {
     d <- app$start(label); e2e_with_failure_artifacts(d, label, {
