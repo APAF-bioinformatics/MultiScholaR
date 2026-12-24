@@ -1,0 +1,18 @@
+{
+  "requested_by": "independent audit of ux-fix2-enrich-1224 (9dddc5b8): probe of the tab after edits, a second run and a failed save, and of the term counts after the store",
+  "label": "audit enrich probe",
+  "package_commit": "ceae07d3fb60a39c9cd175863f9c7d642ca3811e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-audit-enrich-1224.R"],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
