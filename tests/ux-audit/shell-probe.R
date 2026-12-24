@@ -130,14 +130,25 @@ run("filewindow", function() {
   say("after Escape: folder window=", js(d, "!!document.querySelector('.sF-modalContainer')"), " setup window=", js(d, "!!document.getElementById('shiny-modal')")); shot(d, "folder-window-after-escape")
   d$stop()
 })
+run("values", function() {
+  d <- new_driver("values"); root <- withr::local_tempdir(); lane <- manifest[["prot_dia"]]
+  setup(d, "proteomics", "values", root); wait(d, "!!document.querySelector('[data-testid=prot-import-process]')", 120)
+  paths <- h$e2e_proteomics_project_paths(root, "values"); h$guiEntryInstallUniprotCache(paths)
+  f <- "JSON.stringify([(document.getElementById('proteomics_workflow-design_matrix-builder-formula_string')||{}).value,document.getElementById('proteomics_workflow-setup_import-capitalize_fasta')&&document.getElementById('proteomics_workflow-setup_import-capitalize_fasta').checked])"
+  say("formula at start: ", js(d, f)); Sys.sleep(10); say("formula idle 10 s: ", js(d, f))
+  h$e2e_upload_lane_inputs(d, lane); Sys.sleep(3); say("after upload: ", js(d, f)); h$e2e_click_process_import(d, "proteomics"); t0 <- Sys.time()
+  while (val(d, "proteomics", "setup_import") != "complete" && difftime(Sys.time(), t0, units = "secs") < 240) Sys.sleep(1); Sys.sleep(5); say("after import, nothing added: ", js(d, f))
+  js(d, "(function(){var e=document.getElementById('proteomics_workflow-design_matrix-builder-formula_string');e.value='~ 0 + group + batch';e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()"); Sys.sleep(3); say("typed: ", js(d, f))
+  menu(d, "home"); tick(d, "lipidomics"); wait(d, "!!document.getElementById('shiny-tab-lipidomics_tab')", 120); Sys.sleep(6); say("after adding lipidomics: ", js(d, f)); d$stop()
+})
 run("folders", function() {
-  d <- new_driver("folders"); root <- withr::local_tempdir(); locked <- file.path(root, "locked"); dir.create(locked); Sys.chmod(locked, "555")
+  d <- new_driver("folders"); root <- withr::local_tempdir(); locked <- file.path(root, "locked"); locked <- "/proc"
   setup(d, "transcriptomics", "one", locked); Sys.sleep(4); say("locked folder: ", js(d, notes), " | setup open ", js(d, "!!document.getElementById('experiment_label')")); shot(d, "locked")
   js(d, "(document.getElementById('start_analysis').click(),true)"); wait(d, "!!document.getElementById('experiment_label')"); Sys.sleep(2); say("Start again; box ", js(d, "document.getElementById('project_dir').value"), " notes ", js(d, notes))
   js(d, sprintf("(function(){var e=document.getElementById('experiment_label');e.value='two';e.dispatchEvent(new Event('change',{bubbles:true}));e=document.getElementById('project_dir');e.value='%s';e.dispatchEvent(new Event('change',{bubbles:true}));return true;})()", root)); Sys.sleep(1); say("preview: ", js(d, "document.getElementById('project_path_preview').innerText"), " notes ", js(d, notes))
   js(d, "(document.getElementById('confirm_setup').click(),true)"); say("page: ", wait(d, "!!document.querySelector('#shiny-tab-transcriptomics_tab h2')", 120)); Sys.sleep(3); say("dirs ", paste(list.files(root), collapse = ",")); d$stop()
   # reopen; add an omic the project never had
-  d <- new_driver("reopen"); writeLines("mine", file.path(root, "two", "results", "transcriptomics", "keep.tsv")); before <- tools::md5sum(list.files(file.path(root, "two"), recursive = TRUE, full.names = TRUE))
+  d <- new_driver("reopen"); kd <- file.path(root, "two", "results", "transcriptomics"); dir.create(kd, recursive = TRUE, showWarnings = FALSE); writeLines("mine", file.path(kd, "keep.tsv")); before <- tools::md5sum(list.files(file.path(root, "two"), recursive = TRUE, full.names = TRUE))
   wait(d, "!!document.getElementById('msr-announce')", 90); tick(d, "transcriptomics"); Sys.sleep(1); js(d, "(document.getElementById('start_analysis').click(),true)"); wait(d, "!!document.getElementById('experiment_label')"); Sys.sleep(1)
   js(d, sprintf("(function(){var s=function(i,v){var e=document.getElementById(i);e.value=v;e.dispatchEvent(new Event('change',{bubbles:true}));};s('experiment_label','two');s('project_dir','%s');return true;})()", root)); Sys.sleep(1); js(d, "(document.getElementById('confirm_setup').click(),true)"); wait(d, "!!document.getElementById('cancel_reuse')"); Sys.sleep(1); say("exists window: ", js(d, "document.getElementById('shiny-modal').innerText.replace(/\\s+/g,' ')"))
   esc(d); wait(d, "!!document.getElementById('experiment_label')"); Sys.sleep(1.5); say("Escape back to setup: ", js(d, "document.getElementById('experiment_label').value+' @ '+document.getElementById('project_dir').value"), " backdrops ", js(d, "document.querySelectorAll('.modal-backdrop').length"), " continue disabled ", js(d, "document.getElementById('confirm_setup').disabled"))
