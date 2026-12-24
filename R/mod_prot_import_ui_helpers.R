@@ -124,7 +124,7 @@ buildProtImportTmtPlexUi <- function(plexes, batchAliased = FALSE) {
   }
   lines <- vapply(plexes, function(p) {
     origin <- if (one_table) "" else paste0(" = ", p$file, if (!is.na(p$plex)) paste0(", ", p$plex))
-    count <- if (length(p$samples) == 1L) "1 channel; only one channel of this plex was read" else
+    count <- if (length(p$samples) == 1L) "1 channel" else
       paste(length(p$samples), "channels")
     paste0("Batch ", p$batch, origin, " (", count, "): ", paste(p$samples, collapse = ", "))
   }, character(1))
@@ -155,8 +155,8 @@ buildProtImportChannelModal <- function(channels, ns) {
   different <- "Different samples (several plexes)"
   same <- "The same samples, measured several times"
   repeats <- if (length(channels$repeated_plexes)) {
-    sprintf(paste0("%s hold the same channels with the same sample names. These may be separate plexes with general ",
-      "sample names, or the same samples measured several times (fractions or repeat injections): the headings cannot ",
+    sprintf(paste0("%s hold the same channels with the same sample names (every channel of one is also in another). ",
+      "These may be separate plexes with general sample names, or the same samples measured several times (fractions or repeat injections): the headings cannot ",
       "tell. What do they hold?"), paste(channels$repeated_plexes, collapse = ", "))
   }
   if (!n) {
