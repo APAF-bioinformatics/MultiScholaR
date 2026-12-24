@@ -1,6 +1,6 @@
 # Audit: when is the co-regulation grid drawn, does it move, and does an early click survive? (diagnosis, not a repeat of the test)
 suppressMessages({pkgload::load_all(".", quiet = TRUE, export_all = TRUE, helpers = FALSE); library(testthat)})
-dir.create("audit-out", showWarnings = FALSE); root <- normalizePath("."); setwd("tests/testthat")
+Sys.setenv(TESTTHAT = "true"); dir.create("audit-out", showWarnings = FALSE); root <- normalizePath("."); setwd("tests/testthat")
 e <- new.env(parent = asNamespace("MultiScholaR"))
 for (h in list.files(".", "^helper.*\\.R$")) try(sys.source(h, e), silent = TRUE)
 s <- readLines("test-kit438-coregulation-browser.R"); p <- tempfile(); writeLines(s[seq_len(grep("^test_that\\(", s)[1L] - 1L)], p); sys.source(p, e)
