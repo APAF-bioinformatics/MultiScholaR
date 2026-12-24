@@ -224,6 +224,10 @@ setMethod("resolveDuplicateFeatures",
         resolved_assay_list <- purrr::map(assay_names, function(assay_name) {
             message(sprintf("-- Processing Assay: %s --", assay_name))
             assay_tibble <- assay_list[[assay_name]]
+            # S-5: without an annotation column in the table, the identifier column is searched.
+            if (is.null(itsd_pattern_columns)) {
+                columns_to_check_for_itsd <- omicsItsdSearchColumn(colnames(assay_tibble), id_col, annot_col_slot_name)
+            }
 
             # --- Check required columns (primary ID and specific name col are always needed) ---
             required_cols <- c(id_col, specific_name_col)
