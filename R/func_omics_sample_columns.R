@@ -59,6 +59,9 @@ OMICS_VENDOR_NON_SAMPLE_COLUMNS <- c(
     "chromatographic peak width (min)", "identifications", "anova (p)", "max fold change", "highest mean",
     "lowest mean", "highest mean condition", "isotope distribution", "maximum abundance", "minimum cv%",
     "accepted compound id", "accepted description", "adducts", "formula", "score", "fragmentation score",
+    # Names as R or MZmine write them, and an unnamed row-number column
+    "m.z", "retention.time", "retention time", "row m/z", "row retention time", "row id", "similarity", "mean",
+    "", "unnamed: 0",
     "mass error (ppm)", "isotope similarity", "retention time error (mins)", "compound link",
     # Compound Discoverer
     "checked", "tags", "name", "calc. mw", "molecular weight", "rt [min]", "area (max.)", "# chemspider results",
@@ -70,7 +73,12 @@ OMICS_VENDOR_NON_SAMPLE_PATTERN <- "^(annot\\.|group area:|group cv|ratio:|p-val
 
 #' Columns of a gene count table that are not samples (exact lower-case names).
 #' @noRd
-OMICS_COUNT_NON_SAMPLE_COLUMNS <- c("length", "gene_length", "genelength", "effective_length", "effectivelength")
+OMICS_COUNT_NON_SAMPLE_COLUMNS <- c("length", "gene_length", "genelength", "effective_length", "effectivelength",
+    # Gene identifiers, positions and annotation
+    "entrezid", "entrez_id", "entrez", "entrezgene", "entrezgene_id", "entrez gene id", "ncbi_gene_id", "geneid",
+    "gene_id", "chr", "start", "end", "strand", "biotype", "gene_biotype", "gene_type",
+    # Row numbers
+    "", "row", "rownum", "row_number", "index", "unnamed: 0")
 
 #' Which columns are never samples, by their names.
 #' @param headers Column names as read (a `...<n>` suffix added to a repeated name is ignored).
@@ -84,7 +92,32 @@ omicsNonSampleColumns <- function(headers, layout = c("msdial", "lipidsearch", "
     known <- names %in% OMICS_VENDOR_NON_SAMPLE_COLUMNS | grepl(OMICS_VENDOR_NON_SAMPLE_PATTERN, names)
     if (layout == "lipidsearch") return(known | names %in% OMICS_LIPIDSEARCH_NON_SAMPLE_COLUMNS)
     pattern <- paste(OMICS_MSDIAL_NON_SAMPLE_PATTERNS, collapse = "|")
-    known | grepl(pattern, tolower(headers))
+    known <- known | grepl(pattern, tolower(headers))
+    # An MS-DIAL table saved without the rows above its names still repeats each group's name (average and standard
+    # deviation); a sample name is never repeated there.
+    if (any(names %in% c("alignment id", "peak id")) && any(names %in% c("average mz", "average rt(min)"))) {
+        known <- known | names %in% names[duplicated(names)]
+    }
+    # XCMS writes its counts per sample group between `npeaks` and `peakidx`.
+    from <- match("npeaks", names)
+    to <- match("peakidx", names)
+    if (!is.na(from) && !is.na(to) && to > from) known[seq(from, to)] <- TRUE
+    known
+}
+
+#' Which columns only number the rows: whole numbers from 0 or 1 in order, over at least three rows.
+#' @noRd
+omicsRowNumberColumns <- function(table) {
+    rows <- nrow(table)
+    unname(vapply(table, function(x) {
+        rows >= 3L && is.numeric(x) && !anyNA(x) && (all(x == seq_len(rows)) || all(x == seq_len(rows) - 1L))
+    }, logical(1)))
+}
+
+#' The columns of a count table that are not samples, among `columns`: by name, or because they number the rows.
+#' @noRd
+omicsCountNonSample <- function(table, columns) {
+    omicsNonSampleColumns(columns, "counts") | omicsRowNumberColumns(table[columns])
 }
 
 #' The statistic columns of an MS-DIAL alignment table: those marked `Average` or `Stdev` in a line above the names.
@@ -94,7 +127,7 @@ omicsNonSampleColumns <- function(headers, layout = c("msdial", "lipidsearch", "
 omicsStatisticColumns <- function(preamble, n_columns) {
     marked <- logical(n_columns)
     for (fields in preamble) {
-        at <- which(tolower(trimws(fields)) %in% c("average", "stdev"))
+        at <- which(tolower(trimws(gsub('"', "", fields))) %in% c("average", "stdev"))
         marked[at[at <= n_columns]] <- TRUE
     }
     marked

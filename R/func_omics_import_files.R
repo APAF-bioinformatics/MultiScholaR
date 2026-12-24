@@ -54,11 +54,10 @@ omicsImportCheckTextFile <- function(path) {
 }
 
 #' What the whole file holds that decides how it is read, without keeping it in memory: bytes above ASCII, a comma
-#' between two digits, a dot-grouped number, a quote; and, when there are bytes above ASCII, whether it is UTF-8.
+#' between two digits, a quote; and, when there are bytes above ASCII, whether it is UTF-8.
 #' @noRd
 omicsImportScanBytes <- function(path, chunk = 4194304L) {
-    found <- list(high = FALSE, comma = FALSE, grouped = FALSE, quote = FALSE)
-    patterns <- c(comma = "[0-9],[0-9]", grouped = "[0-9]\\.[0-9][0-9][0-9]\\.[0-9]", quote = "\"")
+    found <- list(high = FALSE, comma = FALSE, quote = FALSE)
     connection <- gzfile(path, "rb")
     tail <- raw()
     repeat {
@@ -66,8 +65,10 @@ omicsImportScanBytes <- function(path, chunk = 4194304L) {
         if (!length(bytes)) break
         if (!found$high) found$high <- any(bytes >= as.raw(128L))
         joined <- c(tail, bytes)
-        for (name in names(patterns)) {
-            if (!found[[name]]) found[[name]] <- length(grepRaw(patterns[[name]], joined)) > 0L
+        if (!found$quote) found$quote <- length(grepRaw("\"", joined, fixed = TRUE)) > 0L
+        # The pattern is searched only where there is a comma at all (the search itself is slow).
+        if (!found$comma && length(grepRaw(",", joined, fixed = TRUE))) {
+            found$comma <- length(grepRaw("[0-9],[0-9]", joined)) > 0L
         }
         tail <- utils::tail(bytes, 16L)
     }
@@ -117,6 +118,8 @@ omicsImportTextLayout <- function(path) {
         ";"
     } else if (count(",") > 0L) {
         ","
+    } else if (count("|") > 0L) {
+        "|"
     }
     list(skip = skip, header = header, delim = delim, encoding = encoding, scan = scan,
         preamble = strsplit(lines[seq_len(skip)], delim %||% "\t", fixed = TRUE))
@@ -130,10 +133,10 @@ omicsImportTextLayout <- function(path) {
 #' @param columns The layout for `omicsNonSampleColumns()`.
 #' @return `"."` or `","`; an `omics_import_unreadable` error naming a column and a value.
 #' @noRd
-omicsImportDecimalMark <- function(path, delim, layout, columns) {
+omicsImportDecimalMark <- function(path, delim, layout, columns, grouped = FALSE) {
     scan <- layout$scan
     # With commas as the separator, a comma inside a cell needs quotes.
-    needed <- (scan$comma && (!identical(delim, ",") || scan$quote)) || scan$grouped || identical(delim, ";")
+    needed <- (scan$comma && (!identical(delim, ",") || scan$quote)) || grouped || identical(delim, ";")
     if (!needed) return(".")
     table <- tryCatch(vroom::vroom(path, delim = delim, skip = layout$skip, altrep = FALSE, progress = FALSE,
         show_col_types = FALSE, col_types = vroom::cols(.default = vroom::col_character()),
@@ -187,6 +190,17 @@ omicsImportDecimalMark <- function(path, delim, layout, columns) {
     "."
 }
 
+#' A number grouped by points, such as 1.234.567, is read as text: such a table is checked cell by cell, and refused
+#' when the column can be a sample.
+#' @noRd
+omicsImportCheckGrouped <- function(data, path, delim, layout, columns) {
+    grouped <- any(vapply(data, function(x) {
+        is.character(x) && any(grepl("^[+-]?[0-9]{1,3}(\\.[0-9]{3}){2,}$", x, perl = TRUE))
+    }, logical(1)))
+    if (grouped) omicsImportDecimalMark(path, delim, layout, columns, grouped = TRUE)
+    invisible(data)
+}
+
 #' The locale a table is read with: its encoding and decimal mark, and no thousands mark.
 #' @noRd
 omicsImportLocale <- function(encoding, decimal) {
@@ -222,6 +236,8 @@ readOmicsImportTable <- function(path, skip_rows = 0, columns = "msdial") {
         error = function(e) {
             omicsImportAbort("The file could not be read as a table.", "omics_import_unreadable")
         })
+    omicsImportCheckGrouped(data, path, layout$delim %||% "\t", checked,
+        if (identical(columns, "lipidsearch")) "lipidsearch" else "msdial")
     problems <- omicsImportVroomProblems(data)
     data <- recoverSparseNumericColumns(data, path, skip, decimal = decimal)
     list(data = data, problems = problems, decimal = decimal, preamble = if (skip == layout$skip) layout$preamble else list())

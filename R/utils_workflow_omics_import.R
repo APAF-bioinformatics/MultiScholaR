@@ -224,10 +224,15 @@ validateOmicsImportAssayNames <- function(assay1_name, assay2_name, assay2_file,
 #' @param format The format the second assay's reader is chosen by.
 #' @noRd
 assembleOmicsImportAssays <- function(assay1_name, assay1_data, assay2_file, assay2_name, import,
-                                      format, id_col = NULL, annotation_col = NULL) {
+                                      format, id_col = NULL, annotation_col = NULL, assay2_data = NULL) {
     assays <- list()
     assays[[assay1_name]] <- assay1_data
     if (!isTRUE(import$second_assay) || !omicsImportSecondAssayCounts(assay2_file, assay2_name)) {
+        return(assays)
+    }
+    # The page's own check passes the table it has already read.
+    if (!is.null(assay2_data)) {
+        assays[[assay2_name]] <- assay2_data
         return(assays)
     }
     reader <- omicsImportReader(import$readers, format)
@@ -728,7 +733,7 @@ importOmicsTables <- function(request, config) {
         request$detected_format %||% request$vendor_format
     }
     assays <- assembleOmicsImportAssays(request$assay1_name, request$assay1_data, assay2_file,
-        assay2_name, import, reader_format, id_col, annotation_col)
+        assay2_name, import, reader_format, id_col, annotation_col, request$assay2_data)
     if (identical(rules$samples, "all_but_id")) {
         table <- assays[[1L]]
         # G1-10: without a gene-name column the gene IDs are the names.
@@ -738,7 +743,9 @@ importOmicsTables <- function(request, config) {
         }
         # The known non-sample columns and the columns unticked on the page are left out of the counts (G1-03).
         others <- setdiff(names(table), c(id_col, annotation_col))
-        left_out <- union(others[omicsNonSampleColumns(others, "counts")], intersect(others, request$excluded_columns))
+        # A column left out by its name and ticked on the page is a sample after all.
+        left_out <- setdiff(union(others[omicsCountNonSample(table, others)],
+            intersect(others, request$excluded_columns)), request$included_columns)
         # A table nothing is added to or left out of is passed on as read.
         if (length(left_out)) table <- table[setdiff(names(table), left_out)]
         assays[[1L]] <- table

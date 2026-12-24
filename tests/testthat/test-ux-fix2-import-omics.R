@@ -330,7 +330,7 @@ test_that("G3-13: the imported box names its file and says when a newer choice i
             expect_match(uxfText(output$import_status), "Imported: old.tsv", fixed = TRUE, info = omic)
             uxfChoose(session, new)
             expect_match(uxfText(output$import_status), paste("Imported so far: old.tsv (6 samples). The file you have",
-                "just chosen is not imported yet. Press Process Imported Data."), fixed = TRUE, info = omic)
+                "choice now on this page is not imported yet. Press Process Imported Data."), fixed = TRUE, info = omic)
         })
     }
 })

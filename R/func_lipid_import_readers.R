@@ -75,6 +75,7 @@ importLipidMSDIALData <- function(
     # Identify sample columns: numeric columns that are not known annotation columns (omicsNonSampleColumns).
     maf_layout <- isStandardMafLayout(headers)
     is_annotation <- omicsNonSampleColumns(headers, "msdial") | omicsStatisticColumns(read$preamble, length(headers)) |
+        omicsRowNumberColumns(as.data.frame(data)) |
         (maf_layout & tolower(headers) %in% METABOLIGHTS_MAF_ANNOTATION_COLUMNS)
     is_number <- unname(vapply(headers, function(col) is.numeric(data[[col]]), logical(1)))
     sample_columns <- headers[!is_annotation & is_number]
@@ -160,7 +161,7 @@ importLipidSearchData <- function(
 
     # Identify sample columns: numeric columns that are not known annotation columns (omicsNonSampleColumns).
     # Note: Keeping Norm columns as potential samples for now, user can exclude in design
-    is_metadata <- omicsNonSampleColumns(headers, "lipidsearch")
+    is_metadata <- omicsNonSampleColumns(headers, "lipidsearch") | omicsRowNumberColumns(as.data.frame(data))
     is_number <- unname(vapply(headers, function(col) is.numeric(data[[col]]), logical(1)))
     sample_columns <- headers[!is_metadata & is_number]
     annotation_columns <- headers[is_metadata | !is_number]

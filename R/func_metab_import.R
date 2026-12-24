@@ -182,6 +182,7 @@ importMetabMSDIALData <- function(
     # Identify sample columns: numeric columns that are not known annotation columns (omicsNonSampleColumns).
     maf_layout <- isStandardMafLayout(headers)
     is_annotation <- omicsNonSampleColumns(headers, "msdial") | omicsStatisticColumns(read$preamble, length(headers)) |
+        omicsRowNumberColumns(as.data.frame(data)) |
         (maf_layout & tolower(headers) %in% METABOLIGHTS_MAF_ANNOTATION_COLUMNS)
     is_number <- unname(vapply(headers, function(col) is.numeric(data[[col]]), logical(1)))
     sample_columns <- headers[!is_annotation & is_number]

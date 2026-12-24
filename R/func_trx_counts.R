@@ -46,34 +46,36 @@ validateTrxCounts <- function(counts) {
 #' The import's preview of a count table, in `previewOmicsImport()`'s shape: read as the notebook reads
 #' it (vroom), the id column proposed (`GeneID` when present) and the name column (`GeneName`, else the first
 #' other column that holds text; none when there is no such column, G1-10), every other column a sample
-#' except the known non-sample columns (`omicsNonSampleColumns()`).
+#' except the known non-sample columns (`omicsCountNonSample()`).
 #' @param path The count table.
 #' @param import The omic's `config$import`; not used (the count table has one format and reader).
 #' @noRd
 previewTrxCountsImport <- function(path, import = NULL, format = NULL) {
     omicsImportCheckTextFile(path)
     layout <- omicsImportTextLayout(path)
-    if (is.null(layout$delim)) omicsImportOneColumnAbort()
     # KIT-237 R2: read in full (altrep = FALSE); a lazy read keeps the file mapped, and Windows then refuses to
     # overwrite or delete it while the session holds the table. The values are the same.
     # A file that is not UTF-8 needs its separator given: vroom cannot guess it then.
-    delim <- if (layout$encoding != "UTF-8") layout$delim
+    # `vroom` finds the separator itself (also spaces), except where it cannot or may be misled by decimal commas.
+    delim <- if (layout$encoding != "UTF-8") layout$delim %||% " " else if (layout$scan$comma) layout$delim
     decimal <- omicsImportDecimalMark(path, delim, layout, "counts")
     data <- tryCatch(vroom::vroom(path, delim = delim,
         show_col_types = FALSE, progress = FALSE, altrep = FALSE,
         locale = omicsImportLocale(layout$encoding, decimal)),
         error = \(e) omicsImportAbort("The file could not be read as a table.", "omics_import_unreadable"))
+    omicsImportCheckGrouped(data, path, delim, layout, "counts")
     # KIT-410: a count column the first rows left empty is read again, so the refusal counts only its blank cells.
     data <- recoverSparseNumericColumns(data, path, decimal = decimal)
     # The reader's lazy problems pointer is not a value the session can hold by reference.
     attr(data, "problems") <- NULL
     headers <- names(data)
     if (length(headers) < 2L) omicsImportOneColumnAbort()
-    id <- if ("GeneID" %in% headers) "GeneID" else headers[[1L]]
+    numbering <- omicsRowNumberColumns(data) & tolower(sub("\\.\\.\\.[0-9]+$", "", headers)) %in% OMICS_COUNT_NON_SAMPLE_COLUMNS
+    id <- if ("GeneID" %in% headers) "GeneID" else c(headers[!numbering], headers)[[1L]]
     name <- proposeTrxGeneNameColumn(data, id)
     others <- setdiff(headers, c(id, name))
     list(headers = headers, detected_format = "trx_counts", format_confidence = 1,
-        import_result = list(data = data, sample_columns = others[!omicsNonSampleColumns(others, "counts")]),
+        import_result = list(data = data, sample_columns = others[!omicsCountNonSample(data, others)]),
         assay_data = data,
         updates = list(id = list(choices = headers, selected = id),
             annotation = list(choices = if (nzchar(name)) headers else c("(None)" = "", headers), selected = name),
