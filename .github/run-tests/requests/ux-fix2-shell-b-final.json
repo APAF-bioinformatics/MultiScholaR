@@ -1,0 +1,39 @@
+{
+  "requested_by": "shell lane: affected tests and R CMD check on the final head",
+  "label": "shell lane: affected tests and R CMD check on the final head",
+  "package_commit": "c0d52a3cf2ef66b10a20051af749873856307f0b",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-keys.R",
+    "test-ux-fix2-shell-running.R",
+    "test-ux-fix2-shell-second-project.R",
+    "test-omic-norm-module.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit327-ruv-factors-design.R",
+    "test-trx-norm-module.R",
+    "test-ux-fix2-shell.R",
+    "test-ux-fix2-shell-browser.R",
+    "test-integration-gui.R",
+    "test-kit240-integration-default.R",
+    "test-kit373-setup-busy.R",
+    "test-kit374-path-warning.R",
+    "test-app-shell-shared.R",
+    "test-kit351-save-design-session.R",
+    "test-ux-fix-import-1222.R",
+    "test-omics-module-globals.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
