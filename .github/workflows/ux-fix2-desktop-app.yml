@@ -185,35 +185,15 @@ jobs:
           dest="$(echo "$XDG_DATA_HOME"/multischolar/*)"
           rm -rf "$RUNNER_TEMP/unpack"
           { echo "XDG_DATA_HOME=$XDG_DATA_HOME"; echo "UX_APP=$dest/multischolar"; echo "UX_APPDIR=$dest"; echo "UX_WORK=$RUNNER_TEMP/uxwork"; echo "UX_ARCHIVE=$ARCHIVE"; } >> "$GITHUB_ENV"
-      - name: "window, crash, hang, engine, low memory"
-        if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 40
-        env:
-          UX_OUT: ${{ github.workspace }}/ux-out/g1
-        run: |
-          set +e
-          mkdir -p "$UX_OUT"
-          export UX_DISK=local UX_PROJECT_ROOT="$RUNNER_TEMP/uxwork/own-disk"; for s in window crash hang engine lowmem disk; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2.js "$s" || echo "$s ended with $?"; done
-      - name: "Check what will be uploaded (g1)"
-        if: ${{ always() }}
-        run: python3 .github/ux-desktop/guard.py ux-out
-      - name: "Upload pictures and logs (g1)"
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: fix2-linux-g1
-          path: ux-out/g1
-          retention-days: 7
-          if-no-files-found: ignore
       - name: "proteomics: closing, downloads, figures"
         if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 50
+        timeout-minutes: 90
         env:
           UX_OUT: ${{ github.workspace }}/ux-out/g2
         run: |
           set +e
           mkdir -p "$UX_OUT"
-          for s in prot; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2.js "$s" || echo "$s ended with $?"; done
+          for s in worker prot; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2.js "$s" || echo "$s ended with $?"; done
       - name: "Check what will be uploaded (g2)"
         if: ${{ always() }}
         run: python3 .github/ux-desktop/guard.py ux-out
@@ -225,51 +205,6 @@ jobs:
           path: ux-out/g2
           retention-days: 7
           if-no-files-found: ignore
-      - name: "the other omics: closing"
-        if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 60
-        env:
-          UX_OUT: ${{ github.workspace }}/ux-out/g3
-        run: |
-          set +e
-          mkdir -p "$UX_OUT"
-          for s in metab lipid trx; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2omic.js "$s" || echo "$s ended with $?"; done
-      - name: "Check what will be uploaded (g3)"
-        if: ${{ always() }}
-        run: python3 .github/ux-desktop/guard.py ux-out
-      - name: "Upload pictures and logs (g3)"
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: fix2-linux-g3
-          path: ux-out/g3
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: "install.sh and uninstall.sh"
-        if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 35
-        env:
-          UX_OUT: ${{ github.workspace }}/ux-out/g4
-        run: |
-          set +e
-          mkdir -p "$UX_OUT"
-          for s in l10 l11 l12; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 1500 dbus-run-session -- node .github/ux-desktop/install.js "$s" || echo "$s ended with $?"; done
-      - name: "Check what will be uploaded (g4)"
-        if: ${{ always() }}
-        run: python3 .github/ux-desktop/guard.py ux-out
-      - name: "Upload pictures and logs (g4)"
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: fix2-linux-g4
-          path: ux-out/g4
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: "Lifecycle test of the changed shell (test log set)"
-        if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 15
-        run: |
-          xvfb-run -a node packaging/electron/lifecycle-test.js "Linux, installed" "$UX_APP" "$UX_APPDIR" --expect-launcher process --expect-test-features off --fault-cases --dialog-cases
 
   windows:
     name: "Windows evidence"
@@ -446,54 +381,14 @@ jobs:
           "UX_APP=$($exe.FullName)" >> $env:GITHUB_ENV
           "UX_APPDIR=$($exe.Directory.FullName)" >> $env:GITHUB_ENV
           New-Item -ItemType Directory -Force "$env:USERPROFILE\Downloads" | Out-Null
-      - name: "the installed application is kept"
-        if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 25
-        env:
-          UX_OUT: ${{ github.workspace }}/ux-out/g0
-        run: |
-          New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          foreach ($s in "window crash".Split(" ")) { node .github\ux-desktop\fix2.js $s; "$s ended with $LASTEXITCODE" }
-          exit 0
-      - name: "Check what will be uploaded (g0)"
-        if: ${{ always() }}
-        run: python .github/ux-desktop/guard.py ux-out
-      - name: "Upload pictures and logs (g0)"
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: fix2-windows-g0
-          path: ux-out/g0
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: "hang, engine, low memory"
-        if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 30
-        env:
-          UX_OUT: ${{ github.workspace }}/ux-out/g1
-        run: |
-          New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          foreach ($s in "hang engine".Split(" ")) { node .github\ux-desktop\fix2.js $s; "$s ended with $LASTEXITCODE" }
-          exit 0
-      - name: "Check what will be uploaded (g1)"
-        if: ${{ always() }}
-        run: python .github/ux-desktop/guard.py ux-out
-      - name: "Upload pictures and logs (g1)"
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: fix2-windows-g1
-          path: ux-out/g1
-          retention-days: 7
-          if-no-files-found: ignore
       - name: "proteomics: closing, downloads, figures, S4 export"
         if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 50
+        timeout-minutes: 90
         env:
           UX_OUT: ${{ github.workspace }}/ux-out/g2
         run: |
           New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          foreach ($s in "prot".Split(" ")) { node .github\ux-desktop\fix2.js $s; "$s ended with $LASTEXITCODE" }
+          foreach ($s in "worker prot".Split(" ")) { node .github\ux-desktop\fix2.js $s; "$s ended with $LASTEXITCODE" }
           exit 0
       - name: "Check what will be uploaded (g2)"
         if: ${{ always() }}
@@ -504,84 +399,5 @@ jobs:
         with:
           name: fix2-windows-g2
           path: ux-out/g2
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: "the other omics: closing"
-        if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 45
-        env:
-          UX_OUT: ${{ github.workspace }}/ux-out/g3
-        run: |
-          New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          foreach ($s in "trx".Split(" ")) { node .github\ux-desktop\fix2omic.js $s; "$s ended with $LASTEXITCODE" }
-          exit 0
-      - name: "Check what will be uploaded (g3)"
-        if: ${{ always() }}
-        run: python .github/ux-desktop/guard.py ux-out
-      - name: "Upload pictures and logs (g3)"
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: fix2-windows-g3
-          path: ux-out/g3
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: "an exFAT disk, a network folder, the own disk"
-        if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 20
-        env:
-          UX_OUT: ${{ github.workspace }}/ux-out/g4
-        run: |
-          New-Item -ItemType Directory -Force $env:UX_OUT, "$env:RUNNER_TEMP\share" | Out-Null
-          @("create vdisk file=$env:RUNNER_TEMP\ux.vhd maximum=1500 type=expandable", 'attach vdisk', 'create partition primary', 'format fs=exfat quick label=UXEXFAT', 'assign letter=X') | Set-Content "$env:RUNNER_TEMP\dp.txt"
-          diskpart /s "$env:RUNNER_TEMP\dp.txt"
-          New-SmbShare -Name uxshare -Path "$env:RUNNER_TEMP\share" -FullAccess "$env:USERDOMAIN\$env:USERNAME" | Out-Null
-          foreach ($d in @(@("exfat", "X:\project"), @("share", "\\localhost\uxshare\project"), @("local", "$env:RUNNER_TEMP\uxwork\own-disk"))) { $env:UX_DISK = $d[0]; $env:UX_PROJECT_ROOT = $d[1]; node .github\ux-desktop\fix2.js disk; "$($d[0]) ended with $LASTEXITCODE" }
-          exit 0
-      - name: "Check what will be uploaded (g4)"
-        if: ${{ always() }}
-        run: python .github/ux-desktop/guard.py ux-out
-      - name: "Upload pictures and logs (g4)"
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: fix2-windows-g4
-          path: ux-out/g4
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: "Lifecycle test of the changed shell (test log set)"
-        if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 15
-        run: |
-          node packaging\electron\lifecycle-test.js "Windows, installed" $env:UX_APP $env:UX_APPDIR --expect-launcher process --expect-test-features off --fault-cases --dialog-cases
-      - name: "uninstall, what is left"
-        if: ${{ always() && steps.app.outcome == 'success' }}
-        timeout-minutes: 25
-        env:
-          UX_OUT: ${{ github.workspace }}/ux-out/g5
-        run: |
-          New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          node .github\ux-desktop\install.js w11
-          exit 0
-      - name: "Check what will be uploaded (g5)"
-        if: ${{ always() }}
-        run: python .github/ux-desktop/guard.py ux-out
-      - name: "Upload pictures and logs (g5)"
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: fix2-windows-g5
-          path: ux-out/g5
-          retention-days: 7
-          if-no-files-found: ignore
-      - name: "Check what will be uploaded (install)"
-        if: ${{ always() }}
-        run: python .github/ux-desktop/guard.py ux-out
-      - name: "Upload pictures and logs (install)"
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: fix2-windows-install
-          path: ux-out/g0i
           retention-days: 7
           if-no-files-found: ignore

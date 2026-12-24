@@ -167,14 +167,13 @@ S.lowmem = async () => {
   } finally { hog.kill('SIGKILL'); }
 };
 
-const barFile = async (index) => {
+const barFile = async () => {
   const page = await new L.Page().connect(5000);
   const at = await page.eval('[screenX, screenY]');
   L.focusApp(); await sleep(500);
-  if (WIN) L.ps('lclick', at[0] + 22, at[1] + 42); else { L.xdo('mousemove', String(at[0] + 16), String(at[1] + 13)); L.xdo('click', '1'); }
-  await sleep(900); shot('p-file-menu');
-  for (let i = 0; i < index; i++) { key('down'); await sleep(300); }
-  key('enter'); await sleep(2500);
+  if (WIN) { L.ps('lclick', at[0] + 22, at[1] + 42); await sleep(900); shot('p-file-menu'); key('down'); await sleep(300); key('enter'); }
+  else { L.xdo('mousemove', String(at[0] + 16), String(at[1] + 13)); L.xdo('click', '1'); await sleep(900); shot('p-file-menu'); L.xdo('mousemove', String(at[0] + 90), String(at[1] + 44)); L.xdo('click', '1'); }
+  await sleep(2500);
 };
 const downloads = () => path.join(HOME, 'Downloads');
 const listing = () => new Set(fs.existsSync(downloads()) ? fs.readdirSync(downloads()) : []);
@@ -192,62 +191,88 @@ async function save(page, tag, press) {
   log('page address after download', tag, await page.eval('location.href').catch((e) => e.message));
 }
 
-// G1-36 (all states), G6-08, G6-09 (project folder), G6-15, G6-16
-S.prot = async () => {
-  fs.mkdirSync(downloads(), { recursive: true });
+// G1-36 during a managed step: close while its worker runs
+S.worker = async () => {
   const data = F.bigData(6000, 6);
-  const dir = projects('prot');
+  const dir = projects('worker');
   const { page } = await L.start();
-  const idle = async (ms = 600000) => { await sleep(3000); await page.idle(4000, ms); };
-  const clearApplying = async () => page.waitFor("!Array.from(document.querySelectorAll('.shiny-notification')).some(n=>/^\\W*Applying /.test(n.innerText.trim()))", 600000, 'the running step');
   await F.home(page);
   await F.setup(page, 'evidence', dir);
   F.uniprotCache(dir, 'evidence');
-  await desktop(page, 'after setup');
-  await F.importFields(page, data);
-  await page.eval("document.querySelector('[data-testid=\"prot-import-process\"]').click()");
-  await sleep(3000);
-  await askOnClose('p-import-running');
-  await answer('p-import-running', 0);
-  await idle(); shot('p-imported'); await page.notes('after import'); await desktop(page, 'after import');
+  await F.importData(page, data);
   await F.design(page);
-  const action = await F.qc(page, 'protein_qc-dpc_quant-apply_dpc_quant');
+  const action = await F.qc(page, 'peptide_qc-qvalue_filter-apply_qvalue_filter');
+  await sleep(90000); await page.idle(5000, 600000); // the QC tab draws its own figures first
+  const read = () => page.eval(`({busy:document.documentElement.classList.contains('shiny-busy'),running:Object.keys((window.msrDesktop||{}).running||{}),
+    notices:Array.from(document.querySelectorAll('.shiny-notification')).map(n=>n.innerText.trim().replace(/\\s+/g,' ').slice(0,120))})`, 5000).catch((e) => ({ error: e.message }));
+  log('before the step', await read());
   await page.eval(`document.querySelector('[id="${action}"]').click()`);
-  await sleep(4000);
-  await desktop(page, 'during quantification');
-  await askOnClose('p-step-running', 'keys');
-  await answer('p-step-running', 0);
-  await idle(); await clearApplying(); shot('p-quantified'); await page.notes('after quantification');
-  for (const [sub, apply] of [['Between-Sample Normalisation', 'protein_qc-normalisation-apply_protein_normalisation'], ['Peptide Count Filter', 'protein_qc-peptide_count-apply_peptide_count']]) {
-    await page.set(F.id.qc('protein_qc-protein_filter_tabs'), sub); await sleep(500);
-    await page.clickId(F.id.qc(apply)); await idle(); await clearApplying();
+  const t = Date.now();
+  let seen = 0;
+  while (Date.now() - t < 180000) {
+    const now = await read();
+    log('step', `${((Date.now() - t) / 1000).toFixed(0)} s`, now);
+    seen = (now.notices || []).some((n) => /Applying|Running/.test(n)) ? seen + 1 : 0;
+    if (seen >= 2) break;
+    await sleep(1000);
   }
+  await askOnClose('k-step-running');
+  log('state at the question', await read());
+  await answer('k-step-running', 0);
+  await sleep(5000);
+  log('after keeping it open', await read(), 'processes', running());
+  await page.waitFor("!Array.from(document.querySelectorAll('.shiny-notification')).some(n=>/^\\W*Applying /.test(n.innerText.trim()))", 600000, 'the step');
+  await page.idle(5000, 600000);
+  log('step finished', await read()); await page.notes('after the step'); shot('k-finished');
+  // and stopping it
+  const next = await F.qc(page, 'peptide_qc-rollup-apply_rollup');
+  await sleep(30000); await page.idle(5000, 600000);
+  await page.eval(`document.querySelector('[id="${next}"]').click()`); await sleep(3000);
+  log('second step', await read());
+  await askOnClose('k-stop', 'keys');
+  await answer('k-stop', 1);
+  log('stop the step and close', { gone: await waitGone(60000), processes: running() });
+};
+
+// G1-36 (finished, exported), G6-08, G6-09 (project folder), G6-15, G6-16
+S.prot = async () => {
+  fs.mkdirSync(downloads(), { recursive: true });
+  const dir = projects('prot');
+  const { page } = await L.start();
+  const idle = async (ms = 600000) => { await sleep(3000); await page.idle(4000, ms); };
+  const clear = async () => page.waitFor("!Array.from(document.querySelectorAll('.shiny-notification')).some(n=>/^\\W*Applying /.test(n.innerText.trim()))", 600000, 'the running step');
+  await F.home(page);
+  await F.setup(page, 'evidence', dir);
+  F.uniprotCache(dir, 'evidence');
+  await F.importData(page, F.small);
+  await F.design(page);
+  await F.qc(page);
   await desktop(page, 'after QC');
-  await askOnClose('p-before-norm'); await answer('p-before-norm', 0);
   await F.tab(page, 'normalization');
-  await sleep(25000); await page.idle(4000, 600000); await clearApplying();
-  await page.set(F.id.norm('ruv_mode'), 'skip');
-  await page.testid('prot-norm-run'); await sleep(30000); await page.idle(4000, 600000); await clearApplying();
+  await sleep(25000); await page.idle(4000, 600000); await clear();
+  await page.testid('prot-norm-run'); await sleep(30000); await page.idle(4000, 600000); await clear();
   await page.set(F.id.norm('norm_qc_tabs'), 'Correlation Filtering');
-  await page.clickId(F.id.norm('skip_correlation_filter')); await sleep(20000); await idle(); await clearApplying();
-  await desktop(page, 'after normalisation');
+  await page.set(F.id.norm('min_pearson_correlation_threshold'), 0.5);
+  await page.clickId(F.id.norm('apply_correlation_filter')); await sleep(20000); await idle(); await clear();
+  await page.clickId(F.id.norm('apply_ruv_covariates')); await sleep(30000); await idle(); await clear();
+  await page.notes('after normalisation'); await desktop(page, 'after normalisation');
   await askOnClose('p-normalised'); await answer('p-normalised', 0);
-  await barFile(0); shot('p-project-folder'); L.logWindows('project folder'); log('open project folder', events('open-project-folder').map((e) => e.found));
+  await barFile(); shot('p-project-folder'); L.logWindows('project folder'); log('open project folder', events('open-project-folder').map((e) => e.found));
   if (WIN && L.windows().some((w) => /evidence/i.test(w.title))) { key('f4'); await sleep(1000); }
+  L.focusApp(); await sleep(500);
   await page.testid('prot-norm-export-session'); await sleep(10000); await idle();
-  await desktop(page, 'after export');
+  await page.notes('after export'); await desktop(page, 'after export');
   await F.da(page); await desktop(page, 'after DA');
   await page.set(F.id.da('da_results_tabs'), 'DA Results Table'); await sleep(4000);
   await save(page, 'table', () => page.realClick(`[id="${F.id.da('download_da_results')}"]`));
-  await page.set(F.id.da('da_results_tabs'), 'Volcano Plot'); await sleep(6000); shot('p-volcano');
+  await page.set(F.id.da('da_results_tabs'), 'Volcano Plot'); await sleep(8000); shot('p-volcano');
   const frame = `document.querySelector('[id="${F.id.da('volcano_glimma')}"] iframe')`;
-  const find = (text) => page.eval(`(()=>{const f=${frame};if(!f||!f.contentDocument)return null;f.scrollIntoView({block:'start'});const b=Array.from(f.contentDocument.querySelectorAll('a,button,li')).find(e=>/${text}/i.test(e.innerText||''));if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),o=f.getBoundingClientRect();return {x:o.left+r.left+r.width/2,y:o.top+r.top+r.height/2,label:b.innerText.trim()}})()`);
   const press = async (p) => { for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.send('Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 }); };
-  const at = await find('save plot');
+  const at = await page.eval(`(()=>{const f=${frame};if(!f)return null;f.scrollIntoView({block:'start'});const b=Array.from(f.contentDocument.querySelectorAll('button')).find(e=>/save plot/i.test(e.innerText));if(!b)return null;b.scrollIntoView({block:'center'});const r=b.getBoundingClientRect(),o=f.getBoundingClientRect();return {x:o.left+r.left+r.width/2,y:o.top+r.top+r.height/2,label:b.innerText.trim()}})()`);
   log('save-plot button', at);
   if (at) {
     await press(at); await sleep(1500);
-    const png = await find('png');
+    const png = await page.eval(`(()=>{const f=${frame};const b=Array.from(f.contentDocument.querySelectorAll('a,button,li')).find(e=>/png/i.test(e.innerText||''));if(!b)return null;const r=b.getBoundingClientRect(),o=f.getBoundingClientRect();return {x:o.left+r.left+r.width/2,y:o.top+r.top+r.height/2,label:b.innerText.trim()}})()`);
     log('png item', png);
     if (png) {
       await save(page, 'volcano-png', () => press(png));
@@ -258,7 +283,7 @@ S.prot = async () => {
   await F.tab(page, 'normalization'); await sleep(5000); await page.idle(4000, 300000);
   await page.set(F.id.norm('norm_qc_tabs'), 'Correlation Filtering');
   const s4 = F.id.norm('export_s4_compatibility');
-  for (let i = 1; i <= 8; i++) {
+  for (let i = 1; i <= 10; i++) {
     const t = Date.now();
     await save(page, `s4-${i}`, () => page.realClick(`[id="${s4}"]`));
     log('S4 press', i, `${((Date.now() - t) / 1000).toFixed(0)} s`, 'application alive', running() > 0);
@@ -288,4 +313,4 @@ const name = process.argv[2];
 if (!S[name]) { console.error(`unknown scenario ${name}`); process.exit(2); }
 if (!WIN) L.sh('bash', ['-c', `source "${path.join(L.HERE, 'display.sh')}" 1920 1080`]);
 else L.ps('resolution', 1920, 1080);
-L.scenario(name, S[name], Number(process.env.UX_MINUTES || (name === 'prot' ? 45 : 15)));
+L.scenario(name, S[name], Number(process.env.UX_MINUTES || (name === 'prot' || name === 'worker' ? 45 : 15)));
