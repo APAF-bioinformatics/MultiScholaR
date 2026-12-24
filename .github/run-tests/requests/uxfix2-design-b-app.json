@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix lane design, audit corrections: app run, renamed design to the differential analysis table",
+  "label": "uxfix2-design-b-app",
+  "package_commit": "0c3ec081f076efb20aab948db2e5c6fb6e07ad13",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
