@@ -1,0 +1,49 @@
+{
+  "requested_by": "UX spaces review nits: affected files and R CMD check, 60463940 vs v0.9-staging",
+  "label": "uxspaces nits affected",
+  "package_commit": "604639400e3f9f5525f01f7708655c9784be571a",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "604639400e3f9f5525f01f7708655c9784be571a",
+  "tests": [
+    "test-kit252-managed-failure-text.R",
+    "test-kit254-omics-correlation-skip.R",
+    "test-kit261-norm-run-button.R",
+    "test-kit290-worker-result-write-failure.R",
+    "test-kit305-ruv-failed-run-stops.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-kit440-bundle-reference-blas.R",
+    "test-kit446-release-metadata.R",
+    "test-omic-da-module.R",
+    "test-ondisk-f02-request-path.R",
+    "test-perf-003.R",
+    "test-perf-102-audit-repairs.R",
+    "test-perf107-audit.R",
+    "test-prot-norm-core.R",
+    "test-run-packaged-application.R",
+    "test-ux-qc-revert-1222.R",
+    "test-ux-wrapup-1224.R",
+    "test-val1184-d3-stale-diagnostics.R",
+    "test-val-refmap-worker-options.R",
+    "test-workflow-execution-adapters.R",
+    "test-workflow-execution-process.R",
+    "test-workflow-execution.R",
+    "test-workflow-omics-application-reads.R",
+    "test-workflow-saved-exports.R",
+    "test-workflow-saved-recovery.R",
+    "test-workflow-figure-paths.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-prot-norm-core.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
