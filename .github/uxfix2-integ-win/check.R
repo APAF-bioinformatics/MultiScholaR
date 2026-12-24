@@ -22,6 +22,30 @@ cat("names found in the PDF text:", sum(found), "of", length(found), "\n"); prin
 cat("page size new / old:\n"); print(pdftools::pdf_pagesize(new)[c("width", "height")]); print(pdftools::pdf_pagesize(old)[c("width", "height")]); sink()
 for (f in c(new, old)) pdftools::pdf_convert(f, "png", dpi = 80, filenames = sub("pdf$", "png", f))
 row <- rbind(row, data.frame(file = "rendered names in the PDF text", passed = sum(found), failed = sum(!found), errors = 0, skipped = 0))
+# A device drawn on: base plot, heat map, third page. And a 10,000-point volcano: pictures inside, size.
+dev <- file.path(out, "device.pdf"); openFigurePdf(dev, 7, 7)
+plot(1:3, main = "\u03b1-tocopherol Jos\u00e9")
+heatmap(matrix(c(1:8, 8:1), 4L, dimnames = list(paste0("\u03b2-", 1:4), paste0("\u0394", 1:4))))
+plot(1:3, main = "\u0394KO"); invisible(grDevices::dev.off())
+device_text <- enc2utf8(paste(pdftools::pdf_text(dev), collapse = " "))
+wanted <- c("\u03b1-tocopherol", "Jos\u00e9", "\u03b2-1", "\u03941", "\u0394KO")
+drawn <- vapply(wanted, grepl, logical(1), x = device_text, fixed = TRUE)
+pages <- pdftools::pdf_info(dev)$pages
+set.seed(1); d <- data.frame(x = rnorm(10000), y = -log10(runif(10000)))
+volcano <- ggplot(d, aes(x, y)) + geom_point(alpha = 0.4) + annotate("rect", xmin = -1, xmax = 1, ymin = 0, ymax = 1, alpha = 0.2)
+saveFigureFile(file.path(out, "volcano-new.pdf"), volcano, width = 7, height = 6)
+ggsave(file.path(out, "volcano-old.pdf"), volcano, width = 7, height = 6)
+images <- function(path) {
+  bytes <- readBin(path, "raw", file.size(path))
+  length(grepRaw("/Subtype */Image", bytes, all = TRUE))
+}
+sink(file.path(out, "checks.txt"), append = TRUE)
+cat("device pages", pages, "; names found", sum(drawn), "of", length(drawn), "\n")
+for (f in c("volcano-new.pdf", "volcano-old.pdf")) cat(f, "bytes", file.size(file.path(out, f)), "image objects", images(file.path(out, f)), "\n")
+sink()
+for (f in c("volcano-new.pdf", "volcano-old.pdf")) pdftools::pdf_convert(file.path(out, f), "png", dpi = 80, filenames = file.path(out, sub("pdf$", "png", f)))
+row <- rbind(row, data.frame(file = "open device: pages", passed = as.integer(pages == 3L), failed = as.integer(pages != 3L), errors = 0, skipped = 0),
+  data.frame(file = "open device: names in the PDF text", passed = sum(drawn), failed = sum(!drawn), errors = 0, skipped = 0))
 write.table(row, file.path(out, "tests.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
 writeLines(readLines(file.path(out, "checks.txt"))); print(row)
 if (any(row$failed > 0) || any(row$errors > 0)) quit(status = 1)

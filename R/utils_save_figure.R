@@ -18,6 +18,23 @@ saveFigureFile <- function(path, plot, ..., cairo = capabilities("cairo")) {
     invisible(path)
 }
 
+#' Open a PDF device for figures drawn on it (heat maps, several pages, base graphics) that keeps Greek and accented
+#' letters. The caller closes it with `grDevices::dev.off()`.
+#' @param path The file.
+#' @param width,height The page, in inches.
+#' @param onefile Whether later pages go into the same file (`grDevices::cairo_pdf()`'s own default is FALSE).
+#' @param cairo As for `saveFigureFile()`.
+#' @return `path`, invisibly.
+#' @noRd
+openFigurePdf <- function(path, width = 7, height = 7, onefile = TRUE, cairo = capabilities("cairo")) {
+    if (isTRUE(unname(cairo))) {
+        grDevices::cairo_pdf(path, width = width, height = height, onefile = onefile)
+    } else {
+        grDevices::pdf(path, width = width, height = height, onefile = onefile)
+    }
+    invisible(path)
+}
+
 #' The sentence for a page that has just saved figures with `saveFigureFile()`: NULL unless a PDF was among them and R
 #' has no Cairo graphics.
 #' @param files The files saved.
