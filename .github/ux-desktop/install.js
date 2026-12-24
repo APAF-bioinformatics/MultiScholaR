@@ -200,7 +200,7 @@ async function answerBoxes(exe, prefix, keys, seconds) {
   let exit; child.once('exit', (c) => { exit = c; });
   const base = new Set(L.windows().map((w) => w.id));
   const t = Date.now(); let n = 0; let last = null; let idle = 0;
-  while (Date.now() - t < seconds * 1000 && idle < 5) {
+  while (Date.now() - t < seconds * 1000 && idle < 15) {
     await sleep(4000);
     const box = L.windows().find((w) => !base.has(w.id) && /Setup|Uninstall/.test(w.title) && w.h > 90);
     const size = box ? `${box.id}:${box.w}x${box.h}` : null;

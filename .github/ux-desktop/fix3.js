@@ -193,6 +193,33 @@ S.integ = async () => {
   await closeExpectingNoBox('i-saved');
 };
 
+// A second export after a DIA analysis: the window then closes without a question (a real close, not only the state).
+S.second = async () => {
+  const dir = projects('second');
+  const { page } = await L.start();
+  await F.home(page);
+  await F.setup(page, 'evidence', dir);
+  F.uniprotCache(dir, 'evidence');
+  await F.importData(page, F.small);
+  await F.design(page);
+  await F.qc(page);
+  await F.tab(page, 'normalization');
+  await sleep(25000); await page.idle(4000, 600000); await clear(page);
+  await page.testid('prot-norm-run'); await sleep(30000); await page.idle(4000, 600000); await clear(page);
+  await page.set(F.id.norm('norm_qc_tabs'), 'Correlation Filtering');
+  await page.set(F.id.norm('min_pearson_correlation_threshold'), 0.5);
+  await page.clickId(F.id.norm('apply_correlation_filter')); await sleep(20000); await busyWait(page); await clear(page);
+  await page.clickId(F.id.norm('apply_ruv_covariates')); await sleep(30000); await busyWait(page); await clear(page);
+  await page.testid('prot-norm-export-session'); await sleep(10000); await busyWait(page);
+  await unsaved(page, 'exported');
+  await F.da(page); await unsaved(page, 'after DA');
+  await askOnClose('s-after-da'); await answer('s-after-da', 0);
+  await F.tab(page, 'normalization'); await sleep(5000); await page.idle(4000, 300000);
+  await page.testid('prot-norm-export-session'); await sleep(10000); await busyWait(page);
+  await unsaved(page, 'second export'); shot('s-second-export');
+  await closeExpectingNoBox('s-second-export');
+};
+
 const name = process.argv[2];
 if (!S[name]) { console.error(`unknown scenario ${name}`); process.exit(2); }
 if (!WIN) L.sh('bash', ['-c', `source "${path.join(L.HERE, 'display.sh')}" 1920 1080`]);
