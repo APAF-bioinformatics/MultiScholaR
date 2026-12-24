@@ -525,6 +525,23 @@ runProtDesignImportConfirmationFlow <- function(
     designImported = designImported)
 }
 
+#' The committed folder's table becomes the session's imported table (`data_tbl`), as after an import of a search
+#' result, where `data_cln` is that table too: without it a project opened from a saved folder had an empty Design page.
+#' The same stored copy is used; a session owner also gets the sample summary the Design page is built from.
+#' @noRd
+adoptProtDesignImportedTable <- function(workflowData) {
+  table <- shiny::isolate(workflowData$data_cln)
+  manager <- shiny::isolate(workflowData$state_manager)
+  shiny::isolate(setDIAOwnedPayload(workflowData, "data_tbl", table))
+  if (!inherits(manager, "DIAStateAdapter")) return(invisible(NULL))
+  type <- shiny::isolate(workflowData$config_list)$globalParameters$workflow_type
+  values <- resolveDIAOwnedValue(table, manager)
+  recordDIAImportMetadata(manager, values, list(data = values,
+    data_type = if (type %in% c("DIA", "DIA_LIMPA")) "peptide" else "protein",
+    column_mapping = shiny::isolate(workflowData$column_mapping)), shiny::isolate(workflowData$data_tbl))
+  invisible(NULL)
+}
+
 #' The import's commit (KIT-247: `runProtDesignImportConfirmationFlow` decides first); `cut` sets the previous design's
 #' later states aside after the commit. KIT-368: `designImported` is the design tab's import signal, set once the
 #' import is committed so that the builder adopts the imported design (NULL signals nothing).
@@ -603,6 +620,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   # The project's config.ini holds the imported formula, so a reopened project finds it.
   writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list), create = TRUE)
   countOmicsDesignFormula(workflowData, resolveOmicsDesignFormula(shiny::isolate(workflowData$config_list)))
+  # The Design page lists the samples of `data_tbl`. Last: an import refused above leaves the session's table as it was.
+  adoptProtDesignImportedTable(workflowData)
   # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
   afterProtDesignPostCheckpoint(pending, function() {
     if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)

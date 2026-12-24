@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Proteomics: a new project that opens a saved design folder (DIA, DIA with limpa, LFQ, TMT) now shows the folder's samples, groups, factors and comparisons on the Design page, which was empty before. You can edit and save the design there again. Results, saved tables and files are the same as before.
  * DRAFT WORDING FOR THE OWNER (UX review, reopened sessions). When a saved session and the project's config.ini hold different model formulas, the app no longer decides by the files' dates (they change when a project is copied, unzipped or synchronised). It takes the formula recorded as saved later (config.ini now records when its formula was saved); when nothing recorded decides, it shows both formulas and you choose.
  * DRAFT WORDING FOR THE OWNER (UX review, replay). An analysis record made before batch, group and factor columns were read as labels replays with its own numbers (the column enters the model as a number, as when it was recorded), and the replay says so. A new run records the label rule.
  * DRAFT WORDING FOR THE OWNER (UX review). A sample with no value in a design column that the model formula uses (for example an empty batch) was left out of the differential analysis without a word. The analysis now stops before fitting and names the samples and the column (proteomics, including DIA with limpa, lipidomics, metabolomics, transcriptomics). Results of an earlier project where this happened used fewer samples than the design lists.
