@@ -7,6 +7,13 @@ library(testthat)
 
 .uxm_formula <- "~ 0 + group + batch"
 
+# What the page says now: notifications and the Summary's status text.
+.uxm_said <- function(app, when) {
+  said <- app$driver$get_js(paste0("Array.from(document.querySelectorAll('.shiny-notification, .modal-body, ",
+    "[id$=summary-session_summary]')).map(function(e) { return e.innerText; }).join(' | ')"))
+  cat("UXM", app$omic, when, "page says:", substr(gsub("[[:space:]]+", " ", said), 1L, 1500L), "\n")
+}
+
 .uxm_start <- function(case_id, omic, envir = parent.frame()) {
   root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
@@ -188,6 +195,10 @@ library(testthat)
   e2e_wait_for_selector(driver, paste0(prefix, "-summary-download-report"), timeout = 240000L)
   docx <- e2e_get_download(driver, e2e_input_id(omic, "summary", "download_report"),
     artifact_dir = e2e_case_artifact_dir(app$label), filename = paste0(route, "-report.docx"))
+  .uxm_said(app, paste(route, "after the report"))
+  cat("UXM", omic, route, "downloaded report: bytes", file.size(docx), "; starts",
+    paste(readBin(docx, "raw", 4L), collapse = " "), "; summary folder:",
+    paste(list.files(app$paths$results_summary_dir, pattern = "[.](docx|html|pdf)$", recursive = TRUE), collapse = ", "), "\n")
   text <- paste0(docx, ".txt")
   system2(rmarkdown::pandoc_exec(), c(shQuote(docx), "-f", "docx", "-t", "plain", "--wrap=none", "-o", shQuote(text)))
   sentences <- grep("~ ?0", readLines(text), value = TRUE)
@@ -248,6 +259,9 @@ library(testthat)
     e2e_set_input_and_idle(second$driver, e2e_input_id(omic, "design",
       if (identical(omic, "proteomics")) "import_dir_text" else "import_dir"), saved, timeout = 60000L)
     e2e_click_input_id(second$driver, e2e_input_id(omic, "design", "confirm_import"), timeout = 120000L)
+    e2e_wait_for_idle(second$driver, timeout = 120000L)
+    cat("UXM", omic, "saved folder holds:", paste(list.files(saved), collapse = ", "), "\n")
+    .uxm_said(second, "folder after the import")
     e2e_wait_for_step_status(second$driver, omic, "design_matrix", "complete", timeout = 180000L)
     .uxm_qc_norm(second, export = FALSE)
     .uxm_run_da(second, lane, "folder")
