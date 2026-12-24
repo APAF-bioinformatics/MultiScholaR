@@ -1137,9 +1137,10 @@ qcUndoLabel <- function(manager, target = NULL) {
 #' @param manager Session owner.
 #' @param target Function(history) naming the state the tab's undo returns to; NULL for the previous state.
 #' @param running TRUE when the tab's step is running, so the question says the undo stops it.
+#' @param elsewhere Name of a step running on another tab, or NULL; the undo leaves it running and its result is refused.
 #' @return A single string, or NULL when there is nothing to undo.
 #' @noRd
-qcUndoConfirmText <- function(manager, target = NULL, running = FALSE) {
+qcUndoConfirmText <- function(manager, target = NULL, running = FALSE, elsewhere = NULL) {
     plan <- qcUndoPlan(manager, target)
     if (is.null(plan)) return(NULL)
     where <- if (identical(plan$back, "raw_data_s4")) "the imported data" else
@@ -1151,7 +1152,9 @@ qcUndoConfirmText <- function(manager, target = NULL, running = FALSE) {
         paste0("This undoes ", n, if (n == 1L) " step" else " steps",
             if (length(named)) paste0(" (", paste(named, collapse = ", "),
                 if (length(named) < n) paste0(" and ", n - length(named), " more") else "", ")") else "", ".")
-    paste0(body, " The table goes back to ", where, ".", if (isTRUE(running)) " A step that is still running is stopped.")
+    paste0(body, " The table goes back to ", where, ".", if (isTRUE(running)) " A step that is still running is stopped.",
+        if (!is.null(elsewhere)) paste0(" ", elsewhere,
+            " is still running on another tab; undoing does not stop it, but its result will not be used."))
 }
 
 #' The text shown after an undo (S-3): the step the table is now at.
@@ -1195,10 +1198,21 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
     confirm_id <- paste0(button_id, "_confirm")
     observeEventFn(input[[button_id]], {
         if (is.null(session)) return(undo())
-        # R-1: the tab's managed step, where the module has one (`installWorkflowManagedStep` registers it by namespace).
-        step <- session$userData$qc_managed_steps[[session$ns("step")]]
-        running <- !is.null(step) && isTRUE(shiny::isolate(step$active())$phase %in% c("starting", "running"))
-        text <- qcUndoConfirmText(workflowData$state_manager, target, running)
+        # R-1, W-2: every managed step of this project that is starting or running (`installWorkflowManagedStep` registers
+        # each by namespace). The tab's own is stopped by its undo; one on another tab is not, and ends as stale.
+        busy <- Filter(function(step) {
+            action <- shiny::isolate(step$active())
+            isTRUE(action$phase %in% c("starting", "running")) &&
+                (is.null(action$owner) || identical(action$owner$manager, shiny::isolate(workflowData$state_manager)))
+        }, as.list(session$userData$qc_managed_steps))
+        running <- session$ns("step") %in% names(busy)
+        elsewhere <- if (!running && length(busy)) {
+            label <- busy[[1L]]$label
+            if (identical(label, "DA publication")) "The differential analysis" else
+                if (is.null(label) || grepl(" step$", label)) "A step" else
+                    paste0(toupper(substr(label, 1L, 1L)), substring(label, 2L))
+        }
+        text <- qcUndoConfirmText(workflowData$state_manager, target, running, elsewhere)
         if (is.null(text)) {
             # With a readable history, nothing to undo is said plainly; otherwise the tab's own undo reports it.
             if (!length(tryCatch(diaStateHistory(workflowData$state_manager), error = function(e) character())))

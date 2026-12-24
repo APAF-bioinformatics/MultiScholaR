@@ -1056,6 +1056,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         session$onFlushed(function() ready_message(action), once = TRUE)
         invisible(NULL)
     }
+    step$label <- ui$label
     step$active <- function() managed_action()
     step$pending <- function() pending_publication()
     step$cancel <- function(reason) {
@@ -1196,7 +1197,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         shiny::showNotification(notice, type = "message")
     })
     if (is.function(session$onSessionEnded)) session$onSessionEnded(function() step$cancel("session_ended"))
-    # R-1: the tab's Undo question reads whether this step is running (`installQcUndoGuard`).
+    # R-1, W-2: every tab's Undo question reads whether this step is running (`installQcUndoGuard`).
     if (is.environment(session$userData)) session$userData$qc_managed_steps[[session$ns("step")]] <- step
     step
 }

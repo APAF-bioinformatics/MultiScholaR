@@ -27,7 +27,8 @@ buildProtNormRuvOptimizationSummary <- function(ruvOptimizationResult, ruvMode, 
       paste0("* RUV grouping variable: ", groupingVariable),
       # F-5: on DIA with limpa the Separation rule's figures are not in the search block below.
       if (is.null(result$sweep_diagnostic) && !is.null(result$k_sweep) && isTRUE(result$ruv_applied) &&
-          identical(result$ruv_k_rule, "sweep_bounded")) "* The Separation rule set k; its plot is shown with the RUV design settings.")
+          identical(result$ruv_k_rule, "sweep_bounded")) paste("* The Separation rule set k; its plot is further down on this tab",
+            "while the Separation rule is selected."))
     search <- if (!is.null(result$sweep_diagnostic)) c("", "The control search (it set k only under the Separation rule without your own control list; otherwise shown for reference):", "",
       paste0("* Best percentage: ", num(result$sweep_diagnostic$best_percentage, "%.1f%%")),
       paste0("* Best k value: ", num(result$sweep_diagnostic$best_k, "%d")),
@@ -86,7 +87,8 @@ protNormRuvNotUsedText <- function() "RUV was not used in this run (you chose to
 protNormRuvNoSearchText <- function(ruvOptimizationResult) {
   if (is.null(ruvOptimizationResult) || !is.null(ruvOptimizationResult$optimization_results) ||
       !is.null(ruvOptimizationResult$sweep_diagnostic)) return(NULL)
-  if (!is.null(ruvOptimizationResult$k_sweep)) "The Separation rule's plot for this run\nis shown with the RUV design settings." else
+  if (!is.null(ruvOptimizationResult$k_sweep)) paste0("The Separation rule's plot for this run is\nfurther down on this tab,",
+    "\nwhile the Separation rule is selected.") else
     "No control search ran in this run,\nso there is nothing to show here."
 }
 
