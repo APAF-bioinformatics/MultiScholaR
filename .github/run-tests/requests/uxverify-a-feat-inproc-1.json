@@ -1,0 +1,35 @@
+{
+  "requested_by": "UX full audit, verifier A: independent check of reported defects on synthetic data",
+  "label": "UX verify A: metabolomics and lipidomics, inproc",
+  "package_commit": "83262508acda87532ca5696ab7b5e82bbc0a0dd8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify/verify.R",
+      "args": [
+        "inproc",
+        "metab_default",
+        "metab_none_noannotation",
+        "lipid_none",
+        "lipid_default"
+      ],
+      "env": {},
+      "out": "ux-verify-out",
+      "timeout_minutes": 100
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
