@@ -272,7 +272,7 @@ test_that("buildProtImportFormatDetectionUi maps format labels and confidence st
   )$html
 
   expect_match(detectedHtml, "alert-success")
-  expect_match(detectedHtml, "Detected format:")
+  expect_match(detectedHtml, "This file looks like a")
   expect_match(detectedHtml, "DIA-NN")
   # UX round two (G3-11): the card states the match, with no unexplained percentage.
   expect_no_match(detectedHtml, "Confidence")
