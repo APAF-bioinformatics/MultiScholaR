@@ -80,3 +80,21 @@ test_that("the object a model reads has no pooled sample", {
     expect_identical(modelled@design_matrix$Run, design$Run[1:6])
     expect_identical(names(modelled@lipid_data$assay), c("id", design$Run[1:6], "Blank1"))
 })
+
+test_that("the transcript filter and model leave pooled samples out, on TMM factors of every sample", {
+    skip_if_not_installed("edgeR")
+    set.seed(1253L)
+    counts <- matrix(stats::rnbinom(300L * 8L, mu = 50, size = 5), 300L,
+        dimnames = list(paste0("g", 1:300), c(paste0("A", 1:3), paste0("B", 1:3), "P1", "P2")))
+    pdata <- data.frame(Run = colnames(counts), group = factor(c(rep("A", 3), rep("B", 3), "Pool", "Pool")),
+        sample_role = c(rep("sample", 6), "pooled", "pooled"), row.names = colnames(counts))
+    fit <- trxDaFit(counts, pdata, "~ 0 + group")
+    expect_identical(colnames(fit$design), c("groupA", "groupB"))
+    expect_identical(ncol(fit$counts), 6L)
+    excluded <- pdata$sample_role != "sample"
+    filtered <- trxExpressionFilter(counts, pdata$group, excluded = excluded)
+    changed <- counts
+    changed[, excluded] <- 0L
+    expect_identical(ncol(filtered$filtered_counts), 8L)
+    expect_identical(filtered$min_sample_size, 3)
+})
