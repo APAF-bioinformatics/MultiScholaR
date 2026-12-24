@@ -971,52 +971,9 @@ used. A linear model was fitted using the formula {formula_text} with the 'lmFit
 
 ```{r Pathway Enrichment Section, echo=FALSE}
 FormatPathwayEnrichment <- function(numbers) {
-  # Get UI enrichment parameters
-  up_lfc_val <- numbers$ui_enrichment_up_lfc %||% 0
-  down_lfc_val <- numbers$ui_enrichment_down_lfc %||% 0
-  q_val_cutoff_val <- numbers$ui_enrichment_q_value_cutoff %||% 0.05
-  database_source_val <- numbers$ui_enrichment_database_source %||% "KEGG"
-
-  # Text for LFC cutoffs
-  lfc_text <- if (up_lfc_val > 0 || down_lfc_val < 0) {
-    glue::glue(
-      "• Upregulated metabolites were defined as those with a log2 fold-change > {up_lfc_val}. ",
-      "Downregulated metabolites were defined as those with a log2 fold-change < {down_lfc_val}."
-    )
-  } else {
-    "• No fold change cutoff was applied to filter differentially abundant metabolites."
-  }
-
-  enrichment_tool_text <- glue::glue(
-    "The enrichment analysis was performed using {database_source_val} pathway databases. ",
-    "Pathways were considered significantly enriched if they had an adjusted p-value ",
-    "less than {q_val_cutoff_val} after multiple testing correction using the ",
-    "Benjamini-Hochberg method."
-  )
-
-  glue::glue("
-PATHWAY ENRICHMENT ANALYSIS
-
-Pathway enrichment analysis was performed on the differentially abundant
-lipids to identify significantly enriched metabolic pathways and biological
-processes. The analysis was conducted using the following parameters:
-{lfc_text}
-• An adjusted FDR cutoff of {q_val_cutoff_val} was used to identify significantly enriched pathways
-• The background lipid set consisted of all identified lipids that
-  passed quality control filtering steps
-
-{enrichment_tool_text}
-
-Key findings from the pathway enrichment analysis are summarized below for each
-comparison:
-
-
-
-The complete list of enriched pathways with statistics is provided in the
-supplementary file 'Pathway_enrichment_results_lipidomics.xlsx' within the
-Publication_tables folder.",
-    .trim = FALSE
-  )
+  # DRAFT wording: the application runs no pathway enrichment for this omic, so no method or finding is stated for the
+  # files the publication folder holds, beyond the saved result tables.
+  MultiScholaR:::reportOtherOmicEnrichment(get0("report_publication_tables_dir", ifnotfound = ""), "lipidomics")
 }
 ```
 
@@ -1740,5 +1697,5 @@ if (dir.exists(enrichment_plots_dir)) {
 ```
 
 ```{r Enrichment Caption, echo=FALSE, eval=enrichment_ran, results='asis'}
-cat("*Figure 4: Pathway enrichment analysis showing pathways enriched in differentially abundant lipids. Plots are ordered alphabetically by comparison and direction.*\n\n")
+cat("*Figure 4: Pathway enrichment plots found in the publication folder of this project, in file name order.*\n\n")
 ```
