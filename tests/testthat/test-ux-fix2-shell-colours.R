@@ -128,11 +128,8 @@ test_that("contrast on every tab of a metabolomics analysis with the RUV design 
   e2e_set_input_and_idle(driver, norm("ruv_k_user"), 1L, timeout = 60000L)
   e2e_click_testid(driver, "metab-norm-run", timeout = 60000L)
   # The table is drawn only once its tab is shown (a hidden output is not computed), so the tab is opened first.
-  open_table_tab <- paste0("(function() { var t = document.querySelector('[id$=\"ruv_design_association_table\"]'); if (!t) return; ",
-    "var chain = []; for (var e = t; e; e = e.parentElement) if (e.classList.contains('tab-pane') && e.id) chain.unshift(e.id); ",
-    "chain.forEach(function(id) { var a = document.querySelector('a[href=\"#' + id + '\"]'); if (a) a.click(); }); })()")
   Sys.sleep(120) # the run; the step is complete only after the correlation step, which is not needed here
-  driver$run_js(open_table_tab)
+  e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "RUV QC", timeout = 60000L)
   drawn <- tryCatch({
     driver$wait_for_js("!!document.querySelector('[id$=\"ruv_design_association_table\"] table')", timeout = 120000L)
     TRUE
