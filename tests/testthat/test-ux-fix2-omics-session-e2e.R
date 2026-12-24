@@ -74,7 +74,14 @@ library(testthat)
       itsd = .omics_session_text(driver, paste0("#", input("norm", "itsd_selection_ui"), " tbody")))
   }
   # A file is chosen and Load is pressed before it has arrived (in one step of the page, so the upload cannot win).
-  load_early <- function(driver) {
+  # A local upload ends before the click is handled, so the browser's upload is slowed to about 20 seconds.
+  load_early <- function(driver, file) {
+    chrome <- driver$get_chromote_session()
+    throttle <- function(bytes) chrome$Network$emulateNetworkConditions(offline = FALSE, latency = 0,
+      downloadThroughput = -1, uploadThroughput = bytes)
+    chrome$Network$enable()
+    throttle(max(500, file.size(file) / 20))
+    on.exit(throttle(-1))
     driver$get_js(sprintf("$(document.getElementById(%s)).trigger('change'); document.querySelector('[data-testid=%s]').click(); true",
       jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE), paste0(prefix, "-da-load-session")))
     said <- ""
@@ -83,10 +90,12 @@ library(testthat)
       Sys.sleep(0.2)
       said <- .omics_session_text(driver, ".shiny-notification")
     }
-    cat("\n---- Load pressed before the file arrived ----\n", said, "\n")
+    cat("\n---- Load pressed before the file arrived (", file.size(file), "bytes ) ----\n", said, "\n")
     expect_match(said, "The file is still being uploaded", fixed = TRUE)
     expect_no_match(said, "loaded. Next", fixed = TRUE)
-    Sys.sleep(10)
+    expect_false(grepl("[[:alpha:]]", .omics_session_text(driver, ".modal-body")))
+    throttle(-1)
+    Sys.sleep(30)
     e2e_wait_for_idle(driver, timeout = 240000L)
   }
   load_file <- function(driver, file, early = FALSE) {
@@ -99,7 +108,7 @@ library(testthat)
       if (Sys.time() > until) stop("Timed out waiting for the chosen session file to arrive", call. = FALSE)
       Sys.sleep(0.5)
     }
-    if (early) load_early(driver)
+    if (early) load_early(driver, file)
     # A window that stops while loading says why in its own log.
     tryCatch({
       e2e_click_testid(driver, paste0(prefix, "-da-load-session"), timeout = 240000L)
