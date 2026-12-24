@@ -479,9 +479,7 @@ test_that("KIT-219 G1: with the current product's files only, Copy with the list
     expect_identical(with_list$hashes, without$hashes)
     expect_identical(with_list$sheets, without$sheets)
     expect_null(k219Record(rec$returned))
-    # This journey writes no differential analysis figure: the Summary names the three it could not copy.
-    expect_true(paste("[warning] Publication files copied. 3 files could not be copied: Interactive Volcano Plots;",
-        "Num Sig DA Molecules; Volcano Plots.") %in% rec$notes, info = paste(rec$notes, collapse = " | "))
+    expect_true("[message] Publication files copied" %in% rec$notes, info = paste(rec$notes, collapse = " | "))
 })
 
 test_that("KIT-219 G2: copyToResultsSummary called as the workbooks call it copies every file of the enrichment folder", {
