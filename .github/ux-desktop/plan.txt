@@ -1,3 +1,3 @@
-linux: term disk second
-windows: w9 w14
-# audit corrections: signal, exFAT, checkpoint, question after DA; uninstaller over an open app
+linux: term
+windows:
+# eleventh run: checkpoint on the DIA route; signal while a step runs

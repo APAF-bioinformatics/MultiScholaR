@@ -234,7 +234,9 @@ S.term = async () => {
   await F.home(page);
   await F.setup(page, 'evidence', dir);
   F.uniprotCache(dir, 'evidence');
-  await F.importData(page, F.small);
+  // peptide checkpoints exist on the DIA route, not on DIA with limpa
+  await F.importFields(page, F.small); await page.set(F.id.imp('dia_route'), 'DIA'); await sleep(1000);
+  await page.testid('prot-import-process'); await sleep(3000); await busyWait(page); await page.notes('after import');
   await F.design(page);
   await F.qc(page, 'peptide_qc-rollup-apply_rollup');
   await unsaved(page, 'before the checkpoint');
@@ -249,7 +251,8 @@ S.term = async () => {
   await F.home(page); await F.setup(page, 'evidence', dir, { pictures: 't' });
   log('REOPENED after SIGTERM with unsaved work', await page.eval('!!document.querySelector(\'[data-testid="prot-tab-setup"]\')'));
   await F.importFields(page, F.bigData());
-  await page.testid('prot-import-process'); await sleep(8000);
+  await page.testid('prot-import-process');
+  for (let i = 0; i < 100; i++) { if (await page.eval("document.documentElement.classList.contains('shiny-busy')||Object.keys((window.msrDesktop||{}).running||{}).length>0").catch(() => false)) break; await sleep(100); }
   log('at the signal', await page.eval("({busy: document.documentElement.classList.contains('shiny-busy'), running: (window.msrDesktop||{}).running})").catch((e) => e.message));
   shot('t-running');
   await sigterm('step-running');
