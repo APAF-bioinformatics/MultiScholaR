@@ -1345,7 +1345,7 @@ test_that("finalizeProtNormRuvCleanupStep tracks protein counts and saves normal
   expect_true(inherits(result, "clean_obj"))
   expect_equal(workflow_data$protein_counts$after_ruv_filtering, 42)
   expect_equal(norm_data$post_norm_filtering_plot, "filter_plot")
-  expect_match(norm_data$filtering_summary_text, "Post-RUV filtering: 42 proteins", fixed = TRUE)
+  expect_match(norm_data$filtering_summary_text, "Proteins after RUV: 42", fixed = TRUE)
   expect_identical(norm_data$ruv_normalized_obj, result)
   expect_equal(saved_state$state_name, "ruv_corrected")
   expect_equal(saved_state$config_object$norm_method, "cyclicloess")

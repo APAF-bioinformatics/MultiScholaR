@@ -1237,12 +1237,15 @@ omicNormOptionsColumn <- function(ns, norm) {
 #' @noRd
 omicNormStageRows <- function(ns, kind, labels, assays, assayLabels = TRUE) {
     stages <- c("post_filter", "post_norm", "ruv_corrected")
-    rows <- lapply(assays, function(n) shiny::tagList(
+    # G3-12: as many rows as there are assays; a further row is shown once its assay has a name.
+    row_of <- function(n, ...) if (n > 1L && assayLabels) shiny::conditionalPanel(
+        condition = sprintf("output['assay%d_label_%s']", n, kind), ns = ns, shiny::hr(), ...) else
+        if (n > 1L) shiny::tagList(shiny::hr(), ...) else shiny::tagList(...)
+    rows <- lapply(assays, function(n) row_of(n,
         if (assayLabels) shiny::fluidRow(shiny::column(12, shiny::h5(shiny::textOutput(ns(sprintf("assay%d_label_%s", n, kind))), style = "margin-bottom: 5px;"))),
         shiny::fluidRow(lapply(seq_along(stages), function(i) shiny::column(4,
             shiny::tags$small(labels[[i]], style = "display: block; text-align: center;"),
             shinyjqui::jqui_resizable(shiny::imageOutput(ns(sprintf("%s_%s_assay%d", kind, stages[[i]], n)), height = "400px")))))))
-    if (length(rows) > 1L) rows <- c(rows[1L], unlist(lapply(rows[-1L], function(row) list(shiny::hr(), row)), recursive = FALSE))
     shiny::tagList(rows)
 }
 
@@ -1438,7 +1441,8 @@ registerOmicNormQcImageOutputs <- function(output, renderQcImageForAssay,
     invisible(output)
 }
 
-#' An assay label's renderer factory: `function(assaySlot)` gives `Assay: <name>`, or `Assay <n>: (detecting...)`.
+#' An assay label's renderer factory: `function(assaySlot)` gives `Assay: <name>`; without one, the first slot says when
+#' the plots appear and the others are empty.
 #' @noRd
 omicNormAssayLabelRenderer <- function(normData) {
     function(assaySlot) {
@@ -1448,7 +1452,8 @@ omicNormAssayLabelRenderer <- function(normData) {
             if (!is.null(normData$assay_names) && length(normData$assay_names) >= assaySlot) {
                 paste("Assay:", normData$assay_names[[assaySlot]])
             } else {
-                paste0("Assay ", assaySlot, ": (detecting...)")
+                # G3-12: nothing is looked for while the app is idle.
+                if (is.null(normData$assay_names) && assaySlot == 1L) "The plots appear here after the normalisation." else ""
             }
         })
     }
@@ -1458,7 +1463,11 @@ omicNormAssayLabelRenderer <- function(normData) {
 #' @noRd
 registerOmicNormAssayLabelOutputs <- function(output, renderAssayLabel, assaySlots = 2L) {
     for (kind in c("pca", "density", "rle", "correlation")) {
-        for (n in seq_len(assaySlots)) output[[sprintf("assay%d_label_%s", n, kind)]] <- renderAssayLabel(n)
+        for (n in seq_len(assaySlots)) {
+            output[[sprintf("assay%d_label_%s", n, kind)]] <- renderAssayLabel(n)
+            # G3-12: the label of a further row decides whether its row is shown, so it is drawn while hidden.
+            if (n > 1L) try(shiny::outputOptions(output, sprintf("assay%d_label_%s", n, kind), suspendWhenHidden = FALSE), silent = TRUE)
+        }
     }
     invisible(output)
 }

@@ -717,7 +717,7 @@ app_ui <- function(request) {
           content: 'This plot could not be drawn.';
         }
         .shiny-image-output:has(img[alt^='Plot not produced for this route'])::before {
-          content: 'Not produced for this route.';
+          content: 'No RUV was used in this run. Nothing to show here.';
         }
         .shiny-image-output:has(img[alt^='Appears after you press'])::before {
           content: 'Appears after you press Compute RUV-III Covariates.';

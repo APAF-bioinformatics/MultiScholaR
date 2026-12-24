@@ -13,7 +13,8 @@ renderProtNormPostNormFilteringSummary <- function(
       textFn(
         0.5,
         0.5,
-        "Complete normalization and RUV correction\nto generate filtering summary",
+        if (isTRUE(normData$normalization_complete)) "No proteins were removed in this step." else
+          "The filtering summary appears here after the normalisation.",
         cex = 1.2
       )
     }
@@ -163,7 +164,7 @@ renderProtNormRuvCanonicalCorrelationPlot <- function(
     }
     if (isTRUE(normData$ruv_optimization_result$ruv_skipped)) {
       plotNewFn()
-      textFn(0.5, 0.5, "RUV was not used in this run\n(you chose to skip it)", cex = 1.2)
+      textFn(0.5, 0.5, "No RUV was used in this run\n('No removal of unwanted variation' was selected).\nNothing to show here.", cex = 1.2)
       return(invisible(NULL))
     }
 
