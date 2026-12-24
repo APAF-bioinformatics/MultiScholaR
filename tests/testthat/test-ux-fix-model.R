@@ -213,3 +213,37 @@ test_that("a formula naming no column of the design is refused with the reason",
   expect_false(checked$valid)
   expect_match(paste(checked$errors, collapse = " "), "nosuch")
 })
+
+# The DIA-limpa route: limpa's own dpcDE on the quantified EList, against dpcDE on a factor batch built here.
+test_that("the DIA-limpa fit takes a batch held as a number as a label (limpa's own result)", {
+  skip_if_not_installed("limpa")
+  design <- .uxm_design()
+  design$tech_rep_group <- paste0("u", seq_len(nrow(design)))
+  rownames(design) <- design$Run
+  x <- .uxm_values()
+  counts <- matrix(2L, nrow(x), ncol(x), dimnames = dimnames(x))
+  elist <- methods::new("EList", list(E = x,
+    genes = data.frame(NPrec = rep(2L, nrow(x)), PropObs = rep(1, nrow(x)), row.names = rownames(x)),
+    other = list(standard.error = matrix(0.2, nrow(x), ncol(x), dimnames = dimnames(x)), n.observations = counts)))
+  quant <- data.frame(Protein.Group = rownames(x), x, check.names = FALSE)
+  object <- methods::new("ProteinQuantitativeData", protein_quant_table = quant, protein_id_column = "Protein.Group",
+    protein_id_table = data.frame(Protein.Group = rownames(x)), design_matrix = design, sample_id = "Run",
+    group_id = "group", technical_replicate_id = "tech_rep_group",
+    args = list(limpa_dpc_quant_results = list(quantified_elist = elist, standard_errors = elist$other$standard.error,
+      n_observations = counts)))
+  result <- NULL
+  utils::capture.output(result <- suppressWarnings(suppressMessages(differentialAbundanceAnalysis(object,
+    contrasts_tbl = data.frame(contrasts = "KO_vs_WT=groupKO-groupWT"), formula_string = .uxm_batched,
+    da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, eBayes_trend = TRUE, eBayes_robust = TRUE,
+    args_row_id = "Protein.Group", qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue"))))
+  intended <- stats::model.matrix(~ 0 + group + batch,
+    data.frame(group = design$group, batch = factor(as.character(design$batch)), row.names = design$Run))
+  fit <- limpa::dpcDE(elist, intended, plot = FALSE)
+  fit <- limma::eBayes(limma::contrasts.fit(fit, limma::makeContrasts(contrasts = "groupKO-groupWT",
+    levels = colnames(intended))), trend = TRUE, robust = TRUE)
+  table <- result$contrasts_results_table
+  table <- table[match(rownames(x), table$Protein.Group), ]
+  expect_identical(result$da_model$model, "dpcDE")
+  expect_identical(result$da_model$da_residual_df$residual_df, 8L)
+  expect_equal(table$raw_pvalue, unname(fit$p.value[, 1L]))
+})
