@@ -145,7 +145,7 @@ async function qc(page, stopBefore) {
       await page.set(id.qc(tabs), sub);
       await L.sleep(500);
       if (stopBefore === action) return id.qc(action);
-      await timed(sub, async () => { await page.clickId(id.qc(action)); await L.sleep(1500); await page.idle(3000, 600000); await clear(page); });
+      await timed(sub, async () => { await page.clickId(id.qc(action)); await L.sleep(25000); await page.idle(5000, 600000); await clear(page); });
       await page.notes(sub);
     }
   }

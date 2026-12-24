@@ -54,8 +54,14 @@ async function startAnother(page, label, picture) {
   const pids = enginePids();
   await page.click('.sidebar-menu a[data-value="home"]');
   await page.eval(`(()=>{window.msrOldPage=true;sessionStorage.removeItem('msrBox');new MutationObserver(()=>{if(document.getElementById('msr-disconnect-box'))sessionStorage.setItem('msrBox','shown');}).observe(document.body,{childList:true});})()`);
+  await page.idle(8000, 600000);
   await page.testid('btn-start-analysis');
-  await page.waitFor(`(document.getElementById('shiny-modal')||{textContent:''}).textContent.indexOf('The project ${label} is open')>=0`, 60000, 'the question');
+  try {
+    await page.waitFor(`(document.getElementById('shiny-modal')||{textContent:''}).textContent.indexOf('The project ${label} is open')>=0`, 60000, 'the question');
+  } catch (e) {
+    log('no question', await page.eval("JSON.stringify({busy:document.documentElement.classList.contains('shiny-busy'),connected:Shiny.shinyapp.isConnected(),modal:(document.getElementById('shiny-modal')||{textContent:'none'}).textContent.slice(0,400),notes:Array.from(document.querySelectorAll('.shiny-notification')).map(n=>n.innerText.slice(0,200)),value:Shiny.shinyapp.$inputValues['start_analysis:shiny.action'],keys:Object.keys(Shiny.shinyapp.$inputValues).filter(k=>/start/.test(k))})"));
+    throw e;
+  }
   await sleep(1000);
   shot(`${picture}-question`);
   await page.notes(`${picture} question`);
