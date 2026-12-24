@@ -22,7 +22,7 @@ async function windowFacts(page, tag) {
   log('window facts', tag, f);
   L.logWindows(tag);
 }
-const MENU_X = WIN ? { file: 22, edit: 67, view: 109, help: 154 } : { file: 16, edit: 53, view: 93, help: 137 };
+const MENU_X = WIN ? { file: 22, edit: 55, view: 90, help: 125 } : { file: 16, edit: 53, view: 93, help: 137 };
 const MENU_Y = WIN ? 42 : 13;
 async function barClick(name) {
   const page = await new L.Page().connect(5000);
@@ -65,8 +65,8 @@ S.first = async () => {
   shot('r01-first-page'); await windowFacts(page, 'first start'); await page.notes('first page');
   await menuShots();
   await helpItem(0); shot('r01-about'); L.logWindows('about'); key('esc'); await sleep(800); L.focusApp();
-  await helpItem(1); await sleep(2500); shot('r01-open-logs-folder'); L.logWindows('logs folder'); if (WIN) { key('f4'); await sleep(1000); }
-  await helpItem(2); await sleep(3500); shot('r01-third-party-notices'); L.logWindows('notices'); if (WIN) { key('f4'); await sleep(1000); }
+  await helpItem(1); await sleep(2500); shot('r01-open-logs-folder'); L.logWindows('logs folder'); if (WIN && L.windows().some((w) => /logs/i.test(w.title))) { key('f4'); await sleep(1000); }
+  await helpItem(2); await sleep(3500); shot('r01-third-party-notices'); L.logWindows('notices'); if (WIN && L.windows().some((w) => /NOTICES|Notepad/i.test(w.title))) { key('f4'); await sleep(1000); }
   L.focusApp(); await sleep(800);
   // zoom (View menu keys); innerWidth tells the factor reached
   const width = () => page.eval('[innerWidth, devicePixelRatio]');

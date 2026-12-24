@@ -168,7 +168,12 @@ async function uninstall(prefix, state) {
   log('uninstaller present', fs.existsSync(exe));
   await installerRun(exe, prefix, { seconds: 90 });
   // the uninstaller copies itself and goes on after the first process ends
-  for (let i = 1; i <= 8; i++) { await sleep(i < 4 ? 2000 : 15000); if (i <= 5 || i === 8) { shot(`${prefix}-later-${i}`); L.logWindows(`${prefix} later ${i}`); } if (i >= 4 && !fs.existsSync(L.EXE)) break; }
+  let answered = false;
+  for (let i = 1; i <= 8; i++) { await sleep(i < 4 ? 2000 : 15000);
+    // the uninstaller's "Are you sure" box: press OK once
+    const box = L.windows().find((w) => w.title === 'MultiScholaR Uninstall');
+    if (box && !answered && i >= 2) { shot(`${prefix}-question`); L.ps('lclick', box.x + 163, box.y + 105); answered = true; log('pressed OK on the question'); await sleep(8000); shot(`${prefix}-after-ok`); L.logWindows(`${prefix} after OK`); }
+    if (i <= 5 || i === 8) { shot(`${prefix}-later-${i}`); L.logWindows(`${prefix} later ${i}`); } if (i >= 4 && !fs.existsSync(L.EXE)) break; }
   if (state) log('open application', { exit: String(state.exit), processes: L.shortProcs().length });
   installed();
 }
@@ -178,7 +183,7 @@ S.w11 = async () => {
   await page.testid('tile-proteomics'); await sleep(1000);
   log('uninstall while the application is open');
   await uninstall('r10-windows-uninstall-open', state);
-  L.killAll(); await sleep(3000);
+  L.killAll(); for (const im of ['Un_A.exe', 'Au_.exe']) L.sh('taskkill', ['/F', '/IM', im]); await sleep(3000);
   if (!fs.existsSync(L.EXE)) await installerRun(process.env.UX_SETUP, 'r10-windows-reinstall');
   log('uninstall with the application closed');
   await uninstall('r10-windows-uninstall-closed');
