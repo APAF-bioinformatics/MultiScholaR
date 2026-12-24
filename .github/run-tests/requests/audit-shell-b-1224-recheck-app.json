@@ -1,0 +1,32 @@
+{
+  "requested_by": "Independent re-audit of the UX shell repair: last check",
+  "label": "audit-shell-b-1224-recheck-app",
+  "package_commit": "c1a591864d7686c8c960a64cefcb8db3bad63eee",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-audit/chain-probe.R",
+      "args": [
+        "app",
+        "recheck"
+      ],
+      "env": {},
+      "out": "ux-out/chain-app",
+      "timeout_minutes": 100
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
