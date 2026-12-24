@@ -1,0 +1,3 @@
+linux: r-dia r-omics r-lfq r-term r-usb
+windows: r-wusb r-winst
+# re-audit run 1
