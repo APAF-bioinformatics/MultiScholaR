@@ -1,2 +1,2 @@
-windows: v-dia v-limpa v-lfq v-tmt v-lipid v-metab v-trx
-linux: v-dia v-limpa v-lfq v-tmt v-lipid v-metab v-trx
+windows: r-dia r-limpa r-lfq r-tmt
+linux: r-dia r-limpa r-lfq r-tmt

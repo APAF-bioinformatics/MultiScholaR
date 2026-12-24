@@ -31,7 +31,7 @@ function use(laneId) {
   TAB = omic === 'proteomics' ? { design: 'design', qc: 'qc', norm: 'normalization', da: 'da', summary: 'session_summary' }
     : { design: 'design', qc: 'qc', norm: 'norm', da: 'de', summary: 'summary' };
 }
-use(LANE_ID[ROUTE] || (ROUTE.startsWith('v-') ? LANE_ID[ROUTE.slice(2)] : 0) || (/^da-.*-dia-/.test(ROUTE) ? 'prot_dia' : 'prot_dia_limpa'));
+use(LANE_ID[ROUTE] || (/^[vr]-/.test(ROUTE) ? LANE_ID[ROUTE.slice(2)] : 0) || (/^da-.*-dia-/.test(ROUTE) ? 'prot_dia' : 'prot_dia_limpa'));
 const id = (step, input) => `${W}${STEP[step]}-${input}`;
 const T = (x) => `[data-testid="${x}"]`;
 const I = (x) => `[id="${x}"]`;
@@ -993,9 +993,33 @@ async function verify() {
   }
 }
 
+// r-<omic>: the saved session opened after a restart and Copy and Report pressed with nothing run again.
+async function reopenOnly() {
+  cacheFor();
+  await start();
+  await step('setup', setup); await pipeline();
+  await runDa('first', false);
+  await copyReport('first');
+  await toSummary('save');
+  await sp('saved', 'save', 300000);
+  log('restart');
+  await L.stop();
+  L.saveAppLogs('before-restart');
+  await start();
+  await step('reopen', setup);
+  await step('tab-da-reopened', async () => { await goTab('da', 'reopened'); });
+  await press('reopened', 'load-session', T(`${short}-da-load-session`));
+  await settle();
+  log('DA SCREEN after load', await screenNow());
+  await copyReport('reopened-no-rerun');
+  for (const p of files(PROJECTS).keys()) if (/scripts.*study_parameters\.txt$/.test(p)) log('FILTERING LINES after copy', fs.readFileSync(p, 'utf8').split(/\r?\n/).filter((l) => /Filtering Summary|Final proteins/.test(l)));
+  await runDa('reopened', false);
+  await copyReport('reopened-after-rerun');
+}
+
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('v-') ? verify() : ROUTE.startsWith('da-') ? daRate() : ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? s4Windows(ROUTE === 'lipid-save' ? ['prot_lfq', 'prot_dia_limpa'] : ['prot_dia', 'prot_tmt']) : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
+  await (ROUTE.startsWith('r-') ? reopenOnly() : ROUTE.startsWith('v-') ? verify() : ROUTE.startsWith('da-') ? daRate() : ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? s4Windows(ROUTE === 'lipid-save' ? ['prot_lfq', 'prot_dia_limpa'] : ['prot_dia', 'prot_tmt']) : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
-}, ROUTE.startsWith('da-') ? 110 : ROUTE.startsWith('v-') ? 87 : 85);
+}, ROUTE.startsWith('da-') ? 110 : /^[vr]-/.test(ROUTE) ? 87 : 85);
