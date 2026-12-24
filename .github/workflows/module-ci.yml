@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "**"
+      - "!ux-desktop-evidence-1224" # UX audit evidence branch: test scripts only; no module CI
     tags:
       - "v*"
   pull_request:
