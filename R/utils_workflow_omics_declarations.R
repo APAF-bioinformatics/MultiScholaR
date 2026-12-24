@@ -2527,8 +2527,10 @@ runWorkflowOmicsReferenceOperation <- function(manager, declaration, parameters,
         final <- readWorkflowStateMetadata(manager, run$value$final)$data
         final$products[[paste0(declaration$name, "_science")]] <- run$reference
         # A result saved for the same input values is reused with the record of the run that computed it, so the state
-        # this run was made from is recorded too (a second identical normalisation, KIT-194's guard).
-        final$dependencies <- unique(c(final$dependencies, list(source)))
+        # this run was made from, and what that was made from, are recorded too (a second identical normalisation,
+        # KIT-194's guard).
+        final$dependencies <- unique(c(final$dependencies, readWorkflowStateMetadata(manager, source)$data$dependencies,
+            list(source)))
         commitWorkflowReferenceState(manager, state_name, final, config, description)
         list(run = run, reference = getWorkflowStateReference(manager), value = run$value,
             object = if (hydrate) manager$getState(state_name) else NULL)
