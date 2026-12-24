@@ -71,10 +71,13 @@ aipFail <- function(api, lane, kind) {
 }
 aipProbeStep <- function(id, tab, lane, kinds) guiEntryStep(id, tab, function(api) {
   for (kind in kinds) {
+    shown <- function() paste(vapply(c("available_factors_display", "defined_contrasts_display", "residual_df_line"), function(o) paste0(o, "=[", gsub("[[:space:]]+", " ", gsub("<[^>]+>", " ", paste(unlist(tryCatch(api$session$rootScope()$getOutput(paste0("proteomics_workflow-design_matrix-builder-", o)), error = function(e) "")), collapse = " "))), "]"), ""), collapse = " ")
+    if (kind %in% c("text", "mapping")) aipSay(lane$lane_id, " ", id, " ", kind, " | Design page before: ", shown())
     f0 <- aipFields(api); d0 <- aipFiles(api); b0 <- aipBuilder(api)
     r <- tryCatch({ aipFail(api, lane, kind); NULL }, error = function(e) conditionMessage(e))
     if (!is.null(r)) aipSay(lane$lane_id, " ", id, " ", kind, " PROBE ERROR ", r)
     f1 <- aipFields(api); d1 <- aipFiles(api); b1 <- aipBuilder(api)
+    if (kind %in% c("text", "mapping")) aipSay(lane$lane_id, " ", id, " ", kind, " | Design page after: ", shown())
     show <- function(x) if (length(x)) paste(x, collapse = ", ") else "none"
     aipSay(lane$lane_id, " ", id, " ", kind, " | page: ", substr(aipText(api), 1L, 420L))
     aipSay(lane$lane_id, " ", id, " ", kind, " | session fields changed: ", show(aipDiff(f0, f1)), " | files changed: ", show(aipDiff(as.list(d0), as.list(d1))),
