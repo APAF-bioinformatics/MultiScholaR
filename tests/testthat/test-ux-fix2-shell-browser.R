@@ -64,7 +64,7 @@ uxfContrast <- "
   document.querySelectorAll('body *').forEach(function(el) {
     var own = Array.from(el.childNodes).filter(function(n) { return n.nodeType === 3 && n.textContent.trim(); });
     if (!own.length || el.offsetParent === null) return;
-    if (el.closest('.msr-visually-hidden, .workflow-stepper, script, style, [disabled], .disabled, .shiny-busy-indicator')) return;
+    if (el.closest('.sr-only, .msr-visually-hidden, .workflow-stepper, script, style, [disabled], .disabled, .shiny-busy-indicator')) return;
     var s = getComputedStyle(el);
     if (s.visibility !== 'visible' || Number(s.opacity) === 0) return;
     var bg = behind(el);
@@ -124,6 +124,7 @@ test_that("G5-02: a project is started with the keyboard alone", {
   uxfEnter()
   expect_true(uxfWait(function() uxfShown("#experiment_label") == 1))
   # G5-09: a window with a name; Escape is Cancel; the focus goes back.
+  Sys.sleep(1)
   expect_identical(uxfJs("document.getElementById('shiny-modal').getAttribute('role')"), "dialog")
   expect_true(uxfJs("!!document.getElementById(document.getElementById('shiny-modal').getAttribute('aria-labelledby'))"))
   Sys.sleep(1)
@@ -224,13 +225,14 @@ test_that("G4-02, G4-07: buttons hold their texts; the log box is only its heade
       "", info = omic)
   }
   height <- "document.getElementById('log-terminal-wrapper').offsetHeight"
-  expect_lt(uxfJs(height), 45)
+  only_header <- paste0(height, " - document.getElementById('log-terminal-header').offsetHeight")
+  expect_lte(uxfJs(only_header), 2)
   uxfDriver$run_js("document.getElementById('log-terminal-header').focus();")
   uxfEnter()
   expect_true(uxfWait(function() uxfJs(height) > 100))
   expect_identical(uxfJs("document.getElementById('log-terminal-header').getAttribute('aria-expanded')"), "true")
   uxfEnter()
-  expect_true(uxfWait(function() uxfJs(height) < 45))
+  expect_true(uxfWait(function() uxfJs(only_header) <= 2))
 })
 
 test_that("G1-41: the first project's files are unchanged by an attempt, and by a second project after a restart", {
@@ -242,34 +244,37 @@ test_that("G1-41: the first project's files are unchanged by an attempt, and by 
   expect_match(uxfText("#home_project"), "Open project: first, in ", fixed = TRUE)
   # The button is gone; even the input it sends opens no setup window.
   uxfDriver$run_js("Shiny.setInputValue('start_analysis', 99, {priority: 'event'});")
-  expect_true(uxfWait(function() grepl("still working on the project first", uxfText("#shiny-modal"))))
+  expect_true(uxfWait(function() grepl("still working on the project first", uxfText("#shiny-modal"))), info = "already open window")
   expect_equal(uxfShown("#experiment_label"), 0)
   uxfEscape()
   expect_identical(uxfHashes(first), before)
   expect_identical(list.files(uxfBase), "first")
 
+  # After closing and starting again (a new session): the second project has its own folder.
+  start <- function(driver, label) {
+    expect_true(uxfWait(function() uxfJs("!!document.getElementById('msr-announce')", driver), 90), info = "page loaded")
+    driver$run_js("document.getElementById('proteomics_box').click();")
+    Sys.sleep(1)
+    driver$run_js("document.getElementById('start_analysis').click();")
+    expect_true(uxfWait(function() uxfJs("!!document.getElementById('experiment_label')", driver)), info = "setup window")
+    Sys.sleep(1)
+    driver$set_inputs(experiment_label = label, project_dir = uxfBase, wait_ = FALSE)
+    Sys.sleep(1)
+    driver$run_js("document.getElementById('confirm_setup').click();")
+  }
   second <- e2e_new_app_driver("ux-fix2-shell-second", launch_surface = "run_app")
   withr::defer(second$stop())
-  second$run_js("document.getElementById('proteomics_box').click(); document.getElementById('start_analysis').click();")
-  expect_true(uxfWait(function() uxfJs("!!document.getElementById('experiment_label')", second)))
-  second$set_inputs(experiment_label = "second", project_dir = uxfBase, wait_ = FALSE)
-  Sys.sleep(1)
-  second$run_js("document.getElementById('confirm_setup').click();")
-  expect_true(uxfWait(function() uxfJs("!!document.getElementById('shiny-tab-proteomics_tab')", second), 120))
-  expect_true(dir.exists(file.path(uxfBase, "second", "results", "proteomics")))
+  start(second, "second")
+  expect_true(uxfWait(function() uxfJs("!!document.getElementById('shiny-tab-proteomics_tab')", second), 120), info = "second page")
+  expect_true(uxfWait(function() dir.exists(file.path(uxfBase, "second", "results", "proteomics"))), info = "second folder")
   expect_identical(uxfHashes(first), before)
 
-  second$run_js("window.location.reload();")
-  Sys.sleep(8)
-  expect_true(uxfWait(function() uxfJs("!!document.getElementById('proteomics_box')", second), 60))
-  second$run_js("document.getElementById('proteomics_box').click(); document.getElementById('start_analysis').click();")
-  expect_true(uxfWait(function() uxfJs("!!document.getElementById('experiment_label')", second)))
+  third <- e2e_new_app_driver("ux-fix2-shell-third", launch_surface = "run_app")
+  withr::defer(third$stop())
+  start(third, "first")
+  expect_true(uxfWait(function() uxfJs("!!document.getElementById('reuse_project')", third)), info = "exists window")
   Sys.sleep(1)
-  second$set_inputs(experiment_label = "first", project_dir = uxfBase, wait_ = FALSE)
-  Sys.sleep(1)
-  second$run_js("document.getElementById('confirm_setup').click();")
-  expect_true(uxfWait(function() uxfJs("!!document.getElementById('reuse_project')", second)))
-  second$run_js("document.getElementById('reuse_project').click();")
-  expect_true(uxfWait(function() grepl("Your earlier steps do not open by themselves.", uxfText("#reopen_note_proteomics", second),
-    fixed = TRUE), 120))
+  third$run_js("document.getElementById('reuse_project').click();")
+  expect_true(uxfWait(function() grepl("Your earlier steps do not open by themselves.",
+    uxfText("#reopen_note_proteomics", third), fixed = TRUE), 120), info = "reopen note")
 })

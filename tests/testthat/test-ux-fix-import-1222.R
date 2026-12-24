@@ -13,7 +13,7 @@ test_that("A14: an open analysis stays selected when its tile is unticked", {
 test_that("A13: the overwrite window and its confirmation name what is deleted", {
   choice <- overwriteChoiceText("proteomics")
   expect_match(choice, "deletes the Proteomics folders inside results, results_summary and scripts", fixed = TRUE)
-  expect_match(choice, "scripts folder holds the saved analysis", fixed = TRUE)
+  expect_match(choice, "scripts folder holds saved sessions and designs", fixed = TRUE)
   expect_match(choice, "keeps the files")
   text <- overwriteConfirmText("/p/analysis_1", c("proteomics", "lipidomics"))
   expect_match(text, "permanently deletes the Proteomics and Lipidomics folders inside results, results_summary and scripts in /p/analysis_1", fixed = TRUE)

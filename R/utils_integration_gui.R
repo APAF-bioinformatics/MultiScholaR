@@ -1511,7 +1511,6 @@ integrationHomeTile <- function(texts = integrationGuiTexts()) {
         shiny::div(
             id = "integration_box",
             class = "omic-selection-box",
-            role = "button", tabindex = "0", `aria-pressed` = "false",
             onclick = "toggleOmicSelection('integration')",
             shiny::h3(shiny::icon("project-diagram"), texts[["home_tile_title"]]),
             shiny::p(texts[["home_tile_text"]]),

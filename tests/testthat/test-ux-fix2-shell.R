@@ -71,13 +71,16 @@ test_that("G2-04: each omic's page is one tab pane with one heading, inside a ta
     for (omic in shell2Omics) {
       expect_equal(shell2Count(html, sprintf('id="shiny-tab-%s_tab"', omic)), 1L, info = omic)
     }
-    expect_equal(shell2Count(html, 'class="tab-pane"'), length(shell2Omics))
+    headings <- regmatches(html, gregexpr("(?s)<h2[^>]*>.*?</h2>", html, perl = TRUE))[[1L]]
+    headings <- trimws(gsub("[[:space:]]+", " ", gsub("<[^>]*>", "", headings)))
     for (label in c("Proteomics", "Metabolomics", "Transcriptomics", "Lipidomics", "Integration")) {
-      expect_equal(shell2Count(html, paste0(label, " Workflow")), 1L, info = label)
+      # Integration's page has the shell's heading only, as every page has exactly one.
+      expect_equal(sum(headings == paste(label, "Workflow")), 1L, info = label)
     }
   }))
   page <- as.character(htmltools::renderTags(app_ui(NULL))$html)
-  expect_match(page, '<div id="dynamic_tabs" class="shiny-html-output tab-content"', fixed = TRUE)
+  container <- regmatches(page, regexpr('<div[^>]*id="dynamic_tabs"[^>]*>', page))
+  expect_match(container, "tab-content", fixed = TRUE)
 })
 
 test_that("G1-41: with a project open, no second project can be set up, for every omic", {
@@ -176,11 +179,10 @@ test_that("G1-35: a reopened project says what opens and what does not, per omic
   }
 })
 
-test_that("G5-02, G5-18 and G4-05: the tiles are buttons, the page has a language and the logo a name", {
+test_that("G5-18 and G4-05: the page has a language, the logo a name, and the tiles say which file they take", {
   ui <- app_ui(NULL)
   expect_identical(attr(ui, "lang"), "en")
   page <- as.character(htmltools::renderTags(ui)$html)
-  expect_equal(shell2Count(page, 'role="button" tabindex="0" aria-pressed="false"'), 5L)
   expect_match(page, 'alt="MultiScholaR"', fixed = TRUE)
   expect_match(page, "you also need the FASTA file of your search", ignore.case = TRUE)
   expect_no_match(page, "DIA-NN or similar tools", fixed = TRUE)

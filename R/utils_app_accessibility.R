@@ -34,6 +34,12 @@ appAccessibilityCss <- function() {
     background-color: #4a3b00 !important;
   }
 
+  /* G5-16: small texts with a fixed grey or blue of their own. */
+  body.dark-mode .content-wrapper [style*='color: #666'], body.dark-mode .content-wrapper [style*='color: blue'] {
+    color: #c8cfd8 !important;
+  }
+  body.dark-mode .content-wrapper [style*='color: blue'] { font-weight: 700; }
+
   /* G5-04: white text on darker button and message colours; tabs that are not open. */
   .btn.btn-primary, .btn.btn-success, .btn.btn-danger, .btn.btn-warning, .btn.btn-info { color: #fff !important; }
   .btn.btn-primary { background-color: #1f6fa8; border-color: #1f6fa8; }
@@ -95,6 +101,7 @@ appAccessibilityCss <- function() {
   }
 
   /* G5-19: the light theme, the close mark of a message, the pulsing step. */
+  body:not(.dark-mode) .main-header .logo, body:not(.dark-mode) .main-header .logo:hover { background-color: #1f6fa8; }
   body:not(.dark-mode) .help-block, body:not(.dark-mode) .text-muted { color: #5c5c5c; }
   body:not(.dark-mode) .content-wrapper a:not(.btn) { color: #23527c; }
   body:not(.dark-mode) .nav-pills > li.active > a { color: #fff; background-color: #1f6fa8; }
@@ -129,8 +136,10 @@ appAccessibilityScript <- function() {
     function set(el, name, value) { if (el && el.getAttribute(name) !== value) el.setAttribute(name, value); }
 
     function markPage() {
-      // G5-02: the tiles are buttons with a pressed state.
-      document.querySelectorAll('.omic-selection-box[role=button]').forEach(function(box) {
+      // G5-02: the tiles are buttons with a pressed state (a disabled tile is left out).
+      document.querySelectorAll('.omic-selection-box:not(.disabled)').forEach(function(box) {
+        set(box, 'role', 'button');
+        set(box, 'tabindex', '0');
         set(box, 'aria-pressed', box.classList.contains('selected') ? 'true' : 'false');
       });
       // G5-03: tab lists drawn after page load get the roles the page library gives at load, which its arrow keys need.

@@ -754,7 +754,6 @@ app_ui <- function(request) {
                 shiny::div(
                   id = "proteomics_box",
                   class = "omic-selection-box",
-                  role = "button", tabindex = "0", `aria-pressed` = "false",
                   onclick = "toggleOmicSelection('proteomics')",
                   h3(shiny::icon("dna"), "Proteomics"),
                   p("The main report of DIA-NN or Spectronaut (DIA), or the protein table of FragPipe or MaxQuant (label-free) or Proteome Discoverer (TMT). You also need the FASTA file of your search.")
@@ -768,7 +767,6 @@ app_ui <- function(request) {
                 shiny::div(
                   id = "metabolomics_box",
                   class = "omic-selection-box",
-                  role = "button", tabindex = "0", `aria-pressed` = "false",
                   onclick = "toggleOmicSelection('metabolomics')",
                   h3(shiny::icon("flask"), "Metabolomics"),
                   p("Peak tables from MS-DIAL, or another table with one row per metabolite and one column per sample.")
@@ -782,7 +780,6 @@ app_ui <- function(request) {
                 shiny::div(
                   id = "transcriptomics_box",
                   class = "omic-selection-box",
-                  role = "button", tabindex = "0", `aria-pressed` = "false",
                   onclick = "toggleOmicSelection('transcriptomics')",
                   h3(shiny::icon("chart-line"), "Transcriptomics"),
                   p("One table of RNA-seq read counts: gene ID, gene name and one column per sample.")
@@ -798,7 +795,6 @@ app_ui <- function(request) {
                 shiny::div(
                   id = "lipidomics_box",
                   class = "omic-selection-box",
-                  role = "button", tabindex = "0", `aria-pressed` = "false",
                   onclick = "toggleOmicSelection('lipidomics')",
                   h3(shiny::icon("oil-can"), "Lipidomics"),
                   p("Peak tables from MS-DIAL or LipidSearch, or another table with one row per lipid and one column per sample.")
