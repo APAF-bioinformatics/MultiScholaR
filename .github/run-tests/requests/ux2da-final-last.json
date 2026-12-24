@@ -1,0 +1,30 @@
+{
+ "requested_by": "UX audit fix lane da: final head, no sample left",
+ "label": "ux2da-final-last",
+ "package_commit": "1ec1c9aa4d4614f1f14817e1fce076630e9e15fb",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-da-no-samples.R",
+  "test-omic-norm-module.R",
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R",
+  "test-gui-entry-transcriptomics.R",
+  "test-omic-da-module.R",
+  "test-ux-fix2-da-busy.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
