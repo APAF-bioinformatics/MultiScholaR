@@ -2,8 +2,6 @@
 # those of the e2e files, run in one driver: after each, "Start another project" loads the page again in the same R
 # process, the next project gets its own folder, and no file of an earlier project changes.
 
-# The test blocks of an e2e file, not run: `run(desc, tag, label)` runs one in the shared driver, with its project under
-# `tempdir()/<tag>` and, when `label` is given, under that experiment label.
 uxf2Hashes <- function(folders) {
   files <- sort(list.files(folders, recursive = TRUE, full.names = TRUE, all.files = TRUE))
   stats::setNames(unname(tools::md5sum(files)), files)
