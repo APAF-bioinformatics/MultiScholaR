@@ -208,7 +208,7 @@ different_file <- function(x) {
 }
 # the saved design folder of "another project": a copy of this project's, outside it
 foreign <- function(x) {
-  saved <- dirname(list.files(x$project_root, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE))
+  saved <- dirname(list.files(x$project_root, "^(data_cln\\.tab|assay_manifest\\.txt)$", recursive = TRUE, full.names = TRUE))
   other <- file.path(tempfile("another-project-"), "scripts", omic)
   dir.create(other, recursive = TRUE)
   file.copy(list.files(saved[[1L]], full.names = TRUE), other)
@@ -497,7 +497,7 @@ run_case <- function() {
     # That project opened by this version: its saved design folder imported, its session loaded.
     openproject = {
       old <- Sys.getenv("UXVE_KEEP")
-      saved <- dirname(list.files(old, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE))
+      saved <- dirname(list.files(old, "^(data_cln\\.tab|assay_manifest\\.txt)$", recursive = TRUE, full.names = TRUE))
       note("saved design folders", saved)
       step("import design folder", {
         go(x, if (omic == "proteomics") "design_matrix" else "design")
