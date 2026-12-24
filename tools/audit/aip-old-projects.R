@@ -13,7 +13,7 @@ if (length(args) < 2L) {
 }
 mode <- args[[1L]]; tree <- args[[2L]]; folder <- args[[3L]]; lane_id <- args[[4L]]
 Sys.setenv(NOT_CRAN = "true"); suppressMessages(library(testthat)); options(warn = 1)
-suppressMessages(pkgload::load_all(tree, export_all = TRUE, helpers = TRUE, quiet = TRUE)); setwd(file.path(tree, "tests", "testthat"))
+suppressMessages(pkgload::load_all(tree, export_all = TRUE, helpers = TRUE, quiet = TRUE)); setwd(file.path(tree, "tests", "testthat")); Sys.setenv(TESTTHAT = "true")
 F1 <- "~ 0 + group + batch"; n <- c(prot_dia_limpa = 4, prot_dia = 4, prot_lfq = 5, prot_tmt = 5, prot_lfq_fragpipe = 5)[[lane_id]]; B <- audBatches(n)
 number <- function(d) { if (!"batch" %in% names(d)) d$batch <- NA; d$batch <- B[match(d$Run, d$Run)]; d }
 if (mode == "write") {
