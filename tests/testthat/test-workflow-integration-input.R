@@ -778,10 +778,13 @@ test_that("KIT-061 (D2): the normalisation tab's S4 compatibility download no lo
     testthat::local_mocked_bindings(downloadHandler = function(filename, content, ...) list(filename = filename,
         content = content), .package = "shiny")
     testthat::local_mocked_bindings(
-        resolveProtNormCorrelationResultFilenames = function(...) list(rdsFilename = "normalised_results_cln_with_replicates.RDS"),
+        resolveProtNormCorrelationResultFilenames = function(...) list(rdsFilename = "normalised_results_cln_with_replicates.RDS",
+            tsvFilename = "normalised_results_cln_with_replicates.tsv"),
         exportDIAS4Compatibility = function(manager, path) saveRDS("compatibility object", path))
     handler <- protNormS4DownloadHandler(list(state_manager = NULL, ruv_optimization_result = NULL),
-        list(ruv_optimization_result = NULL), paths, "proteomics", "kit061")
+        list(ruv_optimization_result = NULL, correlation_filtering_complete = TRUE, correlation_filtered_obj = "table"),
+        paths, "proteomics", "kit061")
+    writeLines("x", file.path(paths$protein_qc_dir, "normalised_results_cln_with_replicates.tsv"))
     # The download to the user is unchanged.
     expect_identical(handler$filename(), "proteomics_kit061_final_s4.RDS")
     delivered <- file.path(root, "download.RDS")
