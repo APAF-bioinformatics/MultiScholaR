@@ -1,0 +1,47 @@
+{
+  "requested_by": "UX fix model: DIA-limpa fit test, design import and session load files, proteomics app lanes, final head and base",
+  "label": "uxmodel-final-414d67a6",
+  "package_commit": "414d67a619749f04094ccb058e6930f3914fc635",
+  "base_commit": "13051d9baad30f2ca1444f19b6cde3cde6cae1d7",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-kit276-ruv-superseded.R",
+    "test-kit353-r13-refused-import.R",
+    "test-kit359-group-order.R",
+    "test-kit368-builder-adopts-import.R",
+    "test-kit380-chooser-paths.R",
+    "test-module-ci-prot-norm.R",
+    "test-omic-gui-config.R",
+    "test-prot-04-design.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-prot-07b-da-handlers-compat.R",
+    "test-prot-design-log2.R",
+    "test-ux-fix-model.R",
+    "test-val1203-organism-source.R",
+    "test-workflow-gui-diagnostic.R",
+    "test-workflow-native-session.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-tmt-lfq.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-proteomics-dia-limpa.R": 90,
+    "test-e2e-proteomics-dia.R": 90,
+    "test-e2e-proteomics-tmt-lfq.R": 90,
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
