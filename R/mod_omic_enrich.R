@@ -716,6 +716,7 @@ omicEnrichManifestCurrent <- function(workflowData, held) {
 #' @param session The tab's session, or NULL (the notice is then not remembered). @param ... `shiny::showNotification`'s.
 #' @noRd
 omicEnrichRememberNotice <- function(session, id) {
+  force(id) # the notice is shown also when there is no session to remember it in
   if (is.null(session) || !is.character(id)) return(invisible(NULL))
   session$userData$omicEnrichNotices <- c(session$userData$omicEnrichNotices, id)
   invisible(NULL)
@@ -943,8 +944,12 @@ omicEnrichEarlierRunNote <- function(tab, pathway_dir) {
   shown <- isTRUE(tab$analysis_complete) || !is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results)
   if (shown || !length(pathway_dir) ||
       !length(list.files(pathway_dir, pattern = "_enrichment_results[.]tsv$"))) return(NULL)
+  # A project opened again holds no differential analysis yet, and the Run needs one.
+  again <- if (is.null(tab$da_results_data)) {
+    "To see results here, run the analysis again up to the differential analysis, then press 'Run Enrichment Analysis'."
+  } else "Press 'Run Enrichment Analysis' to run again and see results here."
   paste0("The result tables of an earlier enrichment run are in the project folder: ", pathway_dir,
-    "\nThey are not shown on this page. Press 'Run Enrichment Analysis' to run again and see results here.")
+    "\nThey are not shown on this page. ", again)
 }
 
 #' Each configured service's table and summary, then its plot (the STRING-DB placeholder's plot last), in today's order.
