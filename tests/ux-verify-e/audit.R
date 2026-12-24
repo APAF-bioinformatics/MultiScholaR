@@ -288,6 +288,31 @@ typed <- function(x) {
     for (bad in c("250", "-3", "12.5", "", "abc")) type_then_press(x, slider, bad, id("qc", "intensity-revert_filter"), 5000L, paste("odd value", bad))
   }
 }
+# the same with real key and mouse events of the browser: click in the box, type, click the button (90 ms press)
+mouse <- function(b, at, count = 1L, hold = 0.09) {
+  b$Input$dispatchMouseEvent(type = "mouseMoved", x = at[[1L]], y = at[[2L]])
+  b$Input$dispatchMouseEvent(type = "mousePressed", x = at[[1L]], y = at[[2L]], button = "left", clickCount = count)
+  Sys.sleep(hold)
+  b$Input$dispatchMouseEvent(type = "mouseReleased", x = at[[1L]], y = at[[2L]], button = "left", clickCount = count)
+}
+by_hand <- function(x) {
+  slider <- id("qc", "intensity-intensity_cutoff_percentile"); button <- id("qc", "intensity-apply_filter"); qc_tab(x, "", "Intensity Filter")
+  b <- x$driver$get_chromote_session()
+  box <- sprintf("document.querySelector('input.slider-number[data-slider=\"'+%s+'\"]')", q(slider)); press_it <- sprintf("document.getElementById(%s)", q(button))
+  for (way in c("click at once", "Tab, two seconds, click")) {
+    value <- if (way == "click at once") "30" else "40"
+    js(x, sprintf("(function(){var e=%s;e.scrollIntoView({block:'center'});return true;})()", press_it)); Sys.sleep(1)
+    spot <- function(find) as.numeric(strsplit(js(x, sprintf("(function(){var r=%s.getBoundingClientRect();return (r.left+r.width/2)+'|'+(r.top+r.height/2);})()", find)), "|", fixed = TRUE)[[1L]])
+    at <- spot(box); to <- spot(press_it); note(paste("places", way), list(at, to, js(x, "window.innerWidth+'x'+window.innerHeight")))
+    mouse(b, at); js(x, sprintf("(function(){%s.select();return true;})()", box)); b$Input$insertText(text = value); Sys.sleep(0.6)
+    seen <- js(x, sprintf("%s.value", box))
+    if (way != "click at once") { js(x, sprintf("(function(){%s.blur();return true;})()", box)); Sys.sleep(2) }
+    mouse(b, to); Sys.sleep(3); settle(x, 300)
+    note(paste("BY HAND", way), list(typed = value, box_before = seen, box_after = js(x, sprintf("%s.value", box)), server_after = tryCatch(x$driver$get_value(input = slider), error = function(e) conditionMessage(e))))
+    page(x, paste0("hand-", gsub("[^a-z]+", "", way))); probe(x, paste("hand", gsub("[^a-z]+", "", way)))
+    undo(x, id("qc", "intensity-revert_filter"), "undo")
+  }
+}
 # RUV: another approach chosen, section closed, run; an unavailable approach pressed; design changed after a choice
 ruv_shown <- function(x) {
   step("qc", stages$qc(x)); probe(x, "qc")
@@ -313,6 +338,7 @@ run_case <- function() {
     "audit-hash" = hashes(x),
     "audit-qvalue" = step("q-value", skip_qvalue(x)),
     "audit-typed" = step("typed", typed(x)),
+    "audit-hand" = step("by hand", by_hand(x)),
     "audit-ruv" = ruv_shown(x),
     "audit-itsd" = {
       step("tab", { qc_tab(x, "", "Internal Standards"); press(x, id("qc", "itsd-analyze_is"), "Analyze", 300); page(x, "itsd-tab")
