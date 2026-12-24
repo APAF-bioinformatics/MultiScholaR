@@ -377,11 +377,11 @@ test_that("VAL-1204 T2: the count of a run with a mix of UniProt and FASTA names
     expect_null(project$error)
     expect_identical(project$gost, c(rep("25,70", 5L), rep("10,70", 5L))) # the lists sent are unchanged
     expect_identical(project$outcomes$enrichment_fasta_gene_names, "B_vs_A: query 6 of 35, background 9 of 70")
+    # G3-36: a known count is a line of the tab's status box, not a notice.
     texts <- vapply(project$notes, function(note) note$text, "")
-    shown <- texts[grepl("taken from the FASTA", texts, fixed = TRUE)]
-    expect_length(shown, 1L)
-    expect_match(shown, "comparison B_vs_A: 6 of 35 genes in your significant list, 9 of 70 genes tested", fixed = TRUE)
-    expect_false(grepl("query|background", shown))
+    expect_false(any(grepl("the FASTA", texts, fixed = TRUE)))
+    expect_identical(omicEnrichFastaStatusLine(project$outcomes$enrichment_fasta_gene_names, "B_vs_A"),
+        "Gene names tested in this comparison: 70. Of these, 9 came from the FASTA file.")
 })
 
 test_that("VAL-1204 T3: no gene name from the FASTA is reported as zero", {
@@ -390,8 +390,8 @@ test_that("VAL-1204 T3: no gene name from the FASTA is reported as zero", {
     expect_null(project$error)
     expect_identical(project$outcomes$enrichment_fasta_gene_names, "B_vs_A: query 0 of 35, background 0 of 70")
     texts <- vapply(project$notes, function(note) note$text, "")
-    expect_identical(sum(texts == paste("No gene names came from the FASTA file (comparison B_vs_A: 0 of 35 genes in your",
-        "significant list, 0 of 70 genes tested).")), 1L)
+    expect_false(any(grepl("FASTA", texts, fixed = TRUE))) # G3-36: nothing is said of a zero count
+    expect_null(omicEnrichFastaStatusLine(project$outcomes$enrichment_fasta_gene_names, "B_vs_A"))
 })
 
 test_that("VAL-1204 T4: the clusterProfiler route uses no gene names and records no count", {
