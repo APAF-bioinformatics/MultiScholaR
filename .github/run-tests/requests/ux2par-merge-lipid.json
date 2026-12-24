@@ -1,0 +1,22 @@
+{
+  "requested_by": "ux fix2 session parity: lipid DA characterisation and DA module tests on the trial merge",
+  "label": "ux2par-merge-lipid",
+  "package_commit": "16b7582e865d8a6f29757e717db1d3400c8a5697",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-lipid-02ab-da-module-characterization.R",
+    "test-omic-da-module.R",
+    "test-omics-da-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
