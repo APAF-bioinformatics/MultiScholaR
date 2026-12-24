@@ -1,0 +1,29 @@
+{
+  "requested_by": "ux-fix2 enrich lane: the files the last change touches, on the final head",
+  "label": "ux-fix2 enrich audit 2 final",
+  "package_commit": "2a69295a9fbf073260b78d863edb3bbf64c81e73",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R",
+    "test-gui-entry-proteomics.R",
+    "test-ux-fix2-enrich.R",
+    "test-e2e-proteomics-enrichment.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
