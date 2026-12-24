@@ -4398,7 +4398,7 @@ omicSummaryW1Frozen[["prot_native"]] <- list(
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
         notes = c(
             "[message 5 -] Saved Integration input", "[message 5 -] Study parameters saved successfully",
-            "[warning NULL -] The session file was not updated: no session has been exported from the Normalisation tab since this project was opened or the application started (a peptide checkpoint does not count). The study parameters, the analysis record and the integration input were saved. To save a session file you can reopen later, press 'Export Filtered Data Session' in the Normalisation tab, then save again."),
+            "[warning NULL -] The session file was not updated by this save. The study parameters, the analysis record and the integration input were saved. 'Copy to Publication Directory' makes the session file, and names it on the page if it cannot."),
         updates = character(0),
         progress = character(0),
         reactive_values = c(

@@ -113,11 +113,29 @@ library(testthat)
     e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
     e2e_wait_for_selector(driver, "prot-tab-session-summary", timeout = 120000L)
     e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "summary", "experiment_label"), case_id, timeout = 60000L)
-    e2e_seed_report_template(lane, app$base)
+    # DIA: the project holds an earlier template with the withdrawn findings; other lanes use the stub.
+    template <- file.path(app$base, "scripts", "proteomics", lane$report_template)
+    if (identical(lane_id, "prot_dia")) {
+      dir.create(dirname(template), recursive = TRUE, showWarnings = FALSE)
+      writeLines("- Upregulated processes included cellular stress response", template)
+    } else e2e_seed_report_template(lane, app$base)
     e2e_click_summary_action(driver, "proteomics", "save_workflow_args")
     e2e_wait_for_idle(driver, timeout = 240000L)
+    # LFQ: a file of the session export cannot be written; the copy goes on, names the session file and blocks nothing.
+    if (identical(lane_id, "prot_lfq")) {
+      blocked <- file.path(paths$source_dir, "filtered_session_summary.txt")
+      dir.create(blocked)
+      for (press in 1:2) {
+        e2e_click_summary_action(driver, "proteomics", "copy_publication")
+        status <- .uxf_copy_status(driver, "proteomics", "could not be copied", timeout = 240000L)
+        expect_match(status, "Session file to reopen this analysis", fixed = TRUE)
+        expect_false(grepl("pending", paste(status, .uxf_notes(driver)), fixed = TRUE))
+      }
+      expect_false(file.exists(pointer))
+      unlink(blocked, recursive = TRUE)
+    }
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
-    status <- .uxf_copy_status(driver, "proteomics", "[", timeout = 240000L)
+    status <- .uxf_copy_status(driver, "proteomics", "successfully", timeout = 240000L)
     expect_match(status, "Files copied to publication directory successfully [OK]", fixed = TRUE)
     expect_true(file.exists(pointer))
     expect_true(file.exists(file.path(paths$results_summary_dir, "Publication_tables", "filtered_session.msdia.tar")))
@@ -130,6 +148,18 @@ library(testthat)
       artifact_dir = e2e_case_artifact_dir(case_id), filename = paste0("downloaded-", lane$report_template))
     e2e_assert_file_nonempty(report)
     cat("UXF", lane_id, "report:", basename(report), file.size(report), "bytes\n")
+    if (identical(lane_id, "prot_dia")) {
+      earlier <- paste0(tools::file_path_sans_ext(template), "_earlier.rmd")
+      expect_true(file.exists(earlier))
+      expect_false(any(grepl("cellular stress response", readLines(template))))
+      cat("UXF page notes:", .uxf_notes(driver), "\n")
+      expect_true(grepl("Your earlier file is kept as", .uxf_notes(driver), fixed = TRUE))
+      # The export button says where the session file is.
+      e2e_switch_workflow_tab(driver, "proteomics", "normalization")
+      e2e_click_norm_export(driver, "proteomics")
+      expect_no_error(.uxf_wait_note(driver, "to continue later, open this project"))
+      e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
+    }
 
     # Something really missing is named.
     unlink(file.path(paths$publication_graphs_dir, "NumSigDaMolecules"), recursive = TRUE)

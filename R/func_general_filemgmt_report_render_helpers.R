@@ -373,6 +373,10 @@ reportEnrichmentRecorded <- function(source_dir) {
     any(vapply(record$steps, function(step) identical(step$operation, "enrichment"), logical(1)))
 }
 
+#' The name of the note the copy leaves when the enrichment workbook could not be saved.
+#' @noRd
+reportEnrichmentNotSavedName <- function(omic_type) sprintf("Pathway_enrichment_results_%s_NOT_SAVED.txt", omic_type)
+
 #' The report's list of the terms this analysis found: the significant terms of each saved result table of the
 #' publication folder's enrichment workbook (the current enrichment's tables only), per comparison and direction.
 #' No term and no conclusion is printed that the tables do not hold.
@@ -384,18 +388,37 @@ reportEnrichmentRecorded <- function(source_dir) {
 reportEnrichmentFindings <- function(tables_dir, max_terms = 10L, omic_type = "proteomics") {
     workbook <- sprintf("Pathway_enrichment_results_%s.xlsx", omic_type)
     path <- file.path(tables_dir, workbook)
+    if (file.exists(file.path(tables_dir, reportEnrichmentNotSavedName(omic_type)))) {
+        return(sprintf(paste("The result tables of this enrichment analysis could not be saved into '%s' when the results",
+            "were copied, so no term is listed here. Close that file if it is open in another program, press 'Copy to",
+            "Publication Directory' again, then make the report again."), workbook))
+    }
     # No workbook: the copy writes none when the analysis saved no result table. NULL: a workbook that cannot be read.
     index <- tryCatch(if (!file.exists(path)) data.frame() else {
         sheets <- openxlsx::getSheetNames(path)
         value <- openxlsx::read.xlsx(path, sheet = "Enrichment_Index")
-        if (is.null(value) || !"Sheet" %in% names(value)) data.frame() else value[value$Sheet %in% sheets, , drop = FALSE]
+        # A table the copy could not read has its row in the index and no sheet.
+        if (is.null(value) || !"Sheet" %in% names(value)) data.frame() else
+            cbind(value, read = value$Sheet %in% sheets)
     }, error = function(e) NULL)
-    escape <- function(text) gsub("([\\\\`*_{}<>#|^~$@]|\\[|\\])", "\\\\\\1", as.character(text))
+    # Brackets and colons as character references: backslashed brackets are read as an equation, and "GO:BP" as a link.
+    escape <- function(text) {
+        text <- gsub("&", "&amp;", as.character(text), fixed = TRUE)
+        text <- gsub("([\\\\`*_{}<>#|^~$@])", "\\\\\\1", text)
+        text <- gsub("[", "&#91;", text, fixed = TRUE)
+        text <- gsub("]", "&#93;", text, fixed = TRUE)
+        gsub(":", "&#58;", text, fixed = TRUE)
+    }
     count <- function(n, noun) sprintf("%d %s%s", n, noun, if (n == 1L) "" else "s")
     list_text <- function(row) {
-        table <- openxlsx::read.xlsx(path, sheet = row$Sheet)
         title <- sprintf("**%s, %s:**", escape(row$Contrast),
             switch(row$Direction, up = "up-regulated", down = "down-regulated", "direction not recorded"))
+        table <- if (isTRUE(row$read)) tryCatch(openxlsx::read.xlsx(path, sheet = row$Sheet), error = function(e) NULL)
+        if (is.null(table) && !isTRUE(row$read)) {
+            return(paste(title, "the saved result table could not be read, so no term is listed here."))
+        }
+        # A table without rows is read as NULL.
+        if (is.null(table)) table <- data.frame()
         tested <- if ("family_size" %in% names(table) && nrow(table)) {
             sprintf(" (%s tested)", count(as.integer(table$family_size[[1L]]), "term"))
         } else ""
@@ -411,11 +434,22 @@ reportEnrichmentFindings <- function(tables_dir, max_terms = 10L, omic_type = "p
         if (!is.na(value)) found <- found[order(found[[value]]), , drop = FALSE]
         shown <- utils::head(found, max_terms)
         label <- if (identical(value, "qvalue")) "q-value" else "adjusted p-value"
-        details <- lapply(seq_len(nrow(shown)), function(i) {
-            paste(c(if ("source" %in% names(shown)) escape(shown$source[[i]]), if (!is.na(id)) escape(shown[[id]][[i]]),
-                if (!is.na(value)) paste(label, format(signif(as.numeric(shown[[value]][[i]]), 2)))), collapse = ", ")
-        })
-        terms <- sprintf("- %s (%s)", escape(shown[[if (is.na(name)) id else name]]), unlist(details))
+        if (is.na(name) && is.na(id)) {
+            return(paste0(title, " ", count(nrow(found), "significant term"), tested,
+                ". The saved table holds no term name or identifier, so they are not listed here."))
+        }
+        cell <- function(column, i) {
+            text <- if (!is.na(column)) as.character(shown[[column]][[i]])
+            if (length(text) && !is.na(text) && nzchar(text)) text
+        }
+        terms <- vapply(seq_len(nrow(shown)), function(i) {
+            number <- if (!is.na(value)) suppressWarnings(as.numeric(shown[[value]][[i]]))
+            details <- c(escape(cell(if ("source" %in% names(shown)) "source" else NA_character_, i)),
+                escape(cell(id, i)), if (!is.null(number)) paste(label,
+                    if (is.na(number)) "not recorded" else format(signif(number, 2))))
+            term <- cell(name, i) %||% cell(id, i) %||% "a term without a name or identifier"
+            paste0("- ", escape(term), if (length(details)) paste0(" (", paste(details, collapse = ", "), ")"))
+        }, character(1))
         paste0(title, sprintf(" %d of %s shown", nrow(shown), count(nrow(found), "significant term")), tested, ".\n\n",
             paste(terms, collapse = "\n"))
     }
@@ -432,6 +466,7 @@ reportEnrichmentFindings <- function(tables_dir, max_terms = 10L, omic_type = "p
         "(at most %d per list, smallest value first):"), as.integer(max_terms)), lists,
         paste("Only lists with a saved result table appear above. A comparison or direction that is missing means that",
             silent),
-        sprintf("The complete result tables, with statistics, are in '%s' in the Publication\\_tables folder.", workbook)),
+        sprintf("The %s, with statistics, are in '%s' in the Publication\\_tables folder.",
+            if (all(index$read)) "complete result tables" else "result tables that could be read", workbook)),
         collapse = "\n\n")
 }

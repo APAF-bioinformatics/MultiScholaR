@@ -193,7 +193,8 @@ reportOtherOmicEnrichment <- function(tables_dir, omic_type) {
     paste("PATHWAY ENRICHMENT ANALYSIS", paste0("The publication folder of this project holds pathway enrichment ",
         "files. MultiScholaR does not run pathway enrichment for ", noun, ", and the analysis record does not hold how ",
         "these files were made, so no method, database or cutoff is stated here."),
-        if (file.exists(file.path(tables_dir, workbook))) reportEnrichmentFindings(tables_dir, omic_type = omic_type) else
+        if (any(file.exists(file.path(tables_dir, c(workbook, reportEnrichmentNotSavedName(omic_type))))))
+            reportEnrichmentFindings(tables_dir, omic_type = omic_type) else
             sprintf("No term is listed: there is no result table (%s) in the Publication\\_tables folder.", workbook),
         sep = "\n\n")
 }

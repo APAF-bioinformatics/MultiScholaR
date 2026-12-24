@@ -480,7 +480,8 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
             source_dir_path = paths$source_dir, final_s4_object = state$finalS4Object, contrasts_tbl = state$contrastsTbl,
             workflow_data = workflowData,
             omic_type = omicType), error = function(e) {
-            if (!grepl("cannot open|Permission denied", conditionMessage(e))) stop(e)
+            # Asked of the file itself, not of R's message, which is in the session's language.
+            if (workflowSummaryFileWritable(file.path(paths$source_dir, "study_parameters.txt"))) stop(e)
             rlang::abort(sprintf(paste("the settings file study_parameters.txt in %s was not written. If it is open in",
                 "another program, close it, then press 'Save Workflow Arguments' again."), paths$source_dir),
                 class = "workflow_summary_file_unwritten")
@@ -569,6 +570,67 @@ startWorkflowSummaryIntegrationExport <- function(config, workflowData, omicType
     done(if (route) notice else TRUE)
 }
 
+#' Whether a file can be opened for writing; nothing is written and a file the check made is removed.
+#' @param path The file.
+#' @return TRUE or FALSE.
+#' @noRd
+workflowSummaryFileWritable <- function(path) {
+    existed <- file.exists(path)
+    closed <- function() FALSE
+    writable <- tryCatch({
+        close(file(path, "a"))
+        TRUE
+    }, error = function(e) closed(), warning = function(w) closed())
+    if (writable && !existed) unlink(path)
+    writable
+}
+
+#' Sentences of earlier report templates that are withdrawn because they were not taken from the analysis. A project's
+#' own copy of a template that holds one is replaced by the current template (`workflowReportReplaceWithdrawn`).
+#' @return Character vector of fixed sentences, none of which a current template holds.
+#' @noRd
+workflowReportWithdrawnSentences <- function() c(
+    "Key findings from the GO enrichment analysis are summarised",
+    "Upregulated processes included cellular stress response",
+    # lipidomics and metabolomics: findings that were never filled in
+    "Key findings from the pathway enrichment analysis are summarized",
+    # LFQ and TMT, DIA-NN, DIA with limpa: removals stated whether or not anything was removed
+    "Duplicate protein entries were removed to prevent redundancy",
+    "were identified and removed to ensure data quality",
+    "Samples with fewer than {min_peptides_sample} peptides were removed to",
+    # transcriptomics: a filter described whether or not it was applied
+    "genes with zero variance across the samples were removed (`r")
+
+#' Replace a project's report template that holds a withdrawn sentence by the packaged one. The earlier file is kept
+#' under a name no file has.
+#' @param templatePath The project's template. @param packageFile The packaged template. @param notify The page's notices.
+#' @return TRUE when replaced, FALSE when nothing was to be replaced.
+#' @noRd
+workflowReportReplaceWithdrawn <- function(templatePath, packageFile, notify) {
+    if (!file.exists(templatePath) || !nzchar(packageFile) || !file.exists(packageFile)) return(FALSE)
+    text <- paste(readLines(templatePath, warn = FALSE), collapse = "\n")
+    held <- vapply(workflowReportWithdrawnSentences(), grepl, logical(1), x = text, fixed = TRUE, useBytes = TRUE)
+    if (!any(held)) return(FALSE)
+    stem <- paste0(tools::file_path_sans_ext(templatePath), "_earlier")
+    kept <- paste0(stem, ".rmd")
+    number <- 1L
+    while (file.exists(kept)) {
+        number <- number + 1L
+        kept <- paste0(stem, "_", number, ".rmd")
+    }
+    failed <- sprintf(paste("the report template %s holds withdrawn sentences and could not be replaced. Close it if it",
+        "is open in another program, then press 'Generate Report' again."), templatePath)
+    if (!file.rename(templatePath, kept)) rlang::abort(failed, class = "workflow_report_template_kept")
+    if (!file.copy(packageFile, templatePath)) {
+        file.rename(kept, templatePath)
+        rlang::abort(failed, class = "workflow_report_template_kept")
+    }
+    notify(sprintf(paste("This project's report template held fixed sentences that did not come from your analysis, so",
+        "the current template is used. Your earlier file is kept as %s in %s; if you had changed it, copy your changes",
+        "into %s."), basename(kept), dirname(kept), basename(templatePath)), "warning", NULL)
+    TRUE
+}
+
 #' Whether the project holds differential analysis result tables (the files the copy reads).
 #' @param paths The omic's project folders.
 #' @param omicType The omic.
@@ -591,13 +653,13 @@ workflowSummaryNotMadeText <- function(paths, omicType) {
     }
     folder <- switch(omicType, proteomics = "Heatmap", lipidomics = , metabolomics = "Heatmaps", NULL)
     graphs <- paths$publication_graphs_dir
-    if (is.null(folder) || is.null(graphs) || length(list.files(file.path(graphs, folder), recursive = TRUE))) {
-        return(NULL)
-    }
-    # A heat map saved by hand in lipidomics or metabolomics is in `Heatmap/`, which their copy does not take.
-    if (length(list.files(file.path(graphs, "Heatmap"), recursive = TRUE))) {
+    if (is.null(folder) || is.null(graphs)) return(NULL)
+    # A heat map saved by hand in lipidomics or metabolomics is in `Heatmap/`, which their copy does not take, also
+    # beside the differential analysis's own heat maps.
+    if (!identical(folder, "Heatmap") && length(list.files(file.path(graphs, "Heatmap"), recursive = TRUE))) {
         return(paste0("The saved heat map is not included in the copy. It is in ", file.path(graphs, "Heatmap"), "."))
     }
+    if (length(list.files(file.path(graphs, folder), recursive = TRUE))) return(NULL)
     "No heat map was saved, so the copy holds none."
 }
 
@@ -811,6 +873,14 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         catFn(sprintf("REPORT: Selected template: %s\n", template))
         templatePath <- file.path(paths$base_dir, "scripts", omicType, template)
         templateSource <- "existing"
+        replaced <- tryCatch(workflowReportReplaceWithdrawn(templatePath,
+            system.file("reports", report$dir, template, package = "MultiScholaR"), notify),
+            workflow_report_template_kept = function(e) e)
+        if (inherits(replaced, "error")) {
+            notify(paste("Report generation failed:", cli::ansi_strip(conditionMessage(replaced))), "error", 15)
+            return(list(path = NULL, template = template, templateSource = NULL, bundleError = NULL))
+        }
+        if (replaced) templateSource <- "package"
         missing <- !file.exists(templatePath)
         if (missing || isTRUE(report$checking_progress_always)) {
             progress(0.2, paste("Checking for", template, "template..."))
