@@ -1,0 +1,23 @@
+{
+  "requested_by": "UX fix2 shell lane: re-frozen normalisation page digests",
+  "label": "UX fix2 shell lane: re-frozen normalisation page digests",
+  "package_commit": "a847db6edc533584ac991e8e09ec2b082f634596",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
