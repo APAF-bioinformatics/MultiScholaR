@@ -1,0 +1,88 @@
+# G1-32 (owner decision S-8): no later step is refused; every quality-control step that was not applied is named at the
+# end of quality control and in the report.
+
+#' The quality-control steps of a route, in the order of its tabs: the tab's words, named by the state the step saves.
+#' @param omic `proteomics`, `lipidomics`, `metabolomics` or `transcriptomics`. @param route The proteomics route.
+#' @return A named character vector (state = title); empty for any other omic.
+#' @noRd
+qcStepTitles <- function(omic, route = NULL) {
+    shared <- function(prefix) stats::setNames(c("Intensity Filter", "Duplicate Resolution"),
+        paste0(prefix, c("_intensity_filtered", "_duplicates_resolved")))
+    if (identical(omic, "lipidomics")) return(shared("lipid"))
+    if (identical(omic, "metabolomics")) return(shared("metab"))
+    if (identical(omic, "transcriptomics")) return(c(trx_duplicates_resolved = "Duplicate Genes",
+        trx_expression_filtered = "Expression Filter"))
+    if (!identical(omic, "proteomics")) return(character())
+    protein <- c(protein_accession_cleaned = "Accession Cleanup", protein_intensity_filtered = "Protein Intensity Filter",
+        duplicates_removed = "Duplicate Removal", protein_replicate_filtered = "Protein Replicate Filter")
+    switch(toupper(as.character(route %||% "")[[1L]]),
+        DIA = c(qvalue_filtered = "Q-Value Filter", protein_peptide_filtered = "Protein Evidence",
+            precursor_rollup = "Precursor Rollup", intensity_filtered = "Intensity Filter",
+            sample_filtered = "Sample Quality", replicate_filtered = "Replicate Filter", imputed = "Imputation",
+            protein_s4_created = "IQ Protein Rollup", protein),
+        DIA_LIMPA = c(qvalue_filtered = "Q-Value Filter", precursor_rollup = "Precursor Rollup", log2_matrix = "Log2 Matrix",
+            peptide_accession_cleaned = "Peptide Accession Cleanup", protein_dpc_quant = "DPC Quantification",
+            protein_normalised = "Between-Sample Normalisation", peptide_count_filtered = "Peptide Count Filter"),
+        TMT = , LFQ = protein, character())
+}
+
+#' The titles of the steps of the route that the history does not hold.
+#' @param history State names. @inheritParams qcStepTitles
+#' @return A character vector.
+#' @noRd
+qcStepsNotApplied <- function(history, omic, route = NULL) {
+    titles <- qcStepTitles(omic, route)
+    unname(titles[!names(titles) %in% as.character(unlist(history))])
+}
+
+#' `Not applied in this analysis: <steps>.`, or NULL when every step was applied.
+#' @inheritParams qcStepsNotApplied
+#' @noRd
+qcNotAppliedSentence <- function(history, omic, route = NULL) {
+    missing <- qcStepsNotApplied(history, omic, route)
+    if (length(missing)) sprintf("Not applied in this analysis: %s.", paste(missing, collapse = ", "))
+}
+
+#' The sentence that ends proteomics quality control, with the steps left out named.
+#' @param manager The session's state owner. @param count Proteins that remain. @param current The state of the step
+#'   that ends quality control, which is not in the history yet.
+#' @return One string.
+#' @noRd
+qcProteinCompleteSentence <- function(manager, count, current) {
+    history <- tryCatch(c(unlist(manager$.context$snapshot$state_history), current), error = function(e) NULL)
+    missing <- if (!is.null(history)) qcNotAppliedSentence(history, "proteomics",
+        tryCatch(manager$workflow_type, error = function(e) NULL))
+    paste(c(sprintf("Quality control is complete: %d proteins remain.", count), missing,
+        "Next: open the Normalization tab."), collapse = " ")
+}
+
+#' The report's sentence on the quality-control steps, from the analysis record beside the study parameters. A record
+#' that is absent or unreadable gives no sentence.
+#' @param record_path Path of `analysis_record.json`.
+#' @return One string, empty when there is nothing to say.
+#' @noRd
+qcStepsReportSentence <- function(record_path) {
+    record <- tryCatch(jsonlite::read_json(record_path, simplifyVector = FALSE), error = function(e) NULL, warning = function(w) NULL)
+    if (is.null(record)) return("")
+    history <- vapply(record$steps, \(step) as.character(step$state %||% ""), character(1))
+    sentence <- qcNotAppliedSentence(history, record$omic_type %||% "", record$workflow)
+    if (is.null(sentence)) "" else paste0("Quality control. ", sentence, "\n")
+}
+
+#' Whether the step may run now on DIA: without the Q-value filter the user is asked once per press (owner decision S-8),
+#' and the press that answers goes on. Any state that cannot be read asks nothing.
+#' @param session The module's session. @param workflow_data The workflow bus. @param confirm_id The modal button's id.
+#' @return TRUE to run the step now.
+#' @noRd
+qcQvalueLimitApplied <- function(session, workflow_data, confirm_id) {
+    manager <- workflow_data$state_manager
+    route <- toupper(as.character(tryCatch(manager$workflow_type, error = function(e) NULL) %||% "")[1L])
+    history <- tryCatch(as.character(unlist(manager$getHistory())), error = function(e) NULL)
+    if (!isTRUE(route %in% c("DIA", "DIA_LIMPA")) || !length(history) || "qvalue_filtered" %in% history) return(TRUE)
+    shiny::showModal(shiny::modalDialog(title = "Q-value filter not applied",
+        shiny::p("The Q-value filter has not been applied, so identifications above its 1 % limit stay in the results."),
+        shiny::p("To apply it, go back and use the Q-Value Filter tab."),
+        footer = shiny::tagList(shiny::modalButton("Go back"),
+            shiny::actionButton(session$ns(confirm_id), "Go on without it", class = "btn-warning"))))
+    FALSE
+}

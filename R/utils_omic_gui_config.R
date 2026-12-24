@@ -3693,9 +3693,10 @@ omicGuiTrxQc <- function() {
         tabset_id = "trx_qc_tabs", # mod_trx_qc_filter.R:179
         # mod_trx_qc_filter.R:179-180, the titles at :77 and mod_lipid_qc_s4.R:43
         groups = list(list(id = NULL, title = NULL, component = NULL, tabs = list(
-            omicGuiQcTab("filter", "Expression Filter", "trx_qc_filter", "TRANSCRIPTOMICS"),
+            # G1-32 (S-8): duplicate genes are resolved before the expression filter.
             # KIT-341: the shared duplicates and sample tabs, and the before-and-after figures of the QC steps.
             omicGuiQcTab("duplicates", "Duplicate Genes", "omic_qc_duplicates", "TRANSCRIPTOMICS"),
+            omicGuiQcTab("filter", "Expression Filter", "trx_qc_filter", "TRANSCRIPTOMICS"),
             omicGuiQcTab("samples", "Sample Quality", "omic_qc_samples", "TRANSCRIPTOMICS"),
             omicGuiQcTab("compare", "Before and After", "trx_qc_compare", "TRANSCRIPTOMICS"),
             omicGuiQcTab("s4_finalize", "Finalize QC", "omic_qc_finalize", "TRANSCRIPTOMICS")))),

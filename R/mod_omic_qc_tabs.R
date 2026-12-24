@@ -906,13 +906,17 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
 #' @param history The owner's history after the commit.
 #' @param config An omic GUI configuration.
 #' @noRd
-omicQcFinalizeText <- function(total, n_assays, history, config) {
+omicQcFinalizeText <- function(total, n_assays, history, config, omic_type = NULL) {
+    titles <- qcStepTitles(omic_type %||% "")
+    applied <- unname(titles[names(titles) %in% history & grepl("Filter", titles, fixed = TRUE)])
     paste(c("QC Finalization Complete", "========================", "",
         sprintf(config$qc$texts[["finalize_total"]], total),
         if (!is.null(n_assays)) sprintf("Number of assays: %d", n_assays),
         sprintf("Processing steps completed: %d", length(history)), "", "Processing History:",
         paste(sprintf("  %d. %s", seq_along(history), omicQcStepLabel(history)), collapse = "\n"), "",
         "Step saved: quality control finished.", "",
+        if (length(titles)) c(paste0("Filters applied: ", if (length(applied)) paste(applied, collapse = ", ") else "none", "."),
+            qcNotAppliedSentence(history, omic_type), ""),
         "You can now proceed to the Normalization tab."), collapse = "\n")
 }
 
@@ -990,7 +994,7 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config) {
         finish <- function() {
             completeOmicQcTabStatus(workflow_data, qc$finalize_opens_norm)
             history <- manager$getHistory()
-            reportOmicQcFinalizeSuccess(omicQcFinalizeText(total, n_assays, history, config), output, config)
+            reportOmicQcFinalizeSuccess(omicQcFinalizeText(total, n_assays, history, config, binding$omic_type), output, config)
         }
         # KIT-082: the figure's metrics read the whole matrix, so a managed session's worker computes them.
         runner <- workflowOmicsManagedActions(binding$omic_type)
@@ -1012,9 +1016,19 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config) {
     }, error = function(e) reportOmicQcFinalizeError(e))
 }
 
+#' Whether the history holds none of the omic's filters. FALSE when the history cannot be read.
+#' @noRd
+omicQcNoFilterApplied <- function(manager, omic_type) {
+    titles <- qcStepTitles(omic_type)
+    filters <- names(titles)[grepl("Filter", titles, fixed = TRUE)]
+    history <- tryCatch(as.character(unlist(manager$getHistory())), error = function(e) NULL)
+    length(filters) > 0L && length(history) > 0L && !any(filters %in% history)
+}
+
 #' The finalise sub-tab inside its module session: the history, the data summary, Finalize QC and the figure.
 #' @noRd
-registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, config) {
+registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, config,
+    session = shiny::getDefaultReactiveDomain()) {
     plot <- shiny::reactiveVal(NULL)
     registerOmicQcStateHistory(output, workflow_data)
     registerOmicQcFinalizeSummary(output, workflow_data, config)
@@ -1022,6 +1036,18 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
     shiny::observeEvent(input$finalize_qc, {
         if (!finalize_after_start()) return(invisible(NULL))
         shiny::req(workflow_data$state_manager)
+        # G1-32 (S-8): with no filter applied, asked once; the answer goes on. Nothing is refused.
+        if (omicQcNoFilterApplied(workflow_data$state_manager, config$binding$binding$omic_type)) {
+            shiny::showModal(shiny::modalDialog(title = "No filter applied",
+                shiny::p("No filter has been applied. Finish quality control anyway?"),
+                footer = shiny::tagList(shiny::modalButton("Go back"),
+                    shiny::actionButton(session$ns("finalize_without_filter"), "Finish anyway", class = "btn-warning"))))
+            return(invisible(NULL))
+        }
+        runOmicQcFinalize(workflow_data, omic_type, plot, output, config)
+    })
+    shiny::observeEvent(input$finalize_without_filter, {
+        shiny::removeModal()
         runOmicQcFinalize(workflow_data, omic_type, plot, output, config)
     })
     registerOmicQcPlotOutput(output, plot)
