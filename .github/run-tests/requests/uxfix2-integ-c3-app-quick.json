@@ -1,0 +1,39 @@
+{
+  "requested_by": "UX fix2 integration lane: second audit correction",
+  "label": "uxfix2 integration c3 app quick presses",
+  "package_commit": "1baeb891cf55aea82329776ce235acf56f64d92b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "integration",
+        "extra"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-quick",
+        "AU_ONLY": "1",
+        "AU_QUICK": "100",
+        "AU_SLOW": "2",
+        "AU_PRESSES": "4"
+      },
+      "out": "ux-quick/integration/extra",
+      "timeout_minutes": 68
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

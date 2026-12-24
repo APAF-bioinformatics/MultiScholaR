@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 integration lane: second audit correction",
+  "label": "uxfix2 integration c3 fail-first",
+  "package_commit": "e2de4d7a6021130f733d6a0fb6dad839109b173f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-gui.R",
+    "test-integration-record.R",
+    "test-integration-model-names.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
