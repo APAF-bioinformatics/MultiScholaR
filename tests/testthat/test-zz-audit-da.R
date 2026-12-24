@@ -24,6 +24,24 @@ lanes <- list(
   tmt_bal = function(n) auditProtLane(n, "prot_tmt", bal(all10), c2, after = rerun),
   tmt_un = function(n) auditProtLane(n, "prot_tmt", un10, c3))
 
+# Probe M2: the same proteomics studies with all-digit protein accessions.
+auditNumbered <- function(base, lane_dir, seed) {
+  from <- normalizePath(testthat::test_path("..", "testdata", "e2e", lane_dir)); to <- file.path(tempdir(), paste0("num-", base)); dir.create(to, showWarnings = FALSE)
+  file.copy(list.files(from, full.names = TRUE), to, overwrite = TRUE)
+  for (f in c(seed, "proteins.fasta")) {
+    x <- readLines(file.path(to, f))
+    ids <- unique(unlist(regmatches(x, gregexpr("P[0-9]{5}", x))))
+    new <- as.character(seq_along(ids) + 1000L); new[1:3] <- c("100000", "200000", "1000000")
+    for (i in seq_along(ids)) x <- gsub(ids[[i]], new[[i]], x, fixed = TRUE)
+    writeLines(x, file.path(to, f))
+  }
+  to
+}
+numbered <- function(scen, base, lane_dir, seed, ...) { auditProtLane(scen, base, ...); auditLanes[[scen]]$audit_dir <- auditNumbered(scen, lane_dir, seed) }
+lanes$dia_num <- function(n) numbered(n, "prot_dia", "prot_dia", "report.tsv", bal(all8), c2, after = rerun)
+lanes$limpa_num <- function(n) numbered(n, "prot_dia_limpa", "prot_dia", "report.tsv", bal(all8), c2, qc = list(norm_method = "cyclicloess"))
+lanes$lfq_num <- function(n) numbered(n, "prot_lfq", "prot_lfq", "proteinGroups.txt", bal(all10), c2)
+
 # ---- lipidomics and metabolomics ----
 wideLane <- function(n, omic, ids = "text", norm = "cyclicloess", n2 = 60L, contrasts = c3, class = FALSE, more = NULL, one_assay = FALSE) {
   short <- if (omic == "lipidomics") "lipid" else "metab"
