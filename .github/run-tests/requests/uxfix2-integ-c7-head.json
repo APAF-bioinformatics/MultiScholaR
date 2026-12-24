@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 integration lane: the Cairo check and the last nits",
+  "label": "uxfix2 integration c7 head",
+  "package_commit": "2388073f6739bbbe225bd929977fe3a78fd5adda",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-save-figure.R",
+    "test-kit438-coregulation-browser.R",
+    "test-integration-gui.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
