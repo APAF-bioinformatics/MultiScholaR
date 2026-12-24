@@ -724,7 +724,8 @@ for (class in c("lipid", "metab")) {
                 k194Run(fx, nd, input, runner)
                 k194ExpectRun(fx, nd, info)
                 expect_identical(k194Head(fx), paste0(fx$prefix, "_ruv_corrected"), info = info)
-                expect_true(isTRUE(k194Apply(fx, nd, runner)), info = info)
+                # Apply in process: this harness's runner delivers no product, which the managed Apply's pairs step needs.
+                expect_true(isTRUE(k194Apply(fx, nd)), info = info)
                 out <- k194Da(fx)
                 expect_identical(out$runs, 1L, info = paste(info, paste(seen$notes, collapse = " | ")))
                 tables[[run]] <- k194Matrix(fx, NULL)
