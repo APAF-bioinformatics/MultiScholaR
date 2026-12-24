@@ -1917,7 +1917,7 @@ test_that("KIT-110 W3 (D3): the frame registers each omic's outputs: lipid's and
     expect_identical(omicNormRegisteredAtStart("transcriptomics", omicGuiConfig("transcriptomics")$norm),
         sort(paste0("norm-", c(omicNormImageIds, omicNormLabelIds, "norm_log", "ruv_qc_ui",
             # G3-21 (the next step) and G4-13 (the approach selected, and what applies it)
-            "norm_next_step", "ruv_apply_hint", "ruv_design_now",
+            "norm_next_step", "ruv_apply_hint", "ruv_design_now", "ruv_search_note",
             # KIT-312 (control list), KIT-129 (RUV design panel, k estimate and separation), KIT-316 (diagnostics D1 to D8)
             "ruv_control_list_count", "ruv_control_list_readonly", "ruv_default_note", "ruv_design_association_table", "ruv_design_summary",
             "ruv_diag_assay1", paste0(c("ruv_diag_d2", "ruv_diag_d3", "ruv_diag_d3_batch", "ruv_diag_d4", "ruv_diag_d5",
