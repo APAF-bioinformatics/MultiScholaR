@@ -513,11 +513,14 @@ run_case <- function() {
       if (limpa) step("covariates", covariates(x, "first"))
       step("da", analyse(x, "first"))
       step("table hashes", table_hashes(x, "opened"))
+      # the old project folder itself (a fresh copy), chosen in Setup, and its saved session loaded
       if (omic != "transcriptomics") step("old session", {
-        from <- dirname(saved[[1L]]); from <- saved[[1L]]
-        to <- dirname(list.files(x$project_root, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE))
-        note("copied session", file.copy(list.files(from, pattern = "session|native", full.names = TRUE), to[[1L]], recursive = TRUE))
-        load_session(x, "old"); analyse(x, "old")
+        stop_app(x)
+        y <- context("uxve_makeproject")
+        file.copy(list.files(old, full.names = TRUE), y$project_root, recursive = TRUE)
+        start(y); stages$setup(y)
+        load_session(y, "old"); analyse(y, "old"); table_hashes(y, "session")
+        stop_app(y)
       })
     },
     stop("unknown case"))
