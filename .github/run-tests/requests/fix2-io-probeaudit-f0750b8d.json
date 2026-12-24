@@ -1,0 +1,27 @@
+{
+ "requested_by": "UX fix round two, import-omics: rerun of the files with a corrected test line and of the browser journey that found no Chrome",
+ "label": "import-omics test rerun",
+ "package_commit": "f0750b8d36a3d648b1b53eaf3aba19d30ca5fab8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-fix2-import-omics-card.R",
+  "test-module-ci-trx-import.R",
+  "test-e2e-trx-journey.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
