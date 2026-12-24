@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: importing another table after a load",
+  "label": "audit-rna-own-import-1",
+  "package_commit": "b3b91d9ed8f674c10768cf3435dacb3b8d032bbc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzrna-import.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
