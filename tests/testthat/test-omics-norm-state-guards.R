@@ -629,7 +629,7 @@ test_that("KIT-194 T2: transcriptomics' Expression Filter and Finalize QC refuse
         info <- paste("T2", button, paste(seen$notes, collapse = " | "), "head", owner$current_state)
         expect_identical(list(history = as.character(unlist(owner$getHistory())), head = owner$current_state), before, info = info)
         expect_true(k194Noted(seen, k194QcLead) && k194Noted(seen, k194Step("trx")), info = info)
-        expect_true(button != "apply" || k194Noted(seen, "Expression Filter sub-tab"), info = info)
+        expect_true(button != "apply" || k194Noted(seen, "then Finalize QC"), info = info)
         expect_false(k194Noted(seen, "omic_qc_input_normalised"), info = info)
         if (identical(owner$current_state, "trx_expression_filtered")) {
             cat(sprintf("KIT-194 T2 base\ttrx_expression_filtered committed on trx_ruvs with W columns: %s\n",

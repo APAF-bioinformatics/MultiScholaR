@@ -230,9 +230,11 @@ kit247Import <- function(api, lane, folder) {
         api$set(list(`design_matrix-import_dir_text` = folder, `design_matrix-import_taxon_id` = 9606L,
             `design_matrix-import_organism_name` = "Homo sapiens"))
         kit247Click(api, "design_matrix-confirm_import")
+        kit247Click(api, "design_matrix-foreign_design_confirm") # G1-07: asked for a folder outside the project
     } else {
         api$set(list(`design-import_dir` = folder))
         kit247Click(api, "design-confirm_import")
+        kit247Click(api, "design-foreign_design_confirm") # G1-07
     }
 }
 
