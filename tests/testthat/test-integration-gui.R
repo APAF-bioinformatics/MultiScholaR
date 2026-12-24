@@ -1043,11 +1043,8 @@ test_that("UX G3-32: the project is searched again each time the page is opened,
 # UX review G3-33: a finished integration leaves no step looking unfinished, and the steps carry the tabs' names.
 test_that("UX G3-33: the step bar uses the tab names and marks Enrichment and co-regulation as optional", {
     texts <- integrationGuiTexts()
-    for (step in c("alignment", "model", "results", "record", "import")) {
+    for (step in c("alignment", "model", "results", "enrichment", "coregulation", "record", "import")) {
         expect_identical(texts[[paste0("step_", step)]], trimws(texts[[paste0("tab_", step)]]), info = step)
-    }
-    for (step in c("enrichment", "coregulation")) {
-        expect_identical(texts[[paste0("step_", step)]], paste(trimws(texts[[paste0("tab_", step)]]), "(optional)"), info = step)
     }
     withr::local_options(MultiScholaR.coregulation_view = TRUE)
     steps <- omicWorkflowSteps(integrationGuiConfig()$shell$tabs,
@@ -1056,6 +1053,10 @@ test_that("UX G3-33: the step bar uses the tab names and marks Enrichment and co
     status$integration_enrichment <- "pending"
     html <- as.character(render_workflow_stepper(steps, status))
     expect_false(grepl("step-current", html, fixed = TRUE))
+    # The step bar writes the mark itself, once.
+    expect_match(html, "Enrichment (optional)", fixed = TRUE)
+    expect_match(html, "Co- and anti-regulation (optional)", fixed = TRUE)
+    expect_false(grepl("(optional) (optional)", html, fixed = TRUE))
 })
 
 # UX review G3-42: the test names under the searchable tables are attributes, not text on the page.

@@ -941,7 +941,7 @@ integrationGuiTexts <- function() {
         step_record = "Record",
         # KIT-141: the Enrichment tab.
         tab_enrichment = " Enrichment",
-        step_enrichment = "Enrichment (optional)",
+        step_enrichment = "Enrichment",
         enrich_heading = "Enrichment of a factor",
         enrich_intro = paste("Find the biological processes, pathways or compound classes that follow a factor. Every",
             "measured feature of the chosen data set, not only those given to the model, is ranked by how closely its",
@@ -1409,7 +1409,7 @@ integrationGuiTexts <- function() {
         # KIT-438 (DRAFT WORDING FOR THE OWNER; WORDING-093 rows K438-*): the co- and anti-regulation tab's own strings (the cell
         # headers, class words, summary sentences, caveats, notices and refusals are KIT-436's, below).
         tab_coregulation = " Co- and anti-regulation",
-        step_coregulation = "Co- and anti-regulation (optional)",
+        step_coregulation = "Co- and anti-regulation",
         cor_view_intro_glyph = paste("Each gene is drawn as a pair of markers: the upper marker is its RNA, the lower marker its",
             "protein. The fill is the log2 fold change on one colour scale for both; a circle means the change was called in that",
             "data set, a square means it was not."),
@@ -1893,20 +1893,21 @@ integrationAlignmentPreview <- function(object, views, match = NULL, manager = N
 #' @return A data frame.
 #' @noRd
 integrationReadSampleMatch <- function(path) {
+    unreadable <- function(error) integrationRefuse(sprintf("the sample match file cannot be read as a tab-separated table: %s",
+        conditionMessage(error)), "integration_sample_match_invalid")
+    # UX review G2-11: UTF-8, UTF-16 (Excel's "Unicode Text") and Windows-1252 (Excel's "Text (Tab delimited)" on
+    # Windows) are read; anything else is not a plain text table. That refusal is raised outside tryCatch, which would
+    # otherwise catch it as an unreadable file.
+    utf8 <- tryCatch(integrationUploadedText(readBin(path, "raw", n = file.size(path))), error = unreadable)
+    if (is.na(utf8)) integrationGuiRefuse(integrationGuiTexts()[["match_not_text"]], "integration_sample_match_invalid")
     tryCatch({
-        # UX review G2-11: UTF-8, UTF-16 (Excel's "Unicode Text") and Windows-1252 (Excel's "Text (Tab delimited)" on
-        # Windows) are read; anything else is not a plain text table.
-        utf8 <- integrationUploadedText(readBin(path, "raw", n = file.size(path)))
-        if (is.na(utf8)) integrationGuiRefuse(integrationGuiTexts()[["match_not_text"]], "integration_sample_match_invalid")
         plain <- tempfile(fileext = ".tsv")
         on.exit(unlink(plain), add = TRUE)
         writeBin(charToRaw(utf8), plain)
         utils::read.delim(plain, colClasses = "character", check.names = FALSE, na.strings = character(),
             stringsAsFactors = FALSE, quote = "", comment.char = "",
             encoding = if (isTRUE(l10n_info()[["UTF-8"]])) "unknown" else "UTF-8")
-    }, integration_refused = function(error) stop(error),
-        error = function(error) integrationRefuse(sprintf("the sample match file cannot be read as a tab-separated table: %s",
-            conditionMessage(error)), "integration_sample_match_invalid"))
+    }, error = unreadable)
 }
 
 #' The uploaded file's bytes as UTF-8 text without a byte-order mark (UX review G2-11): UTF-16 by its byte-order mark,
