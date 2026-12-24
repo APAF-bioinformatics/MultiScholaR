@@ -18,23 +18,11 @@ saveFigureFile <- function(path, plot, ..., cairo = capabilities("cairo")) {
     invisible(path)
 }
 
-#' The sentence for a page that has just saved figures with `saveFigureFile()`: NULL unless a PDF was among them and R
-#' has no Cairo graphics.
-#' @param files The files saved.
-#' @param cairo As for `saveFigureFile()`.
-#' @noRd
-saveFigurePdfNote <- function(files, cairo = capabilities("cairo")) {
-    if (isTRUE(unname(cairo)) || !any(grepl("\\.pdf$", files, ignore.case = TRUE))) return(NULL)
-    paste("This installation of R has no Cairo graphics, so Greek and some other letters may be missing or shown as",
-        "dots in the PDF figures. Check the names in them.")
-}
-
-#' Open a PDF device for a figure drawn directly (a heat map, base graphics, several pages), with the same choice as
-#' `saveFigureFile()`: `grDevices::cairo_pdf` where R has Cairo graphics, else `grDevices::pdf`. The caller closes it
-#' with `grDevices::dev.off()`.
+#' Open a PDF device for figures drawn on it (heat maps, several pages, base graphics) that keeps Greek and accented
+#' letters. The caller closes it with `grDevices::dev.off()`.
 #' @param path The file.
-#' @param width,height Inches.
-#' @param onefile Whether later pages go into the same file.
+#' @param width,height The page, in inches.
+#' @param onefile Whether later pages go into the same file (`grDevices::cairo_pdf()`'s own default is FALSE).
 #' @param cairo As for `saveFigureFile()`.
 #' @return `path`, invisibly.
 #' @noRd
@@ -45,4 +33,15 @@ openFigurePdf <- function(path, width = 7, height = 7, onefile = TRUE, cairo = c
         grDevices::pdf(path, width = width, height = height, onefile = onefile)
     }
     invisible(path)
+}
+
+#' The sentence for a page that has just saved figures with `saveFigureFile()`: NULL unless a PDF was among them and R
+#' has no Cairo graphics.
+#' @param files The files saved.
+#' @param cairo As for `saveFigureFile()`.
+#' @noRd
+saveFigurePdfNote <- function(files, cairo = capabilities("cairo")) {
+    if (isTRUE(unname(cairo)) || !any(grepl("\\.pdf$", files, ignore.case = TRUE))) return(NULL)
+    paste("This installation of R has no Cairo graphics, so Greek and some other letters may be missing or shown as",
+        "dots in the PDF figures. Check the names in them.")
 }
