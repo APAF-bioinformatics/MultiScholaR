@@ -1,0 +1,30 @@
+{
+  "requested_by": "Copy/report fix: new tests on the code before this fix (fail-first)",
+  "label": "uxfix-copy-failfirst-d932a8f8",
+  "package_commit": "d932a8f8e41f7e26aaad9d8634c7cf161a9cfb2e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-export.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-prot-norm-core.R": 90,
+    "test-gui-entry-proteomics.R": 120,
+    "test-kit129-run-path.R": 60,
+    "test-prot-norm-input-current.R": 60
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
