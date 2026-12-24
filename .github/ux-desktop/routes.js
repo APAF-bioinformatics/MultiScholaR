@@ -393,6 +393,15 @@ async function fullRoute() {
   await step('analyse', analyse);
   await daButtons('route');
   await summary('route');
+  // Copy names a heatmap folder: does pressing Save Heatmap on the Heatmap tab change what Copy brings?
+  await step('heatmap-tab', async () => {
+    await goTab('da');
+    log('heatmap tab', String(await page.eval(`(()=>{const a=Array.from(document.querySelectorAll('[id^="${W}"] a[data-toggle="tab"], [id^="${W}"] a[data-bs-toggle="tab"]')).filter(x=>x.offsetParent&&/heatmap/i.test(x.innerText))[0];if(!a)return null;a.click();return a.innerText.trim()})()`)));
+    await sleep(3000); await settle(180000);
+  });
+  await press('heatmap', 'save-heatmap', '[id$="-save_heatmap"]');
+  await step('tab-summary-heatmap', async () => { await goTab('summary'); });
+  await press('heatmap', 'copy', T(`${short}-summary-copy-publication`));
   if (WIN && (ROUTE === 'dia' || ROUTE === 'lfq')) await locked('files-open');
   log('project tree', L.tree(BASE, 4000).slice(0, 700));
 }
