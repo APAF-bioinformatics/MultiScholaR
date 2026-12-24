@@ -12,12 +12,12 @@ test_that("A14: an open analysis stays selected when its tile is unticked", {
 
 test_that("A13: the overwrite window and its confirmation name what is deleted", {
   choice <- overwriteChoiceText("proteomics")
-  expect_match(choice, "deletes the proteomics folders inside results, results_summary and scripts", fixed = TRUE)
+  expect_match(choice, "deletes the Proteomics folders inside results, results_summary and scripts", fixed = TRUE)
   expect_match(choice, "scripts folder holds the saved analysis", fixed = TRUE)
   expect_match(choice, "keeps the files")
   text <- overwriteConfirmText("/p/analysis_1", c("proteomics", "lipidomics"))
-  expect_match(text, "permanently deletes the proteomics and lipidomics folders inside results, results_summary and scripts in /p/analysis_1", fixed = TRUE)
-  expect_match(text, "including the saved proteomics and lipidomics analysis. Other files in the folder are kept.", fixed = TRUE)
+  expect_match(text, "permanently deletes the Proteomics and Lipidomics folders inside results, results_summary and scripts in /p/analysis_1", fixed = TRUE)
+  expect_match(text, "including the saved Proteomics and Lipidomics analysis. Other files in the folder are kept.", fixed = TRUE)
 })
 
 test_that("A16: a stopped import stays on the page with its reason", {
@@ -126,7 +126,7 @@ test_that("A13: the first Overwrite press only asks; the confirmation deletes (f
     session$flushReact()
     expect_length(seen$setup, 0L)
     expect_true(any(grepl("Delete the earlier results?", seen$modals, fixed = TRUE)))
-    expect_true(any(grepl("permanently deletes the proteomics folders", seen$modals)))
+    expect_true(any(grepl("permanently deletes the Proteomics folders", seen$modals)))
     session$setInputs(confirm_overwrite_project = 1)
     session$flushReact()
     expect_true(length(seen$setup) >= 1L)

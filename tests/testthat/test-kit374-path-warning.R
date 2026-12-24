@@ -186,7 +186,7 @@ test_that("T4 a typed folder that does not exist is still refused, and a default
     kit374Start(session, file.path(root, "typed_missing"), "demo")
     kit374Click(session, 1)
     expect_identical(seen$created, character())
-    expect_match(seen$notes[[1L]]$text, "Base directory does not exist", fixed = TRUE)
+    expect_match(seen$notes[[1L]]$text, "does not exist. Choose an existing folder", fixed = TRUE)
     expect_identical(seen$notes[[1L]]$type, "error")
   }))
   seen <- kit374Harness(default_dir = default_dir, create_ok = FALSE)

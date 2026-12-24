@@ -56,7 +56,7 @@ integrationGuiTexts <- function() {
     c(
         # The home page (gate on).
         home_tile_title = "Integration",
-        home_tile_text = "Combine two or more omics already processed in this project",
+        home_tile_text = "Combine two or more omics that you have finished and saved in one project.",
         # The tabs and the stepper.
         tab_import = " Import",
         step_import = "Import",
@@ -1511,9 +1511,12 @@ integrationHomeTile <- function(texts = integrationGuiTexts()) {
         shiny::div(
             id = "integration_box",
             class = "omic-selection-box",
+            role = "button", tabindex = "0", `aria-pressed` = "false",
             onclick = "toggleOmicSelection('integration')",
             shiny::h3(shiny::icon("project-diagram"), texts[["home_tile_title"]]),
-            shiny::p(texts[["home_tile_text"]])
+            shiny::p(texts[["home_tile_text"]]),
+            shiny::p(class = "integration-auto-note", paste("Added because you chose two or more omics. Use it after",
+                "the analyses are finished. Click it to leave it out."))
         ),
         "tile-integration"
     )
@@ -1538,11 +1541,13 @@ integrationHomeScript <- function(script) {
             "var integrationOn = selectedOmics.includes('integration');",
             "if (omic === 'integration') {",
             "  integrationAuto = false;",
+            "  document.getElementById('integration_box').classList.remove('auto');",
             "  integrationDeclined = !integrationOn && omicCount >= 2;",
             "} else if (omicCount >= 2) {",
             "  if (!integrationOn && !integrationDeclined) {",
             "    selectedOmics.push('integration');",
             "    integrationAuto = true;",
+            "    document.getElementById('integration_box').classList.add('auto');",
             "    document.getElementById('integration_box').classList.add('selected');",
             "    document.getElementById('integration_selected').checked = true;",
             "    document.getElementById('integration_selected').dispatchEvent(new Event('change'));",

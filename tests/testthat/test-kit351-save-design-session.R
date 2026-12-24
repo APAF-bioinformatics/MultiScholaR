@@ -400,8 +400,9 @@ test_that("the page head holds a shiny:disconnected handler that shows the plain
   expect_match(head, "msr-disconnect-box", fixed = TRUE)
   expect_match(head, "The connection to the analysis engine was lost.", fixed = TRUE)
   expect_match(head, "Close MultiScholaR and start it again.", fixed = TRUE)
-  expect_identical(disconnectNoticeText(), paste("The connection to the analysis engine was lost. Any work up to the",
-    "last completed step is saved in your project folder. Close MultiScholaR and start it again."))
+  expect_identical(disconnectNoticeText(), paste("The connection to the analysis engine was lost. Result files",
+    "already written are in your project folder, but the open analysis cannot be continued. Close MultiScholaR and start",
+    "it again. If you exported a session on the Normalization tab, you can load it on the differential analysis tab."))
 })
 
 test_that("K351-11 an error in the design-only import's commit is caught by the guard and the session survives", {

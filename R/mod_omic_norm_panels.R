@@ -79,7 +79,9 @@ omicNormOptionSections <- function(ns, norm) {
         export = list(shiny::br(), shiny::br(),
             testid(shiny::actionButton(ns(panels$export$button), panels$export$label %||% "Export Normalized Data",
                 class = "btn-success", width = "100%", icon = shiny::icon("download")), norm$testids[["export"]]),
-            shiny::helpText(panels$export$help %||% "Save normalized data for later analysis")),
+            shiny::helpText(panels$export$help %||% "Save normalized data for later analysis"),
+            shiny::helpText(sprintf("To continue on another day, press '%s' now. Without it, you start again from the import.",
+                panels$export$label %||% "Export Normalized Data"))),
         # KIT-120: a download button; its handler is the omic's server's (proteomics' S4 compatibility file).
         s4_download = list(shiny::downloadButton(ns(panels$s4_download$button), panels$s4_download$label),
             shiny::helpText(panels$s4_download$help)))
