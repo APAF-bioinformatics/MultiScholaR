@@ -40,6 +40,8 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
   skip_if_no_e2e_browser()
   skipWithoutTrxDeclReference()
   testthat::skip_if_not_installed("officer")
+  # The RUV options panel on, as users see it.
+  withr::local_envvar(MULTISCHOLAR_E2E_RUV_PANEL = "1")
   h <- .trx_session_journey_helpers()
   reference <- trxDeclReference("trx_edge_12")
   design <- utils::read.delim(file.path(reference$dir, "design_matrix.tab"), stringsAsFactors = FALSE)
@@ -57,8 +59,9 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     e2e_complete_project_setup(driver, label, root, timeout = 60000L)
     driver
   }
-  finish <- function(driver, label) {
+  finish <- function(driver, label, choose_test = FALSE) {
     e2e_switch_workflow_tab(driver, "transcriptomics", "de", timeout = timeout)
+    if (choose_test) e2e_set_input_and_idle(driver, h$.e2e_trx("da", "da_test"), "limma_voom", timeout = timeout)
     e2e_click_testid(driver, "trx-da-run", timeout = timeout)
     e2e_wait_for_step_status(driver, "transcriptomics", "differential_analysis", "complete", timeout = timeout)
     report <- h$.e2e_trx_summary(driver, label, label, timeout)
@@ -77,6 +80,10 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     h$.e2e_trx_qc(first, timeout)
     e2e_wait_for_step_status(first, "transcriptomics", "quality_control", "complete", timeout = timeout)
     e2e_switch_workflow_tab(first, "transcriptomics", "norm", timeout = timeout)
+    norm <- function(id) h$.e2e_trx("norm", id)
+    e2e_set_input_and_idle(first, norm("ruv_design"), "groups_all_features", timeout = timeout)
+    e2e_set_input_and_idle(first, norm("ruv_k_rule"), "user", timeout = timeout)
+    e2e_set_input_and_idle(first, norm("ruv_k_user"), 2, timeout = timeout)
     e2e_click_testid(first, "trx-norm-run", timeout = timeout)
     e2e_wait_for_step_status(first, "transcriptomics", "normalization", "complete", timeout = timeout)
     e2e_click_testid(first, "trx-norm-export-session", timeout = timeout)
@@ -84,7 +91,7 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     .trx_session_wait_for(function() file.exists(pointer), 300, "the session file")
     e2e_wait_for_idle(first, timeout = timeout)
     cat("\n---- after export ----\n", .trx_session_text(first, ".shiny-notification"), "\n")
-    reports$first <- finish(first, labels[["first"]])
+    reports$first <- finish(first, labels[["first"]], choose_test = TRUE)
     e2e_assert_no_error_notifications(first)
   })
   e2e_stop_driver(first)
@@ -112,16 +119,28 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     cat("\n---- normalisation tab ----\n", panel, "\n")
     # The control-gene search of the exporting window is on the loaded tab.
     expect_match(panel, "Best k: [0-9]")
-    expect_match(panel, "Separation: ")
+    # The options of the run and the test of the saved analysis are back on the page, after the tabs have settled.
+    Sys.sleep(5)
+    e2e_wait_for_idle(second, timeout = timeout)
+    value <- function(step, id) second$get_value(input = h$.e2e_trx(step, id))
+    restored <- list(ruv_design = value("norm", "ruv_design"), ruv_k_rule = value("norm", "ruv_k_rule"),
+      ruv_k_user = value("norm", "ruv_k_user"), da_test = value("da", "da_test"))
+    cat("\n---- restored inputs ----\n", paste(names(restored), restored, sep = " = "), "\n")
+    expect_identical(restored$ruv_design, "groups_all_features")
+    expect_identical(restored$ruv_k_rule, "user")
+    expect_equal(as.numeric(restored$ruv_k_user), 2)
+    expect_identical(restored$da_test, "limma_voom")
+    expect_match(notes, "limma-voom")
     reports$second <- finish(second, labels[["second"]])
     e2e_assert_no_error_notifications(second)
-    # Load again over the finished analysis: the window stays alive and the step can be run again. A question before the
-    # replacement, where the application asks one, is answered.
+    # Load again over the finished analysis: asked first; the window stays alive and the step can be run again.
     e2e_switch_workflow_tab(second, "transcriptomics", "de", timeout = timeout)
     e2e_click_testid(second, "trx-da-load-session", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
-    second$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
-      jsonlite::toJSON(h$.e2e_trx("da", "confirm_load_session"), auto_unbox = TRUE)))
+    question <- .trx_session_text(second, ".modal-dialog")
+    cat("\n---- question ----\n", question, "\n")
+    expect_match(question, "Replace this project's files?", fixed = TRUE)
+    e2e_click_input_id(second, h$.e2e_trx("da", "confirm_replace_session"), timeout = timeout)
     e2e_wait_for_step_status(second, "transcriptomics", "differential_analysis", "pending", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
     cat("\n---- loaded again ----\n", .trx_session_text(second, ".shiny-notification"), "\n")

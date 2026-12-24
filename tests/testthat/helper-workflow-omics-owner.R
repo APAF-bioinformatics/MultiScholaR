@@ -5,6 +5,8 @@ omicsOwnerSession <- function() {
   session <- new.env(parent = emptyenv())
   session$userData <- new.env(parent = emptyenv())
   session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
+  # The values the server sends to inputs of the page, by id.
+  session$sendInputMessage <- function(inputId, message) session$userData$sent_inputs[[inputId]] <- message$value
   session
 }
 

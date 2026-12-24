@@ -115,7 +115,7 @@ for (ruv in c(TRUE, FALSE)) {
 
     exported <- trxSessionNormalised(file.path(root, "b"), corpus, design, ruv)
     messages <- trxSessionExport(exported)
-    expect_match(paste(messages, collapse = " "), "Session data exported successfully")
+    expect_match(paste(messages, collapse = " "), "Session saved")
     done_before <- buildWorkflowAnalysisRecord(exported$owner)$steps
     expect_true(file.exists(file.path(exported$source_dir, "filtered_session_latest.json")))
     expect_true(file.exists(file.path(exported$source_dir, "filtered_session_summary.txt")))
@@ -222,11 +222,15 @@ test_that("a damaged or foreign session file is refused in a sentence and the op
   expect_identical(loaded$status, "missing")
   expect_identical(loaded$message, trxSessionRefusalTexts()$none)
 
-  # A project file that differs from the session's is moved aside, not lost.
+  # A project file that differs from the session's is asked about, then moved aside, not lost.
   writeLines("changed after the export", file.path(exported$source_dir, "design_matrix.tab"))
-  loaded <- shiny::isolate(loadTrxDaSession(exported$session, exported$workflow, new.env(), exported$paths))
+  asked <- shiny::isolate(loadTrxDaSession(exported$session, exported$workflow, new.env(), exported$paths))
+  expect_identical(asked$status, "confirm", info = asked$message)
+  expect_identical(readLines(file.path(exported$source_dir, "design_matrix.tab")), "changed after the export")
+  loaded <- shiny::isolate(loadTrxDaSession(exported$session, exported$workflow, new.env(), exported$paths,
+    replace = TRUE))
   expect_identical(loaded$status, "success", info = loaded$message)
-  expect_match(loaded$message, "1 file\\(s\\) in this project differed")
+  expect_match(loaded$message, "1 file was moved out of this project to ")
   aside <- list.files(exported$source_dir, pattern = "^replaced_by_session_load_", full.names = TRUE)
   expect_identical(readLines(file.path(aside, "source", "design_matrix.tab")), "changed after the export")
 })
@@ -256,7 +260,7 @@ test_that("a session loaded over a finished analysis in the same window replaces
   open <- trxSessionNormalised(file.path(root, "a"), corpus, design, TRUE)
   trxSessionExport(open)
   first <- trxSessionFinish(open$owner, open$workflow$contrasts_tbl, open$paths)
-  loaded <- shiny::isolate(loadTrxDaSession(open$session, open$workflow, new.env(), open$paths))
+  loaded <- shiny::isolate(loadTrxDaSession(open$session, open$workflow, new.env(), open$paths, replace = TRUE))
   expect_identical(loaded$status, "success", info = loaded$message)
   again <- trxSessionFinish(open$workflow$state_manager, open$workflow$contrasts_tbl, open$paths)
   for (name in names(first)) expect_identical(again[[name]], first[[name]], info = name)
