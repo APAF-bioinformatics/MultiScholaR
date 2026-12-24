@@ -794,6 +794,8 @@ integrationRecordResultsPublication <- function(manager, model_reference, result
             claim = list(group_corrected = results$claim$group_corrected, corrections = as.list(results$claim$corrections),
                 uncorrected = isTRUE(results$claim$uncorrected)),
             outputs = integrationOutputsRecord(results), output_tables = integrationStoreOutputTables(context, results))
+        # UX review G1-24: every factor's relation to the group, when the saved table holds only some.
+        if (!is.null(results$advisory_association)) export$results$advisory_association <- as.list(results$advisory_association)
         # KIT-443 (PRE-2): the pairing table, when a batch was declared; absent otherwise.
         if (!is.null(results$pairing_association)) export$results$pairing_association <- as.list(results$pairing_association)
         snapshot$exports[[INTEGRATION_MODEL_OPERATION]] <- export
@@ -909,7 +911,11 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
             status = integrationParameterStatus(name, results$parameters[[name]], results_spec, results$factors),
             settled_by = results_spec[[name]]$settled_by %||% NA_character_))
     }
-    advisories <- lapply(integrationModelAdvisories(value, gui, if (!is.null(results)) results$association),
+    every_factor <- if (!is.null(export$results$advisory_association)) {
+        as.data.frame(export$results$advisory_association, stringsAsFactors = FALSE)
+    }
+    results[["advisory_association"]] <- NULL
+    advisories <- lapply(integrationModelAdvisories(value, gui, every_factor %||% if (!is.null(results)) results$association),
         function(advisory) advisory[c("kind", "sentence", "detail")])
     if (length(value$notes)) advisories <- c(advisories, list(list(kind = "few_samples",
         sentence = sprintf(integrationRecordTexts()[["note_few_samples"]], as.integer(value$shared_samples),

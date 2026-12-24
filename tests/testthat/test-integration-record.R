@@ -778,3 +778,33 @@ test_that("UX G1-23: a changed sample table says so on Model, Results and Record
     expect_identical(shiny::isolate(bus$tab_status)$integration_model, before$integration_model)
     expect_identical(shiny::isolate(bus$integration_model), model)
 })
+
+# UX review G1-24: the note on a factor that follows the overall level does not turn round with the factors shown.
+test_that("UX G1-24: the advisories are the same whatever factors are shown, on the tab and in the record", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intRecProject()
+    journey <- intRecJourney(project)
+    manager <- journey$manager
+    model <- shiny::isolate(journey$bus$integration_model)
+    value <- withWorkflowStateScope(manager, function() hydrateSavedWorkflowEntity(manager$.context$store, model$reference)$value)
+    value$messages <- paste("WARNING: Factor(s) 1, 2, 3 are strongly correlated with the average expression of features for",
+        "at least one of your omics.")
+    object <- integrationImportedObject(manager)
+    results <- function(parameters) integrationResults(value, object, parameters, manager = manager,
+        model_parameters = model$parameters)
+    every <- results(list())
+    expect_true("overall_level_group" %in% vapply(every$advisories, `[[`, "", "kind"))
+    for (factor in every$factors) {
+        one <- results(list(factors_shown = factor))
+        expect_identical(one$advisories, every$advisories, info = factor)
+        expect_identical(one$association, every$association[every$association$factor == factor, ], ignore_attr = TRUE)
+    }
+    # Saved with one factor shown, the record words the note from every factor.
+    last <- results(list(factors_shown = every$factors[[length(every$factors)]]))
+    integrationSaveResults(manager, model$reference, last, project$paths)
+    export <- manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]
+    expect_identical(export$results$advisory_association$factor, every$factors)
+    record <- buildWorkflowAnalysisRecord(manager, Sys.time())
+    analysis <- integrationRecordAnalysisOf(record)
+    expect_identical(analysis$results$advisory_association, NULL)
+})

@@ -709,8 +709,10 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
     input_matrix <- model_parameters$input_matrix
     corrected <- integrationGroupCorrectedViews(object, views, input_matrix)
     # KIT-151 (INT-20): every factor tested and adjusted together; the factors shown kept.
-    association <- integrationFactorAssociation(factor_values, factors, tested = !any(corrected), adjust = p$p_adjust_method,
-        shown = shown, test = p$association_test)
+    # UX review G1-24: MOFA2's warnings are worded from every factor's relation to the group, not only the shown ones'.
+    association_all <- integrationFactorAssociation(factor_values, factors, tested = !any(corrected), adjust = p$p_adjust_method,
+        test = p$association_test)
+    association <- association_all[association_all$factor %in% shown, , drop = FALSE]
     # KIT-348 (E5): per factor, the samples lacking a data set and how much of the factor rests on what they lack.
     lacking <- integrationLackingShares(missing_views, value$variance_explained, factors)
     association <- cbind(association, lacking[match(association$factor, lacking$factor), c("samples_lacking", "share_lacking_percent")])
@@ -773,7 +775,9 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
     }
     list(parameters = p, factors = factors, shown = shown, views = views, variance = variance, variance_total = total,
         factor_values = factor_values, association = association, pairing_association = pairing, weights = weights, top_weights = top,
-        correlation = correlation, advisories = integrationModelAdvisories(value, texts, association), notes = value$notes,
+        correlation = correlation, advisories = integrationModelAdvisories(value, texts, association_all), notes = value$notes,
+        # For the record, which holds the shown factors only (NULL when every factor is shown).
+        advisory_association = if (!all(factors %in% shown)) association_all,
         shared_samples = value$shared_samples,
         claim = list(group_corrected = names(corrected)[corrected], corrections = corrections,
             uncorrected = identical(input_matrix, "uncorrected")),
