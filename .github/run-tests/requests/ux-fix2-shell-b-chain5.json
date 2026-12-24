@@ -1,0 +1,23 @@
+{
+  "requested_by": "shell lane: second project chain, every omic",
+  "label": "shell lane: second project chain, every omic",
+  "package_commit": "a10ab0c928342a28aa7fdeaa516237b6b4cc9151",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-second-project.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
