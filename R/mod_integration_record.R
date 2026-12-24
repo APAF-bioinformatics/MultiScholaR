@@ -74,7 +74,8 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
             saved$unsaved <- FALSE
             directory <- paths$study_report_dir %||% file.path(paths$results_dir, "Study_report")
             bundle <- tryCatch(withProgressFn(message = record_texts[["record_working"]], value = 0.5,
-                integrationWriteRecordBundle(manager, directory, format = format, renderFn = renderFn)),
+                integrationWriteRecordBundle(manager, directory, format = format, renderFn = renderFn,
+                    table_changed = isTRUE(workflow_data$integration_model_stale))),
                 error = function(error) {
                     saved$error <- integrationRefusalText(error, texts)
                     NULL

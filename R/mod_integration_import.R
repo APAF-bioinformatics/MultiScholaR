@@ -40,9 +40,17 @@ mod_integration_import_ui <- function(id) {
         # UX review G1-37: the button is off from the press until the app is idle again, so that a second press during an
         # import does nothing.
         testid(shiny::actionButton(ns("import"), texts[["import_button"]], class = "btn-primary",
-            icon = shiny::icon("file-import"), onclick = paste("var b = this; setTimeout(function() { b.disabled = true;",
-                "$(document).one('shiny:idle', function() { b.disabled = false; }); }, 0);")), "integration-import-commit"),
+            icon = shiny::icon("file-import"), onclick = integrationImportOffScript(ns("import"))), "integration-import-commit"),
         shiny::uiOutput(ns("import_status"), role = "status")))
+}
+
+#' The script that turns the Import button off from a press until the app is idle again (UX review G1-37; audit N2: also
+#' from the press that accepts a second import).
+#' @param id The Import button's id.
+#' @noRd
+integrationImportOffScript <- function(id) {
+    sprintf(paste("var b = document.getElementById('%s'); setTimeout(function() { b.disabled = true;",
+        "$(document).one('shiny:idle', function() { b.disabled = false; }); }, 0);"), id)
 }
 
 #' The Import tab's server (KIT-138).
@@ -169,9 +177,10 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
         at_stake <- function() !is.null(workflow_data$integration_alignment) || !is.null(workflow_data$integration_model)
         shiny::observeEvent(input$import, {
             if (!at_stake()) return(commit())
-            shiny::showModal(shiny::modalDialog(title = texts[["import_again_title"]], shiny::p(texts[["import_again_text"]]),
+            text <- texts[[if (is.null(workflow_data$integration_model)) "import_again_text_table" else "import_again_text"]]
+            shiny::showModal(shiny::modalDialog(title = texts[["import_again_title"]], shiny::p(text),
                 footer = shiny::tagList(shiny::actionButton(session$ns("import_again"), texts[["import_again_yes"]],
-                    class = "btn-danger"), shiny::modalButton(texts[["import_again_no"]])), easyClose = FALSE))
+                    class = "btn-danger", onclick = integrationImportOffScript(session$ns("import"))), shiny::modalButton(texts[["import_again_no"]])), easyClose = FALSE))
         })
         shiny::observeEvent(input$import_again, {
             shiny::removeModal()

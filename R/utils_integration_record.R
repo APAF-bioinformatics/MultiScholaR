@@ -136,6 +136,8 @@ integrationRecordTexts <- function() {
             "than four samples per factor and advises no more than about %d."),
         # The methods paragraph (KIT-142), each sentence from the record's values.
         # %d: data sets, omics; %s: the list of data sets.
+        methods_table_changed = paste("The sample table was changed after this model was trained: the model and everything",
+            "reported from it here are for the earlier table."),
         methods_inputs = "%d data sets from %d omics were combined: %s.",
         # %s: the omic, its data sets, its values in words.
         methods_input_item = "%s (%s; %s)",
@@ -1172,6 +1174,7 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     version <- function(x) { x <- s(x); if (is.na(x)) texts[["not_recorded"]] else sub(" .*$", "", as.character(x)) }
     m <- block$matching
     sentences <- c(
+        if (isTRUE(as.logical(s(block$model_table_changed)))) texts[["methods_table_changed"]],
         sprintf(texts[["methods_inputs"]], length(views), length(used), paste(items, collapse = "; ")),
         sprintf(texts[["methods_software"]], version(versions$MOFA2), version(versions$mofapy2), version(versions$python),
             version(versions$R), as.character(s(model$precision))),
@@ -1477,12 +1480,16 @@ integrationRecordRunMatch <- function(record) {
 #' @param now The record's time.
 #' @return `list(directory, files, methods)`: the folder, the files written there, the methods paragraph.
 #' @noRd
-integrationWriteRecordBundle <- function(manager, directory, format = "docx", renderFn = renderIntegrationReport, now = Sys.time()) {
+integrationWriteRecordBundle <- function(manager, directory, format = "docx", renderFn = renderIntegrationReport, now = Sys.time(),
+    table_changed = FALSE) {
     texts <- integrationRecordTexts()
     record <- buildWorkflowAnalysisRecord(manager, now)
     if (is.null(integrationRecordAnalysisOf(record))) {
         integrationGuiRefuse(texts[["record_no_model"]], "integration_record_no_model")
     }
+    # Audit M3: the sample table was changed after this model was trained; the record, the report and the study parameters
+    # say so (only then: otherwise the record is as before).
+    if (isTRUE(table_changed)) record$analyses[[INTEGRATION_MODEL_OPERATION]]$integration$model_table_changed <- TRUE
     export <- manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]
     value <- withWorkflowStateScope(manager, function() hydrateSavedWorkflowEntity(manager$.context$store, export$reference)$value)
     match <- integrationRecordRunMatch(record)

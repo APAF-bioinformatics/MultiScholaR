@@ -95,6 +95,7 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             confirm_error(NULL)
             match_table(NULL)
             match_error(NULL)
+            guessed(character())
         }, ignoreInit = TRUE)
 
         output$alignment_status <- shiny::renderUI({
@@ -116,6 +117,7 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 do.call(shiny::tags$ul, lapply(integrationAlignmentFacts(value, texts), shiny::tags$li)),
                 shiny::p(shiny::em(texts[["align_provisional"]])))
         })
+        guessed <- shiny::reactiveVal(character())
         output$pairing <- shiny::renderUI({
             value <- preview()
             if (!usable(value)) return(NULL)
@@ -163,6 +165,7 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 NULL
             })
             if (is.null(table)) return()
+            guessed(integrationGuessedNames(upload$datapath[[1L]], table))
             match_table(table)
             # A confirmation made on another match is no longer the table the model would use.
             workflow_data$integration_alignment <- NULL
@@ -171,6 +174,7 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             match_error(NULL)
             if (!is.null(match_table())) workflow_data$integration_alignment <- NULL
             match_table(NULL)
+            guessed(character())
         })
         output$match_status <- shiny::renderUI({
             error <- match_error()
@@ -178,8 +182,17 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 error$detail, texts = texts)
             value <- preview()
             if (is.null(match_table()) || !usable(value) || is.null(value$match)) return(refused)
+            names <- guessed()
+            if (length(names) > INTEGRATION_PAIRING_LISTED) {
+                names <- c(names[seq_len(INTEGRATION_PAIRING_LISTED)],
+                    sprintf(texts[["pairing_more"]], length(names) - INTEGRATION_PAIRING_LISTED))
+            }
             shiny::tagList(refused, shiny::div(class = "alert alert-info", shiny::p(texts[["match_active"]]),
-                do.call(shiny::tags$ul, lapply(integrationSampleMatchFacts(value$match$report, texts), shiny::tags$li))))
+                do.call(shiny::tags$ul, lapply(integrationSampleMatchFacts(value$match$report, texts), shiny::tags$li))),
+                if (length(names)) shiny::div(class = "alert alert-warning",
+                    sprintf(texts[["match_guessed"]], paste(names, collapse = ", "))),
+                if (is.null(workflow_data$integration_alignment)) shiny::div(class = "alert alert-warning",
+                    sprintf(texts[["match_unconfirmed"]], texts[["confirm_button"]])))
         })
 
         output$confirm_status <- shiny::renderUI({
@@ -212,20 +225,16 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             }
             dir <- paths$multiomic_inputs_dir %||% file.path(paths$results_dir, "multiomic_inputs")
             # UX review G2-11: a file that cannot be written (open in another program) is said; nothing is confirmed.
-            writing <- "integration_design.tsv"
             confirmed <- tryCatch({
-                file <- integrationSaveDesign(value$aligned$samples, dir)
+                files <- integrationSaveConfirmed(value$aligned$samples, value$parameters$sample_match_table, dir)
                 confirmed <- list(samples = value$aligned$samples,
                     view_summary = value$aligned$view_summary, parameters = value$parameters,
-                    manifests = summary$manifests, file = file, confirmed_at = Sys.time())
+                    manifests = summary$manifests, file = files$design, confirmed_at = Sys.time())
                 # KIT-063 item A: the match the model will use is saved beside the design.
-                if (!is.null(value$parameters$sample_match_table)) {
-                    writing <- "integration_sample_match.tsv"
-                    confirmed$sample_match_file <- integrationSaveSampleMatch(value$parameters$sample_match_table, dir)
-                }
+                confirmed$sample_match_file <- files$sample_match
                 confirmed
-            }, error = function(error) {
-                confirm_error(list(text = sprintf(texts[["design_not_saved"]], writing, texts[["confirm_button"]]),
+            }, integration_file_not_saved = function(error) {
+                confirm_error(list(text = sprintf(texts[["design_not_saved"]], error$file, texts[["confirm_button"]]),
                     detail = conditionMessage(error)))
                 NULL
             })

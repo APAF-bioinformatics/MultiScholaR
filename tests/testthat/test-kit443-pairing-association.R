@@ -115,7 +115,7 @@ test_that("KIT-443 PRE-2: the pairing table adjusts over the factors and names t
     expect_true(all(table$p_exact))
     expect_identical(table$named, c(TRUE, FALSE, FALSE))
     expect_identical(table$batches, rep(6L, 3L))
-    expect_identical(table$test, rep("within_medium_repairing", 3L))
+    expect_identical(table$test, rep("within_group_repairing", 3L))
     # VAL-1085: R-squared of the total variation, the within-media share and its two-way adjustment; no one-way adjusted column.
     expect_false("r2_adjusted_percent" %in% names(table))
     expect_equal(table$r2_percent[[1L]], 100 * 35 / 335)

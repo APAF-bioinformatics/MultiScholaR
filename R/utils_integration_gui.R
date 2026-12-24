@@ -132,6 +132,8 @@ integrationGuiTexts <- function() {
         import_again_title = "Import again?",
         import_again_text = paste("This starts a new integration. The confirmed sample table and the trained model are",
             "removed from the app. Files you saved to the project stay."),
+        import_again_text_table = paste("This starts a new integration. The confirmed sample table is removed from the app.",
+            "Files you saved to the project stay."),
         import_again_yes = "Import again",
         import_again_no = "Keep the current integration",
         # %d: the omics selected.
@@ -159,7 +161,8 @@ integrationGuiTexts <- function() {
         align_pairing = paste("Samples are paired by their name. Unless you marked technical replicates another way, the name",
             "is the group and the replicate number you gave in each omic's Design Matrix tab (KO_1 is KO sample number 1).",
             "The numbers were given separately in each omic, so the same name can still mean two different samples. Compare",
-            "the run names in each row before you confirm."),
+            "the run names in each row before you confirm. The warnings below find only some mistakes: the app cannot detect",
+            "every wrong pairing."),
         # %d: samples missing in at least one omic, samples in all.
         pairing_missing = paste("%d of %d biological samples are missing in at least one omic. If an omic numbered its",
             "remaining runs in order after a sample was lost, its later samples are paired with the wrong ones. Check the",
@@ -170,12 +173,9 @@ integrationGuiTexts <- function() {
             "disagree. Correct the pairing with the match table below, or in the omic's Design Matrix tab."),
         # %s: the run, the omic, its row, the other omic, its row.
         pairing_run_name_item = "Run %s: %s has it as %s, %s has it as %s.",
-        pairing_numbers = paste("The numbers at the end of the run names differ between omics in the rows below. If these",
-            "numbers identify the sample, the pairing is wrong: correct it with the match table below, or in the omic's",
-            "Design Matrix tab. If they only number the measurements, no change is needed."),
-        # %s: the biological sample, then each omic with its run.
-        pairing_numbers_item = "%s: %s.",
-        # %d: rows not listed.
+        # %s: the spellings of one group.
+        pairing_group_spelling = paste("These group names differ only in capitals, spaces or punctuation. They count as",
+            "different groups, so their samples are not paired. Give each group one spelling in every omic:"),
         pairing_more = "and %d more (see the table).",
         # UX review G1-12: on every omic's Design Matrix tab.
         design_pairing_note = paste("If you will combine this omic with others, give the same biological sample the same",
@@ -455,6 +455,11 @@ integrationGuiTexts <- function() {
         match_rows_empty = "%d rows name neither a run nor a sample name; they are ignored.",
         # %s: the reason.
         match_refused = "The uploaded table cannot be used. %s",
+        # Audit M2. %s: the names.
+        match_guessed = paste("The file is not Unicode, so it was read as Windows text. Check that these names are spelled",
+            "correctly before you confirm: %s."),
+        # Audit M3. %s: the button's label.
+        match_unconfirmed = "This table is not confirmed yet. Press '%s' to use it.",
         # UX review G2-11.
         match_not_text = paste("This is not a plain text table. In Excel choose Save As, then 'Text (Tab delimited) (*.txt)',",
             "and upload that file."),
@@ -626,6 +631,7 @@ integrationGuiTexts <- function() {
         limits_not_computed = "This analysis's own numbers could not be read from its record.",
         # The Model tab, after training.
         # UX review G1-23. %s: the button's label.
+        enrich_saved_stale = "These files are for the earlier sample table.",
         model_stale = paste("The sample table has changed since this model was trained. These results are for the earlier",
             "table. Press '%s' again."),
         model_limits_pointer = "Read the limitations of this model on the Results tab before drawing conclusions from it.",
@@ -1906,8 +1912,21 @@ integrationReadSampleMatch <- function(path) {
         writeBin(charToRaw(utf8), plain)
         utils::read.delim(plain, colClasses = "character", check.names = FALSE, na.strings = character(),
             stringsAsFactors = FALSE, quote = "", comment.char = "",
-            encoding = if (isTRUE(l10n_info()[["UTF-8"]])) "unknown" else "UTF-8")
+            # Marked as UTF-8: the matching sorts by the radix method, which stops on unmarked accented text.
+            encoding = "UTF-8")
     }, error = unreadable)
+}
+
+#' The names with non-ASCII characters in an uploaded table that was read as Windows-1252 only because it is not Unicode
+#' (audit M2): a guess, so the user is shown what was read. None for a Unicode or plain ASCII file.
+#' @param path The uploaded file. @param table `integrationReadSampleMatch(path)`.
+#' @noRd
+integrationGuessedNames <- function(path, table) {
+    bytes <- readBin(path, "raw", n = file.size(path))
+    mark <- as.integer(utils::head(bytes, 2L))
+    if (identical(mark, c(255L, 254L)) || identical(mark, c(254L, 255L)) || validUTF8(rawToChar(bytes))) return(character())
+    names <- unique(as.character(unlist(table, use.names = FALSE)))
+    names[grepl("[^\\x01-\\x7f]", names, perl = TRUE)]
 }
 
 #' The uploaded file's bytes as UTF-8 text without a byte-order mark (UX review G2-11): UTF-16 by its byte-order mark,
@@ -2080,23 +2099,16 @@ integrationPairingChecks <- function(preview, texts = integrationGuiTexts()) {
                 at$omic[[other[[1L]]]], at$sample[[other[[1L]]]]))
         }
     }
-    ending <- function(run) {
-        stem <- sub("\\.(raw|d|wiff|mzml|mzxml|fastq|fq|bam|gz)$", "", run, ignore.case = TRUE)
-        if (grepl("[0-9]$", stem)) as.numeric(sub("^.*?([0-9]+)$", "\\1", stem, perl = TRUE)) else NA_real_
-    }
-    numbers <- unlist(lapply(seq_along(ids), function(i) {
-        one <- which(vapply(omics, function(omic) length(runs[[omic]][[i]]) == 1L, logical(1)))
-        run <- vapply(one, function(k) runs[[k]][[i]], character(1))
-        value <- vapply(run, ending, numeric(1))
-        if (length(unique(value[!is.na(value)])) > 1L) {
-            sprintf(texts[["pairing_numbers_item"]], ids[[i]], paste(title[one], run, collapse = ", "))
-        }
-    }))
-    list(missing = as.character(missing), run_names = run_names, numbers = as.character(numbers),
+    # Audit N4: group names that differ only in capitals, spaces or punctuation are two groups to the pairing.
+    groups <- unique(as.character(samples$group))
+    groups <- groups[!is.na(groups) & nzchar(groups)]
+    plain <- tolower(gsub("[^[:alnum:]]+", "", groups))
+    spelled <- vapply(unique(plain[duplicated(plain)]), function(key) paste(groups[plain == key], collapse = ", "), character(1))
+    list(missing = as.character(missing), run_names = run_names, spelled = unname(spelled),
         missing_samples = length(unique(unlist(lacking))), samples = length(ids))
 }
 
-#' The pairing warnings on screen (UX review G1-12), or NULL when the three checks find nothing.
+#' The pairing warnings on screen (UX review G1-12), or NULL when the checks find nothing.
 #' @noRd
 integrationPairingWarningsUi <- function(preview, texts = integrationGuiTexts()) {
     checks <- integrationPairingChecks(preview, texts)
@@ -2110,7 +2122,7 @@ integrationPairingWarningsUi <- function(preview, texts = integrationGuiTexts())
             do.call(shiny::tags$ul, lapply(items, shiny::tags$li)))
     }
     shiny::tagList(box(sprintf(texts[["pairing_missing"]], checks$missing_samples, checks$samples), checks$missing),
-        box(texts[["pairing_run_name"]], checks$run_names), box(texts[["pairing_numbers"]], checks$numbers))
+        box(texts[["pairing_run_name"]], checks$run_names), box(texts[["pairing_group_spelling"]], checks$spelled))
 }
 
 #' A refusal of the sample matching in words: the tab's own sentence for the refusals it names (KIT-139: no shared
@@ -2197,6 +2209,46 @@ integrationRefusalUi <- function(sentence, detail = NULL, class = "alert alert-d
         if (!is.null(detail) && length(detail) && nzchar(detail)) {
             shiny::tags$details(shiny::tags$summary(texts[["technical_detail"]]), shiny::tags$code(detail))
         })
+}
+
+#' Save a confirmed table: the design and, with an uploaded match, the match, both or neither (audit N1). Each is written
+#' beside its place first; when one cannot be moved into place, the other goes back to what it was.
+#' @param samples The aligned sample table. @param match The canonical match, or NULL. @param dir The folder.
+#' @return `list(design, sample_match)`; a failure is signalled as `integration_file_not_saved` with the file's name.
+#' @noRd
+integrationSaveConfirmed <- function(samples, match, dir) {
+    failed <- function(file, message) {
+        stop(structure(class = c("integration_file_not_saved", "error", "condition"),
+            list(message = message, call = NULL, file = file)))
+    }
+    writing <- "integration_design.tsv"
+    dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    staging <- tempfile(".writing-", tmpdir = dir)
+    on.exit(unlink(staging, recursive = TRUE), add = TRUE)
+    written <- tryCatch({
+        written <- integrationSaveDesign(samples, staging)
+        if (!is.null(match)) {
+            writing <- "integration_sample_match.tsv"
+            written <- c(written, integrationSaveSampleMatch(match, staging))
+        }
+        written
+    }, error = function(error) failed(writing, conditionMessage(error)))
+    targets <- file.path(dir, basename(written))
+    for (target in targets) if (dir.exists(target)) failed(basename(target), "a folder stands where the file goes")
+    old <- paste0(written, ".old")
+    had <- file.exists(targets)
+    for (i in which(had)) {
+        if (!file.copy(targets[[i]], old[[i]])) failed(basename(targets[[i]]), "the earlier file cannot be read")
+    }
+    for (i in seq_along(written)) {
+        if (!suppressWarnings(file.rename(written[[i]], targets[[i]]))) {
+            for (j in seq_len(i - 1L)) {
+                if (had[[j]]) file.copy(old[[j]], targets[[j]], overwrite = TRUE) else unlink(targets[[j]])
+            }
+            failed(basename(targets[[i]]), "the file cannot be replaced")
+        }
+    }
+    list(design = targets[[1L]], sample_match = if (length(targets) > 1L) targets[[2L]])
 }
 
 #' Save the confirmed sample table as the integration design (KIT-139): the aligned sample table, tab-separated, in the

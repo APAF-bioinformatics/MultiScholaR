@@ -466,7 +466,7 @@ integrationPairingAssociation <- function(values, factors, batch, tested = TRUE,
     k <- if (is.null(batch)) NA_integer_ else length(unique(sample_batch))
     row <- function(name, perm = NULL, reason = NA_character_) {
         r2 <- perm$r2 %||% NA_real_
-        data.frame(factor = name, samples = n, groups = length(unique(group)), batches = k, test = "within_medium_repairing",
+        data.frame(factor = name, samples = n, groups = length(unique(group)), batches = k, test = "within_group_repairing",
             r2_percent = 100 * r2, within_share_percent = 100 * (perm$within_share %||% NA_real_),
             within_share_adjusted_percent = 100 * (perm$within_adjusted %||% NA_real_),
             p_value = if (!is.null(perm) && isTRUE(tested)) perm$p else NA_real_, p_adjusted = NA_real_, adjusted_over = NA_integer_,

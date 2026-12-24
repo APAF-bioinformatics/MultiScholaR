@@ -2,11 +2,13 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
- * Integration, Sample Matching: the page says that samples are paired by group and replicate number and warns where a sample is missing in an omic, one run name stands in two rows, or the numbers at the end of the run names differ; every Design Matrix tab asks for the same group and replicate number across omics. How samples are paired is unchanged.
+ * Integration, Sample Matching: the page says that samples are paired by group and replicate number and warns where a sample is missing in an omic, one run name stands in two rows, or a group is spelled two ways, and says that it cannot detect every wrong pairing; every Design Matrix tab asks for the same group and replicate number across omics. How samples are paired is unchanged.
  * Integration: when a sample table is confirmed after the training, Model, Results, Enrichment and Record say that the results are for the earlier table, and those steps open again.
  * Integration: "Import selected data" asks before it removes a confirmed sample table or a trained model, and is off while an import runs.
  * Integration: the warning about a factor that follows the overall level no longer turns into its opposite when only some factors are shown, on the page and in the report.
  * Integration: the record and report are not written, or reported as saved, while the model's results are not saved; the Record tab says what to press.
+ * Integration: a sample table with accented names is confirmed; names read from a file that is not Unicode are shown for checking; the design and match files are written together or not at all.
+ * Integration: a model of an earlier sample table is named in the record, the report, the enrichment results and on co-regulation.
  * Integration: a sample table saved as Unicode text or Windows text is read; an unreadable upload, or a file that cannot be written (for example open in Excel), no longer ends the session.
  * Integration: a refused enrichment says why on the page.
  * Integration: the project is searched again each time the page is opened.
