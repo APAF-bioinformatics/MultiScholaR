@@ -44,8 +44,17 @@ test_that("a locked settings file, the settings file's method lines and the outd
     e2e_wait_for_selector(driver, "prot-tab-session-summary", timeout = 120000L)
     e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "summary", "experiment_label"), case_id, timeout = 60000L)
     e2e_seed_report_template(lane, app$base)
+    server_lines <- function(label) {
+      logs <- driver$get_logs()
+      hit <- grep("Copy error|Failed to copy|second argument|Report refused|Error in", logs$message, value = TRUE)
+      cat(paste("UXFP app log", label, "|", utils::tail(hit, 15)), sep = "\n")
+    }
     e2e_click_summary_action(driver, "proteomics", "copy_publication")
-    .uxf_copy_status(driver, "proteomics", "successfully", timeout = 240000L)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    Sys.sleep(5)
+    cat("\nUXFP copy notes:", notes(), "\n")
+    server_lines("after copy")
+    .uxf_copy_status(driver, "proteomics", "successfully", timeout = 30000L)
 
     # No Save, the settings file held: no report, and the page says which file to close.
     settings <- file.path(paths$source_dir, "study_parameters.txt")
