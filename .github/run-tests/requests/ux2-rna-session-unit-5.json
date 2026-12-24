@@ -1,0 +1,20 @@
+{
+  "requested_by": "VAL-1254: session test after test corrections (stored ids in record; proteomics archive as foreign file)",
+  "label": "ux2-rna-session unit",
+  "package_commit": "b934ef41467bc0bcc23b35038e6a4da050187fab",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
