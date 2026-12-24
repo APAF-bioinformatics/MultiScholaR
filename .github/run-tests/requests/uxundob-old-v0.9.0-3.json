@@ -1,0 +1,87 @@
+{
+  "requested_by": "UX review round two, lane undo part 2: old saved projects open on the repaired branch",
+  "label": "UX undo lane part 2: open projects saved by v0.9.0, third request (fresh-project session load)",
+  "package_commit": "e95fa170d1bf0157dd1f6e055f63df9da32ba047",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/oldproject.R",
+      "args": [
+        "v0.9.0",
+        "prot_dia_limpa"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/old-v0.9.0-prot_dia_limpa"
+      },
+      "out": "ux-out/old-v0.9.0-prot_dia_limpa",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 55
+    },
+    {
+      "path": "tests/ux-verify-e/oldproject.R",
+      "args": [
+        "v0.9.0",
+        "prot_dia"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/old-v0.9.0-prot_dia"
+      },
+      "out": "ux-out/old-v0.9.0-prot_dia",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 55
+    },
+    {
+      "path": "tests/ux-verify-e/oldproject.R",
+      "args": [
+        "v0.9.0",
+        "lipid_canonical"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/old-v0.9.0-lipid_canonical"
+      },
+      "out": "ux-out/old-v0.9.0-lipid_canonical",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 55
+    },
+    {
+      "path": "tests/ux-verify-e/oldproject.R",
+      "args": [
+        "v0.9.0",
+        "metab_lc"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/old-v0.9.0-metab_lc"
+      },
+      "out": "ux-out/old-v0.9.0-metab_lc",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 55
+    },
+    {
+      "path": "tests/ux-verify-e/oldproject.R",
+      "args": [
+        "v0.9.0",
+        "trx_screen"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/old-v0.9.0-trx_screen"
+      },
+      "out": "ux-out/old-v0.9.0-trx_screen",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 55
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
