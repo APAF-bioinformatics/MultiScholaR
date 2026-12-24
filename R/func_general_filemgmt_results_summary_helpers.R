@@ -13,6 +13,8 @@
 #'   table is put in the enrichment workbook), or a character vector of file names: only those files of the folder are
 #'   copied and read into the workbook; the others stay on disk and are listed in the returned record
 #'   `enrichment_not_current`.
+#' @param not_made Character vector of display-name prefixes of files this analysis was not asked to make: one that is
+#'   not there is logged as not made and is not a failure. None by default.
 #' @return Invisible list of failed copies for error handling. With `enrichment_files` and at least one file of the
 #'   pathway enrichment folder left out, it also holds one record `list(type = "enrichment_not_current", files = ...,
 #'   display_name = ...)` naming the files left out; it is not a failure.
@@ -26,7 +28,8 @@ copyToResultsSummary <- function(omic_type,
                                  force = FALSE,
                                  current_rmd = NULL,
                                  project_dirs_object_name = "project_dirs",
-                                 enrichment_files = NULL) {
+                                 enrichment_files = NULL,
+                                 not_made = character(0)) {
     # --- Start: Path Derivation and Validation --- #
     if (missing(omic_type) || !is.character(omic_type) || length(omic_type) != 1 || omic_type == "") {
         rlang::abort("`omic_type` must be a single non-empty character string.")
@@ -835,6 +838,10 @@ copyToResultsSummary <- function(omic_type,
     cat("==============================================================\n\n")
 
     for (file_spec in files_to_copy) {
+            if (any(startsWith(file_spec$display_name, not_made)) && !file.exists(file_spec$source)) {
+                cat(sprintf("%-35s not made: this analysis did not run the export that writes it\n", file_spec$display_name))
+                next
+            }
             dest_dir_final <- gsub("//", "/", file.path(current_paths$results_summary_dir, file_spec$dest))
             file_spec$source <- gsub("//", "/", file_spec$source)
             source_display <- file_spec$source # For display purposes

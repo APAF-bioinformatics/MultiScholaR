@@ -71,7 +71,7 @@ test_that("A, B, A keeps the replicate fields of A: DIA with limpa", {
     dir.create(fx$paths$da_output_dir)
     fx$workflow <- list2env(as.list(fx$workflow))
     first <- ux2Da(fx, "~ 0 + group")
-    ux2Da(fx, "~ group")
+    ux2Da(fx, "~ 0 + group + batch")
     expect_equal(ux2Fields(ux2Da(fx, "~ 0 + group")), ux2Fields(first))
 })
 
@@ -177,4 +177,69 @@ test_that("a session file without protein counts does not keep the previous anal
     protNormCoreQuiet(adoptDIANativeSession(imported, workflow, session, fixture$paths$source_dir, fixture$paths))
     withr::defer(closeDIAStateAdapter(workflow$state_manager))
     expect_null(workflow$protein_counts)
+})
+
+test_that("a locked settings file stops the report before it is rendered", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxaNormaliseWith(fixture, norm, "quantile")
+    dirs <- uxaProject(fixture, norm)
+    source <- file.path(dirs$proteomics$source_dir, "study_parameters.txt")
+    writeLines("Study Parameters", source)
+    Sys.chmod(source, "0444")
+    withr::defer(Sys.chmod(source, "0644"))
+    skip_if(file.access(source, 2L) == 0L, "this user can write a read-only file")
+    rendered <- FALSE
+    seen <- uxaReport(fixture, dirs, render = function() rendered <<- TRUE)
+    expect_false(rendered)
+    expect_true(paste0("The report was not made: the settings file study_parameters.txt in ",
+        dirs$proteomics$source_dir, " could not be written. If it is open in another program, close it and make the ",
+        "report again.") %in% seen$notes)
+    expect_identical(readLines(source), "Study Parameters")
+})
+
+test_that("the refusal of an outdated Save names the enrichment analysis too", {
+    expect_match(omicNormGuardTexts()$summary_save_stale, "differential analysis or the enrichment analysis", fixed = TRUE)
+})
+
+test_that("the settings file states the normalisation method and RUV-III k a step used, or no line", {
+    write <- function(args, omic = "proteomics") {
+        folder <- withr::local_tempdir()
+        config <- list(globalParameters = list(workflow_type = "DIA"), normaliseBetweenSamples = list(method = "cyclicloess"),
+            limpaProteinNormalisation = list(method = "none"),
+            ruvIII_C_Varying = list(ruv_grouping_variable = "group", ruv_number_k = 5))
+        utils::capture.output(suppressMessages(suppressWarnings(file <- createWorkflowArgsFromConfig(
+            workflow_name = "w", source_dir_path = folder, omic_type = omic,
+            workflow_data = list(config_list = utils::modifyList(config, args))))))
+        readLines(file)
+    }
+    none <- write(list())
+    expect_false(any(grepl("cyclicloess|Ruv Number k|ruv_number_k|limpaProteinNormalisation", none)))
+    used <- write(list(normaliseBetweenSamplesFn = list(normalisation_method = "quantile"),
+        ruvIII_C_VaryingFn = list(ruv_number_k = 2)))
+    expect_false(any(grepl("cyclicloess", used)))
+    expect_true("  Method: quantile" %in% used)
+    expect_true("  Ruv Number k: 2" %in% used)
+    expect_false(any(grepl("limpa", write(list(), "lipidomics"))))
+})
+
+test_that("the copy log does not call a figure that was never due a failure", {
+    paths <- uxfPaths()
+    paths$gene_qc_dir <- paths$feature_qc_dir
+    copy <- copyToResultsSummary
+    environment(copy) <- list2env(list(getProjectPaths = function(...) paths), parent = environment(copyToResultsSummary))
+    log <- function(...) {
+        failures <- NULL
+        text <- utils::capture.output(suppressWarnings(suppressMessages(failures <- copy("transcriptomics", "uxa",
+            data.frame(contrasts = "B-A"), data.frame(Sample_ID = "S1"), force = TRUE, ...))))
+        list(lines = grep("^RUVIII Before and After", text, value = TRUE),
+            failed = vapply(failures, function(failure) failure$display_name, ""))
+    }
+    due <- log()
+    expect_true(all(grepl("FAIL", due$lines)))
+    never <- log(not_made = "RUVIII Before and After")
+    expect_length(never$lines, 2L)
+    expect_false(any(grepl("FAIL", never$lines)))
+    expect_false(any(startsWith(never$failed, "RUVIII Before and After")))
 })

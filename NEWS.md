@@ -2,6 +2,10 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * A report is no longer made without its settings when study_parameters.txt is open in another program: the page names the file and says to close it and make the report again.
+ * The message about an outdated Save now names the enrichment analysis, and after a stopped copy the Report button says to copy again.
+ * study_parameters.txt no longer lists a default normalisation method or RUV-III k that the analysis did not use.
+ * Transcriptomics: the copy log no longer marks the RUVIII before-and-after figure as failed when the export that makes it was not run.
  * Proteomics: when a differential analysis is run again with settings used before, its record keeps the replicate correlation and replicate decision of that analysis, not of the last one run.
  * Proteomics: opening a session file names a project file as differing, or a file as not restored, only when the session file holds that file.
  * The summary page no longer says "Arguments saved" after the analysis has changed since the Save.

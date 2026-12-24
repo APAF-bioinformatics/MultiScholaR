@@ -533,7 +533,8 @@ test_that("a settings file that cannot be written is said at a report without a 
     withr::defer(Sys.chmod(source, "0644"))
     skip_if(file.access(source, 2L) == 0L, "this user can write a read-only file")
     seen <- uxaReport(fixture, dirs)
-    expect_true(any(grepl("this report uses the settings saved there earlier", seen$notes, fixed = TRUE)))
+    expect_true(any(grepl("The report was not made: the settings file study_parameters.txt in", seen$notes,
+        fixed = TRUE)))
     expect_true(any(grepl("EARLIER", readLines(source))))
 })
 

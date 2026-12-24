@@ -787,8 +787,8 @@ savedDaW2Mocks <- function(env = parent.frame()) {
 
 # The texts of section 7, as the ticket drafts them (VAL-41: the owner's wording pass may change them).
 k243Texts <- list(
-    stale = paste("The saved workflow parameters do not describe the current analysis: a step or the differential analysis was",
-        "run, reverted or changed after the analysis record (analysis_record.json) was last saved, or it was saved by another",
+    stale = paste("The saved workflow parameters do not describe the current analysis: a step, the differential analysis or",
+        "the enrichment analysis was run, reverted or changed after the analysis record (analysis_record.json) was last saved, or it was saved by another",
         "version of MultiScholaR. Press 'Save Workflow Arguments' again, then copy the results or generate the report. If this",
         "message returns after saving, the analysis record could not be written: see the warning shown when saving."),
     pending = paste("The files of the last differential analysis were not all written to the project folder, so it may still",
