@@ -268,3 +268,18 @@ recordOmicsRemovedSamples <- function(configList, removed, kept = character()) {
     if (!length(configList[["sampleRoles"]])) configList[["sampleRoles"]] <- NULL
     configList
 }
+
+#' The samples an integration input leaves out because of their sample type, for its manifest, so that Sample Matching
+#' can tell them from missing runs.
+#' @param runs The samples the omic's matrix holds. @param biological The design column naming the biological sample.
+#' @return A list of `list(run, biological_sample, sample_type)`, or NULL when none is left out.
+#' @noRd
+omicsLeftOutSamples <- function(runs, design, sample_id, biological) {
+    left <- setdiff(runs, omicsOrdinarySamples(runs, design, sample_id))
+    if (!length(left)) return(NULL)
+    rows <- match(left, as.character(design[[sample_id]]))
+    named <- if (biological %in% names(design)) as.character(design[[biological]])[rows] else left
+    named <- ifelse(is.na(named) | !nzchar(named), left, named)
+    types <- omicsDesignSampleRoles(design)[rows]
+    lapply(seq_along(left), function(i) list(run = left[[i]], biological_sample = named[[i]], sample_type = types[[i]]))
+}

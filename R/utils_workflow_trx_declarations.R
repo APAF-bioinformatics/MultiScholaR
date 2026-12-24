@@ -1447,7 +1447,8 @@ trxIntegrationInputSource <- function(manager) {
         product <- list(type = "trx.tmm_logcpm", entity_id = state$ruvs$logcpm$entity_id, sha256 = state$ruvs$logcpm$payload$sha256)
     }
     sample_ids <- as.character(design[[slots$sample_id]])
-    runs <- omicsOrdinarySamples(intersect(sample_ids, colnames(values)), design, slots$sample_id)
+    all_runs <- intersect(sample_ids, colnames(values))
+    runs <- omicsOrdinarySamples(all_runs, design, slots$sample_id)
     samples <- design[match(runs, sample_ids), , drop = FALSE]
     rownames(samples) <- NULL
     ids <- rownames(values)
@@ -1492,6 +1493,7 @@ trxIntegrationInputSource <- function(manager) {
             gene_id_column = gene_column, annotation_id_column = name_column, product = product),
         sample_id_column = slots$sample_id, group_column = slots$group_id, technical_replicate_column = technical,
         biological_sample_column = integrationInputBiologicalSampleColumn(samples, technical, slots$sample_id))
+    manifest$left_out_samples <- omicsLeftOutSamples(all_runs, design, slots$sample_id, manifest$biological_sample_column)
     list(manifest = manifest, samples = samples, matrix = matrix, features = features, corrected = corrected)
 }
 
