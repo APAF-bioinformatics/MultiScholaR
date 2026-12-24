@@ -356,7 +356,7 @@ test_that("KIT-274 T6: the report of the record an older build wrote says that n
         paste(class(shown$value), collapse = ","))
     expect_identical(text, K274None)
     expect_false(grepl("was applied", text, fixed = TRUE))
-    expect_identical(shown$out, K274Missing)
+    expect_identical(shown$out, "") # no export recorded: no figure is due
     expect_false(inherits(shown$value, "knit_image_paths"))
 })
 

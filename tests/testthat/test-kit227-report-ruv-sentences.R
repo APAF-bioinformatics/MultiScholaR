@@ -208,8 +208,7 @@ test_that("KIT-227 E2: a skipped RUV is not attributed to dataset constraints (L
         text <- k227Case(name, k227ProtSkip)$method
         expect_false(k227Has(text, "due to dataset constraints"), info = name)
         expect_true(k227Has(text, "was not applied"), info = name)
-        expect_true(k227Has(text, paste("RUV-III batch correction was not applied. The analysis proceeded directly with",
-            "normalised data for differential abundance analysis.")), info = name)
+        expect_true(k227Has(text, "RUV-III batch correction was not applied."), info = name)
     }
     for (name in k227Omics) {
         for (lines in list(k227OmicSection(status = "Not Applied", grouping = NULL, assays = character()),
@@ -217,8 +216,7 @@ test_that("KIT-227 E2: a skipped RUV is not attributed to dataset constraints (L
             text <- k227Case(name, lines)$method
             expect_false(k227Has(text, "due to dataset constraints"), info = name)
             expect_true(k227Has(text, "was not applied"), info = name)
-            expect_true(k227Has(text, paste("RUV-III batch correction was not applied. The analysis proceeded directly with",
-                "normalised data for differential abundance analysis.")), info = name)
+            expect_true(k227Has(text, "RUV-III batch correction was not applied."), info = name)
         }
     }
 })

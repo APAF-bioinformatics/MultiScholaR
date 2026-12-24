@@ -511,7 +511,9 @@ k272Substitute <- function(text, old, new) {
 }
 
 # Declared edit (audit item: British spelling in the lipidomics and metabolomics method text): applied to the base side.
-k236British <- function(x) gsub("([Nn])ormaliz", "\\1ormalis", gsub("visualiz", "visualis", gsub("analyzed", "analysed", x)))
+# Declared edit too: a correction that was not applied no longer says the analysis went on with normalised data.
+k236British <- function(x) gsub(" The analysis proceeded directly with normalised data for differential abundance analysis.", "",
+    gsub("([Nn])ormaliz", "\\1ormalis", gsub("visualiz", "visualis", gsub("analyzed", "analysed", x))), fixed = TRUE)
 
 test_that("KIT-236 G1: the Methods paragraphs outside section 1 print the base text, with and without a record", {
     for (name in k236Omics) {
@@ -955,7 +957,8 @@ test_that("KIT-236 T20 (I01): under the declared RUV design the DA paragraph nam
         expect_true(k236Has(got$norm$de_details, paste("on the uncorrected abundance matrix, with each assay's RUV factors as",
             "covariates in the model (LCMS_Pos: 2 factors; LCMS_Neg: 3 factors)")), info = name)
         plain <- k236Case(name, record = k236Record(prefix))
-        expect_true(k236Has(plain$norm$de_details, "using the adjusted abundance matrix"), info = name)
+        expect_true(k236Has(plain$norm$de_details, "abundance matrix"), info = name)
+        expect_false(k236Has(plain$norm$de_details, "adjusted abundance matrix"), info = name)
     }
 })
 

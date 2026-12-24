@@ -66,7 +66,7 @@ uxsReport <- function(name, steps = NULL, s4 = character(), sections = character
         file.path(env$report_source_dir, "analysis_record.json"), auto_unbox = TRUE, null = "null", digits = NA)
     content <- suppressWarnings(suppressMessages(env$Main()))$content
     k <- function(x) trimws(gsub("[[:space:]]+", " ", paste(as.character(x), collapse = " ")))
-    list(method = k(content$method_details), env = env,
+    list(method = k(content$method_details), env = env, all = k(unlist(content)), comments = k(content$comments),
         enrichment = k(content$pathway_enrichment))
 }
 
@@ -351,7 +351,7 @@ test_that("names are escaped, the FASTA sentence claims no validation and the ST
     expect_identical(reportEscapeMarkdown(c("a_b*c", "x[1]")), c("a\\_b\\*c", "x\\[1\\]"))
     facts <- uxsFacts(uxsStep("protein_accession_cleaned", outcomes = list(cleanup_applied = TRUE)))
     uxsExpect(reportFastaText(facts, "standard_uniprot", 900), not = "validated",
-        has = c("Protein annotation", "containing 900 sequences", "choose one accession per protein group"))
+        has = c("Protein annotation", "the file holds 900 sequences", "choose one accession per protein group"))
     none <- reportStringDbText(facts, "No STRING result table is in the publication folder.")
     uxsExpect(none, not = c("12.0", "differentially expressed"),
         has = "are not recorded for this analysis")
@@ -383,4 +383,96 @@ test_that("transcriptomics: RUVs, TMM and duplicate rows are described only when
         facts = uxsFacts(uxsStep("trx_expression_filtered"))), parent = asNamespace("MultiScholaR"))
     output <- paste(utils::capture.output(eval(parse(text = chunk$code), env)), collapse = " ")
     uxsExpect(output, has = "The resolution of duplicate rows was not applied", not = "TMM normalisation factors")
+})
+
+test_that("the differential paragraph names the matrix the model was fitted to, never an adjusted one without a correction", {
+    for (name in c("DIANN", "limpa", "LFQ", "TMT", "lipid", "metab")) {
+        report <- uxsReport(name, list(uxsStep("raw_data_s4")))
+        base <- list(s4_formula_string = "~ 0 + group", normalisation_method = "none", report_facts = list())
+        de <- function(...) gsub("[[:space:]]+", " ", paste(report$env$FormatDEDetails(utils::modifyList(base,
+            list(...))), collapse = " "))
+        uxsExpect(de(ruv_applied = FALSE), info = name, not = "adjusted abundance matrix",
+            has = "using the abundance matrix without between-sample normalisation, with no RUV-III correction")
+        uxsExpect(de(ruv_applied = FALSE, normalisation_method = "cyclicloess"), info = name,
+            has = "using the normalised abundance matrix, with no RUV-III correction")
+        uxsExpect(de(ruv_applied = TRUE), info = name, has = "using the RUV-III corrected abundance matrix",
+            not = "adjusted abundance matrix")
+        uxsExpect(de(report_facts = list(ruv_declared = list(design = "none"))), info = name,
+            has = "with no RUV factors (the declared RUV design 'none')", not = "on the normalised abundance matrix")
+    }
+})
+
+test_that("a RUV correction that was not applied says nothing about normalised data", {
+    for (name in c("DIANN", "limpa", "LFQ", "TMT", "lipid", "metab")) {
+        text <- uxsReport(name, list(uxsStep("raw_data_s4")), s4 = character(), sections = c("RUV-III Batch Correction:",
+            "-----------------", "  * Status: Not Applied", "", "Between-Sample Normalization:",
+            "-----------------------------", "  * Method: none", ""))$method
+        uxsExpect(text, info = name, not = "proceeded directly with normalised data")
+    }
+})
+
+test_that("lipidomics and metabolomics: a normalisation step with no method applied is not listed in the feature counts", {
+    for (name in c("lipid", "metab")) {
+        prefix <- if (name == "lipid") "lipid" else "metab"
+        steps <- function(applied) list(uxsStep(paste0(prefix, "_raw"), operation = "design_builder"),
+            uxsStep(paste0(prefix, "_normalized"), operation = paste0(prefix, "_between_sample_normalisation"),
+                outcomes = list(normalisation_applied_per_assay = list(applied, applied))))
+        uxsExpect(uxsReport(name, steps(FALSE))$comments, info = name, has = "import and design 10",
+            not = "between-sample normalisation 10")
+        uxsExpect(uxsReport(name, steps(TRUE))$comments, info = name, has = "between-sample normalisation 10")
+    }
+})
+
+test_that("no report prints source-code fields that hold nothing", {
+    for (name in c("DIANN", "limpa", "LFQ", "TMT", "lipid", "metab")) {
+        spec <- uxsTemplates[[name]]
+        path <- system.file("reports", spec[[1L]], spec[[2L]], package = "MultiScholaR")
+        lines <- readLines(path, warn = FALSE, encoding = "UTF-8")
+        expect_false(any(grepl("^(Branch|Commit|Git Timestamp): `r ", lines)), info = name)
+        chunk <- Filter(function(x) grepl("^```\\{r version_information", x$header), uxsChunks(name))[[1L]]
+        env <- uxsEnv(name, withr::local_tempdir())
+        printed <- function(numbers) {
+            env$results_data <- list(numbers = numbers)
+            paste(utils::capture.output(for (e in parse(text = chunk$code)) eval(e, env)), collapse = "\n")
+        }
+        uxsExpect(printed(list(repository = "MultiScholaR", branch = "N/A", commit = "N/A", git_timestamp = "N/A")),
+            info = name, not = c("N/A", "Branch", "Git Timestamp"))
+        uxsExpect(printed(list(repository = "MultiScholaR", branch = "main", commit = "abc123", git_timestamp = "N/A")),
+            info = name, has = c("Branch: main", "Commit: abc123"), not = "N/A")
+    }
+})
+
+test_that("a FASTA file the user supplied is not called a standard database", {
+    text <- reportFastaText(uxsFacts(), "standard_uniprot", 20413L, NULL)
+    uxsExpect(text, not = "a standard UniProt FASTA database", has = paste0("read from the headers of the supplied ",
+        "FASTA file, which are in the standard UniProt format; the file holds 20413 sequences."))
+})
+
+test_that("transcriptomics: figures that were never due print nothing, and k = 0 names no W_1..W_0", {
+    chunks <- uxsChunks("trx")
+    one <- function(label) Filter(function(x) grepl(paste0("^```\\{r ", label, "[,}]"), x$header), chunks)[[1L]]
+    env <- uxsEnv("trx", withr::local_tempdir())
+    for (chunk in chunks) for (e in parse(text = chunk$code, keep.source = FALSE)) {
+        if (is.call(e) && identical(e[[1L]], as.name("<-")) && identical(e[[2L]], as.name("show_figure"))) eval(e, env)
+    }
+    env$report_results_summary_dir <- withr::local_tempdir()
+    env$summary_file <- function(...) file.path(env$report_results_summary_dir, ...)
+    env$no_ruv <- TRUE
+    env$export <- NULL
+    env$ruv <- list()
+    for (label in c("cca-panels", "ruviii-figure")) {
+        header <- one(label)$header
+        due <- if (grepl("eval = ", header, fixed = TRUE)) eval(parse(text = sub(", fig.cap.*$", "",
+            sub("^.*eval = ", "", sub("[}]$", "", header)))), env) else TRUE
+        out <- if (isTRUE(due)) utils::capture.output(for (e in parse(text = one(label)$code)) eval(e, env)) else character()
+        expect_identical(out, character(), info = label)
+    }
+    # a figure that is due and missing is named as a sentence, not as a line of program output
+    missing <- env$show_figure(file.path(env$report_results_summary_dir, "normalization_comparison_grid.png"))
+    expect_s3_class(missing, "knit_asis")
+    expect_identical(as.character(missing), "Figure not available: normalization_comparison_grid.png\n")
+    none <- trxRuvsDescription(list(chosen = list(k = 0L)))
+    expect_false(grepl("W_1..W_0", none, fixed = TRUE), info = none)
+    expect_identical(trxNormRuvsStep("a", "b", 0L)$description, "RUVs: no factor added to the design (k = 0)")
+    expect_identical(trxNormRuvsStep("a", "b", 2L)$description, "RUVs: W_1..W_2 added to the design")
 })
