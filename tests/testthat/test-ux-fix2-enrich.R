@@ -423,6 +423,8 @@ test_that("the way back names Load Filtered Session only when normalised data we
   expect_no_match(omicEnrichNoDaText(dir), "Load Filtered Session", fixed = TRUE)
   writeLines("x", file.path(dir, "filtered_session_data_latest.rds"))
   expect_match(omicEnrichNoDaText(dir), "press 'Load Filtered Session', and if no results appear there, 'Run DA Analysis'", fixed = TRUE)
+  expect_match(omicEnrichNoDaText(dir), "If loading stops with an error, run the analysis again from the import.",
+    fixed = TRUE)
   writeLines("x", file.path(dir, "B_vs_A_up_enrichment_results.tsv"))
   expect_match(omicEnrichEarlierRunNote(list(analysis_complete = FALSE), dir, dir), "Load Filtered Session", fixed = TRUE)
 })

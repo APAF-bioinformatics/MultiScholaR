@@ -982,7 +982,7 @@ omicEnrichNoDaText <- function(source_dir = NULL, held = FALSE) {
     "On the Differential Expression tab, press 'Run DA Analysis'."
   } else if (saved) {
     paste("On the Differential Expression tab, press 'Load Filtered Session', and if no results appear there,",
-      "'Run DA Analysis'.")
+      "'Run DA Analysis'. If loading stops with an error, run the analysis again from the import.")
   } else "Run the analysis up to the differential analysis (Differential Expression tab)."
   paste("There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off.", way,
     "Then come back to this tab and press 'Run Enrichment Analysis'.")
