@@ -1,0 +1,27 @@
+{
+  "requested_by": "Audit of the session parity repair (ux-fix2-session-parity-1224): export and load journeys in the app, refusals, full disk; synthetic data",
+  "label": "aupar-probes",
+  "package_commit": "90b34f418e2ac370ae5aaf3f4bb75e56f4a63b90",
+  "base_commit": "none",
+  "tests": [
+    "test-zz-parity-app-lipid.R",
+    "test-zz-parity-app-metab.R",
+    "test-zz-parity-over-lipid.R",
+    "test-zz-parity-over-metab.R",
+    "test-zz-parity-prot-dia-limpa.R",
+    "test-zz-parity-prot-dia.R",
+    "test-zz-parity-prot-lfq.R",
+    "test-zz-parity-prot-tmt.R",
+    "test-zz-parity-race.R",
+    "test-zz-parity-refuse-lipid.R",
+    "test-zz-parity-refuse-metab.R",
+    "test-zz-parity-trx.R"
+  ],
+  "shards": 12,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
