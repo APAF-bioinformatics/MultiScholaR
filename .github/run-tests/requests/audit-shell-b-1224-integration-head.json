@@ -1,0 +1,35 @@
+{
+  "requested_by": "Independent re-audit of the UX shell repair: audit-shell-b-1224-integration-head",
+  "label": "audit-shell-b-1224-integration-head",
+  "package_commit": "73a70c50cb52e5212686ed1e1b5d035268d23c18",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "MOFA2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "integration",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/integration/contrast",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
