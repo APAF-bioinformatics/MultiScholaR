@@ -339,7 +339,7 @@ daVolcanoPageDocument <- function(page) {
         " if (saveAs) window.saveAs = function(blob, file) {",
         " return saveAs.call(this, blob, file === 'glimmaTable.csv' ? name('volcano_table', 'csv') : file); };",
         " var sandbox = window.frameElement && window.frameElement.getAttribute('sandbox');",
-        " if (sandbox && sandbox.indexOf('allow-modals') < 0) { var ask = window.confirm;",
+        " if (sandbox && sandbox.indexOf('modals') < 0) { var ask = window.confirm;",
         " window.confirm = function(text) {",
         " return /^This will save the table/.test(String(text)) || ask.call(window, text); }; }",
         " })();</script>")
