@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 session parity: trial merge with lane da, final",
+  "label": "ux2par-f-merge",
+  "package_commit": "6ffe4039032d17fe1453d9f879da8337f962ef63",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-ux-fix2-da-session-origin.R",
+    "test-omic-gui-config.R",
+    "test-ux-fix2-omics-session.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
