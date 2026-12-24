@@ -525,9 +525,56 @@ async function pathRoute() {
   workerLogs();
 }
 
+// "Save All" of the interactive volcano's table, pressed with a real mouse in the installed application.
+async function saveAllRoute() {
+  cacheFor();
+  await start();
+  await step('setup', setup); await pipeline();
+  if (omic === 'proteomics') await step('analyse', () => analyse(false));
+  else {
+    if (omic !== 'transcriptomics') await normButtons('saveall');
+    await step('analyse', analyse);
+  }
+  await step('volcano', async () => {
+    await goTab('da');
+    log('volcano tab', String(await page.eval(`(()=>{const a=Array.from(document.querySelectorAll('[id^="${W}"] a[data-toggle="tab"], [id^="${W}"] a[data-bs-toggle="tab"]')).filter(x=>x.offsetParent&&/volcano/i.test(x.innerText))[0];if(!a)return null;a.click();return a.innerText.trim()})()`)));
+    await sleep(8000); await settle(300000);
+  });
+  const doc = `Array.from(document.querySelectorAll('[id$="volcano_glimma"]')).map(e=>e.querySelector('iframe')).find(f=>f&&f.offsetParent)`;
+  await page.waitFor(`(()=>{const f=${doc};return f&&f.contentDocument&&Array.from(f.contentDocument.querySelectorAll('a')).some(a=>a.innerText==='Save All')})()`, 300000, 'Save All');
+  log('frame', omic, await page.eval(`(()=>{const f=${doc};return {sandbox:f.getAttribute('sandbox'),genes:f.contentWindow.document.querySelectorAll('table tbody tr').length}})()`));
+  const centre = (pick) => page.eval(`(()=>{const f=${doc};const e=${pick};const o=f.getBoundingClientRect();const r=e.getBoundingClientRect();return {x:o.left+r.left+r.width/2,y:o.top+r.top+r.height/2}})()`);
+  const mouse = (type, at) => page.send('Input.dispatchMouseEvent', { type, x: at.x, y: at.y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+  await page.eval(`(()=>{const f=${doc};f.scrollIntoView({block:'start'});f.contentDocument.querySelector('.saveSubset').scrollIntoView({block:'center'});})()`);
+  await sleep(1500);
+  const button = await centre("f.contentDocument.querySelector('.saveSubset')");
+  await mouse('mouseMoved', button); await sleep(1500);
+  const link = await centre("Array.from(f.contentDocument.querySelectorAll('a')).find(a=>a.innerText==='Save All')");
+  await mouse('mouseMoved', link); await sleep(1000); shot(`${ROUTE}-before-press`);
+  const known = new Set(L.windows().map((w) => w.id));
+  const before = snapshot();
+  // not awaited: a confirm() box holds the answer back until it is closed
+  mouse('mousePressed', link).catch(() => {}); mouse('mouseReleased', link).catch(() => {});
+  const end = Date.now() + 60000;
+  let n = 0;
+  while (Date.now() < end) {
+    await sleep(4000);
+    const box = L.windows().find((w) => !known.has(w.id) && w.w > 100 && w.h > 60);
+    if (!box) continue;
+    known.add(box.id);
+    shot(`${ROUTE}-window-${++n}`); log('window', omic, { title: box.title, w: box.w, h: box.h });
+    if (!WIN) L.sh('wmctrl', ['-i', '-a', box.id]);
+    await sleep(800);
+    if (box.h > 320) { const d = L.windows().find((w) => w.id === box.id) || box; L.xdo('mousemove', String(d.x + d.w - 42), String(d.y + d.h - 44)); L.xdo('click', '1'); } else key('enter');
+  }
+  shot(`${ROUTE}-after`);
+  const saved = changed(before).filter((p) => /[.]csv$/i.test(p));
+  log('SAVE ALL', omic, { windows: n, files: saved.map((p) => ({ name: path.basename(p), rows: fs.readFileSync(p, 'utf8').split(/\r\n/).length - 1 })) });
+}
+
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('path-') ? pathRoute() : ROUTE.endsWith('-stuck') ? stuckRoute() : fullRoute());
+  await (process.env.UX_SAVEALL ? saveAllRoute() : ROUTE.startsWith('path-') ? pathRoute() : ROUTE.endsWith('-stuck') ? stuckRoute() : fullRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
 }, 41);

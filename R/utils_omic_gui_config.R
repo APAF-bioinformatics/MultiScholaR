@@ -942,7 +942,7 @@ validateOmicGuiSummary <- function(summary, shell, schema) {
     checkOmicGuiFields(copy, schema$summary_copy, "summary$copy")
     checkOmicGuiFields(copy, schema$summary_copy_optional, "summary$copy", required = FALSE)
     if (!"required" %in% names(copy)) omicGuiConfigAbort("summary$copy$required", "is missing")
-    if (!is.null(copy$required) && !omicGuiFieldHasType(copy$required, "chr0")) {
+    if (!is.null(copy$required) && !omicGuiFieldHasType(copy$required, "chr")) {
         omicGuiConfigAbort("summary$copy$required", "must be NULL or the required artifacts' names")
     }
     integration <- summary$integration
@@ -2697,8 +2697,7 @@ omicGuiProteomicsNorm <- function() {
             export = list(button = "export_filtered_session", label = "Export Filtered Data Session",
                 help = "Save filtered data and contrasts for later DE analysis"),
             s4_download = list(button = "export_s4_compatibility", label = "Export S4 compatibility RDS",
-                help = paste("Optional: downloads the current protein table as an R object (.RDS) for older tools. Apply or",
-                    "skip the correlation filter first."))),
+                help = "Optional export for older tools; requires a guarded session.")),
         plot_tabs = c("ruv", "pca", "density", "rle", "correlation", "post_norm_qc", "correlation_filter"),
         stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 1L,
         # With the RUV design section off, the earlier tab's search is what chooses k and the controls (Automatic mode), so its wording stays.
@@ -2754,8 +2753,7 @@ omicGuiProteomicsSummary <- function() {
         # (KIT-061: "Saved Integration input", the contract's folder `integration/proteomics/`).
         final_state = list(context = resolveProtSummaryFinalS4State),
         record_class = "DIAStateAdapter",
-        # no required artifact: every file that could not be copied is named on the page
-        copy = list(gate = protSummaryCopyGate, required = character(), inherits = FALSE),
+        copy = list(gate = protSummaryCopyGate, required = NULL, inherits = FALSE),
         integration = list(filename = protSummaryIntegrationFilename, operation = NULL, write = protSummaryIntegrationWrite,
             requires = NULL),
         report = list(dir = "proteomics", template = resolveProtSummaryReportTemplate, label = NULL,

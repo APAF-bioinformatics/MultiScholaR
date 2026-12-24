@@ -1238,18 +1238,13 @@ runProtNormExportObserver <- function(
       sourceDir = source_dir
     )
 
-    markSessionExported(workflowData)
-    # Stays on the page until closed: it says where the one file that reopens the analysis is.
     showNotificationFn(
       sprintf(
-        paste("Filtered session data exported successfully!\nSaved as: %s\nIn the folder %s; to continue later, open",
-          "this project and press 'Load Filtered Session' on the Differential Expression tab."),
-        export_result$exportArtifacts$sessionFilename,
-        dirname(export_result$exportArtifacts$sessionFilepath %||%
-          file.path(source_dir, export_result$exportArtifacts$sessionFilename))
+        "Filtered session data exported successfully!\nSaved as: %s\nSee summary file for details.",
+        export_result$exportArtifacts$sessionFilename
       ),
       type = "message",
-      duration = NULL
+      duration = 10
     )
 
     messageFn("=== EXPORT FILTERED SESSION COMPLETED SUCCESSFULLY ===")
