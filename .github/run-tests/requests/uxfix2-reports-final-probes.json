@@ -1,0 +1,26 @@
+{
+ "requested_by": "Audit export probes (AU2-1, AUD-7, AUD-8 among them) on a final head plus the probe files",
+ "label": "uxfix2-reports-final-probes",
+ "package_commit": "6b68097e1aaadd2df7c8ce03bc157ab8b1dc54d2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-export-probes.R",
+  "test-audit-export2-probes.R",
+  "test-audit-export3-probes.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90
+ },
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

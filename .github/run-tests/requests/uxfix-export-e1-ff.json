@@ -1,0 +1,24 @@
+{
+ "requested_by": "Fail-first for retest item E1 (export branch tests only)",
+ "label": "uxfix-export-e1-ff",
+ "package_commit": "24ac317fcc49f33541c4f08b24808529885fb9bd",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix-export-audit.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90
+ },
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

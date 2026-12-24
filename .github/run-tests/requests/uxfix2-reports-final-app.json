@@ -1,0 +1,33 @@
+{
+ "requested_by": "Reports final head (plus probe files): real-app journeys and report page probe",
+ "label": "uxfix2-reports-final-app",
+ "package_commit": "6b68097e1aaadd2df7c8ce03bc157ab8b1dc54d2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-trx-journey.R",
+  "test-e2e-ux-report-probe.R",
+  "test-e2e-proteomics-dia.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-e2e-ux-report-probe.R": 90,
+  "test-e2e-trx-journey.R": 60,
+  "test-e2e-proteomics-dia.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 60,
+  "test-e2e-proteomics-tmt-lfq.R": 60
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
