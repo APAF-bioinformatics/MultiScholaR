@@ -802,18 +802,19 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     # Add Accession Cleanup Results
-    if (!is.null(workflow_data) && !is.null(workflow_data$accession_cleanup_results)) {
+    accession <- workflow_data$accession_cleanup_results %||% studyParameterRecordCleanup(analysis_record)
+    if (!is.null(accession)) {
         cat("WORKFLOW ARGS: Adding accession cleanup results\n")
         cleanup_lines <- c(
             "Protein Accession Cleanup:",
             "-------------------------",
-            paste("* Cleanup Applied:", workflow_data$accession_cleanup_results$cleanup_applied),
-            paste("* Aggregation Method:", workflow_data$accession_cleanup_results$aggregation_method),
-            paste("* Delimiter Used:", workflow_data$accession_cleanup_results$delimiter_used),
+            paste("* Cleanup Applied:", accession$cleanup_applied),
+            paste("* Aggregation Method:", accession$aggregation_method),
+            paste("* Delimiter Used:", accession$delimiter_used),
             # KIT-324: the peptide-level cleanup's results carry no counts; its record step does.
-            paste("* Proteins Before Cleanup:", studyParameterCleanupCount(workflow_data$accession_cleanup_results, "before", analysis_record)),
-            paste("* Proteins After Cleanup:", studyParameterCleanupCount(workflow_data$accession_cleanup_results, "after", analysis_record)),
-            paste("* Full UniProt Metadata:", workflow_data$accession_cleanup_results$had_full_metadata),
+            paste("* Proteins Before Cleanup:", studyParameterCleanupCount(accession, "before", analysis_record)),
+            paste("* Proteins After Cleanup:", studyParameterCleanupCount(accession, "after", analysis_record)),
+            paste("* Full UniProt Metadata:", accession$had_full_metadata %||% "N/A"),
             ""
         )
         output_lines <- c(output_lines, cleanup_lines)

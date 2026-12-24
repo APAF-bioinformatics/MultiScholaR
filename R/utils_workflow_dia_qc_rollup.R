@@ -890,6 +890,8 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
         # KIT-049: the user's skip travels in the config (`skipped`, which the record lifts into outcomes) and names itself.
         if (isTRUE(parameters$skip)) config <- c(config, list(skip = TRUE, skipped = TRUE))
         qc <- c(config, list(timestamp = stamp))
+        # What the report states, in the record's outcomes.
+        config$outcomes <- list(imputed_rows = audit$imputed_rows, imputation_status = audit$status)
         skipped <- identical(audit$status, "skipped")
         if (skipped) description <- if (identical(audit$skip_reason, "user_skip"))
             "Missing value imputation skipped by user (missing values kept for IQ)" else
