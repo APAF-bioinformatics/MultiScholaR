@@ -321,6 +321,9 @@ lipidQcClickBeforeStart <- function(button) {
     session$flushReact()
     out$at_start <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
     click(2L)
+    if (startsWith(button, "s4_finalize") && omicQcNoFilterApplied(owner, "lipidomics")) {
+      session$setInputs(`qc-s4_finalize-finalize_without_filter` = 1L) # G1-32: the question is answered
+    }
     out$after_click <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
   }))))
   as.list(out)

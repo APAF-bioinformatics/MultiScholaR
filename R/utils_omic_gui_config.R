@@ -1741,7 +1741,9 @@ omicGuiRuvTexts <- function(features) {
         # KIT-389 (DRAFT): one plain line saying what the box is, shown before the help; the owner sets the final wording.
         control_list_what = sprintf(paste("Leave this empty unless you have %s known not to change between your groups (for example",
             "spike-in standards); while a list is entered, RUV on the Normalization tab uses only these. Used by the RUV approach",
-            "'Estimate from your own list of control %s' on the Normalization tab."), features, features),
+            "'%s own list of control %s' on the Normalization tab."), features,
+            # G3-08: the approach's name as that omic shows it (lipids and metabolites have their own, ruled 2026-11-19).
+            if (features %in% c("lipids", "metabolites")) "Your" else "Estimate from your", features),
         control_list_help = if (identical(features, "genes")) paste("Genes you list here are kept through the expression filter (a gene with the same count in every sample is still removed) so",
             "that RUV can use them as controls, and are not tested for differential expression. While a list is entered, the",
             "expression filter keeps it, and RUV runs only with the supplied controls approach: any other approach is refused",
@@ -2480,6 +2482,8 @@ omicGuiRuvTableFeature <- function(features) {
             source = paste("KIT-129 1d; KIT-124 S4 arm 38 (scored/confirm-gha; the cell is reported, not core): C6 0.063,",
                 "power C6 0.34")),
         supplied_controls = list(status = "measured", fdp = 0.079, fdp_where = cell[["c5"]], power = 0.40,
+            label = sprintf("Your own list of control %s, for example internal standards that were not used for normalisation",
+                features),
             note = paste("Use this one if you have internal standards that were not used for normalisation and do not differ",
                 "between your groups. It is only as good as the list."), # KIT-400 (DRAFT, M3c)
             k_rule_figures = list(sweep_bounded = list(fdp = 0.095, fdp_where = cell[["c5"]], power = 0.26,

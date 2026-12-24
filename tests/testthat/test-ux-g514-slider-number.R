@@ -7,5 +7,5 @@ test_that("a slider comes with a number box that can be typed into", {
   tab <- as.character(omicNormCorrelationFilterTab(shiny::NS("norm")))
   expect_match(tab, "data-slider=\"norm-min_pearson_correlation_threshold\"", fixed = TRUE)
   intensity <- as.character(mod_omic_qc_intensity_ui("qc", omicGuiConfig("lipidomics")))
-  expect_identical(length(gregexpr("slider-number", intensity, fixed = TRUE)[[1L]]), 2L)
+  expect_identical(length(gregexpr("slider-number", intensity, fixed = TRUE)[[1L]]), 4L)
 })

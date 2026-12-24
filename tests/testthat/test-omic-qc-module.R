@@ -85,6 +85,10 @@ omicQcFinalize <- function(workflow, component, omic_type, paths = list()) {
     omicQcTab(workflow, component, omic_type, trigger = TRUE, paths = paths, body = function(session) {
         session$flushReact()
         session$setInputs(`qc-s4_finalize-finalize_qc` = 1L)
+        # G1-32: with no filter applied the app asks first; the answer is "Finish anyway".
+        if (omicQcNoFilterApplied(workflow$state_manager, omic_type)) {
+            session$setInputs(`qc-s4_finalize-finalize_without_filter` = 1L)
+        }
     })
     out$after <- workflow$state_manager$getHistory()
     out$qc <- workflow$tab_status$quality_control

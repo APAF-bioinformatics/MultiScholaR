@@ -85,7 +85,8 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     }
     if (any(c("aesthetics", "ruv_iii") %in% panels)) shiny::observe(omicNormDesignChoices(session, workflowData))
     # KIT-129 W2: the RUV design section's observers, for every omic; none while its gate is off.
-    registerOmicNormRuvDesign(input, session, workflowData, norm$ruv_design, output, normData, norm$assay_slots)
+    registerOmicNormRuvDesign(input, session, workflowData, norm$ruv_design, output, normData, norm$assay_slots,
+        norm$panels$actions$run_label)
     # KIT-316: the RUV choice diagnostics' requests of the frame's omics (an omic with its own server makes its own).
     if (is.null(norm$server)) registerOmicNormRuvDiagnosticsRequests(input, selectedTab, workflowData, experimentPaths, normData, addLog, config)
     # KIT-120: an omic with its own server (`norm$server`, a module function's name; proteomics) registers its actions and its other outputs

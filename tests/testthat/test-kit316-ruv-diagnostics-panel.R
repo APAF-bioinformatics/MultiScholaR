@@ -155,7 +155,7 @@ test_that("T9 no diagnostics text gives a verdict, and a sentence changes only i
     skip_if_not_installed("sva")
     skip_if_not_installed("ruv")
     texts <- kit316PanelTexts()
-    diagnostics <- texts[grepl("^diag_", names(texts)) & names(texts) != "diag_head"]
+    diagnostics <- texts[grepl("^diag_", names(texts)) & !names(texts) %in% c("diag_head", "diag_heading")]
     expect_gt(length(diagnostics), 60L)
     verdicts <- c("recommend", "should", "must", "best", "choose", "better", "worse", "smaller", "larger", "follows", "with care")
     for (word in verdicts) expect_false(any(grepl(word, diagnostics, ignore.case = TRUE)), info = word)

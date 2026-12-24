@@ -646,10 +646,11 @@ test_that("the qc group holds today's values per omic", {
             itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalize QC"),
         metabolomics = c(intensity = "Intensity Filter", duplicates = "Duplicate Resolution",
             itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalize QC"),
-        transcriptomics = c(filter = "Expression Filter", duplicates = "Duplicate Genes", samples = "Sample Quality",
+        # G1-32 (S-8): duplicate genes come before the expression filter.
+        transcriptomics = c(duplicates = "Duplicate Genes", filter = "Expression Filter", samples = "Sample Quality",
             compare = "Before and After", s4_finalize = "Finalize QC"))
     components <- list(lipidomics = c("omic_qc_intensity", "omic_qc_duplicates", "omic_qc_itsd", "omic_qc_samples",
-        "omic_qc_finalize"), transcriptomics = c("trx_qc_filter", "omic_qc_duplicates", "omic_qc_samples", "trx_qc_compare",
+        "omic_qc_finalize"), transcriptomics = c("omic_qc_duplicates", "trx_qc_filter", "omic_qc_samples", "trx_qc_compare",
         "omic_qc_finalize"))
     components$metabolomics <- components$lipidomics
     for (omic in names(feature_tabs)) {
