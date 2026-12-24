@@ -211,3 +211,33 @@ omicsDesignSavedMessage <- function(design, contrasts) {
         if (length(comparisons) == 1L) "" else "s", paste(comparisons, collapse = ", "),
         "Next: open the Quality Control tab.")
 }
+
+#' Comparisons naming a group no sample is in any more (G3-23), as the text to show, named by `contrast_name`. Only for
+#' a `~ 0 + group` formula, where a comparison's terms are groups.
+#' @noRd
+omicsDesignStaleContrasts <- function(design, removedSamples, contrasts, formulaString) {
+    if (!NROW(contrasts) || !omicsDesignScalarString(formulaString) || !grepl("~ *0 *\\+ *group", formulaString)) {
+        return(character(0))
+    }
+    groups <- as.character(design$group[!design$Run %in% removedSamples])
+    texts <- vapply(seq_len(nrow(contrasts)), function(i) {
+        sides <- c(contrasts$numerator[[i]], contrasts$denominator[[i]])
+        if (!nzchar(sides[[2L]])) return(NA_character_)
+        empty <- setdiff(sides, groups)
+        if (!length(empty)) return(NA_character_)
+        # DRAFT wording for the owner.
+        sprintf("%s minus %s: no sample is in group %s any more. Remove this comparison or assign samples to %s.",
+            sides[[1L]], sides[[2L]], paste(empty, collapse = " or "), paste(empty, collapse = " and "))
+    }, "")
+    stats::setNames(texts, contrasts$contrast_name)[!is.na(texts)]
+}
+
+#' One line of the defined comparisons: the comparison, what is wrong with it if anything, and its Remove button.
+#' @noRd
+omicsDesignContrastLine <- function(line, name, stale, inputId) {
+    shiny::p(shiny::tags$code(line),
+        shiny::tags$button(type = "button", class = "btn btn-link btn-xs", "Remove",
+            onclick = sprintf("Shiny.setInputValue(%s, %s, {priority: 'event'})",
+                jsonlite::toJSON(inputId, auto_unbox = TRUE), jsonlite::toJSON(name, auto_unbox = TRUE))),
+        if (!is.na(stale)) shiny::tags$span(class = "text-danger", shiny::tags$br(), stale))
+}

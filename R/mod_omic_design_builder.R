@@ -627,6 +627,14 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
                 duration = NULL)
             return(NULL)
         }
+        # G3-23: a comparison of a group that has no sample left is not saved.
+        stale <- omicsDesignStaleContrasts(state$design_matrix(), state$removed_samples(), state$contrasts(),
+            state$formula())
+        if (length(stale)) {
+            shiny::showNotification(omicsDesignRefusedText(paste(stale, collapse = " ")), type = "error",
+                duration = NULL)
+            return(NULL)
+        }
         finalResult <- adapter$save(state$design_matrix(), state$removed_samples(), adapter$read_data(state$data_cln),
             columnMapping(), state$contrasts(), configList(), state$formula())
         if (is.null(finalResult)) {
@@ -966,7 +974,11 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
         contrastData <- state$contrasts()
         if (is.null(contrastData) || nrow(contrastData) == 0) return(shiny::p("No contrasts defined yet."))
         contrastLines <- buildOmicsDesignSaveContrastsTable(contrastData, state$formula())$full_format
-        shiny::tagList(lapply(contrastLines, function(fullFormat) shiny::p(shiny::tags$code(fullFormat))))
+        stale <- omicsDesignStaleContrasts(state$design_matrix(), state$removed_samples(), contrastData, state$formula())
+        shiny::tagList(lapply(seq_along(contrastLines), function(i) {
+            name <- contrastData$contrast_name[[i]]
+            omicsDesignContrastLine(contrastLines[[i]], name, unname(stale[name]), session$ns("remove_contrast"))
+        }))
     })
     output$range_preview <- shiny::renderText({
         currentSamplesToTransform <- input$samples_to_transform
@@ -1072,6 +1084,10 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
     shiny::observeEvent(input$add_contrast, {
         shiny::req(input$contrast_group1, input$contrast_group2)
         state$contrasts(appendOmicsDesignContrast(state$contrasts(), input$contrast_group1, input$contrast_group2))
+    })
+    shiny::observeEvent(input$remove_contrast, {
+        current <- state$contrasts()
+        state$contrasts(current[current$contrast_name != input$remove_contrast, , drop = FALSE])
     })
     shiny::observeEvent(input$remove_samples, {
         shiny::req(input$samples_to_remove)

@@ -316,3 +316,22 @@ test_that("G3-22 sanitised run names carry no old names and the change is said w
   expect_identical(protImportSanitizedText(sanitizeProtImportTable(data.frame(Run = "a_1"), "Run")$example),
     "Sample names sanitized for R compatibility.")
 })
+
+test_that("G3-23 emptying a group marks its comparisons, the save is refused, and each can be removed", {
+  seen <- uxFix2CaptureEvents()
+  uxFix2Builder(quote({
+    session$setInputs(selected_runs = c("WT_1", "WT_2"), factor1_select = "WT", factor2_select = "",
+      factor3_select = "", replicate_start = 1L, assign_metadata = 1L)
+    session$setInputs(selected_runs = c("KO_1", "KO_2"), factor1_select = "KO", assign_metadata = 2L)
+    session$setInputs(formula_string = "~ 0 + group", contrast_group1 = "KO", contrast_group2 = "WT", add_contrast = 1L)
+    session$setInputs(contrast_group1 = "WT", contrast_group2 = "KO", add_contrast = 2L)
+    session$setInputs(samples_to_remove = c("KO_1", "KO_2"), remove_samples = 1L)
+    expect_match(output$defined_contrasts_display$html,
+      "KO minus WT: no sample is in group KO any more. Remove this comparison or assign samples to KO.", fixed = TRUE)
+    session$setInputs(save_results = 1L)
+    expect_null(shiny::isolate(session$returned()))
+    session$setInputs(remove_contrast = "KO.vs.WT")
+    expect_identical(contrasts()$contrast_name, "WT.vs.KO")
+  }))
+  expect_true(any(grepl("The design was not saved. KO minus WT", seen$events, fixed = TRUE)))
+})
