@@ -183,10 +183,21 @@ registerOmicDaTestRecommendation <- function(input, session, workflowData) {
     state <- new.env(parent = emptyenv())
     state$manager <- NULL
     state$chosen <- FALSE
+    state$user <- FALSE
+    state$loaded <- NULL
     state$sent <- NULL
     state$seen <- FALSE
     shiny::observeEvent(input$da_test, {
         value <- input$da_test
+        # The test a loaded session put back (VAL-1254) is the saved run's, not a choice of the user's.
+        restored <- shiny::isolate(workflowData$session_da_test)
+        if (!is.null(restored)) {
+            workflowData$session_da_test <- NULL
+            if (identical(value, restored)) {
+                state$chosen <- TRUE
+                return(invisible(NULL))
+            }
+        }
         if (!state$seen) {
             state$seen <- TRUE
             if (identical(value, state$sent)) state$sent <- NULL
@@ -197,6 +208,7 @@ registerOmicDaTestRecommendation <- function(input, session, workflowData) {
             return(invisible(NULL))
         }
         state$chosen <- TRUE
+        state$user <- TRUE
     }, ignoreNULL = TRUE, ignoreInit = FALSE)
     shiny::observe({
         workflowData$state_update_trigger
@@ -204,7 +216,11 @@ registerOmicDaTestRecommendation <- function(input, session, workflowData) {
         manager <- shiny::isolate(workflowData$state_manager)
         if (!identical(manager, state$manager)) {
             state$manager <- manager
-            state$chosen <- trxDaRunRecorded(manager)
+            # A test the user chose survives a session load; another project starts afresh.
+            loaded <- shiny::isolate(workflowData$native_session_restored)
+            state$user <- state$user && !identical(loaded, state$loaded)
+            state$loaded <- loaded
+            state$chosen <- state$user || trxDaRunRecorded(manager)
             state$sent <- NULL
         }
         if (isTRUE(state$chosen)) return(invisible(NULL))
@@ -651,12 +667,21 @@ exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding) {
 #' The load button: the core's session load (`loadWorkflowOmicsDaSession`, in the module's reactive domain for the
 #' legacy adoption), then the selectors, the formula and the notices (mod_lipid_da_session_helpers.R at 2269a45f).
 #' @noRd
-loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, binding, chosen = NULL) {
+loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, binding, chosen = NULL, replace = FALSE) {
     logger::log_info("=== LOAD FILTERED SESSION BUTTON CLICKED ===")
     reading <- function() shiny::showNotification("Loading filtered session...", id = "loading_session", duration = NULL)
     res <- if (is.function(da$session_load$handler)) {
-        da$session_load$handler(session, workflowData, tab, experimentPaths, chosen, reading)
+        do.call(da$session_load$handler, c(list(session, workflowData, tab, experimentPaths, chosen, reading),
+            if (replace) list(replace = TRUE)))
     } else loadWorkflowOmicsDaSession(binding, workflowData, tab, experimentPaths, da$session_load, reading = reading)
+    # VAL-1254: a load that would set files of this project aside asks first (`loadTrxDaSession`).
+    if (identical(res$status, "confirm")) {
+        shiny::removeNotification("loading_session")
+        askOmicDaSessionReplace(session, res$message, function() {
+            loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, chosen, replace = TRUE)
+        })
+        return(invisible(res))
+    }
     if (identical(res$status, "missing")) {
         shiny::showNotification(res$message, type = "error", duration = 5)
         return(invisible(res))

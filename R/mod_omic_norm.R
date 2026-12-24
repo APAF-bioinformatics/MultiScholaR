@@ -664,6 +664,8 @@ omicNormStatusSetter <- function(workflowData) {
 runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, addLog, config) {
     shiny::req(workflowData$state_manager)
     run <- config$norm$run
+    # VAL-1254: the options of this run, which an exported session keeps and a load puts back.
+    normData$ruv_run_inputs <- omicNormRuvInputValues(input)
     # KIT-129 fourth pass item 2: a refusal of the RUV design section's choice is the tab's error notice (trx's settings
     # read it, `trxNormGridParameters`).
     settings <- tryCatch(run$settings(omicNormRuvInput(input, workflowData)), omic_norm_ruv_design_invalid = function(error) {

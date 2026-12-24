@@ -538,6 +538,11 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         omicNormRuvShowTable(session, design, current$table, kept = if (batch_only) shiny::isolate(input$ruv_design))
         shown(key)
     })
+    # VAL-1254: a loaded session's options, after the tab has shown what this design offers (the lower priority).
+    if (!is.null(normData)) shiny::observeEvent(normData$ruv_restore, {
+        values <- normData$ruv_restore$values
+        for (id in names(values)) session$sendInputMessage(id, list(value = values[[id]]))
+    }, priority = -10)
     shiny::observeEvent(input$ruv_design, {
         table <- shown_table()$table
         option <- Find(\(option) identical(option$id, input$ruv_design), table$options)
@@ -549,6 +554,11 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
             return(invisible(NULL))
         }
         omicNormRuvShowKRules(session, design, table, input$ruv_design)
+        # A restored design shows its own default rule first; the saved rule is then selected again.
+        restore <- shiny::isolate(normData$ruv_restore)$values
+        if (identical(restore$ruv_design, input$ruv_design) && !is.null(restore$ruv_k_rule)) {
+            session$sendInputMessage("ruv_k_rule", list(value = restore$ruv_k_rule))
+        }
     })
     invisible(NULL)
 }
@@ -1067,6 +1077,17 @@ omicNormRuvInput <- function(input, workflowData) {
     listed <- workflowData$ruv_control_list
     if (length(listed) && is.list(values)) values[["ruv_control_list"]] <- paste(listed, collapse = "\n")
     values
+}
+
+#' The unwanted-variation options of a run as the tab's inputs hold them (VAL-1254): a session keeps them and puts them
+#' back.
+#' @return A named list of single values.
+#' @noRd
+omicNormRuvInputValues <- function(input) {
+    values <- if (inherits(input, "reactivevalues")) shiny::isolate(shiny::reactiveValuesToList(input)) else input
+    keys <- grep("^(ruv_(design|k|k_rule|k_user|k_seed|mode|percentage|grouping_variable|estimation_counts)|auto_percentage_.*|k_penalty_weight)$",
+        names(values), value = TRUE)
+    Filter(function(value) is.atomic(value) && length(value) == 1L && !is.na(value), values[keys])
 }
 
 #' The line under the control list box (VAL-526): how many identifiers were read from the typed list. NULL while the box is empty.
