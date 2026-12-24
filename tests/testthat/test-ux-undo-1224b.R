@@ -90,6 +90,16 @@ test_that("G1-07: another project's saved folder is asked about before it replac
     expect_identical(proceeded, 2L)
 })
 
+test_that("G1-07: a folder the other omics saved (assay_manifest.txt, no data_cln.tab) is asked about too", {
+    root <- withr::local_tempdir()
+    own <- file.path(root, "one", "scripts", "metabolomics")
+    other <- file.path(root, "two", "scripts", "metabolomics")
+    for (dir in c(own, other)) dir.create(dir, recursive = TRUE)
+    for (file in c("assay_manifest.txt", "data_cln_LCMS_Pos.tab")) writeLines("LCMS_Pos", file.path(other, file))
+    bus <- shiny::reactiveValues(data_tbl = data.frame(x = 1), state_manager = NULL, design_matrix = NULL)
+    expect_true(omicDesignFolderIsForeign(bus, list(source_dir = own), other))
+})
+
 test_that("G3-02: the Finalize QC tab has the Undo button under its history", {
     for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
         html <- as.character(mod_omic_qc_finalize_ui("x", omicGuiConfig(omic)))
