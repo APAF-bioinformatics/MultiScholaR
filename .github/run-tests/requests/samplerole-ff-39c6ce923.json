@@ -1,0 +1,21 @@
+{
+  "requested_by": "qcrules agent: sample-role marking (VAL-1253), affected tests",
+  "label": "samplerole failfirst",
+  "package_commit": "39c6ce923f774cbc618e9246ba61ca29ee97c029",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-g130-sample-role.R",
+    "test-ux-g130-special-samples-text.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
