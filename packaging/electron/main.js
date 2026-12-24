@@ -584,7 +584,7 @@ async function pageStoppedBox() {
 }
 
 // G6-01: a page that stops answering is noticed by asking it something small every 5 s. Chromium's own 'unresponsive'
-// needs input and was not raised in the runs. The box closes by itself when the page answers again.
+// needs input and was not raised in the runs. On Windows the box closes by itself when the page answers again.
 const HANG_AFTER_MS = 30000;
 
 let lastProjectDir = null; // for "Open the project folder" while the page does not answer
@@ -606,9 +606,9 @@ function watchPage(contents) {
         asked.box = new AbortController();
         const choice = await askBox(texts.NOT_ANSWERING, ['Wait', CLOSE, RESTART], { cancelId: 0, signal: asked.box.signal,
           kind: 'hang' });
-        if (waiting !== asked || asked.box.signal.aborted) return;
+        // An explicit choice counts even if the page has answered since: on Linux the box stays until it is answered.
         if (choice === CLOSE || choice === RESTART) endApplication(choice === RESTART);
-        else arm();
+        else if (waiting === asked && !asked.box.signal.aborted) arm();
       }, HANG_AFTER_MS);
     };
     arm();
