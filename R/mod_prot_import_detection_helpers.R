@@ -23,6 +23,7 @@ applyProtImportDetectedFormat <- function(
   localData$detected_format <- formatInfo$format
   localData$format_confidence <- formatInfo$confidence
   localData$detection_error <- NULL
+  localData$format_missing <- NULL
 
   logInfo(sprintf("Detected format: %s (confidence: %s)", formatInfo$format, formatInfo$confidence))
 
@@ -38,6 +39,7 @@ resetProtImportFormatDetectionState <- function(
   localData$detected_format <- "unknown"
   localData$format_confidence <- 0
   localData$detection_error <- errorMessage
+  localData$format_missing <- NULL
 
   invisible(list(
     format = "unknown"
@@ -96,6 +98,7 @@ runProtImportFormatDetection <- function(
       , formatInfo = format_info
       , logInfo = logInfo
     )
+    localData$format_missing <- protImportMissingColumns(headers, format_info$format)
   }, error = function(e) {
     resetDetectionState(
       localData = localData

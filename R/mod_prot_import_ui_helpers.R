@@ -82,20 +82,63 @@ buildProtImportDataSummaryUi <- function(dataTbl, setupImportLog, organismPendin
   shiny::tags$div(
     class = "well",
     shiny::h4("Data Summary"),
-    do.call(shiny::tags$ul, listItems)
+    do.call(shiny::tags$ul, listItems),
+    buildProtImportQuantityUi(summaryInfo$import_options),
+    buildProtImportTmtPlexUi(summaryInfo$tmt_plexes)
   )
 }
 
-buildProtImportFormatDetectionUi <- function(detectedFormat, formatConfidence, detectionError = NULL) {
+#' The quantity a FragPipe or MaxQuant import read; a warning when the ticked quantity was not in the file.
+#' @param options The reader's `import_options`, or NULL.
+#' @noRd
+buildProtImportQuantityUi <- function(options) {
+  if (is.null(options$quantity_used)) return(NULL)
+  maxquant <- identical(options$format, "maxquant")
+  if (options$quantity_used %in% c("lfq", "maxlfq")) {
+    return(shiny::tags$p(if (maxquant) "Quantity read: LFQ intensity (normalised by MaxQuant)." else
+      "Quantity read: MaxLFQ intensity."))
+  }
+  read <- if (maxquant) "Quantity read: Intensity (not normalised)." else "Quantity read: Intensity."
+  if (!isTRUE(if (maxquant) options$use_lfq else options$use_maxlfq)) return(shiny::tags$p(read))
+  shiny::tags$div(class = "alert alert-warning", paste0(read, sprintf(
+    " Your file has no %s columns, although 'Use %s' is ticked.",
+    if (maxquant) "LFQ intensity" else "MaxLFQ intensity",
+    if (maxquant) "LFQ intensities" else "MaxLFQ intensities")))
+}
+
+#' The TMT plexes of an import: how many, where each batch label came from, and how to take the batch out again.
+#' @param plexes A list of `list(batch, file, plex, samples)`, or NULL.
+#' @noRd
+buildProtImportTmtPlexUi <- function(plexes) {
+  if (length(plexes) < 2L) return(NULL)
+  field <- function(name) vapply(plexes, function(p) as.character(p[[name]])[[1L]], character(1))
+  batches <- field("batch")
+  one_table <- !anyNA(field("plex")) && length(unique(field("file"))) == 1L
+  heading <- if (one_table) {
+    sprintf("This file holds %d TMT plexes (%s). Each was entered as the batch of its samples.", length(plexes),
+      paste(batches, collapse = ", "))
+  } else {
+    sprintf("This import holds %d TMT plexes. Each was entered as the batch of its samples.", length(plexes))
+  }
+  lines <- vapply(plexes, function(p) {
+    origin <- if (one_table) "" else paste0(" = ", p$file, if (!is.na(p$plex)) paste0(", ", p$plex))
+    paste0("Batch ", p$batch, origin, " (", length(p$samples), " channels): ", paste(p$samples, collapse = ", "))
+  }, character(1))
+  shiny::tags$div(class = "alert alert-warning",
+    shiny::tags$strong(heading),
+    do.call(shiny::tags$ul, lapply(lines, shiny::tags$li)),
+    paste("Check them in Design Matrix, Assign Metadata. The batch is part of the default model. To leave it out,",
+      "select all samples there, empty the box 'Batch, plate or plex' and press 'Assign batch'."))
+}
+
+#' The format card: judged by what the format's reader needs from the column names, not by a score.
+#' @param missing `protImportMissingColumns()`'s value; `psm` marks a peptide-spectrum match table.
+#' @noRd
+buildProtImportFormatDetectionUi <- function(detectedFormat, formatConfidence, detectionError = NULL,
+                                             missing = character(), psm = FALSE) {
   shiny::req(detectedFormat)
 
-  confidenceColor <- if (formatConfidence >= 0.8) {
-    "success"
-  } else if (formatConfidence >= 0.5) {
-    "warning"
-  } else {
-    "danger"
-  }
+  usable <- !identical(detectedFormat, "unknown") && !length(missing)
 
   formatDisplay <- switch(detectedFormat,
     "diann" = "DIA-NN",
@@ -106,14 +149,32 @@ buildProtImportFormatDetectionUi <- function(detectedFormat, formatConfidence, d
     "unknown" = "Unknown format"
   )
 
+  columns <- switch(detectedFormat,
+    "diann" = "it has the columns 'Protein.Group', 'Stripped.Sequence' and 'Run'",
+    "spectronaut" = "it has the columns 'PG.ProteinGroups', 'PG.Quantity' and 'R.FileName'",
+    "pd_tmt" = "it has a protein accession column and 'Abundance:' columns",
+    "fragpipe" = "it has a protein ID column and 'Intensity' columns",
+    "maxquant" = "its column names match",
+    "")
+  table_name <- switch(detectedFormat,
+    "diann" = "a DIA-NN report", "spectronaut" = "a Spectronaut report",
+    "pd_tmt" = "a Proteome Discoverer TMT table", "fragpipe" = "a FragPipe table",
+    "maxquant" = "a MaxQuant proteinGroups table", "")
+  body <- if (identical(detectedFormat, "unknown")) {
+    list(shiny::tags$strong("Detected format: "), formatDisplay, shiny::tags$br(),
+      shiny::tags$small("Choose another file, or choose the format under 'Override detected format'."))
+  } else if (isTRUE(psm)) {
+    list("This file looks like a Proteome Discoverer table of peptide-spectrum matches.")
+  } else if (usable) {
+    list(sprintf("This file looks like %s (%s).", table_name, columns))
+  } else {
+    list(sprintf("This file looks like %s, but it lacks %s. Choose another file, or the right format under 'Override detected format'.",
+      table_name, paste(missing, collapse = " and ")))
+  }
+
   shiny::tags$div(
-    class = paste("alert", paste0("alert-", confidenceColor)),
-    shiny::tags$strong("Detected format: "),
-    formatDisplay,
-    shiny::tags$br(),
-    shiny::tags$small(
-      paste0("Confidence: ", round(min(formatConfidence, 1) * 100), "%") # KIT-345 (P20): never above 100%
-    ),
+    class = paste("alert", if (usable) "alert-success" else "alert-danger"),
+    body,
     if (identical(detectedFormat, "unknown") && !is.null(detectionError)) {
       shiny::tagList(shiny::tags$br(), shiny::tags$small(paste0("Reason: ", detectionError)))
     }
@@ -160,10 +221,8 @@ buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL, p
       )
     ),
     "pd_tmt" = if (is.null(psmInfo)) {
-      shiny::tags$div(
-        class = "alert alert-warning",
-        "Format-specific options not available"
-      )
+      shiny::helpText(paste("Proteome Discoverer protein table: no options to set. The 'Abundance:' columns are read,",
+        "and a value of 0 is read as not measured."))
     } else {
       buildProtImportPsmBox(ns, psmInfo, psmRollup)
     },

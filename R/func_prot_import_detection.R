@@ -179,37 +179,43 @@ readProtImportHeaders <- function(
     , basenameFn = basename
 ) {
   headers <- NULL
+  read_excel_header <- function(path) {
+    if (!requireNamespaceFn("readxl", quietly = TRUE)) {
+      stop("Package 'readxl' needed for .xlsx files.")
+    }
+    names(readExcel(path, n_max = 0))
+  }
+  # The same reading of a first line as the PSM check: quotes and a byte-order mark removed.
+  split_header <- function(line) {
+    if (!length(line) || is.na(line[[1L]])) NULL else parsePdHeaderLine(line[[1L]])
+  }
 
   if (tolower(fileExt(filePath)) == "zip") {
     zip_contents <- unzipList(filePath)
-    first_data_file <- zip_contents$Name[grep("\\.(xlsx|tsv|csv)$", zip_contents$Name, ignore.case = TRUE)[1]]
+    first_data_file <- selectPdZipMembers(zip_contents$Name)[1]
 
     if (is.na(first_data_file)) {
       stop("No data files (.xlsx, .tsv, .csv) found inside the ZIP archive.")
     }
 
     if (tolower(fileExt(first_data_file)) == "xlsx") {
-      if (!requireNamespaceFn("readxl", quietly = TRUE)) {
-        stop("Package 'readxl' needed for .xlsx files.")
-      }
-
       temp_dir <- tempfileFn()
       dirCreate(temp_dir)
       on.exit(unlinkFn(temp_dir, recursive = TRUE), add = TRUE)
 
       unzipFiles(filePath, files = first_data_file, exdir = temp_dir, junkpaths = TRUE)
-      unzipped_file_path <- file.path(temp_dir, basenameFn(first_data_file))
-      headers <- names(readExcel(unzipped_file_path, n_max = 0))
+      headers <- read_excel_header(file.path(temp_dir, basenameFn(first_data_file)))
     } else {
       con <- unz(filePath, first_data_file)
       on.exit(close(con), add = TRUE)
-      headers <- strsplit(readLinesFn(con, n = 1), "\t|,")[[1]]
+      headers <- split_header(readLinesFn(con, n = 1))
     }
   } else if (grepl("\\.parquet$", filePath, ignore.case = TRUE)) {
     headers <- names(readParquet(filePath, col_select = NULL))
+  } else if (grepl("\\.xlsx$", filePath, ignore.case = TRUE)) {
+    headers <- read_excel_header(filePath)
   } else {
-    preview_lines <- readLinesFn(filePath, n = 10)
-    headers <- strsplit(preview_lines[1], "\t|,")[[1]]
+    headers <- split_header(readLinesFn(filePath, n = 10))
   }
 
   if (is.null(headers)) {
@@ -217,6 +223,31 @@ readProtImportHeaders <- function(
   }
 
   headers
+}
+
+#' What the reader of a format needs and the file's column names do not give.
+#' @param headers The file's column names.
+#' @param format A detected format.
+#' @return Character vector of what is missing, in plain words; empty when the reader has what it needs.
+#' @noRd
+protImportMissingColumns <- function(headers, format) {
+  has <- function(...) any(c(...) %in% headers)
+  absent <- function(columns) sprintf("the column '%s'", columns[!columns %in% headers])
+  switch(format,
+    "diann" = absent(c("Protein.Group", "Stripped.Sequence", "Run")),
+    "spectronaut" = absent(c("PG.ProteinGroups", "PG.Quantity", "R.FileName")),
+    "pd_tmt" = c(if (!has("Accession", "Master.Protein.Accessions")) "a protein accession column",
+      if (!any(grepl("^Abundance: |^Abundance[.]", headers))) "'Abundance:' columns"),
+    "maxquant" = {
+      dotted <- normaliseMaxQuantColumnNames(headers)
+      c(if (!any(c("Majority.protein.IDs", "Protein.IDs", "Protein.Ids", "Protein ID") %in% dotted))
+          "a protein ID column",
+        if (!any(grepl("^(LFQ[.])?[Ii]ntensity[.]", dotted))) "'Intensity' columns")
+    },
+    "fragpipe" = c(if (!any(tolower(headers) %in% c("protein id", "protein.id", "protein_id", "protein")))
+        "a protein ID column",
+      if (!any(grepl("Intensity$", headers, ignore.case = TRUE))) "'Intensity' columns"),
+    character())
 }
 
 #' Read configuration without eager pools only in an owned DIA GUI session.
@@ -340,7 +371,7 @@ loadProtImportOptionalMappings <- function(
 # ----------------------------------------------------------------------------
 PD_PSM_REQUIRED_COLUMNS <- c("Spectrum File", "First Scan", "PSM Ambiguity", "# Proteins", "Protein Accessions")
 PD_PSM_MARKER_COLUMNS <- c("Spectrum File", "First Scan", "PSM Ambiguity")
-PD_PSM_REPORTER_PATTERN <- "^abundance: [0-9]+[nc]?$"
+PD_PSM_REPORTER_PATTERN <- "^abundance: [0-9]+([nc]d?|d)?$"
 
 #' Column names as the PSM check compares them: quotes removed, spaces and dots alike, case ignored.
 #' @param x Character vector of column names.

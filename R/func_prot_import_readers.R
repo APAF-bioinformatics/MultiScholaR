@@ -464,6 +464,18 @@ importFragPipeData <- function(filepath, use_maxlfq = TRUE) {
   }
   
   log_info(sprintf("Found Protein ID column: %s", protein_id_col))
+
+  # A protein table has one row for each protein. A peptide table has several, and failed only when the finished
+  # design was saved.
+  ids <- as.character(data[[protein_id_col]])
+  ids <- ids[!is.na(ids) & nzchar(trimws(ids))]
+  repeated <- unique(ids[duplicated(ids)])
+  if (length(repeated) > 0L) {
+    rlang::abort(sprintf(paste0("This looks like a FragPipe peptide table (several rows per protein): %d protein IDs ",
+      "are on more than one row, for example %s on %d rows. Please choose combined_protein.tsv from the same results ",
+      "folder."), length(repeated), repeated[[1L]], sum(ids == repeated[[1L]])),
+      class = "prot_import_repeated_protein", call = NULL)
+  }
   
   # Find all columns ending with "Intensity" (case-insensitive)
   all_intensity_cols <- grep("Intensity$", names(data), value = TRUE, ignore.case = TRUE)

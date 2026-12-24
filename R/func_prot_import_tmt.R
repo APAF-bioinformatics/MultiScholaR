@@ -26,6 +26,35 @@ readXlsxLogicalAbundanceAsText <- function(data, path) {
   data
 }
 
+#' A TMT reporter channel name: 126, 127N, 127C, 127D, and the two-letter names of 32 and 35 plex (128ND, 128CD).
+#' The two-letter form is not yet confirmed against a real export.
+#' @noRd
+PD_TMT_CHANNEL <- "[0-9]+([A-Z]D?)?"
+
+#' Refuse a protein table when an abundance column cannot be read as a channel with a sample name: the message names
+#' what was read and what was not.
+#' @param columns The file's "Abundance: " (or "Abundance.") column names.
+#' @param file The file's name.
+#' @noRd
+checkPdTmtAbundanceColumns <- function(columns, file) {
+  read <- ifelse(grepl("^Abundance: ", columns),
+    grepl(paste0("^Abundance: F[0-9]+: ", PD_TMT_CHANNEL, ", .+$"), columns),
+    grepl(paste0("^Abundance[.]", PD_TMT_CHANNEL, "(_|$)"), columns))
+  if (all(read)) return(invisible(columns))
+  quoted <- function(x) paste0("'", x, "'", collapse = ", ")
+  unnamed <- grepl(paste0("^Abundance: (F[0-9]+: )?", PD_TMT_CHANNEL, "[[:space:]]*$"), columns[!read])
+  read_text <- if (any(read)) paste0(" Columns that could be read: ", quoted(columns[read]), ".") else ""
+  message <- if (all(unnamed)) {
+    sprintf(paste0("%d of %d abundance columns in %s have no sample name: %s.%s Enter the sample names in Proteome ",
+      "Discoverer and export the table again."), sum(!read), length(columns), file, quoted(columns[!read]), read_text)
+  } else {
+    sprintf(paste0("%d of %d 'Abundance:' columns in %s could not be read as a TMT channel with a sample name: %s.%s ",
+      "A heading like 'Abundance: F1: 127N, Sample name' is expected: give every channel a sample name in Proteome ",
+      "Discoverer and export the table again."), sum(!read), length(columns), file, quoted(columns[!read]), read_text)
+  }
+  rlang::abort(message, class = "prot_import_tmt_unread_channels", call = NULL)
+}
+
 # ----------------------------------------------------------------------------
 # importProteomeDiscovererTMTData
 # ----------------------------------------------------------------------------
@@ -62,6 +91,8 @@ readXlsxLogicalAbundanceAsText <- function(data, path) {
 #' @export
 importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
   log_info(paste("Starting Proteome Discoverer TMT import from:", filepath))
+  # Which file or F number each batch came from, for the import page.
+  plex_info <- list()
   
   process_single_file <- function(file_path, batch_name = NULL) {
     log_info(sprintf("Reading file: %s", basename(file_path)))
@@ -122,16 +153,24 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
     }
     log_info(sprintf("Found %d abundance columns before renaming", abundance_cols_before))
 
-    normalize_pd_abundance_name <- function(x) {
-      ifelse(
-        grepl("^Abundance: ", x),
-        gsub("Abundance: F[0-9]+: ([0-9]+[A-Z]?), (.+)", "\\1_\\2", x),
-        sub("^Abundance\\.", "", x)
-      )
-    }
-
     abundance_cols_raw <- names(data)[grepl("^Abundance: |^Abundance\\.", names(data))]
-    normalized_abundance_names <- normalize_pd_abundance_name(abundance_cols_raw)
+    # Ratio and count columns written with dots are not reporter channels.
+    abundance_cols_raw <- abundance_cols_raw[!grepl("^Abundance[.](Ratio|Count)", abundance_cols_raw)]
+    # Every channel column is either read or named in a refusal: none is left out without a word.
+    checkPdTmtAbundanceColumns(abundance_cols_raw, basename(file_path))
+    normalized_abundance_names <- ifelse(grepl("^Abundance: ", abundance_cols_raw),
+      sub(paste0("^Abundance: F[0-9]+: (", PD_TMT_CHANNEL, "), (.+)$"), "\\1_\\3", abundance_cols_raw),
+      sub("^Abundance\\.", "", abundance_cols_raw))
+    # The plex of a column is its F number. With several plexes the F number is the batch (owner decision S-4).
+    column_plex <- ifelse(grepl("^Abundance: F[0-9]+:", abundance_cols_raw),
+      sub("^Abundance: (F[0-9]+):.*$", "\\1", abundance_cols_raw), NA_character_)
+    plexes <- unique(column_plex)
+    several_plexes <- length(plexes) > 1L && !anyNA(plexes)
+    # The same channel and sample name in two plexes (a pool, a reference) are two samples: the F number tells them apart.
+    if (several_plexes && anyDuplicated(normalized_abundance_names) &&
+        !anyDuplicated(paste(column_plex, normalized_abundance_names))) {
+      normalized_abundance_names <- paste(column_plex, normalized_abundance_names, sep = "_")
+    }
     duplicate_abundance_names <- unique(normalized_abundance_names[duplicated(normalized_abundance_names)])
     if (length(duplicate_abundance_names) > 0L) {
       stop(
@@ -143,42 +182,22 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
     }
     
     # Rename columns to be unique BEFORE pivoting
-    if (!is.null(batch_name)) {
-      data <- data |>
-        dplyr::rename_with(
-          ~ paste(
-              batch_name, 
-              normalize_pd_abundance_name(.x),
-              sep = "_"
-            ),
-          .cols = tidyselect::matches("^Abundance: |^Abundance\\.")
-        )
-    } else {
-        # Fallback for single file without a batch name
-        data <- data |>
-        dplyr::rename_with(
-          normalize_pd_abundance_name,
-          .cols = tidyselect::matches("^Abundance: |^Abundance\\.")
-        )
+    abundance_cols <- if (is.null(batch_name)) normalized_abundance_names else
+      paste(batch_name, normalized_abundance_names, sep = "_")
+    names(data)[match(abundance_cols_raw, names(data))] <- abundance_cols
+    column_batch <- if (several_plexes) {
+      if (is.null(batch_name)) column_plex else paste(batch_name, column_plex, sep = "_")
+    } else if (!is.null(batch_name)) rep(batch_name, length(abundance_cols))
+    if (!is.null(column_batch)) {
+      for (label in unique(column_batch)) {
+        in_batch <- column_batch == label
+        plex_info[[length(plex_info) + 1L]] <<- list(batch = label, file = basename(file_path),
+          plex = if (several_plexes) column_plex[in_batch][[1L]] else NA_character_,
+          samples = sub(paste0("^Abundance: F[0-9]+: (", PD_TMT_CHANNEL, "), (.+)$"), "\\1 (\\3)",
+            sub("^Abundance\\.", "", abundance_cols_raw[in_batch])))
+      }
     }
 
-    # Validate abundance columns exist after renaming
-    # FIXED: Store the exact column names that were renamed, not a pattern match
-    if (!is.null(batch_name)) {
-      # Columns should start with batch_name followed by the pattern
-      abundance_cols <- names(data)[grepl(paste0("^", batch_name, "_[0-9]+"), names(data))]
-    } else {
-      # For single files, columns should match the direct gsub pattern
-      abundance_cols <- names(data)[grepl("^[0-9]+[A-Z]?(_|$)", names(data))]
-    }
-    
-    if (length(abundance_cols) == 0) {
-      message(sprintf("      ERROR: No abundance columns found after renaming"))
-      message(sprintf("      Batch name: %s", ifelse(is.null(batch_name), "NULL", batch_name)))
-      message(sprintf("      All column names: %s", paste(names(data), collapse = ", ")))
-      stop("No abundance columns found after renaming in file: ", basename(file_path), 
-           ". The column naming pattern may not match expected TMT format.", call. = FALSE)
-    }
     message(sprintf("      Found %d abundance columns to pivot: %s", 
                     length(abundance_cols), paste(head(abundance_cols, 5), collapse = ", ")))
     log_info(sprintf("Found %d abundance columns to pivot", length(abundance_cols)))
@@ -210,8 +229,8 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
 
     log_info(sprintf("Pivoted to %d rows", nrow(long_data)))
     
-    if (!is.null(batch_name)) {
-      long_data$Batch <- batch_name
+    if (!is.null(column_batch)) {
+      long_data$Batch <- column_batch[match(long_data$Run, abundance_cols)]
     }
     
     return(long_data)
@@ -332,7 +351,8 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
       batch_col = if("Batch" %in% names(final_data)) "Batch" else NULL
     )
   )
-  
+  # Only a zip or a table with several plexes has a batch to report.
+  if (length(plex_info)) result$tmt_plexes <- plex_info
   
   return(result)
 }
@@ -490,6 +510,14 @@ loadPdPsmTable <- function(path, extra_columns = character(), session = NULL, id
             class = "prot_import_psm_incomplete", call = NULL)
     }
     reporter_index <- which(grepl(PD_PSM_REPORTER_PATTERN, normalized))
+    unread <- header[grepl("^abundance: ", normalized) & !grepl(PD_PSM_REPORTER_PATTERN, normalized)]
+    if (length(unread)) {
+        rlang::abort(paste0(length(unread), " 'Abundance:' column(s) in ", basename(path), " could not be read as a TMT ",
+            "channel: ", paste0("'", unread, "'", collapse = ", "), ". Columns that could be read: ",
+            if (length(reporter_index)) paste0("'", header[reporter_index], "'", collapse = ", ") else "none",
+            ". A heading like 'Abundance: 127N' is expected. In Proteome Discoverer, export the PSMs table again."),
+            class = "prot_import_psm_incomplete", call = NULL)
+    }
     reporter_raw <- header[reporter_index]
     channels <- toupper(sub("^abundance: ", "", normalized[reporter_index]))
     wanted <- c(spectrum_file = raw("spectrum file"), first_scan = raw("first scan"), ambiguity = raw("psm ambiguity"),
@@ -740,16 +768,21 @@ importPdPsmFiles <- function(paths, rollup) {
         n = unlist(lapply(c(seq_len(n_plex), 0L), function(k) vapply(PD_PSM_STEPS, function(step)
             if (k == 0L) as.numeric(totals[[step]]) else as.numeric(by_plex[[step]][[k]]), numeric(1)))),
         stringsAsFactors = FALSE, row.names = NULL)
+    plex_info <- if (n_plex > 1L) lapply(seq_len(n_plex), function(k) list(batch = labels[[k]],
+        file = paste(unique(files$spectrum_file[files$plex == k]), collapse = ", "), plex = NA_character_,
+        samples = channels))
     echoed <- list(q_threshold = options$q_threshold, q_column_present = has_q,
         interference_cut = options$interference_cut %||% NA_real_,
         plex_assignment = if (is.null(mapping)) "one plex for each spectrum file" else "mapping table",
         completeness = "all reporter channels present and above 0", matches_used = "one protein per match, unique only")
     if (!is.null(mapping)) echoed$mapping <- mapping
-    list(
+    result <- list(
         data = dplyr::as_tibble(long),
         data_type = "protein",
         column_mapping = list(protein_col = "Protein.Ids", run_col = "Run", quantity_col = "Abundance",
             batch_col = "Batch"),
         psm_rollup = list(options = echoed, counts = counts)
     )
+    result$tmt_plexes <- plex_info
+    result
 }

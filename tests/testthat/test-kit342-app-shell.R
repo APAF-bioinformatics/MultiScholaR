@@ -15,11 +15,11 @@ test_that("run_app keeps a limit the user has set", {
 html_of <- function(tag) as.character(htmltools::renderTags(tag)$html)
 
 test_that("M10: an unrecognised format is a notice, not a red percentage", {
-  html <- html_of(omicImportFormatStatus("unknown", 0.1, c(msdial = "MS-DIAL")))
+  html <- html_of(omicImportFormatStatus("unknown", c(msdial = "MS-DIAL"), character()))
   expect_match(html, "alert-warning", fixed = TRUE)
   expect_no_match(html, "Confidence")
   expect_no_match(html, "alert-danger", fixed = TRUE)
-  expect_match(html_of(omicImportFormatStatus("msdial", 0.9, c(msdial = "MS-DIAL"))), "MS-DIAL", fixed = TRUE)
+  expect_match(html_of(omicImportFormatStatus("msdial", c(msdial = "MS-DIAL"), "S1")), "MS-DIAL", fixed = TRUE)
 })
 
 test_that("M10/T24: the check names both assays and the zero-or-missing figure", {
