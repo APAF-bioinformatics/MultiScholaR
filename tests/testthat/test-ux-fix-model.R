@@ -622,6 +622,9 @@ test_that("a numeric column of the formula is said to be used as labels or as a 
   design <- .uxm_design()
   lines <- function(formula) daModelNoteLines(daModelResidualDf(design, formula))
   expect_identical(lines("~ 0 + group"), character())
+  factors <- design
+  factors$W1 <- stats::rnorm(nrow(factors))
+  expect_identical(daModelNoteLines(daModelResidualDf(factors, "~ 0 + group + W1")), character()) # the app's own factors
   expect_match(lines("~ 0 + group + replicates"), "'replicates' holds numbers and is used as labels", fixed = TRUE)
   expect_match(lines("~ 0 + group + age"), "'age' is used as a number", fixed = TRUE)
   shown <- as.character(daPlannedResidualDfTags(design, "~ 0 + group + age", "lipids"))
