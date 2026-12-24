@@ -85,9 +85,9 @@ runTest <- function(ID, A, B, group_A, group_B, design_matrix, formula_string,
   # print(paste("group_A = ", group_A))
   # print(paste("group_B = ", group_B))
 
-  contr.matrix <- makeContrasts(
-    contrasts = paste0(group_B, "vs", group_A, "=", contrast_variable, group_B, "-", contrast_variable, group_A),
-    levels = colnames(design_m)
+  contr.matrix <- makeOmicsContrasts(
+    paste0(group_B, "vs", group_A, "=", contrast_variable, group_B, "-", contrast_variable, group_A),
+    colnames(design_m)
   )
 
   eb_fit_list <- ebFit(cbind(A, B), design_m, contr.matrix = contr.matrix)
@@ -559,7 +559,7 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
   design_matrix <- ruvBatchFactorDesign(asOmicsDesignLabels(design_matrix), batch_column)
   design_m <- stats::model.matrix(formula, stats::model.frame(formula, design_matrix))
   data_subset <- data[, rownames(design_m), drop = FALSE]
-  contrast_matrix <- limma::makeContrasts(contrasts = contrast_strings, levels = colnames(design_m))
+  contrast_matrix <- makeOmicsContrasts(contrast_strings, colnames(design_m))
   # KIT-314: a feature whose observed samples lose estimability under the batch term is not tested (its values are left out
   # of the fit, so it is a row without statistics in every table) and is listed with its reason.
   batch_lost <- character()
@@ -670,10 +670,7 @@ runTestsContrasts <- function(data,
 
   # Create contrast matrix
   message("   runTestsContrasts: Creating contrast matrix...")
-  contr.matrix <- makeContrasts(
-    contrasts = contrast_strings,
-    levels = colnames(design_m)
-  )
+  contr.matrix <- makeOmicsContrasts(contrast_strings, colnames(design_m))
   message(sprintf("   runTestsContrasts: contr.matrix dims = %d x %d", nrow(contr.matrix), ncol(contr.matrix)))
 
   # Check weights
