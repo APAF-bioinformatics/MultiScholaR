@@ -1,0 +1,24 @@
+{
+  "requested_by": "shell lane: the re-check tests on the earlier head, to show they fail there",
+  "label": "shell lane: the re-check tests on the earlier head, to show they fail there",
+  "package_commit": "00f43896bc7d1b30e63a153909e8d29e1389dd6c",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell.R",
+    "test-kit374-path-warning.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
