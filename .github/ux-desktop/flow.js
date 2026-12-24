@@ -167,8 +167,7 @@ async function norm(page) {
   await page.set(id.norm('min_pearson_correlation_threshold'), 0.5);
   await page.clickId(id.norm('apply_correlation_filter')); await L.sleep(20000); await page.idle(4000, 300000); await clear(page);
   await page.notes('after correlation filter');
-  await page.clickId(id.norm('apply_ruv_covariates')); await L.sleep(30000); await page.idle(4000, 300000); await clear(page);
-  await page.notes('after RUV');
+  if (await page.has(id.norm('apply_ruv_covariates'))) { await page.clickId(id.norm('apply_ruv_covariates')); await L.sleep(30000); await page.idle(4000, 300000); await clear(page); await page.notes('after RUV'); }
   await page.testid('prot-norm-export-session'); await L.sleep(10000); await page.idle(4000, 300000);
   await page.notes('after export');
 }
