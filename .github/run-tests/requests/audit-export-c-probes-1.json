@@ -1,0 +1,26 @@
+{
+  "requested_by": "Third audit of ux-fix-export-1224: probes, 39749503 versus d26cf5cd",
+  "label": "audit-export-c-probes-1",
+  "package_commit": "fcd366ee6b265f25b85d5067c4c82733e769d015",
+  "base_commit": "94b1f9b5de82dc41b1ad0bb4b21a9d5d7fed00e7",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export-probes.R",
+    "test-audit-export2-probes.R",
+    "test-audit-export3-probes.R",
+    "test-audit-export4-probes.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
