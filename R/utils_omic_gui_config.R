@@ -2562,8 +2562,9 @@ omicGuiFeatureDa <- function(prefix, values) {
         run = list(managed = runWorkflowOmicsManagedDa, in_process = values$run_in_process),
         source = values$source, session_load = values$session_load,
         preflight_first = values$preflight_first,
-        texts = c(status_ready = "Data loaded. Ready to run analysis.",
-            status_waiting = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+        texts = c(status_ready = "Ready. Press 'Run Differential Abundance' to test {tested}.",
+            status_waiting = paste("Not ready yet: finish the Normalization tab first (run it, then apply or skip the",
+                "correlation filter)."),
             contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."),
         download = list(stem = values$download, extension = "csv"))
 }
@@ -3634,8 +3635,9 @@ omicGuiTrxDa <- function() {
             no_data = "Run the normalisation first: the differential analysis runs on the normalised data."),
         preflight_first = FALSE,
         texts = c(title = "Differential Expression", run_button = "Run Differential Expression",
-            status_ready = "Ready. The analysis runs on the normalised counts.",
-            status_waiting = "Ready. The analysis runs on the normalised counts.",
+            status_ready = paste("Ready. Press 'Run Differential Expression' to test {tested}. The test uses your filtered read",
+                "counts and allows for sequencing depth (TMM factors)."),
+            status_waiting = "Not ready: run the normalisation first.",
             contrasts_none = "No contrasts defined.\nDefine contrasts in the design tab."),
         download = list(stem = "transcriptomics_da_results_", extension = "csv"))
 }

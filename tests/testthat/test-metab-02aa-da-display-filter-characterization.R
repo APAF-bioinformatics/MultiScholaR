@@ -589,7 +589,7 @@ test_that("metabolomics DA status seam preserves analysis, ready, and waiting br
 
   expect_identical(
     buildMetabDaStatusText(),
-    "Waiting for data.\nClick 'Load Filtered Session' to begin."
+    "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
   )
 })
 

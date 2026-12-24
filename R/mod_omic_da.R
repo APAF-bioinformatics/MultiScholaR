@@ -252,8 +252,8 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 #' @noRd
 registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
     output$contrasts_display <- shiny::renderPrint(cat(omicDaContrastsText(workflowData$contrasts_tbl, da$texts)))
-    output$da_status <- shiny::renderPrint(cat(omicDaStatusText(tab$analysis_complete, tab$da_results_list,
-        omicDaLoadedMetadata(tab, workflowData, binding), da$texts)))
+    output$da_status <- shiny::renderPrint(cat(if (isTRUE(tab$analysis_complete))
+        omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else omicDaReadinessText(tab, workflowData, da, binding)))
     if (!isTRUE(da$model$editable)) {
         output[[da$model$output]] <- shiny::renderText({
             workflowData$tab_status
@@ -438,6 +438,38 @@ omicDaLoadedStateRefused <- function(binding, state) {
             "_itsd_norm", "_log2"))
 }
 
+#' The state the Run button would test, or why it would not: the loaded session's, else the head's.
+#' KIT-194 (D2, D3, D4 (b1)): the head fallback takes only the normalisation's states made by its last run, and a loaded
+#' session named after a state before normalisation is refused. The status text reads the same answer (G3-06).
+#' @return `list(loaded, current, refusal)`; `refusal` is NULL, `no_data` or `not_normalised`.
+#' @noRd
+omicDaRunData <- function(tab, workflowData, da, binding) {
+    loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
+    current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))
+    if (!is.list(current) || !identical(current$class, da$source$class)) return(list(refusal = "no_data"))
+    normalised <- if (is.null(loaded)) omicDaFallbackHeadNormalised(workflowData, binding) else
+        !omicDaLoadedStateRefused(binding, tab$current_state_name)
+    list(loaded = loaded, current = current, refusal = if (!normalised) "not_normalised")
+}
+
+#' What the status says before a run: ready, naming what Run would test, or not ready and what to do (G3-06).
+#' @return The text.
+#' @noRd
+omicDaReadinessText <- function(tab, workflowData, da, binding) {
+    workflowData$state_update_trigger
+    contrasts <- workflowData$contrasts_tbl
+    data <- tryCatch(omicDaRunData(tab, workflowData, da, binding), error = function(error) {
+        logger::log_warn(sprintf("   The DA tab could not read the head state: %s", conditionMessage(error)))
+        list(refusal = "no_data")
+    })
+    if (!is.null(data$refusal)) return(da$texts[["status_waiting"]])
+    if (is.null(contrasts) || nrow(contrasts) == 0) return(da$texts[["contrasts_none"]])
+    tested <- paste(omicDaContrastsNames(contrasts), collapse = " and ")
+    assays <- data$current$assay_names
+    if (length(assays) && !identical(da$assays, "single")) tested <- paste(tested, "in", paste(assays, collapse = " and "))
+    sub("{tested}", tested, da$texts[["status_ready"]], fixed = TRUE)
+}
+
 # ------------------------------------------------------------------------------------------------
 # The run.
 # ------------------------------------------------------------------------------------------------
@@ -453,20 +485,17 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     # KIT-407 (VAL-925): the test of an omic that offers the choice (a setting only then, so the other omics' are as they were).
     if (isTRUE(da$test_choice)) settings$da_test <- daTestMethod(input$da_test)
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
-    loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
-    current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))
-    if (!is.list(current) || !identical(current$class, da$source$class)) {
+    data <- omicDaRunData(tab, workflowData, da, binding)
+    if (identical(data$refusal, "no_data")) {
         shiny::showNotification(da$source$no_data, type = "error", duration = 5)
         return(invisible(NULL))
     }
-    # KIT-194 (D2, D3, D4 (b1)): the head fallback takes only the normalisation's states made by its last run, and a loaded
-    # session named after a state before normalisation is refused.
-    normalised <- if (is.null(loaded)) omicDaFallbackHeadNormalised(workflowData, binding) else
-        !omicDaLoadedStateRefused(binding, tab$current_state_name)
-    if (!normalised) {
+    if (identical(data$refusal, "not_normalised")) {
         shiny::showNotification(omicNormGuardTexts()$da, type = "error", duration = 10)
         return(invisible(NULL))
     }
+    loaded <- data$loaded
+    current <- data$current
     contrasts <- workflowData$contrasts_tbl
     if (is.null(contrasts) || nrow(contrasts) == 0) {
         shiny::showNotification("No contrasts defined. Please define contrasts in the design tab.", type = "error", duration = 5)

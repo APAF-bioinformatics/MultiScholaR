@@ -118,7 +118,7 @@ omicDaFeatureLayout <- function(da) {
     load <- if ("load_session" %in% names(da$testids)) {
         list(node("actionButton", "Load Filtered Session", class = "btn-info", width = "100%", icon = "upload",
             id = "load_filtered_session", testid = da$testids[["load_session"]]),
-            node("helpText", "Load the data you exported after normalisation, to start the differential analysis."), node("br"), node("br"))
+            node("helpText", "Only needed to continue an analysis you saved earlier."), node("br"), node("br"))
     }
     sidebar <- c(list(node("h4", omicDaText(da, "title", "Differential Abundance Analysis"))), model_nodes, list(node("hr"),
         node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da), omicDaTestChoiceNodes(da),
@@ -288,9 +288,15 @@ omicDaStatusText <- function(analysisComplete, daResultsList, loaded, texts) {
 #' @noRd
 omicDaContrastsText <- function(contrastsTbl, texts) {
     if (is.null(contrastsTbl) || nrow(contrastsTbl) == 0) return(texts[["contrasts_none"]])
-    if ("friendly_names" %in% colnames(contrastsTbl)) return(paste(contrastsTbl$friendly_names, collapse = "\n"))
-    if ("contrasts" %in% colnames(contrastsTbl)) return(paste(contrastsTbl$contrasts, collapse = "\n"))
-    paste(utils::capture.output(print(contrastsTbl)), collapse = "\n")
+    paste(omicDaContrastsNames(contrastsTbl), collapse = "\n")
+}
+
+#' The contrasts' names as the tab lists them.
+#' @noRd
+omicDaContrastsNames <- function(contrastsTbl) {
+    if ("friendly_names" %in% colnames(contrastsTbl)) return(as.character(contrastsTbl$friendly_names))
+    if ("contrasts" %in% colnames(contrastsTbl)) return(as.character(contrastsTbl$contrasts))
+    utils::capture.output(print(contrastsTbl))
 }
 
 #' The rows of a contrast and an assay under the group's table filter (D7): `all_only`, lipid's (a contrast matched by

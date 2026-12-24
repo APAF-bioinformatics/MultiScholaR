@@ -789,7 +789,7 @@ test_that("buildLipidDaStatusText keeps the waiting, ready, and plain-complete g
             daResultsList = NULL,
             currentS4Object = NULL
         ),
-        "Waiting for data.\nClick 'Load Filtered Session' to begin."
+        "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
     )
 
     expect_identical(
