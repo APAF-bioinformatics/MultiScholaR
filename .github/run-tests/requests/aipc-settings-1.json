@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of ux-fix2-import-prot-1224 (proteomics import repairs)",
+  "label": "aipc-settings-1",
+  "package_commit": "b7ebbc02bb1108637e104b30cc01ddb0156b787f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzaip-settings-maxquant.R",
+    "test-zzaip-settings-organism.R",
+    "test-zzaip-settings-fragpipe.R",
+    "test-zzaip-settings-dia.R",
+    "test-zzaip-settings-tmt.R",
+    "test-zzaip-settings-psm.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
