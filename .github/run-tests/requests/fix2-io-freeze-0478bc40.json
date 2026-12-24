@@ -1,0 +1,29 @@
+{
+ "requested_by": "UX fix round two, import-omics third audit: record the entry lanes on the corrected head",
+ "label": "fix2-io-freeze-0478bc40",
+ "package_commit": "5e59850d5d639b844223926d6ba37d4430686327",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/ux-fix2-import/freeze.R",
+   "out": "tests/testdata/gui-entry",
+   "out_pattern": "json$",
+   "timeout_minutes": 60
+  }
+ ]
+}
