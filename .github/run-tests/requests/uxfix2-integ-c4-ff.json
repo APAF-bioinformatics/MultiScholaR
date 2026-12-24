@@ -1,0 +1,27 @@
+{
+  "requested_by": "UX fix2 integration lane: PDF letters and three small repairs",
+  "label": "uxfix2 integration c4 fail-first",
+  "package_commit": "6dcd45df6593d8bf8362968456b3cf98264ef72d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-save-figure.R",
+    "test-integration-results.R",
+    "test-integration-record.R",
+    "test-integration-model-names.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
