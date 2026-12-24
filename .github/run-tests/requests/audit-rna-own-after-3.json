@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: own data and script, after (probe corrected, user's RUV panel)",
+  "label": "audit-rna-own-after-3",
+  "package_commit": "feaedf40453dd7bd29a25ea8dfd3a36c5ba6a59d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzrna-after.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
