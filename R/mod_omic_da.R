@@ -256,7 +256,7 @@ registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, in
     output$da_status <- shiny::renderPrint({
         busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
         cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else if (isTRUE(tab$analysis_complete))
-            omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else omicDaReadinessText(tab, workflowData, da, binding))
+            omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else omicDaReadinessText(tab, workflowData, da, binding, input))
     })
     if (!isTRUE(da$model$editable)) {
         output[[da$model$output]] <- shiny::renderText({
@@ -489,7 +489,7 @@ omicDaRunData <- function(tab, workflowData, da, binding) {
 #' What the status says before a run: ready, naming what Run would test, or not ready and what to do (G3-06).
 #' @return The text.
 #' @noRd
-omicDaReadinessText <- function(tab, workflowData, da, binding) {
+omicDaReadinessText <- function(tab, workflowData, da, binding, input = NULL) {
     workflowData$state_update_trigger
     workflowData$tab_status
     busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
@@ -501,10 +501,49 @@ omicDaReadinessText <- function(tab, workflowData, da, binding) {
     })
     if (!is.null(data$refusal)) return(da$texts[["status_waiting"]])
     if (is.null(contrasts) || nrow(contrasts) == 0) return(da$texts[["contrasts_none"]])
-    tested <- paste(omicDaContrastsNames(contrasts), collapse = " and ")
+    check <- omicDaRunCheck(workflowData, da, binding, data$current, contrasts, input)
+    if (!is.null(check$refusal)) return(paste("Not ready:", check$refusal))
+    listed <- function(x) if (length(x) < 2L) x else paste(paste(x[-length(x)], collapse = ", "), "and", x[[length(x)]])
+    tested <- listed(omicDaContrastsNames(contrasts))
     assays <- data$current$assay_names
-    if (length(assays) && !identical(da$assays, "single")) tested <- paste(tested, "in", paste(assays, collapse = " and "))
-    sub("{tested}", tested, da$texts[["status_ready"]], fixed = TRUE)
+    if (length(assays) && !identical(da$assays, "single")) tested <- paste(tested, "in", listed(assays))
+    paste0(sub("{tested}", tested, da$texts[["status_ready"]], fixed = TRUE), check$adjusts)
+}
+
+#' What Run would refuse on the state it would test, and what the model adjusts for, so that the status never says
+#' "Ready" before a refused press: the group's preflight (lipid, metab) and the chosen test's rules (trx), both as the run
+#' applies them, from the state's design and column names (no table is read).
+#' @return `list(refusal, adjusts)`: the refusal's message or NULL, and a sentence to add to the ready text or NULL.
+#' @noRd
+omicDaRunCheck <- function(workflowData, da, binding, current, contrasts, input) {
+    manager <- workflowData$state_manager
+    tryCatch({
+        formula <- if (isTRUE(da$model$editable)) input$formula_string else
+            if (is.function(da$model$formula)) da$model$formula(manager, current$reference)
+        refusal <- NULL
+        if (is.function(da$preflight)) {
+            object <- if (inherits(manager, "DIAStateAdapter")) readWorkflowOmicsShell(binding, manager, current$reference) else
+                readWorkflowOmicsState(binding, manager, current$reference)
+            preflight <- da$preflight(currentS4 = object, contrastsTbl = contrasts, formulaString = formula)
+            if (!isTRUE(preflight$valid)) refusal <- paste(preflight$errors, collapse = "; ")
+        }
+        if (is.null(refusal) && isTRUE(da$test_choice) && is.function(binding$da_test_refusal)) {
+            entries <- if (is.null(da$contrast_entries)) contrasts else da$contrast_entries(contrasts)
+            refusal <- tryCatch({
+                binding$da_test_refusal(manager, current$reference,
+                    list(da_test = daTestMethod(input$da_test), formula_string = formula), entries)
+                NULL
+            }, da_rank_test_refused = function(error) paste0(conditionMessage(error), "\nChoose another test."))
+        }
+        adjustment <- if (isTRUE(da$test_choice) && length(formula)) trxDaAdjustmentTerms(formula)
+        factors <- sum(grepl("^W_[0-9]+$", adjustment))
+        parts <- c(if (factors > 0L) sprintf("%d unwanted factor%s from the normalisation", factors, if (factors == 1L) "" else "s"),
+            if (length(adjustment) > factors) "the batch")
+        list(refusal = refusal, adjusts = if (length(parts)) sprintf(" It also adjusts for %s.", paste(parts, collapse = " and ")))
+    }, error = function(error) {
+        logger::log_warn(sprintf("   The DA tab could not check the run beforehand: %s", conditionMessage(error)))
+        list()
+    })
 }
 
 # ------------------------------------------------------------------------------------------------
