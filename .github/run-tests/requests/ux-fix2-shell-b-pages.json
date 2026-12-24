@@ -1,0 +1,28 @@
+{
+  "requested_by": "shell-b contrast and keyboard on result pages",
+  "label": "shell-b contrast and keyboard on result pages",
+  "package_commit": "8a4f5703d13702ac8b63994fbf95d6fe685754f6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-pages-lipid.R",
+    "test-ux-fix2-shell-pages-metab.R",
+    "test-ux-fix2-shell-pages-trx.R",
+    "test-ux-fix2-shell-pages-dia.R",
+    "test-ux-fix2-shell-pages-limpa.R",
+    "test-ux-fix2-shell-pages-tmtlfq.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
