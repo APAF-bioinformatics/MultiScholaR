@@ -1,0 +1,34 @@
+{
+  "requested_by": "Independent audit of ux-fix-model-1224 (model formula and batch labels)",
+  "label": "audit-model-hash-1",
+  "package_commit": "c67ce47e9aea972023f1f8432c5b44c9d57cb69a",
+  "base_commit": "b44e6c073ca638a6141c3027754d3b60471a9258",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-trx-journey.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-e2e-proteomics-enrichment.R"
+  ],
+  "shards": 11,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
