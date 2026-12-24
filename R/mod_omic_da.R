@@ -311,6 +311,7 @@ omicDaVolcanoPageFrame <- function(page) {
 #' @return The HTML with the script before `</body>`, or at the end when there is none.
 #' @noRd
 daVolcanoPageDocument <- function(page) {
+    return(page) # PROBE: without the click guard
     guard <- paste0("<script>document.addEventListener('click', function(event) {",
         "var link = event.target && event.target.closest && event.target.closest('a[href=\"#\"]');",
         "if (link) event.preventDefault(); }, true);</script>")
