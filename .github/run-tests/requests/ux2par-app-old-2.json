@@ -1,0 +1,25 @@
+{
+  "requested_by": "G1-35 parity: after merging lane da's fix of the load button (project name)",
+  "label": "ux2-session-parity",
+  "package_commit": "d50656ce1d5ef1e3c768a10ee75e00cedc3f50b5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
