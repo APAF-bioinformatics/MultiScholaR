@@ -1,0 +1,27 @@
+{
+ "requested_by": "UX fix round two, import-omics: count card on the merge probe after the singular wording",
+ "label": "import-omics probe card 2",
+ "package_commit": "8db2f33d40c80d05dc75f76f6687eeb5015f640f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-card.R",
+  "test-ux-fix2-import-1224.R",
+  "test-ux-fix2-import-browser.R",
+  "test-e2e-trx-journey.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
