@@ -346,7 +346,10 @@ omicImportFormatStatus <- function(detected_format, labels, sample_columns) {
 #' @param samples The columns the import takes as samples.
 #' @param refusal Why the import would refuse this table; `character()` when it would not.
 #' @noRd
-omicImportCountsStatus <- function(data, id_col, name_col, samples, refusal = character()) {
+omicImportCountsStatus <- function(data, id_col, name_col,
+                                   samples = setdiff(names(data), c(id_col, name_col))[
+                                       !omicsCountNonSample(data, setdiff(names(data), c(id_col, name_col)))],
+                                   refusal = character()) {
     text <- samples[!vapply(data[samples], is.numeric, logical(1))]
     if (!length(samples)) {
         return(shiny::tags$div(class = "alert alert-danger",
