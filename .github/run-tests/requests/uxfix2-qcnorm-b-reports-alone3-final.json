@@ -1,0 +1,28 @@
+{
+ "requested_by": "qcnorm",
+ "label": "reports head 0c975f02b alone, to attribute merge failures",
+ "package_commit": "0c975f02b2eabbec27e3efcc0c6e1e9d3c8cb65e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omics-summary-core.R",
+  "test-omic-summary-module.R",
+  "test-ux-fix-export-audit.R",
+  "test-gui-entry-proteomics.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
