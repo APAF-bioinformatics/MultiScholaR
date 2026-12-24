@@ -158,6 +158,16 @@ library(testthat)
       e2e_switch_workflow_tab(driver, "proteomics", "normalization")
       e2e_click_norm_export(driver, "proteomics")
       expect_no_error(.uxf_wait_note(driver, "to continue later, open this project"))
+      # A Save after the export writes the settings file again; the session still opens in its own project.
+      e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
+      e2e_click_summary_action(driver, "proteomics", "save_workflow_args")
+      e2e_wait_for_idle(driver, timeout = 240000L)
+      e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
+      e2e_click_da_load_session(driver, "proteomics")
+      e2e_wait_for_idle(driver, timeout = 240000L)
+      Sys.sleep(5)
+      cat("UXF after load:", .uxf_notes(driver), "\n")
+      expect_false(grepl("Error loading session", .uxf_notes(driver), fixed = TRUE))
       e2e_switch_workflow_tab(driver, "proteomics", "session_summary")
     }
 

@@ -504,7 +504,8 @@ SAMPLE DETAILS
 ```{r Method Section, echo=FALSE}
 FormatMethodDetails <- function(numbers) {
   # Extract parameters
-  num_assays <- numbers$num_assays %||% 1
+  # NA without a record of the assays (no settings were saved for this analysis).
+  num_assays <- suppressWarnings(as.numeric(numbers$num_assays %||% NA))
   assay_names <- numbers$assay_names %||% "Unknown"
   norm_method <- numbers$normalisation_method %||% "cyclicloess"
 
@@ -545,7 +546,9 @@ FormatMethodDetails <- function(numbers) {
   }
 
   # Multi-assay text
-  assay_text <- if (num_assays > 1) {
+  assay_text <- if (is.na(num_assays)) {
+    "The number of assays in the dataset is not recorded."
+  } else if (num_assays > 1) {
     glue::glue(
       "The dataset contains {num_assays} assays: {assay_names}. ",
       # KIT-236 (D6, I09): what is done per assay; there is no integration step. Not "removed from every assay": a

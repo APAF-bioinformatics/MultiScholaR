@@ -354,7 +354,11 @@ omicSummaryNotCopiedText <- function(optional) {
     names <- vapply(optional, function(failure) {
         label <- failure$display_name %||% basename(as.character(failure$source %||% failure$path %||% "")[1L])
         if (!nzchar(label)) label <- as.character(failure$type %||% "a file")[1L]
-        as.character(label)[1L]
+        written <- as.character(failure$files %||% character())
+        if (!length(written)) return(as.character(label)[1L])
+        sprintf("%s (%s)", as.character(label)[1L], paste(vapply(unique(dirname(written)), function(folder)
+            paste(paste(basename(written[dirname(written) == folder]), collapse = ", "), "in", folder), character(1)),
+            collapse = "; "))
     }, character(1))
     sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
         paste(names, collapse = "; "))
@@ -384,7 +388,7 @@ omicSummaryWrappedText <- function(output) {
 #' @noRd
 omicSummaryCopyStatusText <- function(copied) {
     if (length(copied$failed) > 0L) {
-        return(paste("Files copied to publication directory, but the combined results workbook failed:",
+        return(paste("The copy is incomplete: the combined results workbook failed:",
             workflowSummaryWorkbookFailureText(copied$failed), "[FAIL]"))
     }
     if (length(copied$optional) > 0L) {
@@ -412,7 +416,8 @@ omicSummarySessionStateNote <- function(omicType = "proteomics") {
 #' @noRd
 omicSummaryReport <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
     report <- renderWorkflowSummaryReport(config, workflowData, projectDirs, omicType, label, notify = omicSummaryNotify,
-        progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code))
+        progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code),
+        description = description)
     if (is.null(report$path)) return(invisible(report))
     values$report_generated <- TRUE
     values$report_path <- report$path
