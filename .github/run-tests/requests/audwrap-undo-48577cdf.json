@@ -1,0 +1,20 @@
+{
+  "requested_by": "Independent audit of ux-fix-wrapup-1224: an Undo while a real worker runs a step on another tab (QC fixture and DA publication), at 94557d41",
+  "label": "audwrap-undo-48577cdf",
+  "package_commit": "48577cdf54872ac7c037403b5863a24a3deae8c1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-undo-delta.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
