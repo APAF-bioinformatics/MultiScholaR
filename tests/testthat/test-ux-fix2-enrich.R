@@ -66,3 +66,43 @@ test_that("G1-21: after a run without terms no table of an earlier run stays, an
   expect_identical(dirname(moved_to), paste0(pathway, "_earlier_runs"))
   expect_null(archiveEarlierEnrichmentFiles(pathway, results))
 })
+
+# --- G1-17: a tested term is not a found term ----------------------------------------------------------------------
+
+test_that("G1-17: a list with no significant term shows 0 of the tested number in status, summary, table and zip", {
+  skip_if_not_installed("clusterProfiler")
+  # Three sets of 20 of 100 proteins; the lists are spread evenly over them, so nothing is significant.
+  sets <- data.frame(term = rep(c("GO:1", "GO:2", "GO:3"), each = 20), gene = paste0("P", 1:60))
+  one <- function(genes) {
+    result <- suppressMessages(clusterProfiler::enricher(gene = genes, universe = paste0("P", 1:100), TERM2GENE = sets,
+      pvalueCutoff = 0.05))
+    result <- addEnrichmentFamilyAdjustment(result, "bh_whole_family")
+    attr(result, "enrichment_plot_inputs") <- list(q_cutoff = 0.05, significance_rule = "bh_whole_family")
+    result
+  }
+  stored <- createEnrichmentResults(data.frame(contrasts = "B_vs_A"))
+  stored@enrichment_data <- list(B_vs_A = list(up = one(paste0("P", c(1:2, 21:22, 61:66))),
+    down = one(paste0("P", c(3, 23, 67:74)))))
+  shown <- buildProtEnrichAllContrastResults(stored, list(method = "clusterprofiler"))$B_vs_A$clusterprofiler_results
+
+  rows <- nrow(shown)
+  expect_gt(rows, 0L)
+  expect_identical(shown$Significant, rep("no", rows))
+  expect_identical(which(names(shown) == "Significant"), which(names(shown) == "Description") + 1L)
+  status <- formatProtEnrichStatusText(TRUE, list(method = "clusterprofiler", species_name = "Taxon ID 1"), "B_vs_A",
+    0, 0, 0.05, clusterprofilerResults = shown)
+  expect_match(status, "[WARNING] The analysis finished and found no significant term", fixed = TRUE)
+  summary <- formatProtEnrichClusterProfilerSummaryText(shown, selectedContrast = "B_vs_A")
+  zip <- withr::local_tempfile(fileext = ".zip")
+  writeProtEnrichResultsDownloadArchive(zip, "B_vs_A", list(method = "clusterprofiler", species_name = "Taxon ID 1"), "1",
+    0, 0, 0.05, clusterprofilerResults = shown, tempDir = withr::local_tempdir())
+  out <- withr::local_tempdir()
+  utils::unzip(zip, exdir = out)
+  text <- paste(readLines(file.path(out, "enrichment_analysis_summary.txt")), collapse = "\n")
+  for (place in list(status, summary, text)) {
+    expect_match(place, "Up list: 0 of 3 terms significant.", fixed = TRUE)
+    expect_match(place, "Down list: 0 of 3 terms significant.", fixed = TRUE)
+  }
+  table <- utils::read.delim(file.path(out, "clusterProfileR_results.tsv"))
+  expect_identical(table$Significant, rep("no", rows))
+})

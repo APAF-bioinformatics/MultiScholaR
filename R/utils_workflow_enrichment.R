@@ -101,13 +101,33 @@ buildProtEnrichProcessEnrichmentsArgs <- function(daResultsForEnrichment,
   )
 }
 
+#' Which terms of one clusterProfiler list are significant, and how many terms were tested (G1-17)
+#'
+#' The flag is the run's rule, as the saved table's `significant` column has it (`p_adjust_family` or `qvalue` below the
+#' run's cutoff, both carried by the result's `enrichment_plot_inputs`). The number tested is the saved table's
+#' `family_size`, else the number of size-filtered terms the result holds: the rows are only the tested terms with at
+#' least one listed protein.
+#' @param entry One stored list's result.
+#' @return `list(flag, tested)`, or NULL when the entry is not an `enrichResult` with that value.
+#' @noRd
+enrichmentTermSignificance <- function(entry) {
+  if (!isS4(entry) || !all(c("result", "pvalueCutoff", "geneSets") %in% methods::slotNames(entry))) return(NULL)
+  inputs <- attr(entry, "enrichment_plot_inputs", exact = TRUE)
+  column <- if (identical(inputs$significance_rule, "bh_whole_family")) "p_adjust_family" else "qvalue"
+  if (!column %in% names(entry@result)) return(NULL)
+  flag <- entry@result[[column]] < (inputs$q_cutoff %||% entry@pvalueCutoff)
+  tested <- if (length(entry@result$family_size)) entry@result$family_size[[1L]] else length(entry@geneSets)
+  list(flag = !is.na(flag) & flag, tested = as.integer(tested))
+}
+
 #' The per-comparison results tables the enrichment tab shows, built from an `EnrichmentResults`
 #'
 #' Each comparison's up and down results are bound into one table per method, with `directionality` and
 #' `analysis_method` added. On the g:Profiler route (KIT-226, VAL-196) g:Profiler returns only adjusted p-values:
 #' `p.adjust` holds the service's `p_value` (no `pvalue` or `qvalue` column is made), `p_adjust_method` the correction
 #' each direction's answer states (`gprofilerAdjustmentMethod`), and `Count` the answer's `intersection_size` (the
-#' list's genes annotated to the term). The clusterProfiler route's tables are bound as they are.
+#' list's genes annotated to the term). The clusterProfiler route's tables gain a `Significant` column (yes or no) after
+#' the term's name, and the attribute `term_counts`: per direction the significant and the tested number of terms (G1-17).
 #' @param enrichmentResults `EnrichmentResults`.
 #' @param methodInfo List whose `method` is `"gprofiler2"` or `"clusterprofiler"`.
 #' @param isEnrichResultFn,catFn Injectable `methods::is` and `cat`.
@@ -181,6 +201,14 @@ buildProtEnrichAllContrastResults <- function(enrichmentResults,
       contrastResults$gprofiler_results <- gprofilerResults
     } else if (identical(methodInfo$method, "clusterprofiler")) {
       clusterprofilerResults <- data.frame()
+      termCounts <- list()
+      addSignificance <- function(table, entry, direction) {
+        found <- enrichmentTermSignificance(entry)
+        if (is.null(found)) return(table)
+        termCounts[[direction]] <<- c(significant = sum(found$flag), tested = found$tested)
+        table$Significant <- ifelse(found$flag, "yes", "no")
+        dplyr::relocate(table, "Significant", .after = dplyr::any_of(c("ID", "Description")) |> utils::tail(1L))
+      }
 
       if (!is.null(contrastEnrichment$up) || !is.null(contrastEnrichment$down)) {
         if (!is.null(contrastEnrichment$up)) {
@@ -189,7 +217,7 @@ buildProtEnrichAllContrastResults <- function(enrichmentResults,
           if (!is.null(upResults) &&
               (isTRUE(isEnrichResultFn(upResults, "enrichResult")) || upHasResultSlot) &&
               nrow(upResults@result) > 0) {
-            upDf <- upResults@result
+            upDf <- addSignificance(upResults@result, upResults, "up")
             upDf$directionality <- "up"
             upDf$analysis_method <- "clusterprofiler"
             clusterprofilerResults <- rbind(clusterprofilerResults, upDf)
@@ -202,7 +230,7 @@ buildProtEnrichAllContrastResults <- function(enrichmentResults,
           if (!is.null(downResults) &&
               (isTRUE(isEnrichResultFn(downResults, "enrichResult")) || downHasResultSlot) &&
               nrow(downResults@result) > 0) {
-            downDf <- downResults@result
+            downDf <- addSignificance(downResults@result, downResults, "down")
             downDf$directionality <- "down"
             downDf$analysis_method <- "clusterprofiler"
             clusterprofilerResults <- rbind(clusterprofilerResults, downDf)
@@ -210,6 +238,7 @@ buildProtEnrichAllContrastResults <- function(enrichmentResults,
         }
       }
 
+      if (length(termCounts)) attr(clusterprofilerResults, "term_counts") <- termCounts
       contrastResults$clusterprofiler_results <- clusterprofilerResults
     }
 

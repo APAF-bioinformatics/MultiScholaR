@@ -3498,6 +3498,7 @@ omicGuiMetabImport <- function() {
         # runs in the validation (:137-138) and the duplicate message lists the names (:29).
         assay_names = list(rule = "skip_incomplete", path_pattern = "[/\\\\\r\n\t]",
             messages = c(required = "Metabolomics import requires non-empty assay names.",
+                pair = "Second metabolomics assay requires both a file and an assay name",
                 path = "Assay names must not contain path separators or control characters.",
                 duplicate = "Duplicate metabolomics assay names are not allowed: ")),
         # processing:557, :588, :270, :79, :435

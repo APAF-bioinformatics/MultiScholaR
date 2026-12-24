@@ -31,6 +31,21 @@ enrichmentSignificanceLabel <- function(significance_rule) {
   rules$label[match(significance_rule %||% "qvalue", rules$rule)]
 }
 
+#' DRAFT wording (the owner sets it): one line per list, the significant of the tested terms (G1-17); a list not tested
+#' or without proteins says so instead.
+#' @param counts The table's `term_counts`. @param notes `protEnrichDirectionNotes`.
+#' @param directions The directions wanted.
+#' @noRd
+protEnrichSignificantLines <- function(counts, notes, directions = c("up", "down")) {
+  vapply(directions, function(direction) {
+    if (!is.na(notes[direction])) return(notes[[direction]])
+    list_name <- c(up = "Up list", down = "Down list")[[direction]]
+    found <- counts[[direction]]
+    if (is.null(found)) return(sprintf("%s: 0 terms significant.", list_name))
+    sprintf("%s: %d of %d terms significant.", list_name, found[["significant"]], found[["tested"]])
+  }, character(1), USE.NAMES = FALSE)
+}
+
 formatProtEnrichStatusText <- function(analysisComplete,
                                        methodInfo = NULL,
                                        selectedContrast = NULL,
@@ -47,8 +62,18 @@ formatProtEnrichStatusText <- function(analysisComplete,
     gprofilerCount <- if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0
     clusterprofilerCount <- if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0
 
+    # G1-17: on the clusterProfiler route the table also holds terms that are not significant; they are not counted as
+    # found.
+    counts <- attr(clusterprofilerResults, "term_counts")
+    none_significant <- !is.null(counts) && sum(vapply(counts, function(found) found[["significant"]], numeric(1))) == 0
+    found_lines <- if (is.null(counts)) {
+      c(sprintf("* gprofiler2: %d terms", gprofilerCount), sprintf("* clusterProfileR: %d terms", clusterprofilerCount))
+    } else protEnrichSignificantLines(counts, protEnrichDirectionNotes(notTested, noList, selectedContrast,
+      c(up = "Up list", down = "Down list")))
     # KIT-345 (P01; DRAFT): a finished run with no terms is a warning, not an [OK].
-    header <- if (gprofilerCount + clusterprofilerCount == 0) {
+    header <- if (none_significant) {
+      "[WARNING] The analysis finished and found no significant term for this comparison. Check that the organism below matches your data."
+    } else if (gprofilerCount + clusterprofilerCount == 0) {
       # Nothing tested: both directions have no list or were not tested; the organism is named only when terms were looked for.
       nothing_tested <- length(selectedContrast) == 1L && length(protEnrichDirectionNotes(notTested, noList, selectedContrast,
         c(up = "up", down = "down"))) == 2L
@@ -71,8 +96,7 @@ formatProtEnrichStatusText <- function(analysisComplete,
       sprintf("Organism: %s\n", methodInfo$species_name),
       "",
       "Results Available:",
-      sprintf("* gprofiler2: %d terms", gprofilerCount),
-      sprintf("* clusterProfileR: %d terms", clusterprofilerCount),
+      paste(found_lines, collapse = "\n"),
       "",
       "[OK] Results saved to workflow state",
       sep = "\n"
@@ -229,6 +253,13 @@ formatProtEnrichClusterProfilerSummaryText <- function(clusterprofilerResults,
   small <- protEnrichSmallListNotes(smallList, selectedContrast, c(up = "Up-regulated", down = "Down-regulated")) # KIT-429
   if (is.null(clusterprofilerResults) || nrow(clusterprofilerResults) == 0) {
     return(paste(c("No clusterProfileR results available.", notes, small), collapse = "\n"))
+  }
+
+  counts <- attr(clusterprofilerResults, "term_counts")
+  if (!is.null(counts)) { # G1-17
+    lines <- protEnrichSignificantLines(counts, notes,
+      if (identical(directionFilter, "all")) c("up", "down") else directionFilter)
+    return(paste(c(lines, small, "", "Results displayed in table below."), collapse = "\n"))
   }
 
   tryCatch({
@@ -791,7 +822,12 @@ writeProtEnrichResultsDownloadArchive <- function(file,
       "",
       "## Results Summary:",
       paste("gprofiler2 terms:", if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0),
-      paste("clusterProfileR terms:", if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0),
+      if (is.null(attr(clusterprofilerResults, "term_counts"))) {
+        paste("clusterProfileR terms:", if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0)
+      } else { # G1-17
+        paste(protEnrichSignificantLines(attr(clusterprofilerResults, "term_counts"), protEnrichDirectionNotes(notTested,
+          noList, selectedContrast, c(up = "Up list", down = "Down list"))), collapse = "\n")
+      },
       stringdbLine,
       "",
       "## Files Included:",
