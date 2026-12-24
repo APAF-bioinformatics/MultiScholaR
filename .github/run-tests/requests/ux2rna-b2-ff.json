@@ -1,0 +1,21 @@
+{
+  "requested_by": "ux fix2 rna-session corrections: audit tests, audited head",
+  "label": "ux2rna-b2-ff",
+  "package_commit": "68f807fdb6680cafc4bd2294e53aff896d39b114",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-rna-session.R",
+    "test-ux-fix-trx-session.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
