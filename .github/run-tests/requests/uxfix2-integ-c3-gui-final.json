@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX fix2 integration lane: the changed test file at the final head",
+  "label": "uxfix2 integration c3 gui at final head",
+  "package_commit": "f35f5107042e5ab43bc0b9de64e3f89bb8d59515",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-integration-gui.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
