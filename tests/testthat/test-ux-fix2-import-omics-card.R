@@ -58,7 +58,7 @@ test_that("the count card is red with no sample column or with text in one, name
     "Read as: 1 gene, 1 sample. Gene ID column: GeneID. Gene name column: GeneName.", fixed = TRUE)
   none <- html(one[c("GeneID", "GeneName")], "GeneID", "GeneName")
   expect_match(none, "alert-danger", fixed = TRUE)
-  expect_match(none, "No sample columns are left. A count table needs a gene ID column and one column", fixed = TRUE)
+  expect_match(none, "No sample column is ticked. Tick at least one sample column.", fixed = TRUE)
   one$S2 <- "x"
   text <- html(one, "GeneID", "GeneName")
   expect_match(text, "alert-danger", fixed = TRUE)

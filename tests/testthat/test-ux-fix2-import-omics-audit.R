@@ -84,7 +84,6 @@ test_that("B2: mixed and ambiguous marks are refused with the column and the val
     expect_match(bad("WT_1", 1:8, "1,234", omic = omic), "Column 'WT_1' holds \"1,234\"", fixed = TRUE)
   }
   expect_match(bad("KO_3", 2, "1,234", ",", TRUE), "Column 'KO_3' holds \"1,234\"", fixed = TRUE)
-  expect_match(bad("KO_3", 2, "1,234,567"), "holds \"1,234,567\"", fixed = TRUE)
   expect_match(bad("WT_2", 4, "1.100", ";"), "holds \"1.100\"", fixed = TRUE)
   mixed <- audit_table(decimal = ",")
   mixed$Version <- "1.5"
@@ -225,11 +224,11 @@ test_that("B4: gene identifiers, positions and row numbers are not samples", {
   x <- audit_table("GeneID", whole = TRUE)
   x$EntrezID <- 7000L + seq_len(8)
   x$Start <- 100L * seq_len(8)
-  x <- cbind(n = seq_len(8), x)
+  x <- cbind(index = seq_len(8), x)
   path <- audit_write(x, "ids.tsv")
   expect_identical(previewTrxCountsImport(path)$import_result$sample_columns, audit_samples)
   lines <- readLines(path)
-  lines[[1]] <- sub("^n\t", "\t", lines[[1]])
+  lines[[1]] <- sub("^index\t", "\t", lines[[1]])
   writeLines(lines, path)
   preview <- previewTrxCountsImport(path)
   expect_identical(preview$import_result$sample_columns, audit_samples)
@@ -297,4 +296,159 @@ test_that("M4: the card is red whenever Process would refuse, without internal c
       expect_match(text("validation_summary"), "negative value", fixed = TRUE, info = omic)
     })
   }
+})
+
+# Re-audit (N1-N6, thousands marks): made-up data only.
+
+audit_lines <- function(..., dir = tempfile(), name = "table.tsv") {
+  dir.create(dir, showWarnings = FALSE)
+  path <- file.path(dir, name)
+  writeLines(c(...), path)
+  path
+}
+
+audit_notes <- function(preview) {
+  omicImportNumberNoteLines(preview$import_result$number_notes, preview$import_result$sample_columns)
+}
+
+audit_position <- function(position = TRUE) {
+  x <- data.frame(id = c("F1", "F2", "F3", "F4"), Name = paste("Compound", 1:4), KO_1 = c("1,234", "567", "890", "1,001"),
+    KO_2 = c("656122", "90254", "173894", "275782"))
+  names(x)[1] <- "Alignment ID"
+  if (position) x$Position <- c("9,12", "9", "11", "9,12")
+  x
+}
+
+test_that("N1: another column's decimal comma does not silently settle a column that could be thousands", {
+  comma <- paste("Numbers are read with a decimal comma: 1,234 in column KO_1 is read as 1.234.",
+    "Check that this is right.")
+  for (omic in c("lipidomics", "metabolomics")) {
+    preview <- audit_preview(omic, audit_write(audit_position(), "posn.txt"))
+    expect_identical(preview$assay_data$KO_1[[1]], 1.234)
+    expect_identical(audit_notes(preview), comma, info = omic)
+  }
+  # A column the app knows is not a sample settles nothing.
+  known <- audit_position(FALSE)
+  known[["Average Mz"]] <- c("255,23", "300,11", "412,5", "500,25")
+  expect_error(audit_preview("metabolomics", audit_write(known, "known.txt")), "Column 'KO_1' holds \"1,234\"",
+    fixed = TRUE)
+  # An ordinary table with decimal commas asks nothing.
+  plain <- audit_table(decimal = ",")
+  plain$KO_2[1:2] <- c("0,123", "12,345")
+  expect_identical(audit_notes(audit_preview("metabolomics", audit_write(plain, "plain.txt"))), character())
+})
+
+test_that("N1: points that could be thousands are named, and ordinary points are not", {
+  x <- audit_table(n = 4L, whole = TRUE)
+  x$KO_1 <- c("1.100", "567", "890", "25.000")
+  line <- "Numbers are read with a decimal point: 1.100 in column KO_1 is read as 1.1. Check that this is right."
+  for (case in list(list("t.tsv", "\t"), list("c.csv", ","))) {
+    preview <- audit_preview("metabolomics", audit_write(x, case[[1]], case[[2]]))
+    expect_identical(audit_notes(preview), line)
+  }
+  whole <- x
+  whole$KO_1 <- c("1.000", "567", "890", "25.000")
+  expect_identical(audit_notes(audit_preview("metabolomics", audit_write(whole, "w.tsv"))),
+    sub("1.100 in column KO_1 is read as 1.1", "1.000 in column KO_1 is read as 1", line, fixed = TRUE))
+  for (values in list(c("0.123", "0.456", "0.789", "0.250"), sprintf("%.1f", 174028.5 + 1:4),
+      c("1.100", "567", "890", "2.5"))) {
+    x$KO_1 <- values
+    expect_identical(audit_notes(audit_preview("metabolomics", audit_write(x, "o.tsv"))), character())
+  }
+})
+
+test_that("N2: gene identifiers that run 1 to n stay the gene ID, and only named row numbers give way", {
+  id <- function(...) {
+    x <- data.frame(..., KO_1 = c(6, 9, 4, 1), check.names = FALSE)
+    previewTrxCountsImport(audit_write(x, "g.tsv"))
+  }
+  for (name in c("gene_id", "geneid", "entrez", "EntrezID", "Gene")) {
+    x <- stats::setNames(data.frame(1:4, c(5, 8, 4, 1)), c(name, "S1"))
+    preview <- id(x)
+    expect_identical(preview$updates$id$selected, name)
+    expect_identical(preview$import_result$sample_columns, c("S1", "KO_1"), info = name)
+  }
+  expect_identical(id(row = 1:4, symbol = c("a", "b", "c", "d"))$updates$id$selected, "symbol")
+  expect_identical(id(index = 1:4, S1 = c(5, 8, 4, 1))$updates$id$selected, "index")
+  expect_identical(id(index = 1:4, gene_id = c(70, 71, 72, 73))$updates$id$selected, "gene_id")
+})
+
+test_that("N3: an identifier column of lists never refuses a table with decimal points", {
+  x <- audit_table()
+  x$PubChem <- rep("5793,64689", 8)
+  preview <- audit_preview("metabolomics", audit_write(x, "cid.txt"))
+  expect_identical(preview$assay_data$PubChem[[1]], "5793,64689")
+  expect_false("PubChem" %in% preview$import_result$sample_columns)
+  names(x)[ncol(x)] <- "Codes"
+  x$Codes <- rep("12,5", 8)
+  expect_error(audit_preview("metabolomics", audit_write(x, "codes.txt")),
+    "If column 'KO_1' or column 'Codes' is not a sample, remove it from the file.", fixed = TRUE)
+})
+
+test_that("N4: a count table with semicolons and points between thousands is refused", {
+  path <- audit_lines("GeneID;S1;S2", "A;1.000;25.000", "B;2.000;3.500", name = "counts.csv")
+  expect_error(previewTrxCountsImport(path), "Column 'S1' holds \"1.000\"", fixed = TRUE)
+})
+
+test_that("N5: left-out columns are checked before they can be ticked", {
+  head <- "Alignment ID;Name;Reference_1;KO_1;KO_2"
+  thousands <- audit_preview("metabolomics", audit_lines(head, "F1;a;1.100;5;6", "F2;b;2.200;7;8", name = "t.csv"))
+  expect_identical(thousands$assay_data$Reference_1, c("1.100", "2.200"))
+  commas <- audit_preview("metabolomics", audit_lines(head, "F1;a;12,5;5;6", "F2;b;3,25;7;8", name = "c.csv"))
+  expect_identical(commas$assay_data$Reference_1, c(12.5, 3.25))
+  expect_identical(commas$assay_data$KO_1, c(5, 7))
+  both <- audit_preview("metabolomics", audit_lines(head, "F1;a;12,5;5,5;6", "F2;b;3,25;7;8", name = "b.csv"))
+  expect_identical(both$assay_data$Reference_1, c(12.5, 3.25))
+})
+
+test_that("N6: numbers with a space or an apostrophe between thousands are named, not dropped without a word", {
+  for (mark in c(" ", "\u00a0", "'")) {
+    x <- audit_table(whole = TRUE)
+    x$KO_1 <- paste0(1:8, mark, "234")
+    preview <- audit_preview("metabolomics", audit_write(x, "s.tsv", quote = TRUE))
+    expect_false("KO_1" %in% preview$import_result$sample_columns)
+    expect_identical(audit_notes(preview), paste0("These columns were not read as numbers, because a space or an ",
+      "apostrophe separates their thousands, for example \"1", mark, "234\": KO_1. Save the table without ",
+      "thousands separators, then choose it again."))
+  }
+})
+
+test_that("Thousands commas that nothing contradicts are read, with every 1,234 in the file", {
+  x <- audit_table(n = 3L, whole = TRUE)
+  x$KO_1 <- c("1,234,567", "2", "3")
+  x$KO_2 <- c("1,234", "5", "6")
+  x$WT_1 <- c("1,234.5", "0.5", "7")
+  x$PubChem <- c("5793,64689", "1,23", "4")
+  for (case in list(list("t.tsv", "\t", FALSE), list("c.csv", ",", TRUE), list("s.csv", ";", FALSE))) {
+    preview <- audit_preview("metabolomics", audit_write(x, case[[1]], case[[2]], case[[3]]))
+    expect_identical(preview$assay_data$KO_1, c(1234567, 2, 3), info = case[[1]])
+    expect_identical(preview$assay_data$KO_2, c(1234, 5, 6))
+    expect_identical(preview$assay_data$WT_1, c(1234.5, 0.5, 7))
+    expect_identical(preview$assay_data$PubChem, x$PubChem)
+    expect_identical(audit_notes(preview), character())
+  }
+  counts <- previewTrxCountsImport(audit_lines("GeneID\tS1", "A\t1,234,567", "B\t1,234", name = "n.tsv"))
+  expect_identical(counts$assay_data$S1, c(1234567, 1234))
+  x$Position <- c("9,12", "9", "11")
+  expect_error(audit_preview("metabolomics", audit_write(x, "bad.tsv")),
+    "Column 'Position' holds \"9,12\" and column 'WT_1' holds \"1,234.5\"", fixed = TRUE)
+})
+
+test_that("A deleted file and an empty set of ticks are each said plainly at Process", {
+  skip_if_not(workflowOwnerCapable())
+  path <- audit_write(audit_table(), "gone.tsv")
+  audit_server("metabolomics", {
+    session$setInputs(assay1_name = "A", vendor_format = "msdial", sanitize_names = FALSE, negative_handling = "missing")
+    select_file("assay1", path)
+    session$setInputs(sample_tick = character())
+    expect_match(paste(output$validation_summary$html), OMIC_IMPORT_NO_SAMPLE_TEXT, fixed = TRUE)
+    session$setInputs(process_import = 1)
+    expect_true(any(grepl(OMIC_IMPORT_NO_SAMPLE_TEXT, shown, fixed = TRUE)))
+    reads <- local_data$choice
+    unlink(path)
+    session$setInputs(process_import = 2)
+    expect_true(any(grepl("is no longer on disk, so nothing was imported: gone.tsv", shown, fixed = TRUE)))
+    expect_identical(local_data$choice, reads)
+    expect_null(local_data$assay1_error)
+  })
 })
