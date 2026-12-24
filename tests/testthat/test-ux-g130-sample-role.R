@@ -140,3 +140,28 @@ test_that("the DIA-limpa quantification fits its detection curve through the one
     testthat::local_mocked_bindings(omicsPooledInDpcFit = function() FALSE)
     expect_equal(fitted(), curve(values[, !colnames(values) %in% pooled]))
 })
+
+test_that("an RNA design with a blank sample passes the save check", {
+    runs <- paste0("S", 1:7)
+    assays <- list(counts = cbind(data.frame(GeneID = c("G1", "G2"), GeneName = c("N1", "N2")),
+        as.data.frame(matrix(1:14, nrow = 2L, dimnames = list(NULL, runs)))))
+    mapping <- list(lipid_id_col = "GeneID", annotation_col = "GeneName", sample_columns = runs)
+    suppressMessages(shiny::testServer(mod_omic_design_builder_server, args = list(data_tbl = function() assays,
+        config_list = shiny::reactive(list(deAnalysisParameters = list(formula_string = "~ 0 + group"))),
+        column_mapping = shiny::reactive(mapping), config = omicGuiConfig("transcriptomics")), {
+        session$flushReact()
+        for (group in c("Ctrl", "Trt")) {
+            session$setInputs(new_factor = group)
+            session$setInputs(add_factor = match(group, c("Ctrl", "Trt")))
+        }
+        session$setInputs(selected_runs = runs[1:3], factor1_select = "Ctrl", factor2_select = "",
+            factor3_select = "", replicate_start = 1L, assign_metadata = 1L)
+        session$setInputs(selected_runs = runs[4:7], factor1_select = "Trt", assign_metadata = 2L)
+        session$setInputs(sample_role_runs = "S7", sample_role_type = "blank", set_sample_role = 1L)
+        session$setInputs(formula_string = "~ 0 + group", save_results = 1L)
+        saved <- result_rv()
+        expect_identical(as.character(saved$design_matrix$Run), runs[1:6])
+        expect_identical(saved$excluded_runs, "S7")
+        expect_identical(trxDesignCheck(saved, mapping), list(valid = TRUE, errors = character()))
+    }))
+})
