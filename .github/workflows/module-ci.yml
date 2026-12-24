@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - "**"
+      - "!ux-desktop-shell-1224" # UX test-only branch: installed-app check; no module CI
     tags:
       - "v*"
   pull_request:
