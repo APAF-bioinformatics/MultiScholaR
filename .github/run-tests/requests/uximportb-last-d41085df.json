@@ -1,0 +1,31 @@
+{
+  "requested_by": "UX fix2 import-prot round 2: final head, affected files and R CMD check",
+  "label": "uximportb-last-d41085df",
+  "package_commit": "d41085df7980b530706f790b1cf7c37e9e5a44ce",
+  "base_commit": "e9878ca0150181a7eb54b77ec59b561a2132cd8e",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-1224.R",
+    "test-ux-fix2-import-browser.R",
+    "test-prot-04-design.R",
+    "test-prot-import-quantity-text.R",
+    "test-prot-import-tmt-direct-shared.R",
+    "test-module-ci-prot-import.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
