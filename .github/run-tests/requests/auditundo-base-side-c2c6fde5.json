@@ -1,0 +1,120 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: base-side",
+  "package_commit": "c2c6fde505447540dfef892f985f328c3396be68",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-base",
+        "prot_dia",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-base-prot_dia"
+      },
+      "out": "ux-out/audit-base-prot_dia",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-base",
+        "prot_dia_limpa",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-base-prot_dia_limpa"
+      },
+      "out": "ux-out/audit-base-prot_dia_limpa",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-base",
+        "prot_tmt",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-base-prot_tmt"
+      },
+      "out": "ux-out/audit-base-prot_tmt",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-base",
+        "prot_lfq",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-base-prot_lfq"
+      },
+      "out": "ux-out/audit-base-prot_lfq",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-base",
+        "lipid_canonical",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-base-lipid_canonical"
+      },
+      "out": "ux-out/audit-base-lipid_canonical",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-base",
+        "metab_lc",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-base-metab_lc"
+      },
+      "out": "ux-out/audit-base-metab_lc",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-base",
+        "trx_screen",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-base-trx_screen"
+      },
+      "out": "ux-out/audit-base-trx_screen",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
