@@ -247,6 +247,26 @@ run_case <- function() {
       step("everything undone", { qc_tab(x, "", page); undo_until(x, button, NULL, "all-undone"); shot(x, "all-undone", "everything undone"); probe(x, "all-undone") })
       step("floor", { normalise(x, how, "floor"); analyse(x, "floor"); summarise(x, "floor", TRUE) })
     },
+    # everything undone, the design saved again: does the table come back and does Quality Control work again?
+    resave = {
+      step("qc", stages$qc(x)); probe(x, "qc")
+      step("undo everything", undo_everything(x))
+      step("save design again", {
+        go(x, "design_matrix")
+        press(x, id("design_matrix", "builder-save_results"), "Save Design again", 300)
+        for (i in 1:2) {
+          open <- js(x, "Array.from(document.querySelectorAll('.modal button')).filter(function(b){return b.checkVisibility();}).map(function(b){return b.id+'~'+b.innerText.trim();}).join('|')")
+          note(paste("window buttons", i), open)
+          chosen <- grep("cancel|keep|close|~$|dismiss", strsplit(open %||% "", "|", fixed = TRUE)[[1L]], ignore.case = TRUE, value = TRUE, invert = TRUE)
+          if (length(chosen) && nzchar(sub("~.*", "", chosen[[1L]]))) press(x, sub("~.*", "", chosen[[1L]]), paste("window:", sub(".*~", "", chosen[[1L]])), 300)
+        }
+        shot(x, "design-saved-again", "the design saved again after everything was undone"); probe(x, "design-saved-again")
+      })
+      step("qc again", stages$qc(x)); shot(x, "qc-again", "Quality Control done again"); probe(x, "qc-again")
+      step("normalise", normalise(x, "skip", "again"))
+      if (limpa) step("covariates", covariates(x, "again"))
+      step("da", analyse(x, "again"))
+    },
     # every later button after a changed step, without normalising again; then the old export; then the right order
     later = {
       step("qc", stages$qc(x)); probe(x, "qc")
