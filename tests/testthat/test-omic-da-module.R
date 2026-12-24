@@ -178,7 +178,7 @@ omicDaW1FrozenUi <- list(
             "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
             "Contrasts defined in design matrix",
-            "Load the data you exported after normalisation, to start the differential analysis."),
+            "Only needed to continue an analysis you saved earlier."),
         choices = list(
             `de-da_significance_method` = c("bh=Benjamini-Hochberg adjusted p-value selected", "storey=Storey q-value"),
             `de-heatmap_assay` = "Combined=Combined selected",
@@ -255,7 +255,7 @@ omicDaW1FrozenUi <- list(
             "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
             "Contrasts defined in design matrix",
-            "Load the data you exported after normalisation, to start the differential analysis."),
+            "Only needed to continue an analysis you saved earlier."),
         choices = list(
             `de-da_significance_method` = c("bh=Benjamini-Hochberg adjusted p-value selected", "storey=Storey q-value"),
             `de-heatmap_assay` = "Combined=Combined selected",
@@ -1097,7 +1097,7 @@ omicDaW1Frozen[["lipid_refusals"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1125,7 +1125,7 @@ omicDaW1Frozen[["lipid_refusals"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1236,7 +1236,7 @@ omicDaW1Frozen[["lipid_no_contrasts"]] <- list(
             cluster_summary = "<req>",
             contrasts_display = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab.",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1268,7 +1268,7 @@ omicDaW1Frozen[["lipid_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "Missing_vs_WT", da_residual_df_lines = "<NULL>",
             da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1302,7 +1302,7 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1973,7 +1973,7 @@ omicDaW1Frozen[["metab_refusals"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2001,7 +2001,7 @@ omicDaW1Frozen[["metab_refusals"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2026,7 +2026,7 @@ omicDaW1Frozen[["metab_mismatch"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2061,7 +2061,7 @@ omicDaW1Frozen[["metab_reordered"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2097,7 +2097,7 @@ omicDaW1Frozen[["metab_no_contrasts"]] <- list(
             cluster_summary = "<req>",
             contrasts_display = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab.",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2129,7 +2129,7 @@ omicDaW1Frozen[["metab_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "Missing_vs_WT", da_residual_df_lines = "<NULL>",
             da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2161,7 +2161,7 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
