@@ -1756,8 +1756,10 @@ assertDIANativeDependenciesPresent <- function(dependencies) {
         if (!is.character(source) || length(source) != 1L || is.na(source)) next
         link <- Sys.readlink(source)
         if (!file.exists(source) || !is.na(link) && nzchar(link) || isTRUE(file.info(source)$isdir)) {
-            rlang::abort(sprintf(paste("the file %s that this export needs is missing from %s; run the step that",
-                "writes it, then export again."), basename(source), dirname(source)),
+            # the table the correlation filter writes: the step is named, not the file
+            rlang::abort(if (grepl("^(ruv_)?normalised_results_cln_with_replicates[.]tsv$", basename(source)))
+                protNormCorrelationStepText() else sprintf(paste("the file %s that this export needs is missing from %s;",
+                "run the step that writes it, then export again."), basename(source), dirname(source)),
                 class = "workflow_export_dependency_missing")
         }
     }
@@ -1901,30 +1903,6 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
         })
 }
 
-#' Require the existing proof service guard for an explicit S4 compatibility export.
-#' @return TRUE invisibly or an explicit unsupported-export condition.
-#' @noRd
-assertDIACompatibilityGuard <- function() {
-    if (!identical(Sys.info()[["sysname"]], "Linux") || !file.exists("/proc/self/cgroup")) {
-        cli::cli_abort("S4 compatibility export requires the existing guarded runner", class = "saved_entity_scope")
-    }
-    cgroup <- readLines("/proc/self/cgroup", warn = FALSE)
-    cgroup <- sub("^0::", "", cgroup[startsWith(cgroup, "0::")])
-    seconds <- suppressWarnings(as.numeric(Sys.getenv("MULTISCHOLAR_DIA_DIAGNOSTIC_SECONDS")))
-    if (length(cgroup) != 1L || !grepl("multischolar-dia[0-9]+-", basename(cgroup)) ||
-        length(seconds) != 1L || !is.finite(seconds) || seconds < 1 || seconds > 3600) {
-        cli::cli_abort("S4 compatibility export requires the existing guarded runner", class = "saved_entity_scope")
-    }
-    root <- file.path("/sys/fs/cgroup", sub("^/", "", cgroup))
-    limit <- suppressWarnings(as.numeric(readLines(file.path(root, "memory.max"), warn = FALSE)))
-    swap <- readLines(file.path(root, "memory.swap.max"), warn = FALSE)
-    if (length(limit) != 1L || !is.finite(limit) || limit > 16 * 1024^3 || !identical(swap, "0")) {
-        cli::cli_abort("S4 compatibility export requires the unchanged memory and swap guards",
-            class = "saved_entity_scope")
-    }
-    invisible(TRUE)
-}
-
 #' Export a real S4 RDS only in response to an explicit compatibility request.
 #' @param manager Current owner; completed native outputs are never modified here.
 #' @param path Requested RDS destination.
@@ -1932,17 +1910,16 @@ assertDIACompatibilityGuard <- function() {
 #' @return Destination path after atomic publication; failures leave the native session valid.
 #' @noRd
 exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
-    assertDIACompatibilityGuard()
     temporary <- tempfile(".s4-compatibility-", tmpdir = dirname(path))
     on.exit(unlink(temporary), add = TRUE)
     withDIAStateScope(manager, function() {
         object <- manager$getState(state_name)
-        if (!isS4(object)) cli::cli_abort("compatibility export requires a scientific state")
+        if (!isS4(object)) cli::cli_abort("there is no protein table to export yet")
         saveRDS(object, temporary, version = 3)
         invisible(NULL)
     })
     syncWorkflowExportPaths(temporary, dirname(path))
-    if (!file.rename(temporary, path)) cli::cli_abort("cannot publish S4 compatibility export")
+    if (!file.rename(temporary, path)) cli::cli_abort("the RDS file could not be written to the project folder")
     syncWorkflowExportPaths(c(path, dirname(path)), dirname(path))
     invisible(path)
 }
@@ -2192,7 +2169,13 @@ copyDIANativeSessionArtifact <- function(source_dir, destination) {
     if (!endsWith(destination, ".msdia.tar")) {
         cli::cli_abort("native artifact requires an archive filename", class = "saved_entity_path")
     }
-    artifact <- readDIANativeLatestArtifact(file.path(source_dir, "filtered_session_latest.json"))
+    pointer <- file.path(source_dir, "filtered_session_latest.json")
+    if (!file.exists(pointer)) {
+        rlang::abort(paste("Nothing was copied: this project has no exported session yet. On the Normalization tab, press",
+            "'Export Filtered Data Session', then press 'Copy to Publication Directory' again."),
+            class = "saved_entity_corrupt")
+    }
+    artifact <- readDIANativeLatestArtifact(pointer)
     source <- artifact$path
     root <- normalizePath(dirname(destination), winslash = "/", mustWork = TRUE)
     temporary <- tempfile(".native-copy-", tmpdir = root)

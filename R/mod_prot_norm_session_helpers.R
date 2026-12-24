@@ -5,6 +5,15 @@ canProtNormExportFilteredSession <- function(
   isTRUE(correlationFilteringComplete) && !is.null(correlationFilteredObj)
 }
 
+#' What an export button says when it is pressed before the correlation filter step (or again after a new
+#' normalisation run, which removes the filter's table).
+#' @return A string.
+#' @noRd
+protNormCorrelationStepText <- function() {
+  paste("Press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)' on the Normalization",
+    "tab first, then export.")
+}
+
 #' The refusal of a session export whose current table is not the normalisation tab's last result (KIT-206, VAL-134
 #' (1); parity with VAL-105 (2)): "Export Filtered Data Session", the Summary's archive refresh and the S4
 #' compatibility download. The head passes when it is the result itself, or when its table's components are the

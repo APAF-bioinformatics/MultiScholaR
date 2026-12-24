@@ -365,14 +365,18 @@ copyToResultsSummary <- function(omic_type,
             files_to_copy <- c(files_to_copy, list(list(source = factors_design, dest = "QC_figures", is_dir = FALSE,
                 display_name = "RUV factors against the study design")))
         }
+        # Only Save Heatmap writes this folder; without a saved heat map there is nothing to copy.
+        heatmap_dir <- file.path(current_paths$publication_graphs_dir, "Heatmap")
+        heatmap_saved <- length(list.files(heatmap_dir, recursive = TRUE)) > 0L
         files_to_copy <- c(files_to_copy, list(
             list(source = composite_pdf, dest = "QC_figures", is_dir = FALSE, display_name = "Composite QC (PDF)", new_name = paste0(omic_type, "_composite_QC_figure.pdf")),
             list(source = composite_png, dest = "QC_figures", is_dir = FALSE, display_name = "Composite QC (PNG)", new_name = paste0(omic_type, "_composite_QC_figure.png")),
             list(source = file.path(current_paths$publication_graphs_dir, "Interactive_Volcano_Plots"), dest = "Publication_figures/Interactive_Volcano_Plots", is_dir = TRUE, display_name = "Interactive Volcano Plots"),
             list(source = file.path(current_paths$publication_graphs_dir, "NumSigDaMolecules"), dest = "Publication_figures/NumSigDaMolecules", is_dir = TRUE, display_name = "Num Sig DA Molecules"),
             list(source = file.path(current_paths$publication_graphs_dir, "Volcano_Plots"), dest = "Publication_figures/Volcano_Plots", is_dir = TRUE, display_name = "Volcano Plots"),
-            list(source = file.path(current_paths$publication_graphs_dir, "Heatmap"), dest = "Publication_figures/Heatmap", is_dir = TRUE, display_name = "Interactive Heatmaps"),
             list(source = current_paths$pathway_dir, dest = "Publication_figures/Enrichment_Plots", is_dir = TRUE, display_name = "Pathway Enrichment Plots")
+        ), if (heatmap_saved) list(
+            list(source = heatmap_dir, dest = "Publication_figures/Heatmap", is_dir = TRUE, display_name = "Interactive Heatmaps")
         ))
     } else if (dir.exists(current_paths$pathway_dir) &&
         length(list.files(current_paths$pathway_dir, recursive = TRUE, all.files = TRUE, no.. = TRUE)) > 0) {
@@ -549,18 +553,7 @@ copyToResultsSummary <- function(omic_type,
             cat(sprintf("COPY: Added %d additional correlation heatmap files\n", length(corr_files)))
         }
 
-        # Heatmap directory for DA heatmaps
-        heatmap_dir <- file.path(current_paths$publication_graphs_dir, "Heatmaps")
-        if (dir.exists(heatmap_dir)) {
-            files_to_copy <- c(files_to_copy, list(
-                list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, display_name = "DA Heatmaps")
-            ))
-            cat("COPY: Added Heatmaps directory\n")
-        } else {
-            files_to_copy <- c(files_to_copy, list(
-                list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, display_name = "DA Heatmaps")
-            ))
-        }
+        files_to_copy <- c(files_to_copy, omicsDaHeatmapCopySpec(current_paths))
 
         # Normalized results (check for RUV vs non-RUV like proteomics)
         ruv_tsv_path <- file.path(current_paths$feature_qc_dir, "ruv_normalised_results.tsv")
@@ -647,17 +640,7 @@ copyToResultsSummary <- function(omic_type,
             cat(sprintf("COPY: Added %d lipidomics ITSD figures\n", length(itsd_files)))
         }
 
-        heatmap_dir <- file.path(current_paths$publication_graphs_dir, "Heatmaps")
-        if (dir.exists(heatmap_dir)) {
-            files_to_copy <- c(files_to_copy, list(
-                list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, display_name = "DA Heatmaps")
-            ))
-            cat("COPY: Added lipidomics Heatmaps directory\n")
-        } else {
-            files_to_copy <- c(files_to_copy, list(
-                list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, display_name = "DA Heatmaps")
-            ))
-        }
+        files_to_copy <- c(files_to_copy, omicsDaHeatmapCopySpec(current_paths))
 
         num_sig_de_dir <- file.path(current_paths$publication_graphs_dir, "NumSigDeMolecules")
         if (dir.exists(num_sig_de_dir)) {
@@ -959,6 +942,10 @@ copyToResultsSummary <- function(omic_type,
                         }
                     } else {
                         message(sprintf("Source directory %s is empty. Nothing to copy.", file_spec$source))
+                        if (isTRUE(file_spec$require_files)) {
+                            copy_success <- FALSE
+                            error_msg <- sprintf("No files in %s", file_spec$source)
+                        }
                     }
                 } else {
                     dest_path <- file.path(dest_dir_final, if (!is.null(file_spec$new_name)) file_spec$new_name else basename(file_spec$source))
@@ -1002,6 +989,21 @@ copyToResultsSummary <- function(omic_type,
             display_name = "Enrichment files not made by the current enrichment")
     }
     invisible(failed_copies)
+}
+
+#' The heat maps the lipidomics and metabolomics differential analysis writes (`Heatmaps/`). Listed when there are any,
+#' or when the analysis wrote its tables but no heat map, which is then named as missing; before any analysis there is
+#' nothing to list.
+#' @param current_paths The experiment's paths.
+#' @return A list of no or one file specification in `copyToResultsSummary`'s shape.
+#' @noRd
+omicsDaHeatmapCopySpec <- function(current_paths) {
+    heatmap_dir <- file.path(current_paths$publication_graphs_dir, "Heatmaps")
+    made <- length(list.files(heatmap_dir, recursive = TRUE)) > 0L
+    analysed <- length(list.files(current_paths$da_output_dir, pattern = "^(da|de)_.+_long_annot[.]xlsx$")) > 0L
+    if (!made && !analysed) return(list())
+    list(list(source = heatmap_dir, dest = "Publication_figures/Heatmaps", is_dir = TRUE, require_files = TRUE,
+        display_name = if (made) "DA Heatmaps" else "DA Heatmaps (the differential analysis made none)"))
 }
 
 #' The transcriptomics results-summary files (KIT-097's output map): KIT-095's publication operations' files by the

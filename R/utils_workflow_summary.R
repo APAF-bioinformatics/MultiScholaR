@@ -666,11 +666,12 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             logger::log_error(logger::skip_formatter(paste("Combined results workbook failed:",
                 workflowSummaryWorkbookFailureText(failed))))
         } else if (!is.null(notCurrent)) {
-            notify(paste0(if (length(optional) > 0L) "Publication files copied with optional missing artifacts." else
-                "Publication files copied.", left), "warning", 10)
+            notify(paste0("Publication files copied.", if (length(optional) > 0L)
+                paste0(" ", omicSummaryNotCopiedText(optional)), left), "warning", 10)
+        } else if (length(optional) > 0L) {
+            notify(paste("Publication files copied.", omicSummaryNotCopiedText(optional)), "warning", 10)
         } else {
-            notify(if (length(optional) > 0L) "Publication files copied with optional missing artifacts" else
-                "Publication files copied", if (length(optional) > 0L) "warning" else "message", 5)
+            notify("Publication files copied", "message", 5)
         }
         list(fallbackWritten = fallbackWritten, required = required, optional = optional, failed = failed,
             contrastsTbl = contrastsTbl, designMatrix = designMatrix, error = NULL)
