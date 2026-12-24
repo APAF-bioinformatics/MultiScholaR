@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux-fix2 lane qcnorm: print the frozen test values on the repaired commit",
+  "label": "uxfix2-qcnorm-dump",
+  "package_commit": "66ef3dd4ae904f8eddca45a8becb302dc4c48c97",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/dump-frozen.R",
+      "args": [],
+      "env": {
+        "NOT_CRAN": "true"
+      },
+      "out": "ux-out",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
