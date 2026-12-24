@@ -1256,7 +1256,9 @@ test_that("confirming without an uploaded match sets an earlier match file aside
 
 # The reason a pairing was not tested is one line, so that it stays in its row of the saved table.
 test_that("the reason a pairing was not tested holds no line break", {
-    # Two groups in ten pairs: too many arrangements to enumerate, a sentence long enough to be wrapped.
+    # Two groups in ten pairs: too many arrangements to enumerate, a sentence long enough to be wrapped. Tests turn
+    # the wrapping of condition messages off; here it is on, as in the app.
+    withr::local_options(cli.condition_width = 80L, cli.width = 80L)
     values <- data.frame(biological_sample = paste0("s", 1:20), group = rep(c("a", "b"), each = 10L), Factor1 = sin(1:20),
         stringsAsFactors = FALSE)
     table <- integrationPairingAssociation(values, "Factor1", stats::setNames(rep(1:10, 2L), values$biological_sample))
