@@ -1,0 +1,35 @@
+{
+  "requested_by": "UX fix2 integration lane: the Model tab's sentence in the running app",
+  "label": "uxfix2 integration c5 app journey",
+  "package_commit": "c4a5555578b3525fd5c1cb179a28bf88677f73ee",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "integration",
+        "journey"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-journey"
+      },
+      "out": "ux-journey/integration",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
