@@ -14,15 +14,20 @@ const E2E = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'e2e');
 const LANES = JSON.parse(fs.readFileSync(path.join(E2E, 'manifest.json'), 'utf8')).lanes;
 const LANE_ID = { dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
   'dia-stuck': 'prot_dia', 'lfq-stuck': 'prot_lfq', 'dia-path': 'prot_dia' };
-const lane = LANES.find((l) => l.lane_id === LANE_ID[ROUTE]);
-const omic = lane.omic_type;
-const short = { proteomics: 'prot', metabolomics: 'metab', lipidomics: 'lipid', transcriptomics: 'trx' }[omic];
-const W = `${omic}_workflow-`;
-const STEP = omic === 'proteomics' ? { import: 'setup_import', design: 'design_matrix', qc: 'quality_control', norm: 'normalization', da: 'differential_expression', summary: 'session_summary' }
-  : { import: 'import', design: 'design', qc: 'qc', norm: 'norm', da: 'de', summary: 'summary' };
-const TABSET = omic === 'proteomics' ? `${W}workflow_tabs` : `${W}${omic}_tabs`;
-const TAB = omic === 'proteomics' ? { design: 'design', qc: 'qc', norm: 'normalization', da: 'da', summary: 'session_summary' }
-  : { design: 'design', qc: 'qc', norm: 'norm', da: 'de', summary: 'summary' };
+let lane; let omic; let short; let W; let STEP; let TABSET; let TAB;
+// The lane the steps below drive; a second omic or project switches it inside one running application.
+function use(laneId) {
+  lane = LANES.find((l) => l.lane_id === laneId);
+  omic = lane.omic_type;
+  short = { proteomics: 'prot', metabolomics: 'metab', lipidomics: 'lipid', transcriptomics: 'trx' }[omic];
+  W = `${omic}_workflow-`;
+  STEP = omic === 'proteomics' ? { import: 'setup_import', design: 'design_matrix', qc: 'quality_control', norm: 'normalization', da: 'differential_expression', summary: 'session_summary' }
+    : { import: 'import', design: 'design', qc: 'qc', norm: 'norm', da: 'de', summary: 'summary' };
+  TABSET = omic === 'proteomics' ? `${W}workflow_tabs` : `${W}${omic}_tabs`;
+  TAB = omic === 'proteomics' ? { design: 'design', qc: 'qc', norm: 'normalization', da: 'da', summary: 'session_summary' }
+    : { design: 'design', qc: 'qc', norm: 'norm', da: 'de', summary: 'summary' };
+}
+use(LANE_ID[ROUTE]);
 const id = (step, input) => `${W}${STEP[step]}-${input}`;
 const T = (x) => `[data-testid="${x}"]`;
 const I = (x) => `[id="${x}"]`;
@@ -34,6 +39,7 @@ const LABEL = 'evidence';
 const BASE = path.join(PROJECTS, LABEL);
 let page = null;
 let seq = 0;
+let label = LABEL;
 
 // ------------------------------------------------------------------ observing
 function files(dir, out = new Map(), deep = true) {
@@ -44,8 +50,8 @@ function files(dir, out = new Map(), deep = true) {
   }
   return out;
 }
-const snapshot = () => { const m = files(BASE); files(DOWN, m); files(HOME, m, false); return m; };
-const rel = (p) => (p.startsWith(BASE) ? p.slice(BASE.length + 1) : p.startsWith(HOME) ? `~${p.slice(HOME.length)}` : p).replace(/\\/g, '/');
+const snapshot = () => { const m = files(PROJECTS); files(DOWN, m); files(HOME, m, false); return m; };
+const rel = (p) => (p.startsWith(PROJECTS) ? p.slice(PROJECTS.length + 1) : p.startsWith(HOME) ? `~${p.slice(HOME.length)}` : p).replace(/\\/g, '/');
 function changed(before) {
   const out = [];
   for (const [p, v] of snapshot()) if (before.get(p) !== v && !/\.config|\.cache|\.local|\.pki|\.bash|\.Xauth/.test(p)) out.push(p);
@@ -217,6 +223,7 @@ async function setup() {
 const seed = (f) => path.join(E2E, lane.fixture_dir, f).replace(/\\/g, '/');
 async function importData() {
   if (omic === 'proteomics') {
+    await page.set(id('import', 'search_results_typed'), ''); await page.set(id('import', 'fasta_file_typed'), '');
     await page.set(id('import', 'search_results_typed'), seed(lane.seed_file)); await sleep(1500);
     await page.set(id('import', 'fasta_file_typed'), seed(lane.fasta_file)); await sleep(1000);
     await page.set(id('import', 'format_override'), lane.import_tool);
@@ -331,9 +338,9 @@ async function normButtons(phase) {
   await press(phase, 'norm-export', T(`${short}-norm-export-session`));
   if (omic === 'proteomics') await download(phase, 's4-rds', I(nid('export_s4_compatibility')));
 }
-async function analyse() {
+async function analyse(load = true) {
   await goTab('da');
-  if (omic !== 'transcriptomics') { await page.testid(`${short}-da-load-session`); await settle(); }
+  if (omic !== 'transcriptomics' && load) { await page.testid(`${short}-da-load-session`); await settle(); }
   if (omic === 'metabolomics') await page.eval(`(()=>{const b=document.getElementById('${id('da', 'run_da_analysis')}');if(b){b.click();}else{Shiny.setInputValue('${id('da', 'run_da_analysis')}',1,{priority:'event'});}})()`);
   else await page.testid(`${short}-da-run`);
   await sleep(3000); await settle(600000, 5000);
@@ -361,7 +368,7 @@ const BUTTONS = { save: 'summary-save-args', copy: 'summary-copy-publication', g
 async function summary(phase, order = ['save', 'copy', 'generate', 'download', 'state']) {
   await step(`tab-summary-${phase}`, async () => { await goTab('summary', phase); shot(`s08-summary-${phase}`); });
   await step(`summary-fields-${phase}`, async () => {
-    if (await page.has(id('summary', 'experiment_label'))) { await page.set(id('summary', 'experiment_label'), LABEL); await page.set(id('summary', 'description'), 'synthetic evidence run'); }
+    if (await page.has(id('summary', 'experiment_label'))) { await page.set(id('summary', 'experiment_label'), label); await page.set(id('summary', 'description'), 'synthetic evidence run'); }
   });
   if (omic === 'transcriptomics' && order.includes('save')) await press(phase, 'ruviii-export', T('trx-summary-ruviii-export'));
   for (const b of order) {
@@ -372,7 +379,7 @@ async function summary(phase, order = ['save', 'copy', 'generate', 'download', '
 }
 // Windows: the files the buttons write, held open as an office program holds them.
 async function locked(phase) {
-  const list = [...files(BASE).keys()].filter((p) => /publication|results_summary|study_param|\.docx$/i.test(p));
+  const list = [...files(PROJECTS).keys()].filter((p) => /publication|results_summary|study_param|\.docx$/i.test(p));
   const listFile = path.join(L.WORK, 'lock.txt'); const ready = path.join(L.WORK, 'lock.ready');
   fs.writeFileSync(listFile, list.join('\n'));
   log('holding open', String(list.length), list.map(rel).slice(0, 60));
@@ -385,14 +392,49 @@ async function locked(phase) {
 const start = async () => { const s = await L.start(); page = s.page; };
 const cacheFor = () => { if (omic === 'proteomics') F.uniprotCache(PROJECTS, LABEL); };
 
+// Back to Home and through the setup window again, in the same running application.
+async function openFromHome(newOmic, newLabel) {
+  await page.eval("(()=>{const a=document.querySelector('.sidebar-menu a[data-value=\"home\"], a[data-value=\"home\"]');if(a)a.click()})()");
+  await settle(60000);
+  shot(`h-${newOmic}-${newLabel}-home`);
+  const picked = () => page.eval(`(()=>{const t=document.querySelector('[data-testid="tile-${newOmic}"]');return t?t.outerHTML.slice(0,200):null})()`);
+  log('tile before', String(await picked()));
+  if (newOmic !== 'proteomics') await page.testid(`tile-${newOmic}`);
+  await page.testid('btn-start-analysis');
+  await sleep(2000);
+  if (!(await page.eval("!!(document.getElementById('project_dir')&&document.getElementById('project_dir').offsetParent)"))) { await page.testid(`tile-${newOmic}`); await page.testid('btn-start-analysis'); }
+  await page.waitFor("document.getElementById('project_dir')", 30000, 'the setup window');
+  await sleep(1000);
+  await page.set('experiment_label', newLabel);
+  await page.set('project_dir', PROJECTS.replace(/\\/g, '/'));
+  shot(`h-${newOmic}-${newLabel}-setup`);
+  await page.testid('btn-confirm-setup');
+  await sleep(2500);
+  if (await page.eval("!!document.querySelector('[data-testid=\"btn-reuse-project\"]')")) { log('Use Existing Project'); await page.testid('btn-reuse-project'); }
+  await settle(120000);
+  log('sidebar and title', await page.eval("Array.from(document.querySelectorAll('.sidebar-menu li, .modal.in .modal-content')).map(e=>e.innerText.trim()).filter(Boolean)"));
+}
+// proteomics: DA and the summary first WITHOUT the Normalization tab's export, then the export, then the same again.
+async function analysisAndSummary(phase) {
+  if (omic === 'proteomics') {
+    await step(`analyse-${phase}`, () => analyse(false));
+    await daButtons(`${phase}no-export`);
+    await summary(`${phase}no-export`);
+    await normButtons(`${phase}export`);
+    await summary(`${phase}after-export`);
+  } else {
+    await normButtons(`${phase}route`);
+    await step(`analyse-${phase}`, analyse);
+    await daButtons(`${phase}route`);
+    await summary(`${phase}route`);
+  }
+}
+const pipeline = async () => { await step('import', importData); await step('design', design); await step('qc', qc); await step('normalise', normalise); };
 async function fullRoute() {
   cacheFor();
   await start();
-  await step('setup', setup); await step('import', importData); await step('design', design); await step('qc', qc); await step('normalise', normalise);
-  await normButtons('route');
-  await step('analyse', analyse);
-  await daButtons('route');
-  await summary('route');
+  await step('setup', setup); await pipeline();
+  await analysisAndSummary('');
   // Copy names a heatmap folder: does pressing Save Heatmap on the Heatmap tab change what Copy brings?
   await step('heatmap-tab', async () => {
     await goTab('da');
@@ -402,8 +444,21 @@ async function fullRoute() {
   await press('heatmap', 'save-heatmap', '[id$="-save_heatmap"]');
   await step('tab-summary-heatmap', async () => { await goTab('summary'); });
   await press('heatmap', 'copy', T(`${short}-summary-copy-publication`));
+  log('project tree', L.tree(PROJECTS, 4000).slice(0, 900));
   if (WIN && (ROUTE === 'dia' || ROUTE === 'lfq')) await locked('files-open');
-  log('project tree', L.tree(BASE, 4000).slice(0, 700));
+  if (ROUTE === 'dia') {
+    // dia-32: an omic added after Copy was first pressed
+    await step('add-lipidomics', async () => { use('lipid_canonical'); await openFromHome('lipidomics', LABEL); await page.waitFor("document.querySelector('[data-testid=\"lipid-tab-import\"]')", 60000, 'the lipidomics page'); });
+    await pipeline();
+    await analysisAndSummary('added-omic-');
+  }
+  if (ROUTE === 'limpa') {
+    // a second project in the same running application: whose folder is read and written?
+    await step('second-project', async () => { label = 'second'; F.uniprotCache(PROJECTS, label); await openFromHome('proteomics', label); });
+    await pipeline();
+    await analysisAndSummary('second-project-');
+    log('project tree after second project', L.tree(PROJECTS, 4000).filter((f) => /publication|results_summary|report|study_param|\.docx/i.test(f)).slice(0, 600));
+  }
 }
 async function stuckRoute() {
   cacheFor();
@@ -434,4 +489,4 @@ L.scenario(ROUTE, async () => {
   await (ROUTE.endsWith('-stuck') ? stuckRoute() : fullRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
-}, 40);
+}, 41);
