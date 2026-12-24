@@ -1,0 +1,29 @@
+{
+  "requested_by": "Audit of ux-fix2-integration-1224: probes",
+  "label": "audit integration grid click timeline 2",
+  "package_commit": "9f6cccc1777d75a887a0676da8d79846fdc6de3c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/audit-integ/click.R",
+      "args": [],
+      "env": {},
+      "out": "audit-out",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
