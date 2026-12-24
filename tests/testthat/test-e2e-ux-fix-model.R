@@ -203,14 +203,20 @@ library(testthat)
   # In the headless app the proteomics download answers with the app's page, so the file the app says it wrote is read.
   if (identical(omic, "proteomics")) docx <- list.files(app$paths$results_summary_dir,
     pattern = "_report_proteomics_.*[.]docx$", full.names = TRUE)[[1L]]
-  text <- file.path(e2e_case_artifact_dir(app$label), paste0(route, "-report.txt"))
-  system2(rmarkdown::pandoc_exec(), c(shQuote(docx), "-f", "docx", "-t", "plain", "--wrap=none", "-o", shQuote(text)))
-  sentences <- grep("~ ?0", readLines(text), value = TRUE)
+  # The report's paragraphs, from the document's XML.
+  cat("UXM", omic, route, "report file read:", basename(docx), "; bytes", file.size(docx), "; starts",
+    paste(readBin(docx, "raw", 4L), collapse = " "), "\n")
+  unpacked <- tempfile("uxm-docx-")
+  utils::unzip(docx, files = "word/document.xml", exdir = unpacked)
+  xml <- paste(readLines(file.path(unpacked, "word", "document.xml"), warn = FALSE, encoding = "UTF-8"), collapse = "")
+  paragraphs <- gsub("<[^>]+>", "", strsplit(xml, "</w:p>", fixed = TRUE)[[1L]])
+  paragraphs <- paragraphs[nzchar(trimws(paragraphs))]
+  sentences <- grep("~ ?0", paragraphs, value = TRUE)
   cat("UXM", omic, route, "report:", paste0("\n  ", substr(sentences, 1L, 300L)), "\n")
   # A lipid or metabolite project opened from a saved folder writes a report that holds no methods text (audit C-new-3,
   # not repaired here); what it does say is shown.
   if (identical(route, "folder") && !length(sentences)) {
-    cat("UXM", omic, route, "report holds no model sentence; it begins:", paste0("\n  ", utils::head(readLines(text), 12L)), "\n")
+    cat("UXM", omic, route, "report holds no model sentence; it begins:", paste0("\n  ", utils::head(paragraphs, 12L)), "\n")
     return(invisible(NULL))
   }
   expect_gt(length(sentences), 0L)

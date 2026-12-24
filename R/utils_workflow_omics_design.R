@@ -634,7 +634,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     }
     workflowData$config_list <- imported$config_list
     if (!identical(config$shell$omic_type, "transcriptomics")) {
-        writeOmicsDaFormulaIni(sourceDir, imported$config_list)
+        writeOmicsDaFormulaIni(sourceDir, imported$config_list, create = TRUE)
     }
     workflowData$column_mapping <- imported$column_mapping
     workflowData$design_matrix <- imported$design_matrix
@@ -816,16 +816,19 @@ setOmicsDesignFormula <- function(configList, formula) {
     configList
 }
 
-#' Write the configuration's model formula into the project's `config.ini`: only the formula line changes; no file is
-#' created. A failed write is a warning.
+#' Write the configuration's model formula into the project's `config.ini`: only the formula line changes. With
+#' `create` (a design import: a new project may have no file yet) a missing file is written from the configuration.
+#' A failed write is a warning.
 #' @noRd
-writeOmicsDaFormulaIni <- function(sourceDir, configList) {
+writeOmicsDaFormulaIni <- function(sourceDir, configList, create = FALSE) {
     formula <- configList[["deAnalysisParameters"]][["formula_string"]]
     if (!omicsDesignScalarString(formula) || length(sourceDir) != 1L || !dir.exists(sourceDir)) return(invisible(FALSE))
     path <- file.path(sourceDir, "config.ini")
-    if (!file.exists(path)) return(invisible(FALSE))
+    if (!file.exists(path) && !create) return(invisible(FALSE))
     tryCatch({
-        if (!identical(readOmicsDesignFolderFormula(sourceDir), trimws(formula))) {
+        if (!file.exists(path)) {
+            ini::write.ini(configList, path)
+        } else if (!identical(readOmicsDesignFolderFormula(sourceDir), trimws(formula))) {
             lines <- readLines(path, warn = FALSE)
             entry <- paste("formula_string =", formula)
             at <- grep("^\\s*formula_string\\s*=", lines)
