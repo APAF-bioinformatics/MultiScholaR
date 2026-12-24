@@ -1133,7 +1133,10 @@ test_that("M the declared step reports its peak commit (Windows) or its peak ano
 test_that("S1 a unit's scratch stays beside its request, and leaves a path with white space", {
     plain <- list(launcher = "process")
     systemd <- list()
-    root <- normalizePath(withr::local_tempdir(), winslash = "/")
+    # Not normalised: the session's temporary folder is free of white space, its long name on Windows need not be.
+    root <- file.path(tempdir(), paste0("s1-", Sys.getpid()))
+    dir.create(root)
+    withr::defer(unlink(root, recursive = TRUE))
     folder <- file.path(root, "request")
     for (role in c("worker", "monitor", "application"))
         expect_identical(workflowUnitScratch(plain, folder, role), file.path(folder, paste0(role, "-scratch")))
