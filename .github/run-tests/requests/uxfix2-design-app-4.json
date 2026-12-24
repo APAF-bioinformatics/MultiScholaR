@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix lane design: app run 4 (diagnose the Normalization tab sentence)",
+  "label": "uxfix2-design-app-4",
+  "package_commit": "a4d5cf8acaaf198ad1e34543dd3d19c457ad5a97",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
