@@ -242,7 +242,11 @@ test_that("a project opened again says where the earlier run's tables are; a new
   writeLines("x", file.path(dir, "B_vs_A_up_enrichment_results.tsv"))
   note <- omicEnrichEarlierRunNote(empty, dir)
   expect_match(note, dir, fixed = TRUE)
-  expect_match(note, "Press 'Run Enrichment Analysis' to run again", fixed = TRUE)
+  # Without a differential analysis the Run does nothing, so that step is named first.
+  expect_match(note, "run the analysis again up to the differential analysis, then press 'Run Enrichment Analysis'",
+    fixed = TRUE)
+  expect_match(omicEnrichEarlierRunNote(list(analysis_complete = FALSE, da_results_data = list()), dir),
+    "Press 'Run Enrichment Analysis' to run again", fixed = TRUE)
   expect_null(omicEnrichEarlierRunNote(list(analysis_complete = TRUE), dir))
 })
 
