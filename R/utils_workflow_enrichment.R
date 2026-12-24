@@ -105,8 +105,8 @@ buildProtEnrichProcessEnrichmentsArgs <- function(daResultsForEnrichment,
 #'
 #' The flag is the run's rule, as the saved table's `significant` column has it (`p_adjust_family` or `qvalue` below the
 #' run's cutoff, both carried by the result's `enrichment_plot_inputs`). The number tested is the saved table's
-#' `family_size`, else the number of size-filtered terms the result holds: the rows are only the tested terms with at
-#' least one listed protein.
+#' `family_size`, else the number of size-filtered terms. Under the q-value rule it is the number of rows of the result:
+#' the q-value is computed over those terms, and they are the rows of the saved table and of the workbook.
 #' @param entry One stored list's result.
 #' @return `list(flag, tested)`, or NULL when the entry is not an `enrichResult` with that value.
 #' @noRd
@@ -116,7 +116,9 @@ enrichmentTermSignificance <- function(entry) {
   column <- if (identical(inputs$significance_rule, "bh_whole_family")) "p_adjust_family" else "qvalue"
   if (!column %in% names(entry@result)) return(NULL)
   flag <- entry@result[[column]] < (inputs$q_cutoff %||% entry@pvalueCutoff)
-  tested <- if (length(entry@result$family_size)) entry@result$family_size[[1L]] else length(entry@geneSets)
+  tested <- if (column != "p_adjust_family") NROW(entry@result) else if (length(entry@result$family_size)) {
+    entry@result$family_size[[1L]]
+  } else length(entry@geneSets)
   list(flag = !is.na(flag) & flag, tested = as.integer(tested))
 }
 
@@ -610,15 +612,11 @@ validateProtEnrichProcessParameters <- function(organismTaxid,
     down_cutoff = downCutoff,
     q_cutoff = qCutoff
   )
+  boxes <- c(up_cutoff = "up cutoff", down_cutoff = "down cutoff", q_cutoff = "Q-value cutoff")
   numericParams <- lapply(names(numericParams), function(name) {
     value <- numericParams[[name]]
-    if (is.null(value) || length(value) != 1L || is.na(value)) {
-      stop(sprintf("%s must be a single finite numeric value.", name), call. = FALSE)
-    }
-    value <- suppressWarnings(as.numeric(value))
-    if (!is.finite(value)) {
-      stop(sprintf("%s must be a single finite numeric value.", name), call. = FALSE)
-    }
+    value <- if (length(value) == 1L) suppressWarnings(as.numeric(value)) else NA_real_
+    if (!is.finite(value)) stop(sprintf("Enter a number in the %s box.", boxes[[name]]), call. = FALSE) # DRAFT
     value
   }) |>
     stats::setNames(names(numericParams))
@@ -1314,15 +1312,21 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
 #' Move the result files of earlier enrichment runs out of the pathway folder (G1-21)
 #'
 #' Called once a run is saved. Only the app's own file names (`<comparison>_<up|down>_enrichment_results.tsv`, `..._plot.html`
-#' and `..._plot.png`, top level only) that this run did not write are moved, into a folder named by their date beside the
+#' and `..._plot.png`, top level only) of a comparison this project knows, that this run did not write, are moved, into a folder named by their date beside the
 #' pathway folder. Every other file stays where it is and nothing is deleted.
 #' @param pathway_dir The run's pathway folder.
 #' @param results The run's `EnrichmentResults`.
+#' @param comparisons The names of the project's comparisons, besides those of `results`.
 #' @return The folder the files were moved to, or NULL when there was nothing to move. A file that cannot be moved is
 #'   left and reported by a warning of class `workflow_enrichment_earlier_files`.
 #' @noRd
-archiveEarlierEnrichmentFiles <- function(pathway_dir, results) {
-    found <- list.files(pathway_dir, pattern = "_(up|down)_enrichment_(results\\.tsv|plot\\.(html|png))$")
+archiveEarlierEnrichmentFiles <- function(pathway_dir, results, comparisons = character()) {
+    # A file the app did not write can end like its own, so a whole name of a known comparison is asked for.
+    known <- unique(c(names(methods::slot(results, "enrichment_data")), as.character(comparisons)))
+    known <- unique(c(known, gsub("[^A-Za-z0-9_.-]", "_", known)))
+    own <- as.vector(outer(as.vector(outer(known, c("_up", "_down"), paste0)),
+        c("_enrichment_results.tsv", "_enrichment_plot.html", "_enrichment_plot.png"), paste0))
+    found <- intersect(list.files(pathway_dir), own)
     # A direction with a result of no rows writes no file, so a file under its name is an earlier run's.
     written <- methods::slot(results, "enrichment_data")
     for (contrast in names(written)) {
@@ -1347,11 +1351,15 @@ archiveEarlierEnrichmentFiles <- function(pathway_dir, results) {
     moved <- vapply(earlier, function(file) {
         isTRUE(suppressWarnings(file.rename(file.path(pathway_dir, file), file.path(folder, file))))
     }, logical(1))
-    if (!all(moved)) {
-        cli::cli_warn(paste("Files of an earlier enrichment run could not be moved and are still in the pathway folder:",
-            "{.file {earlier[!moved]}}"), class = "workflow_enrichment_earlier_files")
+    if (!any(moved)) {
+        unlink(folder, recursive = TRUE)
+        if (!length(list.files(parent, all.files = TRUE, no.. = TRUE))) unlink(parent, recursive = TRUE)
     }
-    folder
+    if (!all(moved)) {
+        cli::cli_warn(paste("Files of an earlier enrichment run could not be moved and are still in {pathway_dir}:",
+            "{.val {earlier[!moved]}}"), class = "workflow_enrichment_earlier_files")
+    }
+    if (any(moved)) folder
 }
 
 #' The enrichment run from the kernel call on (KIT-418: the segment after the kernel): the declaration's run (identity,
@@ -1460,13 +1468,15 @@ workflowEnrichmentFinish <- function(context, process_fn) {
         small_list = declared$small_list, source = manifest$source)
     if (isTRUE(saved$saved)) {
         # G1-21: the files an earlier run left in the pathway folder do not stay beside this run's.
-        earlier <- tryCatch(archiveEarlierEnrichmentFiles(directories$pathwayDir, results),
+        earlier <- tryCatch(archiveEarlierEnrichmentFiles(directories$pathwayDir, results,
+            c(contrasts_tbl$friendly_names, contrasts_tbl$contrasts)),
             workflow_enrichment_earlier_files = function(warning) {
                 notify(conditionMessage(warning), "warning", NULL)
                 NULL
             })
         if (!is.null(earlier)) {
-            notify(sprintf("The result files of an earlier enrichment run were moved to %s.", earlier), "message", 10) # DRAFT
+            notify(sprintf("Result files of an earlier enrichment run that this run did not write again were moved to %s.",
+                earlier), "message", 10) # DRAFT
         }
         # KIT-432 B4: the user's annotation file, recorded as an input by role (basename, bytes, SHA-256).
         # Fold-in 5 (L1): the copy is made here, once the run is saved, so a refused or cancelled run never replaces a

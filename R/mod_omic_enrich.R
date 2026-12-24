@@ -534,8 +534,14 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     content = function(file) {
       # KIT-449 (K449P-04): checked at the click, shown, then refused.
       if (omicEnrichResultsStale(tab, workflowData, config)) {
-        shiny::showNotification(omicEnrichResultsNotCurrentNotice(), type = "warning", duration = NULL)
+        omicEnrichRememberNotice(session,
+          shiny::showNotification(omicEnrichResultsNotCurrentNotice(), type = "warning", duration = NULL))
         stop(omicEnrichResultsNotCurrentNotice())
+      }
+      # A run that was not saved leaves its results on the tab; they are never paired with another run's settings.
+      if (!isTRUE(tab$analysis_complete) && (!is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results))) {
+        shiny::showNotification(omicEnrichUnsavedRunText(), type = "warning", duration = 10)
+        stop(omicEnrichUnsavedRunText())
       }
       used <- ran()
       writeProtEnrichResultsDownloadArchive(file = file, selectedContrast = input$selected_contrast,
@@ -767,7 +773,8 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
   # KIT-216 item 13 (KIT-212 F3): the tab keeps its DA manifest after the DA tab clears it; the Run is refused when that
   # manifest is no longer the current DA of the head's table.
   if (!omicEnrichManifestCurrent(workflowData, tab$da_results_data)) {
-    shiny::showNotification(protSessionAfterEnrichmentTexts()$enrichment_da_stale, type = "warning", duration = NULL)
+    omicEnrichRememberNotice(session,
+      shiny::showNotification(protSessionAfterEnrichmentTexts()$enrichment_da_stale, type = "warning", duration = NULL))
     return(invisible(FALSE))
   }
   parameters <- c(list(selected_contrast = input$selected_contrast, organism_taxid = input$organism_taxid,
@@ -851,8 +858,8 @@ holdOmicEnrichOptionalFields <- function(tab, source) {
 #' DRAFT wording (the owner sets it): the status after a run that g:Profiler did not answer (G3-41).
 #' @noRd
 omicEnrichUnreachableText <- function() {
-  paste("Not finished: g:Profiler could not be reached, so nothing was saved. Check the internet connection and press Run",
-    "again. Your settings are kept.")
+  paste("Not finished: g:Profiler did not answer or could not be reached, so nothing was saved. Check the connection or",
+    "try again later. Your settings are kept.")
 }
 
 #' The status line on the gene names taken from the FASTA file (G3-36; DRAFT), for the shown comparison; NULL when the
@@ -921,6 +928,12 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
     if (isTRUE(stale())) paste(omicEnrichResultsNotCurrentNotice(), text, sep = "\n\n") else text
   })
   invisible(output)
+}
+
+#' DRAFT wording: a download asked for while the results on the tab are of a run that was not saved.
+#' @noRd
+omicEnrichUnsavedRunText <- function() {
+  "The last run was not saved, so its results cannot be downloaded. Press 'Run Enrichment Analysis' again."
 }
 
 #' What the page says when it shows no results and the project folder holds result tables of an earlier run (a project
