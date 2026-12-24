@@ -85,3 +85,55 @@ test_that("G6-15: pressing a Glimma save entry keeps the volcano's page in its f
   expect_identical(evaluate(paste0(inside, ".location.href")), "about:srcdoc")
   expect_true(evaluate(paste0(inside, ".saved === true")))
 })
+
+# Loads a page in a real browser and returns a function that evaluates script in it.
+desktopTestPage <- function(html, envir = parent.frame()) {
+  file <- withr::local_tempfile(fileext = ".html", .local_envir = envir)
+  writeLines(html, file)
+  browser <- chromote::ChromoteSession$new()
+  withr::defer(browser$close(), envir = envir)
+  browser$Page$navigate(paste0("file://", file))
+  Sys.sleep(2)
+  function(script) browser$Runtime$evaluate(script, returnByValue = TRUE)$result$value
+}
+
+test_that("G6-08: a figure and a table saved from the interactive volcano are named after what they show", {
+  skip_if_not_installed("chromote")
+  skip_if_not_installed("Glimma")
+  save_tools <- paste(readLines(system.file("htmlwidgets/lib/GlimmaV2/saveTools.js", package = "Glimma")), collapse = "\n")
+  page <- paste0("<html><head><script>window.names = []; function saveAs(blob, name) { window.names.push(name); }",
+    "</script></head><body><div id=\"controls\">volcano</div><script>", save_tools, "\n",
+    "var view = { toImageURL: function() { return Promise.resolve('data:text/plain,x'); } };",
+    "HTMLAnchorElement.prototype.dispatchEvent = function() { window.names.push(this.getAttribute('download')); };",
+    "addSavePlotButton(document.getElementById('controls'), view, view);</script></body></html>")
+  local_mocked_bindings(isDIAResultManifest = function(...) TRUE, resolveDIAInteractiveVolcanoAsset = function(...) page,
+    daResultsSignificanceMethod = function(...) "storey")
+  frame <- generateProtDAVolcanoPlotGlimma(list(), selected_contrast = "groupB_vs_groupA=groupB-groupA",
+    fdr_column = "fdr_qvalue")
+  evaluate <- desktopTestPage(paste0("<!doctype html><html><body><div id=\"proteomics_workflow-differential_expression-v\">",
+    as.character(frame), "</div></body></html>"))
+  inside <- "document.querySelector('iframe').contentWindow"
+  press <- function(label) {
+    evaluate(paste0("Array.from(", inside, ".document.querySelectorAll('a')).find(a => a.innerText === '", label,
+      "').click()"))
+    Sys.sleep(1)
+  }
+  press("Summary plot (PNG)")
+  press("Expression plot (SVG)")
+  evaluate(paste0(inside, ".saveJSONArrayToCSV([{ a: 1 }])"))
+  names <- unlist(evaluate(paste0(inside, ".names")))
+  expect_identical(names, sprintf("proteomics_%s_groupB_vs_groupA_%s.%s",
+    c("volcano_plot", "expression_plot", "volcano_table"), format(Sys.Date()), c("png", "svg", "csv")))
+})
+
+test_that("G6-08: a table's CSV button names the file after the table, and the window keeps its title", {
+  skip_if_not_installed("chromote")
+  evaluate <- desktopTestPage(paste0("<html><head><title>MultiScholaR</title></head><body>",
+    "<div class=\"html-widget\" id=\"proteomics_workflow-quality_control-design_table\">",
+    "<button class=\"buttons-csv\" onclick=\"window.seen = document.title\"><span>CSV</span></button></div>",
+    "<script>", desktopShellScript(), "</script></body></html>"))
+  evaluate("document.querySelector('span').click()")
+  expect_identical(evaluate("window.seen"), paste0("proteomics_quality_control_design_table_", format(Sys.Date())))
+  Sys.sleep(4)
+  expect_identical(evaluate("document.title"), "MultiScholaR")
+})

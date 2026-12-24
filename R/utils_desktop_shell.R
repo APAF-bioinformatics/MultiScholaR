@@ -21,6 +21,18 @@ desktopShellScript <- function() {
     "    });",
     "  }",
     "  if (window.Shiny) arm(); else document.addEventListener('DOMContentLoaded', arm);",
+    # G6-08. A table's CSV or Excel button names the file after the page title: every table was "MultiScholaR".
+    "  var title = null;",
+    "  document.addEventListener('click', function(event) {",
+    "    var button = event.target && event.target.closest && event.target.closest('.buttons-csv, .buttons-excel');",
+    "    var box = button && button.closest('.html-widget');",
+    "    if (!box || !box.id) return;",
+    "    var now = new Date(), two = function(n) { return (n < 10 ? '0' : '') + n; };",
+    "    var day = now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate());",
+    "    if (title === null) title = document.title;",
+    "    document.title = box.id.replace(/_workflow-/, '-').replace(/[^A-Za-z0-9.]+/g, '_') + '_' + day;",
+    "    setTimeout(function() { if (title !== null) document.title = title; title = null; }, 3000);",
+    "  }, true);",
     "})();",
     sep = "\n"
   )
