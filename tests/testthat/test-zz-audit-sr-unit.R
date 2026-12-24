@@ -6,7 +6,7 @@ try_say <- function(label, expr) tryCatch(expr, error = function(e) say(label, "
 
 protObject <- function(values, design, args = list(globalParameters = list(workflow_type = "LFQ"))) {
     ids <- rownames(values)
-    ProteinQuantitativeData(protein_quant_table = data.frame(Protein.Ids = ids, values, check.names = FALSE),
+    ProteinQuantitativeData(protein_quant_table = data.frame(Protein.Ids = ids, values, check.names = FALSE, row.names = NULL),
         design_matrix = design, sample_id = "Run", group_id = "group", technical_replicate_id = "replicates",
         protein_id_column = "Protein.Ids", protein_id_table = data.frame(Protein.Ids = ids), args = args)
 }
@@ -200,7 +200,7 @@ test_that("U8 the transcript filter and model against own edgeR", {
     y <- edgeR::calcNormFactors(edgeR::DGEList(keep))[, real]; m <- model.matrix(~ 0 + group, droplevels(d[real, ]))
     own <- edgeR::topTags(edgeR::glmQLFTest(edgeR::glmQLFit(edgeR::estimateDisp(y, m, robust = TRUE), m, robust = TRUE), contrast = c(-1, 1)), n = Inf, sort.by = "none")$table
     for (test in list(NULL, "limma_voom", "wilcoxon")) try_say("U8 DA", {
-        tab <- trxDaApply(trxDaFit(keep, d, "~ 0 + group", da_test = test), "groupB-groupA")$results[[1L]]$top_table
+        tab <- trxDaApply(trxDaFit(keep, d, "~ 0 + group", da_test = test), "B_vs_A=groupB-groupA")$results[[1L]]$top_table
         if (is.null(test)) say("U8 edgeR: logFC gap ", signif(max(abs(tab$logFC - own[rownames(tab), "logFC"])), 3), "; P gap ", signif(max(abs(tab$PValue - own[rownames(tab), "PValue"])), 3)) else {
             if (test == "limma_voom") { f <- limma::topTable(limma::eBayes(limma::contrasts.fit(limma::lmFit(limma::voom(y, m), m), c(-1, 1)), trend = TRUE, robust = TRUE), number = Inf, sort.by = "none")
                 say("U8 voom: P gap ", signif(max(abs(tab$PValue - f[rownames(tab), "P.Value"])), 3)) } else {
@@ -249,7 +249,7 @@ test_that("U10 an earlier design (no role column) with pooled names: the intensi
         peptide_sequence_column = "pep", peptide_quantity_column = "q", core_utilisation = NA, min_reps_per_group = 2, min_groups = 2, strict_mode = FALSE, return_filter_result = TRUE, require_complete_design_runs = FALSE)[c("data", "support_table", "summary")])))
     counts <- matrix(rpois(150 * 14, rep(c(2, 20, 100), each = 50)), 150, dimnames = list(tab$id, runs)); d$group <- factor(d$group); rownames(d) <- d$Run
     f <- trxExpressionFilter(counts, d$group); say("U10 HASH trx ", dig(f$filtered_counts), " ", f$min_sample_size)
-    say("U10 HASH trx DA ", dig(trxDaApply(trxDaFit(f$filtered_counts, d, "~ 0 + group"), "groupB-groupA")$results[[1L]]$top_table))
+    say("U10 HASH trx DA ", dig(trxDaApply(trxDaFit(f$filtered_counts, d, "~ 0 + group"), "B_vs_A=groupB-groupA")$results[[1L]]$top_table))
     expect_true(TRUE)
 })
 
@@ -275,6 +275,29 @@ test_that("U11 marks in a saved lipid or metabolite folder, reopened", {
         utils::write.table(x, file, sep = "\t", row.names = FALSE, quote = FALSE)
         again <- quiet(kit358Reopen(list(folder = root, payload = payload, config = config)))
         say("U11 ", omic, " blank named by the file: runs ", paste(again$design_matrix$Run, collapse = ","), " said: ", paste(tail(seen$events, 3), collapse = " | "))
+    })
+    expect_true(TRUE)
+})
+
+test_that("U12 a comparison against a group of blanks, and a corrected mark, through the commit", {
+    lines <- readLines(testthat::test_path("test-kit358-wide-reopen-removed-runs.R"))
+    env <- environment(); eval(parse(text = lines[seq_len(grep("^for \\(omic in", lines)[[1L]] - 1L)]), env)
+    for (omic in c("lipidomics", "metabolomics")) try_say(paste("U12", omic), {
+        seen <- kit358Events(); payload <- kit358Payload(omic); config <- omicGuiConfig(omic)
+        config$design$design_import$qc_baseline <- function(...) invisible(NULL)
+        workflow <- payload$workflow(payload); root <- tempfile("u12-"); dir.create(root)
+        design <- payload$design_matrix; ko <- design$group[design$Run == "KO_1"]; wt <- design$group[design$Run == "WT_1"]
+        design$group[design$Run %in% c("KO_3", "KO_4")] <- "Blank"; design$replicates[design$Run %in% c("KO_3", "KO_4")] <- 1:2
+        contrasts <- data.frame(contrast_name = c("KO.vs.WT", "KO.vs.Blank"), numerator = ko, denominator = c(wt, "Blank"))
+        save <- function(design) {
+            results <- buildOmicsDesignSavePayload(design, character(), payload$data_cln, payload$column_mapping, contrasts, workflow$config_list %||% payload$config_list, "~ 0 + group", idKey = config$design$id_mapping_key)
+            say("U12 ", omic, " comparisons in the save: ", paste(results$contrasts_tbl$contrasts, collapse = ","), "; page: ", utils::tail(omicsBuilderSampleRoleLines(design, character(), contrasts), 1))
+            out <- quiet(shiny::withReactiveDomain(omicsOwnerSession(), commitOmicsDesign(workflow, results, root, config)))
+            say("U12 ", omic, " committed: ", !is.null(out$object), "; removed on record: ", paste(unlist(workflow$config_list$sampleRoles), collapse = ","), "; runs: ", paste(workflow$design_matrix$Run, collapse = ","), "; said: ", paste(utils::tail(seen$events, 2), collapse = " | "))
+        }
+        save(design)
+        contrasts <- contrasts[1, ]; save(design)
+        design$sample_role <- "sample"; save(design)
     })
     expect_true(TRUE)
 })
