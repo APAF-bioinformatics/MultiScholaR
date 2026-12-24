@@ -66,6 +66,7 @@ kit373Harness <- function(envir = parent.frame()) {
     setup_shiny_logger = function() invisible(NULL),
     setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
       seen$setup_calls <- seen$setup_calls + 1L
+      dir.create(file.path(base_dir, "results", "proteomics"), recursive = TRUE, showWarnings = FALSE)
       list(proteomics = list(base_dir = file.path(base_dir, "proteomics"),
         source_dir = file.path(base_dir, "scripts", "proteomics"),
         results_dir = file.path(base_dir, "results", "proteomics")))
@@ -272,6 +273,7 @@ test_that("T10 (KIT-414) a failed folder setup in the watchdog keeps the session
     setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
       seen$setup_calls <- seen$setup_calls + 1L
       if (seen$setup_calls == 2L) stop("disk full")
+      dir.create(file.path(base_dir, "results", "proteomics"), recursive = TRUE, showWarnings = FALSE)
       list(proteomics = list(base_dir = file.path(base_dir, "proteomics"),
         source_dir = file.path(base_dir, "scripts", "proteomics"),
         results_dir = file.path(base_dir, "results", "proteomics")))

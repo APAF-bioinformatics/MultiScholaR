@@ -106,9 +106,11 @@ omicNormUiParts <- function(ui) {
 # OMIC_NORM_FROZEN_UI_START
 # VAL-1203 (norm-choices-1203): the lipid and metab `html` digests were re-frozen from the runner (50393812807 for the removed
 # Scale entry; 50408286312 for the ITSD checkbox help and the KIT-293 between-sample help); they were f15c0d5c... and b7866271....
+# UX fix2 shell (G1-35): the lipid and metab `html` digests were re-frozen from run 51569042481 for the added help line
+# under the export button; ids, test ids and tab titles did not change.
 omicNormFrozenUi <- list(
     lipid = list(
-        html = "72386803ff69aa3a09545d0fa73a45aa6d4ab7ddb4cab24dfca0eff4aa808b10",
+        html = "f0fc40aadc69d6b656c8f50e388821681fcb744a965d77fcbc836e675a76e500",
         inputs = c(
             "norm-adaptive_k_penalty", "norm-apply_correlation_filter", "norm-apply_itsd",
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-color_variable",
@@ -146,7 +148,7 @@ omicNormFrozenUi <- list(
             "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation",
             "Correlation Filtering", "Log")),
     metab = list(
-        html = "e0c425a11c4bd8971cd02bca144cac8e39ce3177bd6256c58b2234bd339ee463",
+        html = "9c1b2a4398812a8ebfc6307618ae28544b6eb604ffe51bf55c87078077a6ff8f",
         inputs = c(
             "norm-adaptive_k_penalty", "norm-apply_correlation_filter", "norm-apply_itsd",
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-color_variable",
