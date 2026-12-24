@@ -747,10 +747,8 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
         }
         origin <- sessionOriginQuestion(path, experiment_label, directory)
         if (!replaces && is.null(origin)) return(load(choice$path))
-        shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin, if (replaces) paste(
-            "Loading the saved data replaces the analysis that is open.",
-            "Your differential results on this page will be cleared; the files already saved in the project folder stay."),
-            "Load it?"), collapse = " ")))
+        shiny::showModal(daSessionReplaceModal(session$ns,
+            paste(c(origin, if (replaces) daSessionReplaceText(binding$omic_type), "Load it?"), collapse = " ")))
     })
     shiny::observeEvent(input$confirm_load_session, {
         shiny::removeModal()
@@ -764,6 +762,14 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
             workflowData$tab_status <- status
         }
     })
+}
+
+#' What a session load does to an open analysis with results. That the saved files stay is said only for the omics whose
+#' load writes nothing over them; a transcriptomics load is not one of them.
+#' @noRd
+daSessionReplaceText <- function(omic_type) {
+    paste0("Loading the saved data replaces the analysis that is open. Your differential results on this page will be cleared",
+        if (identical(omic_type, "transcriptomics")) "." else "; the files already saved in the project folder stay.")
 }
 
 #' The question before a session load replaces an analysis that has results (every omic with the load button).
