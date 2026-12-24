@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, lane undo: audit corrections H1/H2",
+  "label": "UX undo lane corrections: the audit's old-project probe on the corrected head (uxundob-aud-old-panel)",
+  "package_commit": "38bf346a199494b7ccdbfd653f68a16dffec12db",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-old",
+        "prot_dia_limpa",
+        "panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-old-prot_dia_limpa-panel"
+      },
+      "out": "ux-out/audit-old-prot_dia_limpa-panel",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
