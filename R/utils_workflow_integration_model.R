@@ -348,7 +348,7 @@ integrationMofaParameterSpec <- function() {
         # million of at least INTEGRATION_RNA_MIN_LOG2CPM in at least the smallest group's size of samples); `none` is
         # the rule of earlier versions.
         min_expression = list(default = "rna_log2cpm", choices = c("rna_log2cpm", "none"),
-            settled_by = "Added in this version: a minimum-expression rule for RNA before the variance selection; DRAFT"),
+            settled_by = "Added in this version: a minimum-expression rule for RNA before the variance selection"),
         # KIT-349 (VAL-855, S6): off by default; the group means (and the declared batch) taken out of every feature
         # before the selection and the training, to look below the group effect.
         remove_before_training = list(default = "none", choices = c("none", "group_means", "group_means_and_batch"),
@@ -356,7 +356,7 @@ integrationMofaParameterSpec <- function() {
         # KIT-349 (VAL-864): the leave-out check of which factors the data support trains the model again up to 24 times;
         # it can be turned off (owner 2026-12-11).
         support_check = list(default = TRUE, choices = NULL,
-            settled_by = "Added in this version: the leave-out check of the factors can be turned off; DRAFT"),
+            settled_by = "Added in this version: the leave-out check of the factors can be turned off"),
         # INT-15 (user, 2026-11-21): decided. Training stops by its convergence rule well within 10,000 rounds (none of
         # the 1,020 slow fits of KIT-151 run b passed 3,486); whether it stopped by the rule or at the limit is kept.
         convergence_mode = list(default = "slow", choices = c("fast", "medium", "slow"),
@@ -1479,17 +1479,60 @@ integrationOverallLevelDataSets <- function(message) {
         r = as.numeric(vapply(hit, `[[`, "", 4L)), stringsAsFactors = FALSE)
 }
 
+#' ASCII stand-in names for MOFA2, which refuses a sample or feature name holding a character outside ASCII (accented
+#' or Greek letters). Only such names are replaced, each in its place, so the order of samples and features is kept; a
+#' stand-in's prefix occurs in no real name.
+#' @param views Named list of features x samples matrices, named by sample and feature.
+#' @return NULL when every name is ASCII (MOFA2 is then given `views` as they are); else `list(views, table)`: the
+#'   renamed matrices and `data.frame(kind, stand_in, name)`.
+#' @noRd
+integrationMofaStandIns <- function(views) {
+    real <- list(sample = unique(unlist(lapply(views, colnames), use.names = FALSE)),
+        feature = unlist(lapply(views, rownames), use.names = FALSE))
+    table <- do.call(rbind, lapply(names(real), function(kind) {
+        odd <- real[[kind]][grepl("[^\\x01-\\x7F]", real[[kind]], perl = TRUE, useBytes = TRUE)]
+        prefix <- paste0("nonascii_", kind, "_")
+        # Anywhere in any name, of either kind: the real names are put back by text replacement.
+        while (any(grepl(prefix, unlist(real, use.names = FALSE), fixed = TRUE))) prefix <- paste0("x", prefix)
+        data.frame(kind = rep(kind, length(odd)), stand_in = sprintf("%s%06d", rep(prefix, length(odd)), seq_along(odd)),
+            name = odd, stringsAsFactors = FALSE)
+    }))
+    if (!nrow(table)) return(NULL)
+    swap <- function(x, kind) {
+        rows <- table[table$kind == kind, ]
+        at <- match(x, rows$name)
+        x[!is.na(at)] <- rows$stand_in[at[!is.na(at)]]
+        x
+    }
+    list(views = lapply(views, function(m) {
+        dimnames(m) <- list(swap(rownames(m), "feature"), swap(colnames(m), "sample"))
+        m
+    }), table = table)
+}
+
+#' Put the real names back where MOFA2 returned stand-ins (`integrationMofaStandIns`): in a vector of names, or in a
+#' message that quotes one.
+#' @param x Names or messages.
+#' @param table The stand-in table, or NULL (`x` is returned as it is).
+#' @noRd
+integrationMofaRealNames <- function(x, table) {
+    for (i in seq_len(NROW(table))) x <- gsub(table$stand_in[[i]], table$name[[i]], x, fixed = TRUE)
+    x
+}
+
 #' Train MOFA2 as the proven lane does (KIT-060 status 2026-11-19, run 44423980807): `create_mofa` on the views,
 #' the default data, model and training options with the declared ones set, `prepare_mofa`, `run_mofa(use_basilisk =
 #' FALSE)` (a fall-back to basilisk is refused: the bundle's Python must be the one used). KIT-148: the model file is
 #' written without the training data (`save_data = FALSE`; the aligned values are kept in the project's store instead),
 #' the model `run_mofa` loads is the one used (one load, not two), the R copy MOFA2 made for the hand-off is released
 #' after training, and MOFA2's overall-level check, which needs the training data, is applied to the views here
-#' (`integrationMofaOverallLevelWarning`), its warning kept where MOFA2 would have given it.
+#' (`integrationMofaOverallLevelWarning`), its warning kept where MOFA2 would have given it. Names outside ASCII, which
+#' MOFA2 refuses, are handed over as stand-ins (`integrationMofaStandIns`) and put back in everything returned; the
+#' model file keeps the stand-ins.
 #' @param views Named list of features x samples matrices (feature names unique across views).
 #' @param options `integrationMofaOptions()`.
 #' @return `list(factors, weights, r2_per_factor (factors x views), r2_total, elbo, iterations, options, versions,
-#'   messages, model_file)`.
+#'   messages, model_file)`, and `stand_in_names` when stand-ins were used.
 #' @noRd
 integrationTrainMofa <- function(views, options) {
     # KIT-151 (INT-17): pinned before MOFA2 starts Python, when nothing has started it yet.
@@ -1506,7 +1549,9 @@ integrationTrainMofa <- function(views, options) {
             messages <<- c(messages, paste("WARNING:", trimws(conditionMessage(w))))
             invokeRestart("muffleWarning")
         })
-    object <- keepMessages(MOFA2::create_mofa(views))
+    standIns <- integrationMofaStandIns(views)
+    object <- keepMessages(MOFA2::create_mofa(if (is.null(standIns)) views else standIns$views))
+    standIns <- standIns$table
     data_options <- MOFA2::get_default_data_options(object)
     data_options$scale_views <- options$scale_views
     data_options$center_groups <- options$center_groups
@@ -1534,15 +1579,18 @@ integrationTrainMofa <- function(views, options) {
             "integration_mofa_unavailable")
     }
     stats_slot <- methods::slot(model, "training_stats")
+    messages <- integrationMofaRealNames(messages, standIns)
+    factors <- MOFA2::get_factors(model)[[1L]]
+    if (!is.null(standIns)) rownames(factors) <- integrationMofaRealNames(rownames(factors), standIns)
     # KIT-151 (INT-14): a further seed's model keeps only its factors and its training length; KIT-240 (VAL-221 (1)): and
     # its final ELBO.
     if (isTRUE(options$factors_only)) {
-        return(list(factors = MOFA2::get_factors(model)[[1L]], iterations = length(stats_slot$time),
+        return(list(factors = factors, iterations = length(stats_slot$time),
             elbo_last = integrationLastFinite(stats_slot$elbo)))
     }
     # KIT-148: MOFA2's overall-level check, placed where its loading gave it (before the correlated-factors check, the
     # last of its checks).
-    overall <- integrationMofaOverallLevelWarning(views, MOFA2::get_factors(model)[[1L]], options$center_groups)
+    overall <- integrationMofaOverallLevelWarning(views, factors, options$center_groups)
     if (!is.null(overall) && !paste("WARNING:", overall) %in% messages) {
         at <- grep("WARNING: The model contains highly correlated factors", messages, fixed = TRUE)
         messages <- if (length(at)) append(messages, paste("WARNING:", overall), after = at[[1L]] - 1L) else
@@ -1552,10 +1600,15 @@ integrationTrainMofa <- function(views, options) {
     r2 <- variance$r2_per_factor[[1L]]
     if (all(rownames(r2) %in% names(views))) r2 <- t(r2)
     elbo <- as.numeric(stats_slot$elbo)
-    list(factors = MOFA2::get_factors(model)[[1L]], weights = MOFA2::get_weights(model), r2_per_factor = r2,
+    weights <- MOFA2::get_weights(model)
+    if (!is.null(standIns)) weights <- lapply(weights, function(w) {
+        rownames(w) <- integrationMofaRealNames(rownames(w), standIns)
+        w
+    })
+    list(factors = factors, weights = weights, r2_per_factor = r2,
         r2_total = variance$r2_total[[1L]], elbo = elbo, iterations = length(stats_slot$time),
         options = list(data = unclass(data_options), model = unclass(model_options), training = unclass(training_options)),
-        versions = integrationMofaVersions(), messages = messages,
+        versions = integrationMofaVersions(), messages = messages, stand_in_names = standIns,
         model_file = list(bytes = readBin(outfile, "raw", file.size(outfile)),
             sha256 = digest::digest(file = outfile, algo = "sha256"), size = file.size(outfile)))
 }
@@ -1615,6 +1668,9 @@ integrationModelProduct <- function(aligned, fit, store, maxiter = NA_integer_, 
     # KIT-260 (VAL-241, OD-4 (a)): the marked rows per data set, "display name (identifier)", when any data set has one
     # (a model without marked rows is saved as before).
     if (!is.null(support)) product$support <- support
+    # The model file holds stand-ins for names MOFA2 refuses (`integrationMofaStandIns`); saved with the model so the
+    # record can give them beside the file. A model with ASCII names is saved as before.
+    if (!is.null(fit$stand_in_names)) product$stand_in_names <- fit$stand_in_names
     if (length(aligned$internal_standards_marked)) product$internal_standards_marked <- aligned$internal_standards_marked
     product
 }

@@ -25,6 +25,7 @@ mod_prot_design_builder_ui <- function(id) {
     # createDesignMatrixUi function from the original shiny_applets.R file.
     shiny::fluidPage(
         shiny::titlePanel("Design Matrix Builder"),
+        shiny::p(integrationGuiTexts()[["design_pairing_note"]]),
 
         # Main layout
         shiny::fluidRow(

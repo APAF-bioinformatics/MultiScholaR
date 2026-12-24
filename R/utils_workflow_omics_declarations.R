@@ -3581,7 +3581,8 @@ omicsIntegrationInputSource <- function(binding, manager) {
     technical <- object@technical_replicate_id
     # The samples every assay holds, in the design's order.
     held <- Reduce(intersect, lapply(assays, names), as.character(design[[sample_column]]))
-    held <- omicsOrdinarySamples(held, design, sample_column)
+    all_runs <- held
+    held <- omicsOrdinarySamples(all_runs, design, sample_column)
     samples <- design[match(held, as.character(design[[sample_column]])), , drop = FALSE]
     rownames(samples) <- NULL
     views <- stats::setNames(names(assays), vapply(names(assays), \(assay) integrationInputViewName(binding$omic_type, assay), ""))
@@ -3640,6 +3641,7 @@ omicsIntegrationInputSource <- function(binding, manager) {
         sample_id_column = sample_column, group_column = group_column, technical_replicate_column = technical,
         biological_sample_column = integrationInputBiologicalSampleColumn(samples, technical, sample_column),
         internal_standards = standards$rule)
+    manifest$left_out_samples <- omicsLeftOutSamples(all_runs, design, sample_column, manifest$biological_sample_column)
     list(manifest = manifest, samples = samples, matrices = matrices, features = features, corrected = corrected)
 }
 
