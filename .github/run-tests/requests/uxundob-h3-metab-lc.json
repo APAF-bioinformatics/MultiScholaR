@@ -1,0 +1,61 @@
+{
+ "requested_by": "UX review round two, lane undo part 2: real-app second import and undo clearing",
+ "label": "UX undo lane: second import (same and other file) and Undo, metab_lc",
+ "package_commit": "21128a2dac99af8e4dbf804e2487311f8b581d5e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "reimport2",
+    "metab_lc"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/reimport2-metab_lc"
+   },
+   "out": "ux-out/reimport2-metab_lc",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "reimportsame",
+    "metab_lc"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/reimportsame-metab_lc"
+   },
+   "out": "ux-out/reimportsame-metab_lc",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "undoclear",
+    "metab_lc"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/undoclear-metab_lc"
+   },
+   "out": "ux-out/undoclear-metab_lc",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
