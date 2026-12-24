@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX fix2 coordinator: is the KIT-438 click timeout chance or a fault",
+  "label": "coord integ kit438 repeat 2",
+  "package_commit": "fc5991cb6593307d0321f5a60b2420c83fc8d898",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit438-coregulation-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "MOFA2",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
