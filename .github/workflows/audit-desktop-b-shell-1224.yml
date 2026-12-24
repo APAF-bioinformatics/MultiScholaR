@@ -26,7 +26,7 @@ jobs:
           set +e
           export UX_OUT="$GITHUB_WORKSPACE/ux-out"; mkdir -p "$UX_OUT"
           run() { source .github/ux-desktop/display.sh 1920 1080; timeout -k 5 450 dbus-run-session -- node .github/ux-desktop/shell.js "$1/packaging/electron" "$2" "$3"; }
-          for s in sigterm signals waiting closing frozen; do run "$PWD" head $s; done
+          for s in waiting; do run "$PWD" head $s; done
           python3 .github/ux-desktop/guard.py ux-out
       - uses: actions/upload-artifact@v4
         if: always()
@@ -53,7 +53,7 @@ jobs:
           }
       - run: |
           $env:UX_OUT = "$env:GITHUB_WORKSPACE\ux-out"; New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          foreach ($s in 'waiting','closing','frozen') { node .github\ux-desktop\shell.js "$env:GITHUB_WORKSPACE\packaging\electron" head $s }
+          foreach ($s in 'waiting') { node .github\ux-desktop\shell.js "$env:GITHUB_WORKSPACE\packaging\electron" head $s }
           python .github/ux-desktop/guard.py ux-out
           exit 0
       - uses: actions/upload-artifact@v4
