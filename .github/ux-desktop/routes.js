@@ -31,7 +31,7 @@ function use(laneId) {
   TAB = omic === 'proteomics' ? { design: 'design', qc: 'qc', norm: 'normalization', da: 'da', summary: 'session_summary' }
     : { design: 'design', qc: 'qc', norm: 'norm', da: 'de', summary: 'summary' };
 }
-use(LANE_ID[ROUTE] || (/^da-.*-dia-/.test(ROUTE) ? 'prot_dia' : 'prot_dia_limpa'));
+use(LANE_ID[ROUTE] || (ROUTE.startsWith('v-') ? LANE_ID[ROUTE.slice(2)] : 0) || (/^da-.*-dia-/.test(ROUTE) ? 'prot_dia' : 'prot_dia_limpa'));
 const id = (step, input) => `${W}${STEP[step]}-${input}`;
 const T = (x) => `[data-testid="${x}"]`;
 const I = (x) => `[id="${x}"]`;
@@ -902,9 +902,100 @@ async function daRate() {
   log('DA PRESSED', String(pressed));
 }
 
+// ------------------------------------------------------------------ the second repair round, in the installed app
+// v-<omic>: Copy, Report (and S4) without Save and without a session export; what the app records as saved; a
+// locked DA table (Windows); a changed DA; then Copy, Report, Save, restart and the saved session.
+const tables = (tag, dir) => log('TABLES', tag, L.sh(RSCRIPT, ['--vanilla', path.join(L.HERE, 'da', 'tables.R'), dir], { timeout: 180000 }).split(/\r?\n/));
+const daDir = () => path.join(BASE, 'results', omic, omic === 'proteomics' ? 'da_proteins' : '');
+async function stateFlags(tag) {
+  await toSummary(tag);
+  const before = files(PROJECTS);
+  await sp(tag, 'state', 300000);
+  const made = [...files(PROJECTS)].filter(([p, v]) => before.get(p) !== v && /\.rds$/i.test(p)).map(([p]) => p);
+  log('STATE FILES', tag, made.map(rel));
+  for (const f of made) log('STATE FLAGS', tag, L.sh(RSCRIPT, ['--vanilla', path.join(L.HERE, 'da', 'state.R'), f], { timeout: 120000 }).split(/\r?\n/));
+}
+const screenNow = () => page.eval(SCREEN).catch(() => 'page does not answer');
+const inputs = () => page.eval(`(()=>{const o={};document.querySelectorAll('[id^="${W}${STEP.da}-"]').forEach(e=>{if(/^(INPUT|SELECT|TEXTAREA)$/.test(e.tagName)&&e.type!=='file')o[e.id.split('-').pop()]=e.type==='checkbox'?e.checked:String(e.value).slice(0,200);});return o;})()`).catch((e) => e.message);
+async function runDa(tag, load) {
+  const from = rlogLines().length;
+  await step(`analyse-${tag}`, () => analyse(load));
+  const applied = () => rlogLines().slice(from).some((l) => /DA publication applied|DA publication finished|[Dd]ifferential.*complet/.test(l));
+  for (let i = 0; i < 24 && omic === 'proteomics' && !applied(); i++) await sleep(5000);
+  log('DA RAN', tag, { applied_line: applied() });
+  if (omic === 'proteomics' && !applied()) { log('DA NO RESULT, pressing again', tag); shot(`no-da-${tag}`); await step(`analyse-again-${tag}`, () => analyse(false)); await sleep(60000); log('DA RAN after second press', tag, { applied_line: applied() }); }
+}
+async function verify() {
+  const prot = omic === 'proteomics';
+  cacheFor();
+  await start();
+  await step('setup', setup); await pipeline();
+  if (omic === 'metabolomics' || omic === 'lipidomics') await normButtons('control');
+  if (prot) log('SESSION FILES before any copy', L.tree(PROJECTS, 6000).filter((f) => /msdia|filtered_session/.test(f)));
+  await runDa('first', !prot && omic !== 'transcriptomics');
+  await copyReport('nosave');
+  log('SETTINGS FILES nosave', L.tree(PROJECTS, 6000).filter((f) => /study_parameters|analysis_record|msdia/.test(f)));
+  await stateFlags('nosave');
+  if (prot) { await s4('nosave'); await normButtons('export-check'); }
+  if (WIN && prot) {
+    await toSummary('lock');
+    await held('da-table', (f) => /results_summary\/.*DA_results_proteomics\.xlsx$/i.test(f), async () => {
+      await sp('held-da-table', 'copy', 600000);
+      log('SCREEN held', await screenNow());
+    });
+    await sp('released', 'copy', 600000);
+    onDisk('released');
+    tables('released-publication', path.join(BASE, 'results_summary', omic, 'Publication_tables'));
+  }
+  if (prot) {
+    await step('change-da', async () => { await goTab('da', 'changed'); log('DA INPUTS before change', await inputs()); await page.set(id('da', 'da_q_val_thresh'), 0.1); });
+    await runDa('changed', false);
+    await copyReport('changed');
+  } else {
+    await runDa('again', false);
+    await copyReport('again');
+  }
+  await toSummary('save');
+  await sp('saved', 'save', 300000);
+  await copyReport('saved');
+  await stateFlags('saved');
+  if (!prot) return;
+  tables('before-restart', daDir());
+  await step('tab-da-before', async () => { await goTab('da', 'before'); log('DA INPUTS before restart', await inputs()); log('DA SCREEN before restart', await screenNow()); });
+  await toSummary('before-restart-save');
+  await sp('before-restart', 'save', 300000);
+  diagSession('before-restart');
+  const settingsBefore = [...files(PROJECTS).keys()].filter((p) => /study_parameters\.txt$/.test(p)).map((p) => [rel(p), fs.readFileSync(p, 'utf8')]);
+  log('restart');
+  await L.stop();
+  L.saveAppLogs('before-restart');
+  await start();
+  await step('reopen', setup);
+  await step('tab-da-reopened', async () => { await goTab('da', 'reopened'); });
+  await press('reopened', 'load-session', T(`${short}-da-load-session`));
+  await settle();
+  log('DA INPUTS after load', await inputs());
+  log('DA SCREEN after load', await screenNow());
+  shot('loaded');
+  for (const t of ['design', 'qc', 'norm', 'da', 'summary']) await step(`look-${t}`, async () => { await goTab(t, 'loaded'); shot(`loaded-${t}`); });
+  await goTab('da', 'loaded');
+  await runDa('reopened', false);
+  tables('after-reopen', daDir());
+  await copyReport('reopened');
+  await toSummary('reopened-save');
+  await sp('reopened', 'save', 300000);
+  const settingsAfter = [...files(PROJECTS).keys()].filter((p) => /study_parameters\.txt$/.test(p)).map((p) => [rel(p), fs.readFileSync(p, 'utf8')]);
+  const strip = (t) => t.split(/\r?\n/).filter((l) => !/time|date|\d{4}-\d\d-\d\d/i.test(l));
+  for (const [name, text] of settingsBefore) {
+    const after = (settingsAfter.find((x) => x[0] === name) || [name, ''])[1];
+    const a = strip(text); const b = strip(after);
+    log('SETTINGS COMPARED', name, { lines: a.length, only_before: a.filter((l) => !b.includes(l)).slice(0, 30), only_after: b.filter((l) => !a.includes(l)).slice(0, 30) });
+  }
+}
+
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.startsWith('da-') ? daRate() : ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? s4Windows(ROUTE === 'lipid-save' ? ['prot_lfq', 'prot_dia_limpa'] : ['prot_dia', 'prot_tmt']) : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
+  await (ROUTE.startsWith('v-') ? verify() : ROUTE.startsWith('da-') ? daRate() : ROUTE.startsWith('s4-') ? s4Repeat() : ROUTE.endsWith('-save') ? (/a3$/.test(L.OUT) ? s4Windows(ROUTE === 'lipid-save' ? ['prot_lfq', 'prot_dia_limpa'] : ['prot_dia', 'prot_tmt']) : /a2$/.test(L.OUT) ? isolateRoute(ROUTE === 'lipid-save' ? 'prot_lfq' : 'prot_dia_limpa') : saveOrderRoute()) : /a[23]$/.test(L.OUT) ? loadRoute() : reRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
-}, ROUTE.startsWith('da-') ? 110 : 85);
+}, ROUTE.startsWith('da-') ? 110 : ROUTE.startsWith('v-') ? 87 : 85);
