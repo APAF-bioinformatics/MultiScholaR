@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: re-audit, where the page names the project of origin",
+  "label": "audit-rna-b-origin-1",
+  "package_commit": "719e10a9ddd02e3de50a49691bcb61d20d661565",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzrb-origin.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
