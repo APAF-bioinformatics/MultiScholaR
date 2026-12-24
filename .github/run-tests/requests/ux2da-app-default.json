@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX audit fix lane da: app run with default normalisation, heat map and session origin",
+  "label": "ux-fix2-da ux2da-app-default",
+  "package_commit": "7843ee98d3acaf9cc81035fc12a460155df468b2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-da-app-default.R",
+    "test-zz-da-app-prot.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
