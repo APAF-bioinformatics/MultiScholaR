@@ -1,0 +1,34 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm: the eleven new tests on the base code, expected to fail",
+ "label": "uxfix2-qcnorm-failfirst",
+ "package_commit": "f0f1f531bc18ee0bd9b78302c1cdfc5a2987ed2f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-g116-internal-standards.R",
+  "test-ux-g132-qc-not-applied.R",
+  "test-ux-g231-ruv-kept.R",
+  "test-ux-g232-repeated-correlation.R",
+  "test-ux-g308-ruv-advice.R",
+  "test-ux-g310-route-texts.R",
+  "test-ux-g312-idle-pages.R",
+  "test-ux-g321-next-step.R",
+  "test-ux-g326-flag-compare.R",
+  "test-ux-g327-pca-caption.R",
+  "test-ux-g514-slider-number.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
