@@ -505,7 +505,7 @@ function logFiles() {
 
 // One box; resolves with the pressed button's label. "Open the logs folder" opens it and asks again. With the
 // lifecycle log set no box is opened (the answer is null). One box at a time (audit minor 5): a box waits until the open
-// one is answered. An open box cannot be closed from here: the system's box on Linux does not obey the abort signal. Not
+// one is answered. The open one is not taken away for a newer one: on Linux it stayed on screen under the newer one. Not
 // shown, and resolving with DROPPED: a second "stopped" box, and the closing question while the "not answering" box,
 // which offers closing itself, is open.
 const DROPPED = Symbol('dropped');
