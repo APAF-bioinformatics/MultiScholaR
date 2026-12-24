@@ -42,6 +42,7 @@ show(tables$inputs)
 ```{r design, results = "asis"}
 if (!is.null(record$design)) cat(sprintf("Sample column `%s`, group column `%s`, technical replicate column `%s`.\n\n",
     record$design$sample_id, record$design$group_id, record$design$technical_replicate_id))
+if (!is.null(record$design$left_out)) cat(record$design$left_out, "\n\n", sep = "")
 show(tables$design)
 ```
 

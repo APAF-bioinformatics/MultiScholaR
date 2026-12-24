@@ -686,7 +686,7 @@ runPerAssayRuvOptimization <- function(
         results <- purrr::imap(assay_list, function(assay_data, assay_name) {
 
             # Sample size: assay columns that appear in the design matrix
-            sample_size <- length(intersect(colnames(assay_data), design_samples))
+            sample_size <- length(omicsOrdinarySamples(intersect(colnames(assay_data), design_samples), theObject@design_matrix, theObject@sample_id))
             candidate_feature_count <- nrow(assay_data)
 
             effective_max_k <- if (adaptive_k_penalty) {

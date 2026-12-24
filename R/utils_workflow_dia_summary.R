@@ -240,7 +240,7 @@ protIntegrationInputSource <- function(manager) {
   matrix <- readDIAExecutionComponents(manager, matrixSource,
     fields = c("protein_quant_table", "design_matrix"))@protein_quant_table
   design <- readDIAExecutionComponents(manager, reference, fields = "design_matrix")@design_matrix
-  samples <- omicsIntegrationSamples(setdiff(names(matrix), slots$protein_id_column), design, slots$sample_id)
+  samples <- omicsOrdinarySamples(setdiff(names(matrix), slots$protein_id_column), design, slots$sample_id)
   design <- design[match(samples, as.character(design[[slots$sample_id]])), , drop = FALSE]
   rownames(design) <- NULL
   matrix <- data.frame(feature_id = as.character(matrix[[slots$protein_id_column]]), matrix[samples],

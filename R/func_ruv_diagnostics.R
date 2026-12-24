@@ -1036,10 +1036,10 @@ ruvDiagGroupFGiven <- function(values, group, terms) {
 #' from it, not only from the control list).
 #' @return A function `(control_ids, excluded_ids)` returning `list(status, reason, W)`.
 #' @noRd
-ruvDiagD8Kernel <- function(values, replicate_matrix, k, units = NULL, groups = ncol(replicate_matrix)) {
+ruvDiagD8Kernel <- function(values, replicate_matrix, k, units = NULL, groups = ncol(replicate_matrix), left_out = 0L) {
     function(control_ids, excluded_ids) {
         computeOmicsRuvAssayFactors(values[!rownames(values) %in% excluded_ids, , drop = FALSE], replicate_matrix, k,
-            control_ids = control_ids, units = units, groups = groups)
+            control_ids = control_ids, units = units, groups = groups, left_out = left_out)
     }
 }
 

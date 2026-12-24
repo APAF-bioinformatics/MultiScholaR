@@ -90,8 +90,7 @@ omicsSampleRoleQuestion <- function(ns, design, suggested, contrasts, removed = 
     shiny::modalDialog(
         title = "Are these samples pooled, QC, blank or empty?",
         lapply(c(sprintf("Their names suggest it. %s.", omicsSuggestedRoleList(suggested)),
-            paste("If you use these types: pooled and QC samples stay in the data and the plots, and are not used in the",
-                "filter decisions or in the differential analysis. Blank and empty samples are removed."),
+            paste("If you use these types: pooled and QC samples are", OMICS_LEFT_OUT_SENTENCE, "Blank and empty samples are removed."),
             if (length(dropped)) sprintf("These comparisons will then be left out: %s.", paste(dropped, collapse = ", ")),
             paste("If you keep them all as ordinary samples, every sample is analysed. To mix the two, press Cancel and",
                 "set the types on this page.")), shiny::p),

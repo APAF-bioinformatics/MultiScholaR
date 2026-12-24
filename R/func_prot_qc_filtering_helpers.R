@@ -262,8 +262,7 @@ removeRowsWithMissingValuesPercentHelper <- function(
   # 4. Calculate Threshold
   # Extract vector directly to avoid data.frame overhead for simple stats
   valid_values <- abundance_long[[temporary_abundance_column]]
-  if (!omicsPooledInThreshold()) valid_values <- valid_values[!abundance_long[[sample_id_str]] %in%
-    omicsExcludedRuns(design_matrix, sample_id_str)]
+  valid_values <- valid_values[!abundance_long[[sample_id_str]] %in% omicsExcludedRuns(design_matrix, sample_id_str)]
   valid_values <- valid_values[!is.na(valid_values) & !is.nan(valid_values) & !is.infinite(valid_values)]
 
   min_protein_intensity_threshold <- if (length(valid_values) > 0) {
@@ -434,7 +433,7 @@ lowIntensityGroupsByProtein <- function(protein_quant_table, design_matrix, prot
   if (!any(finite)) {
     return(none)
   }
-  counted <- omicsPooledInThreshold() | !colnames(values) %in% omicsExcludedRuns(design_matrix, sample_id)
+  counted <- !colnames(values) %in% omicsExcludedRuns(design_matrix, sample_id)
   threshold <- stats::quantile(values[, counted][finite[, counted]], probs = percentile / 100, names = FALSE, type = 7)
   low <- finite & (values <= threshold)
   group <- as.character(design_matrix[[group_id]][match(colnames(values), as.character(design_matrix[[sample_id]]))])

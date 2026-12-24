@@ -129,7 +129,7 @@ test_that("a comparison naming a group that has only pooled samples leaves the b
     })
 })
 
-test_that("the DIA-limpa quantification fits its detection curve through the one pooled-sample switch", {
+test_that("the DIA-limpa quantification fits its detection curve on every sample, pooled included", {
     skip_if_not_installed("limpa")
     peptides <- local({
         utils::capture.output(value <- suppressWarnings(suppressMessages(log2TransformPeptideMatrix(calcPeptideMatrix(
@@ -149,9 +149,8 @@ test_that("the DIA-limpa quantification fits its detection curve through the one
     }
     curve <- function(x) unname(as.numeric(suppressWarnings(limpa::dpc(x))$dpc))
 
+    # VAL-1257: pooled and QC samples stay in the missing-value model.
     expect_equal(fitted(), curve(values))
-    testthat::local_mocked_bindings(omicsPooledInDpcFit = function() FALSE)
-    expect_equal(fitted(), curve(values[, !colnames(values) %in% pooled]))
 })
 
 test_that("an RNA design with a blank sample passes the save check", {
@@ -223,7 +222,7 @@ test_that("the protein intensity cutoffs and filter do not count marked samples"
     expect_identical(preview(design, 2, 2), preview(design[1:6, ], 2, 2))
 })
 
-test_that("pooled samples are out of the protein thresholds when the switch says so", {
+test_that("pooled samples are out of the protein thresholds", {
     design <- data.frame(Run = c("A1", "A2", "B1", "B2", "P1", "P2"), group = c("A", "A", "B", "B", "Mix", "Mix"),
         sample_role = c(rep("sample", 4), "pooled", "pooled"))
     wide <- data.frame(id = paste0("p", 1:40), A1 = 101:140, A2 = 101:140, B1 = 101:140, B2 = 101:140,
@@ -236,9 +235,6 @@ test_that("pooled samples are out of the protein thresholds when the switch says
     low <- function() sum(nzchar(lowIntensityGroupsByProtein(wide, design, "id", "Run", "group", 50)))
     # The rule under which the threshold decides what is present (a replay of an earlier record).
     do.call(withr::local_options, stats::setNames(list(marker$earlier), marker$option))
-    withr::local_options(multischolar.pooled_in_threshold = TRUE)
-    expect_identical(c(kept(), low()), c(30L, 10L))
-    withr::local_options(multischolar.pooled_in_threshold = FALSE)
     expect_identical(c(kept(), low()), c(20L, 20L))
 })
 

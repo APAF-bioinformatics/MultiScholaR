@@ -10,17 +10,6 @@ OMICS_SAMPLE_ROLE_COLUMN <- "sample_role"
 #' @noRd
 OMICS_SAMPLE_ROLES <- c("sample", "pooled", "qc", "blank", "empty")
 
-# The three questions S-6 leaves open. Each switch keeps today's behaviour (TRUE: pooled and QC samples take part).
-#' Whether pooled and QC samples count in the percentile that sets a low-intensity (or low-count) threshold.
-#' @noRd
-omicsPooledInThreshold <- function() getOption("multischolar.pooled_in_threshold", TRUE)
-#' Whether pooled and QC samples take part in fitting the limpa detection probability curve used to impute and quantify.
-#' @noRd
-omicsPooledInDpcFit <- function() getOption("multischolar.pooled_in_dpc_fit", TRUE)
-#' Whether pooled and QC samples go into the input written for combining omics.
-#' @noRd
-omicsPooledInIntegration <- function() getOption("multischolar.pooled_in_integration", TRUE)
-
 #' Words in a name that say the sample is part of the experiment (a vector control, beads, a knock-down), so that no
 #' type is suggested for it whatever else its name holds.
 #' @noRd
@@ -94,19 +83,36 @@ omicsFilterGroupLabels <- function(design, group_id, sample_columns, sample_id =
     structure(labels, roles_declared = TRUE)
 }
 
-#' The matrix the limpa detection probability curve is fitted on (all columns unless `omicsPooledInDpcFit()` is FALSE).
+#' What pooled and QC samples are in and out of, after "They are" (the page, the record and the report).
 #' @noRd
-omicsDpcFitMatrix <- function(values, design, sample_id = "Run") {
-    if (omicsPooledInDpcFit()) return(values)
-    values[, !colnames(values) %in% omicsExcludedRuns(design, sample_id), drop = FALSE]
+OMICS_LEFT_OUT_SENTENCE <- paste("shown in the plots and used in normalisation and imputation, and left out of the filter",
+    "decisions and low-intensity cutoffs, of the estimate of unwanted variation (RUV), of the differential analysis and of",
+    "the input for combining omics.")
+
+# VAL-1257 (owner): pooled and QC samples stay in the plots, normalisation and imputation (limpa's missing-value model
+# included), and are left out of the filter decisions, the low-intensity cutoffs, the estimate of the unwanted-variation
+# (RUV) factors, the differential models and the input for combining omics. Without marked samples nothing differs.
+
+#' The sample columns the RUV factors are estimated from, and an input for combining omics takes: the ordinary samples.
+#' @noRd
+omicsOrdinarySamples <- function(samples, design, sample_id = "Run") {
+    samples[!as.character(samples) %in% omicsExcludedRuns(design, sample_id)]
 }
 
-#' The samples of an input for combining omics: all of them while `omicsPooledInIntegration()` is TRUE, else without the
-#' pooled and QC samples.
+#' The design rows of the ordinary samples (every row of a design without marks).
 #' @noRd
-omicsIntegrationSamples <- function(samples, design, sample_id = "Run") {
-    if (omicsPooledInIntegration()) return(samples)
-    setdiff(samples, omicsExcludedRuns(design, sample_id))
+omicsOrdinaryRows <- function(design) design[omicsDesignSampleRoles(design) == "sample", , drop = FALSE]
+
+#' Replicate-set labels for RUV-III with each pooled or QC sample in a set of its own: a set of one has no difference
+#' between replicates, so it adds nothing to the estimate, while the sample still gets factor values from its control
+#' features and is corrected like the others.
+#' @noRd
+omicsRuvReplicateLabels <- function(labels, design) {
+    alone <- which(omicsDesignSampleRoles(design) != "sample")
+    if (!length(alone)) return(labels)
+    labels <- as.character(labels)
+    labels[alone] <- sprintf("%s [left out %d]", labels[alone], alone)
+    labels
 }
 
 #' An object as a differential model takes it: the pooled and QC samples' columns and design rows taken out. The object
@@ -221,8 +227,7 @@ omicsSampleRoleText <- function(roles, saved = FALSE) {
     }
     out <- listed(c("pooled", "qc"))
     gone <- listed(c("blank", "empty"))
-    c(if (length(out)) sprintf(paste("Pooled or QC samples: %s. They stay in the data and the plots. They are not used to",
-            "decide which features a filter keeps, and they are not in the differential analysis."), out),
+    c(if (length(out)) sprintf("Pooled or QC samples: %s. They are %s", out, OMICS_LEFT_OUT_SENTENCE),
         if (length(gone)) sprintf(if (saved) "Blank or empty samples removed from the analysis: %s." else
             "Blank or empty samples: %s. They will be removed when you press Save Design.", gone))
 }

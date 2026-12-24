@@ -114,7 +114,8 @@ setMethod(
       num_neg_ctrl = num_neg_ctrl,
       ruv_qval_cutoff = ruv_qval_cutoff,
       ruv_fdr_method = ruv_fdr_method,
-      exclude_pool_samples = exclude_pool_samples
+      exclude_pool_samples = exclude_pool_samples,
+      left_out = omicsExcludedRuns(design_matrix, sample_id)
     )
 
     return(control_genes_index)

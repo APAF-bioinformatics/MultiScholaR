@@ -318,6 +318,11 @@ updateRuvParameters <- function(config_list, best_k, control_genes_index, percen
 #'@export
 getRuvIIIReplicateMatrixHelper <- function(design_matrix, sample_id_column, grouping_variable, temp_column = is_replicate_temp) {
 
+  grouping_name <- rlang::as_name(rlang::enquo(grouping_variable))
+  if (any(omicsDesignSampleRoles(design_matrix) != "sample")) {
+    design_matrix[[grouping_name]] <- omicsRuvReplicateLabels(design_matrix[[grouping_name]], design_matrix)
+  }
+
   ruvIII_replicates_matrix <- design_matrix |>
     dplyr::select({ { sample_id_column } }, { { grouping_variable } }) |>
     mutate({ { temp_column } } := 1) |>
@@ -595,9 +600,13 @@ resolveProtRuvReplicateBlocks <- function(design_matrix, sample_id, group_id, te
                                           ruv_grouping_variable) {
   stopifnot(is.data.frame(design_matrix), sample_id %in% names(design_matrix))
   # KIT-035: the same declaration and rule as the DA model (`resolveProtTechnicalReplicateBlock`).
-  replicate <- resolveProtTechnicalReplicateBlock(design_matrix, group_id, technical_replicate_id)
+  # VAL-1257: the structure and the number of replicate sets are those of the ordinary samples.
+  estimating <- omicsDesignSampleRoles(design_matrix) == "sample"
+  replicate <- resolveProtTechnicalReplicateBlock(design_matrix[estimating, , drop = FALSE], group_id, technical_replicate_id)
   if (isTRUE(replicate$technical)) {
-    design_matrix$.ruv_replicate_block <- replicate$block
+    block <- rep("", nrow(design_matrix))
+    block[estimating] <- as.character(replicate$block)
+    design_matrix$.ruv_replicate_block <- omicsRuvReplicateLabels(block, design_matrix)
     structure <- "technical_replicates"
   } else {
     if (!ruv_grouping_variable %in% names(design_matrix)) {
@@ -606,7 +615,7 @@ resolveProtRuvReplicateBlocks <- function(design_matrix, sample_id, group_id, te
     design_matrix$.ruv_replicate_block <- as.character(design_matrix[[ruv_grouping_variable]])
     structure <- "group"
   }
-  list(design = design_matrix, structure = structure, blocks = length(unique(design_matrix$.ruv_replicate_block)))
+  list(design = design_matrix, structure = structure, blocks = length(unique(design_matrix$.ruv_replicate_block[estimating])))
 }
 
 # ----------------------------------------------------------------------------
@@ -620,6 +629,7 @@ resolveProtRuvReplicateBlocks <- function(design_matrix, sample_id, group_id, te
 #' @param ruv_qval_cutoff The FDR threshold. No proteins with q-values lower than this value are included in the list of negative control proteins. This means the number of negative control proteins could be less than the number specified in \code{num_neg_ctrl} when some were excluded by this threshold.
 #' @param ruv_fdr_method The FDR calculation method, default is "qvalue". The other option is "BH"
 #' @param exclude_pool_samples Logical. If TRUE (default), automatically exclude samples from groups containing "Pool" in their name from ANOVA calculation. Pool/QC samples are excluded from negative control selection but remain in RUV-III correction.
+#' @param left_out Sample names that take no part in the selection (pooled and QC samples).
 #' @param candidate_rule \code{"q_table_order"} (the default; every caller but the lipidomics and metabolomics methods): candidates ranked by q-value, highest first, ties in the order of \code{data_matrix}'s rows. \code{"p_id_two_groups"} (KIT-190, the lipidomics and metabolomics methods): features observed in fewer than two groups are not candidates (they stay in the BH family with p = 1), and candidates are ranked by p-value, highest first, ties broken by row name in C-locale byte order.
 #' @details Features are ranked as \code{candidate_rule} says; a feature observed in fewer than two groups scores p = 1. A \code{design_matrix} without the \code{grouping_variable} column, or fewer than two groups left after leaving out the pools, is an error of class \code{multischolar_ruv_grouping_unusable}.
 #' @return A boolean vector which indicates which row in the input data matrix is a control gene. The row is included if the value is TRUE. The names of each element is the row ID / protein accessions of the input data matrix.
@@ -633,9 +643,15 @@ getNegCtrlProtAnovaHelper <- function(data_matrix
                                 , ruv_qval_cutoff = 0.05
                                 , ruv_fdr_method = "qvalue"
                                 , exclude_pool_samples = TRUE
-                                , candidate_rule = c("q_table_order", "p_id_two_groups")) {
+                                , candidate_rule = c("q_table_order", "p_id_two_groups")
+                                , left_out = character()) {
 
   candidate_rule <- match.arg(candidate_rule)
+  # VAL-1257: pooled and QC samples take no part in choosing the controls.
+  if (length(left_out)) {
+    data_matrix <- data_matrix[, !colnames(data_matrix) %in% left_out, drop = FALSE]
+    design_matrix <- design_matrix[!rownames(design_matrix) %in% left_out, , drop = FALSE]
+  }
 
   # Without its grouping column the ANOVA has nothing to compare and every feature would score p = 1, so the
   # first rows would be taken (KIT-190). Refused, except under the earlier rule kept for replaying old records.
@@ -919,7 +935,8 @@ findBestNegCtrlPercentage <- function(normalised_protein_matrix_obj,
 
   # Pre-compute quantities constant across all percentages
   candidate_feature_count <- nrow(normalised_protein_matrix_obj@protein_quant_table)
-  sample_size <- ncol(normalised_protein_matrix_obj@protein_quant_table) - 1L
+  sample_size <- ncol(normalised_protein_matrix_obj@protein_quant_table) - 1L -
+    length(omicsExcludedRuns(normalised_protein_matrix_obj@design_matrix, normalised_protein_matrix_obj@sample_id))
 
   # Calculate adaptive max_acceptable_k if requested
   if (adaptive_k_penalty) {
@@ -1248,7 +1265,8 @@ findBestNegCtrlPercentageCapped <- function(normalised_protein_matrix_obj,
   if (!ruv_grouping_variable %in% colnames(normalised_protein_matrix_obj@design_matrix)) {
     stop(paste0("The 'ruv_grouping_variable = ", ruv_grouping_variable, "' is not a column in the design matrix."))
   }
-  sample_size <- ncol(normalised_protein_matrix_obj@protein_quant_table) - 1L
+  sample_size <- ncol(normalised_protein_matrix_obj@protein_quant_table) - 1L -
+    length(omicsExcludedRuns(normalised_protein_matrix_obj@design_matrix, normalised_protein_matrix_obj@sample_id))
   if (adaptive_k_penalty) {
     max_acceptable_k <- calculateAdaptiveMaxK(sample_size)
   }
@@ -1495,6 +1513,10 @@ computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("
     abortProtRuvModelInput(sprintf("the RUV grouping variable `%s` has missing values: every sample needs a group", ruv_grouping_variable))
   }
   refuseProtRuvModelFactorColumns(design_matrix)
+  # VAL-1257: controls, k and the limits are decided on the ordinary samples; the factors are then given to every sample.
+  every_sample <- theObject
+  theObject <- omicsModelObject(theObject)
+  design_matrix <- theObject@design_matrix
   sample_ids <- as.character(design_matrix[[theObject@sample_id]])
   ids <- as.character(theObject@protein_quant_table[[theObject@protein_id_column]])
   if (!all(sample_ids %in% names(theObject@protein_quant_table))) abortProtRuvModelInput("the design names samples absent from the protein table")
@@ -1517,7 +1539,7 @@ computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("
   if (is.null(controls)) controls <- rep(TRUE, length(ids))
   if (!is.logical(controls) || length(controls) != length(ids)) abortProtRuvModelInput("controls must be a logical vector over the protein rows")
   controls <- stats::setNames(!is.na(controls) & unname(controls), ids)
-  complete <- rowSums(!is.finite(values)) == 0
+  complete <- rowSums(!is.finite(as.matrix(every_sample@protein_quant_table[, as.character(every_sample@design_matrix[[every_sample@sample_id]]), drop = FALSE]))) == 0
   control_count <- sum(controls & complete)
   replicate_sets <- as.character(design_matrix[[ruv_grouping_variable]])
   # Decision M28: on a design with declared technical replicates the biological units, not the injections, limit k.
@@ -1558,8 +1580,8 @@ computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("
       if (!is.null(ruv_batch_column)) list(ruv_batch_column = ruv_batch_column))
   }
   if (k == 0L) return(record(NULL, if (sets_are_units) "technical_replicates" else NA_character_))
-  complete_object <- protRuvGroupReplicateObject(theObject)
-  complete_object@protein_quant_table <- theObject@protein_quant_table[complete, , drop = FALSE]
+  complete_object <- protRuvGroupReplicateObject(every_sample)
+  complete_object@protein_quant_table <- every_sample@protein_quant_table[complete, , drop = FALSE]
   rownames(complete_object@protein_quant_table) <- NULL # `computeRuvCovariates` moves the id column to the row names
   factors <- computeRuvCovariates(complete_object, k = k, controls = unname(controls[complete]),
     ruv_grouping_variable = ruv_grouping_variable)
@@ -1657,7 +1679,7 @@ protRuvFirstPassControls <- function(values, groups, share = NULL, floor = NULL)
 #' @noRd
 protRuvSeparationRuleK <- function(theObject, controls, grouping) {
   plot <- ruvCancorFromInput(prepareRuvCancorInput(theObject, 5), theObject, unname(controls), grouping)
-  plot$data <- plot$data[plot$data$K <= calculateAdaptiveMaxK(nrow(theObject@design_matrix)), , drop = FALSE]
+  plot$data <- plot$data[plot$data$K <= calculateAdaptiveMaxK(nrow(omicsOrdinaryRows(theObject@design_matrix))), , drop = FALSE]
   k <- findBestKElbow(plot)
   if (is.na(k)) {
     cli::cli_abort("the number of unwanted factors (k) is refused: the separation rule returned no k for the supplied list",

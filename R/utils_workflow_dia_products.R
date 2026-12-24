@@ -1847,7 +1847,7 @@ diaRuvFirstPassPValues <- function(object, grouping) {
 #' @noRd
 diaRuvSeparationRuleK <- function(object, controls, grouping, components) {
     plot <- ruvCancorFromInput(prepareRuvCancorInput(object, components), object, unname(controls), grouping)
-    curve <- plot$data[plot$data$K <= min(calculateAdaptiveMaxK(nrow(object@design_matrix)), sum(controls) - 1), , drop = FALSE]
+    curve <- plot$data[plot$data$K <= min(calculateAdaptiveMaxK(nrow(omicsOrdinaryRows(object@design_matrix))), sum(controls) - 1), , drop = FALSE]
     of_controls <- curve$featureset == "Control"
     difference <- curve$cc[curve$featureset == "All"] - curve$cc[of_controls]
     best <- which(difference == max(difference, na.rm = TRUE))
@@ -1889,6 +1889,10 @@ computeDiaRuvCovariatesByRule <- function(object, parameters) {
     }
     if (!checkmate::test_choice(grouping, names(design))) invalid("the RUV grouping variable is not a column of the design")
     ids <- as.character(object@protein_quant_table[[object@protein_id_column]])
+    # VAL-1257: controls, k and the limits are decided on the ordinary samples; the factors are then given to every sample.
+    every_sample <- object
+    object <- omicsModelObject(object)
+    design <- object@design_matrix
     samples <- as.character(design[[object@sample_id]])
     # KIT-314: with the batch in the model the second limit is n - rank([groups, batch]) - 1.
     batch_declaration <- if (!is.null(parameters$ruv_batch_column)) assertProtRuvBatchEstimable(design, object@group_id)
@@ -1969,7 +1973,7 @@ computeDiaRuvCovariatesByRule <- function(object, parameters) {
     }
 
     # --- Factors ---
-    factors <- if (identical(k$status, "ok")) computeRuvCovariates(object, k$k, controls, grouping)
+    factors <- if (identical(k$status, "ok")) computeRuvCovariates(every_sample, k$k, controls, grouping)
     list(status = k$status, reason = k$reason, k = k, factors = factors, controls = stats::setNames(controls, ids),
         controls_unmatched = unmatched, sweep = sweep, separation = if (!inherits(separation, "condition")) separation,
         replicate_structure = replicates$structure,

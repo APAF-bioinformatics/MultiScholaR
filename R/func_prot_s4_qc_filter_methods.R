@@ -567,7 +567,7 @@ setMethod(
       mutate(temp = "")
 
     threshold_values <- data_long_cln$log_values
-    if (!omicsPooledInThreshold()) threshold_values <- threshold_values[!data_long_cln[[theObject@sample_id]] %in%
+    threshold_values <- threshold_values[!data_long_cln[[theObject@sample_id]] %in%
       omicsExcludedRuns(theObject@design_matrix, theObject@sample_id)]
     min_peptide_intensity_threshold <- unname(quantile(threshold_values, na.rm = TRUE, probs = c(proteins_intensity_cutoff_percentile)))[1]
 

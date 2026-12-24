@@ -21,7 +21,7 @@ trxExpressionFilter <- function(counts, group, protected = character(), excluded
     # VAL-1253: pooled and QC samples are not counted by the filter's decision (they keep their TMM factors).
     statistics <- list(effective_lib_size = effective,
         min_sample_size = trxFilterMinSampleSize(group[!excluded]),
-        median_lib_size = stats::median(if (omicsPooledInThreshold()) effective else effective[!excluded]))
+        median_lib_size = stats::median(effective[!excluded]))
     keep_expr <- if (any(excluded)) trxFilterKeepCounted(counts, excluded, effective, statistics) else
         edgeR::filterByExpr(dge_raw, group = group)
     rescued_expr <- NULL
