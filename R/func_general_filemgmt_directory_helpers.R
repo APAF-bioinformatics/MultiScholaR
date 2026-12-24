@@ -17,7 +17,7 @@ createOutputDir <- function(output_dir, no_backup) {
             if (dir.exists(backup_name)) {
                 unlink(backup_name, recursive = TRUE)
             }
-            system(paste("mv", output_dir, backup_name))
+            file.rename(output_dir, backup_name)
         }
     }
     dir.create(output_dir, recursive = TRUE)
