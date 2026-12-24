@@ -1,0 +1,45 @@
+{
+  "requested_by": "ux fix2 session-c: re-freeze lipid and metab gui-entry records after factor order and ITSD repairs",
+  "label": "ux2c gui-entry re-freeze",
+  "package_commit": "f064d913b4818e4dbee281d56e073946f5b182b0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-lipidomics",
+        "test-gui-entry-lipidomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {},
+      "out": "out-lipidomics",
+      "out_pattern": "\\.(tsv|txt|json)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-metabolomics",
+        "test-gui-entry-metabolomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {},
+      "out": "out-metabolomics",
+      "out_pattern": "\\.(tsv|txt|json)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
