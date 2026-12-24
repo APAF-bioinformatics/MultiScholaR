@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX round two, desktop lane: without the click guard the frozen volcano output matches, so the guard is the only change",
+  "label": "desktop lane probe",
+  "package_commit": "e401a73362b4ab3a331e370de7a87cf609f01ac9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
