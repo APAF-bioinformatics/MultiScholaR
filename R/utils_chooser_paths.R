@@ -260,7 +260,10 @@ registerSessionUploadGate <- function(input) {
   shiny::observeEvent(input$session_archive_standard_chosen, pending <<- TRUE, priority = 100)
   shiny::observeEvent(input$session_archive_standard, pending <<- FALSE, priority = 90)
   function() {
-    if (pending) shiny::showNotification(sessionUploadingText(), type = "error", duration = 8)
+    if (pending) {
+        logger::log_info("Load was pressed while the chosen session file was still uploading")
+        shiny::showNotification(sessionUploadingText(), type = "error", duration = 8)
+    }
     !pending
   }
 }
