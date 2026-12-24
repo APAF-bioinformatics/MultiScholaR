@@ -1,0 +1,175 @@
+# UX review, round two, lane "enrich" (CONSOLIDATED-FULL G1-17..21, G3-35..38, G3-41). Synthetic values only; no
+# service is called (g:Profiler's `gost` is replaced).
+
+# --- G1-18: a negative fold-change cutoff is refused, never flipped --------------------------------------------------
+
+test_that("G1-18: a negative cutoff is refused by the parameter check, naming the box", {
+  expect_error(validateProtEnrichProcessParameters("9606", 0, -1, 0.05),
+    "Enter the down cutoff without a minus sign", class = "workflow_enrichment_input")
+  expect_error(validateProtEnrichProcessParameters("9606", -0.5, 0, 0.05),
+    "Enter the up cutoff without a minus sign", class = "workflow_enrichment_input")
+  ok <- validateProtEnrichProcessParameters("9606", 0, 1, 0.05)
+  expect_identical(c(ok$up_cutoff, ok$down_cutoff), c(0, 1))
+})
+
+test_that("G1-18: processEnrichments refuses a negative cutoff before any list is formed", {
+  expect_error(processEnrichments(NULL, "9606", down_cutoff = -1, pathway_dir = tempdir()),
+    class = "workflow_enrichment_input")
+})
+
+test_that("G1-18: the page says so under the box, and the labels say which way each cutoff goes", {
+  html <- as.character(mod_omic_enrich_ui("x", omicGuiConfig("proteomics")$enrichment))
+  expect_match(html, "Up list: log2 fold change above", fixed = TRUE)
+  expect_match(html, "Down list: log2 fold change below minus", fixed = TRUE)
+  expect_match(html, "input['x-down_cutoff'] &lt; 0", fixed = TRUE)
+  expect_match(html, "Enter the down cutoff without a minus sign", fixed = TRUE)
+})
+
+# --- G1-20: a dot stands at the height of its own p-value ----------------------------------------------------------
+
+test_that("G1-20: every dot of both plots is at minus log10 of its value", {
+  p <- c(0.03, 1, 1, 0.5)
+  gost <- list(result = data.frame(source = c("GO:BP", "GO:BP", "KEGG", "REAC"), term_name = letters[1:4],
+    term_id = LETTERS[1:4], term_size = 10:13, intersection_size = 2:5, p_value = p, stringsAsFactors = FALSE),
+    meta = list(query_metadata = list(user_threshold = 0.05)))
+  plot <- buildEnrichmentGgplot(gost, "B_vs_A", "up")
+  dots <- ggplot2::layer_data(plot, 2L)
+  expect_equal(sort(dots$y), sort(-log10(p)), tolerance = 1e-12)
+
+  skip_if_not_installed("clusterProfiler")
+  cp <- suppressMessages(clusterProfiler::enricher(gene = paste0("P", 1:12), universe = paste0("P", 1:100),
+    TERM2GENE = data.frame(term = rep(c("GO:1", "GO:2"), each = 20), gene = paste0("P", c(1:20, 8:27))),
+    pvalueCutoff = 1, qvalueCutoff = 1))
+  cp_plot <- buildEnrichmentGgplot(cp, "B_vs_A", "up")
+  cp_dots <- ggplot2::layer_data(cp_plot, 2L)
+  expect_equal(sort(cp_dots$y), sort(-log10(cp@result$qvalue)), tolerance = 1e-12)
+})
+
+# --- G1-21: the files of earlier runs leave the pathway folder; nothing else does ----------------------------------
+
+test_that("G1-21: after a run without terms no table of an earlier run stays, and other files are untouched", {
+  dir <- withr::local_tempdir()
+  pathway <- file.path(dir, "pathway_enrichment")
+  dir.create(file.path(pathway, "string_db"), recursive = TRUE)
+  earlier <- c("B_vs_A_up_enrichment_results.tsv", "B_vs_A_up_enrichment_plot.html",
+    "B_vs_A_up_enrichment_plot.png", "B_vs_A_down_enrichment_results.tsv")
+  mine <- c("notes.txt", "my_figure.png", "string_db/x_up_enrichment_results.tsv")
+  writeLines("old", file.path(pathway, "B_vs_A_down_enrichment_results.tsv"))
+  for (file in c(earlier, mine)) writeLines(file, file.path(pathway, file))
+  results <- createEnrichmentResults(data.frame(contrasts = "B_vs_A"))
+  results@enrichment_data <- list(B_vs_A = list(up = NULL, down = list(result = data.frame(term_id = "GO:1"))))
+
+  moved_to <- archiveEarlierEnrichmentFiles(pathway, results)
+
+  expect_setequal(list.files(pathway, recursive = TRUE), c("B_vs_A_down_enrichment_results.tsv", mine))
+  expect_setequal(list.files(moved_to), earlier[1:3])
+  expect_identical(dirname(moved_to), paste0(pathway, "_earlier_runs"))
+  expect_null(archiveEarlierEnrichmentFiles(pathway, results))
+})
+
+# --- G1-17: a tested term is not a found term ----------------------------------------------------------------------
+
+test_that("G1-17: a list with no significant term shows 0 of the tested number in status, summary, table and zip", {
+  skip_if_not_installed("clusterProfiler")
+  # Three sets of 20 of 100 proteins; the lists are spread evenly over them, so nothing is significant.
+  sets <- data.frame(term = rep(c("GO:1", "GO:2", "GO:3"), each = 20), gene = paste0("P", 1:60))
+  one <- function(genes) {
+    result <- suppressMessages(clusterProfiler::enricher(gene = genes, universe = paste0("P", 1:100), TERM2GENE = sets,
+      pvalueCutoff = 0.05))
+    result <- addEnrichmentFamilyAdjustment(result, "bh_whole_family")
+    attr(result, "enrichment_plot_inputs") <- list(q_cutoff = 0.05, significance_rule = "bh_whole_family")
+    result
+  }
+  stored <- createEnrichmentResults(data.frame(contrasts = "B_vs_A"))
+  stored@enrichment_data <- list(B_vs_A = list(up = one(paste0("P", c(1:2, 21:22, 61:66))),
+    down = one(paste0("P", c(3, 23, 67:74)))))
+  shown <- buildProtEnrichAllContrastResults(stored, list(method = "clusterprofiler"))$B_vs_A$clusterprofiler_results
+
+  rows <- nrow(shown)
+  expect_gt(rows, 0L)
+  expect_identical(shown$Significant, rep("no", rows))
+  expect_identical(which(names(shown) == "Significant"), which(names(shown) == "Description") + 1L)
+  status <- formatProtEnrichStatusText(TRUE, list(method = "clusterprofiler", species_name = "Taxon ID 1"), "B_vs_A",
+    0, 0, 0.05, clusterprofilerResults = shown)
+  expect_match(status, "[WARNING] The analysis finished and found no significant term", fixed = TRUE)
+  summary <- formatProtEnrichClusterProfilerSummaryText(shown, selectedContrast = "B_vs_A")
+  zip <- withr::local_tempfile(fileext = ".zip")
+  writeProtEnrichResultsDownloadArchive(zip, "B_vs_A", list(method = "clusterprofiler", species_name = "Taxon ID 1"), "1",
+    0, 0, 0.05, clusterprofilerResults = shown, tempDir = withr::local_tempdir())
+  out <- withr::local_tempdir()
+  utils::unzip(zip, exdir = out)
+  text <- paste(readLines(file.path(out, "enrichment_analysis_summary.txt")), collapse = "\n")
+  for (place in list(status, summary, text)) {
+    expect_match(place, "Up list: 0 of 3 terms significant.", fixed = TRUE)
+    expect_match(place, "Down list: 0 of 3 terms significant.", fixed = TRUE)
+  }
+  table <- utils::read.delim(file.path(out, "clusterProfileR_results.tsv"))
+  expect_identical(table$Significant, rep("no", rows))
+})
+
+# --- G3-35: the tab the run did not use has no figure --------------------------------------------------------------
+
+test_that("G3-35: the unused tab shows the sentence and draws no plot, and no table", {
+  gost <- list(result = data.frame(source = "GO:BP", term_name = "a", term_id = "GO:1", term_size = 10,
+    intersection_size = 2, p_value = 0.01, stringsAsFactors = FALSE),
+    meta = list(query_metadata = list(user_threshold = 0.05)))
+  results <- createEnrichmentResults(data.frame(contrasts = "B_vs_A"))
+  results@enrichment_data <- list(B_vs_A = list(up = gost, down = NULL))
+  shown <- function(input, output, session) {
+    output$plot <- renderProtEnrichClusterProfilerPlot(TRUE, results, "B_vs_A",
+      unusedMessage = function() omicEnrichUnusedTabMessage("gprofiler2", "clusterprofiler"))
+  }
+  shiny::testServer(shown, {
+    expect_error(output$plot, "This run used g:Profiler, so this tab is empty", fixed = TRUE)
+  })
+  expect_null(omicEnrichUnusedTabMessage("gprofiler2", "gprofiler2"))
+  expect_null(omicEnrichUnusedTabMessage(NULL, "gprofiler2"))
+})
+
+# --- G3-41: g:Profiler not reached ---------------------------------------------------------------------------------
+
+test_that("G3-41: a list that g:Profiler answered with no terms is asked once", {
+  skip_if_not_installed("gprofiler2")
+  calls <- 0L
+  testthat::local_mocked_bindings(gost = function(...) {
+    calls <<- calls + 1L
+    NULL
+  }, .package = "gprofiler2")
+  suppressMessages(perform_enrichment(data.frame(gene_name = c("A", "B")), species = "hsapiens", threshold = 0.05,
+    sources = "GO:BP", domain_scope = "custom", custom_bg = c("A", "B", "C"), wait_time = 0,
+    protein_id_column = "gene_name"))
+  expect_identical(calls, 1L)
+})
+
+# --- G3-37: the settings as entered, and the correction ------------------------------------------------------------
+
+test_that("G3-37: status and zip hold the same settings, unrounded, with the g:Profiler correction", {
+  table <- data.frame(term_name = "a", directionality = "positive", stringsAsFactors = FALSE)
+  status <- formatProtEnrichStatusText(TRUE, list(method = "gprofiler2", species_name = "Homo sapiens"), "B_vs_A",
+    0.585, 0.25, 0.0123, gprofilerResults = table, correctionMethod = "gSCS")
+  for (line in c("Up log2FC cutoff: 0.585", "Down log2FC cutoff: 0.25", "Q-value cutoff: 0.0123", "Correction: g:SCS")) {
+    expect_match(status, line, fixed = TRUE)
+  }
+  zip <- withr::local_tempfile(fileext = ".zip")
+  writeProtEnrichResultsDownloadArchive(zip, "B_vs_A", list(method = "gprofiler2", species_name = "Homo sapiens"),
+    "9606", 0.585, 0.25, 0.0123, gprofilerResults = table, tempDir = withr::local_tempdir(), correctionMethod = "gSCS")
+  out <- withr::local_tempdir()
+  utils::unzip(zip, exdir = out)
+  text <- readLines(file.path(out, "enrichment_analysis_summary.txt"))
+  expect_true(all(c("Up log2FC Cutoff: 0.585", "Down log2FC Cutoff: 0.25", "Adjusted p-value cutoff: 0.0123",
+    "Correction: g:SCS") %in% text))
+})
+
+# --- G3-38: readable p-values, no repeated column on screen ----------------------------------------------------------
+
+test_that("G3-38: p-value columns are formatted by three figures and the repeated g:Profiler columns are not shown", {
+  table <- data.frame(term_name = "a", p_value = 3.2e-08, intersection_size = 3L, source = "GO:BP",
+    Description = "a", p.adjust = 3.2e-08, Count = 3L, data_source = "GO:BP", stringsAsFactors = FALSE)
+  shown <- protEnrichGprofilerScreenTable(table)
+  expect_identical(names(shown), c("term_name", "p_value", "intersection_size", "source"))
+  widget <- formatEnrichmentPValueColumns(DT::datatable(shown, rownames = FALSE), "p_value")
+  definition <- widget$x$options$columnDefs[[length(widget$x$options$columnDefs)]]
+  expect_identical(definition$targets, 1L)
+  expect_match(as.character(definition$render), "toExponential(2)", fixed = TRUE)
+  expect_identical(widget$x$data$p_value, 3.2e-08) # the value itself is untouched
+})
