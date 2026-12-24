@@ -674,9 +674,6 @@ test_that("with Save never pressed, neither Copy nor the report says the argumen
     testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(fallbackWritten = TRUE,
             error = NULL, optional = list(), failed = list()),
         renderWorkflowSummaryReport = function(...) list(path = report), .package = "MultiScholaR")
-    # the mock session has neither of these two
-    testthat::local_mocked_bindings(outputOptions = function(...) invisible(NULL),
-        showNotification = function(...) invisible(NULL), .package = "shiny")
     utils::capture.output(suppressWarnings(suppressMessages(shiny::testServer(mod_omic_summary_server,
         args = list(project_dirs = project, omic_type = "lipidomics", experiment_label = "uxa",
             workflow_data = new.env(parent = emptyenv()), config = omicGuiConfig("lipidomics")$summary), {
@@ -684,11 +681,17 @@ test_that("with Save never pressed, neither Copy nor the report says the argumen
             session$setInputs(copy_to_publication = 1)
             expect_false(grepl("Arguments saved", output$session_summary, fixed = TRUE))
             expect_match(output$session_summary, "Arguments not saved", fixed = TRUE)
-            session$setInputs(generate_report = 1)
-            expect_false(grepl("Arguments saved", output$session_summary, fixed = TRUE))
-            expect_match(output$session_summary, "Report generated [OK]", fixed = TRUE)
             expect_false(isTRUE(session$returned$workflow_args_saved))
         }))))
+    # The report step is run on its own: the mock session cannot define the download it offers.
+    testthat::local_mocked_bindings(renderText = function(expr, ...) expr, outputOptions = function(...) invisible(NULL),
+        downloadHandler = function(...) NULL, showNotification = function(...) invisible(NULL), .package = "shiny")
+    output <- new.env(parent = emptyenv())
+    omicSummaryReport(output, list(workflow_args_saved = FALSE, files_copied = TRUE), "uxa", "d", project,
+        "lipidomics", new.env(parent = emptyenv()), omicGuiConfig("lipidomics")$summary)
+    expect_false(grepl("Arguments saved", output$session_summary, fixed = TRUE))
+    expect_match(output$session_summary, "Arguments not saved", fixed = TRUE)
+    expect_match(output$session_summary, "Report generated [OK]", fixed = TRUE)
 })
 
 test_that("the RUVIII figure is missing only when the export that makes it was run", {
