@@ -1073,14 +1073,21 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         application <- workflowSessionApplication(session)
         if (is.null(application)) cli::cli_abort("no managed application on this session", class = "workflow_execution_scope")
         if (!is.null(shiny::isolate(managed_action()))) {
-            shiny::showNotification(paste("A", ui$label, "action is already running"), type = "warning")
+            logger::log_warn(paste("A press was refused:", ui$label, "is already running"))
+            shiny::showNotification(workflowBusyTexts()$same, type = "warning", duration = NULL)
             return(invisible(NULL))
         }
         action <- list(owner = NULL, phase = "starting", operation = operation_name)
         action$reservation <- tryCatch(beginWorkflowGUIAction(application, workflow_data$state_manager,
             operation_name, if (is.function(publication)) publication() else publication), error = function(error) error)
         if (inherits(action$reservation, "error")) {
-            shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = 15)
+            # Another step holds the application: said in plain words, kept on screen and logged.
+            busy <- inherits(action$reservation, "workflow_execution_busy")
+            if (busy) {
+                logger::log_warn(paste("A press of", ui$label, "was refused:", conditionMessage(action$reservation)))
+                action$reservation <- rlang::error_cnd("workflow_execution_busy", message = workflowBusyTexts()$press)
+            }
+            shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15)
             if (is.function(ui$failed)) ui$failed(action$reservation)
             return(invisible(NULL))
         }
@@ -1198,7 +1205,14 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
     })
     if (is.function(session$onSessionEnded)) session$onSessionEnded(function() step$cancel("session_ended"))
     # R-1, W-2: every tab's Undo question reads whether this step is running (`installQcUndoGuard`).
-    if (is.environment(session$userData)) session$userData$qc_managed_steps[[session$ns("step")]] <- step
+    if (is.environment(session$userData)) {
+        session$userData$qc_managed_steps[[session$ns("step")]] <- step
+        # Every step of the session, so that a page can say that one is running (`workflowSessionRunningStep`).
+        data <- session$userData
+        data$workflow_steps <- c(data$workflow_steps, list(step))
+        if (is.null(data$workflow_steps_changed)) data$workflow_steps_changed <- shiny::reactiveVal(0L)
+        data$workflow_steps_changed(shiny::isolate(data$workflow_steps_changed()) + 1L)
+    }
     step
 }
 

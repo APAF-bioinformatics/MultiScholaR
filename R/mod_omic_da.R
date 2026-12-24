@@ -131,6 +131,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     tab <- omicDaTabState()
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
+    registerOmicDaBusyGate(session)
     if ("load_session" %in% names(da$testids)) {
         registerOmicDaSessionLoad(input, session, workflowData, tab, experimentPaths, da, binding, experimentLabel)
     }
@@ -252,8 +253,11 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 #' @noRd
 registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
     output$contrasts_display <- shiny::renderPrint(cat(omicDaContrastsText(workflowData$contrasts_tbl, da$texts)))
-    output$da_status <- shiny::renderPrint(cat(if (isTRUE(tab$analysis_complete))
-        omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else omicDaReadinessText(tab, workflowData, da, binding)))
+    output$da_status <- shiny::renderPrint({
+        busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
+        cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else if (isTRUE(tab$analysis_complete))
+            omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else omicDaReadinessText(tab, workflowData, da, binding))
+    })
     if (!isTRUE(da$model$editable)) {
         output[[da$model$output]] <- shiny::renderText({
             workflowData$tab_status
@@ -428,6 +432,15 @@ omicDaHeadFallbackAllowed <- function(workflowData, binding) {
     identical(as.character(workflowData$tab_status$normalization %||% ""), "complete")
 }
 
+#' Whether a lipidomics or metabolomics table is normalised but the correlation filter has been neither applied nor
+#' skipped since: the head is the normalisation's own result.
+#' @noRd
+omicDaFilterPending <- function(workflowData, binding) {
+    manager <- workflowData$state_manager
+    isTRUE(binding$omic_type %in% c("lipidomics", "metabolomics")) && inherits(manager, "DIAStateAdapter") &&
+        isTRUE(manager$current_state %in% paste0(binding$prefix, c("_normalized", "_ruv_corrected")))
+}
+
 #' KIT-194 (D2, 7.5): whether the head the lipidomics or metabolomics DA falls back to is the normalisation's result. As
 #' proteomics' DA (`R/mod_prot_da_handlers_init.R:19`), only `<prefix>_normalized`, `_ruv_corrected`,
 #' `_correlation_filtered` and `_norm_complete`; the last three only when made from the last run (A01: a Revert after
@@ -465,6 +478,7 @@ omicDaLoadedStateRefused <- function(binding, state) {
 #' @noRd
 omicDaRunData <- function(tab, workflowData, da, binding) {
     loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
+    if (is.null(loaded) && omicDaFilterPending(workflowData, binding)) return(list(refusal = "filter_pending"))
     current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))
     if (!is.list(current) || !identical(current$class, da$source$class)) return(list(refusal = "no_data"))
     normalised <- if (is.null(loaded)) omicDaFallbackHeadNormalised(workflowData, binding) else
@@ -477,6 +491,9 @@ omicDaRunData <- function(tab, workflowData, da, binding) {
 #' @noRd
 omicDaReadinessText <- function(tab, workflowData, da, binding) {
     workflowData$state_update_trigger
+    workflowData$tab_status
+    busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
+    if (!is.null(busy)) return(busy)
     contrasts <- workflowData$contrasts_tbl
     data <- tryCatch(omicDaRunData(tab, workflowData, da, binding), error = function(error) {
         logger::log_warn(sprintf("   The DA tab could not read the head state: %s", conditionMessage(error)))
@@ -508,6 +525,11 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     data <- omicDaRunData(tab, workflowData, da, binding)
     if (identical(data$refusal, "no_data")) {
         shiny::showNotification(da$source$no_data, type = "error", duration = 5)
+        return(invisible(NULL))
+    }
+    if (identical(data$refusal, "filter_pending")) {
+        logger::log_warn("A differential analysis was refused: the correlation filter was neither applied nor skipped")
+        shiny::showNotification(da$texts[["status_waiting"]], type = "error", duration = NULL)
         return(invisible(NULL))
     }
     if (identical(data$refusal, "not_normalised")) {
@@ -866,8 +888,25 @@ registerOmicDaRouteWording <- function(session, workflowData) {
     invisible(NULL)
 }
 
-#' What keeps the Run button from working on the DIA with limpa route: a RUV-III covariates request that failed, or one
-#' that was chosen and not computed yet. NULL when nothing does (A26).
+#' Whether the proteomics table is still the one before the correlation filter was applied or skipped. A normalised table
+#' is, on every route; a RUV-corrected one too, except on DIA with limpa, where RUV follows the filter.
+#' @noRd
+protDaCorrelationPending <- function(manager) {
+    if (!is.environment(manager)) return(FALSE)
+    before <- if (identical(manager$workflow_type, "DIA_LIMPA")) "normalized" else c("normalized", "ruv_corrected")
+    isTRUE(manager$current_state %in% before)
+}
+
+#' The sentence for a differential analysis asked for before the correlation filter was applied or skipped (every omic
+#' that has the filter; the omics' `status_waiting` says the same).
+#' @noRd
+protDaCorrelationPendingText <- function() {
+    "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
+}
+
+#' What keeps the Run button from working: a step holding the application, the correlation filter not yet applied or
+#' skipped, and, on DIA with limpa, a RUV-III covariates request that failed or was chosen and not computed yet (A26).
+#' NULL when nothing does.
 #' @return The text naming the RUV step, or NULL.
 #' @noRd
 omicDaPluginRunBlocker <- function(workflowData) {
@@ -875,6 +914,9 @@ omicDaPluginRunBlocker <- function(workflowData) {
     workflowData$state_update_trigger
     workflowData$ruv_correction_selected
     workflowData$ruv_run_failed
+    busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
+    if (!is.null(busy)) return(busy)
+    if (protDaCorrelationPending(workflowData$state_manager)) return(protDaCorrelationPendingText())
     if (protNormRuvFailed(workflowData)) return(protNormRuvFailedTexts()$da)
     if (protNormRuvPendingForDa(workflowData)) return(protNormRuvPendingText())
     NULL
@@ -884,9 +926,30 @@ omicDaPluginRunBlocker <- function(workflowData) {
 #' @noRd
 registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
     output$contrasts_display <- shiny::renderText(diaDaContrastsView(tab$contrasts_available, da$texts))
-    output$da_status <- shiny::renderText(diaDaStatusView(tab$analysis_complete, tab$contrasts_available, da$texts,
-        ready = !is.null(tab$current_s4_object), blocker = if (!is.null(workflowData)) omicDaPluginRunBlocker(workflowData)))
+    output$da_status <- shiny::renderText({
+        # While another step holds the application, that is what is said. The differential analysis' own steps leave the
+        # status as it is: the browser's confirmation of the publication reads it.
+        busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
+        if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) return(paste0("[NOT READY] ", busy))
+        diaDaStatusView(tab$analysis_complete, tab$contrasts_available, da$texts, ready = !is.null(tab$current_s4_object),
+            blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData))
+    })
     invisible(output)
+}
+
+#' Run is disabled while a step holds the application and enabled again when none does (the wide omics; proteomics' own
+#' gate reads the same). Sent only on a change.
+#' @noRd
+registerOmicDaBusyGate <- function(session) {
+    shown <- new.env(parent = emptyenv())
+    shown$open <- TRUE
+    shiny::observe({
+        open <- is.null(workflowSessionRunningStep(session))
+        if (identical(open, shown$open)) return()
+        shown$open <- open
+        tryCatch(shinyjs::toggleState(id = "run_da_analysis", condition = open), error = function(e) NULL)
+    })
+    invisible(NULL)
 }
 
 #' Run is disabled while the data is not loaded or the RUV step blocks it (A26); the status says why.
