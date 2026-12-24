@@ -18,7 +18,7 @@ aua_start <- function(id, omic, lane, root = NULL, import = TRUE) {
   if (import) {
     if (omic == "transcriptomics") { e2e_wait_for_selector(driver, "trx-tab-import", timeout = 120000L); e2e_upload_file(driver, e2e_input_id(omic, "import", "assay1_file_std"), e2e_lane_seed_path(lane))
       e2e_wait_for_idle(driver, timeout = 120000L); Sys.sleep(5); e2e_click_testid(driver, "trx-import-process", timeout = 120000L) }
-    else { e2e_upload_lane_inputs(driver, lane); if (omic == "metabolomics") e2e_set_input_and_idle(driver, e2e_input_id(omic, "import", "annotation_col_custom"), "Adduct"); e2e_click_process_import(driver, omic) }
+    else { if (omic == "proteomics") Sys.sleep(10); e2e_upload_lane_inputs(driver, lane); if (omic == "metabolomics") e2e_set_input_and_idle(driver, e2e_input_id(omic, "import", "annotation_col_custom"), "Adduct"); e2e_click_process_import(driver, omic) }
     e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 300000L) }
   .uxd_notes(app, "start"); app
 }
