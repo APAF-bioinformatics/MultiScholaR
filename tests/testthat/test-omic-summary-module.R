@@ -1019,6 +1019,8 @@ omicSummaryW1Case <- function(case) {
     captures
 }
 
+# Declared edit (retest item E3): lipid_required_missing, metab_required_missing, prot_stale and prot_github_fallback
+# never press Save, so their captures now say the arguments are not saved.
 # The frozen captures, per case (the dump's entries, pasted).
 # OMIC_SUMMARY_FROZEN_START
 omicSummaryW1Frozen <- list()
@@ -1509,7 +1511,7 @@ omicSummaryW1Frozen[["lipid_required_missing"]] <- list(
         progress = "start Copying files to publication directory... 0.1",
         reactive_values = c(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
-            workflow_args_saved = "TRUE"),
+            workflow_args_saved = "FALSE"),
         calls = c(
             "copyToResultsSummary(omic_type=lipidomics, experiment_label=kit108, contrasts_tbl=<NULL>, design_matrix=<NULL>, force=TRUE, current_rmd=<NULL>, project_dirs_object_name=project_dirs, global=the session's)",
             "  copyToResultsSummary returned: Contrasts Table | Design Matrix"),
@@ -1534,7 +1536,7 @@ omicSummaryW1Frozen[["lipid_required_missing"]] <- list(
         progress = character(0),
         reactive_values = c(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
-            workflow_args_saved = "TRUE"),
+            workflow_args_saved = "FALSE"),
         calls = character(0),
         global = c(before = "the session's", after = "the session's"),
         files = "<unchanged>",
@@ -2252,7 +2254,7 @@ omicSummaryW1Frozen[["metab_required_missing"]] <- list(
         progress = "start Copying files to publication directory... 0.1",
         reactive_values = c(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
-            workflow_args_saved = "TRUE"),
+            workflow_args_saved = "FALSE"),
         calls = c(
             "copyToResultsSummary(omic_type=metabolomics, experiment_label=kit108, contrasts_tbl=<NULL>, design_matrix=<NULL>, force=TRUE, current_rmd=<NULL>, project_dirs_object_name=project_dirs, global=the session's)",
             "  copyToResultsSummary returned: Contrasts Table | Design Matrix | Composite QC (PNG)"),
@@ -2277,7 +2279,7 @@ omicSummaryW1Frozen[["metab_required_missing"]] <- list(
         progress = character(0),
         reactive_values = c(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
-            workflow_args_saved = "TRUE"),
+            workflow_args_saved = "FALSE"),
         calls = character(0),
         global = c(before = "the session's", after = "the session's"),
         files = "<unchanged>",
@@ -3934,7 +3936,7 @@ omicSummaryW1Frozen[["prot_stale"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             report_ready = "<error> unused arguments (self, name)",
-            session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK]",
+            session_summary = "Experiment: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments not saved (press 'Save Workflow Arguments'), Files copied [OK]",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
         notes = "[message 5 -] Publication files copied",
         updates = "session_summary-experiment_label: <same> -> kit108",
@@ -3989,7 +3991,7 @@ omicSummaryW1Frozen[["prot_stale"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             download_report = "<download>", report_ready = "<error> unused arguments (self, name)",
-            session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/TMT_report_proteomics_kit108.docx",
+            session_summary = "Experiment: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments not saved (press 'Save Workflow Arguments'), Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/TMT_report_proteomics_kit108.docx",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
         notes = c(
             "[message 5 -] A copy of the TMT_report.rmd report template was added to your project.",
@@ -4020,7 +4022,7 @@ omicSummaryW1Frozen[["prot_stale"]] <- list(
             download_report = "<download>",
             export_state_status = "Session state saved to: <ROOT>/source/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Filtered Data Session' on the Normalization tab.",
             report_ready = "<error> unused arguments (self, name)",
-            session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/TMT_report_proteomics_kit108.docx",
+            session_summary = "Experiment: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments not saved (press 'Save Workflow Arguments'), Files copied [OK], Report generated [OK] \nReport location: <ROOT>/results_summary/TMT_report_proteomics_kit108.docx",
             template_status = "[WARNING] The report template is not in your project yet; it will be added when you create the report."),
         notes = "[message 5 -] Session state exported to: <ROOT>/source/session_state_<DATE>.RDS",
         updates = character(0),
@@ -4425,7 +4427,7 @@ omicSummaryW1Frozen[["prot_github_fallback"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             report_ready = "<error> unused arguments (self, name)",
-            session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK]",
+            session_summary = "Experiment: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments not saved (press 'Save Workflow Arguments'), Files copied [OK]",
             template_status = "[WARNING] Report templates will be downloaded when generating report"),
         notes = "[message 5 -] Publication files copied",
         updates = "session_summary-experiment_label: <same> -> kit108",
@@ -4480,7 +4482,7 @@ omicSummaryW1Frozen[["prot_github_fallback"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             report_ready = "<error> unused arguments (self, name)",
-            session_summary = "Workflow args created for: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments saved [OK], Files copied [OK]",
+            session_summary = "Experiment: kit108 \nDescription: Full protein analysis workflow with config parameters \nTimestamp: <TIME> \nStatus: Arguments not saved (press 'Save Workflow Arguments'), Files copied [OK]",
             template_status = "[WARNING] Report templates will be downloaded when generating report"),
         notes = "[error 10 -] Template retrieval failed: kit108 download double: offline",
         updates = character(0),

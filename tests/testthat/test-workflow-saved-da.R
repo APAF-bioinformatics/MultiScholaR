@@ -896,6 +896,8 @@ savedDaW1Frozen <- function() list(
         error = NA_character_,
         calls = c(runSavedOperation = 2L, commitDIAReferenceState = 0L, saveDIAStateValue = 4L, publishDIAActionOutputs = 1L
             )),
+    # Declared edit (retest item E1): the same analysis run again after reopening keeps its recorded model, so the
+    # manifest and record are those of the repeat without reopening (`dia_repeat`).
     dia_reopened_rerun = list(
         current = "correlation_filtered",
         history = c("initial", "correlation_filtered"),
@@ -911,21 +913,21 @@ savedDaW1Frozen <- function() list(
             "scientific_product:full_results" = 2L),
         fits = c("da_fit:base_fit:f34db9a214d731fc", "scientific_product:full_results:e48e9537858ead4b", "scientific_product:full_results:e48e9537858ead4b"
             ),
-        manifest = "600026cb5d70013dc31c2188f667894159f3728ced557bf94de3e412ee7d26a3",
-        model_unset = c("group_id", "technical_replicate_id", "uses_duplicate_correlation", "consensus_correlation"),
-        head_manifest = "600026cb5d70013dc31c2188f667894159f3728ced557bf94de3e412ee7d26a3",
-        head_model_unset = c("group_id", "technical_replicate_id", "uses_duplicate_correlation", "consensus_correlation"),
+        manifest = "5477e1c2266281f0e991bc541102129c3267ce58e18766fbf08eac7325f6ef80",
+        model_unset = character(0),
+        head_manifest = "5477e1c2266281f0e991bc541102129c3267ce58e18766fbf08eac7325f6ef80",
+        head_model_unset = character(0),
         dependencies = c("dia-contrast-references:09a90c29f7860ef6 <- e2eb3749655df595", "dia-contrast-references:a73c6f3de8c3a76d <- de33b5f70d6e1cb0", 
             "manifest <- a4390bacca84c5c2", "other <- a4390bacca84c5c2", "other <- a4390bacca84c5c2", "other <- de33b5f70d6e1cb0"
             ),
         provenance = "25fda8778949dd0cf7a79409fbc976e93c89159d1a72b0f1c16813b9135237d1",
         pending = "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        record = "915b82c44b82c26ed4cff8aab4958dc1d5d9aa53a001a858f9b8e99de1771ce8",
+        record = "2c471f9875b90ff412a6213de6ed4fa3de81b6b25d24c0b2e744fd26a0665a37",
         fdr = c(treated.vs.control = "BH_decides", control.vs.treated = "BH_decides"),
         files = "7f4165c38a7d4a4e5d2dfbc66b87b4535419034a74dadf16c905fde9a9cd1414",
         publication = TRUE,
-        display = c(da_results_list = "600026cb5d70013d", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
-            da_analysis_results_list = "600026cb5d70013d", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
+        display = c(da_results_list = "5477e1c2266281f0", analysis_complete = "TRUE", current_s4_object = "b21fd4115d1c930d", 
+            da_analysis_results_list = "5477e1c2266281f0", tab_status = "2bce5494a485e1c6", da_ui_params = "7fba41c2c7de2596"
             ),
         error = NA_character_,
         calls = c(runSavedOperation = 2L, commitDIAReferenceState = 0L, saveDIAStateValue = 4L, publishDIAActionOutputs = 1L
