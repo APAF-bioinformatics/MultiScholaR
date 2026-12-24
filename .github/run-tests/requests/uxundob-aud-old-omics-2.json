@@ -1,0 +1,64 @@
+{
+ "requested_by": "UX review round two, lane undo: audit corrections H1/H2",
+ "label": "UX undo lane: old omic projects with everything undone (lipid, metab, trx)",
+ "package_commit": "930002a1312e497f61436e0470d980bdb806c7c8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-old",
+    "lipid_canonical",
+    "undone"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-old-lipid_canonical-undone"
+   },
+   "out": "ux-out/audit-old-lipid_canonical-undone",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-old",
+    "metab_lc",
+    "undone"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-old-metab_lc-undone"
+   },
+   "out": "ux-out/audit-old-metab_lc-undone",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-old",
+    "trx_screen",
+    "undone"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-old-trx_screen-undone"
+   },
+   "out": "ux-out/audit-old-trx_screen-undone",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
