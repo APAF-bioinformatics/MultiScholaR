@@ -1,0 +1,25 @@
+{
+  "requested_by": "G1-35 parity: lipid/metab/trx sessions in the real app",
+  "label": "ux2-session-parity app",
+  "package_commit": "b160e846e324b499056dc8b542ccd347ccf9dc9d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
