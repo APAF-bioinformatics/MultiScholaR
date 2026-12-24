@@ -215,18 +215,31 @@ uxProgress <- function(...) {
   if (!is.null(.ux$dir)) cat(line, "\n", sep = "", file = file.path(.ux$dir, "progress.log"), append = TRUE)
 }
 
+# The driver's log entries and the app process's output, read directly: get_logs() binds one data frame per line on every
+# call, so on a long route each capture took minutes.
+uxLogParts <- function(driver) {
+  private <- driver$.__enclos_env__$private
+  lines <- function(method) if (is.null(private$shiny_process)) character() else readLines(private$shiny_process[[method]](), warn = FALSE)
+  list(entries = private$logs, stdout = lines("get_output_file"), stderr = lines("get_error_file"))
+}
+
 # Console errors and app-process errors not reported by an earlier call.
 uxNewConsole <- function(driver) {
-  logs <- tryCatch(as.data.frame(driver$get_logs(), stringsAsFactors = FALSE), error = function(e) NULL)
-  if (is.null(logs) || NROW(logs) == 0L) return(list())
-  if (nrow(logs) <= .ux$console_seen) return(list())
-  new <- logs[seq.int(.ux$console_seen + 1L, nrow(logs)), , drop = FALSE]
-  .ux$console_seen <- nrow(logs)
-  level <- tolower(as.character(new$level %||% ""))
-  message <- as.character(new$message %||% "")
+  parts <- tryCatch(uxLogParts(driver), error = function(e) NULL)
+  if (is.null(parts)) return(list())
+  seen <- if (is.list(.ux$console_seen)) .ux$console_seen else list(entries = 0L, stdout = 0L, stderr = 0L)
+  .ux$console_seen <- lapply(parts, length)
+  beyond <- function(name) if (length(parts[[name]]) > seen[[name]]) parts[[name]][seq.int(seen[[name]] + 1L, length(parts[[name]]))] else NULL
+  entries <- beyond("entries")
+  field <- function(name) vapply(entries, function(e) as.character(e[[name]][[1L]]), "")
+  err <- as.character(beyond("stderr"))
+  out <- as.character(beyond("stdout"))
+  location <- c(field("location"), rep("shiny", length(err) + length(out)))
+  level <- c(tolower(field("level")), rep("stderr", length(err)), rep("stdout", length(out)))
+  message <- c(field("message"), err, out)
   bad <- level %in% c("error", "severe", "throw") |
-    grepl("uncaught|typeerror|referenceerror|syntaxerror|rangeerror|^Warning: Error in|^Error", message, ignore.case = TRUE)
-  lapply(which(bad), function(i) list(location = as.character(new$location[[i]]), level = level[[i]], message = substr(message[[i]], 1L, 2000L)))
+    grepl("uncaught|typeerror|referenceerror|syntaxerror|rangeerror|^Warning: Error in|^Error", message, ignore.case = TRUE, useBytes = TRUE)
+  lapply(which(bad), function(i) list(location = location[[i]], level = level[[i]], message = substr(message[[i]], 1L, 2000L)))
 }
 
 uxPageKey <- function(state) {

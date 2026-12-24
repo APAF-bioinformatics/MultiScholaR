@@ -104,8 +104,11 @@ finding <- function(where, stage, message) {
   cat("FINDING", where, stage, message, "\n")
 }
 save_logs <- function(x, name) {
-  logs <- tryCatch(x$driver$get_logs(), error = function(e) NULL)
-  if (!is.null(logs)) writeLines(utils::capture.output(print(as.data.frame(logs), right = FALSE, row.names = FALSE)), file.path(out, paste0(name, "-app-logs.txt")))
+  parts <- tryCatch(uxLogParts(x$driver), error = function(e) NULL)
+  if (is.null(parts)) return(invisible())
+  browser <- vapply(parts$entries, function(e) paste(e$location[[1L]], e$level[[1L]], e$message[[1L]]), "")
+  writeLines(c("---- browser and driver ----", browser, "---- app stderr ----", parts$stderr, "---- app stdout ----", parts$stdout),
+    file.path(out, paste0(name, "-app-logs.txt")), useBytes = TRUE)
 }
 
 applet_process <- NULL
