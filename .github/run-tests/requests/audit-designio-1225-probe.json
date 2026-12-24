@@ -1,0 +1,29 @@
+{
+ "requested_by": "Independent audit of ux-fix2-designio",
+ "label": "audit-designio-1225-probe",
+ "package_commit": "5e74432a6658b47cad476e3cfff0567a968d7990",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-audit-designio.R",
+  "test-e2e-audit-designio-mix.R",
+  "test-ux-fix-model.R",
+  "test-ux-fix-model-replay.R",
+  "test-e2e-ux-fix-designio.R",
+  "test-omics-design-core.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
