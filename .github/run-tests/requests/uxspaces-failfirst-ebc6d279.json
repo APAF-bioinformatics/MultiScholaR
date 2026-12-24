@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX space in project path: fail-first, the new space tests on the base (stub helper gives the base's scratch location)",
+  "label": "uxspaces failfirst",
+  "package_commit": "ebc6d27910af72a3971f20a8461a390358715265",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-execution-process.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
