@@ -72,6 +72,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     panels <- names(norm$panels)
     normData <- omicNormReactiveState()
     addLog <- omicNormAddLog(normData)
+    onOmicAnalysisRestart(workflowData, function() restartOmicNormState(normData, workflowData, omicType)) # G1-07
     getPlotAesthetics <- omicNormPlotAestheticsGetter(input)
     # Fixed assay names are set once (trx: its one count table); otherwise they are read from the head state.
     if (is.null(norm$assay_names)) {
@@ -1256,6 +1257,23 @@ omicNormCorrelationStart <- function(manager, normData, addLog) {
     selectWorkflowStateReference(manager, name)
     addLog(sprintf("Correlation filter starts again from '%s', the table the normalisation produced", name))
     TRUE
+}
+
+#' G1-07: the normalisation tab after the analysis was started again: nothing of the earlier file is held.
+#' @noRd
+restartOmicNormState <- function(normData, workflowData, omicType) {
+    if (identical(omicType, "proteomics")) resetProtNormReactiveState(normData, workflowData)
+    for (field in c("post_filter_obj", "post_itsd_obj", "post_log2_obj", "post_norm_obj", "ruv_corrected_obj")) {
+        normData[[field]] <- NULL
+    }
+    for (field in c("pre_norm_qc_generated", "normalization_complete", "ruv_complete", "ruv_run_stopped",
+        "correlation_filtering_complete")) normData[[field]] <- FALSE
+    normData$correlation_filtered_obj <- NULL
+    normData$ruv_optimization_results <- normData$correlation_results <- list()
+    normData$qc_plot_paths <- list()
+    normData$normalization_log <- character(0)
+    normData$plot_refresh_trigger <- shiny::isolate(normData$plot_refresh_trigger %||% 0) + 1
+    invisible(normData)
 }
 
 #' KIT-254: the tab's correlation fields at their initial values (`omicNormReactiveState`) after a failure that followed

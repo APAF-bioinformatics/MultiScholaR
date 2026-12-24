@@ -129,6 +129,7 @@ registerOmicDaPreRunWarnings <- function(output, workflowData, omicType) {
 #' @noRd
 runOmicDaServer <- function(input, output, session, workflowData, experimentPaths, omicType, da) {
     tab <- omicDaTabState()
+    onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab)) # G1-07
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
     if ("load_session" %in% names(da$testids)) {
@@ -714,6 +715,14 @@ omicDaPluginTabState <- function() {
         current_col_clusters = NULL)
 }
 
+#' G1-07: the DA tab after the analysis was started again.
+#' @noRd
+restartOmicDaState <- function(tab) {
+    for (field in setdiff(names(shiny::isolate(shiny::reactiveValuesToList(tab))), "analysis_complete")) tab[[field]] <- NULL
+    tab$analysis_complete <- FALSE
+    invisible(tab)
+}
+
 #' The server of an omic whose group has plugins (mod_prot_da_server.R:9-57 at fe97aac1): its `init`, `load` and `run`
 #' plugins, each looked up by name when called (`omicGuiFunction`), with their signatures unchanged; the frame's
 #' registrations of the group's outputs between them, in the order the omic's server made them. Kernel placement is the
@@ -723,6 +732,7 @@ omicDaPluginTabState <- function() {
 runOmicDaPluginServer <- function(input, output, session, workflowData, experimentPaths, omicType, experimentLabel, da,
     selectedTab) {
     tab <- omicDaPluginTabState()
+    onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab)) # G1-07
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
     registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
     registerOmicDaPluginRunGate(session, tab, workflowData)

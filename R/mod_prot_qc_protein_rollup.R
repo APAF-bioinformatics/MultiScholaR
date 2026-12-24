@@ -161,7 +161,7 @@ runProteinIqRollupApplyObserver <- function(workflowData,
   }, error = function(e) {
     errorMessage <- paste("Error in IQ protein rollup & S4 creation:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("iq_rollup_working")
 
     list(

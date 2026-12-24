@@ -674,6 +674,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     })
     output$import_status <- shiny::renderUI(omicImportStatusDisplay(workflow_data, import$format_labels))
 
+    askBeforeImport <- installReimportGuard(input, session, workflow_data, config) # G1-07
     shiny::observeEvent(input$process_import, {
         shiny::req(local_data$assay1_data)
         shiny::req(id_col())
@@ -686,7 +687,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             is_flag_col = local_data$assay1_import_result$is_flag_col,
             text_sample_columns = local_data$assay1_import_result$text_sample_columns,
             text_cells_read_as_missing = local_data$assay1_import_result$text_cells_read_as_missing)
-        processOmicImportFeatureTable(workflow_data, request, config, complete)
+        askBeforeImport(function() processOmicImportFeatureTable(workflow_data, request, config, complete))
     })
     invisible(NULL)
 }

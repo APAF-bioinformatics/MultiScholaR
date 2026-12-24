@@ -186,7 +186,7 @@ runPeptideImputationApplyObserver <- function(workflow_data,
   }, error = function(e) {
     errorMessage <- paste("Error applying missing value imputation:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("imputation_working")
 
     list(

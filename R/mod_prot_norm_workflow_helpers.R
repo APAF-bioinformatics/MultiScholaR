@@ -100,6 +100,7 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
       messageFn("*** RUV covariates skipped by the user (DIA with limpa) ***")
       normData$ruv_covariates_complete <- TRUE
       clearProtNormRuvCovariatesFailed(workflowData)
+      markProtNormStepDone(workflowData)
       text <- "RUV-III covariates skipped by the user; the DA model carries no W terms."
       output$ruv_covariates_summary <- renderTextFn(text)
       showNotificationFn("RUV-III covariates skipped. Ready for differential expression analysis.", type = "message", duration = 10)
@@ -263,6 +264,17 @@ clearProtNormRuvCovariatesFailed <- function(workflowData) {
   invisible(NULL)
 }
 
+#' G3-19: the step bar marks Normalisation done once the RUV-III step has run or was skipped.
+#' @noRd
+markProtNormStepDone <- function(workflowData) {
+  status <- shiny::isolate(workflowData$tab_status)
+  if (is.null(status$normalization)) return(invisible(NULL))
+  status$normalization <- "complete"
+  if (identical(status$differential_expression, "disabled")) status$differential_expression <- "pending"
+  workflowData$tab_status <- status
+  invisible(NULL)
+}
+
 #' The texts of the RUV step's Skip and of the correlation filter applied again after a RUV step (KIT-276; drafts for the
 #' owner's wording pass, VAL-41).
 #' @noRd
@@ -397,6 +409,7 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
                                         messageFn) {
   # KIT-306: the result is delivered, so a failed earlier request no longer stands.
   clearProtNormRuvCovariatesFailed(workflowData)
+  markProtNormStepDone(workflowData)
   updateProtNormRuvAuditTrail(ruvK = normData$best_k, controlGenesIndex = normData$control_genes_index,
     percentageAsNegCtrl = normData$ruv_optimization_result$best_percentage, modeLabel = mode,
     workflowData = workflowData, messageFn = messageFn)

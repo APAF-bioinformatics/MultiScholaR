@@ -213,7 +213,7 @@ runProteinIntensityFilterApplyObserver <- function(workflowData,
   }, error = function(e) {
     errorMessage <- paste("Error applying protein intensity filter:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("protein_intensity_filter_working")
 
     list(

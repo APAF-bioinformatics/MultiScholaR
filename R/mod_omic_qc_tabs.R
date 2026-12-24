@@ -702,7 +702,7 @@ mod_omic_qc_finalize_ui <- function(id, config) {
         shiny::fluidRow(
             shiny::column(6, shiny::wellPanel(
                 shiny::h4("QC Processing Summary"),
-                shiny::p("Review the QC processing steps before finalizing. You can revert to any previous state if needed."),
+                shiny::p("Review the QC processing steps before finalizing. To undo a step, press Revert on that step's tab."),
                 shiny::hr(),
                 shiny::h5("Processing History"),
                 shiny::uiOutput(ns("state_history")),
@@ -734,7 +734,10 @@ omicQcStepLabel <- function(names) {
     labels <- c("^initial$" = "Data imported", "_raw_data_s4$" = "Data imported and design saved",
         "_intensity_filtered$" = "Intensity filter applied", "_expression_filtered$" = "Expression filter applied",
         "_duplicates_resolved$" = "Duplicates resolved", "_qc_complete$" = "Quality control finished",
-        "_samples_removed$" = "Samples removed (your choice)")
+        "_samples_removed$" = "Samples removed (your choice)", "_itsd_norm$" = "Internal standards applied",
+        "_log2$" = "Log2", "_normalized$" = "Normalised", "_ruv_corrected$" = "RUV applied", "_ruvs$" = "Normalised",
+        "_correlation_filtered$" = "Sample correlation filter", "_norm_complete$" = "Normalisation finished",
+        "_reset$" = "Normalisation reset")
     vapply(names, function(name) {
         hit <- vapply(names(labels), function(pattern) grepl(pattern, name), logical(1))
         if (any(hit)) unname(labels[[which(hit)[[1L]]]]) else name
@@ -752,7 +755,7 @@ omicQcStateHistoryUi <- function(history) {
         shiny::tags$li(shiny::icon(if (current) "arrow-right" else "check",
             style = paste("color:", if (current) "blue" else "green")),
             shiny::tags$span(sprintf(" %d. %s", i, omicQcStepLabel(history[i])), style = if (current) "font-weight: bold;" else ""),
-            if (current) shiny::tags$span(" (current)", style = "color: blue;") else NULL)
+            if (current) shiny::tags$span(" (current)", style = "font-weight: bold;") else NULL)
     })
     shiny::tags$ol(items, style = "list-style: none; padding-left: 0;")
 }
@@ -760,10 +763,16 @@ omicQcStateHistoryUi <- function(history) {
 #' The processing history's output (mod_lipid_qc_s4.R:125-145).
 #' @noRd
 registerOmicQcStateHistory <- function(output, workflow_data) {
+    session <- shiny::getDefaultReactiveDomain()
+    read <- function() {
+        manager <- shiny::isolate(workflow_data$state_manager)
+        tryCatch(as.character(unlist(manager$getHistory())), error = function(e) character(0))
+    }
+    # The history lives in the state owner, which is not reactive: it is read again every second and drawn on a change.
+    history <- if (is.null(session)) read else shiny::reactivePoll(1000, session, read, read)
     output$state_history <- shiny::renderUI({
         shiny::req(workflow_data$state_manager)
-        history <- tryCatch(workflow_data$state_manager$getHistory(), error = function(e) character(0))
-        omicQcStateHistoryUi(history)
+        omicQcStateHistoryUi(history())
     })
     invisible(output)
 }

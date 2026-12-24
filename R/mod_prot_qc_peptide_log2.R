@@ -101,7 +101,7 @@ runPeptideLog2ApplyObserver <- function(workflowData, output, log2Plot, omicType
   }, error = function(e) {
     errorMessage <- paste("Error calculating the log2 peptide matrix:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("log2_matrix_working")
     list(status = "error", errorMessage = errorMessage)
   })

@@ -2,6 +2,12 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Importing a second file after the design was saved now asks first, then starts the analysis again (design, quality control, normalisation and differential analysis are removed from the app; saved files stay).
+
+ * Lipidomics, metabolomics and transcriptomics: "Revert" on Quality Control asks first, names the step, stops at the saved design and is off when there is nothing to undo.
+
+ * After an undo the step bar marks the later steps as to do and names the results that no longer match. The processing history follows every step and names it in plain words. On DIA with limpa, Normalisation is ticked only after the RUV-III step. A quality-control step that is already applied gives a notice, not an error, also when the app is started from R.
+
  * Proteomics: after an Undo no later step uses the undone table. On DIA with limpa, "Compute RUV-III Covariates" (and its Skip) now refuses when the Quality Control table has changed since normalisation, and a project that already used an undone table is repaired by pressing "Run Normalization & RUV" again. Undo stops at the table made by Save Design. Projects in which every step was undone are told how to start again.
 
  * DRAFT WORDING FOR THE OWNER (UX review, wrap-up of the audit findings). Text only. On DIA with limpa, after a RUV-III request that failed, choosing the no-RUV option does not end the failure by itself: the messages now say to press "Compute RUV-III Covariates" to confirm. Where no search over control proteins ran, the RUV plot and table say so instead of "Run normalization...". The label of the control search, the help above its table and the share-of-controls line are corrected for a supplied control list and for runs with no recorded share. Protein replicate filter: supplied control proteins are kept if they have any value. The "skipped" notice for between-sample normalisation says the method is None, the default for this route. The Undo question mentions a running step only while one is running: the tab's own step "is stopped"; for a step on another tab, named, it says that undoing does not stop it but that its result will not be used. Where the imported data is no longer in the session, the Undo button of the Q-value Filter tab is greyed out and says "Nothing to undo on this tab".

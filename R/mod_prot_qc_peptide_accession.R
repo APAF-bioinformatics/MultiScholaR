@@ -129,7 +129,7 @@ runPeptideAccessionApplyObserver <- function(workflowData, delimiter, aggregatio
   }, error = function(e) {
     errorMessage <- paste("Error in peptide accession cleanup:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("peptide_accession_working")
     list(status = "error", errorMessage = errorMessage)
   })

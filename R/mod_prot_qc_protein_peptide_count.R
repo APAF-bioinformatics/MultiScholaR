@@ -100,7 +100,7 @@ runProteinPeptideCountApplyObserver <- function(workflowData, minPeptides, minPe
   }, error = function(e) {
     errorMessage <- paste("Error in peptide count filter:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("peptide_count_working")
     list(status = "error", errorMessage = errorMessage)
   })

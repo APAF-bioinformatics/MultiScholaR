@@ -172,7 +172,7 @@ runPeptideQvalueApplyObserver <- function(workflowData,
   }, error = function(e) {
     errorMessage <- paste("Error applying Q-value filter:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("qvalue_working")
 
     list(

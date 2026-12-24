@@ -511,6 +511,17 @@ registerProtImportObservers <- function(
       logError = logError
     )
   }
+  # G1-07: a file of another route is refused by the import itself (the analysis stays), so it is not asked about.
+  reimportGuard <- installReimportGuard(input, session, workflowData, omicGuiConfig("proteomics"),
+    observeEventFn = observeEventFn)
+  askBeforeImport <- function(proceed) {
+    format <- activeFormatReactive()
+    type <- workflowTypeForImportFormat(format, if (identical(format, "spectronaut")) {
+      if (identical(input$spectronaut_quantity %||% "pg", "pg")) "protein" else "peptide"
+    }, workflowDiaRouteType(input$dia_route %||% "DIA"))
+    if (!diaImportRouteFits(shiny::isolate(workflowData$state_manager), format, type)) return(proceed())
+    reimportGuard(proceed)
+  }
   observeEventFn(input$process_data, {
     # A PSM export is imported from the box's button, which says how the matches are combined; the Import button only
     # points to it.
@@ -519,13 +530,14 @@ registerProtImportObservers <- function(
         "import' in the box above to choose how they are combined."), type = "warning")
       return(invisible(NULL))
     }
-    runImport()
+    askBeforeImport(function() runImport())
   })
 
   # KIT-302: the box's button confirms the roll-up and starts the import with the options shown in the box.
   observeEventFn(input$psm_confirm, {
     reqFn(!is.null(localData$psm_info))
-    runImport(psmRollup = readProtImportPsmRollupOptions(input))
+    rollup <- readProtImportPsmRollupOptions(input)
+    askBeforeImport(function() runImport(psmRollup = rollup))
   })
 
   observeEventFn(input$confirm_organism, {

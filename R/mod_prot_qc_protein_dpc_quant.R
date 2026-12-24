@@ -111,7 +111,7 @@ runProteinDpcQuantApplyObserver <- function(workflowData, engine, dpcSlope, chun
   }, error = function(e) {
     errorMessage <- paste("Error in Limpa DPC quantification:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("dpc_quant_working")
     list(status = "error", errorMessage = errorMessage)
   })

@@ -1173,7 +1173,16 @@ qcUndoStepTitle <- function(state) {
     titles <- c(DIA_QC_STEP_TITLES, DIA_QC_PEPTIDE_STEP_TITLES, raw_data_s4 = "the imported data",
         normalized = "Normalisation", ruv_corrected = "RUV correction", ruv_covariates = "RUV covariates",
         correlation_filtered = "Correlation Filter", enrichment_completed = "Enrichment")
-    if (length(state) == 1L && !is.na(state) && state %in% names(titles)) titles[[state]] else NA_character_
+    if (length(state) != 1L || is.na(state)) return(NA_character_)
+    if (state %in% names(titles)) return(titles[[state]])
+    # G1-34: the lipidomics, metabolomics and transcriptomics states, named by what follows the omic's prefix.
+    shared <- c(raw_data_s4 = "the saved design", intensity_filtered = "Intensity Filter",
+        expression_filtered = "Expression Filter", duplicates_resolved = "Duplicate Resolution",
+        samples_removed = "Sample Removal", qc_complete = "Finalize QC", itsd_norm = "Internal Standards", log2 = "Log2",
+        normalized = "Normalisation", ruv_corrected = "RUV correction", ruvs = "Normalisation",
+        correlation_filtered = "Correlation Filter", norm_complete = "Correlation Filter", reset = "Reset to Pre-Normalization")
+    own <- regmatches(state, regexec("^(lipid|metab|trx)_(.+)$", state))[[1L]]
+    if (length(own) && own[[3L]] %in% names(shared)) shared[[own[[3L]]]] else NA_character_
 }
 
 #' What a tab's Undo discards (A1, S-1, S-2): the state it goes back to and every state it removes.
@@ -1223,6 +1232,7 @@ qcUndoConfirmText <- function(manager, target = NULL, running = FALSE, elsewhere
     plan <- qcUndoPlan(manager, target)
     if (is.null(plan)) return(NULL)
     where <- if (identical(plan$back, "raw_data_s4")) "the imported data" else
+        if (grepl("_raw_data_s4$", plan$back)) "how it was when you saved the design" else
         paste0("how it was after ", qcUndoWhere(plan$back))
     titles <- vapply(plan$undone, qcUndoStepTitle, character(1))
     named <- unname(titles[!is.na(titles) & plan$undone != "protein_s4_initial"])
@@ -1245,6 +1255,35 @@ qcUndoDoneText <- function(state) {
         paste0("Undone. The table is now at: ", title, ".")
 }
 
+#' G3-01: after an undo, the steps that used the undone table are to do again. A Quality Control result at the head sets
+#' Quality Control pending and every later tab disabled, as a saved design does; a normalisation result keeps Quality
+#' Control. One notice names the finished steps whose results no longer match.
+#' @param workflowData The workflow bus.
+#' @param history The active history after the undo.
+#' @param notify `shiny::showNotification`'s contract.
+#' @noRd
+markStepsUndone <- function(workflowData, history, notify = shiny::showNotification) {
+    status <- shiny::isolate(workflowData$tab_status)
+    head <- history[[length(history)]]
+    normalising <- grepl("(^|_)(itsd_norm|log2|normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|norm_complete|enrichment_completed)$", head)
+    first <- if (normalising) "normalization" else "quality_control"
+    at <- match(first, names(status))
+    if (is.na(at)) return(invisible(status))
+    after <- names(status)[-seq_len(at)]
+    names_shown <- c(normalization = "Normalisation", differential_expression = "Differential abundance",
+        differential_analysis = "Differential abundance", enrichment_analysis = "Enrichment", session_summary = "Summary")
+    if (!is.null(shiny::isolate(workflowData$state_manager)) &&
+        any(grepl("^trx_", history))) names_shown[c("differential_expression", "differential_analysis")] <- "Differential expression"
+    lost <- Filter(function(key) identical(status[[key]], "complete") && key %in% names(names_shown),
+        c(if (normalising) character() else "normalization", setdiff(after, "normalization")))
+    status[[first]] <- "pending"
+    for (key in after) status[[key]] <- "disabled"
+    workflowData$tab_status <- status
+    if (length(lost)) notify(paste0("Run ", paste(unique(unname(names_shown[lost])), collapse = ", "),
+        " again: the earlier results no longer match your table."), type = "warning", duration = 15)
+    invisible(status)
+}
+
 #' Wire one Quality Control Undo button (A1): its label names what it undoes, it says so when there is nothing to
 #' undo, and a press asks for confirmation before `undo` runs. The undo itself, and which state it returns to, are the
 #' tab's own. Without a session (a unit test of the wiring) the press runs `undo` directly.
@@ -1255,7 +1294,9 @@ qcUndoDoneText <- function(state) {
 #' @param undo Function() that runs the tab's undo.
 #' @param observeEventFn `shiny::observeEvent`, injectable for the wiring tests.
 #' @noRd
-installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, undo, observeEventFn = shiny::observeEvent) {
+installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, undo, observeEventFn = shiny::observeEvent,
+    label_button = TRUE, accept = function() TRUE) {
+    force(accept) # read the button's starting value now, not at the first press
     session <- shiny::getDefaultReactiveDomain()
     confirmed_head <- NULL
     head_state <- function() {
@@ -1269,14 +1310,26 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
         shiny::observe({
             state()
             label <- qcUndoLabel(shiny::isolate(workflowData$state_manager), target)
-            if (can_disable) shiny::updateActionButton(session, button_id, label = label,
-                disabled = identical(label, "Nothing to undo on this tab")) else
+            none <- identical(label, "Nothing to undo on this tab")
+            # The shared pages keep the name "Revert", which their other texts use.
+            if (!label_button && !none) label <- "Revert"
+            if (can_disable) shiny::updateActionButton(session, button_id, label = label, disabled = none) else
                 shiny::updateActionButton(session, button_id, label = label)
         })
     }
     confirm_id <- paste0(button_id, "_confirm")
+    # G3-01: what was done with the undone table is marked as to do again.
+    run_undo <- function() {
+        history <- function() tryCatch(diaStateHistory(workflowData$state_manager), error = function(e) character())
+        before <- history()
+        value <- undo()
+        after <- history()
+        if (length(after) && length(after) < length(before)) markStepsUndone(workflowData, after)
+        invisible(value)
+    }
     observeEventFn(input[[button_id]], {
-        if (is.null(session)) return(undo())
+        if (!accept()) return(invisible(NULL))
+        if (is.null(session)) return(run_undo())
         # R-1, W-2: every managed step of this project that is starting or running (`installWorkflowManagedStep` registers
         # each by namespace). The tab's own is stopped by its undo; one on another tab is not, and ends as stale.
         busy <- Filter(function(step) {
@@ -1295,12 +1348,14 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
         if (is.null(text)) {
             # With a readable history, nothing to undo is said plainly; otherwise the tab's own undo reports it.
             if (!length(tryCatch(diaStateHistory(workflowData$state_manager), error = function(e) character())))
-                return(undo())
+                return(run_undo())
             shiny::showNotification("There is nothing to undo on this tab.", type = "message")
             return(invisible(NULL))
         }
         confirmed_head <<- head_state()
-        shiny::showModal(shiny::modalDialog(title = "Undo last step?", text, easyClose = TRUE,
+        steps <- length(qcUndoPlan(workflowData$state_manager, target)$undone)
+        title <- if (steps > 1L) paste0("Undo ", steps, " steps?") else "Undo last step?" # G3-01
+        shiny::showModal(shiny::modalDialog(title = title, text, easyClose = TRUE,
             footer = shiny::tagList(shiny::modalButton("Keep it"),
                 shiny::actionButton(session$ns(confirm_id), "Undo", class = "btn-warning"))))
     })
@@ -1310,9 +1365,17 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
             shiny::showNotification("The table changed while the question was open. Press Undo again.", type = "warning")
             return(invisible(NULL))
         }
-        undo()
+        run_undo()
     })
     invisible(NULL)
+}
+
+#' G3-20: a Quality Control Apply that failed, shown the same way in process as under a managed session: a step that is
+#' already done is a plain notice, anything else the error.
+#' @noRd
+showQcApplyFailure <- function(e, errorMessage, showNotificationFn = shiny::showNotification) {
+    if (inherits(e, "prot_qc_step_applied")) showNotificationFn(conditionMessage(e), type = "warning", duration = 15)
+    else showNotificationFn(errorMessage, type = "error", duration = 15)
 }
 
 #' The managed Quality Control sub-tab's check before `apply` (KIT-182, VAL-91 D1; KIT-279): the normalised-head refusal

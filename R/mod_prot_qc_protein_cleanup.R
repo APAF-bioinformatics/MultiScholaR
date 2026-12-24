@@ -180,7 +180,7 @@ runProteinAccessionCleanupApplyObserver <- function(workflowData,
   }, error = function(e) {
     errorMessage <- paste("Error in protein accession cleanup:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("accession_cleanup_working")
 
     list(
