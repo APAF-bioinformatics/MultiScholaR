@@ -1,0 +1,30 @@
+{
+  "requested_by": "VAL-1254: merge probe with lanes da and desktop: session test, exported signal, G2-06 load over finished, browser",
+  "label": "ux2-rna-session probe",
+  "package_commit": "581abb55cf5aa9fb0a4df66f599fb39012a5ee7b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-trx-session.R",
+    "test-ux-fix-trx-session-e2e.R",
+    "test-workflow-omics-sessions.R",
+    "test-omic-da-module.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix-trx-session-e2e.R": 90,
+    "test-omic-da-module.R": 90
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
