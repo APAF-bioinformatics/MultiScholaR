@@ -469,14 +469,11 @@ copyToResultsSummary <- function(omic_type,
                     missing = "none could be made",
                     older = "the last one is older than the current table",
                     damaged = "the record of the last one cannot be read")
-                named <- sprintf(paste("Session file to reopen this analysis (%s. Press 'Export Filtered Data",
-                    "Session' on the Normalization tab, then 'Copy to Publication Directory' again)"), why)
-                if (isDIASessionOwnerPending(getDIAActiveManager())) named <- paste("Session file to reopen this analysis",
-                    "(none can be made yet for a project started with 'Import Existing Design')")
                 failed_copies[[length(failed_copies) + 1]] <- list(type = "session_file",
                     source = file.path(current_paths$source_dir, "filtered_session_latest.json"),
                     destination = session_target,
-                    display_name = named,
+                    display_name = sprintf(paste("Session file to reopen this analysis (%s. Press 'Export Filtered Data",
+                        "Session' on the Normalization tab, then 'Copy to Publication Directory' again)"), why),
                     error = session_state)
             }
         }
