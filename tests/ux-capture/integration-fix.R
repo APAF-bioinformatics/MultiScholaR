@@ -264,7 +264,7 @@ uxIntegrationFixStages <- function() {
     m <- list(omic_type = r$omic_type, workflow = r$workflow, matrix_role = r$matrix_role, scale = r$scale, correction = NULL, source_state = list(name = "audit"), sample_id_column = r$sample_id_column,
       group_column = r$group_column, technical_replicate_column = r$technical_replicate_column, biological_sample_column = r$biological_sample_column)
     mats <- lapply(input$views, `[[`, "matrix"); feats <- lapply(input$views, `[[`, "features")
-    for (v in names(feats)) { id <- paste0(rep_len(c("\u03b1", "\u03b2", "\u03b3"), nrow(feats[[v]])), "-", feats[[v]]$feature_id); feats[[v]]$feature_id <- id; feats[[v]]$display_name <- id; rownames(mats[[v]]) <- id }
+    for (v in names(feats)) { id <- paste0(rep_len(c("\u03b1", "\u03b2", "\u03b3"), nrow(feats[[v]])), "-", feats[[v]]$feature_id); feats[[v]]$feature_id <- id; feats[[v]]$display_name <- id; mats[[v]]$feature_id <- id }
     ns$writeIntegrationInput(dir, m, input$samples, mats, feats)
     js(x, "R.click();"); fixClick(x, "integration-import-commit"); fixNote(x, NA, "A3 import", fixText(x, "integration-import-status")); fixTab(x, "alignment")
     file <- x$driver$get_download("integration_workflow-alignment-match_download")

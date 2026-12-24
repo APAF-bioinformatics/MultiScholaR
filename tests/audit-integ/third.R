@@ -44,7 +44,7 @@ rewrite <- function(omic) {
       if (v %in% c("metabolomics_LCMS_Pos", "lipidomics_LCMS_Pos")) id[1:8] <- c("\u03b1-tocopherol", "\u03b2-tocopherol", "\u03b3-tocopherol", "\u03b2-alanine", "Caf\u00e9ine", "Cafe\u0301ine", "Cafeine", "\u0394-lactone")
       if (v == "proteomics") id[3:4] <- c("TNF\u03b1", "IL1\u03b2")
       if (!identical(id, f$feature_id) && "display_name" %in% names(f)) f$display_name <- ifelse(id == f$feature_id, f$display_name, tw(id))
-      f$feature_id <- tw(id); rownames(mats[[v]]) <- f$feature_id }
+      f$feature_id <- tw(id); mats[[v]]$feature_id <- f$feature_id }
     if (v == "metabolomics_GCMS") f$kegg_id <- sprintf("C%05d", 10000L + seq_len(nrow(f)))
     feats[[v]] <- f }
   writeIntegrationInput(dir, m, s, mats, feats)
