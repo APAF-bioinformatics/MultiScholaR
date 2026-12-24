@@ -184,6 +184,11 @@ computeDIAReferenceAccessionCleanup <- function(manager, reference, parameters, 
     chooseBestProteinAccessionFn <- chooseBestProteinAccession
     if (!is.null(seqinr)) {
         seqinr <- dplyr::rename(seqinr, uniprot_acc = "database_id")
+        # G1-15: "sum" adds on the original scale, which the design step records (log2(x + 1) before KIT-177).
+        design <- manager$.context$snapshot$step_provenance$protein_s4_initial
+        plus_one <- identical(design$operation, "design_builder") &&
+            (is.null(design$fixed$transform) || identical(design$fixed$transform, "log2(x + 1)"))
+        if (identical(aggregation, "sum") && plus_one) object@args$protein_quant_log_offset <- 1
         cleaned <- chooseBestProteinAccessionFn(theObject = object, delim = delimiter, seqinr_obj = seqinr,
             seqinr_accession_column = "uniprot_acc", replace_zero_with_na = TRUE, aggregation_method = aggregation)
         applied <- TRUE
@@ -191,6 +196,7 @@ computeDIAReferenceAccessionCleanup <- function(manager, reference, parameters, 
         cleaned <- object
         applied <- FALSE
     }
+    if (!is.null(cleaned@args$protein_quant_log_offset)) cleaned@args$protein_quant_log_offset <- NULL
     key_after <- .proteinCleanupActiveKey(cleaned)
     protein_count <- nrow(dplyr::distinct(cleaned@protein_quant_table, !!rlang::sym(key_after)))
     # KIT-322: a run without a supplied list keeps no key map (only entries that are present are removed).
@@ -498,7 +504,9 @@ diaProteinAccessionCleanupOperation <- function(protected = FALSE) {
         output_class = "ProteinQuantitativeData",
         parameters = c("delimiter", "aggregation_method", "fasta_sha256", if (protected) QC_PROTECTED_IDENTITY_PARAMETERS),
         product_type = "dia.protein_accession_cleanup_result",
-        merge = c(protein_id_table = "concatenate", protein_quant_table = "concatenate"))
+        merge = c(protein_id_table = "concatenate", protein_quant_table = "concatenate"),
+        # G1-15: a recorded step without `accession_sum_scale` replays with the earlier "sum" of the log2 values.
+        fixed = list(accession_sum_scale = "linear"))
 }
 
 #' The protein intensity filter as a declaration (KIT-015): whole matrix (dataset-wide quantile and
