@@ -152,6 +152,7 @@ uxTrxStages <- function(lane, shipped_ruv = FALSE) {
     setup = uxStageSetup("transcriptomics", "trx-tab-import"),
     import = function(x) {
       h$e2e_upload_file(x$driver, trx("import", "assay1_file_std"), h$e2e_lane_seed_path(lane))
+      h$e2e_wait_for_idle(x$driver, timeout = uxTimeout); Sys.sleep(5)
       h$e2e_click_testid(x$driver, "trx-import-process", timeout = uxTimeout)
       step(x, "setup_import")
     },
