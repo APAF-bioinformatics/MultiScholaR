@@ -36,17 +36,24 @@ library(testthat)
     "return JSON.stringify({head: api.columns().header().toArray().map(function(h){return h.textContent}),",
     "rows: Array.from(api.table().body().querySelectorAll('tr')).map(function(r){",
     "return Array.from(r.cells).map(function(c){return c.textContent})})})})()"), id)
-  found <- NULL
-  for (attempt in 1:10) {
+  table <- NULL
+  head <- rows <- character()
+  for (attempt in 1:20) {
     found <- app$driver$get_js(script)
     e2e_wait_for_idle(app$driver, timeout = 120000L)
-    if (!identical(found, "wait")) break
+    if (!is.null(found) && !identical(found, "wait")) {
+      table <- jsonlite::fromJSON(found, simplifyVector = FALSE)
+      head <- unlist(table$head)
+      rows <- Filter(function(row) length(row) == length(head), table$rows)
+      if (length(rows)) break
+    }
+    Sys.sleep(1)
   }
-  if (is.null(found) || identical(found, "wait")) return(NULL)
-  table <- jsonlite::fromJSON(found, simplifyVector = FALSE)
-  head <- unlist(table$head)
-  rows <- Filter(function(row) length(row) == length(head), table$rows)
-  if (!length(rows)) return(NULL)
+  if (!length(rows)) {
+    cat("UXD", app$label, "table not read; the element holds:", substr(gsub("[[:space:]]+", " ", app$driver$get_js(sprintf(
+      "(document.getElementById(%s)||{}).innerText || ''", id))), 1L, 400L), "\n")
+    return(NULL)
+  }
   out <- as.data.frame(matrix(unlist(rows), ncol = length(head), byrow = TRUE, dimnames = list(NULL, head)),
     stringsAsFactors = FALSE, check.names = FALSE)
   names(out)[tolower(names(out)) == "run"] <- "Run"
@@ -220,6 +227,8 @@ library(testthat)
   first <- .uxd_start(paste0("UXD-", lane_id), "proteomics")
   e2e_with_failure_artifacts(first$driver, first$label, {
     guiEntryInstallUniprotCache(e2e_proteomics_project_paths(dirname(dirname(dirname(first$source_dir))), first$label))
+    e2e_wait_for_selector(first$driver, "prot-import-process", timeout = 180000L)
+    e2e_wait_for_idle(first$driver, timeout = 180000L)
     e2e_upload_lane_inputs(first$driver, lane)
     if (identical(lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(first$driver,
       e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
