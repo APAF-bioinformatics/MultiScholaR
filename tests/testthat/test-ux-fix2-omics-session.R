@@ -172,7 +172,7 @@ test_that("lipidomics gets the saved thresholds back and no test choice", {
   expect_null(settings$da_test)
 })
 
-test_that("what a lipidomics load over another analysis does: differing files are moved aside, the others stay", {
+test_that("a lipidomics session is not loaded into a project that holds a different analysis: nothing moves", {
   skip_if_not(workflowOwnerCapable())
   case <- omicsSessionCase("lipidomics")
   root <- withr::local_tempdir()
@@ -184,10 +184,9 @@ test_that("what a lipidomics load over another analysis does: differing files ar
   writeLines("another design", file.path(exported$source_dir, "design_matrix.tab"))
   omicsSessionExport(case, exported$workflow, exported$source_dir)
   omicsParityLoad(case, list.files(exported$source_dir, full.names = TRUE), file.path(root, "b"))
-  expect_identical(readLines(file.path(other, "design_matrix.tab")), "another design")
-  aside <- list.files(other, pattern = "^replaced_by_session_load_", full.names = TRUE)
-  expect_identical(readLines(file.path(aside, "source", "design_matrix.tab")), "another analysis")
+  expect_identical(readLines(file.path(other, "design_matrix.tab")), "another analysis")
   expect_identical(readLines(file.path(other, "contrast_strings.tab")), "another analysis")
+  expect_length(list.files(other, pattern = "^replaced_by_session_load_"), 0L)
 })
 
 for (omic in c("lipidomics", "metabolomics")) {

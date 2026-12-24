@@ -33,6 +33,8 @@ h2Load <- function(case, paths, chosen = NULL, replace = FALSE, open_project = "
   notes <- character()
   testthat::local_mocked_bindings(showNotification = function(ui, ...) notes <<- c(notes, ui), showModal = quietFn,
     removeNotification = quietFn, updateSelectInput = quietFn, updateTextAreaInput = quietFn, .package = "shiny")
+  # The question itself needs a page; the load answers "confirm" with its text.
+  if (exists("askOmicDaSessionReplace")) testthat::local_mocked_bindings(askOmicDaSessionReplace = quietFn)
   config <- omicGuiConfig(case$omic)
   # Only the arguments the code under test takes, so that the tests also run on the code before.
   arguments <- list(session, workflow, new.env(), paths, config$da, config$binding$binding, chosen = chosen,
@@ -82,7 +84,7 @@ for (omic in c("lipidomics", "metabolomics")) {
       before <- h2Tree(second)
       loaded <- h2Load(case, second, file, replace = TRUE)
       expect_identical(loaded$result$status, "error")
-      expect_identical(loaded$notes, trxSessionRefusalTexts(omic)$different)
+      expect_identical(loaded$result$message, trxSessionRefusalTexts(omic)$different)
       expect_identical(h2Tree(second), before)
     })
 
@@ -136,7 +138,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     bad <- file.path(root, "bad.rds")
     writeLines("not an rds", bad)
     loaded <- h2Load(case, paths, bad)
-    expect_identical(loaded$notes, trxSessionRefusalTexts(omic)$damaged)
+    expect_identical(loaded$result$message, trxSessionRefusalTexts(omic)$damaged)
   })
 
   test_that(sprintf("%s: after an .rds load the tab holds the file's settings, design and control list", omic), {

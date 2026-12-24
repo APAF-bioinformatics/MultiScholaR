@@ -245,7 +245,7 @@ for (omic in c("lipidomics", "metabolomics")) {
       updateTextAreaInput = quietFn, .package = "shiny")
     config <- omicGuiConfig(case$omic)
     result <- shiny::withReactiveDomain(session, loadOmicDaSession(session, workflow, new.env(),
-      list(source_dir = source_dir, integration_dir = integration), config$da, config$binding$binding))
+      list(source_dir = source_dir, integration_dir = integration), config$da, config$binding$binding, replace = TRUE))
     expect_identical(result$status, "success", info = result$message)
     expect_identical(workflow$tab_status$session_summary, "pending")
     expect_identical(list.files(integration, recursive = TRUE), "proteomics_x.tsv")

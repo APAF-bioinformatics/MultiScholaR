@@ -649,7 +649,7 @@ omicsSessionOutsideFiles <- function(paths, omic_type, saved) {
         stats::setNames(sprintf("%s/%s", area, files), file.path(directory, files))
     }
     grids <- if (length(paths$time_dir)) list.files(paths$time_dir, pattern = "_combined_plots[.](png|pdf)$", full.names = TRUE)
-    grids <- grids[file.mtime(grids) > saved]
+    grids <- as.character(grids)[file.mtime(as.character(grids)) > saved]
     integration <- under(paths$integration_dir, "integration")
     c(under(paths$results_summary_dir, "results_summary"), under(paths$pathway_dir, "enrichment"),
         integration[grepl(sprintf("^integration/%s(_|/)", omic_type), integration)],
@@ -663,7 +663,7 @@ omicsRdsReplacedFiles <- function(paths, omic_type, saved) {
     files <- trxSessionFolderFiles(trxSessionRoots(paths))
     area <- sub("/.*", "", files)
     qc <- area %in% c("gene_qc", "lipid_qc", "metabolite_qc")
-    c(files[area %in% c("da", "publication_graphs") | qc & file.mtime(names(files)) > saved],
+    c(files[area %in% c("da", "publication_graphs") | qc & file.mtime(as.character(names(files))) > saved],
         omicsSessionOutsideFiles(paths, omic_type, saved))
 }
 
