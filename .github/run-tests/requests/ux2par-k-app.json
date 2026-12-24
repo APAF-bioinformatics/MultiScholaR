@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 session parity: lipid load question missing, second diagnosis",
+  "label": "ux2par lipid journey diagnosis 2",
+  "package_commit": "c461c0c0dceef27c26b2b1bb50058aeae253de79",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
