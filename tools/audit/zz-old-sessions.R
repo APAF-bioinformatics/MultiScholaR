@@ -25,7 +25,7 @@ if (!length(args)) {
     cat(tag, "tables base", length(f), "head", length(g), "same names", identical(f, g), "same bytes", sum(tools::md5sum(file.path(a, f)) == tools::md5sum(file.path(b, f)), na.rm = TRUE), "\n"); bad <- f[!(f %in% g) | tools::md5sum(file.path(a, f)) != tools::md5sum(file.path(b, f))]; if (length(bad)) cat("  differing:", bad, sep = "\n   ") }
   quit(status = 0)
 }
-tree <- args[[2L]]; folder <- args[[3L]]; suppressMessages(library(testthat)); suppressMessages(pkgload::load_all(tree, export_all = TRUE, helpers = TRUE, quiet = TRUE)); Sys.setenv(NOT_CRAN = "true"); setwd(file.path(tree, "tests", "testthat"))
+tree <- args[[2L]]; folder <- args[[3L]]; suppressMessages(library(testthat)); suppressMessages(pkgload::load_all(tree, export_all = TRUE, helpers = TRUE, quiet = TRUE)); Sys.setenv(NOT_CRAN = "true", TESTTHAT = "true"); setwd(file.path(tree, "tests", "testthat"))
 dir.create(folder, showWarnings = FALSE, recursive = TRUE); cases <- expand.grid(omic = c("lipidomics", "metabolomics"), variant = c("plain", "full"), stringsAsFactors = FALSE)
 norms <- list(plain = list(`norm-apply_itsd` = FALSE, `norm-norm_method` = "none", `norm-ruv_mode` = "skip"), full = list(`norm-apply_itsd` = TRUE, `norm-itsd_aggregation` = "mean", `norm-norm_method` = "quantile", `norm-ruv_mode` = "manual", `norm-ruv_k` = 1L))
 protLane <- function(name, base, steps) { lane <- jsonlite::read_json(file.path(tree, "tests/testdata/e2e/manifest.json"), simplifyVector = FALSE)$lanes; lane <- Filter(function(l) l$lane_id == base, lane)[[1L]]; lane$zz_dir <- normalizePath(file.path(tree, "tests/testdata/e2e", lane$fixture_dir)); lane$steps <- steps; zzLanes[[name]] <- lane }
