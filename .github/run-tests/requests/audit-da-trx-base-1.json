@@ -1,0 +1,35 @@
+{
+ "requested_by": "Audit of the differential analysis repairs: synthetic studies through the module servers, files and page texts",
+ "label": "audit-da-trx-base-1",
+ "package_commit": "47b447175ffdcb6b3beace6803277ca4b8d127f7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/run.R",
+   "args": [
+    "trx_text",
+    "trx_num",
+    "trx_auto",
+    "trx_manual",
+    "trx_voom",
+    "trx_wilcox"
+   ],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
