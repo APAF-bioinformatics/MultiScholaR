@@ -172,7 +172,7 @@ uxKeep <- function(x, name) {
     keep <- files[!grepl("[.](html|pdf|rds|parquet)$", files, ignore.case = TRUE)]
     keep <- keep[grepl("nrich|athway|study_param|record|docx|args", paste0(part, keep), ignore.case = TRUE)]
     for (file in keep) {
-      to <- file.path(.ux$dir, "project", name, part, file)
+      to <- if (nzchar(file)) file.path(.ux$dir, "project", name, part, file) else file.path(.ux$dir, "project", name, part)
       dir.create(dirname(to), recursive = TRUE, showWarnings = FALSE)
       file.copy(if (nzchar(file)) file.path(base, part, file) else file.path(base, part), to)
     }
@@ -234,7 +234,14 @@ uxEnrBase <- function(lane) {
   stages$design <- uxEnrDesign(lane)
   da <- stages$da
   stages$da <- function(x) {
-    da(x)
+    # shinytest2 stops waiting for a quiet page after 30 s; the analysis itself goes on (three comparisons took longer)
+    tryCatch(da(x), error = function(e) {
+      if (!grepl("to be stable", conditionMessage(e), fixed = TRUE)) stop(e)
+      uxProgress("the quiet wait ended early (%s); waiting for the step to be complete", conditionMessage(e))
+      Sys.sleep(20)
+      h$e2e_wait_for_step_status(x$driver, "proteomics", "differential_expression", "complete", timeout = 600000L)
+    })
+    uxIdle(x$driver, duration = 4000, timeout = 180000L)
     .ux$active <- TRUE
     .ux$deadline <- 0   # only the captures asked for here
     uxShot(x$driver, "da_done", "the differential analysis", force = TRUE)
