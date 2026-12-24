@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, lane undo: verifier E's app runs on the repaired branch, plus a second import",
+  "label": "UX undo app run: reimport prot_dia",
+  "package_commit": "46a85e58485cd2d6c41b4a40b1d89a62e7ff4c7d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "reimport",
+        "prot_dia",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/reimport-prot_dia"
+      },
+      "out": "ux-out/reimport-prot_dia",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
