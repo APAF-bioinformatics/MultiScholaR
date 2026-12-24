@@ -155,7 +155,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   }
   cancelled <- function() {
     teardown()
-    omicEnrichRememberNotice(session, shiny::showNotification(omicEnrichCancelNotice(), type = "warning", duration = 10,
+    omicEnrichRememberNotice(session, shiny::showNotification(omicEnrichCancelNotice(), type = "warning", duration = NULL,
       id = "enrichment_cancelled", session = session))
     invisible(FALSE)
   }

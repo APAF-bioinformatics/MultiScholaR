@@ -21,7 +21,7 @@ test_that("G1-18: the page says so under the box, and the labels say which way e
   html <- as.character(mod_omic_enrich_ui("x", omicGuiConfig("proteomics")$enrichment))
   expect_match(html, "Up list: log2 fold change above", fixed = TRUE)
   expect_match(html, "Down list: log2 fold change below minus", fixed = TRUE)
-  expect_match(html, "input['x-down_cutoff'] &lt; 0", fixed = TRUE)
+  expect_match(html, "input[&#39;x-down_cutoff&#39;] &lt; 0", fixed = TRUE)
   expect_match(html, "Enter the down cutoff without a minus sign", fixed = TRUE)
 })
 
@@ -56,7 +56,7 @@ test_that("G1-21: after a run without terms no table of an earlier run stays, an
   mine <- c("notes.txt", "my_figure.png", "string_db/x_up_enrichment_results.tsv")
   writeLines("old", file.path(pathway, "B_vs_A_down_enrichment_results.tsv"))
   for (file in c(earlier, mine)) writeLines(file, file.path(pathway, file))
-  results <- createEnrichmentResults(data.frame(contrasts = "B_vs_A"))
+  results <- createEnrichmentResults(tibble::tibble(contrasts = "B_vs_A"))
   results@enrichment_data <- list(B_vs_A = list(up = NULL, down = list(result = data.frame(term_id = "GO:1"))))
 
   moved_to <- archiveEarlierEnrichmentFiles(pathway, results)
@@ -80,7 +80,7 @@ test_that("G1-17: a list with no significant term shows 0 of the tested number i
     attr(result, "enrichment_plot_inputs") <- list(q_cutoff = 0.05, significance_rule = "bh_whole_family")
     result
   }
-  stored <- createEnrichmentResults(data.frame(contrasts = "B_vs_A"))
+  stored <- createEnrichmentResults(tibble::tibble(contrasts = "B_vs_A"))
   stored@enrichment_data <- list(B_vs_A = list(up = one(paste0("P", c(1:2, 21:22, 61:66))),
     down = one(paste0("P", c(3, 23, 67:74)))))
   shown <- buildProtEnrichAllContrastResults(stored, list(method = "clusterprofiler"))$B_vs_A$clusterprofiler_results
@@ -113,7 +113,7 @@ test_that("G3-35: the unused tab shows the sentence and draws no plot, and no ta
   gost <- list(result = data.frame(source = "GO:BP", term_name = "a", term_id = "GO:1", term_size = 10,
     intersection_size = 2, p_value = 0.01, stringsAsFactors = FALSE),
     meta = list(query_metadata = list(user_threshold = 0.05)))
-  results <- createEnrichmentResults(data.frame(contrasts = "B_vs_A"))
+  results <- createEnrichmentResults(tibble::tibble(contrasts = "B_vs_A"))
   results@enrichment_data <- list(B_vs_A = list(up = gost, down = NULL))
   shown <- function(input, output, session) {
     output$plot <- renderProtEnrichClusterProfilerPlot(TRUE, results, "B_vs_A",
