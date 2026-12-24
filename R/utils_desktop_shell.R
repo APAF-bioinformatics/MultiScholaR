@@ -140,7 +140,14 @@ registerDesktopState <- function(session, values) {
   sent <- NULL
   labels <- new.env(parent = emptyenv())
   if (!is.function(session$onFlushed)) return(invisible(NULL))
+  audit <- new.env(parent = emptyenv()); audit$n <- 0L; audit$total <- 0; audit$max <- 0 # AUDIT PROBE ONLY
   session$onFlushed(function() {
+    audit_at <- Sys.time() # AUDIT PROBE ONLY
+    on.exit({
+      took <- as.numeric(difftime(Sys.time(), audit_at, units = "secs")) * 1000
+      audit$n <- audit$n + 1L; audit$total <- audit$total + took; audit$max <- max(audit$max, took)
+      if (took > 20 || audit$n %% 20L == 0L) logger::log_info(sprintf("AUDIT-FLUSH n %d last %.2f ms mean %.2f ms max %.1f ms total %.0f ms", audit$n, took, audit$total / audit$n, audit$max, audit$total))
+    })
     # A flush can follow the session's end (an observer's error ends it): there is then nothing to tell.
     tryCatch({
       state <- shiny::isolate(list(
