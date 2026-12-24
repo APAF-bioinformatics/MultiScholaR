@@ -526,5 +526,21 @@ run_case <- function() {
         stop_app(y)
       })
     },
+    # Design page after a second import: what the server sent and what the page holds.
+    blank = {
+      dump <- function(label) {
+        go(x, if (omic == "proteomics") "design_matrix" else "design"); settle(x, 120, 5000); Sys.sleep(20)
+        note(label, js(x, sprintf("JSON.stringify(Array.from(document.querySelectorAll('[id^=\"%s_workflow-design\"]')).filter(function(e){return /shiny-(text|plot|html)-output|datatables/.test(e.className);}).map(function(e){var v=Shiny.shinyapp.$values[e.id],r=Shiny.shinyapp.$errors[e.id];return {id:e.id.replace(/^.*?_workflow-/,''),visible:e.checkVisibility(),html:e.innerHTML.length,cls:e.className,value:v===undefined?null:JSON.stringify(v).slice(0,80),error:r?JSON.stringify(r).slice(0,120):null};}))", omic)))
+        shot(x, label, label)
+      }
+      dump("first")
+      step("import", {
+        go(x, if (omic == "proteomics") "setup_import" else "import")
+        h$e2e_click_testid(x$driver, paste0(prefix_of(), "-import-process"), timeout = uxTimeout); settle(x, 300, 2000)
+        if (isTRUE(js(x, sprintf("!!document.getElementById(%s)", q(id("import", "reimport_confirm")))))) press(x, id("import", "reimport_confirm"), "Import and start again", 600)
+      })
+      step("design again", stages$design(x))
+      dump("second")
+    },
     stop("unknown case"))
 }
