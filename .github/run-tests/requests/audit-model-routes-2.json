@@ -1,0 +1,35 @@
+{
+  "requested_by": "Independent audit of ux-fix-model-1224 (model formula and batch labels)",
+  "label": "audit-model-routes-2",
+  "package_commit": "a46b8e1362f0463d83c17ca4dcb9e5586e54cd38",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzaud-routes-prot-lfq.R",
+    "test-zzaud-routes-lipid-canonical.R",
+    "test-zzaud-routes-metab-lc.R",
+    "test-zzaud-routes-prot-dia.R",
+    "test-zzaud-routes-prot-dia-limpa.R",
+    "test-zzaud-routes-prot-tmt.R",
+    "test-zzaud-reopen-prot-lfq.R",
+    "test-zzaud-reopen-lipid-canonical.R",
+    "test-zzaud-reopen-metab-lc.R",
+    "test-zzaud-reopen-prot-dia.R",
+    "test-zzaud-reopen-prot-dia-limpa.R",
+    "test-zzaud-reopen-prot-tmt.R"
+  ],
+  "shards": 12,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
