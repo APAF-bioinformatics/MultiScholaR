@@ -767,7 +767,7 @@ copyWorkflowFolder <- function(from, to, message, class = NULL) {
 }
 
 #' The folder a short scratch folder is made in (KIT-131): `tempdir()`, except in a worker, whose `tempdir()` is under its
-#' request-owned `TMPDIR` (`<request folder>/worker-scratch`, deep in the project, as both launchers set it): there the
+#' request-owned `TMPDIR` (`workflowUnitScratch`: deep in the project, unless its path holds white space): there the
 #' system's temporary folder (`TMP`, else `TEMP`) when one is set and exists. A worker on Windows always has one, so a
 #' figure drawn there stays well under 260 characters; a worker without one keeps `tempdir()`.
 #' @return A folder.
