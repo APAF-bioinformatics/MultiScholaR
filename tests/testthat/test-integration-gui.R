@@ -1170,3 +1170,41 @@ test_that("UX audit N2 N5: without a model the question names none, and acceptin
     expect_false(grepl("model", asked$dialog, fixed = TRUE))
     expect_match(asked$dialog, "b.disabled = true", fixed = TRUE)
 })
+
+# A second search before the browser has reported the list's ticks must not untick anything.
+test_that("a search pressed again before the browser answers keeps every tick, and a removed tick stays removed", {
+    ticked <- function(html) {
+        inputs <- regmatches(html, gregexpr("<input[^>]*type=\"checkbox\"[^>]*>", html))[[1L]]
+        sub(".*value=\"([^\"]*)\".*", "\\1", grep("checked=", inputs, value = TRUE))
+    }
+    project <- intGuiProject(c("proteomics", "lipidomics"))
+    bus <- intGuiBus()
+    shiny::testServer(mod_integration_import_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        all <- ticked(output$view_choice$html)
+        expect_gt(length(all), 1L)
+        # Nothing reported yet: two further searches.
+        session$setInputs(rescan = 1)
+        session$setInputs(rescan = 2)
+        expect_identical(ticked(output$view_choice$html), all)
+        session$setInputs(views = all)
+        session$setInputs(views = all[-1L])
+        # A new omic, then the search pressed twice with no answer between: the browser may send none at all.
+        dir <- file.path(project$paths$integration_dir, "metabolomics")
+        dir.create(dir)
+        stopifnot(all(file.copy(list.files(file.path(intGuiCorpus(), "metabolomics"), full.names = TRUE), dir)))
+        session$setInputs(rescan = 3)
+        new <- setdiff(bus$integration_scan$views$view, all)
+        expect_gt(length(new), 0L)
+        session$setInputs(rescan = 4)
+        expect_setequal(ticked(output$view_choice$html), c(all[-1L], new))
+        # The removed tick put back by the user is remembered as put back.
+        session$setInputs(views = c(all, new))
+        session$setInputs(rescan = 5)
+        expect_setequal(ticked(output$view_choice$html), c(all, new))
+        # Every tick removed stays removed.
+        session$setInputs(views = NULL)
+        session$setInputs(rescan = 6)
+        expect_length(ticked(output$view_choice$html), 0L)
+    })
+})

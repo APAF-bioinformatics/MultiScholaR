@@ -122,18 +122,28 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             DT::datatable(table, rownames = FALSE, selection = "none",
                 options = list(dom = "t", paging = FALSE, ordering = FALSE))
         })
-        # The data sets the choice last offered: a new search keeps the ticks and ticks what is new.
-        offered <- NULL
+        # The list is drawn with every data set ticked except those the user removed, so a new search keeps the ticks
+        # and ticks what is new, however soon it comes. Only a tick the browser reports as gone counts as removed: the
+        # server's own drawing is not waited for, and a list the browser has not yet shown removes nothing.
+        removed <- NULL
+        drawn <- character()
+        ticked <- NULL
+        shiny::observeEvent(input$views, {
+            removed <<- union(setdiff(removed, input$views), intersect(setdiff(ticked, input$views), drawn))
+            ticked <<- input$views
+        }, ignoreNULL = FALSE, ignoreInit = TRUE, priority = 1)
         output$view_choice <- shiny::renderUI({
             views <- integrationScanReadyViews(scan())
             if (!nrow(views)) return(NULL)
             labels <- sprintf(texts[["view_choice_item"]], views$view, tools::toTitleCase(views$omic),
                 as.integer(views$features), as.integer(views$biological_samples))
-            chosen <- if (is.null(offered)) shiny::isolate(workflow_data$integration_import$views) %||% views$view else
-                c(shiny::isolate(input$views), setdiff(views$view, offered))
-            offered <<- views$view
+            if (is.null(removed)) {
+                saved <- shiny::isolate(workflow_data$integration_import$views)
+                removed <<- if (is.null(saved)) character() else setdiff(views$view, saved)
+            }
+            drawn <<- views$view
             testid(shiny::checkboxGroupInput(session$ns("views"), texts[["view_choice_label"]],
-                choiceNames = labels, choiceValues = views$view, selected = intersect(chosen, views$view)),
+                choiceNames = labels, choiceValues = views$view, selected = setdiff(views$view, removed)),
                 "integration-import-choice")
         })
         output$import_status <- shiny::renderUI({
