@@ -123,6 +123,21 @@ omicsDesignGroupOrder <- function(designMatrix, recorded = NULL, used = TRUE) {
 # C8: the commit.
 # ------------------------------------------------------------------------------------------------
 
+#' `contrast_strings.tab` as the saved design has it. A design saved without comparisons removes an
+#' earlier save's file, which reopening the project would otherwise read back.
+#' @return The written path, or `NULL` without comparisons.
+#' @noRd
+writeOmicsDesignContrastsFile <- function(sourceDir, contrasts_tbl) {
+    path <- file.path(sourceDir, "contrast_strings.tab")
+    if (is.null(contrasts_tbl) || nrow(contrasts_tbl) == 0L) {
+        unlink(path)
+        return(NULL)
+    }
+    logger::log_info(paste("Writing contrasts to:", path))
+    writeLines(contrasts_tbl$contrasts, path)
+    path
+}
+
 #' C8. The design's artifacts in the source directory, in today's order: `design_matrix.tab`,
 #' `contrast_strings.tab` (with contrasts), one `data_cln_<assay>.tab` per assay,
 #' `assay_manifest.txt`, `column_mapping.json` (with a mapping), `manifest.json` and `config.ini`
@@ -183,14 +198,13 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
 writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, contrasts) {
     if (is.null(sourceDir) || !dir.exists(sourceDir)) return(invisible(NULL))
     target <- file.path(sourceDir, "design_matrix.tab")
-    if (!is.null(designFile) && identical(normalizePath(designFile, mustWork = FALSE), normalizePath(target, mustWork = FALSE))) {
-        return(invisible(NULL))
-    }
+    own_folder <- !is.null(designFile) &&
+        identical(normalizePath(designFile, mustWork = FALSE), normalizePath(target, mustWork = FALSE))
     tryCatch({
-        utils::write.table(as.data.frame(designMatrix), target, sep = "\t", row.names = FALSE, quote = FALSE)
-        if (!is.null(contrasts) && nrow(contrasts) > 0L) {
-            writeLines(contrasts$contrasts, file.path(sourceDir, "contrast_strings.tab"))
-        }
+        if (!own_folder) utils::write.table(as.data.frame(designMatrix), target, sep = "\t", row.names = FALSE, quote = FALSE)
+        # the session's comparisons: written, or an earlier design's file removed. A folder imported from the source
+        # directory itself keeps its own file as it is.
+        if (!own_folder || is.null(contrasts) || !nrow(contrasts)) writeOmicsDesignContrastsFile(sourceDir, contrasts)
     }, error = function(e) logger::log_warn(paste("Design files not written to the project:", e$message)))
     invisible(NULL)
 }
@@ -606,6 +620,8 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         logger::log_warn("column_mapping.json not found. Inferring from data structure.")
         inferOmicsDesignImportMapping(assayList, designMatrix, config)
     }
+    # Renames a folder records were applied to its tables when it was saved; applying them again would swap values.
+    columnMapping$sample_renames <- NULL
     list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames, assay_list = assayList,
         column_mapping = columnMapping, contrasts_tbl = readOmicsDesignImportContrasts(files$contrasts),
         design_file = files$design, ruv_control_list = readOmicsDesignControlList(importPath),
