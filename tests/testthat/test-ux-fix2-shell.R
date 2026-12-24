@@ -15,6 +15,7 @@ shell2Harness <- function(envir = parent.frame()) {
     setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
       lapply(stats::setNames(nm = omic_types), function(omic) {
         dir.create(file.path(base_dir, "scripts", omic), recursive = TRUE, showWarnings = FALSE)
+        dir.create(file.path(base_dir, "results", omic), recursive = TRUE, showWarnings = FALSE)
         list(source_dir = file.path(base_dir, "scripts", omic), results_dir = file.path(base_dir, "results", omic))
       })
     },
@@ -299,4 +300,63 @@ test_that("G5-18 and G4-05: the page has a language, the logo a name, and the ti
   expect_match(page, 'alt="MultiScholaR"', fixed = TRUE)
   expect_match(page, "you also need the FASTA file of your search", ignore.case = TRUE)
   expect_no_match(page, "DIA-NN or similar tools", fixed = TRUE)
+})
+
+test_that("G3-31: folders that were not made are reported, and no analysis is started", {
+  seen <- shell2Harness()
+  base <- withr::local_tempdir()
+  # As setupDirectories() does when it cannot make a folder: it returns the paths all the same.
+  testthat::local_mocked_bindings(setupDirectories = function(base_dir, omic_types, ...) {
+    lapply(stats::setNames(nm = omic_types), function(omic) list(results_dir = file.path(base_dir, "results", omic)))
+  })
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    shell2Start(session, "lipidomics", base)
+    expect_true(any(grepl("The project folders could not be created in ", seen$notes, fixed = TRUE)))
+    expect_null(values$project_dirs)
+    expect_identical(values$initialized_omics, character())
+  }))
+})
+
+test_that("G3-31: folders that were not made for an added omic are reported, and it is not started", {
+  seen <- shell2Harness()
+  base <- withr::local_tempdir()
+  calls <- new.env(parent = emptyenv())
+  calls$n <- 0L
+  testthat::local_mocked_bindings(setupDirectories = function(base_dir, omic_types, ...) {
+    calls$n <- calls$n + 1L
+    lapply(stats::setNames(nm = omic_types), function(omic) {
+      folder <- file.path(base_dir, "results", omic)
+      if (calls$n == 1L) dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+      list(results_dir = folder)
+    })
+  })
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    shell2Start(session, "metabolomics", base)
+    session$setInputs(selected_omics = c("metabolomics", "lipidomics"))
+    session$flushReact()
+    expect_true(any(grepl("The project folders could not be set up for lipidomics", seen$notes, fixed = TRUE)))
+    expect_identical(values$initialized_omics, "metabolomics")
+  }))
+})
+
+test_that("G4-05: two omics added together are named in the plural; an existing project is not 'to be created'", {
+  seen <- shell2Harness()
+  base <- withr::local_tempdir()
+  dir.create(file.path(base, "old", "results"), recursive = TRUE)
+  withr::with_options(list(multischolar.test_mode = TRUE), testServer(app_server, {
+    session$setInputs(experiment_label = "old", project_dir = base)
+    expect_identical(output$project_path_preview, paste("A project is already at:", file.path(base, "old")))
+    session$setInputs(experiment_label = "new")
+    expect_identical(output$project_path_preview, paste("The project will be created at:", file.path(base, "new")))
+    shell2Start(session, "metabolomics", base)
+    session$setInputs(selected_omics = c("metabolomics", "lipidomics", "integration"))
+    session$flushReact()
+    expect_true("Lipidomics and Integration were added to project first. Open them from the left menu." %in% seen$notes)
+  }))
+})
+
+test_that("Integration > Model: no sentence says a model is kept in the project", {
+  texts <- integrationGuiTexts()
+  expect_identical(sprintf(texts[["run_count"]], 2L), "Models trained since the import: 2. The latest is shown.")
+  expect_identical(sprintf(texts[["result_saved"]], "abc"), "The model file's SHA-256 checksum is abc.")
 })
