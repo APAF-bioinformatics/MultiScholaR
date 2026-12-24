@@ -1862,6 +1862,7 @@ omicsDaOperation <- function(binding) {
         kernel = function(object, parameters, store) {
             result <- binding$run_da(object, parameters)
             object <- NULL
+            annotation <- omicsDaAnnotationColumn(result)
             result$theObject <- NULL
             accepted <- list(schema = paste0(binding$prefix, ".da_references.v1"), source = store$source, tables = list(),
                 results = list(), products = list(), qvalue_warnings = result$qvalue_warnings)
@@ -1876,6 +1877,8 @@ omicsDaOperation <- function(binding) {
             accepted$products$da_results <- store$product(result, "da_results", paste0(binding$prefix, "-da-results"))
             accepted$rows <- if (is.data.frame(result[[long_table]])) nrow(result[[long_table]]) else 0L
             accepted$columns <- names(result[[long_table]])
+            # G3-28: the column the labels come from; where it holds lipid classes the labels are the identifiers.
+            accepted$annotation_column <- annotation
             # KIT-128: the assays the kernel could not compute, as it names them.
             if (length(result$failed_assays)) accepted$failed_assays <- result$failed_assays
             # KIT-201 (D3): the TREAT moderation the DA ran under (the replay rule marker).
@@ -2260,6 +2263,7 @@ readWorkflowOmicsDaResults <- function(binding, manager, manifest) {
             da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed),
         # KIT-325 (VAL-714): what decided significance in the run (omics with the choice only)
         if (!is.null(manifest$parameters$significance_method)) list(da_significance_method = manifest$parameters$significance_method),
+        if (!is.null(manifest$annotation_column)) list(annotation_column = manifest$annotation_column),
         # KIT-309 (VAL-531): per assay, the not-tested features RUV could not correct (the tab's second not-tested line)
         omicsDaRuvNotTested(manifest))
 }

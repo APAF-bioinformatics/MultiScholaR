@@ -437,7 +437,13 @@ omicDaTableWidget <- function(daResults, selectedContrast, selectedAssay, tableS
     if (total > nrow(results)) args$caption <- sprintf(
         "Showing the first %s of %s rows. Raise Max Rows to see more; Download All Results has every row.",
         format(nrow(results), big.mark = ","), format(total, big.mark = ","))
-    if (!is.null(columns$significance_label)) args$colnames <- ifelse(shown == significance, columns$significance_label, shown)
+    if (!is.null(columns$significance_label) || !is.null(columns$headers)) {
+        headers <- shown
+        if (!is.null(columns$significance_label)) headers[shown == significance] <- columns$significance_label
+        renamed <- match(shown, names(columns$headers))
+        headers[!is.na(renamed)] <- unname(columns$headers)[renamed[!is.na(renamed)]]
+        args$colnames <- headers
+    }
     do.call(datatableFactory, args) |>
         formatRoundFactory(columns = fold, digits = 3) |>
         # KIT-339 (T01): p and adjusted p to 3 significant digits (display only; 6 decimals showed 0.000000 for small values).

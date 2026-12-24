@@ -149,3 +149,32 @@ daPlaceQvalueNote <- function(long, note) {
   others <- setdiff(seq_along(long), ncol(long))
   long[, c(others[others <= at], ncol(long), others[others > at]), drop = FALSE]
 }
+
+# G3-28: a plot's labels tell features apart. LipidSearch's annotation column holds the class ("TG"), not a name.
+
+#' The annotation column of DA results: recorded by a managed run, else the object's. NULL when neither has one.
+#' @noRd
+omicsDaAnnotationColumn <- function(results) {
+    column <- results$annotation_column %||% tryCatch(results$theObject@annotation_id_column, error = function(error) NULL)
+    if (length(column) == 1L && !is.na(column) && nzchar(column)) column
+}
+
+#' Whether the results' annotation column holds classes rather than names.
+#' @noRd
+omicsAnnotationIsClass <- function(results) {
+    isTRUE(tolower(omicsDaAnnotationColumn(results)) %in% c("lipidclass", "class"))
+}
+
+#' One label per row: the name, or the identifier when there is no name, when two different features share it, or
+#' when the names are classes.
+#' @noRd
+omicsDaFeatureLabels <- function(id, name, names_are_classes = FALSE) {
+    id <- as.character(id)
+    name <- as.character(name)
+    if (names_are_classes) return(id)
+    pairs <- unique(data.frame(id = id, name = name, stringsAsFactors = FALSE))
+    shared <- pairs$name[duplicated(pairs$name)]
+    unnamed <- is.na(name) | name == "" | name %in% shared
+    name[unnamed] <- id[unnamed]
+    name
+}

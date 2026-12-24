@@ -178,11 +178,7 @@ generateLipidDAVolcanoPlotGlimma <- function(
                 abs(logFC_safe) < 1 & fdr_safe < as.double(da_q_val_thresh) ~ "Sig., |logFC| < 1",
                 TRUE ~ "Not sig."
             ),
-            display_name = ifelse(
-                !is.na(lipid_name) & lipid_name != "",
-                lipid_name,
-                lipid_id
-            )
+            display_name = omicsDaFeatureLabels(lipid_id, lipid_name, omicsAnnotationIsClass(da_results_list))
         ) |>
         # FINAL Inf/NaN scrub for plotting columns
         dplyr::filter(!is.na(logFC_safe), !is.nan(logFC_safe), !is.infinite(logFC_safe)) |>
@@ -483,7 +479,8 @@ generateLipidDAHeatmap <- function(
     # Build row labels (lipid names if requested)
     if (show_lipid_names) {
         # Map IDs to names
-        id_to_name <- stats::setNames(top_lipids$lipid_name, top_lipids$lipid_id)
+        id_to_name <- stats::setNames(omicsDaFeatureLabels(top_lipids$lipid_id, top_lipids$lipid_name,
+            omicsAnnotationIsClass(da_results_list)), top_lipids$lipid_id)
         row_labels <- id_to_name[rownames(expr_matrix)]
         row_labels[is.na(row_labels)] <- rownames(expr_matrix)[is.na(row_labels)]
     } else {
@@ -695,9 +692,7 @@ generateLipidDAVolcanoStatic <- function(
         dplyr::mutate(
             # KIT-333 (VAL-820): -log10 of the raw p-value; colours, the call and the line come from the deciding column (KIT-325)
             neg_log10_q = if ("raw_pvalue" %in% names(plot_data)) volcanoRawPHeight(raw_pvalue) else -log10(.data[[fdr_col]]),
-            display_name = ifelse(!is.na(lipid_name) & lipid_name != "",
-                lipid_name, lipid_id
-            )
+            display_name = omicsDaFeatureLabels(lipid_id, lipid_name, omicsAnnotationIsClass(da_results_list))
         )
 
     # Get top lipids for labeling

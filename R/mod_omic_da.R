@@ -371,8 +371,12 @@ registerOmicDaTableOutputs <- function(output, input, tab, da, binding) {
             display$summary$significance_label, display$summary$noun)
         shiny::validate(shiny::need(is.null(nothing), paste(nothing, "Choose Show: All Results to see every",
             paste0(sub("s$", "", display$summary$noun), "."))))
+        columns <- display$columns
+        # G3-28: where the annotation column holds lipid classes, the headers say which column is which.
+        if (omicsAnnotationIsClass(results)) columns$headers <- stats::setNames(c("Lipid",
+            sprintf("Class (%s)", omicsDaAnnotationColumn(results))), c(columns$id, columns$label))
         omicDaTableWidget(results[[binding$long_table]], input$table_contrast, input$table_assay, input$table_significance,
-            input$da_q_val_thresh, input$treat_lfc_cutoff, input$table_max_rows, display$columns, da$table_filter)
+            input$da_q_val_thresh, input$treat_lfc_cutoff, input$table_max_rows, columns, da$table_filter)
     })
     registerOmicDaDownloadOutput(output, tab, da, binding)
 }

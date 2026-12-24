@@ -178,11 +178,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
                 abs(logFC_safe) < 1 & fdr_safe < as.double(da_q_val_thresh) ~ "Sig., |logFC| < 1",
                 TRUE ~ "Not sig."
             ),
-            display_name = ifelse(
-                !is.na(metabolite_name) & metabolite_name != "",
-                metabolite_name,
-                metabolite_id
-            )
+            display_name = omicsDaFeatureLabels(metabolite_id, metabolite_name, omicsAnnotationIsClass(da_results_list))
         ) |>
         # FINAL Inf/NaN scrub for plotting columns
         dplyr::filter(!is.na(logFC_safe), !is.nan(logFC_safe), !is.infinite(logFC_safe)) |>
