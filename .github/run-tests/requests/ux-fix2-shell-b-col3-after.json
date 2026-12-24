@@ -1,0 +1,27 @@
+{
+  "requested_by": "shell lane: RUV table, TMT/LFQ pages after a driver error, keys, browser",
+  "label": "shell lane: RUV table, TMT/LFQ pages after a driver error, keys, browser",
+  "package_commit": "1cb7bbd4da4ecc0c7906c18f052d57696a0d65fb",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-shell-colours.R",
+    "test-ux-fix2-shell-pages-tmtlfq.R",
+    "test-ux-fix2-shell-pages-metab.R",
+    "test-ux-fix2-shell-keys.R",
+    "test-ux-fix2-shell-browser.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
