@@ -542,7 +542,9 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
             if (!is.null(note)) shiny::helpText(note)
         })
         output$ruv_apply_hint <- shiny::renderUI({
-            shiny::tags$span(shown_table()$table$texts[["apply_hint"]] %||% sprintf("Then press '%s'.", run_label))
+            texts <- shown_table()$table$texts
+            # `texts` is a named character vector: `[[` on a name it lacks is an error, not NULL.
+            shiny::tags$span(if ("apply_hint" %in% names(texts)) texts[["apply_hint"]] else sprintf("Then press '%s'.", run_label))
         })
         # The sentence is shown only while it is true of the pre-selection: with a supplied control list it is not
         # shown on any route, and with technical replicates pre-selected only where a sentence for that exists.
