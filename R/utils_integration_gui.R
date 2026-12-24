@@ -125,6 +125,12 @@ integrationGuiTexts <- function() {
         # %s: the data set, the omic; %d: features, biological samples.
         view_choice_item = "%s (%s; %d features, %d biological samples)",
         import_button = "Import selected data",
+        # UX review G1-37: a second import over a confirmed table or a trained model.
+        import_again_title = "Import again?",
+        import_again_text = paste("This starts a new integration. The confirmed sample table and the trained model are",
+            "removed from the app. Files you saved to the project stay."),
+        import_again_yes = "Import again",
+        import_again_no = "Keep the current integration",
         # %d: the omics selected.
         import_need_two_omics = "Select data sets from two or more omics; %d selected.",
         # %d: the data sets selected.

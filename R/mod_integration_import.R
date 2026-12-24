@@ -37,8 +37,11 @@ mod_integration_import_ui <- function(id) {
         shiny::h4(texts[["views_heading"]]),
         testid(DT::DTOutput(ns("views_table")), "integration-import-views"),
         shiny::uiOutput(ns("view_choice")),
+        # UX review G1-37: the button is off from the press until the app is idle again, so that a second press during an
+        # import does nothing.
         testid(shiny::actionButton(ns("import"), texts[["import_button"]], class = "btn-primary",
-            icon = shiny::icon("file-import")), "integration-import-commit"),
+            icon = shiny::icon("file-import"), onclick = paste("var b = this; setTimeout(function() { b.disabled = true;",
+                "$(document).one('shiny:idle', function() { b.disabled = false; }); }, 0);")), "integration-import-commit"),
         shiny::uiOutput(ns("import_status"))))
 }
 
@@ -117,7 +120,7 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
                 "integration-import-status")
         })
 
-        shiny::observeEvent(input$import, {
+        commit <- function() {
             # Each import is committed on a new integration store: an import is a new integration, and a failed one
             # leaves the previous import and its store as they were.
             manager <- NULL

@@ -926,3 +926,34 @@ test_that("UX G1-12: the pairing is explained above the table, the runs are name
         expect_match(output$pairing$html, "Metabolomics has no run for: KO_7.", fixed = TRUE)
     })
 })
+
+# UX review G1-37: a second import over a confirmed table asks first; "Keep the current integration" changes nothing.
+test_that("UX G1-37: importing again over a confirmed table or a model asks first", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    project <- intGuiProject()
+    bus <- intGuiConfirmed(project$paths)
+    asked <- new.env(parent = emptyenv())
+    asked$dialogs <- character()
+    testthat::local_mocked_bindings(showModal = function(ui, ...) asked$dialogs <- c(asked$dialogs, as.character(ui)),
+        removeModal = function(...) NULL, .package = "shiny")
+    shiny::testServer(mod_integration_import_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        first <- bus$state_manager
+        confirmed <- bus$integration_alignment
+        session$setInputs(views = bus$integration_scan$views$view, import = 1)
+        # The question, and nothing else: "Keep" only closes it.
+        expect_length(asked$dialogs, 1L)
+        expect_match(asked$dialogs[[1L]], "Keep the current integration", fixed = TRUE)
+        expect_match(asked$dialogs[[1L]], "removed from the app", fixed = TRUE)
+        expect_identical(bus$state_manager, first)
+        expect_identical(bus$integration_alignment, confirmed)
+        # "Import again" imports; pressed twice it imports once.
+        session$setInputs(import_again = 1)
+        second <- bus$state_manager
+        expect_false(identical(second, first))
+        bus$integration_alignment <- NULL
+        session$setInputs(import_again = 2)
+        expect_identical(bus$state_manager, second)
+    })
+    expect_match(as.character(mod_integration_import_ui("x")), "b.disabled = true", fixed = TRUE)
+})
