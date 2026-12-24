@@ -121,7 +121,7 @@ appAccessibilityCss <- function() {
   /* G5-19: the light theme, the close mark of a message, the pulsing step. */
   body:not(.dark-mode) .main-header .logo, body:not(.dark-mode) .main-header .logo:hover { background-color: #1f6fa8; }
   body:not(.dark-mode) .help-block, body:not(.dark-mode) .text-muted { color: #5c5c5c; }
-  body:not(.dark-mode) .content-wrapper a:not(.btn) { color: #23527c; }
+  body:not(.dark-mode) .content-wrapper a:not(.btn), body:not(.dark-mode) .content-wrapper .ruv-design summary { color: #23527c; }
   body:not(.dark-mode) .nav-pills > li.active > a { color: #fff; background-color: #1f6fa8; }
   body:not(.dark-mode) .stepper-step.step-completed .stepper-label { color: #1e7b45; }
   body:not(.dark-mode) .stepper-step.step-current .stepper-label { color: #1f6fa8; }

@@ -123,6 +123,9 @@ test_that("contrast on every tab of a metabolomics analysis with the RUV design 
   e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE, timeout = 60000L)
   e2e_set_input_and_idle(driver, norm("norm_method"), "median", timeout = 60000L)
   e2e_set_input_and_idle(driver, norm("ruv_design"), "groups_all_features", timeout = 60000L)
+  # A typed number of factors: on this small lane the estimate may be none, and then there is no table.
+  e2e_set_input_and_idle(driver, norm("ruv_k_rule"), "user", timeout = 60000L)
+  e2e_set_input_and_idle(driver, norm("ruv_k"), 1L, timeout = 60000L)
   e2e_click_testid(driver, "metab-norm-run", timeout = 60000L)
   drawn <- tryCatch({
     driver$wait_for_js("!!document.querySelector('[id$=\"ruv_design_association_table\"] table')", timeout = 240000L)
