@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux fix2 session parity: dump the normalisation tab captures to re-freeze the export entries",
+  "label": "ux2par norm capture dump",
+  "package_commit": "db46e4aad379d80c3d700ec4a9286cb7ac5aee4a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-da-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-norm",
+        "test-omic-norm-module.R",
+        "MULTISCHOLAR_KIT105_W1_DUMP"
+      ],
+      "env": {},
+      "out": "out-norm",
+      "out_pattern": "(\\.dump|\\.txt|\\.tsv)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
