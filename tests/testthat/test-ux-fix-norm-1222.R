@@ -105,14 +105,14 @@ test_that("A37: the RUV QC tab presents the control search apart from what the r
 test_that("V-14: a skipped RUV run says RUV was not used, with no NA values or mode, and the toast does not point to the empty tab", {
   skipped <- buildProtNormSkippedRuvResult()
   text <- buildProtNormRuvOptimizationSummary(skipped, "manual", "group")
-  expect_match(text, "RUV was not used in this run", fixed = TRUE)
+  expect_match(text, "No RUV was used in this run", fixed = TRUE)
   expect_false(grepl("NA|Manual selection", text))
   table <- prepareProtNormOptimizationResultsTable(skipped)
-  expect_match(table$results$Message, "RUV was not used in this run", fixed = TRUE)
+  expect_match(table$results$Message, "No RUV was used in this run", fixed = TRUE)
   drawn <- character()
   renderer <- renderProtNormRuvCanonicalCorrelationPlot(list(ruv_optimization_result = skipped), renderPlotFn = function(expr) eval(substitute(expr), parent.frame()),
     plotNewFn = function() NULL, textFn = function(x, y, label, ...) drawn <<- label)
-  expect_match(drawn, "RUV was not used in this run", fixed = TRUE)
+  expect_match(drawn, "No RUV was used in this run", fixed = TRUE)
   for (mode in c("skip", "automatic", "covariates"))
     expect_false(grepl("Post-Normalisation QC", buildProtNormCompletionNotification(mode), fixed = TRUE))
 })

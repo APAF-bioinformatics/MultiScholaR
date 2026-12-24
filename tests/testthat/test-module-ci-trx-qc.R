@@ -191,6 +191,9 @@ test_that("KIT-101 F-24: a trx QC revert or finalise click made before the QC su
       session$flushReact()
       out$at_start <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
       click(2L)
+      if (startsWith(button, "s4_finalize") && omicQcNoFilterApplied(owner, "transcriptomics")) {
+        session$setInputs(`qc-s4_finalize-finalize_without_filter` = 1L) # G1-32: the question is answered
+      }
       out$after_click <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
     }))))
     closeDIAStateAdapter(owner)
