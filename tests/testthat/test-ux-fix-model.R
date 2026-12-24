@@ -351,3 +351,34 @@ test_that("an unusable formula is refused at the design save with a plain senten
   expect_match(check("~ 0 + group +"), "it is not a complete formula", fixed = TRUE)
   expect_identical(check("~ 0 + group + batch"), "")
 })
+
+test_that("numbered replicates are labels: a formula naming them gives the paired design", {
+  design <- .uxm_design()
+  design$group <- rep(c("KO", "WT"), each = 6L)
+  design$replicates <- rep(c(1, 2, 10, 11, 12, 13), 2L)
+  values <- .uxm_values()
+  x <- stats::model.matrix(~ 0 + group + pair, data.frame(group = design$group, pair = factor(rep(1:6, 2L))))
+  expected <- limma::eBayes(limma::contrasts.fit(limma::lmFit(values, x),
+    limma::makeContrasts(contrasts = "groupKO-groupWT", levels = colnames(x))), trend = TRUE, robust = TRUE)
+  fitted <- fitLipidDaAssayModel(values, design, "~ 0 + group + replicates", "Run")
+  expect_identical(ncol(fitted$design), 7L)
+  lipid <- suppressMessages(applyLipidDaContrasts(fitted, "groupKO-groupWT", eBayes_trend = TRUE, eBayes_robust = TRUE))
+  expect_equal(unname(lipid$fit.eb$p.value[, 1L]), unname(expected$p.value[, 1L]))
+  prot <- suppressMessages(runTestsContrasts(values, "KO_vs_WT=groupKO-groupWT", design, "~ 0 + group + replicates",
+    eBayes_trend = TRUE, eBayes_robust = TRUE))
+  expect_equal(unname(prot$fit.eb$p.value[, 1L]), unname(expected$p.value[, 1L]))
+  # a formula that does not name them is as before, and the design file reader still reads them as numbers
+  expect_identical(colnames(fitLipidDaAssayModel(values, design, "~ 0 + group", "Run")$design), c("groupKO", "groupWT"))
+  expect_false("replicates" %in% omicsDesignColTypes()$cols)
+  expect_true(is.numeric(asOmicsDesignLabels(design)$age))
+})
+
+test_that("a numeric column of the formula is said to be used as labels or as a number", {
+  design <- .uxm_design()
+  lines <- function(formula) daModelNoteLines(daModelResidualDf(design, formula))
+  expect_identical(lines("~ 0 + group"), character())
+  expect_match(lines("~ 0 + group + replicates"), "'replicates' holds numbers and is used as labels", fixed = TRUE)
+  expect_match(lines("~ 0 + group + age"), "'age' is used as a number", fixed = TRUE)
+  shown <- as.character(daPlannedResidualDfTags(design, "~ 0 + group + age", "lipids"))
+  expect_match(paste(shown, collapse = ""), "To use it as labels", fixed = TRUE)
+})
