@@ -1301,7 +1301,7 @@ test_that("no setting name of the integration model carries a draft mark", {
 test_that("UX G1-30: Sample Matching names the samples left out for their sample type and those a saved input still holds", {
     testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
     texts <- integrationGuiTexts()
-    project <- intGuiSmallProject(c("A_1", "A_1", "A_2", "A_2", "B_1", "A_3", "B_2", "B_2"))
+    project <- intGuiSmallProject()
     rewrite <- function(omic, change) {
         dir <- file.path(project$paths$integration_dir, omic)
         input <- readIntegrationInputWithMatrices(dir)
@@ -1325,8 +1325,8 @@ test_that("UX G1-30: Sample Matching names the samples left out for their sample
         x
     })
     bus <- intGuiImported(project$paths)
-    preview <- integrationAlignmentPreview(integrationImportedObject(shiny::isolate(bus$state_manager),
-        INTEGRATION_PREVIEW_FIELDS), shiny::isolate(bus$integration_import$views))
+    preview <- integrationAlignmentPreview(integrationImportedObject(shiny::isolate(bus$state_manager)),
+        shiny::isolate(bus$integration_import$views))
     checks <- integrationPairingChecks(preview, texts)
     expect_identical(checks$left_out, sprintf(texts[["pairing_left_out_kept_item"]], "Proteomics", left, "QC", "Lipidomics"))
     expect_false(any(grepl(left, checks$missing, fixed = TRUE)))
