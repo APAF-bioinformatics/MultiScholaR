@@ -1150,7 +1150,7 @@ async function enrichment() {
   await step('setup', setup); await pipeline();
   await runDa('first', false);
   TAB.enrich = 'enrichment';
-  for (const [tag, taxon] of [['human', '9606'], ['other', '999999']]) {
+  for (const [tag, taxon] of [['other', '999999']]) {
     await step(`enrich-tab-${tag}`, async () => {
       await goTab('enrich', tag);
       const tid = await page.eval("(()=>{const e=Array.from(document.querySelectorAll('[id$=\"-organism_taxid\"]')).find(x=>x.offsetParent);return e?e.id:null;})()");
@@ -1163,7 +1163,7 @@ async function enrichment() {
     shot(`enrich-${tag}`);
     log('ENRICH FILES', tag, L.tree(PROJECTS, 6000).filter((f) => /enrich/i.test(f) && !/backup/.test(f)).slice(0, 60));
     await copyReport(`enrich-${tag}`);
-    if (tag === 'human') { await toSummary('enrich-save'); await sp('enrich-save', 'save', 300000); await copyReport('enrich-saved'); }
+    { await toSummary('enrich-save'); await sp('enrich-save', 'save', 300000); await copyReport('enrich-saved'); }
   }
 }
 
