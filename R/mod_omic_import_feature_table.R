@@ -340,6 +340,10 @@ omicImportFormatStatus <- function(detected_format, labels, sample_columns) {
         sprintf("This file looks like a %s table (its column names match).", label))
 }
 
+#' A count with its noun, singular for one.
+#' @noRd
+omicImportCounted <- function(n, noun) paste0(format(n, big.mark = ","), " ", noun, if (n == 1L) "" else "s")
+
 #' The count table's card: what will be read with the chosen columns.
 #' @param data The count table.
 #' @param id_col,name_col The chosen gene ID and gene name columns (`""` when no name column is chosen).
@@ -353,7 +357,7 @@ omicImportCountsStatus <- function(data, id_col, name_col,
     text <- samples[!vapply(data[samples], is.numeric, logical(1))]
     if (!length(samples)) {
         return(shiny::tags$div(class = "alert alert-danger",
-            "No sample columns are left. A count table needs a gene ID column, a gene name column and one column of counts per sample."))
+            "No sample columns are left. A count table needs a gene ID column and one column of counts per sample."))
     }
     if (length(text)) {
         return(shiny::tags$div(class = "alert alert-danger", sprintf(
@@ -363,8 +367,8 @@ omicImportCountsStatus <- function(data, id_col, name_col,
     if (length(refusal)) return(shiny::tags$div(class = "alert alert-danger", refusal))
     named <- if (length(name_col) && nzchar(name_col)) name_col else "none (your gene IDs are used as names)"
     shiny::tags$div(class = "alert alert-success", sprintf(
-        "Read as: %s genes, %s samples. Gene ID column: %s. Gene name column: %s. Check that these are right.",
-        format(nrow(data), big.mark = ","), format(length(samples), big.mark = ","), id_col, named))
+        "Read as: %s, %s. Gene ID column: %s. Gene name column: %s. Check that these are right.",
+        omicImportCounted(nrow(data), "gene"), omicImportCounted(length(samples), "sample"), id_col, named))
 }
 
 #' A column choice's status: empty (optional, or a prompt), not found, or found with its message.

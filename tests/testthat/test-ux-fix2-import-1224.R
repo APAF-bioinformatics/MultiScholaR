@@ -188,7 +188,7 @@ test_that("G3-11: the format card has no score and is judged by the columns the 
 test_that("G3-11: the count table card reports what will be read", {
   data <- data.frame(GeneID = "g1", GeneName = "a", S1 = 1, S2 = 2)
   expect_match(ux2Html(omicImportCountsStatus(data, "GeneID", "GeneName")),
-    "Read as: 1 genes, 2 samples. Gene ID column: GeneID. Gene name column: GeneName.", fixed = TRUE)
+    "Read as: 1 gene, 2 samples. Gene ID column: GeneID. Gene name column: GeneName.", fixed = TRUE)
   data$S2 <- "x"
   expect_match(ux2Html(omicImportCountsStatus(data, "GeneID", "GeneName")), "alert-danger", fixed = TRUE)
 })
