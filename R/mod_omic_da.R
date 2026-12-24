@@ -132,7 +132,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
     if ("load_session" %in% names(da$testids)) {
-        shiny::observeEvent(input$load_filtered_session, loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
+        registerOmicDaSessionLoad(input, session, workflowData, tab, experimentPaths, da, binding)
     }
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
     registerOmicDaPreRunWarnings(output, workflowData, omicType)
@@ -642,6 +642,42 @@ exportOmicDaInProcess <- function(workflowData, experimentPaths, da, binding) {
 # The session load and Save Heatmap.
 # ------------------------------------------------------------------------------------------------
 
+#' The load button. With differential results on the page it says that the open file is already loaded, or asks before
+#' replacing the analysis (G2-06); without them it loads at once.
+#' @noRd
+registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experimentPaths, da, binding) {
+    shiny::observeEvent(input$load_filtered_session, {
+        if (is.null(tab$da_results_list)) return(loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
+        directory <- omicsDaSessionDir(experimentPaths)
+        if (!is.null(directory) && workflowSessionExportIsOpen(workflowData$state_manager, file.path(directory, da$session_load$file))) {
+            shiny::showNotification("This analysis is already open, so there is nothing to load.", type = "message", duration = 8)
+            return(invisible(NULL))
+        }
+        shiny::showModal(daSessionReplaceModal(session$ns, paste("Loading the saved data replaces the analysis that is open.",
+            "Your differential results on this page will be cleared; the files already saved in the project folder stay.",
+            "Load it?")))
+    })
+    shiny::observeEvent(input$confirm_load_session, {
+        shiny::removeModal()
+        res <- loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding)
+        if (identical(res$status, "success")) {
+            tab$da_results_list <- NULL
+            tab$analysis_complete <- FALSE
+            status <- workflowData$tab_status
+            status[[da$status_key]] <- "pending"
+            workflowData$tab_status <- status
+        }
+    })
+}
+
+#' The question before a session load replaces an analysis that has results (every omic with the load button).
+#' @noRd
+daSessionReplaceModal <- function(ns, text) {
+    shiny::modalDialog(title = "Load the saved data?", shiny::p(text), easyClose = TRUE,
+        footer = shiny::tagList(shiny::modalButton("Cancel"),
+            shiny::actionButton(ns("confirm_load_session"), "Load it", class = "btn-primary")))
+}
+
 #' The load button: the core's session load (`loadWorkflowOmicsDaSession`, in the module's reactive domain for the
 #' legacy adoption), then the selectors, the formula and the notices (mod_lipid_da_session_helpers.R at 2269a45f).
 #' @noRd
@@ -668,7 +704,8 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     if (identical(res$status, "success")) {
         shiny::showNotification("Session loaded successfully!", type = "message", duration = 3)
     } else {
-        shiny::showNotification(paste("Error loading session:", res$message), type = "error", duration = 10)
+        shiny::showNotification(if (isTRUE(res$unchanged)) paste("The saved session could not be loaded. Your open analysis is unchanged.",
+            res$message) else paste("Error loading session:", res$message), type = "error", duration = 10)
     }
     invisible(res)
 }
