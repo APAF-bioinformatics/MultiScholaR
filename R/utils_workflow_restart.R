@@ -46,17 +46,18 @@ restartOmicStateHistory <- function(manager) {
     invisible(manager)
 }
 
-#' Empty the texts, figures and tables drawn under the given namespaces; each is drawn again when its step has something
-#' new to show. Inputs and rendered controls are left alone. A no-op outside a session.
-#' @param session The calling module's session, or NULL.
-#' @param prefixes Output id prefixes, each ending in "-".
+#' Hide what the pages under `prefixes` drew (texts, figures, tables) until the server sends each a value again
+#' (`shiny:value`, which the browser raises for an unchanged value too). The content is not removed: the browser does not
+#' draw an unchanged value twice, so a removed one would stay blank. The list of contrasts is the design's, not a
+#' result, and stays.
 #' @noRd
 clearOmicOutputs <- function(session, prefixes) {
     if (!length(prefixes) || !(inherits(session, "session_proxy") || inherits(session, "ShinySession"))) return(invisible(NULL))
     kinds <- c(".shiny-text-output", ".shiny-plot-output", ".shiny-image-output", ".datatables")
     selector <- paste(as.vector(outer(sprintf("[id^='%s']", prefixes), kinds, paste0)), collapse = ",")
-    tryCatch(shinyjs::runjs(sprintf("$(\"%s\").empty();", selector)),
-        error = function(e) logger::log_warn(paste("Earlier outputs were not cleared:", conditionMessage(e))))
+    script <- paste0("$(\"", selector, "\").not(\"[id$='contrasts_display']\").each(function(){var e=$(this);",
+        "e.css('visibility','hidden').off('shiny:value.undone').one('shiny:value.undone',function(){e.css('visibility','');});});")
+    tryCatch(shinyjs::runjs(script), error = function(e) logger::log_warn(paste("Earlier outputs were not hidden:", conditionMessage(e))))
     invisible(selector)
 }
 
