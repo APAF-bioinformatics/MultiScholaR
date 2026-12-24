@@ -802,7 +802,7 @@ copyToResultsSummary <- function(omic_type,
 
     # The report tells a workbook that could not be saved from an analysis that saved no result table by this note.
     enrichment_not_saved <- file.path(pub_tables_dir, reportEnrichmentNotSavedName(omic_type))
-    unlink(enrichment_not_saved)
+    if (file.exists(enrichment_not_saved)) unlink(enrichment_not_saved)
 
     # KIT-326: no enrichment tables, no enrichment workbook (it held an empty index sheet; transcriptomics and metabolomics
     # have no enrichment step).

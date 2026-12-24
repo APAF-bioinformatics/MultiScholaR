@@ -150,7 +150,12 @@ test_that("an enrichment workbook that was not saved and a table that was not re
                         FALSE
                     }, .package = "openxlsx")
             }
-            uxfCopy("proteomics", paths)
+            # A failed workbook has no display name, which `uxfCopy`'s return value expects.
+            copy <- copyToResultsSummary
+            environment(copy) <- list2env(list(getProjectPaths = function(...) paths),
+                parent = environment(copyToResultsSummary))
+            utils::capture.output(suppressWarnings(suppressMessages(
+                copy("proteomics", "uxa", data.frame(contrasts = "B-A"), data.frame(Sample_ID = "S1"), force = TRUE))))
         })
         reportEnrichmentFindings(file.path(paths$results_summary_dir, "Publication_tables"))
     }

@@ -1512,7 +1512,7 @@ omicSummaryW1Frozen[["lipid_required_missing"]] <- list(
             workflow_args_saved = "TRUE"),
         calls = c(
             "copyToResultsSummary(omic_type=lipidomics, experiment_label=kit108, contrasts_tbl=<NULL>, design_matrix=<NULL>, force=TRUE, current_rmd=<NULL>, project_dirs_object_name=project_dirs, global=the session's)",
-            "  copyToResultsSummary returned: Contrasts Table | Design Matrix | Num Sig DE Molecules"),
+            "  copyToResultsSummary returned: Contrasts Table | Design Matrix"),
         global = c(before = "absent", after = "the session's"),
         files = c(
             `results_summary/Publication_tables/DA_results_lipidomics.xlsx` = "<present>",
