@@ -329,7 +329,7 @@ guiEntryCompareSteps <- function(steps, oracle, kept, lane, print = TRUE) {
     masked <- kept[[step]][[name]]$masked
     runs <- regmatches(masked, gregexpr("(?s).{0,30}\"[0-9a-f]{4,9}\".{0,30}", masked, perl = TRUE))[[1L]]
     runs <- gsub("[\r\n]+", " ", runs)
-    line <- sprintf("KIT-411 DIGEST DIFFERS lane=%s step=%s output=%s masked_length=%d unmasked_hex_runs=%d%s", lane, step, name, nchar(masked), length(runs),
+    line <- sprintf("KIT-411 DIGEST DIFFERS lane=%s step=%s output=%s masked_length=%d unmasked_hex_runs=%d sha=%s%s", lane, step, name, nchar(masked), length(runs), substr(digest::digest(masked, algo = "sha256"), 1, 16),
       if (length(runs)) paste0(" [", paste(runs, collapse = " | "), "]") else "")
     if (nzchar(dir)) {
       target <- file.path(dir, "kit411-differs", lane, step)

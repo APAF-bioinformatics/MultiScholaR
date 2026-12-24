@@ -136,6 +136,9 @@ integrationRecordTexts <- function() {
             "than four samples per factor and advises no more than about %d."),
         # The methods paragraph (KIT-142), each sentence from the record's values.
         # %d: data sets, omics; %s: the list of data sets.
+        model_table_changed_field = "Sample table changed after training",
+        methods_table_changed = paste("The sample table was changed after this model was trained: the model and everything",
+            "reported from it here are for the earlier table."),
         methods_inputs = "%d data sets from %d omics were combined: %s.",
         # %s: the omic, its data sets, its values in words.
         methods_input_item = "%s (%s; %s)",
@@ -228,7 +231,8 @@ integrationRecordTexts <- function() {
             "the recorded one."),
         # KIT-349 (VAL-853; DRAFT). %s: the log2 counts per million; %d: the samples; %s: the genes removed, data set by data set.
         methods_min_expression = paste("Before the features were selected, transcriptomics genes were kept only when their log2",
-            "counts per million reached %s in at least %d samples (set from the size of the smallest group, as edgeR's filterByExpr does); genes removed: %s."),
+            "counts per million reached %s in at least %d samples (set from the size of the smallest group, as edgeR's filterByExpr does); genes removed: %s.",
+            "The cut-off was calibrated on bacterial RNA data and is used for every organism."),
         # KIT-349 (VAL-855; DRAFT). %s: what was removed.
         methods_remove_before_training = paste("Before the features were selected and the model was trained, %s was removed from",
             "every feature (residuals of a per-feature fit), so the factors describe what is shared inside the groups."),
@@ -254,16 +258,16 @@ integrationRecordTexts <- function() {
         # %s: the adjustment's name.
         methods_pairing = paste("Where the samples were declared in pairs (a batch column), each factor was also related to the",
             "declared batch after training: the share of the factor's variation that lies between the batches, with a p-value from",
-            "comparing it with the same share for every way of re-pairing the samples inside each medium (a sample always stays in its",
-            "own medium). All %s arrangements were compared, none sampled, so a p-value is never smaller than %s; p-values were",
+            "comparing it with the same share for every way of re-pairing the samples inside each group (a sample always stays in its",
+            "own group). All %s arrangements were compared, none sampled, so a p-value is never smaller than %s; p-values were",
             "adjusted across the %s tested (%s)."),
-        # DRAFT WORDING (VAL-1206; IR-03): the within-media share, its adjustment and the naming rule. %s: the factor named (or "none").
-        methods_pairing_shares = paste("Beside the p-value, the share of the variation left after the differences between media that",
-            "lies between the batches was given, and that share adjusted for the numbers of samples, batches and media (on the",
-            "(batches - 1) x (media - 1) degrees of freedom). The factor with the smallest adjusted p-value is named as the pairing",
-            "factor only if that value is 0.05 or less (a tie goes to the larger within-media share); factor named: %s."),
+        # DRAFT WORDING (VAL-1206; IR-03): the within-groups share, its adjustment and the naming rule. %s: the factor named (or "none").
+        methods_pairing_shares = paste("Beside the p-value, the share of the variation left after the differences between groups that",
+            "lies between the batches was given, and that share adjusted for the numbers of samples, batches and groups (on the",
+            "(batches - 1) x (groups - 1) degrees of freedom). The factor with the smallest adjusted p-value is named as the pairing",
+            "factor only if that value is 0.05 or less (a tie goes to the larger within-groups share); factor named: %s."),
         pairing_setting_test = "Association with the declared batch: test",
-        pairing_setting_test_value = "exact re-pairing within each medium",
+        pairing_setting_test_value = "exact re-pairing within each group",
         pairing_setting_arrangements = "Association with the declared batch: arrangements compared",
         pairing_setting_floor = "Association with the declared batch: smallest possible p-value",
         pairing_setting_adjust = "Association with the declared batch: p-value adjustment",
@@ -368,6 +372,9 @@ integrationRecordTexts <- function() {
             "methods paragraph."),
         record_not_ready = "Train a model at the Model tab and save its results at the Results tab first.",
         record_button = "Save the record and the report",
+        # UX review G1-25. %s: the Results tab's save button, then this tab's.
+        record_unsaved = paste("The results of this model are not saved yet. The report would leave them out. Press '%s' on the",
+            "Results tab, then '%s' here."),
         record_working = "Writing the record and the report.",
         # %s: the time; %d: files; %s: the folder.
         record_done = "Saved at %s: %d files in %s.",
@@ -794,6 +801,8 @@ integrationRecordResultsPublication <- function(manager, model_reference, result
             claim = list(group_corrected = results$claim$group_corrected, corrections = as.list(results$claim$corrections),
                 uncorrected = isTRUE(results$claim$uncorrected)),
             outputs = integrationOutputsRecord(results), output_tables = integrationStoreOutputTables(context, results))
+        # UX review G1-24: every factor's relation to the group, when the saved table holds only some.
+        if (!is.null(results$advisory_association)) export$results$advisory_association <- as.list(results$advisory_association)
         # KIT-443 (PRE-2): the pairing table, when a batch was declared; absent otherwise.
         if (!is.null(results$pairing_association)) export$results$pairing_association <- as.list(results$pairing_association)
         snapshot$exports[[INTEGRATION_MODEL_OPERATION]] <- export
@@ -909,7 +918,11 @@ integrationRecordAnalysis <- function(manager, analysis, export) {
             status = integrationParameterStatus(name, results$parameters[[name]], results_spec, results$factors),
             settled_by = results_spec[[name]]$settled_by %||% NA_character_))
     }
-    advisories <- lapply(integrationModelAdvisories(value, gui, if (!is.null(results)) results$association),
+    every_factor <- if (!is.null(export$results$advisory_association)) {
+        as.data.frame(export$results$advisory_association, stringsAsFactors = FALSE)
+    }
+    results[["advisory_association"]] <- NULL
+    advisories <- lapply(integrationModelAdvisories(value, gui, every_factor %||% if (!is.null(results)) results$association),
         function(advisory) advisory[c("kind", "sentence", "detail")])
     if (length(value$notes)) advisories <- c(advisories, list(list(kind = "few_samples",
         sentence = sprintf(integrationRecordTexts()[["note_few_samples"]], as.integer(value$shared_samples),
@@ -1049,6 +1062,11 @@ integrationRecordTables <- function(record, texts = integrationRecordTexts()) {
             if (length(unlist(model$seeds))) sprintf(texts[["model_seeds_value"]], length(unlist(model$seeds)),
                 paste(unlist(model$seeds), collapse = ", ")) else texts[["not_recorded"]],
             text(model$model_file_sha256), text(model$model_file_bytes), text(model$entity_id), text(model$identity_sha256))))
+    # A record saved while the model was out of date says so in the workbook too.
+    if (isTRUE(as.logical(s(block$model_table_changed)))) {
+        model_table <- rbind(model_table, stats::setNames(data.frame(texts[["model_table_changed_field"]],
+            texts[["methods_table_changed"]], stringsAsFactors = FALSE), names(model_table)))
+    }
     variance <- integrationRecordFrame(model$variance_total)
     variance <- if (nrow(variance)) data.frame(variance$view, sprintf("%.2f", as.numeric(variance$r2_percent)),
         stringsAsFactors = FALSE) else data.frame(character(), character())
@@ -1163,6 +1181,7 @@ integrationMethodsText <- function(record, texts = integrationRecordTexts()) {
     version <- function(x) { x <- s(x); if (is.na(x)) texts[["not_recorded"]] else sub(" .*$", "", as.character(x)) }
     m <- block$matching
     sentences <- c(
+        if (isTRUE(as.logical(s(block$model_table_changed)))) texts[["methods_table_changed"]],
         sprintf(texts[["methods_inputs"]], length(views), length(used), paste(items, collapse = "; ")),
         sprintf(texts[["methods_software"]], version(versions$MOFA2), version(versions$mofapy2), version(versions$python),
             version(versions$R), as.character(s(model$precision))),
@@ -1457,7 +1476,8 @@ integrationRecordRunMatch <- function(record) {
 #' (`analysis_record.xlsx`, with the integration sheets), `study_parameters.txt` and the rendered report; KIT-148: with
 #' them the model file MOFA2 wrote (`model.hdf5`, the trained model without the training data; its SHA-256 is the
 #' record's) and the run match (`sample_match.tsv`, KIT-348: every run in the model with its biological sample, `omic`,
-#' `run`, `biological_sample`, whether from the saved names or from an uploaded table). Everything is
+#' `run`, `biological_sample`, whether from the saved names or from an uploaded table). When names outside ASCII were
+#' handed to MOFA2 as stand-ins, `model_names.tsv` gives each stand-in's real name. Everything is
 #' written in a short temporary folder and copied into `directory` with every file checked
 #' (`withWorkflowShortFigureFolder`, KIT-052): a path too long for Windows, or a file the renderer did not write, stops
 #' the save by name instead of losing the file silently.
@@ -1468,12 +1488,16 @@ integrationRecordRunMatch <- function(record) {
 #' @param now The record's time.
 #' @return `list(directory, files, methods)`: the folder, the files written there, the methods paragraph.
 #' @noRd
-integrationWriteRecordBundle <- function(manager, directory, format = "docx", renderFn = renderIntegrationReport, now = Sys.time()) {
+integrationWriteRecordBundle <- function(manager, directory, format = "docx", renderFn = renderIntegrationReport, now = Sys.time(),
+    table_changed = FALSE) {
     texts <- integrationRecordTexts()
     record <- buildWorkflowAnalysisRecord(manager, now)
     if (is.null(integrationRecordAnalysisOf(record))) {
         integrationGuiRefuse(texts[["record_no_model"]], "integration_record_no_model")
     }
+    # Audit M3: the sample table was changed after this model was trained; the record, the report and the study parameters
+    # say so (only then: otherwise the record is as before).
+    if (isTRUE(table_changed)) record$analyses[[INTEGRATION_MODEL_OPERATION]]$integration$model_table_changed <- TRUE
     export <- manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]
     value <- withWorkflowStateScope(manager, function() hydrateSavedWorkflowEntity(manager$.context$store, export$reference)$value)
     match <- integrationRecordRunMatch(record)
@@ -1481,6 +1505,12 @@ integrationWriteRecordBundle <- function(manager, directory, format = "docx", re
     out <- withWorkflowShortFigureFolder(directory, function(scratch) {
         writeBin(integrationModelFileBytes(manager, value), file.path(scratch, "model.hdf5"))
         utils::write.table(match, file.path(scratch, "sample_match.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+        # model.hdf5 holds stand-ins for names outside ASCII; the table gives the real name of each.
+        names_file <- if (!is.null(value$stand_in_names)) "model_names.tsv"
+        if (!is.null(names_file)) {
+            utils::write.table(stats::setNames(value$stand_in_names, c("kind", "name_in_model_file", "name")),
+                file.path(scratch, names_file), sep = "\t", quote = FALSE, row.names = FALSE)
+        }
         json <- file.path(scratch, "analysis_record.json")
         jsonlite::write_json(record, json, auto_unbox = TRUE, digits = I(17), null = "null", na = "null", pretty = TRUE)
         read <- jsonlite::read_json(json, simplifyVector = FALSE)
@@ -1488,10 +1518,12 @@ integrationWriteRecordBundle <- function(manager, directory, format = "docx", re
         writeLines(integrationStudyParameterLines(read, texts), file.path(scratch, "study_parameters.txt"), useBytes = TRUE)
         renderFn(json, scratch, format)
         expected <- c("analysis_record.json", "analysis_record.xlsx", "study_parameters.txt", paste0("integration_report.", format),
-            "model.hdf5", "sample_match.tsv")
+            "model.hdf5", "sample_match.tsv", names_file)
         checkWorkflowFigureFiles(file.path(scratch, expected), "the integration record or report was not written")
         list(files = expected, methods = integrationMethodsText(read, texts))
     }, message = "the integration record and report could not be copied into the project")
+    # An earlier model's table of stand-in names would describe a model.hdf5 that is no longer there.
+    if (is.null(value$stand_in_names)) unlink(file.path(directory, "model_names.tsv"))
     list(directory = directory, files = file.path(directory, out$files), methods = out$methods)
 }
 
