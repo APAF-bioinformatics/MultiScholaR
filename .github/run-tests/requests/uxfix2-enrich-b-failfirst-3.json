@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux-fix2 enrich lane: final tests on the code before the audit corrections",
+  "label": "ux-fix2 enrich fail-first 3",
+  "package_commit": "c24e9e65d4659832f88524ebc9f041b52f81e7ed",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-enrich.R",
+    "test-omic-enrich-module.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
