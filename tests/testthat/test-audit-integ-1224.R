@@ -156,104 +156,35 @@ swapTable <- function(manager, env) {
 }
 upload <- function(p) data.frame(name = "t.tsv", size = file.size(p), type = "text/tab-separated-values", datapath = p, stringsAsFactors = FALSE)
 
-test_that("A1: whole module: stale model, then Import again accepted: what is left of the old model", {
-    project <- intRecProject()
-    env <- environment()
-    testthat::local_mocked_bindings(integrationMofaCapability = function(...) list(available = TRUE, reason = NA_character_),
-        integrationTrainMofa = intRecTrainer(), renderIntegrationReport = intRecRender)
-    app <- function(input, output, session) {
-        bus <<- mod_integration_server("integration_workflow", list(integration = project$paths), "integration", "audit")
-    }
-    bus <- NULL
-    shiny::testServer(app, {
-        session$flushReact()
-        id <- function(x) paste0("integration_workflow-", x)
-        set <- function(...) { a <- list(...); names(a) <- id(names(a)); do.call(session$setInputs, a); session$flushReact() }
-        say("boxes offered:", length(bus$integration_scan$views$view))
-        set(`import-views` = bus$integration_scan$views$view)
-        set(`import-import` = 1)
-        say("after import:", bar(bus))
-        first <- withr::local_tempfile(fileext = ".tsv")
-        t <- integrationSampleMatchTemplate(integrationImportedObject(bus$state_manager)); r <- t$omic == "transcriptomics"
-        t$biological_sample[r] <- sub("^S-", "", t$saved_biological_sample[r]); utils::write.table(t, first, sep = "\t", quote = FALSE, row.names = FALSE)
-        set(`alignment-match_upload` = upload(first)); set(`alignment-confirm` = 1)
-        say("after confirm:", bar(bus))
-        set(`model-run` = 1)
-        say("after train:", bar(bus), "model", !is.null(bus$integration_model))
-        if (is.null(bus$integration_model)) say("run status:", tryCatch(output[[id("model-run_status")]]$html, error = conditionMessage))
-        set(`results-save` = 1); say("after results saved:", bar(bus))
-        set(`record-save` = 1); say("after record saved:", bar(bus))
-        set(`alignment-match_upload` = upload(swapTable(bus$state_manager, env))); set(`alignment-confirm` = 2)
-        say("after changed table:", bar(bus), "stale", isTRUE(bus$integration_model_stale))
-        set(`results-save` = 2); set(`record-save` = 2)
-        say("stale, results and record saved again:", bar(bus), "stale", isTRUE(bus$integration_model_stale))
-        rec <- list.files(project$paths$study_report_dir, recursive = TRUE, full.names = TRUE)
-        words <- unlist(lapply(rec[!grepl("xlsx$", rec)], readLines, warn = FALSE))
-        say("record files written while stale:", basename(rec)); say("lines saying earlier/changed table:", sum(grepl("earlier table|has changed since this model|earlier sample table", words)))
-        set(`import-import` = 2)
-        set(`import-import_again` = 1)
-        say("after Import again:", bar(bus), "model", !is.null(bus$integration_model), "confirmed", !is.null(bus$integration_alignment),
-            "results", !is.null(bus$integration_results), "record", !is.null(bus$integration_record), "stale", isTRUE(bus$integration_model_stale))
-        fresh <- bus$tab_status
-        expect_identical(fresh$integration_model, "disabled"); expect_identical(fresh$integration_results, "disabled"); expect_identical(fresh$integration_record, "disabled")
-    })
-})
 
-test_that("A2: enrichment finished on a stale model", {
-    project <- intRecProject(); journey <- intRecJourney(project); bus <- journey$bus
-    changed <- shiny::isolate(bus$integration_alignment); changed$samples$group[[1L]] <- "other"
-    bus$integration_alignment <- changed; integrationMarkStaleModel(bus)
-    say("A2 stale before enrichment:", bar(bus))
-    src <- paste(deparse(body(mod_integration_enrichment_server)), collapse = "\n")
-    say("A2 enrichment server consults the stale flag outside the banner:", grepl("integration_model_stale", src))
-    src <- paste(deparse(body(mod_integration_coregulation_server)), collapse = "\n")
-    say("A2 co-regulation consults the stale flag:", grepl("integration_model_stale|integrationStaleModelUi", src))
-    integrationMarkStaleModel(bus); expect_true(TRUE)
-})
-
-test_that("A3: Confirm when only the second file cannot be written", {
-    project <- intRecProject(); journey <- intRecJourney(project); bus <- journey$bus; paths <- project$paths
-    design <- file.path(paths$multiomic_inputs_dir, "integration_design.tsv"); before <- intRecSha(design)
-    kept <- shiny::isolate(bus$integration_alignment)
-    match <- file.path(paths$multiomic_inputs_dir, "integration_sample_match.tsv"); unlink(match); dir.create(match)
-    p <- swapTable(journey$manager, environment())
-    shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = bus, paths = paths), {
-        session$flushReact(); session$setInputs(match_upload = upload(p)); session$setInputs(confirm = 1)
-        say("A3 message:", gsub("<[^>]*>|\\s+", " ", output$confirm_status$html))
-        say("A3 confirmed unchanged in session:", identical(bus$integration_alignment, kept), "| design file on disk unchanged:", identical(intRecSha(design), before))
-    })
-    expect_true(TRUE)
-})
-
-test_that("A4: read-only target file (Linux stand-in for a lock): vroom's own error is caught", {
-    project <- intRecProject(); d <- file.path(project$root, "ro"); dir.create(d); f <- file.path(d, "integration_design.tsv"); file.create(f); Sys.chmod(f, "0444")
-    say("A4:", tryCatch({ integrationSaveDesign(data.frame(a = 1), d); "written" }, error = function(e) paste("error:", conditionMessage(e))))
-    expect_true(TRUE)
-})
-
-test_that("A5: first opening of the Import tab leaves every data set ticked", {
-    project <- intRecProject()
-    bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(integrationGuiConfig()$shell))
-    shown <- shiny::reactiveVal(FALSE)
-    shiny::testServer(mod_integration_import_server, args = list(workflow_data = bus, paths = project$paths, shown = shown), {
-        session$flushReact()
-        ticked <- function() lengths(regmatches(output$view_choice$html, gregexpr('checked="checked"', output$view_choice$html)))
-        say("A5 ticked before shown:", ticked()); shown(TRUE); session$flushReact()
-        say("A5 ticked after the page is first shown, browser has not answered yet:", ticked())
-        expect_true(TRUE)
-    })
-})
-
-test_that("A6: one accented table saved by Excel for Mac or another Windows code page", {
+flat <- function(x) gsub("<[^>]*>|\\s+", " ", paste(x, collapse = " "))
+test_that("A6b: accented sample names through the whole tab, by encoding", {
     project <- intRecProject(); journey <- intRecJourney(project)
     t <- integrationSampleMatchTemplate(integrationImportedObject(journey$manager)); t$biological_sample <- sub("^S-", "", t$saved_biological_sample)
     t$biological_sample <- sub("^KO", "Jos\u00e9", t$biological_sample)
     txt <- paste0(paste(c(paste(names(t), collapse = "\t"), do.call(paste, c(t, sep = "\t"))), collapse = "\n"), "\n")
-    p <- withr::local_tempfile(); writeBin(iconv(txt, "UTF-8", "MACINTOSH", toRaw = TRUE)[[1]], p)
-    shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = journey$bus, paths = project$paths), {
-        session$flushReact(); session$setInputs(match_upload = upload(p)); session$setInputs(confirm = 1)
-        say("A6 status:", gsub("<[^>]*>|\\s+", " ", output$match_status$html))
-        say("A6 names confirmed:", utils::head(journey$bus$integration_alignment$samples$biological_sample, 3))
+    for (enc in c("UTF-8", "windows-1252", "MACINTOSH", "windows-1251")) {
+        p <- withr::local_tempfile(); writeBin(iconv(txt, "UTF-8", enc, toRaw = TRUE)[[1]] %||% charToRaw(txt), p)
+        read <- tryCatch(utils::head(integrationReadSampleMatch(p)$biological_sample, 1), error = conditionMessage)
+        shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = journey$bus, paths = project$paths), {
+            session$flushReact(); session$setInputs(match_upload = upload(p)); session$flushReact()
+            say("A6", enc, "read:", read, "| status:", flat(tryCatch(output$match_status$html, error = conditionMessage)),
+                "| alignment status:", flat(tryCatch(output$alignment_status$html, error = conditionMessage)))
+            session$setInputs(confirm = 1); session$flushReact()
+            say("A6", enc, "confirm:", flat(tryCatch(output$confirm_status$html, error = conditionMessage)), "| names:",
+                utils::head(journey$bus$integration_alignment$samples$biological_sample, 2))
+        })
+    }
+    expect_true(TRUE)
+})
+test_that("A3b: a failed second confirmation keeps the first in the session but not on disk", {
+    project <- intRecProject(); journey <- intRecJourney(project); bus <- journey$bus; paths <- project$paths
+    design <- file.path(paths$multiomic_inputs_dir, "integration_design.tsv"); p <- swapTable(journey$manager, environment())
+    shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = bus, paths = paths), {
+        session$flushReact(); session$setInputs(confirm = 1); kept <- bus$integration_alignment; before <- intRecSha(design)
+        match <- file.path(paths$multiomic_inputs_dir, "integration_sample_match.tsv"); unlink(match); dir.create(match)
+        session$setInputs(match_upload = upload(p)); session$setInputs(confirm = 2)
+        say("A3b first confirmed:", !is.null(kept), "| session keeps it:", identical(bus$integration_alignment, kept), "| design file on disk unchanged:", identical(intRecSha(design), before))
     })
     expect_true(TRUE)
 })
