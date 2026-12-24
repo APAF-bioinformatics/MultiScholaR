@@ -295,9 +295,9 @@ daModelNoteLines <- function(entry) {
         if (identical(item$use, "labels")) {
             sprintf("'%s' holds numbers and is used as labels: each number is its own level.", item$column)
         } else {
-            sprintf(paste("'%s' is used as a number: the model fits one straight-line effect of it. If its values are names",
-                "rather than amounts, write them as text (for example donor1, donor2) in the design file and import the",
-                "design again."), item$column)
+            sprintf(paste("'%s' is used as a number: the model fits one straight-line effect of it. To use it as labels",
+                "(when its values are names rather than amounts), write them as text (for example donor1, donor2) in the",
+                "design file and import the design again."), item$column)
         }
     }, character(1L)))
 }

@@ -352,7 +352,7 @@ writeOmicsImportedDesign <- function(workflowData, imported, sourceDir, config, 
     writeOmicsImportedDesignFiles(sourceDir, imported$design_file, designMatrix, imported$contrasts_tbl,
         columnMapping = imported$column_mapping,
         configList = if (!identical(config$shell$omic_type, "transcriptomics")) imported$config_list,
-        controlList = shiny::isolate(workflowData$ruv_control_list))
+        controlList = shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$ruv_control_list)))
 }
 
 #' C8. Commit a builder result, in the contract's order: the source directory, the omic's preflight

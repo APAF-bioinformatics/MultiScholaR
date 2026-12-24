@@ -39,9 +39,9 @@ test_that("before Run the page says how each column of numbers will be used", {
     registerOmicDaPreRunWarnings(output, bus, "lipidomics", input)
   }, {
     session$flushReact()
-    expect_match(output$da_residual_df_lines$html, "&#39;Donor&#39; holds numbers and is used as labels", fixed = TRUE)
+    expect_match(output$da_residual_df_lines$html, "'Donor' holds numbers and is used as labels", fixed = TRUE)
     session$setInputs(formula_string = "~ 0 + group + dose")
-    expect_match(output$da_residual_df_lines$html, "&#39;dose&#39; is used as a number", fixed = TRUE)
+    expect_match(output$da_residual_df_lines$html, "'dose' is used as a number", fixed = TRUE)
   })
 })
 

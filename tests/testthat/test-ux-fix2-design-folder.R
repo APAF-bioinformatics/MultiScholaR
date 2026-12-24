@@ -206,8 +206,6 @@ test_that("the Import tab says nothing about a table that came from a saved desi
     results <- buildOmicsDesignSavePayload(payload$design_matrix, character(0), payload$data_cln,
       payload$column_mapping, NULL, payload$config_list, "~ 0 + group", idKey = config$design$id_mapping_key)
   }
-  # the stand-in session takes shiny's graph log, which `isolate()` writes to inside a domain
-  session$reactlog <- function(...) invisible(NULL)
   results$contrasts_tbl <- data.frame(contrasts = "groupKO-groupWT", stringsAsFactors = FALSE)
   if (identical(omic, "transcriptomics")) {
     groups <- unique(results$design_matrix$group)

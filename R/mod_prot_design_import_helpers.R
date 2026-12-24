@@ -552,9 +552,12 @@ adoptProtDesignImportedTable <- function(workflowData) {
 #' @noRd
 writeProtImportedDesignFiles <- function(workflowData, experimentPaths, importArtifacts, importedArtifacts, design,
     workflowType) {
+  # read outside the session's domain: no dependency is taken
+  held <- shiny::withReactiveDomain(NULL, shiny::isolate(list(config = workflowData$config_list,
+    controls = workflowData$ruv_control_list)))
   writeOmicsImportedDesignFiles(experimentPaths$source_dir, importArtifacts$designFile, design,
-    importedArtifacts$importedContrasts, configList = shiny::isolate(workflowData$config_list),
-    controlList = shiny::isolate(workflowData$ruv_control_list), workflowType = workflowType)
+    importedArtifacts$importedContrasts, configList = held$config, controlList = held$controls,
+    workflowType = workflowType)
 }
 
 #' The import's commit (KIT-247: `runProtDesignImportConfirmationFlow` decides first); `cut` sets the previous design's
