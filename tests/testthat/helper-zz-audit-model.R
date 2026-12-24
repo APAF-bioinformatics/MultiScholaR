@@ -11,7 +11,7 @@ audLoad <- function() {
   text <- sub("root <- normalizePath(withr::local_tempdir(pattern = paste0(\"k277-\", lane_id, \"-\")))", "root <- AUDROOT", text, fixed = TRUE)
   text <- sub("prefix_steps <- standard[seq_len(match(until, ids))]", "prefix_steps <- if (is.null(until)) list() else standard[seq_len(match(until, ids))]", text, fixed = TRUE)
   text <- gsub("utils::capture.output(shiny::testServer", "utils::capture.output(type = \"output\", shiny::testServer", text, fixed = TRUE)
-  stopifnot(any(grepl("AUDROOT", text)), any(grepl("is.null(until)", text)))
+  stopifnot(any(grepl("AUDROOT", text)), any(grepl("is.null(until)", text, fixed = TRUE)))
   audEnv$laneText <- text
   audEnv$ready <- TRUE
 }
