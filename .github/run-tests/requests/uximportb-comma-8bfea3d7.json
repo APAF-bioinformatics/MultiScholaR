@@ -1,0 +1,30 @@
+{
+  "requested_by": "UX fix2 import-prot round 2: the decimal-comma reason on the final head",
+  "label": "uximportb-comma-8bfea3d7",
+  "package_commit": "8bfea3d77761784c2f7644bdd0781737ed736334",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-1224.R",
+    "test-ux-fix2-import-browser.R",
+    "test-prot-import-quantity-text.R",
+    "test-prot-import-tmt-direct-shared.R",
+    "test-module-ci-prot-import.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
