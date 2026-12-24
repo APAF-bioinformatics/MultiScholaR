@@ -1,0 +1,28 @@
+{
+ "requested_by": "ux-fix2 lane qcnorm round two: the new tests on the previous head",
+ "label": "uxfix2-qcnorm-b-failfirst",
+ "package_commit": "3692cee6b20ff144f38c7c99d54a6ada37c7d97d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-g132b-qvalue-after-later-steps.R",
+  "test-ux-g132b-skipped-imputation.R",
+  "test-ux-g327b-scale-and-axis.R",
+  "test-ux-g408b-ruv-summary-line.R",
+  "test-ux-s5b-duplicate-split-rule.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
