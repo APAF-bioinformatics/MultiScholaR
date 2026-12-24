@@ -50,11 +50,28 @@ sendDesktopStep <- function(session, id, running) {
   invisible(NULL)
 }
 
-#' The identity of an omic's finished work: it changes when a step is added, repeated or reverted. For an integration it
-#' is the trained model (its inputs are files that are imported again). For every other omic it is the state owner's
-#' current state, history and saved table, or the import alone before the first saved state. NULL while nothing is
-#' finished. A lipidomics or metabolomics differential analysis does not change it. A proteomics analysis on DIA data
-#' records its settings on the table it ran on, which changes it: the window asks again until the next export.
+#' The identity of a saved proteomics table without the settings recorded on it: a differential analysis commits its
+#' settings onto the table it ran on and leaves the table's parts as they were. Read once per saved state.
+#' @param manager The reference state owner.
+#' @noRd
+desktopStateContent <- function(manager) {
+  reference <- getWorkflowStateReference(manager)
+  key <- reference$entity_id
+  if (is.null(key)) return(NULL)
+  if (!is.null(desktopStateContentCache[[key]])) return(desktopStateContentCache[[key]])
+  content <- tryCatch(digest::digest(lapply(readComponentMetadata(manager, reference)$data$components, `[[`,
+    "entity_id")), error = function(error) NULL)
+  if (is.null(content)) return(key)
+  desktopStateContentCache[[key]] <- content
+  content
+}
+
+# Keyed by the saved state's id, which never changes what it names.
+desktopStateContentCache <- new.env(parent = emptyenv())
+
+#' The identity of an omic's finished work: it changes when data are imported again, when the design changes and when a
+#' step is added, repeated or reverted. For an integration it is the trained model (its inputs are files that are
+#' imported again). NULL while nothing is finished. A differential analysis does not change it.
 #' @param workflow_data The omic's bus.
 #' @noRd
 sessionWorkFingerprint <- function(workflow_data) {
@@ -63,16 +80,19 @@ sessionWorkFingerprint <- function(workflow_data) {
     if (!is.null(model)) return(digest::digest(model$reference$entity_id))
     manager <- workflow_data$state_manager
     state <- manager$current_state
+    import <- workflow_data$import_stamp
     if (is.null(state) || identical(state, "initial")) {
       if (!identical(workflow_data$tab_status$setup_import, "complete")) return(NULL)
-      return("imported")
+      return(paste0("imported", import))
     }
+    history <- as.character(unlist(manager$getHistory()))
     saved <- if (inherits(manager, "DIAStateAdapter")) {
-      getWorkflowStateReference(manager)$entity_id
+      history <- rle(history)$values # a settings commit repeats the state's name
+      desktopStateContent(manager)
     } else {
       manager$states[[state]]$timestamp
     }
-    digest::digest(list(state, as.character(unlist(manager$getHistory())), saved))
+    digest::digest(list(state, history, saved, import, workflow_data$design_matrix))
   })
 }
 
@@ -113,6 +133,12 @@ desktopKeepSentence <- function(omic, workflow_data, labels = new.env(parent = e
     export <- "Export Normalized Data"
   }
   normalised <- identical(shiny::isolate(workflow_data$tab_status)$normalization, "complete")
+  # G1-36: on the DIA peptide states the checkpoint is what keeps the work; its button shows once the design is saved.
+  if (!normalised && identical(omic, "proteomics") &&
+    identical(shiny::isolate(workflow_data$tab_status)$design_matrix, "complete") &&
+    isTRUE(tryCatch(shiny::isolate(isDIAPeptideCheckpoint(workflow_data$state_manager)), error = function(e) FALSE))) {
+    return(paste0(name, ": press \"Save peptide checkpoint\" to keep the peptide data."))
+  }
   paste0(name, ": press \"", export, "\" on the Normalization tab",
     if (normalised) "." else " after normalisation; before that it cannot be exported.")
 }
