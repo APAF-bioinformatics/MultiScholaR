@@ -1,0 +1,20 @@
+{
+  "requested_by": "G1-35 parity: fail-first of the lipid/metab session test on the base",
+  "label": "ux2-session-parity ff",
+  "package_commit": "37696168b9ed04baac44c57b2051f5d5eaca9c02",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
