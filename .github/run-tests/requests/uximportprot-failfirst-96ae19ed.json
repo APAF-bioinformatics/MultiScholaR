@@ -1,0 +1,27 @@
+{
+  "requested_by": "UX fix2 import-prot lane: fail-first, the new tests on the base tree (failures expected)",
+  "label": "uximportprot-failfirst-96ae19ed",
+  "package_commit": "96ae19edc1b4530b7168c77211faf43cb1d96e44",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-1224.R",
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
