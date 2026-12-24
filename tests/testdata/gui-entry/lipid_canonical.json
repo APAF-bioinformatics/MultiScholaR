@@ -1,6 +1,6 @@
 {
   "lane": "lipid_canonical",
-  "source_sha": "19d581dd17be1b67e91786e28dd6534206e8746e",
+  "source_sha": "0c3ec081f076efb20aab948db2e5c6fb6e07ad13",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
   "frozen": "2026-12-24",
@@ -522,7 +522,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "Design matrix and contrasts saved successfully! 6 samples in 2 groups (KO 3, WT 3), 1 comparison (KO vs WT). Next: open the Quality Control tab."
+          "message": "Design matrix and comparisons saved successfully! 6 samples in 2 groups (KO 3, WT 3), 1 comparison (KO vs WT). Next: open the Quality Control tab."
         }
       ]
     },
