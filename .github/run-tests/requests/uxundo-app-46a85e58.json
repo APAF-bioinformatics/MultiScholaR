@@ -1,0 +1,162 @@
+{
+  "requested_by": "UX review round two, lane undo: verifier E's app runs on the repaired branch, plus a second import",
+  "label": "UX undo lane: app runs",
+  "package_commit": "46a85e58485cd2d6c41b4a40b1d89a62e7ff4c7d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 10,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "exact",
+        "prot_dia_limpa",
+        "panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/exact-prot_dia_limpa"
+      },
+      "out": "ux-out/exact-prot_dia_limpa",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "direct",
+        "prot_dia_limpa",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/direct-prot_dia_limpa"
+      },
+      "out": "ux-out/direct-prot_dia_limpa",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "undone",
+        "prot_dia_limpa",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/undone-prot_dia_limpa"
+      },
+      "out": "ux-out/undone-prot_dia_limpa",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "undone",
+        "prot_dia",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/undone-prot_dia"
+      },
+      "out": "ux-out/undone-prot_dia",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "undone",
+        "prot_tmt",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/undone-prot_tmt"
+      },
+      "out": "ux-out/undone-prot_tmt",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "raw",
+        "prot_dia_limpa",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/raw-prot_dia_limpa"
+      },
+      "out": "ux-out/raw-prot_dia_limpa",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "feature",
+        "lipid_canonical",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/feature-lipid_canonical"
+      },
+      "out": "ux-out/feature-lipid_canonical",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "reimport",
+        "prot_dia",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/reimport-prot_dia"
+      },
+      "out": "ux-out/reimport-prot_dia",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "reimport",
+        "lipid_canonical",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/reimport-lipid_canonical"
+      },
+      "out": "ux-out/reimport-lipid_canonical",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "reimport",
+        "trx_screen",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/reimport-trx_screen"
+      },
+      "out": "ux-out/reimport-trx_screen",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
