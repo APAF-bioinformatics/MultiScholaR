@@ -938,8 +938,8 @@ registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = fu
     } else if (!is.null(note <- earlierRun())) {
       # Without a differential analysis the note says what to do; the steps of a ready page would not apply.
       text <- if (is.null(tab$da_results_data)) note else paste(note, text, sep = "\n\n")
-    } else if (is.null(tab$da_results_data)) {
-      text <- if (isTRUE(tab$analysis_complete)) paste(noDa(), text, sep = "\n\n") else noDa() %||% text
+    } else if (is.null(tab$da_results_data) && !isTRUE(tab$analysis_complete)) {
+      text <- noDa() %||% text
     }
     if (isTRUE(tab$analysis_complete) && !is.null(used$organism_taxid) &&
         !identical(trimws(input$organism_taxid %||% ""), trimws(used$organism_taxid))) {
