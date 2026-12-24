@@ -242,9 +242,9 @@ test_that("a project opened again says where the earlier run's tables are; a new
   writeLines("x", file.path(dir, "B_vs_A_up_enrichment_results.tsv"))
   note <- omicEnrichEarlierRunNote(empty, dir)
   expect_match(note, dir, fixed = TRUE)
-  # Without a differential analysis the Run does nothing, so that step is named first.
-  expect_match(note, "run the analysis again up to the differential analysis, then press 'Run Enrichment Analysis'",
-    fixed = TRUE)
+  # Without a differential analysis the Run is off, so that step is named first.
+  expect_match(note, "Run the analysis up to the differential analysis (Differential Expression tab).", fixed = TRUE)
+  expect_match(note, "press 'Run Enrichment Analysis'", fixed = TRUE)
   expect_match(omicEnrichEarlierRunNote(list(analysis_complete = FALSE, da_results_data = list()), dir),
     "Press 'Run Enrichment Analysis' to run again", fixed = TRUE)
   expect_null(omicEnrichEarlierRunNote(list(analysis_complete = TRUE), dir))
@@ -380,4 +380,123 @@ test_that("G1-27: the tables' buttons name the page they save, and the page says
   expect_identical(vapply(options$buttons, function(button) button$text, ""), labels)
   html <- as.character(mod_omic_enrich_ui("x", omicGuiConfig("proteomics")$enrichment))
   expect_match(html, "buttons save the page on screen", fixed = TRUE)
+})
+
+# --- Third pass: no differential analysis, the g:Profiler counts, the download's name, the way back ------------------
+
+test_that("Run without a differential analysis says what is missing and where to go", {
+  shown <- list()
+  testthat::local_mocked_bindings(showNotification = function(ui, ...) {
+    shown[[length(shown) + 1L]] <<- as.character(ui)
+    "id"
+  }, .package = "shiny")
+  input <- list(selected_contrast = NULL, organism_taxid = "9606")
+  utils::capture.output(runOmicEnrichAnalysis(input, list(da_results_data = NULL), NULL, list(), list()))
+  expect_length(shown, 1L)
+  expect_match(shown[[1L]], "There is no differential analysis to test yet", fixed = TRUE)
+  expect_match(shown[[1L]], "Differential Expression tab", fixed = TRUE)
+})
+
+test_that("the Run button is off and the status says why until a differential analysis is held", {
+  enabled <- logical()
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) enabled <<- c(enabled, on))
+  source_dir <- withr::local_tempdir()
+  writeLines("{}", file.path(source_dir, "filtered_session_latest.json"))
+  config <- omicGuiConfig("proteomics")$enrichment
+  shiny::testServer(function(input, output, session) {
+    tab <<- runOmicEnrichServer(input, output, session, "x", shiny::reactiveValues(),
+      list(source_dir = source_dir, pathway_dir = withr::local_tempdir()), config, NULL)
+  }, {
+    session$flushReact()
+    expect_identical(enabled, FALSE)
+    expect_match(output$enrichment_status, "'Run Enrichment Analysis' is off", fixed = TRUE)
+    expect_match(output$enrichment_status, "press 'Load Filtered Session'", fixed = TRUE)
+    tab$da_results_data <- list()
+    session$flushReact()
+    expect_identical(enabled, c(FALSE, TRUE))
+    expect_match(output$enrichment_status, "[WAITING] Ready for analysis", fixed = TRUE)
+  })
+})
+
+test_that("the way back names Load Filtered Session only when normalised data were saved", {
+  dir <- withr::local_tempdir()
+  expect_no_match(omicEnrichNoDaText(dir), "Load Filtered Session", fixed = TRUE)
+  writeLines("x", file.path(dir, "filtered_session_data_latest.rds"))
+  expect_match(omicEnrichNoDaText(dir), "press 'Load Filtered Session' and run the differential analysis", fixed = TRUE)
+  writeLines("x", file.path(dir, "B_vs_A_up_enrichment_results.tsv"))
+  expect_match(omicEnrichEarlierRunNote(list(analysis_complete = FALSE), dir, dir), "Load Filtered Session", fixed = TRUE)
+})
+
+test_that("a g:Profiler run reports no clusterProfiler count, on the page and in the download", {
+  method <- list(method = "gprofiler2", species_name = "Homo sapiens")
+  found <- data.frame(term_id = c("a", "b"))
+  status <- formatProtEnrichStatusText(TRUE, method, "B_vs_A", 0, 0, 0.05, gprofilerResults = found)
+  expect_match(status, "* gprofiler2: 2 terms", fixed = TRUE)
+  expect_no_match(status, "clusterProfileR", fixed = TRUE)
+  written <- NULL
+  writeProtEnrichResultsDownloadArchive(file = tempfile(), selectedContrast = "B_vs_A", methodInfo = method,
+    organismTaxid = "9606", upCutoff = 0, downCutoff = 0, qCutoff = 0.05, gprofilerResults = found,
+    writeLinesFn = function(text, path) written <<- text, writeTsvFn = function(...) NULL,
+    zipFn = function(zipfile, files, flags) NULL)
+  expect_match(written, "gprofiler2 terms: 2", fixed = TRUE)
+  expect_no_match(written, "clusterProfileR", fixed = TRUE)
+})
+
+test_that("the download before any differential analysis has a proper name", {
+  for (none in list(NULL, "")) {
+    expect_identical(buildProtEnrichResultsDownloadFilename(none, date = as.Date("2026-01-02")),
+      "Enrichment_results_no_run_2026-01-02.zip")
+  }
+})
+
+# --- The second audit's corrections ---------------------------------------------------------------------------------
+
+test_that("M1: a data-version reply without a version, or a null result, is no answer", {
+  skip_if_not_installed("gprofiler2")
+  calls <- 0L
+  version <- list(message = "maintenance")
+  testthat::local_mocked_bindings(get_version_info = function(...) version,
+    gprofiler_request = function(url, payload) {
+      calls <<- calls + 1L
+      list(result = NULL, message = "maintenance")
+    }, .package = "gprofiler2")
+  ask <- function() {
+    calls <<- 0L
+    failed <- FALSE
+    value <- suppressMessages(withCallingHandlers(perform_enrichment(data.frame(id = c("A", "B")), species = "hsapiens",
+      threshold = 0.05, sources = "GO:BP", domain_scope = "custom", custom_bg = c("A", "B", "C"), max_retries = 2,
+      wait_time = 0, protein_id_column = "id"), multischolar_enrichment_service_failure = function(c) failed <<- TRUE))
+    list(value = value, calls = calls, failed = failed)
+  }
+  # No version: the list is never sent.
+  expect_identical(ask(), list(value = NULL, calls = 0L, failed = TRUE))
+  version <- list(gprofiler_version = "e111_eg58_p18")
+  expect_identical(ask(), list(value = NULL, calls = 2L, failed = TRUE))
+})
+
+test_that("N1: when only some files move, the warning names the folder the others went to", {
+  root <- withr::local_tempdir()
+  pathway <- file.path(root, "pathway_enrichment")
+  dir.create(pathway)
+  files <- c("B_vs_A_up_enrichment_results.tsv", "B_vs_A_down_enrichment_results.tsv")
+  for (file in files) writeLines("x", file.path(pathway, file))
+  # The down file cannot be moved: the function sees its own `file.rename`.
+  archive <- archiveEarlierEnrichmentFiles
+  own <- new.env(parent = environment(archive))
+  own$file.rename <- function(from, to) if (grepl("_up_", from)) base::file.rename(from, to) else FALSE
+  environment(archive) <- own
+  said <- tryCatch(archive(pathway, methods::new("EnrichmentResults"), "B_vs_A"),
+    workflow_enrichment_earlier_files = conditionMessage)
+  expect_match(said, "The others were moved to", fixed = TRUE)
+  expect_match(said, "pathway_enrichment_earlier_runs", fixed = TRUE)
+})
+
+test_that("N2: a download without a run does not say there were no terms to save", {
+  written <- NULL
+  writeProtEnrichResultsDownloadArchive(file = tempfile(), selectedContrast = "",
+    methodInfo = list(method = "clusterprofiler", species_name = "s"), organismTaxid = "1", upCutoff = 0,
+    downCutoff = 0, qCutoff = 0.05, writeLinesFn = function(text, path) written <<- text,
+    zipFn = function(zipfile, files, flags) NULL, notRunNote = "No enrichment analysis has finished.")
+  expect_match(written, "* No result files.", fixed = TRUE)
+  expect_no_match(written, "there are no terms to save", fixed = TRUE)
 })
