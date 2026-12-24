@@ -57,12 +57,14 @@ previewTrxCountsImport <- function(path, import = NULL, format = NULL) {
     # KIT-237 R2: read in full (altrep = FALSE); a lazy read keeps the file mapped, and Windows then refuses to
     # overwrite or delete it while the session holds the table. The values are the same.
     # A file that is not UTF-8 needs its separator given: vroom cannot guess it then.
-    data <- tryCatch(vroom::vroom(path, delim = if (layout$encoding != "UTF-8") layout$delim,
+    delim <- if (layout$encoding != "UTF-8") layout$delim
+    decimal <- omicsImportDecimalMark(path, delim, layout, "counts")
+    data <- tryCatch(vroom::vroom(path, delim = delim,
         show_col_types = FALSE, progress = FALSE, altrep = FALSE,
-        locale = vroom::locale(encoding = layout$encoding)),
+        locale = omicsImportLocale(layout$encoding, decimal)),
         error = \(e) omicsImportAbort("The file could not be read as a table.", "omics_import_unreadable"))
     # KIT-410: a count column the first rows left empty is read again, so the refusal counts only its blank cells.
-    data <- recoverSparseNumericColumns(data, path)
+    data <- recoverSparseNumericColumns(data, path, decimal = decimal)
     # The reader's lazy problems pointer is not a value the session can hold by reference.
     attr(data, "problems") <- NULL
     headers <- names(data)

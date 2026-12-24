@@ -296,12 +296,12 @@ omicsImportNumberCells <- function(values) {
 #' @return A data frame, one row per reported column: `column`, `first_value` (the first non-empty cell that is not a
 #'   number), `n_numbers` and `n_text`; zero rows when none.
 #' @noRd
-omicsImportTextSampleColumns <- function(data, candidate_columns) {
+omicsImportTextSampleColumns <- function(data, candidate_columns, decimal = ".") {
     rows <- lapply(intersect(candidate_columns, names(data)), function(column) {
         values <- data[[column]]
         if (!is.character(values)) return(NULL)
         trimmed <- trimws(values)
-        numbers <- omicsImportNumberCells(trimmed)
+        numbers <- omicsImportNumberCells(if (identical(decimal, ",")) sub(",", ".", trimmed, fixed = TRUE) else trimmed)
         text <- !is.na(trimmed) & nzchar(trimmed) & !numbers
         if (!any(numbers) || !any(text)) return(NULL)
         data.frame(column = column, first_value = trimmed[text][[1L]], n_numbers = sum(numbers), n_text = sum(text),

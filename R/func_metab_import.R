@@ -204,7 +204,7 @@ importMetabMSDIALData <- function(
         , is_pattern = defaults$is_pattern
     )
     # KIT-417: reported only when present (the frozen import digests hash this result); sample_columns is unchanged.
-    found <- omicsImportTextSampleColumns(data, unlisted_columns)
+    found <- omicsImportTextSampleColumns(data, unlisted_columns, read$decimal)
     if (nrow(found)) result$text_sample_columns <- found
     read_as_missing <- omicsImportTextCellsReadAsMissing(parse_problems, sample_columns)
     if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing

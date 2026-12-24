@@ -97,7 +97,7 @@ importLipidMSDIALData <- function(
         is_pattern = defaults$is_pattern
     )
     # KIT-417: reported only when present (the frozen import digests hash this result); sample_columns is unchanged.
-    found <- omicsImportTextSampleColumns(data, unlisted_columns)
+    found <- omicsImportTextSampleColumns(data, unlisted_columns, read$decimal)
     if (nrow(found)) result$text_sample_columns <- found
     read_as_missing <- omicsImportTextCellsReadAsMissing(parse_problems, sample_columns)
     if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
@@ -132,7 +132,7 @@ importLipidSearchData <- function(
         stop("File not found: ", filepath)
     }
 
-    read <- readOmicsImportTable(filepath, skip_rows)
+    read <- readOmicsImportTable(filepath, skip_rows, "lipidsearch")
     data <- read$data
     # KIT-417 (O2): the cells vroom could not parse as numbers, taken before the sparse columns were read again.
     parse_problems <- read$problems
@@ -182,7 +182,7 @@ importLipidSearchData <- function(
         is_pattern = defaults$is_pattern
     )
     # KIT-417: reported only when present (the frozen import digests hash this result); sample_columns is unchanged.
-    found <- omicsImportTextSampleColumns(data, unlisted_columns)
+    found <- omicsImportTextSampleColumns(data, unlisted_columns, read$decimal)
     if (nrow(found)) result$text_sample_columns <- found
     read_as_missing <- omicsImportTextCellsReadAsMissing(parse_problems, sample_columns)
     if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
