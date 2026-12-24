@@ -236,6 +236,25 @@ run_case <- function() {
       step("summary", summarise(x, "floor"))
       step("design again", { go(x, if (omic == "proteomics") "design_matrix" else "design"); note("design buttons", js(x, "Array.from(document.querySelectorAll('button')).filter(function(b){return b.checkVisibility();}).map(function(b){return b.id+':'+b.innerText.trim();}).join(' | ')")); shot(x, "design-again", "the design tab after everything was undone") })
     },
+    # everything undone with the first tab's own Undo (back to the imported data, still a table), then the later buttons
+    raw = {
+      step("qc", stages$qc(x)); probe(x, "qc")
+      step("normalise", normalise(x, "apply"))
+      if (limpa) step("covariates", covariates(x, "first"))
+      step("export", export(x, "first"))
+      step("da", analyse(x, "first"))
+      step("undo to the imported data", {
+        if (limpa || lane$workflow_type == "DIA") { qc_tab(x, "peptide", "Q-Value Filter"); undo(x, id("qc", "peptide_qc-qvalue_filter-revert_qvalue"), "undo to the imported data") } else {
+          qc_tab(x, "protein", "Accession Cleanup"); undo_until(x, id("qc", "protein_qc-cleanup-revert_accession_cleanup"), "protein_accession_cleaned", "undo to the imported data") }
+        shot(x, "raw", "back at the imported data"); probe(x, "raw")
+      })
+      if (limpa) step("covariates at once", { covariates(x, "raw"); analyse(x, "raw-covariates") })
+      step("normalise", normalise(x, "apply", "raw"))
+      step("export", export(x, "raw"))
+      step("da", analyse(x, "raw"))
+      step("load old session", { load_session(x, "raw-old"); analyse(x, "raw-old") })
+      step("summary", summarise(x, "raw"))
+    },
     # dia-27: the Q-value filter left out
     noqvalue = {
       step("qc", {
