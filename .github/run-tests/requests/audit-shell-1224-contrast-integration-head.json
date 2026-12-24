@@ -1,0 +1,35 @@
+{
+  "requested_by": "Independent audit of the UX shell lane: audit-shell-1224-contrast-integration-head",
+  "label": "audit-shell-1224-contrast-integration-head",
+  "package_commit": "35a0c6a647de5a5b276268f252865d2a3d3023d2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "MOFA2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "integration",
+        "contrast"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/integration/contrast",
+      "timeout_minutes": 68
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

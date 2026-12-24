@@ -1,0 +1,38 @@
+{
+  "requested_by": "Independent audit of the UX shell lane: audit-shell-1224-tests",
+  "label": "audit-shell-1224-tests",
+  "package_commit": "35a0c6a647de5a5b276268f252865d2a3d3023d2",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-shell-digest.R",
+    "test-prot-05d-norm-module-characterization.R",
+    "test-prot-05b-norm-module-contracts.R",
+    "test-kit206-prot-norm-export-guard.R",
+    "test-omics-norm-state-guards.R",
+    "test-omic-norm-ruv-design.R",
+    "test-val1203-norm-choices.R",
+    "test-ux-qc-text-1222.R",
+    "test-ux-da-enrich-wording-1222.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-utils-test-mode.R",
+    "test-e2e-test-mode-integration.R",
+    "test-integration-record.R",
+    "test-integration-outputs.R",
+    "test-integration-sample-match.R",
+    "test-integration-factor-sample-limit.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
