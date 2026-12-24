@@ -739,7 +739,9 @@ importOmicsTables <- function(request, config) {
         # The known non-sample columns and the columns unticked on the page are left out of the counts (G1-03).
         others <- setdiff(names(table), c(id_col, annotation_col))
         left_out <- union(others[omicsNonSampleColumns(others, "counts")], intersect(others, request$excluded_columns))
-        assays[[1L]] <- table[setdiff(names(table), left_out)]
+        # A table nothing is added to or left out of is passed on as read.
+        if (length(left_out)) table <- table[setdiff(names(table), left_out)]
+        assays[[1L]] <- table
         sample_columns <- setdiff(others, left_out)
     } else {
         sample_columns <- request$sample_columns
