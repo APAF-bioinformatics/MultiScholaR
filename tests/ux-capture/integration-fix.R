@@ -217,5 +217,26 @@ uxIntegrationFixStages <- function() {
     uxShot(x$driver, "au_double", "after a double press", force = TRUE)
     fixClick(x, "integration-import-commit"); fixNote(x, NA, "AU import status", fixText(x, "integration-import-status"))
   })
-  if (nzchar(Sys.getenv("AU_DOUBLE"))) c(all["setup"], double) else if (nzchar(Sys.getenv("AU_ONLY"))) all["setup"] else all
+  accent <- list(au_accent = function(x) {
+    fixClick(x, "integration-import-commit"); fixTab(x, "alignment")
+    file <- x$driver$get_download("integration_workflow-alignment-match_download")
+    table <- utils::read.delim(file, colClasses = "character", check.names = FALSE, na.strings = character(), quote = "")
+    table$biological_sample <- sub("^KO", "Jos\u00e9", table$saved_biological_sample)
+    edited <- file.path(tempdir(), "accented.txt")
+    writeBin(iconv(paste0(paste(c(paste(names(table), collapse = "\t"), do.call(paste, c(table, sep = "\t"))), collapse = "\r\n"), "\r\n"),
+      "UTF-8", "windows-1252", toRaw = TRUE)[[1L]], edited)
+    fixUpload(x, edited); fixNote(x, NA, "AU match status", fixText(x, "integration-alignment-match-status"))
+    fixClick(x, "integration-alignment-confirm"); fixNote(x, NA, "AU confirm status", fixText(x, "integration-alignment-confirmed"))
+    uxShot(x$driver, "au_accent_alignment", "accented names", force = TRUE)
+    fixTab(x, "model"); fixClick(x, "integration-model-run", long = 1500000L)
+    fixNote(x, NA, "AU model status", fixText(x, "integration-model-run-status"))
+    fixTab(x, "results"); fixClick(x, "integration-results-save"); fixNote(x, NA, "AU results saved", fixText(x, "integration-results-saved"))
+    uxShot(x$driver, "au_accent_results", "accented names", force = TRUE)
+    fixTab(x, "record"); fixClick(x, "integration-record-save"); fixNote(x, NA, "AU record", fixText(x, "integration-record-status"))
+    out <- file.path(x$dir, "accent-files"); dir.create(out)
+    f <- list.files(fixBase(x), "analysis_record.json|sample_match.tsv|factor_values.*tsv|integration_design.tsv|study_parameters", recursive = TRUE, full.names = TRUE)
+    f <- f[!grepl("/integration/[a-z]+/", f) | grepl("results", f)]
+    file.copy(f, file.path(out, paste0(seq_along(f), "-", basename(f))))
+  })
+  if (nzchar(Sys.getenv("AU_ACCENT"))) c(all["setup"], accent) else if (nzchar(Sys.getenv("AU_DOUBLE"))) c(all["setup"], double) else if (nzchar(Sys.getenv("AU_ONLY"))) all["setup"] else all
 }
