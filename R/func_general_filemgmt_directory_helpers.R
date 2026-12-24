@@ -9,15 +9,24 @@ createOutputDir <- function(output_dir, no_backup) {
         logerror("output_dir is an empty string")
         q()
     }
+    # A trailing slash would put the backup inside the folder it backs up; a backslash separates only on Windows.
+    trailing <- if (identical(.Platform$OS.type, "windows")) "([^/\\\\:])[/\\\\]+$" else "([^/])/+$"
+    output_dir <- sub(trailing, "\\1", output_dir)
     if (dir.exists(output_dir)) {
         if (no_backup) {
             unlink(output_dir, recursive = TRUE)
         } else {
             backup_name <- paste(output_dir, "_prev", sep = "")
-            if (dir.exists(backup_name)) {
-                unlink(backup_name, recursive = TRUE)
+            # The earlier backup is only set aside until the rename has worked.
+            aside <- tempfile(paste0(basename(backup_name), "-"), tmpdir = dirname(backup_name))
+            if (dir.exists(backup_name) && !file.rename(backup_name, aside))
+                stop("The earlier backup folder ", backup_name, " could not be moved; close what has files open in it.")
+            if (!file.rename(output_dir, backup_name)) {
+                file.rename(aside, backup_name)
+                stop("The folder ", output_dir, " could not be renamed to ", backup_name,
+                    "; close what has files open in it.")
             }
-            system(paste("mv", output_dir, backup_name))
+            unlink(aside, recursive = TRUE)
         }
     }
     dir.create(output_dir, recursive = TRUE)

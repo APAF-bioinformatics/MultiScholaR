@@ -1125,3 +1125,225 @@ test_that("M the declared step reports its peak commit (Windows) or its peak ano
         sampled[["anon"]] / 1024^2, sampled[["hwm"]] / 1024^2))
     expect_identical(result$status, "complete")
 })
+
+# --- Project folders with spaces (ux-fix-spaces) ---
+# R stops at start-up when its temporary folder's path holds white space, and a unit's temporary folder was made beside
+# the request, inside the project: every step of a project in "My data" failed.
+
+test_that("S1 a unit's scratch stays beside its request, and leaves a path with white space", {
+    plain <- list(launcher = "process")
+    systemd <- list()
+    # Not normalised: the session's temporary folder is free of white space, its long name on Windows need not be.
+    root <- file.path(tempdir(), paste0("s1-", Sys.getpid()))
+    dir.create(root)
+    withr::defer(unlink(root, recursive = TRUE))
+    folder <- file.path(root, "request")
+    for (role in c("worker", "monitor", "application"))
+        expect_identical(workflowUnitScratch(plain, folder, role), file.path(folder, paste0(role, "-scratch")))
+    spaced <- c(file.path(root, "a b"), file.path(root, "two  spaces here"), file.path(root, "a b \u00e9"))
+    scratch <- vapply(spaced, function(folder) workflowUnitScratch(plain, folder, "worker"), character(1))
+    expect_false(any(grepl("[[:space:]]", scratch)))
+    expect_identical(anyDuplicated(scratch), 0L)
+    # One private folder of this session on disk; where there is no /var/tmp, the session's temporary folder.
+    held <- workflowPrivateScratch() %||% dirname(file.path(tempdir(), "x"))
+    expect_identical(dirname(unname(scratch[1:3])), rep(held, 3L))
+    # The teardown derives the same folder again, and each role has its own.
+    expect_identical(workflowUnitScratch(plain, spaced[[1L]], "worker"), scratch[[1L]])
+    expect_false(identical(workflowUnitScratch(plain, spaced[[1L]], "monitor"), scratch[[1L]]))
+    # An application or monitor can outlive its launcher: its folder is not inside the launcher's session folder.
+    expect_false(startsWith(workflowUnitScratch(systemd, spaced[[1L]], "application"), paste0(tempdir(), "/")))
+    created <- createWorkflowUnitScratch(plain, spaced[[1L]], "worker")
+    withr::defer(unlink(created, recursive = TRUE))
+    expect_true(dir.exists(created))
+    expect_error(createWorkflowUnitScratch(plain, file.path(root, "absent", "request"), "worker"),
+        class = "workflow_execution_unsupported")
+})
+
+test_that("S4 a folder outside the request that is already there is not used", {
+    plain <- list(launcher = "process")
+    folder <- file.path(tempdir(), paste0("s4 ", Sys.getpid()), "request")
+    scratch <- createWorkflowUnitScratch(plain, folder, "worker")
+    withr::defer(unlink(scratch, recursive = TRUE))
+    # Made by somebody else first, as far as this call can tell.
+    expect_error(createWorkflowUnitScratch(plain, folder, "worker"), class = "workflow_execution_unsupported")
+})
+
+test_that("S5 the private folder is new, closed to others, and only an unheld old one of this user is swept", {
+    skip_on_os("windows")
+    held <- workflowPrivateScratch()
+    skip_if(is.null(held), "no /var/tmp")
+    expect_identical(format(file.info(held)$mode), "700")
+    expect_identical(workflowPrivateScratch(), held)
+    parent <- withr::local_tempdir()
+    expect_null(workflowNewScratchFolder(file.path(parent, "absent")))
+    left <- file.path(parent, paste0(workflowScratchPrefix(), c("left", "linked-target", "young", "busy")))
+    for (folder in left) dir.create(folder)
+    other <- file.path(parent, "multischolar-tmp-999999-x")
+    dir.create(other)
+    Sys.setFileTime(left[1:2], Sys.time() - 3600)
+    Sys.setFileTime(left[[4L]], Sys.time() - 3600)
+    link <- file.path(parent, paste0(workflowScratchPrefix(), "link"))
+    file.symlink(other, link)
+    # Another process holds one, as a running application's monitor does.
+    ready <- file.path(parent, "ready")
+    holder <- processx::process$new(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", paste0(
+        "l <- filelock::lock(commandArgs(TRUE)[[1]], exclusive = FALSE); file.create(commandArgs(TRUE)[[2]]); Sys.sleep(60)"),
+        file.path(left[[4L]], ".owner.lock"), ready), env = c("current", R_LIBS = paste(.libPaths(), collapse = ":")))
+    withr::defer(holder$kill())
+    for (i in seq_len(600)) if (file.exists(ready)) break else Sys.sleep(0.05)
+    Sys.setFileTime(left[[4L]], Sys.time() - 3600)
+    removed <- sweepWorkflowPrivateScratch(parent)
+    expect_setequal(removed, left[1:2])
+    expect_true(all(dir.exists(c(left[3:4], other))))
+    holder$kill()
+    holder$wait()
+    expect_identical(sweepWorkflowPrivateScratch(parent), left[[4L]])
+})
+
+test_that("S6 createOutputDir() stops when the rename fails and keeps the earlier backup", {
+    root <- withr::local_tempdir()
+    out <- file.path(root, "my results")
+    dir.create(out)
+    dir.create(paste0(out, "_prev"))
+    writeLines("earlier", file.path(paste0(out, "_prev"), "kept.txt"))
+    writeLines("current", file.path(out, "now.txt"))
+    rename <- base::file.rename
+    testthat::local_mocked_bindings(file.rename = function(from, to) if (identical(from, out)) FALSE else
+        rename(from, to), .package = "base")
+    expect_error(createOutputDir(out, no_backup = FALSE), "could not be renamed")
+    expect_identical(readLines(file.path(paste0(out, "_prev"), "kept.txt")), "earlier")
+    expect_true(file.exists(file.path(out, "now.txt")))
+    expect_length(list.files(root), 2L)
+})
+
+test_that("S7 a full disk is not used for a private folder", {
+    skip_on_os("windows")
+    held <- workflowPrivateScratch()
+    skip_if(is.null(held), "no /var/tmp")
+    testthat::local_mocked_bindings(workflowScratchWritable = function(folder, bytes = 0) FALSE)
+    parent <- withr::local_tempdir()
+    expect_null(workflowNewScratchFolder(parent))
+    expect_length(list.files(parent, all.files = TRUE, no.. = TRUE), 0L)
+    expect_null(workflowPrivateScratch())
+})
+
+test_that("S8 a held folder's lock file is refreshed, and made again where a cleaner deleted it", {
+    skip_on_os("windows")
+    held <- workflowPrivateScratch()
+    skip_if(is.null(held), "no /var/tmp")
+    lock <- file.path(held, ".owner.lock")
+    Sys.setFileTime(lock, Sys.time() - 86400)
+    workflowPrivateScratch()
+    expect_lt(as.numeric(difftime(Sys.time(), file.mtime(lock), units = "secs")), 60)
+    unlink(lock)
+    workflowPrivateScratch()
+    expect_true(file.exists(lock))
+    # Another process cannot take it, so a sweep leaves the folder.
+    other <- processx::run(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e",
+        "cat(is.null(filelock::lock(commandArgs(TRUE)[[1]], timeout = 0)))", lock),
+        env = c("current", R_LIBS = paste(.libPaths(), collapse = ":")))
+    expect_identical(other$stdout, "TRUE")
+})
+
+test_that("S9 createOutputDir() with a trailing slash puts the backup beside the folder", {
+    root <- withr::local_tempdir()
+    out <- file.path(root, "res")
+    dir.create(out)
+    writeLines("current", file.path(out, "now.txt"))
+    createOutputDir(paste0(out, "/"), no_backup = FALSE)
+    expect_true(file.exists(file.path(paste0(out, "_prev"), "now.txt")))
+    expect_length(list.files(out), 0L)
+})
+
+test_that("S10 the folder a unit was given is the one asked for again, however full the disk is by then", {
+    skip_on_os("windows")
+    skip_if(is.null(workflowPrivateScratch()), "no /var/tmp")
+    config <- list(root = withr::local_tempdir())
+    request <- file.path(withr::local_tempdir(), "a project", "request")
+    full <- FALSE
+    testthat::local_mocked_bindings(workflowScratchWritable = function(folder, bytes = 0) !full)
+    private <- createWorkflowUnitScratch(config, request, "worker")
+    full <- TRUE
+    expect_identical(workflowUnitScratch(config, request, "worker"), private)
+    expect_error(createWorkflowUnitScratch(config, request, "worker"), class = "workflow_execution_unsupported")
+    fallback <- createWorkflowUnitScratch(config, request, "monitor")
+    withr::defer(unlink(c(private, fallback), recursive = TRUE))
+    full <- FALSE
+    expect_identical(workflowUnitScratch(config, request, "monitor"), fallback)
+})
+
+processTestSpacedFolders <- c(plain = "Analyse-data", space = "Analyse data", two = "Analyse  my data",
+    accent = "Analyse donn\u00e9es \u00e9")
+
+test_that("S2 a real step on a plain worker gives the same values in a project folder with spaces", {
+    skip_on_cran()
+    root <- withr::local_tempdir()
+    processTestRuntime(root)
+    values <- list()
+    for (label in names(processTestSpacedFolders)) {
+        parent <- file.path(root, processTestSpacedFolders[[label]])
+        dir.create(parent)
+        # The application's run folder has the same spaces as the project.
+        application <- processTestManagedApplication(parent)
+        manager <- processTestProject(parent, "project")
+        owner <- newWorkflowExecutionController(manager, application)
+        runWorkflowAction("precursor_rollup", list(state = getDIAStateReference(manager)), list(), owner)
+        paths <- owner$job$paths
+        scratch <- workflowUnitScratch(application$config, paths$request_dir, "worker")
+        done <- processTestAction(owner)
+        log <- list.files(application$config$root, pattern = "[.]log$", full.names = TRUE)
+        expect_identical(done$status, "complete",
+            info = paste(c(label, done$error, unlist(lapply(log, readLines, warn = FALSE))), collapse = "\n"))
+        expect_false(dir.exists(scratch), info = label)
+        expect_false(dir.exists(file.path(paths$request_dir, "worker-scratch")), info = label)
+        if (identical(done$status, "complete"))
+            values[[label]] <- digest::digest(manager$getState()@peptide_data, algo = "sha256")
+        closeWorkflowExecutionController(owner)
+        closeDIAStateAdapter(manager)
+    }
+    cat(sprintf("\nUXSPACES %s %s %s\n", Sys.info()[["sysname"]], names(values), unlist(values)), sep = "")
+    expect_identical(names(values), names(processTestSpacedFolders))
+    expect_length(unique(unlist(values)), 1L)
+})
+
+test_that("S3 a failed and a cancelled worker of a project with spaces leave nothing and keep the head", {
+    skip_on_cran()
+    root <- withr::local_tempdir()
+    processTestRuntime(root)
+    parent <- file.path(root, "Analyse  my data")
+    dir.create(parent)
+    application <- processTestManagedApplication(parent)
+    manager <- processTestProject(parent, "project")
+    withr::defer(closeDIAStateAdapter(manager))
+    owner <- newWorkflowExecutionController(manager, application)
+    withr::defer(closeWorkflowExecutionController(owner))
+    store <- manager$.context$store
+    before <- workflowExecutionHead(store)
+
+    processTestFixture(owner, list(mode = "fail"))
+    paths <- owner$job$paths
+    scratch <- workflowUnitScratch(application$config, paths$request_dir, "worker")
+    done <- processTestAction(owner)
+    expect_identical(done$status, "worker_failed")
+    expect_match(done$error, "intentional bounded worker failure", fixed = TRUE)
+    expect_false(dir.exists(scratch))
+    expect_identical(workflowExecutionHead(store), before)
+
+    processTestFixture(owner, list(mode = "sleep", seconds = 60))
+    paths <- owner$job$paths
+    scratch <- workflowUnitScratch(application$config, paths$request_dir, "worker")
+    expect_identical(processTestAction(owner, until_started = TRUE)$status, "started")
+    expect_true(dir.exists(scratch))
+    worker <- readRDS(file.path(paths$request_dir, "worker-started.rds"))$pid
+    cancelWorkflowAction(owner, "reverted")
+    expect_true(processTestGone(worker))
+    expect_false(dir.exists(scratch))
+    expect_identical(workflowExecutionHead(store), before)
+
+    # The session ends while a step runs.
+    processTestFixture(owner, list(mode = "sleep", seconds = 60))
+    scratch <- workflowUnitScratch(application$config, owner$job$paths$request_dir, "worker")
+    expect_identical(processTestAction(owner, until_started = TRUE)$status, "started")
+    closeWorkflowExecutionController(owner)
+    expect_false(dir.exists(scratch))
+})
