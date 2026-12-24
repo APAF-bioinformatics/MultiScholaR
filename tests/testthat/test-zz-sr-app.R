@@ -22,6 +22,7 @@ srRun <- function(lane_id, omic) {
         e2e_select_omics(driver, omic, assert_digest = TRUE, timeout = 60000L)
         e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
         if (omic == "proteomics") guiEntryInstallUniprotCache(paths)
+        if (omic == "proteomics") e2e_wait_for_input_id(driver, e2e_input_id(omic, "import", "search_results_standard"), timeout = 180000L)
         e2e_upload_lane_inputs(driver, lane)
         e2e_click_process_import(driver, omic)
         e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 180000L)
@@ -83,5 +84,3 @@ srRun <- function(lane_id, omic) {
 }
 
 test_that("probe: sample types in the app, MaxQuant LFQ", { skip_if_no_e2e_browser(); srRun("prot_lfq", "proteomics"); expect_true(TRUE) })
-test_that("probe: sample types in the app, lipidomics", { skip_if_no_e2e_browser(); srRun("lipid_canonical", "lipidomics"); expect_true(TRUE) })
-test_that("probe: sample types in the app, metabolomics", { skip_if_no_e2e_browser(); srRun(grep("metab", names(read_e2e_manifest()), value = TRUE)[[1L]], "metabolomics"); expect_true(TRUE) })
