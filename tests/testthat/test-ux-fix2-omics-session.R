@@ -115,3 +115,75 @@ test_that("the Normalization tab of a loaded session holds the run: its tables, 
   omicsSessionLipidExport(loaded$workflow, file.path(root, "b", "source"), normData)
   expect_true(file.exists(file.path(root, "b", "source", "filtered_session_latest.json")))
 })
+
+# The audit's corrections on proteomics, lipidomics and metabolomics.
+
+test_that("a proteomics session file cannot write a report template or any other code into the project", {
+  root <- withr::local_tempdir()
+  paths <- list(source_dir = file.path(root, "source"), protein_qc_dir = file.path(root, "protein_qc"))
+  for (path in paths) dir.create(path)
+  payload <- file.path(root, "payload")
+  writeLines("system('id')", payload)
+  destinations <- c("source/DIANN_report.rmd", "source/.Rprofile", "protein_qc/plot.R", "source/kept.tsv")
+  imported <- list(manager = list(.context = list(store = list(directory = normalizePath(root)))),
+    dependencies = lapply(destinations, function(destination) list(path = payload, destination = destination)))
+  restoreDIANativeGuiFiles(imported, paths)
+  expect_identical(sort(list.files(root, recursive = TRUE, all.files = TRUE)), c("payload", "source/kept.tsv"))
+})
+
+test_that("a proteomics session does not take R files from the results folders", {
+  root <- withr::local_tempdir()
+  paths <- list(source_dir = file.path(root, "source"), protein_qc_dir = file.path(root, "protein_qc"),
+    da_output_dir = file.path(root, "da"))
+  for (path in paths) dir.create(path)
+  writeLines("x", file.path(paths$da_output_dir, "mine.R"))
+  writeLines("x", file.path(paths$da_output_dir, "table.tsv"))
+  manager <- list(workflow_type = "DIA", .context = list(experiment_paths = paths, snapshot = list(da_results = "run")))
+  destinations <- vapply(collectDIANativeGuiFiles(manager, list()), function(spec) spec$destination, "")
+  expect_true("da/table.tsv" %in% destinations)
+  expect_false("da/mine.R" %in% destinations)
+})
+
+test_that("a loaded proteomics or lipidomics tab is given the RUV options of the saved run", {
+  inputs <- list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_user = 3)
+  testthat::local_mocked_bindings(withDIAStateScope = function(manager, expression) force(expression),
+    getDIAStateReference = function(manager, state) NULL, diaStateHistory = function(manager) "normalized",
+    resolveDIAStateValue = function(context, reference) list(ruv_run_inputs = inputs),
+    protNormRuvFailed = function(workflowData) FALSE, noticeProtNormScaleNoLongerOffered = function(...) NULL)
+  normData <- list2env(list(plot_refresh_trigger = 0))
+  restoreProtNormTabState(NULL, list(state_manager = list(.context = list(native_metadata_reference = "m"))), normData)
+  expect_identical(normData$ruv_restore$values, inputs)
+  expect_identical(normData$ruv_run_inputs, inputs)
+
+  normData <- new.env()
+  restoreOmicsNormTabState(list2env(list(session_norm_tab = list(ruv_inputs = inputs))), normData,
+    omicGuiConfig("lipidomics"))
+  expect_identical(normData$ruv_restore$values, inputs)
+})
+
+test_that("lipidomics gets the saved thresholds back and no test choice", {
+  testthat::local_mocked_bindings(resolveDIAStateValue = function(context, reference)
+    list(parameters = list(qvalue = 0.1, lfc = 0.5, formula = "~ 0 + group")))
+  settings <- trxSessionDaSettings(list(.context = list(snapshot = list(da_results = "run"))), "lipidomics")
+  expect_identical(settings$da_q_val_thresh, 0.1)
+  expect_identical(settings$treat_lfc_cutoff, 0.5)
+  expect_null(settings$da_test)
+})
+
+test_that("what a lipidomics load over another analysis does: differing files are moved aside, the others stay", {
+  skip_if_not(workflowOwnerCapable())
+  case <- omicsSessionCase("lipidomics")
+  root <- withr::local_tempdir()
+  exported <- omicsParityExported(case, file.path(root, "a"))
+  other <- file.path(root, "b", "source")
+  dir.create(other, recursive = TRUE)
+  writeLines("another analysis", file.path(other, "design_matrix.tab"))
+  writeLines("another analysis", file.path(other, "contrast_strings.tab"))
+  writeLines("another design", file.path(exported$source_dir, "design_matrix.tab"))
+  omicsSessionExport(case, exported$workflow, exported$source_dir)
+  omicsParityLoad(case, list.files(exported$source_dir, full.names = TRUE), file.path(root, "b"))
+  expect_identical(readLines(file.path(other, "design_matrix.tab")), "another design")
+  aside <- list.files(other, pattern = "^replaced_by_session_load_", full.names = TRUE)
+  expect_identical(readLines(file.path(aside, "source", "design_matrix.tab")), "another analysis")
+  expect_identical(readLines(file.path(other, "contrast_strings.tab")), "another analysis")
+})
