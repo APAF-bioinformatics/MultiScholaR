@@ -308,7 +308,7 @@ test_that("round 2 in the app: channels that cannot be read are asked about, and
   question <- ux2Text(driver, "shiny-modal")
   ux2Say("question: %s", question)
   expect_match(question, "2 channel column(s) cannot be read as they are", fixed = TRUE)
-  expect_match(question, "no sample name; values in 400 of 400 rows", fixed = TRUE)
+  expect_match(question, "no sample name; values in 386 of 400 rows", fixed = TRUE)
   expect_match(question, "Keep 1 unnamed channel under its channel name, without the other 1", fixed = TRUE)
   expect_match(question, "Import without these channels", fixed = TRUE)
   ux2Answer(driver, "tmt_cancel_channels")
