@@ -128,7 +128,7 @@ uxIntegrationFixStages <- function() {
       files <- list.files(fixBase(x), pattern = "^integration_report", recursive = TRUE)
       fixNote(x, length(files) == 1L && !fixHas(shown, "not saved yet"), "G1-25 record written after results saved", shown)
       bar <- x$driver$get_js("Array.from(document.querySelectorAll('.stepper-step')).map(function(e){return e.innerText.replace(/\\s+/g,' ')+' ['+e.className+']';}).join(' | ')")
-      fixNote(x, fixHas(bar, "Sample Matching") && fixHas(bar, "Enrichment (optional)"), "G3-33 step names", bar)
+      fixNote(x, fixHas(bar, "Sample Matching") && fixHas(bar, "Enrichment (optional)") && !fixHas(bar, "(optional) (optional)"), "G3-33 step names", bar)
       green <- x$driver$get_js("(function(){var e=document.querySelector('[data-testid=\"integration-record-status\"] .alert-success');return e?getComputedStyle(e).backgroundColor:'';})()")
       fixNote(x, identical(green, "rgb(0, 112, 60)"), "G5-20 darker green", green)
       role <- x$driver$get_js("document.getElementById('integration_workflow-record-record_status').getAttribute('role')")
