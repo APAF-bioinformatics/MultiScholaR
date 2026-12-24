@@ -1,0 +1,26 @@
+{
+  "requested_by": "Audit of sample types (VAL-1253): marks in the running app, DIA, limpa, TMT, transcriptomics",
+  "label": "auditsr-app-29d287137",
+  "package_commit": "29d28713714eaa9164485ca97f0ff3b6ba0e2a07",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-sr-app.R",
+    "test-zz-audit-sr-apptrx.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
