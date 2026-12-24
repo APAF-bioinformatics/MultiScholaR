@@ -1,1 +1,1 @@
-windows: da-proof
+windows: da-base-limpa-1 da-base-limpa-2 da-base-limpa-3 da-base-limpa-4 da-base-limpa-5 da-head-limpa-1 da-head-limpa-2 da-head-limpa-3 da-head-limpa-4 da-head-limpa-5 da-head-dia-1 da-head-dia-2 da-head-dia-3 da-head-dia-4 da-head-dia-5 
