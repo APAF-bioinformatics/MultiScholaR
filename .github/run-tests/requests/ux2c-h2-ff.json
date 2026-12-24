@@ -1,0 +1,20 @@
+{
+  "requested_by": "ux fix2 session-c: parity audit tests on the code before",
+  "label": "ux2c-h2-ff",
+  "package_commit": "24ed7bc71bc860de28d5f63a3b1e0f41f1e9272a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-h2.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 35,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
