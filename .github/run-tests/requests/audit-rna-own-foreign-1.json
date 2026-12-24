@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: an edited report template in a session file",
+  "label": "audit-rna-own-foreign-1",
+  "package_commit": "14949c0fb32d71e0d9d9bee80eb9188814a3231c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzrna-foreign.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
