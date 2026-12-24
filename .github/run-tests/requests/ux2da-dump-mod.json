@@ -1,0 +1,34 @@
+{
+  "requested_by": "UX audit fix lane da: record the changed frozen captures",
+  "label": "ux-fix2-da ux2da-dump-mod",
+  "package_commit": "4ecfbaf6092d4d5c2125858bbde402f80fecd9c3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "probe/dump.R",
+      "args": [
+        "test-omic-da-module.R",
+        "test-omic-summary-module.R"
+      ],
+      "env": {},
+      "out": "probe-out",
+      "out_pattern": "",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
