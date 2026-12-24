@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX review round two, lane undo: audit corrections, fail-first for H1/H2",
+  "label": "UX undo lane: new tests for audit H1/H2, head",
+  "package_commit": "ac316fcd4772167aed53162b2feeb10ce5903b62",
+  "base_commit": "bf5a7e31dbc2f89445bc23932ee1af8e69c79ef6",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-undo-1224b.R",
+    "test-prot-norm-core.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
