@@ -13,7 +13,8 @@ const ROUTE = process.argv[2];
 const E2E = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'e2e');
 const LANES = JSON.parse(fs.readFileSync(path.join(E2E, 'manifest.json'), 'utf8')).lanes;
 const LANE_ID = { dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
-  'dia-stuck': 'prot_dia', 'lfq-stuck': 'prot_lfq', 'dia-path': 'prot_dia' };
+  'dia-stuck': 'prot_dia', 'lfq-stuck': 'prot_lfq', 'dia-path': 'prot_dia',
+  'path-space': 'prot_dia', 'path-accent': 'prot_dia' };
 let lane; let omic; let short; let W; let STEP; let TABSET; let TAB;
 // The lane the steps below drive; a second omic or project switches it inside one running application.
 function use(laneId) {
@@ -34,7 +35,9 @@ const I = (x) => `[id="${x}"]`;
 
 const HOME = os.homedir();
 const DOWN = path.join(HOME, 'Downloads');
-const PROJECTS = path.join(L.WORK, 'projects', ROUTE === 'dia-path' ? 'Analyse données é' : ROUTE);
+// path-space and path-accent split dia-path's two characters: a space only, a non-ASCII letter only.
+const FOLDER = { 'dia-path': 'Analyse données é', 'path-space': 'Analyse data', 'path-accent': 'Analyse-données' };
+const PROJECTS = path.join(L.WORK, 'projects', FOLDER[ROUTE] || ROUTE);
 const LABEL = 'evidence';
 const BASE = path.join(PROJECTS, LABEL);
 let page = null;
@@ -484,9 +487,32 @@ async function stuckRoute() {
   log('project tree', L.tree(BASE, 4000).slice(0, 700));
 }
 
+// The application's own worker logs (they say why a step's process stopped); copied beside the screenshots.
+function workerLogs() {
+  const found = [];
+  const walk = (dir, depth) => {
+    let list = [];
+    try { list = fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return; }
+    for (const e of list) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) { if (depth < 9 && !/^(node_modules|R|python|library)$/.test(e.name)) walk(p, depth + 1); }
+      else if (/^worker-.*\.log$/.test(e.name)) found.push(p);
+    }
+  };
+  for (const d of [HOME, L.WORK, os.tmpdir()]) walk(d, 0);
+  log('worker logs found', String(found.length), found.slice(0, 3).map(rel));
+  found.slice(0, 4).forEach((p, i) => { try { fs.writeFileSync(path.join(L.OUT, `worker-${i + 1}.log`), fs.readFileSync(p, 'utf8').slice(-20000)); } catch (e) { log('worker log unreadable', e.message.slice(0, 200)); } });
+}
+
+async function pathRoute() {
+  await start();
+  await step('setup', setup); await step('import', importData); await step('design', design); await step('qc', qc);
+  workerLogs();
+}
+
 L.scenario(ROUTE, async () => {
   log('tested commit of the application', process.env.MSR_PACKAGE_COMMIT || 'see VERSION in the shell log');
-  await (ROUTE.endsWith('-stuck') ? stuckRoute() : fullRoute());
+  await (ROUTE.startsWith('path-') ? pathRoute() : ROUTE.endsWith('-stuck') ? stuckRoute() : fullRoute());
   await L.stop();
   fs.writeFileSync(path.join(L.OUT, 'DONE'), `${seq}\n`);
 }, 41);
