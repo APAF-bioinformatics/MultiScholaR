@@ -539,6 +539,7 @@ async function saveAllRoute() {
     await goTab('da');
     log('volcano tab', String(await page.eval(`(()=>{const a=Array.from(document.querySelectorAll('[id^="${W}"] a[data-toggle="tab"], [id^="${W}"] a[data-bs-toggle="tab"]')).filter(x=>x.offsetParent&&/volcano/i.test(x.innerText))[0];if(!a)return null;a.click();return a.innerText.trim()})()`)));
     await sleep(8000); await settle(300000);
+    if (omic === 'metabolomics' || omic === 'lipidomics') { await page.set(id('da', 'volcano_assay'), lane.assays.filter(Boolean)[0]); await sleep(8000); await settle(300000); }
   });
   const doc = `Array.from(document.querySelectorAll('[id$="volcano_glimma"]')).map(e=>e.querySelector('iframe')).find(f=>f&&f.offsetParent)`;
   await page.waitFor(`(()=>{const f=${doc};return f&&f.contentDocument&&Array.from(f.contentDocument.querySelectorAll('a')).some(a=>a.innerText==='Save All')})()`, 300000, 'Save All');
@@ -548,8 +549,11 @@ async function saveAllRoute() {
   await page.eval(`(()=>{const f=${doc};f.scrollIntoView({block:'start'});f.contentDocument.querySelector('.saveSubset').scrollIntoView({block:'center'});})()`);
   await sleep(1500);
   const button = await centre("f.contentDocument.querySelector('.saveSubset')");
-  await mouse('mouseMoved', button); await sleep(1500);
+  // Glimma's "Save Data" opens its list on a click
+  const click = async (at) => { await mouse('mouseMoved', at); await sleep(300); await mouse('mousePressed', at); await mouse('mouseReleased', at); };
+  await click(button); await sleep(1500);
   const link = await centre("Array.from(f.contentDocument.querySelectorAll('a')).find(a=>a.innerText==='Save All')");
+  log('pressing', { button, link, shown: await page.eval(`(()=>{const f=${doc};return Array.from(f.contentDocument.querySelectorAll('a')).find(a=>a.innerText==='Save All').offsetParent!==null})()`) });
   await mouse('mouseMoved', link); await sleep(1000); shot(`${ROUTE}-before-press`);
   const known = new Set(L.windows().map((w) => w.id));
   const before = snapshot();
