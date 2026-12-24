@@ -1339,8 +1339,7 @@ buildProtDesignSaveResultsPayload <- function(
     dataCln,
     contrastData,
     configList,
-    formulaString,
-    suggestRoles = TRUE
+    formulaString
 ) {
     # A18: two runs with one name, or a run with no name, are refused before anything is dropped.
     nameRefusal <- protDesignRunNameRefusal(designMatrix$Run)
@@ -1353,9 +1352,7 @@ buildProtDesignSaveResultsPayload <- function(
     if (length(unassigned)) {
         return(omicsDesignUnassignedText(unassigned))
     }
-    # VAL-1253: blank and empty samples leave the design here; pooled and QC samples stay, marked.
-    settled <- settleOmicsSampleRoles(designMatrix, currentRemovedSamples, suggest = suggestRoles)
-    designMatrixFinal <- settled$design |>
+    designMatrixFinal <- designMatrix |>
         dplyr::filter(!is.na(group) & group != "") |>
         dplyr::filter(!Run %in% currentRemovedSamples) |>
         # group + replicates names a biological sample for downstream technical-replicate grouping; KIT-222: the
@@ -1378,15 +1375,14 @@ buildProtDesignSaveResultsPayload <- function(
 
     configListFinal <- configList
     configListFinal[["deAnalysisParameters"]][["formula_string"]] <- formulaString
-    configListFinal <- recordOmicsRemovedSamples(configListFinal, settled$removed)
 
     list(
         design_matrix = designMatrixFinal,
         data_cln = dataClnFinal,
-        contrasts_tbl = omicsOfferedContrasts(buildProtDesignSaveResultsContrastsTable(
+        contrasts_tbl = buildProtDesignSaveResultsContrastsTable(
             contrastData = contrastData,
             formulaString = formulaString
-        ), settled$design),
+        ),
         config_list = configListFinal
     )
 }

@@ -230,7 +230,7 @@ setMethod(f="peptideMissingValueImputationLimpa"
             }
 
             tryCatch({
-              dpcfit <- limpa::dpc(omicsDpcFitMatrix(y_peptide, theObject@design_matrix, theObject@sample_id))
+              dpcfit <- limpa::dpc(y_peptide)
 
               slope_interpretation <- if (dpcfit$dpc[2] < 0.3) {
                 "nearly random missing"

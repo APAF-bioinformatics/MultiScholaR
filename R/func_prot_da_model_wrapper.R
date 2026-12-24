@@ -191,11 +191,6 @@ daAnalysisWrapperFunction <- function(
       stop("FATAL: The quantified_elist is missing from the object's args. It should have been created by proteinMissingValueImputationLimpa.")
     }
 
-    # VAL-1253: pooled and QC samples are not in the model.
-    theObject <- omicsModelObject(theObject)
-    modelled <- as.character(theObject@design_matrix[[theObject@sample_id]])
-    if (ncol(y_elist_filtered) != length(modelled)) y_elist_filtered <- y_elist_filtered[, modelled]
-
     # Create design matrix for dpcDA
     design_matrix_for_dpcde <- model.matrix(as.formula(formula_string), asOmicsDesignLabels(theObject@design_matrix))
 

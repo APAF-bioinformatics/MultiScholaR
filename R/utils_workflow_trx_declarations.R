@@ -218,8 +218,7 @@ trxExpressionFilterOperation <- function(binding, protected = FALSE) {
         kernel = function(object, parameters, store) {
             x <- trxAssayInputs(object)
             listed <- qcProtectedFeatures(parameters)
-            f <- trxExpressionFilter(x$counts, x$design$group, protected = listed,
-                excluded = colnames(x$counts) %in% omicsExcludedRuns(x$design, object@sample_id))
+            f <- trxExpressionFilter(x$counts, x$design$group, protected = listed)
             kept <- which(f$keep_expr)[f$keep_var]
             table <- object@count_data[[1L]][kept, , drop = FALSE]
             rownames(table) <- NULL
@@ -250,9 +249,6 @@ trxPartitionedFilter <- function(binding, store, label, protected = character())
         median_lib_size = stats::median(effective))
     runs <- colnames(x$counts)
     group <- x$design$group
-    excluded <- runs %in% omicsExcludedRuns(x$design, "Run")
-    if (any(excluded)) statistics$min_sample_size <- trxFilterMinSampleSize(group[!excluded])
-    if (any(excluded) && !omicsPooledInThreshold()) statistics$median_lib_size <- stats::median(effective[!excluded])
     id_column <- x$id_column
     x <- dge <- NULL
     kept_expr <- 0L
@@ -260,13 +256,12 @@ trxPartitionedFilter <- function(binding, store, label, protected = character())
     page_filter <- function(page) {
         if (!nrow(page)) return(page)
         m <- as.matrix(page[, runs, drop = FALSE])
-        keep <- if (!any(excluded)) edgeR::filterByExpr(m, group = group, lib.size = effective) else
-            trxFilterKeepCounted(m, excluded, effective, statistics)
+        keep <- edgeR::filterByExpr(m, group = group, lib.size = effective)
         # KIT-312: the supplied controls are exempt from this mask only (the zero-variance rule below still applies).
         passed <- keep
         if (length(protected)) keep <- keep | as.character(page[[id_column]]) %in% protected
         kept_expr <<- kept_expr + sum(keep)
-        variable <- if (any(keep)) apply(m[keep, !excluded, drop = FALSE], 1, stats::var) > 0 else logical()
+        variable <- if (any(keep)) apply(m[keep, , drop = FALSE], 1, stats::var) > 0 else logical()
         out <- page[which(keep)[variable], , drop = FALSE]
         if (length(protected)) {
             rescued <- which(keep & !passed)
@@ -713,13 +708,6 @@ trxDaFit <- function(counts, pdata, formula, da_test = NULL) {
     requireOptionalPackage("edgeR", "the transcriptomics differential expression")
     dge_final <- edgeR::DGEList(counts = counts, group = pdata$group)
     dge_final <- edgeR::calcNormFactors(dge_final, method = "TMM")
-    # VAL-1253: pooled and QC samples take part in the TMM factors, as before, and not in the model.
-    modelled <- omicsDesignSampleRoles(pdata) == "sample"
-    if (!all(modelled)) {
-        dge_final <- dge_final[, modelled]
-        counts <- counts[, modelled, drop = FALSE]
-        pdata <- droplevels(pdata[modelled, , drop = FALSE])
-    }
     design_final <- trxDaModelMatrix(pdata, formula)
     # KIT-331 (VAL-814): with no residual degree of freedom there is no dispersion and no test. The fold changes come
     # from the Poisson fit (dispersion 0; for a model of group means alone the maximum-likelihood coefficients are the
@@ -1678,7 +1666,6 @@ transcriptomicsDeclarationBinding <- list(
     # The shared DA declaration's edgeR QL settings, design, halves and model record (decision 2).
     da_fixed = list(model = "edgeR_QL", dispersion_robust = TRUE, fit_robust = TRUE, adjust = "BH", treat = FALSE),
     da_design = trxDaDesign,
-    da_fit_takes_pooled = TRUE, # VAL-1253: `trxDaFit` takes them out after its TMM factors
     da_preflight = trxDaPreflight,
     da_assay_input = trxDaAssayInput,
     da_fit = function(data, design, formula_string, sample_id, ..., da_test = NULL) trxDaFit(data, design, formula_string, da_test = da_test),
