@@ -784,6 +784,7 @@ async function oneRun(mode, arm, i) {
       r.shownAtPress = String(await detail()).replace(/\s+/g, ' ').slice(0, 300);
       r.runStillShown = /Running normalization pipeline/i.test(r.shownAtPress);
     } else {
+      await page.testid(`${short}-norm-run`);
       await sleep(8000); await settle(600000, 4000);
       r.runDoneAfter = (Date.now() - t0) / 1000;
       if (arm === 'S') await sleep(30000);
