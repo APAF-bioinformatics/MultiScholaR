@@ -16,5 +16,6 @@
   "scripts": [],
   "fetch_refs": [],
   "blas": "reference",
-  "os": "ubuntu-22.04"
+  "os": "ubuntu-22.04",
+  "base_commit": "731c4ea2c025295e308dc801f13d1b28c031d90e"
 }
