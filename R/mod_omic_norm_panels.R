@@ -825,6 +825,8 @@ omicNormRuvLegacyResult <- function(design = "legacy") omicNormRuvDesignResult(d
 #' @noRd
 omicNormSetRuvDesignResult <- function(normData, result, omic = NULL) {
     if (!omicGuiRuvDesignEnabled(omic) || is.null(normData)) return(invisible(NULL))
+    # Test only, to measure the table's colours: a number where the small lane's association is not one.
+    result$assays <- lapply(result$assays, function(x) { if (is.list(x$association)) x$association$ruv_group_association <- 0.4; x })
     normData$ruv_design_result <- result
     invisible(result)
 }
