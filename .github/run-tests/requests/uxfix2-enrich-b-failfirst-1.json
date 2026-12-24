@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux-fix2 enrich lane, second pass: fail-first, new tests on the code before",
+  "label": "ux-fix2 enrich second pass fail-first",
+  "package_commit": "3bb384ccca0e23fa6ba722f570fae1bd7650bd37",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-enrich.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
