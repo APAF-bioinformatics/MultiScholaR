@@ -1,0 +1,20 @@
+{
+  "requested_by": "ux fix2 session parity: mismatched-assay test before the fix (fail-first)",
+  "label": "ux2par-d-ff-assay",
+  "package_commit": "2b8d25405c604a680abcc8daec80304e3f88e6ee",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
