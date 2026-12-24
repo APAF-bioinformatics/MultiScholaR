@@ -698,13 +698,14 @@ test_that("W6 F104-04: trx's shared finalise reads a structural shell (no validi
         mod_omic_qc_finalize_server("s4_finalize", fixture$workflow, "transcriptomics", "kit104", config)
     }, {
         session$setInputs(`s4_finalize-finalize_qc` = 1L)
+        session$setInputs(`s4_finalize-finalize_without_filter` = 1L) # G1-32: no filter was applied; the question is answered
         session$flushReact()
         held$text <- output$`s4_finalize-finalize_results`
     }))))
     history <- owner$getHistory()
     expect_identical(history, c("initial", "trx_raw_data_s4", "trx_qc_complete"))
     expect_identical(fixture$workflow$tab_status$quality_control, "complete")
-    expect_identical(held$text, omicQcFinalizeText(sum(meta$assay_rows), NULL, history, config))
+    expect_identical(held$text, omicQcFinalizeText(sum(meta$assay_rows), NULL, history, config, "transcriptomics"))
     expect_identical(notes$notes, "[message] QC complete! Proceed to Normalization.")
 })
 

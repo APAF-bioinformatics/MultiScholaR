@@ -130,7 +130,8 @@ setMethod(
                         shape_variable = shape_variable,
                         label_column = label_column,
                         title = assay_title,
-                        geom.text.size = font_size
+                        geom.text.size = font_size,
+                        values_scale = pcaScaleFromRecord(theObject@args$log_transformed)
                     )
                 },
                 error = function(e) {

@@ -1,0 +1,41 @@
+# S-5, one rule everywhere: the internal-standard split of duplicate resolution searches the annotation column, or the
+# identifier column when the table has no annotation column.
+
+s5bResolve <- function(omic, annotation_column, table) {
+    fields <- list(design_matrix = data.frame(Run = c("S1", "S2")), sample_id = "Run",
+        annotation_id_column = annotation_column, internal_standard_regex = "^ISTD")
+    object <- if (omic == "lipid") {
+        do.call(methods::new, c(list("LipidomicsAssayData", lipid_data = list(A = table), lipid_id_column = "id"), fields))
+    } else {
+        do.call(methods::new, c(list("MetaboliteAssayData", metabolite_data = list(A = table),
+            metabolite_id_column = "id"), fields))
+    }
+    resolved <- suppressWarnings(suppressMessages(resolveDuplicateFeatures(object)))
+    result <- methods::slot(resolved, paste0(if (omic == "lipid") "lipid" else "metabolite", "_data"))$A
+    result[order(result$id), c("id", "S1", "S2")]
+}
+
+s5bTable <- function(omic) {
+    table <- tibble::tibble(id = c("ISTD_1", "ISTD_1", "X", "X"), name = c("Mix", "Mix", "a", "b"),
+        S1 = c(10, 30, 5, 50), S2 = c(20, 40, 15, 60))
+    names(table)[2] <- if (omic == "lipid") "lipid" else "metabolite"
+    table
+}
+
+test_that("without an annotation column the split finds the standards by their identifier", {
+    for (omic in c("lipid", "metab")) {
+        for (none in list(NA_character_, "")) {
+            resolved <- s5bResolve(omic, none, s5bTable(omic))
+            expect_identical(resolved$id, c("Mix_1", "Mix_2", "X"), info = omic)
+            expect_identical(resolved$S1, c(30, 10, 50), info = omic)
+        }
+    }
+})
+
+test_that("with an annotation column only that column is searched", {
+    for (omic in c("lipid", "metab")) {
+        table <- s5bTable(omic)
+        table$annotation <- c("a1", "a2", "a3", "a4")
+        expect_identical(s5bResolve(omic, "annotation", table)$id, c("ISTD_1", "X"), info = omic)
+    }
+})

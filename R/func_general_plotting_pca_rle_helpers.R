@@ -45,12 +45,26 @@ formatPcaPercentExplained <- function(proportion) {
 
 #' G3-27: what a PCA was drawn from, in words: the features used of all, and a caution when they are too few.
 #' @param used,all Features used and in the table. @param cv_percentile The CV percentile of the selection.
-#' @return One or two lines.
+#' @param values_scale The line on the scale of the values, or NULL where the caller does not know it.
+#' @return One to three lines.
 #' @noRd
-pcaFeatureCaption <- function(used, all, cv_percentile) {
+pcaFeatureCaption <- function(used, all, cv_percentile, values_scale = NULL) {
   drawn <- if (used < all) sprintf("Drawn from the %d most variable of %d features (top %d%% by coefficient of variation).",
     used, all, as.integer(round((1 - cv_percentile) * 100))) else sprintf("Drawn from all %d features.", all)
-  paste(c(drawn, if (used < 3L) "Too few features for a PCA; read it with care."), collapse = "\n")
+  paste(c(drawn, values_scale, if (used < 3L) "Too few features for a PCA; read it with care."), collapse = "\n")
+}
+
+#' G3-27: the line on the scale of a lipid or metabolite table, from the object's record of its log2 step.
+#' @noRd
+pcaScaleFromRecord <- function(logged) {
+  if (isTRUE(logged)) "Values: log2." else "Values: as imported (the app has not log2 transformed them)."
+}
+
+#' G3-27: the line on the scale of a protein or peptide table. These objects record no scale; a log2 intensity cannot
+#' reach 64.
+#' @noRd
+pcaScaleFromValues <- function(values) {
+  if (any(values[is.finite(values)] > 64)) "Values: intensities, not log2 transformed." else "Values: log2 intensities."
 }
 
 # ----------------------------------------------------------------------------
@@ -114,6 +128,7 @@ plotPcaHelper <- function(data,
                           label_column = NULL,
                           title, geom.text.size = 11, ncomp = 2,
                           cv_percentile = 0.90,
+                          values_scale = NULL,
                           ...) {
   checkMem <- function(step) {
     checkMemoryBoth(step, context = "plotPcaHelper")
@@ -332,7 +347,7 @@ plotPcaHelper <- function(data,
     geom_point(size = 3) +
     xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "% of the variance)", sep = "")) +
     ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "% of the variance)", sep = "")) +
-    labs(title = title, caption = pcaFeatureCaption(nrow(data_filtered), nrow(data), cv_percentile)) +
+    labs(title = title, caption = pcaFeatureCaption(nrow(data_filtered), nrow(data), cv_percentile, values_scale)) +
     theme(legend.title = element_blank()) +
     scale_x_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
     scale_y_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3))

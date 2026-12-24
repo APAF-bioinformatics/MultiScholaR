@@ -1118,7 +1118,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             if (is.null(owner)) owner <- newWorkflowExecutionController(manager, application)
             action$owner <- owner
             action$phase <- "running"
-            action$worker_request_id <- runWorkflowAction(operation_name, list(state = input %||% getWorkflowStateReference(manager)),
+            action$worker_request_id <- runWorkflowAction(operation_name, list(state = input %||% workflowActionInputReference(operation_name, manager)),
                 parameters, owner, reservation = action$reservation,
                 completion_context = context %||% workflowManagedCompletionContext(operation_name, workflow_data))
             managed_action(action)
@@ -3555,8 +3555,24 @@ workflowActionWorkerDeadline <- function(operation, policy) {
 #' @noRd
 assertWorkflowActionInputSelected <- function(operation, manager, input_references) {
     if (identical(input_references$state, getWorkflowStateReference(manager)) ||
+        identical(input_references$state, workflowActionInputReference(operation, manager)) ||
         isTRUE(workflowActionSpec(operation)$named_input)) return(invisible(NULL))
     cli::cli_abort("action input is not the selected immutable checkpoint", class = "workflow_execution_stale")
+}
+
+#' The table an operation reads: the head, except that the Q-value filter pressed after later steps reads the imported
+#' table (G1-32: it needs the columns and rows the import holds).
+#' @param operation,manager Registered operation identifier and the owner's state manager.
+#' @return A saved state reference.
+#' @noRd
+workflowActionInputReference <- function(operation, manager) {
+    if (identical(operation, "peptide_qvalue_filter")) {
+        history <- as.character(unlist(manager$.context$snapshot$state_history))
+        if ("raw_data_s4" %in% history && !"qvalue_filtered" %in% history) {
+            return(getWorkflowStateReference(manager, "raw_data_s4"))
+        }
+    }
+    getWorkflowStateReference(manager)
 }
 
 #' Validate the registered scientific role without collecting assay data.

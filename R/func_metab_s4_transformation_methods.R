@@ -345,8 +345,8 @@ setMethod(
                 message(sprintf("Using column(s) '%s' to identify ITSDs.", paste(itsd_pattern_columns, collapse = "', '")))
             }
 
-            # Validate regex is available for regex mode
-            if (!regex_usable && !length(flagged)) {
+            # An import with no pattern is "no standards": each assay says so.
+            if (!regex_usable && !length(flagged) && !omicsItsdSearchFallsBack()) {
                 stop("The `internal_standard_regex` slot is empty and no manual itsd_feature_ids provided. Cannot identify ITSDs.")
             }
         }
@@ -439,7 +439,7 @@ setMethod(
             ids_mode <- use_manual_itsd || length(assay_itsd_ids) > 0
             if (!ids_mode) {
                 if (!regex_usable) {
-                    notApplied("no_pattern_column", sprintf(
+                    notApplied(if (length(flagged)) "no_pattern_column" else "no_import_pattern", sprintf(
                         "Assay '%s': No ITSD pattern and no flagged internal standards. Cannot identify ITSDs. Skipping normalization.",
                         assay_index_name))
                     return(assay_tibble)
