@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 import-prot round 2: browser file again on the final head (one expected message in the test was wrong)",
+  "label": "uximportb-browserlast-f33c49ec",
+  "package_commit": "f33c49ec5f95ee9c871ed14a532bf567f718a03f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
