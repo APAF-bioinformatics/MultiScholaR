@@ -33,9 +33,9 @@ wideLane <- function(n, omic, ids = "text", norm = "cyclicloess", n2 = 60L, cont
   auditSave(design, file.path(dir, "design.tsv"))
   make <- function(k, seed) {
     x <- auditWide(k, design$sample, design$group, seed, missing_group = if (k > 20) c(3L, 7L) else 2L)
-    number <- seq_len(k); if (k >= 60) number[58:60] <- c(100000, 200000, 1000000)
+    number <- seq_len(k); if (k >= 60 && ids != "plain") number[58:60] <- c(100000, 200000, 1000000)
     label <- format(number, scientific = FALSE, trim = TRUE)
-    id <- switch(ids, text = paste0("F", label), numeric = label, zeros = sprintf("%07d", as.integer(number)))
+    id <- switch(ids, text = paste0("F", label), numeric = label, plain = label, zeros = sprintf("%07d", as.integer(number)))
     if (omic == "lipidomics") data.frame(LipidName = id, LipidClass = rep_len(c("TG", "PC", "PE"), k), FattyAcid = "16:0", IonType = "[M+H]+",
       BaseRt = 5 + seq_len(k) / 100, CalcMz = 700 + seq_len(k), Grade = "A", x, check.names = FALSE) else
       data.frame(Feature.Name = id, Name = ifelse(seq_len(k) %in% c(4, 8), "Leucine", paste0("met", seq_len(k))), m.z = 100 + seq_len(k), Retention.Time = 1 + seq_len(k) / 50, x, check.names = FALSE)
@@ -83,6 +83,7 @@ for (o in c("lipidomics", "metabolomics")) local({
   omic <- o; s <- substr(omic, 1, 5)
   lanes[[paste0(s, "_text")]] <<- function(n) wideLane(n, omic, "text", more = views)
   lanes[[paste0(s, "_num")]] <<- function(n) wideLane(n, omic, "numeric")
+  lanes[[paste0(s, "_plain")]] <<- function(n) wideLane(n, omic, "plain")
   lanes[[paste0(s, "_numnone")]] <<- function(n) wideLane(n, omic, "numeric", norm = "none")
   lanes[[paste0(s, "_textnone")]] <<- function(n) wideLane(n, omic, "text", norm = "none")
   lanes[[paste0(s, "_zeros")]] <<- function(n) wideLane(n, omic, "zeros", norm = "none")
@@ -94,6 +95,7 @@ for (o in c("lipidomics", "metabolomics")) local({
 trxLane <- function(n, ids = "text", ruv = NULL, test = NULL, k = NULL) {
   src <- normalizePath(testthat::test_path("..", "testdata", "e2e", "trx_screen")); dir <- file.path(tempdir(), paste0("in-", n)); dir.create(dir, showWarnings = FALSE)
   x <- utils::read.delim(file.path(src, "counts.tsv"), check.names = FALSE)
+  if (ids == "plain") x$GeneID <- 1000L + seq_len(nrow(x))
   if (ids == "numeric") { x$GeneID <- seq_len(nrow(x)); x$GeneID[298:300] <- c(100000, 200000, 1000000); x$GeneID <- format(x$GeneID, scientific = FALSE, trim = TRUE) }
   auditSave(x, file.path(dir, "counts.tsv"))
   s <- names(x)[-(1:2)]; design <- data.frame(sample = sort(s)); design$group <- ifelse(grepl("^RPMI", design$sample), "RPMI", ifelse(grepl("Sera_03", design$sample), "Late", "Sera"))
@@ -111,6 +113,7 @@ trxLane <- function(n, ids = "text", ruv = NULL, test = NULL, k = NULL) {
 }
 lanes$trx_text <- function(n) trxLane(n); lanes$trx_num <- function(n) trxLane(n, "numeric")
 lanes$trx_auto <- function(n) trxLane(n, ruv = "automatic"); lanes$trx_manual <- function(n) trxLane(n, ruv = "manual", k = 1L)
+lanes$trx_plain <- function(n) trxLane(n, "plain"); lanes$trx_none <- function(n) trxLane(n, ruv = "skip"); lanes$trx_numnone <- function(n) trxLane(n, "numeric", ruv = "skip")
 lanes$trx_voom <- function(n) trxLane(n, test = "limma_voom"); lanes$trx_wilcox <- function(n) trxLane(n, test = "wilcoxon")
 
 for (s in scen) local({
