@@ -1,0 +1,34 @@
+{
+  "requested_by": "ux-fix2 enrich lane (UX audit enrichment repairs): real app on the corrected head, route real_yeast",
+  "label": "ux-fix2 enrich real app yeast 2",
+  "package_commit": "2f477f24d411226fe030054da9bd2ab652f281e6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "real_yeast",
+        "journey"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/real_yeast/journey",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
