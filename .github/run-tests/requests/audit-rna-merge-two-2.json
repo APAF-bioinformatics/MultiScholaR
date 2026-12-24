@@ -1,0 +1,25 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: trx journeys on the merge of da and desktop without this branch",
+  "label": "audit-rna-merge-two-2",
+  "package_commit": "e03f0b65e35e918142c13a09ec8c56999ff349f3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-trx-journey.R",
+    "test-e2e-transcriptomics-screen.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

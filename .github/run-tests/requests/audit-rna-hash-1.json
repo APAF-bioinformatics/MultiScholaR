@@ -1,0 +1,30 @@
+{
+  "requested_by": "Independent audit of ux-fix2-rna-session-1224: tables written by the app in every omic, branch versus base",
+  "label": "audit-rna-hash-1",
+  "package_commit": "8f011000b30c83474246a92c59aaa310ec12888d",
+  "base_commit": "363811903d06cc7553bd0b93e27b3cc0b3049d2f",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-trx-journey.R",
+    "test-e2e-transcriptomics-screen.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
