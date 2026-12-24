@@ -1,0 +1,24 @@
+{
+  "requested_by": "designio-b: probe on base 9cdc1ed5 of the Design page after opening a saved design folder, all omics",
+  "label": "designio-b-probe-cb487bd2",
+  "package_commit": "cb487bd24fb4946fa598cde9b02775f4ddd54977",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-b.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
