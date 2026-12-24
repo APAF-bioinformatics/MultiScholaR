@@ -154,6 +154,7 @@ test_that("KIT-247 E13 (OD-2 (a)): lipidomics, Reset after a Quality Control Rev
         for (i in seq_len(15L)) {
             if (identical(probe$head(), "lipid_raw_data_s4")) break
             kit247Click(api, "qc-intensity-revert_filter")
+            kit247Click(api, "qc-intensity-revert_filter_confirm") # G1-34: the Undo asks first
         }
         reverted <- list(history = probe$history(), head = probe$head())
         probe$clear_notes()

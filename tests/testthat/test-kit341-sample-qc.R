@@ -152,6 +152,7 @@ test_that("KIT-341 the sample tab marks nothing for removal; the chosen samples 
       out$after_remove <- owner$getHistory()
       out$text <- output$sample_results
       session$setInputs(revert_samples = 1L)
+      session$setInputs(revert_samples_confirm = 1L) # G1-34: the Undo asks first
       session$flushReact()
       out$after_revert <- owner$current_state
     }))

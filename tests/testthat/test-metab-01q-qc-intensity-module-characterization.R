@@ -439,7 +439,7 @@ test_that("metabolomics intensity module preserves revert public behavior", {
   expect_identical(captured$reverted_state_name, "baseline_metab_state")
   expect_match(
     captured$output$filter_results,
-    "Reverted to previous state: baseline_metab_state",
+    "Undone. The table is now at: baseline_metab_state",
     fixed = TRUE
   )
   expect_true(any(vapply(

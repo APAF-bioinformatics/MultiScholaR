@@ -271,7 +271,14 @@ metabQcClickBeforeStart <- function(button) {
     session$userData$trigger(TRUE)
     session$flushReact()
     out$at_start <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
+    # G1-34: Undo stops at the design's table and asks first, so a step is applied for a revert to take back.
+    revert <- grepl("revert", button)
+    if (revert) {
+      session$setInputs(`qc-intensity-apply_filter` = 1L)
+      out$applied <- owner$getHistory()
+    }
     click(2L)
+    if (revert) do.call(session$setInputs, stats::setNames(list(1L), paste0("qc-", button, "_confirm")))
     out$after_click <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
   }))))
   as.list(out)
@@ -281,14 +288,15 @@ test_that("KIT-101 F-24: a metab QC apply or revert click made before the QC sub
   design <- c("initial", "metab_raw_data_s4")
   after_click <- list(
     `intensity-apply_filter` = list(history = c(design, "metab_intensity_filtered"), qc = "pending"),
-    `intensity-revert_filter` = list(history = "initial", qc = "pending"),
+    `intensity-revert_filter` = list(history = design, qc = "pending"),
     `duplicates-resolve_duplicates` = list(history = c(design, "metab_duplicates_resolved"), qc = "pending"),
-    `duplicates-revert_duplicates` = list(history = "initial", qc = "pending"),
+    `duplicates-revert_duplicates` = list(history = design, qc = "pending"),
     `s4_finalize-finalize_qc` = list(history = c(design, "metab_qc_complete"), qc = "complete")
   )
   for (button in names(after_click)) {
     out <- metabQcClickBeforeStart(button)
     expect_identical(out$at_start, list(history = design, qc = "pending"), info = button)
+    if (grepl("revert", button)) expect_identical(out$applied, c(design, "metab_intensity_filtered"), info = button)
     # A click after the start runs as before.
     expect_identical(out$after_click, after_click[[button]], info = button)
   }

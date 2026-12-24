@@ -170,7 +170,7 @@ test_that("KIT-101 F-24: a trx QC revert or finalise click made before the QC su
   skip_if_not(workflowOwnerCapable())
   skip_if_not_installed("edgeR")
   design <- c("initial", "trx_raw_data_s4")
-  after_click <- list(`filter-revert_filter` = list(history = "initial", qc = "pending"),
+  after_click <- list(`filter-revert_filter` = list(history = design, qc = "pending"),
     `s4_finalize-finalize_qc` = list(history = c(design, "trx_qc_complete"), qc = "complete"))
   for (button in names(after_click)) {
     fixture <- trxDeclarationsOwner(withr::local_tempdir(), module_ci_trx_corpus())
@@ -190,11 +190,19 @@ test_that("KIT-101 F-24: a trx QC revert or finalise click made before the QC su
       session$userData$trigger(TRUE)
       session$flushReact()
       out$at_start <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
+      # G1-34: Undo stops at the design's table and asks first, so a step is applied for the revert to take back.
+      revert <- grepl("revert", button)
+      if (revert) {
+        session$setInputs(`qc-filter-apply_filter` = 1L)
+        out$applied <- owner$getHistory()
+      }
       click(2L)
+      if (revert) do.call(session$setInputs, stats::setNames(list(1L), paste0("qc-", button, "_confirm")))
       out$after_click <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
     }))))
     closeDIAStateAdapter(owner)
     expect_identical(out$at_start, list(history = design, qc = "pending"), info = button)
+    if (grepl("revert", button)) expect_length(out$applied, 3L)
     # A click after the start runs as before.
     expect_identical(out$after_click, after_click[[button]], info = button)
   }

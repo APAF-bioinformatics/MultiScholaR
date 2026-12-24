@@ -187,6 +187,7 @@ k194Revert <- function(fixture, until = NULL, times = 10L) {
         while (press < times && (is.null(until) || !identical(fixture$workflow$state_manager$current_state, until))) {
             press <- press + 1L
             session$setInputs(revert_filter = press)
+            session$setInputs(revert_filter_confirm = press) # G1-34: the Undo asks first
         }
     })))
     k194Head(fixture)

@@ -777,7 +777,6 @@ runDIAReferenceLimpaNormalisationPassThrough <- function(settings, workflow, nor
   manager <- workflow$state_manager
   withDIAStateScope(manager, function() {
     assertDIAExportReady(manager, allow_action = "normalization")
-    returnDIALimpaToQcTable(manager, norm_data) # G1-06
     source <- getDIAStateReference(manager)
     # GUI audit P-35, KIT-244 (VAL-220 (1)): pressed again on the tab's own RUV state or correlation result, the button
     # keeps the input it designated before; the RUV state as the correlation's input would let the covariates that

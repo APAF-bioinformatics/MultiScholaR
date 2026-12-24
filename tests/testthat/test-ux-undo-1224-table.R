@@ -25,15 +25,29 @@ undo1224Head <- function(fixture) withDIAStateScope(fixture$manager, function() 
 undo1224Components <- function(fixture, reference) withDIAStateScope(fixture$manager, function()
     readDIAStateMetadata(fixture$manager, reference)$data$components)
 
-# The Peptide Count Filter undone and applied again with a stricter setting.
-undo1224Refilter <- function(fixture) undo1224Quiet(withDIAStateScope(fixture$manager, function() {
-    selectDIAStateReference(fixture$manager, "protein_normalised")
-    value <- computeDIAReferenceProteinPeptideCountFilter(fixture$manager, getDIAStateReference(fixture$manager),
-        list(num_peptides_per_protein_thresh = 2, num_peptidoforms_per_protein_thresh = 2))
-    setDIAStepProvenance(fixture$manager, "protein_peptide_count_filter", "whole",
-        c("num_peptides_per_protein_thresh", "num_peptidoforms_per_protein_thresh"), NULL, values = value$config[1:2])
-    finishDIAReferenceProteinStep(fixture$workflow, value, publish = FALSE)
-}))
+# The Peptide Count Filter undone and applied again, stricter until the table differs from the one used before.
+undo1224Refilter <- function(fixture) {
+    before <- undo1224Components(fixture, fixture$norm$normalization_input_reference)
+    for (threshold in 2:20) {
+        undo1224Quiet(withDIAStateScope(fixture$manager, function() {
+            selectDIAStateReference(fixture$manager, "protein_normalised")
+            value <- computeDIAReferenceProteinPeptideCountFilter(fixture$manager, getDIAStateReference(fixture$manager),
+                list(num_peptides_per_protein_thresh = threshold, num_peptidoforms_per_protein_thresh = threshold))
+            setDIAStepProvenance(fixture$manager, "protein_peptide_count_filter", "whole",
+                c("num_peptides_per_protein_thresh", "num_peptidoforms_per_protein_thresh"), NULL, values = value$config[1:2])
+            finishDIAReferenceProteinStep(fixture$workflow, value, publish = FALSE)
+        }))
+        if (!identical(undo1224Components(fixture, undo1224Head(fixture)), before)) return(invisible(threshold))
+    }
+    stop("no threshold changes the fixture's table")
+}
+
+# "Run Normalization & RUV" on DIA with limpa: the tab first leaves an undone table's results behind.
+undo1224Normalise <- function(fixture) undo1224Quiet({
+    withDIAStateScope(fixture$manager, function() returnDIALimpaToQcTable(fixture$manager, fixture$norm))
+    runDIAReferenceLimpaNormalisationPassThrough(list(), fixture$workflow, fixture$norm,
+        function(reference) invisible(NULL))
+})
 
 # The covariates button with the RUV choice "skip" or "covariates"; what the page was told.
 undo1224Press <- function(fixture, mode) {
@@ -65,8 +79,7 @@ test_that("G1-06: after a filter is redone, the covariates step refuses and keep
     expect_error(withDIAStateScope(fixture$manager, function() diaRuvCovariatesSource(fixture$manager, fixture$norm)),
         "has changed since")
     # Normalising again is not enough: the correlation filter has to be applied to the new table too.
-    undo1224Quiet(runDIAReferenceLimpaNormalisationPassThrough(list(), fixture$workflow, fixture$norm,
-        function(reference) invisible(NULL)))
+    undo1224Normalise(fixture)
     expect_error(withDIAStateScope(fixture$manager, function() diaRuvCovariatesSource(fixture$manager, fixture$norm)),
         "has changed since")
     undo1224Correlate(fixture, fixture$norm)
@@ -83,8 +96,7 @@ test_that("G1-06: a project that already used the undone table is repaired by no
     # What the earlier version stored: a RUV state made from the old table on top of the new one.
     undo1224Quiet(withDIAStateScope(fixture$manager, function() fixture$manager$saveState("ruv_covariates",
         resolveDIAStateValue(fixture$manager$.context, old)$data, list(), "undone table")))
-    undo1224Quiet(runDIAReferenceLimpaNormalisationPassThrough(list(), fixture$workflow, fixture$norm,
-        function(reference) invisible(NULL)))
+    undo1224Normalise(fixture)
     expect_identical(fixture$norm$normalization_input_reference$entity_id, current$entity_id)
     expect_false("ruv_covariates" %in% diaStateHistory(fixture$manager))
 })

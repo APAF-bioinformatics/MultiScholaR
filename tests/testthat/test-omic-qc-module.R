@@ -162,26 +162,27 @@ omicQcFrozen <- list(
         prot_qc = "d63c209d7d09e7c861a4fb8d8ce551dba62601f4a438acf37cd6026a71c38e28"),
     # The tabset the server renders into `dynamic_qc_tabs`. KIT-335 (VAL-822): lipid_qc and metab_qc (and the two intensity
     # sub-tabs below) re-frozen from the runner (48149706965, then 48168435746 after the help text rewrite): the percentile slider starts at 1, the two help lines describe the group-aware share.
-    tabs = c(lipid_qc = "16310c394d8a9228df081ef94ee48dc78021797c058a03049e89011e69a68821",
-        metab_qc = "eb95f2d0d55e1e04bab58f5e0cf2032497da58d414b62c8b25e4b72dca1b07ba",
-        trx_qc = "788f7435c573dd3d2988918f1a81ae89a9f2edfaabb054137e925ee17e2d5696",
+    tabs = c(lipid_qc = "d1ccb153066a2bba1f7f3500a8f828d417d934f83f21bc5b3ad98a0edde6b716",
+        metab_qc = "91b6e76b910726d22e56bb86e93acf82d178854b5d21eec87ec4cde72eceb741",
+        trx_qc = "a1c9b5c785c77bbe66ec85d1cacc44070bd13a93d53389c55e6605cdfed7a6bb",
         prot_DIA = "7173280b17052db93b2ca8e0c04e654045b0e215d594d8c99654234f537e9377",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
         # help; VAL-1203 (14e2d9bf9 and its correction pass): Scale removed, the estimand help added (was c3fc49c4999d..., then a8c20023bcab..., then 0aea18c50041... (run 50408286312), then 3f9f39b2c131... (run 50416421303 re-freeze)); re-frozen at KIT-109 (the file passes at 08e9b25e~1 and fails at 08e9b25e by these two digests only).
         prot_DIA_LIMPA = "d91439b0de5bf7ecc844848d4cd89caaf46a2bf87fcc4a2e3475e27499efdc39", # VAL-1214 (3) W8 (the None help sentence): was 3f9f39b2c131... (run 50444148163 re-freeze)
         prot_TMT = "2a5b0c5728da29c03ec6e1bb5ac1cc94ef6435d095daed56074fef939655cef4",
         prot_LFQ = "2a5b0c5728da29c03ec6e1bb5ac1cc94ef6435d095daed56074fef939655cef4"),
-    # The exported sub-tab and group UIs.
+    # The exported sub-tab and group UIs. G1-34 (run 51563277741): the lipid, metab and trx finalize panels and the three
+    # tabsets that hold them re-frozen, for the sentence that says how to undo a step.
     subtabs = c(lipid_intensity = "60dc957de7d39f2508c7276aa773dd586f124d96b9566d8819b3e74293481fea",
         lipid_duplicates = "c88cc0cdacba66e19b7e6457d0223b520c7f8745b60312cf1f06640b2271de02",
         lipid_itsd = "170b43b378bba78675dc709af69a3e2c9b681d2009cf5204ace141219eb06a3c",
-        lipid_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
+        lipid_finalize = "ec4f0eb994c6aa86c64f94da669a0c29a9b3f720cc8ccb836f43e4652bee9d29",
         metab_intensity = "3afecf76423a999e25cd4202bf4d5db8340731849fbc6fdeb22360940651e083",
         metab_duplicates = "66efd831f2ccd79b8c23087be763115fd43f0fbfae068f187ead5173a36e722c",
         metab_itsd = "61e1573dea276708607283f90aa59e24b65875df19c1505efb0d4f4baee18eee",
-        metab_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
+        metab_finalize = "ec4f0eb994c6aa86c64f94da669a0c29a9b3f720cc8ccb836f43e4652bee9d29",
         trx_filter = "41e56b422ecce7e338b13b551a8eb01f1ddf6df8f293c789d4fc1ce0f3db5e08",
-        trx_finalize = "bb5978191704f746d821032c894afaee695f9b6f0dc17319ba9ead806e0ae0b8",
+        trx_finalize = "f6222a49d9e94286d7d550239f88465620d8348d5493c008d5a1e947e92a7fc9",
         prot_peptide_DIA = "45654c91fe09bd73c55257912ad3d0ffc7192ced37c82e17f314a138fbafe24c",
         prot_peptide_DIA_LIMPA = "75b6a65f6ebb7b34aaaf3c0420a8c8b56b8faa2aa865b2095ec6b8f5af279cb0",
         prot_protein_DIA = "a4c5a0261a9bacdf323e401341837db9ea577016f6d884bb088778958793a4bb",
