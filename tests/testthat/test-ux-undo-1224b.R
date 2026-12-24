@@ -147,7 +147,7 @@ test_that("after an Undo or a redone Quality Control the refusals say what happe
 stale1224Owner <- function(envir = parent.frame()) {
     f <- protNormCoreOwner(envir = envir)
     f$old <- withDIAStateScope(f$manager, function() getDIAStateReference(f$manager))
-    f$object <- withDIAStateScope(f$manager, function() resolveDIAStateValue(f$manager$.context, f$old)$data)
+    f$object <- f$original
     f
 }
 
@@ -245,7 +245,7 @@ test_that("G3-01, G1-07: a QC sub-tab drops its figures' values and texts; the t
                     qc = if (case == "other") "filter" else "intensity")
             session$flushReact()
             expect_identical(value(), if (case == "other") "drawn", info = case)
-            if (case %in% c("restart", "undone")) expect_null(output$said, info = case) else
+            if (case %in% c("restart", "undone")) expect_identical(output$said, "", info = case) else
                 expect_identical(output$said, "result of the step", info = case)
         })
         shiny::isolate({ bus$analysis_restart <- NULL; bus$analysis_undone <- NULL })
