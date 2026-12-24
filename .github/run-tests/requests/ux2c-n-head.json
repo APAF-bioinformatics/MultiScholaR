@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session c: re-audit nits, new and session tests on the head",
+  "label": "ux2c-n-head",
+  "package_commit": "33c89081873855c7db9d38d68485334cd00405cf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-c.R",
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix2-rna-session.R",
+    "test-ux-fix-trx-session.R",
+    "test-workflow-omics-sessions.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
