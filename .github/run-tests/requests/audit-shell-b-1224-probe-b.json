@@ -1,0 +1,32 @@
+{
+  "requested_by": "Independent re-audit of the UX shell repair: audit-shell-b-1224-probe-b",
+  "label": "audit-shell-b-1224-probe-b",
+  "package_commit": "73a70c50cb52e5212686ed1e1b5d035268d23c18",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-audit/shell-probe.R",
+      "args": [
+        "untick",
+        "order"
+      ],
+      "env": {},
+      "out": "ux-out/shell-probe",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
