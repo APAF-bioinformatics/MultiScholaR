@@ -573,8 +573,9 @@ test_that("F2: ticks sent by an earlier drawing of the boxes are not heard", {
     columns()
     choose(usual)
     invisible(text("sample_columns_display"))
-    session$setInputs(tick_drawing = "0", sample_tick = audit_samples[-1])
-    expect_match(text("sample_count"), "6 sample columns", fixed = TRUE)
+    session$setInputs(tick_drawing = "an earlier drawing", sample_tick = audit_samples[-1])
+    session$setInputs(process_import = 1L)
+    expect_identical(mapping()$sample_columns, audit_samples)
   })
 })
 
@@ -599,7 +600,8 @@ test_that("F3 on the page: the numbering column is named and can be ticked", {
       fixed = TRUE)
     expect_match(text("sample_columns_display"), "value=\"n\"", fixed = TRUE)
     session$setInputs(extra_tick = "n")
-    expect_match(text("sample_count"), "7 sample columns", fixed = TRUE)
+    session$setInputs(process_import = 1L)
+    expect_identical(mapping()$sample_columns, c("n", audit_samples))
   })
 })
 
@@ -612,18 +614,18 @@ test_that("F4: a left-out column kept as text is named with the reason", {
     "then choose it again."))
 })
 
-test_that("F5: the page says that it is reading the file", {
+test_that("F5: the page says that it is reading the file, and takes the line away again", {
   skip_if_not(workflowOwnerCapable())
   path <- audit_write(audit_table(), "one.tsv")
   shown <- new.env()
-  shown$text <- character()
-  testthat::local_mocked_bindings(showNotification = function(ui, ...) {
-    shown$text <- c(shown$text, paste(as.character(ui), collapse = " "))
-    "id"
-  }, removeNotification = function(...) NULL, .package = "shiny")
+  shown$code <- character()
+  testthat::local_mocked_bindings(runjs = function(code) shown$code <- c(shown$code, code), .package = "shinyjs")
   audit_server("metabolomics", function(session, choose, columns, mapping, text) {
     columns()
     choose(path)
-    expect_true("Reading the file ..." %in% shown$text)
+    reading <- grep("omics-reading", shown$code, value = TRUE, fixed = TRUE)
+    expect_length(reading, 2L)
+    expect_match(reading[[1L]], "Reading the file ...", fixed = TRUE)
+    expect_match(reading[[2L]], "remove()", fixed = TRUE)
   })
 })

@@ -192,9 +192,14 @@ test_that("F2: a column stays ticked after a table that used its name for the ge
   dir.create(dir)
   by_id <- app_write(data.frame(KO_1 = c("a", "b"), KO_2 = 1:2), "byid.tsv", dir)
   usual <- app_table(app_runs, "GeneID", "GeneName")
+  # F5: note whether the reading line is ever put on the page.
+  app$js(paste0("window.omicsSeen = false; new MutationObserver(function() { if (document.querySelector(",
+    "'.omics-reading')) window.omicsSeen = true; }).observe(document.body, {childList: true}); true"))
   app$upload(by_id)
   app$upload(app_write(usual, "usual.tsv", dir))
   expect_setequal(app$ticked("sample_tick"), app_runs)
+  expect_true(app$js("window.omicsSeen"))
+  expect_identical(app$js("document.querySelectorAll('.omics-reading').length"), 0L)
   app$click("process_import")
   Sys.sleep(5)
   expect_setequal(toupper(app$mapping()$sample_columns), app_runs)
