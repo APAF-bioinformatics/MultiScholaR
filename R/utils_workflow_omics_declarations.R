@@ -3087,7 +3087,9 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,
-            parameters = parameters, model = model))
+            parameters = parameters, model = model),
+        # G3-28: the column the labels come from (lipid classes are not names); transcriptomics has none.
+        if (!is.null(metadata$slots$annotation_id_column)) list(annotation_column = metadata$slots$annotation_id_column))
     reference <- saveWorkflowStateValue(context, manifest, "da-result-references", codec = "rds")
     snapshot <- context$snapshot
     snapshot$da_results <- reference
