@@ -1,0 +1,31 @@
+{
+ "requested_by": "qcnorm",
+ "label": "merge with reports 0c975f02b",
+ "package_commit": "a58266f71e8a841a1fb2b3a8f030e7b95de42f2e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omics-summary-core.R",
+  "test-omic-summary-module.R",
+  "test-ux-fix-export-audit.R",
+  "test-ux-merge-report-steps-once.R",
+  "test-gui-entry-proteomics.R",
+  "test-kit257-norm-own-files.R",
+  "test-workflow-analysis-record.R"
+ ],
+ "shards": 7,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
