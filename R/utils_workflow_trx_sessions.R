@@ -110,7 +110,9 @@ collectTrxSessionFiles <- function(manager, paths) {
 checkTrxSessionExportFiles <- function(specs) {
     for (spec in specs) {
         if (!is.character(spec$source) || !file.exists(spec$source)) next
-        problem <- if (grepl("[\\\\:]", spec$destination)) {
+        problem <- if (nchar(spec$destination, type = "bytes") > 256L) {
+            "its name is too long for a session file. Shorten it"
+        } else if (grepl("[\\\\:]", spec$destination)) {
             "its name contains ':' or '\\', which a session file cannot hold. Rename it"
         } else if (file.access(spec$source, mode = 4L) != 0L) {
             "it cannot be read. Check the file's permissions"
@@ -141,6 +143,45 @@ ensureTrxSessionProject <- function(source_dir) {
         writeLines(identity, file.path(source_dir, TRX_SESSION_PROJECT_FILE))
     }
     identity
+}
+
+#' The design and data tables of an analysis, as one hash: what tells the analysis a project took from another project's
+#' session from one imported into it since.
+#' @param files The tables' paths, named by file name.
+#' @return The hash, or NULL without such a table.
+#' @noRd
+omicsSessionAnalysisKey <- function(files) {
+    files <- files[grepl("^(design_matrix|data_cln[^/]*)[.]tab$", names(files))]
+    if (!length(files) || !all(file.exists(files))) return(NULL)
+    files <- files[order(names(files))]
+    digest::digest(list(names(files), unname(tools::md5sum(files))), algo = "sha256")
+}
+
+#' Whether the second line of the project file (the project another analysis was loaded from, and that analysis) covers
+#' this session: the same project, and the same analysis both in the session and still in this project.
+#' @noRd
+omicsSessionLoadedFrom <- function(source_dir, identity, targets) {
+    path <- file.path(source_dir, TRX_SESSION_PROJECT_FILE)
+    if (!file.exists(path) || is.null(identity)) return(FALSE)
+    lines <- readLines(path, n = 2L, warn = FALSE)
+    if (length(lines) < 2L) return(FALSE)
+    here <- list.files(source_dir, full.names = TRUE)
+    here <- omicsSessionAnalysisKey(stats::setNames(here, basename(here)))
+    in_source <- Filter(function(entry) identical(entry$area, "source"), targets)
+    held <- vapply(in_source, function(entry) entry$source, "")
+    held <- omicsSessionAnalysisKey(stats::setNames(held, basename(vapply(in_source, function(entry) entry$target, ""))))
+    !is.null(here) && identical(here, held) && identical(lines[[2L]], paste(identity, here))
+}
+
+#' Record what a load brought: the project keeps its own identity; a session of another project adds that project's and
+#' the analysis on a second line.
+#' @noRd
+recordOmicsSessionLoaded <- function(source_dir, identity) {
+    own <- ensureTrxSessionProject(source_dir)
+    here <- list.files(source_dir, full.names = TRUE)
+    key <- omicsSessionAnalysisKey(stats::setNames(here, basename(here)))
+    writeLines(c(own, if (!identical(own, identity) && !is.null(key)) paste(identity, key)),
+        file.path(source_dir, TRX_SESSION_PROJECT_FILE))
 }
 
 #' Whether the project folder holds a report template that differs from the app's: it does not travel with a session.
@@ -425,11 +466,14 @@ restoreOmicsNormTabState <- function(workflowData, normData, config) {
 #' What a loaded session says (DRAFT wording for the owner).
 #' @param saved When the session was exported, or NULL.
 #' @param normalised Whether the Normalization tab was finished.
+#' @param project For a session saved in another project, that project's name (`""` when the file records none).
 #' @noRd
-omicsSessionLoadedText <- function(omic_type, saved, normalised = TRUE) {
+omicsSessionLoadedText <- function(omic_type, saved, normalised = TRUE, project = NULL) {
     run <- if (identical(omic_type, "transcriptomics")) "Run Differential Expression" else "Run Differential Abundance"
-    paste(if (inherits(saved, "POSIXt")) sprintf("Session of %s loaded.", format(saved, "%Y-%m-%d %H:%M")) else
-        "Session loaded.", if (normalised) sprintf("Next: press '%s'.", run) else
+    when <- if (inherits(saved, "POSIXt")) format(saved, "%Y-%m-%d %H:%M")
+    from <- if (!is.null(project) && !is.null(when)) sprintf("Session of %s, saved %s, loaded.",
+        if (nzchar(project)) sprintf("project '%s'", project) else "another project", when)
+    paste(from %||% if (!is.null(when)) sprintf("Session of %s loaded.", when) else "Session loaded.", if (normalised) sprintf("Next: press '%s'.", run) else
         "Next: apply or skip the correlation filter on the Normalization tab.")
 }
 
@@ -570,7 +614,8 @@ trxSessionLoadRule <- function(imported, metadata, workflowData, paths) {
     empty <- !length(history) && !any(!all_files %in% "source/config.ini")
     if (empty) return("load")
     own <- readTrxSessionProject(paths$source_dir)
-    if (is.null(own) || !identical(own, metadata$project_identity)) return("different")
+    if (is.null(own) || !identical(own, metadata$project_identity) &&
+        !omicsSessionLoadedFrom(paths$source_dir, metadata$project_identity, targets)) return("different")
     unsaved <- length(history) > 0L && !identical(manager$.context$trx_saved_generation, manager$.context$head$entity_id)
     if (unsaved || length(found$different)) "confirm" else "load"
 }
@@ -595,7 +640,7 @@ newTrxSessionReplacedFolder <- function(source_dir) {
 #' @param paths The omic's project folders.
 #' @return `list(moved, folder, rollback)`; `rollback()` puts the project back.
 #' @noRd
-restoreTrxSessionFiles <- function(imported, paths, replace = FALSE) {
+restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type = "transcriptomics") {
     roots <- trxSessionRoots(paths)
     if (is.null(roots$source)) cli::cli_abort("the project has no source folder", class = "saved_entity_scope")
     targets <- trxSessionTargets(imported, roots)
@@ -627,9 +672,6 @@ restoreTrxSessionFiles <- function(imported, paths, replace = FALSE) {
         for (path in list.files(paths$results_summary_dir %||% character(), recursive = TRUE, full.names = TRUE)) {
             set_aside(path, file.path("results_summary", substring(path, nchar(paths$results_summary_dir) + 2L)))
         }
-        for (path in list.files(paths$integration_dir %||% character(), pattern = "^transcriptomics_", full.names = TRUE)) {
-            set_aside(path, file.path("integration", basename(path)))
-        }
     }
     for (entry in targets) {
         expected <- describeDIANativeFile(entry$source)
@@ -644,6 +686,14 @@ restoreTrxSessionFiles <- function(imported, paths, replace = FALSE) {
             !identical(describeDIANativeFile(entry$target), expected)) {
             cli::cli_abort("cannot write {.file {entry$target}}", class = "saved_entity_write")
         }
+    }
+    # What the integration would still read of a replaced analysis: the omic's files in `integration/` and its input folder.
+    if ((replace || length(moved)) && length(paths$integration_dir)) {
+        files <- c(list.files(paths$integration_dir, pattern = paste0("^", omic_type, "_")),
+            file.path(omic_type, list.files(file.path(paths$integration_dir, omic_type), recursive = TRUE)))
+        files <- files[file.exists(file.path(paths$integration_dir, files)) &
+            !dir.exists(file.path(paths$integration_dir, files))]
+        for (relative in files) set_aside(file.path(paths$integration_dir, relative), file.path("integration", relative))
     }
     completed <- TRUE
     list(moved = length(moved), folder = folder, rollback = rollback)
@@ -667,12 +717,16 @@ trxSessionDaSettings <- function(manager, omic_type = "transcriptomics") {
 #' @noRd
 trxSessionRestoredText <- function(settings, ruv_inputs, omic_type = "transcriptomics") {
     text <- character()
+    cutoff <- if (length(settings$treat_lfc_cutoff)) sprintf(", %s %s", if (identical(omic_type, "transcriptomics"))
+        "fold-change line" else "log fold-change cutoff", format(settings$treat_lfc_cutoff)) else ""
     if (length(settings$da_test)) {
-        text <- c(text, sprintf("The test is set as in the saved analysis: %s (significance threshold %s).",
-            daTestLabel(settings$da_test), format(settings$da_q_val_thresh)))
+        text <- c(text, sprintf("The test is set as in the saved analysis: %s (significance threshold %s%s).",
+            daTestLabel(settings$da_test), format(settings$da_q_val_thresh), cutoff))
     } else if (length(settings$da_q_val_thresh)) {
-        text <- c(text, sprintf("The significance threshold is set as in the saved analysis: %s.",
-            format(settings$da_q_val_thresh)))
+        text <- c(text, sprintf("The thresholds are set as in the saved analysis: significance threshold %s%s.",
+            format(settings$da_q_val_thresh), cutoff))
+    } else {
+        text <- c(text, "The session was saved before a differential analysis, so the thresholds on this page are kept.")
     }
     design <- ruv_inputs$ruv_design
     if (length(design)) {
@@ -708,7 +762,7 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     metadata <- resolveDIAStateValue(manager$.context, manager$.context$native_metadata_reference)
     settings <- trxSessionDaSettings(manager, omic_type)
     other_project <- !identical(readTrxSessionProject(paths$source_dir), metadata$project_identity)
-    restored <- restoreTrxSessionFiles(imported, paths, replace)
+    restored <- restoreTrxSessionFiles(imported, paths, replace, omic_type)
     manager$.context$experiment_paths <- paths
     previous <- shiny::isolate(workflowData$state_manager)
     fields <- unique(c("state_manager", "data_tbl", "data_cln", "ruv_normalised_for_da_analysis_obj", "config_list",
@@ -726,9 +780,7 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     for (field in names(imported$extra_references)[!norm]) workflowData[[field]] <- imported$extra_references[[field]]
     norm_tab <- metadata$norm_tab
     norm_tab$references <- stats::setNames(imported$extra_references[norm], sub("^norm_", "", names(imported$extra_references)[norm]))
-    if (!is.null(metadata$project_identity)) {
-        writeLines(metadata$project_identity, file.path(paths$source_dir, TRX_SESSION_PROJECT_FILE))
-    }
+    if (!is.null(metadata$project_identity)) recordOmicsSessionLoaded(paths$source_dir, metadata$project_identity)
     adopted <- TRUE
     manager$.context$trx_saved_generation <- manager$.context$head$entity_id
     if (inherits(previous, "DIAStateAdapter")) closeDIAStateAdapter(previous)
@@ -736,6 +788,12 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
         removeDIAReplacedSessionFolder(replaced_root, dirname(manager$.context$store$directory), paths)
     }
     tickOmicsSessionSteps(workflowData, if (!identical(omic_type, "transcriptomics")) metadata$tab_status)
+    # What was saved for the replaced analysis is gone with it.
+    status <- shiny::isolate(workflowData$tab_status)
+    if ((replace || restored$moved > 0L) && !is.null(status$session_summary)) {
+        status$session_summary <- "pending"
+        workflowData$tab_status <- status
+    }
     workflowData$session_norm_tab <- norm_tab
     workflowData$session_da_test <- settings$da_test
     workflowData$native_session_restored <- Sys.time()
@@ -747,13 +805,6 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
 #' @noRd
 omicsSessionProjectFolder <- function(source_dir) {
     basename(dirname(dirname(normalizePath(source_dir, winslash = "/", mustWork = FALSE))))
-}
-
-#' Which project a loaded session was saved in (DRAFT wording for the owner).
-#' @noRd
-omicsSessionFromText <- function(project_name) {
-    if (length(project_name) != 1L || !nzchar(project_name)) return("It was saved in another project.")
-    sprintf("It was saved in another project, '%s'.", project_name)
 }
 
 #' Where the results summary files of a project come from, said after a load has moved files aside: the differential
@@ -821,14 +872,12 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
         tab$contrasts_available <- contrasts
         for (id in names(loaded$settings)) session$sendInputMessage(id, list(value = loaded$settings[[id]]))
         message <- paste(c(omicsSessionLoadedText(omic_type, loaded$metadata$export_timestamp,
-                identical(omic_type, "transcriptomics") || !identical(loaded$metadata$tab_status$normalization, "pending")),
+                identical(omic_type, "transcriptomics") || !identical(loaded$metadata$tab_status$normalization, "pending"),
+                if (loaded$other_project) loaded$metadata$project_name %||% ""),
             trxSessionRestoredText(loaded$settings, loaded$metadata$norm_tab$ruv_inputs, omic_type),
             if (loaded$moved > 0L) sprintf("%d %s moved out of this project to %s.", loaded$moved,
                 if (loaded$moved == 1L) "file was" else "files were", loaded$folder),
             if (loaded$moved > 0L) omicsSessionSummaryFilesText(omic_type),
-            # Transcriptomics loads another project's session into an empty project without asking; it says whose it is.
-            if (identical(omic_type, "transcriptomics") && loaded$other_project) omicsSessionFromText(
-                loaded$metadata$project_name),
             if (isTRUE(loaded$metadata$edited_template)) paste("The report template edited in the project this session came",
                 "from does not travel with a session; a report here uses this project's template, or else the app's.")),
             collapse = " ")
