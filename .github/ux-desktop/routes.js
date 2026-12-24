@@ -235,8 +235,8 @@ async function importData() {
     const assays = lane.assays.filter(Boolean);
     const set = (k, v) => page.set(id('import', k), v);
     if (omic !== 'transcriptomics') { await set('assay1_name', assays[0]); await set('vendor_format', lane.import_tool); }
-    await set('assay1_file_typed', seed(lane.seed_file)); await settle(120000);
-    if (lane.assay2_file && assays.length > 1) { await set('assay2_name', assays[1]); await set('assay2_file_typed', seed(lane.assay2_file)); await settle(120000); }
+    await set('assay1_typed', seed(lane.seed_file)); await settle(120000);
+    if (lane.assay2_file && assays.length > 1) { await set('assay2_name', assays[1]); await set('assay2_typed', seed(lane.assay2_file)); await settle(120000); }
     if (lane.import_tool === 'custom') for (const [k, v] of [['metabolite_id_col_custom', 'Feature.Name'], ['annotation_col_custom', ''], ['sample_cols_pattern', '^(WT|KO)_'], ['is_pattern', '^ITSD|_d[0-9]+$'], ['sanitize_names', false]]) await set(k, v);
     if (omic === 'lipidomics') await set('sanitize_names', false);
   }
@@ -433,7 +433,22 @@ async function analysisAndSummary(phase) {
   }
 }
 const pipeline = async () => { await step('import', importData); await step('design', design); await step('qc', qc); await step('normalise', normalise); };
+// A later attempt of the DIA route: its presses are already recorded, so only what the added omic needs is done again.
+async function addedOmicOnly() {
+  cacheFor();
+  await start();
+  await step('setup', setup); await pipeline();
+  await step('analyse', () => analyse(false));
+  await normButtons('export');
+  await summary('first-omic', ['save', 'copy']);
+  await step('add-lipidomics', async () => { use('lipid_canonical'); await openFromHome('lipidomics', LABEL); await page.waitFor("document.querySelector('[data-testid=\"lipid-tab-import\"]')", 60000, 'the lipidomics page'); });
+  await pipeline();
+  await analysisAndSummary('added-omic-');
+  log('project tree', L.tree(BASE, 4000).filter((f) => /publication|results_summary|report|study_param|\.docx/i.test(f)).slice(0, 700));
+}
+
 async function fullRoute() {
+  if (ROUTE === 'dia' && /a[23]$/.test(L.OUT)) return addedOmicOnly();
   cacheFor();
   await start();
   await step('setup', setup); await pipeline();
