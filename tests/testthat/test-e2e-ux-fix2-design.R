@@ -49,6 +49,8 @@ library(testthat)
 .uxd_lane <- function(lane_id, omic) {
   skip_if_no_e2e_browser()
   lane <- read_e2e_manifest()[[lane_id]]
+  # The app as a user has it: the unwanted-variation section on (the other browser lanes switch it off).
+  withr::local_envvar(MULTISCHOLAR_E2E_RUV_PANEL = "1")
   case_id <- paste0("UXD-", lane_id)
   root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
