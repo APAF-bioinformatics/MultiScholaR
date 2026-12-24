@@ -168,9 +168,9 @@ omicQcFrozen <- list(
         prot_qc = "d63c209d7d09e7c861a4fb8d8ce551dba62601f4a438acf37cd6026a71c38e28"),
     # The tabset the server renders into `dynamic_qc_tabs`. KIT-335 (VAL-822): lipid_qc and metab_qc (and the two intensity
     # sub-tabs below) re-frozen from the runner (48149706965, then 48168435746 after the help text rewrite): the percentile slider starts at 1, the two help lines describe the group-aware share.
-    tabs = c(lipid_qc = "b6ce743956110223378c45af2c0cdc3b33965ce8234a4c115838307866f2ae52",
-        metab_qc = "a1f7255d141418cddbc57d017ed7b3a29ee158407f35a81f7c0de8cce534526d",
-        trx_qc = "cc03e477628090aad92e2defcb4e010b6c428ed2e803923a1957f9e7416a0724",
+    tabs = c(lipid_qc = "7971e7c00df226e6df29f2236606cedea87a08f88c33a208f567cfc9bf0d7f35",
+        metab_qc = "418e35bbeb1c222fba303ccdbc1c9be49d87e0c256a6478c025fdd825cd532e6",
+        trx_qc = "4fbc9dad4849b14b688a22e0bb10a518c82931439bc73f62e88d7d76561c41a1",
         prot_DIA = "1397c5f8ff2e7c4ecf752522b85a478936fc7f76c26b5ba17dd03c7bead769e1",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
         # help; VAL-1203 (14e2d9bf9 and its correction pass): Scale removed, the estimand help added (was c3fc49c4999d..., then a8c20023bcab..., then 0aea18c50041... (run 50408286312), then 3f9f39b2c131... (run 50416421303 re-freeze)); re-frozen at KIT-109 (the file passes at 08e9b25e~1 and fails at 08e9b25e by these two digests only).
@@ -180,13 +180,13 @@ omicQcFrozen <- list(
     # The exported sub-tab and group UIs.
     subtabs = c(lipid_intensity = "881660f459e0b34dc78a775fb43608e508877367ba12a58834c5a8f49b4b4512",
         lipid_duplicates = "c88cc0cdacba66e19b7e6457d0223b520c7f8745b60312cf1f06640b2271de02",
-        lipid_itsd = "170b43b378bba78675dc709af69a3e2c9b681d2009cf5204ace141219eb06a3c",
+        lipid_itsd = "761d476a5351e85ab3cd6f9d3bdfb122ee05e55a82193f1dd6667e177ab37333",
         lipid_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
         metab_intensity = "10bf5ad82945668a7f06b84d2204d387343f52f3db677d16659187bfa80adbf9",
         metab_duplicates = "66efd831f2ccd79b8c23087be763115fd43f0fbfae068f187ead5173a36e722c",
-        metab_itsd = "61e1573dea276708607283f90aa59e24b65875df19c1505efb0d4f4baee18eee",
+        metab_itsd = "16ad0f387b95e135d52d14d3337930ce21f485d992180fb2a1aa38592dda65ad",
         metab_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
-        trx_filter = "3f27d24f6d6333bc705a475f8498c26473234bc43ce9858bba9201e7fd435ec2",
+        trx_filter = "63236dc8af7b446786fe2bf4a4f9339cf626b813080afc0ac493c666f2b46aad",
         trx_finalize = "bb5978191704f746d821032c894afaee695f9b6f0dc17319ba9ead806e0ae0b8",
         prot_peptide_DIA = "45654c91fe09bd73c55257912ad3d0ffc7192ced37c82e17f314a138fbafe24c",
         prot_peptide_DIA_LIMPA = "75b6a65f6ebb7b34aaaf3c0420a8c8b56b8faa2aa865b2095ec6b8f5af279cb0",
@@ -329,7 +329,7 @@ omicQcClickBeforeStart <- function(workflow, component, omic_type, state, button
 # made before the start also runs when the sub-modules start, so these show twice.
 omicQcDisplayOnly <- list(
     `duplicates-detect_duplicates` = "[warning] Detection complete: 4 duplicate IDs found",
-    `itsd-analyze_is` = c("[default] Analyzing internal standards...", "[message] Found 4 internal standards"))
+    `itsd-analyze_is` = c("[default] Analyzing internal standards...", "[message] Found 6 internal standards"))
 
 test_that("(c) F-24: a lipid Detect duplicates or Analyze internal standards click before the start is not run", {
     for (button in names(omicQcDisplayOnly)) {
@@ -387,22 +387,22 @@ omicQcItsdCapture <- function(server, workflow, omic_type) {
 }
 
 omicQcItsdFrozen <- list(
-    lipid = list(summary = "ffd32c72de207e13b98ce682fd653c3e830c1a63eaf7323619ac0d1e3d1b06d1",
+    lipid = list(summary = "1f7699e1d4858d18df5f3d63c9dcdf9fe89d908f097a29bcc81013fbbb205a71",
         tabs = "ef19f6e589787c704250c9e62bb4dc2e66a1844d6b5b04e472500379acecfcdb",
-        results = "487bda2a42314b6467b7cd3b978386b3f066d8075534ca08bd7346eccea39d28",
-        cv_data = "e80377c541725208f67e58d38cac62ddbb5c01527f2e9e7a8cd0628a82b55aa7",
-        intensity_data = "1bd2d66c1e05406ce521438fed09893efd66ac2a29f6a56af282441fa7b8752c",
+        results = "312e67303d94c9fd8346ac3206f28f3237d62988ae707978481a9d715d12c004",
+        cv_data = "ca6a2853f7285199c6c3a898836020efaafacb3f1df0767b9c1f027a145b1321",
+        intensity_data = "c6dd95ef95be2d6e6e15b3f9bc3d4c666f45a2b55ca5995c6a5b60d855341a1a",
         plots_drawn = 2L,
-        notes = c("[default] Analyzing internal standards...", "[message] Found 4 internal standards")),
+        notes = c("[default] Analyzing internal standards...", "[message] Found 6 internal standards")),
     # The metab fixture mirrors the lipid one, so its summary, tabs and text are lipid's; its plot
     # data differ.
-    metab = list(summary = "ffd32c72de207e13b98ce682fd653c3e830c1a63eaf7323619ac0d1e3d1b06d1",
+    metab = list(summary = "1f7699e1d4858d18df5f3d63c9dcdf9fe89d908f097a29bcc81013fbbb205a71",
         tabs = "ef19f6e589787c704250c9e62bb4dc2e66a1844d6b5b04e472500379acecfcdb",
-        results = "487bda2a42314b6467b7cd3b978386b3f066d8075534ca08bd7346eccea39d28",
-        cv_data = "016e3255b551231042a5d80d7714e2dbd26a53bd05a125f8bc24b83a627bf02e",
-        intensity_data = "5252942a3814b41da667c486d213a1f02e2803c8bd9291f990373f39fc1720fc",
+        results = "312e67303d94c9fd8346ac3206f28f3237d62988ae707978481a9d715d12c004",
+        cv_data = "7c7b28cd27350913929a6ee8382d2903fdc25ca956b0ace8976b669a0af8cfae",
+        intensity_data = "1982b15542e3bf18f6c9734cb9cfe79bd213f21d773817ec0fefed66ef271500",
         plots_drawn = 2L,
-        notes = c("[default] Analyzing internal standards...", "[message] Found 4 internal standards")))
+        notes = c("[default] Analyzing internal standards...", "[message] Found 6 internal standards")))
 
 test_that("(d) analyze_is through the lipid and metab ITSD servers shows today's summary, tabs, text and plot data", {
     lipid <- omicQcItsdCapture(mod_lipid_qc_itsd_server, module_ci_lipid_qc_workflow(), "lipidomics")

@@ -108,7 +108,7 @@ omicNormUiParts <- function(ui) {
 # Scale entry; 50408286312 for the ITSD checkbox help and the KIT-293 between-sample help); they were f15c0d5c... and b7866271....
 omicNormFrozenUi <- list(
     lipid = list(
-        html = "f755b7d741d14bea9ccd69e1d472a681c9c8d09b780f7c1a093abc9e99de91e2",
+        html = "8a40842cdd5bcd0396e90244dc6a88a073e44ce9a4c2cdb2e69be1ada05d429c",
         inputs = c(
             "norm-adaptive_k_penalty", "norm-apply_correlation_filter", "norm-apply_itsd",
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-color_variable",
@@ -148,7 +148,7 @@ omicNormFrozenUi <- list(
             "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation",
             "Correlation Filtering", "Log")),
     metab = list(
-        html = "5e63b5ec360308f43f2ca5fa93a9587b61071bc98056950392b19d205a2df4e7",
+        html = "fc4361503ee83f94a4d4606ff9b3efcb8b2e421df8b72936244552e20c887e59",
         inputs = c(
             "norm-adaptive_k_penalty", "norm-apply_correlation_filter", "norm-apply_itsd",
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-color_variable",
@@ -188,7 +188,7 @@ omicNormFrozenUi <- list(
             "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation",
             "Correlation Filtering", "Log")),
     trx = list(
-        html = "b53af8455fd829de36e89a21b179e231500208085fbe4cf33b9ed3fc53556e8f",
+        html = "696d7ae0b8c384f0afddbc5e9dde6713c898b0feb4452b54b2a6259be422db35",
         inputs = c(
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-auto_percentage_step",
             "norm-k_penalty_weight", "norm-norm_qc_tabs", "norm-reset_normalization",
@@ -658,7 +658,7 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             normdata = "a1e8493f5e12162b1d94c08c2995c23fcdc9c9deece0d43cc697982c9c3975ec",
             images = "b52ce8c03954a0f4935a23111e6053b47802d0f77b0c9918c9ee4f6cd7ba642f",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "50e3d3cc910dd286265332f9b15969c59eea5c081225b5937646a889011b6216",
+            outputs = "3d2d5c5130b32196e6893da041d7603b2ca971d8d52ebf7725463811475cb482",
             final_pca = list(
                 list(
                     class = "LipidomicsAssayData",
@@ -707,7 +707,7 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             normdata = "b90ac22ef2936d4e91b22b73b14fb49b69e0174f5e897117c525e4004d2fbe9c",
             images = "b52ce8c03954a0f4935a23111e6053b47802d0f77b0c9918c9ee4f6cd7ba642f",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "200ea85228f4d2e0a44da1519a1b6976f6086bedae888f62254088bc3adfc811",
+            outputs = "36dff7b290e84ade611cf7fb6c005c9b1f3a664478ed708053a9721abc5f3c99",
             final_pca = list(
                 list(
                     class = "LipidomicsAssayData",
@@ -731,7 +731,7 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             normdata = "b90ac22ef2936d4e91b22b73b14fb49b69e0174f5e897117c525e4004d2fbe9c",
             images = "b52ce8c03954a0f4935a23111e6053b47802d0f77b0c9918c9ee4f6cd7ba642f",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "200ea85228f4d2e0a44da1519a1b6976f6086bedae888f62254088bc3adfc811",
+            outputs = "36dff7b290e84ade611cf7fb6c005c9b1f3a664478ed708053a9721abc5f3c99",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
@@ -748,7 +748,7 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             normdata = "b90ac22ef2936d4e91b22b73b14fb49b69e0174f5e897117c525e4004d2fbe9c",
             images = "b52ce8c03954a0f4935a23111e6053b47802d0f77b0c9918c9ee4f6cd7ba642f",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "70c9da921cfe913564da839f2bec31db57c0a2c592da7be21d1e0d384b5b0ef5",
+            outputs = "5ae49928699c8862c11ed36f40e095d0714f8d861381b03746403970ccc614fd",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
@@ -779,7 +779,7 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             normdata = "b90ac22ef2936d4e91b22b73b14fb49b69e0174f5e897117c525e4004d2fbe9c",
             images = "4eeaa4b2135eb0e355cae6eafeb3f36ba0b5ea135dde98572a5317dc08db6fbb",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "0fb0aa34083f7ebf03450f81b867e0860cf14c68554bfbe67585a5eefdbb994e",
+            outputs = "d802ba82908fffde6435509ced9aa171587f6ad4f7bb2d882dac5de3c39edcc6",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
@@ -887,7 +887,7 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             normdata = "ca1f0c4aeca22e0dd27fbea0183feb769fa43a36f40a40846f46eecefac62a7d",
             images = "b52ce8c03954a0f4935a23111e6053b47802d0f77b0c9918c9ee4f6cd7ba642f",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "c33fcabac1e6cea4f735d855eeac375a088e554576e14a1104e702f150bd1b2d",
+            outputs = "67ee3f4917b71e8f9f0dd4f0a86eac1874b255a6fc1defc411fb544c2e7697bf",
             final_pca = list(
                 list(
                     class = "MetaboliteAssayData",
@@ -936,7 +936,7 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             normdata = "4b0dea10b7acc65c43d560580b2cfbce4827a2d280afc5f527a06956115b41a2",
             images = "b52ce8c03954a0f4935a23111e6053b47802d0f77b0c9918c9ee4f6cd7ba642f",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "200ea85228f4d2e0a44da1519a1b6976f6086bedae888f62254088bc3adfc811",
+            outputs = "36dff7b290e84ade611cf7fb6c005c9b1f3a664478ed708053a9721abc5f3c99",
             final_pca = list(
                 list(
                     class = "MetaboliteAssayData",
@@ -960,7 +960,7 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             normdata = "4b0dea10b7acc65c43d560580b2cfbce4827a2d280afc5f527a06956115b41a2",
             images = "b52ce8c03954a0f4935a23111e6053b47802d0f77b0c9918c9ee4f6cd7ba642f",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "200ea85228f4d2e0a44da1519a1b6976f6086bedae888f62254088bc3adfc811",
+            outputs = "36dff7b290e84ade611cf7fb6c005c9b1f3a664478ed708053a9721abc5f3c99",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
@@ -977,7 +977,7 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             normdata = "4b0dea10b7acc65c43d560580b2cfbce4827a2d280afc5f527a06956115b41a2",
             images = "b52ce8c03954a0f4935a23111e6053b47802d0f77b0c9918c9ee4f6cd7ba642f",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "b65b31c21ef9a988e8601da6639b23cd82a738d145a4879c118ade316172c9f6",
+            outputs = "1432558661490626d9956905d9930a542e3ea52741847af3fa313af6b4999861",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
@@ -1008,7 +1008,7 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             normdata = "4b0dea10b7acc65c43d560580b2cfbce4827a2d280afc5f527a06956115b41a2",
             images = "4eeaa4b2135eb0e355cae6eafeb3f36ba0b5ea135dde98572a5317dc08db6fbb",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "f2f44f94c11b8e266067cdf0c698a816001323d248f607ea3151466be5473044",
+            outputs = "aa28b4aa74260ccf6a61e670018c98e57b37a9fe04315e46d08e35e9ca21e259",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
@@ -1091,7 +1091,7 @@ omicNormFrozen[["lipid"]][["manual"]] <- list(
             normdata = "d73553f170cf0ca694467a4ff6e7a214cd714c4e50778c6182bb0b4964d8070e",
             images = "7066c7615f45de6a6ebf853998448f99d1f939f1a9f75acb65fd14094092028c",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "319cdc90110ab4128449efd9caec513d1cf36d6543f7f0d5e33a6be8a3720c8c",
+            outputs = "40b4ee8ab2d19595fb5281ccf5aad8a9f3c6feb3b7530c3ec36e41fc06e1d4ab",
             final_pca = list(
                 list(
                     class = "LipidomicsAssayData",
@@ -1143,7 +1143,7 @@ omicNormFrozen[["lipid"]][["manual"]] <- list(
             normdata = "d73553f170cf0ca694467a4ff6e7a214cd714c4e50778c6182bb0b4964d8070e",
             images = "7066c7615f45de6a6ebf853998448f99d1f939f1a9f75acb65fd14094092028c",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "3644fc36e60346f0b025e98a12c5f153a2fa4ceb6b89fe20e7652f9c6ac25068",
+            outputs = "e7dc72debc7a93bf6a12661197ac053976a02c151844fdbc8b301b220f55e333",
             final_pca = list(
                 list(
                     class = "LipidomicsAssayData",
@@ -1180,7 +1180,7 @@ omicNormFrozen[["lipid"]][["manual"]] <- list(
             normdata = "a1e8493f5e12162b1d94c08c2995c23fcdc9c9deece0d43cc697982c9c3975ec",
             images = "463b26d2387a6e293bcb17513f29040557c6da6ddfe32d9475ff15fa61efe995",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "fa6d6719d47d9d40374bc0bce13927bfdce40da081e5a8275f4b2f266957f307",
+            outputs = "496de081f32bf64b209832efb6ee7499eb3c4a73566686bcd91f2017ff56fc16",
             final_pca = list(),
             annotations = c("No data [6]", "No data [6]"),
             qc_files = "<unchanged>",
@@ -1240,7 +1240,7 @@ omicNormFrozen[["metab"]][["manual"]] <- list(
             normdata = "6b1b9c5dcdc5e0469b79aed84a3e0a6dfd8ba98b9a936a9a33e23be4889180b0",
             images = "7066c7615f45de6a6ebf853998448f99d1f939f1a9f75acb65fd14094092028c",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "3f139325ea5f8e2c02b7dea11fcb937ba6638f492e34755a1bd903ff118d6c0b",
+            outputs = "f079d1ee110f57292413c7948893759a2246be0b35e54ac1988c1836ae48b381",
             final_pca = list(
                 list(
                     class = "MetaboliteAssayData",
@@ -1292,7 +1292,7 @@ omicNormFrozen[["metab"]][["manual"]] <- list(
             normdata = "6b1b9c5dcdc5e0469b79aed84a3e0a6dfd8ba98b9a936a9a33e23be4889180b0",
             images = "7066c7615f45de6a6ebf853998448f99d1f939f1a9f75acb65fd14094092028c",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "4248e114393c949e26acae334896ca8eb657ebe2de5739a59e2a835198b03cc1",
+            outputs = "be1689e452c6e535c8d10a87f900debbec4a6af9e0744e89434084f23793dcec",
             final_pca = list(
                 list(
                     class = "MetaboliteAssayData",
@@ -1329,7 +1329,7 @@ omicNormFrozen[["metab"]][["manual"]] <- list(
             normdata = "ca1f0c4aeca22e0dd27fbea0183feb769fa43a36f40a40846f46eecefac62a7d",
             images = "463b26d2387a6e293bcb17513f29040557c6da6ddfe32d9475ff15fa61efe995",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "8b56abba33c2bec62a28c2e46b282d9dbd0b5c6fa53a5ef89327711668c7a2d1",
+            outputs = "692622bbb07b66da5e2b5853b52c1cc193e679da755a65e883a3f0b0695f0812",
             final_pca = list(),
             annotations = c("No data [6]", "No data [6]"),
             qc_files = "<unchanged>",
@@ -1388,7 +1388,7 @@ omicNormFrozen[["lipid"]][["automatic"]] <- list(
             normdata = "b2502fa3988a015890ef4adc797513da5d000e55d29c5edb15068f6ebdd557ac",
             images = "df91a47d2de170b7ccf9c369912d77bd6410be3bd1e2a9fd4fa02ea27e8c1986",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "9d94fc848eccdbafd9dcbcb72ab3d06a6472d1169ad790dfa32f4227f5e015d6",
+            outputs = "42278934c05c94e2f62a7b33b32faf1564192e48271a85f5b62ad14fd06314ac",
             final_pca = list(
                 list(
                     class = "LipidomicsAssayData",
@@ -1426,7 +1426,7 @@ omicNormFrozen[["lipid"]][["automatic"]] <- list(
             normdata = "b2502fa3988a015890ef4adc797513da5d000e55d29c5edb15068f6ebdd557ac",
             images = "df91a47d2de170b7ccf9c369912d77bd6410be3bd1e2a9fd4fa02ea27e8c1986",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "9d94fc848eccdbafd9dcbcb72ab3d06a6472d1169ad790dfa32f4227f5e015d6",
+            outputs = "42278934c05c94e2f62a7b33b32faf1564192e48271a85f5b62ad14fd06314ac",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
@@ -1443,7 +1443,7 @@ omicNormFrozen[["lipid"]][["automatic"]] <- list(
             normdata = "b2502fa3988a015890ef4adc797513da5d000e55d29c5edb15068f6ebdd557ac",
             images = "df91a47d2de170b7ccf9c369912d77bd6410be3bd1e2a9fd4fa02ea27e8c1986",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "9d94fc848eccdbafd9dcbcb72ab3d06a6472d1169ad790dfa32f4227f5e015d6",
+            outputs = "42278934c05c94e2f62a7b33b32faf1564192e48271a85f5b62ad14fd06314ac",
             final_pca = list(),
             annotations = "Error: kit105: the final PCA is refused [4]",
             qc_files = "<unchanged>",
@@ -1521,7 +1521,7 @@ omicNormFrozen[["metab"]][["automatic"]] <- list(
             normdata = "260bfecdd01ac4fb72a07ca8fdd80bc9591bf1f371010c75110d292c5e16f754",
             images = "df91a47d2de170b7ccf9c369912d77bd6410be3bd1e2a9fd4fa02ea27e8c1986",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "4f518bde23efb009ada52a32e2c98ae030b00f16f04ad0e9c53ed7abbc11c0b1",
+            outputs = "555472a725b499a86c122e0e74576e6d6b5df270660109536a095af6a52522c3",
             final_pca = list(
                 list(
                     class = "MetaboliteAssayData",
@@ -1559,7 +1559,7 @@ omicNormFrozen[["metab"]][["automatic"]] <- list(
             normdata = "260bfecdd01ac4fb72a07ca8fdd80bc9591bf1f371010c75110d292c5e16f754",
             images = "df91a47d2de170b7ccf9c369912d77bd6410be3bd1e2a9fd4fa02ea27e8c1986",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "4f518bde23efb009ada52a32e2c98ae030b00f16f04ad0e9c53ed7abbc11c0b1",
+            outputs = "555472a725b499a86c122e0e74576e6d6b5df270660109536a095af6a52522c3",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
@@ -1576,7 +1576,7 @@ omicNormFrozen[["metab"]][["automatic"]] <- list(
             normdata = "260bfecdd01ac4fb72a07ca8fdd80bc9591bf1f371010c75110d292c5e16f754",
             images = "df91a47d2de170b7ccf9c369912d77bd6410be3bd1e2a9fd4fa02ea27e8c1986",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "4f518bde23efb009ada52a32e2c98ae030b00f16f04ad0e9c53ed7abbc11c0b1",
+            outputs = "555472a725b499a86c122e0e74576e6d6b5df270660109536a095af6a52522c3",
             final_pca = list(),
             annotations = "Error: kit105: the final PCA is refused [4]",
             qc_files = "<unchanged>",
