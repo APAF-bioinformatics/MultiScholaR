@@ -172,7 +172,10 @@ omicDaSignificanceChoiceNodes <- function(da) {
 omicDaTestChoiceNodes <- function(da) {
     if (!isTRUE(da$test_choice)) return(list())
     c(list(omicDaSelect("da_test", "Test:", daTestChoices(), selected = daTestMethods()[[1L]], width = "100%")),
-        lapply(daTestHelp()[daTestMethods()], function(text) omicDaNode("helpText", text)))
+        # G2-29: only the selected test's text is shown (the texts were lost as named list entries).
+        lapply(unname(daTestMethods()), function(test) omicDaNode("conditionalPanel",
+            condition = sprintf("input.da_test == '%s'", test),
+            children = list(omicDaNode("helpText", daTestHelp()[[test]])))))
 }
 
 #' A fluid row of columns, each `list(width, node)`.
