@@ -1,0 +1,42 @@
+{
+  "requested_by": "Independent re-audit of the UX shell repair: dependents not run by the lane",
+  "label": "audit-shell-b-1224-tests2",
+  "package_commit": "73a70c50cb52e5212686ed1e1b5d035268d23c18",
+  "base_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+  "tools_ref": "",
+  "tests": [
+    "test-kit342-app-shell.R",
+    "test-kit381-chooser-newdir.R",
+    "test-kit234-workbooks-withdrawn.R",
+    "test-kit212-da-current.R",
+    "test-kit277-resave-carried-through.R",
+    "test-kit207-summary-head-guard.R",
+    "test-kit344-plot-display.R",
+    "test-module-ci-trx-app.R",
+    "test-module-ci-lipid-norm.R",
+    "test-module-ci-metab-import.R",
+    "test-module-ci-metab-norm.R",
+    "test-launch-test-mode.R",
+    "test-e2e-browser-harness.R",
+    "test-val1206-export-logging.R",
+    "test-ux-a44-qc-before-design.R",
+    "test-workflow-ui-shared.R",
+    "test-kit240-integration-default.R",
+    "test-workflow-execution-process.R",
+    "test-integration-results.R",
+    "test-integration-model-tab-mofa.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
