@@ -190,12 +190,17 @@ omicsVolcanoAlt <- function(plot, contrast, noun, cut) {
     data <- if (inherits(plot, "ggplot")) plot$data
     column <- intersect(c("significant_label", "significant", "significance"), names(data))
     if (!length(column)) return(sprintf("Volcano plot, %s.", contrast))
-    calls <- as.character(data[[column[[1L]]]])
+    # A feature with no fold change could not be tested and has no point.
+    fold <- intersect(c("logFC", "log2FC"), names(data))
+    untested <- if (length(fold)) !is.finite(data[[fold[[1L]]]]) else logical(nrow(data))
+    calls <- as.character(data[[column[[1L]]]])[!untested]
     up <- sum(startsWith(calls, "Up"), na.rm = TRUE)
     down <- sum(startsWith(calls, "Down"), na.rm = TRUE)
     count <- function(n) format(n, big.mark = ",", trim = TRUE)
-    sprintf("Volcano plot, %s: %s %s up, %s down and %s not significant %s.", contrast, count(up),
-        if (up == 1L) sub("s$", "", noun) else noun, count(down), count(length(calls) - up - down), cut)
+    paste0(sprintf("Volcano plot, %s: %s %s up, %s down and %s not significant %s.", contrast, count(up),
+        if (up == 1L) sub("s$", "", noun) else noun, count(down), count(length(calls) - up - down), cut),
+        if (any(untested)) sprintf(" %s could not be tested and %s not shown.", count(sum(untested)),
+            if (sum(untested) == 1L) "is" else "are"))
 }
 
 #' A heat map's text.

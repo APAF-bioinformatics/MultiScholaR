@@ -10,6 +10,9 @@ test_that("G5-12: a volcano's text counts the points as they are coloured", {
     genes <- ggplot2::ggplot(data.frame(significance = c("Up-regulated", "Down-regulated", "Not Significant")))
     expect_identical(omicsVolcanoAlt(genes, "B_vs_A=groupB-groupA", "genes", "at FDR 0.05"),
         "Volcano plot, B_vs_A: 1 gene up, 1 down and 1 not significant at FDR 0.05.")
+    untested <- ggplot2::ggplot(data.frame(logFC = c(2, 0.1, NA), significant = c("Up", "NS", "NS")))
+    expect_identical(omicsVolcanoAlt(untested, "B_vs_A", "lipids", "at FDR 0.05"),
+        "Volcano plot, B_vs_A: 1 lipid up, 0 down and 1 not significant at FDR 0.05. 1 could not be tested and is not shown.")
     expect_identical(omicsVolcanoAlt(NULL, "B_vs_A", "genes", "at FDR 0.05"), "Volcano plot, B_vs_A.")
 })
 
