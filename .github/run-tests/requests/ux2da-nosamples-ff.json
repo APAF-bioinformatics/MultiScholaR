@@ -1,0 +1,20 @@
+{
+ "requested_by": "UX audit fix lane da: fail-first on staging, DA with no sample left",
+ "label": "ux2da-nosamples-ff",
+ "package_commit": "ff64266c64335eb9eb41113a1261517223277be3",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-da-no-samples.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
