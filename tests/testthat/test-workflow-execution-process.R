@@ -1216,6 +1216,62 @@ test_that("S6 createOutputDir() stops when the rename fails and keeps the earlie
     expect_length(list.files(root), 2L)
 })
 
+test_that("S7 a full disk is not used for a private folder", {
+    skip_on_os("windows")
+    held <- workflowPrivateScratch()
+    skip_if(is.null(held), "no /var/tmp")
+    testthat::local_mocked_bindings(workflowScratchWritable = function(folder, bytes = 0) FALSE)
+    parent <- withr::local_tempdir()
+    expect_null(workflowNewScratchFolder(parent))
+    expect_length(list.files(parent, all.files = TRUE, no.. = TRUE), 0L)
+    expect_null(workflowPrivateScratch())
+})
+
+test_that("S8 a held folder's lock file is refreshed, and made again where a cleaner deleted it", {
+    skip_on_os("windows")
+    held <- workflowPrivateScratch()
+    skip_if(is.null(held), "no /var/tmp")
+    lock <- file.path(held, ".owner.lock")
+    Sys.setFileTime(lock, Sys.time() - 86400)
+    workflowPrivateScratch()
+    expect_lt(as.numeric(difftime(Sys.time(), file.mtime(lock), units = "secs")), 60)
+    unlink(lock)
+    workflowPrivateScratch()
+    expect_true(file.exists(lock))
+    # Another process cannot take it, so a sweep leaves the folder.
+    other <- processx::run(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e",
+        "cat(is.null(filelock::lock(commandArgs(TRUE)[[1]], timeout = 0)))", lock),
+        env = c("current", R_LIBS = paste(.libPaths(), collapse = ":")))
+    expect_identical(other$stdout, "TRUE")
+})
+
+test_that("S9 createOutputDir() with a trailing slash puts the backup beside the folder", {
+    root <- withr::local_tempdir()
+    out <- file.path(root, "res")
+    dir.create(out)
+    writeLines("current", file.path(out, "now.txt"))
+    createOutputDir(paste0(out, "/"), no_backup = FALSE)
+    expect_true(file.exists(file.path(paste0(out, "_prev"), "now.txt")))
+    expect_length(list.files(out), 0L)
+})
+
+test_that("S10 the folder a unit was given is the one asked for again, however full the disk is by then", {
+    skip_on_os("windows")
+    skip_if(is.null(workflowPrivateScratch()), "no /var/tmp")
+    config <- list(root = withr::local_tempdir())
+    request <- file.path(withr::local_tempdir(), "a project", "request")
+    full <- FALSE
+    testthat::local_mocked_bindings(workflowScratchWritable = function(folder, bytes = 0) !full)
+    private <- createWorkflowUnitScratch(config, request, "worker")
+    full <- TRUE
+    expect_identical(workflowUnitScratch(config, request, "worker"), private)
+    expect_error(createWorkflowUnitScratch(config, request, "worker"), class = "workflow_execution_unsupported")
+    fallback <- createWorkflowUnitScratch(config, request, "monitor")
+    withr::defer(unlink(c(private, fallback), recursive = TRUE))
+    full <- FALSE
+    expect_identical(workflowUnitScratch(config, request, "monitor"), fallback)
+})
+
 processTestSpacedFolders <- c(plain = "Analyse-data", space = "Analyse data", two = "Analyse  my data",
     accent = "Analyse donn\u00e9es \u00e9")
 

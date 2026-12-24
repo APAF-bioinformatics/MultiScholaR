@@ -681,13 +681,21 @@ workflowUnitScratch <- function(config, folder, role) {
     canonical <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
     shared <- !is.null(config$scratch_root) && !identical(role, "worker") &&
         identical(canonical(folder), canonical(config$root))
-    base <- if (shared) config$scratch_root else workflowPrivateScratch()
-    if (is.null(base)) {
-        base <- tempdir(check = TRUE)
-        if (!identical(role, "worker")) base <- dirname(base)
-    }
     key <- file.path(canonical(folder), role)
-    file.path(base, paste0("msr-", substr(digest::digest(key, algo = "sha256", serialize = FALSE), 1L, 32L)))
+    name <- paste0("msr-", substr(digest::digest(key, algo = "sha256", serialize = FALSE), 1L, 32L))
+    if (shared) {
+        workflowTouchScratch(config$scratch_root)
+        return(file.path(config$scratch_root, name))
+    }
+    fallback <- tempdir(check = TRUE)
+    if (!identical(role, "worker")) fallback <- dirname(fallback)
+    # The teardown asks again for the folder its unit was given: where that exists it is the one, however full the
+    # disk is now.
+    made <- file.path(c(workflowScratchState$own, fallback), name)
+    made <- made[dir.exists(made)]
+    if (length(made)) return(made[[1L]])
+    base <- workflowPrivateScratch()
+    file.path(if (is.null(base)) fallback else base, name)
 }
 
 #' Create a unit's scratch folder (`workflowUnitScratch`). A unit whose folder cannot be made is not started: R would
@@ -724,6 +732,32 @@ workflowHoldScratch <- function(folder) {
     invisible(NULL)
 }
 
+#' Whether a scratch folder can take a unit's files now: writes, and removes, 16 MiB (a full disk can still make a
+#' folder).
+#' @noRd
+workflowScratchWritable <- function(folder, bytes = 16 * 1024^2) {
+    probe <- file.path(folder, ".probe")
+    on.exit(unlink(probe), add = TRUE)
+    tryCatch({
+        writeBin(raw(bytes), probe)
+        isTRUE(file.size(probe) == bytes)
+    }, warning = function(warning) FALSE, error = function(error) FALSE)
+}
+
+#' Keep a held private folder from a system cleaner that deletes files by age: its lock file gets the time of now, and
+#' is made and locked again where it was deleted (the sweep leaves a folder alone only while its lock file is held).
+#' @noRd
+workflowTouchScratch <- function(folder) {
+    lock <- file.path(folder, ".owner.lock")
+    held <- workflowScratchState[[folder]]
+    if (!is.null(held) && !file.exists(lock) && dir.exists(folder)) {
+        filelock::unlock(held)
+        workflowHoldScratch(folder)
+    }
+    if (file.exists(lock)) Sys.setFileTime(lock, Sys.time())
+    invisible(NULL)
+}
+
 #' A new private folder (mode 0700, an unpredictable name, made by this call) on disk, or NULL where none can be made.
 #' @param parent The folder to make it in.
 #' @return The folder's path, or NULL.
@@ -732,17 +766,27 @@ workflowNewScratchFolder <- function(parent = "/var/tmp") {
     if (!identical(.Platform$OS.type, "unix") || !dir.exists(parent) || file.access(parent, 2L) != 0L) return(NULL)
     folder <- tempfile(workflowScratchPrefix(), tmpdir = parent)
     if (!dir.create(folder, showWarnings = FALSE, mode = "0700")) return(NULL)
-    workflowHoldScratch(folder)
+    held <- workflowScratchWritable(folder) &&
+        !inherits(tryCatch(workflowHoldScratch(folder), error = function(error) error), "error")
+    if (!held) {
+        unlink(folder, recursive = TRUE)
+        return(NULL)
+    }
     folder
 }
 
 #' This R process's private folder for its units' scratch folders, made at first use and removed when the session ends.
 #' @inheritParams workflowNewScratchFolder
-#' @return The folder's path, or NULL where none can be made.
+#' @return The folder's path, or NULL where none can be made or the disk is full.
 #' @noRd
 workflowPrivateScratch <- function(parent = "/var/tmp") {
     held <- workflowScratchState$own
-    if (!is.null(held) && dir.exists(held)) return(held)
+    if (!is.null(held) && dir.exists(held)) {
+        # A disk that has filled since: the fallback, and the held folder stays for the end of the session.
+        if (!workflowScratchWritable(held)) return(NULL)
+        workflowTouchScratch(held)
+        return(held)
+    }
     folder <- workflowNewScratchFolder(parent)
     if (is.null(folder)) return(NULL)
     if (is.null(held)) reg.finalizer(workflowScratchState, function(state) if (!is.null(state$own))

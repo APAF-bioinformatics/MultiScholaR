@@ -24,7 +24,7 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { checkChoosePathCall, dialogOptions } = require('./choose-path');
-const { spaceFreeTemp, removeFolder } = require('./temp-folder');
+const { spaceFreeTemp, removeFolder, noteFolder, removeNoted } = require('./temp-folder');
 
 const isWindows = process.platform === 'win32';
 const resources = app.isPackaged ? process.resourcesPath : __dirname;
@@ -145,6 +145,17 @@ function stateRoot() {
   return path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state'), 'multischolar');
 }
 
+// The note of the temporary folders made under ProgramData (temp-folder.js), in this user's own data folder.
+const tempNote = () => path.join(app.getPath('userData'), 'temp-folders.txt');
+const QUICK = [200]; // one retry, where a removal stands between the user and the application's start
+
+// Removes what an earlier start noted and could not remove, or was killed before it could.
+function removeLeftTempFolders(pauses) {
+  try {
+    for (const folder of removeNoted(tempNote(), pauses)) recordSync('temp-folder-left', { folder });
+  } catch (error) { recordSync('temp-folder-note-failed', { message: String(error.message) }); }
+}
+
 function newRunFolder() {
   const parent = path.join(stateRoot(), 'run');
   fs.mkdirSync(parent, { recursive: true });
@@ -152,7 +163,7 @@ function newRunFolder() {
   fs.mkdirSync(folder, { recursive: true });
   const old = fs.readdirSync(parent).sort();
   for (const name of old.slice(0, Math.max(0, old.length - KEEP_RUN_FOLDERS))) {
-    try { fs.rmSync(path.join(parent, name), { recursive: true, force: true }); } catch (error) { /* in use */ }
+    removeFolder(path.join(parent, name), QUICK);
   }
   return folder;
 }
@@ -246,8 +257,12 @@ function freePort() {
 function startR(port, runFolder, probe) {
   const env = rEnvironment(probe, runFolder);
   // Before the log is opened: where no usable temporary folder can be had, the start stops with the reason.
+  removeLeftTempFolders(QUICK);
   madeTempFolder = spaceFreeTemp(env, isWindows);
-  if (madeTempFolder) record('temp-folder', { folder: madeTempFolder });
+  if (madeTempFolder) {
+    record('temp-folder', { folder: madeTempFolder });
+    try { noteFolder(tempNote(), madeTempFolder); } catch (error) { record('temp-folder-note-failed', { message: String(error.message) }); }
+  }
   const rscript = isWindows ? path.join(runtime, 'R', 'bin', 'Rscript.exe') : path.join(runtime, 'bin', 'Rscript');
   const rLog = fs.createWriteStream(path.join(app.getPath('logs'), `r-${startedAt}.log`), { flags: 'a' });
   rProcess = spawn(rscript, ['--vanilla', entryScript, String(port), runFolder, String(process.pid)], {
@@ -296,9 +311,13 @@ function startR(port, runFolder, probe) {
   record('r-started', { pid: rProcess.pid, rscript, port, runFolder });
 }
 
+// Called once the windows are closed (and after a failed start): its pauses hold up no window.
 function removeTempFolder() {
   if (!madeTempFolder) return;
-  removeFolder(madeTempFolder);
+  const folder = madeTempFolder;
+  madeTempFolder = null;
+  if (!removeFolder(folder)) recordSync('temp-folder-left', { folder });
+  removeLeftTempFolders([]); // takes it, once gone, out of the note
 }
 
 // Stops the R process tree: Linux, the process group, then SIGKILL after 5 s; Windows,
@@ -687,7 +706,7 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('before-quit', () => { quitting = true; });
-  // app.quit() does not emit window-all-closed: the made folder is removed on every quit.
+  // A quit by app.quit() (the menu, a stopped engine) does not emit window-all-closed; will-quit comes on every quit.
   app.on('will-quit', removeTempFolder);
 
   app.whenReady().then(async () => {
