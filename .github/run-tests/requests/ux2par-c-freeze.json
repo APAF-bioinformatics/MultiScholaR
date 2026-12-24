@@ -1,0 +1,57 @@
+{
+  "requested_by": "ux fix2 session parity: re-freeze lipid, metab, trx gui-entry records at 5180fe682 (complete-session export changes)",
+  "label": "ux2par gui-entry re-freeze",
+  "package_commit": "5180fe682d579b10b901b7245a33f5e6a36d1c66",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-lipidomics",
+        "test-gui-entry-lipidomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {},
+      "out": "out-lipidomics",
+      "out_pattern": "\\.(tsv|txt|json)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-metabolomics",
+        "test-gui-entry-metabolomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {},
+      "out": "out-metabolomics",
+      "out_pattern": "\\.(tsv|txt|json)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-transcriptomics",
+        "test-gui-entry-transcriptomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {},
+      "out": "out-transcriptomics",
+      "out_pattern": "\\.(tsv|txt|json)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
