@@ -191,6 +191,7 @@ jobs:
         env:
           UX_OUT: ${{ github.workspace }}/ux-out/g1
         run: |
+          set +e
           mkdir -p "$UX_OUT"
           export UX_DISK=local UX_PROJECT_ROOT="$RUNNER_TEMP/uxwork/own-disk"; for s in window crash hang engine lowmem disk; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2.js "$s" || echo "$s ended with $?"; done
       - name: "Check what will be uploaded (g1)"
@@ -210,6 +211,7 @@ jobs:
         env:
           UX_OUT: ${{ github.workspace }}/ux-out/g2
         run: |
+          set +e
           mkdir -p "$UX_OUT"
           for s in prot; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2.js "$s" || echo "$s ended with $?"; done
       - name: "Check what will be uploaded (g2)"
@@ -229,6 +231,7 @@ jobs:
         env:
           UX_OUT: ${{ github.workspace }}/ux-out/g3
         run: |
+          set +e
           mkdir -p "$UX_OUT"
           for s in metab lipid trx; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2omic.js "$s" || echo "$s ended with $?"; done
       - name: "Check what will be uploaded (g3)"
@@ -248,6 +251,7 @@ jobs:
         env:
           UX_OUT: ${{ github.workspace }}/ux-out/g4
         run: |
+          set +e
           mkdir -p "$UX_OUT"
           for s in l10 l11 l12; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 1500 dbus-run-session -- node .github/ux-desktop/install.js "$s" || echo "$s ended with $?"; done
       - name: "Check what will be uploaded (g4)"

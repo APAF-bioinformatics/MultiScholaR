@@ -2,7 +2,8 @@
 // The words of the shell's boxes and the decisions behind them (DRAFT wording; the owner sets the final text). Pure
 // functions: this file does not load electron, so the built-in test runner can run it (messages.test.js).
 
-const logLines = (files) => files.join('\n');
+// File names only: the system's box cuts a full path short; "Open the logs folder" leads there.
+const logLines = (files) => files.map((file) => file.split(/[\\/]/).pop()).join('\n');
 
 // G6-03: one box when R ends, or does not answer, before the first page. `kind`: 'stopped', 'timeout' or 'other'.
 function startFailure(kind, detail, files) {

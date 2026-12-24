@@ -30,7 +30,8 @@ function boxWindow() {
 async function answer(tag, tabs = 0) {
   await sleep(1500); shot(`${tag}-box`); L.logWindows(`${tag} box`); boxLog(tag);
   const w = boxWindow();
-  if (w) { if (WIN) L.ps('front', w.id); else L.sh('wmctrl', ['-i', '-a', w.id]); }
+  // Windows: the new box already has the keyboard; activating it by script moves the focus to its title bar
+  if (w && !WIN) L.sh('wmctrl', ['-i', '-a', w.id]);
   await sleep(600);
   for (let i = 0; i < tabs; i++) { key('tab'); await sleep(300); }
   key('enter'); await sleep(2500);
@@ -225,11 +226,10 @@ S.prot = async () => {
   await askOnClose('p-before-norm'); await answer('p-before-norm', 0);
   await F.tab(page, 'normalization');
   await sleep(25000); await page.idle(4000, 600000); await clearApplying();
+  await page.set(F.id.norm('ruv_mode'), 'skip');
   await page.testid('prot-norm-run'); await sleep(30000); await page.idle(4000, 600000); await clearApplying();
   await page.set(F.id.norm('norm_qc_tabs'), 'Correlation Filtering');
-  await page.set(F.id.norm('min_pearson_correlation_threshold'), 0.5);
-  await page.clickId(F.id.norm('apply_correlation_filter')); await sleep(20000); await idle(); await clearApplying();
-  await page.clickId(F.id.norm('apply_ruv_covariates')); await sleep(30000); await idle(); await clearApplying();
+  await page.clickId(F.id.norm('skip_correlation_filter')); await sleep(20000); await idle(); await clearApplying();
   await desktop(page, 'after normalisation');
   await askOnClose('p-normalised'); await answer('p-normalised', 0);
   await barFile(0); shot('p-project-folder'); L.logWindows('project folder'); log('open project folder', events('open-project-folder').map((e) => e.found));
