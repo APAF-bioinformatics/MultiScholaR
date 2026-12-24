@@ -1,0 +1,26 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audb-app3-transcriptomics",
+  "label": "audb-app3-transcriptomics",
+  "package_commit": "b3a002b01af6316f82db972ce1a7cfeabc4a0728",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-b-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUA": "transcriptomics:trx_screen"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
