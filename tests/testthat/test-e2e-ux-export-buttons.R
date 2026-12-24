@@ -70,7 +70,9 @@ library(testthat)
     e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 60000L)
     e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = 120000L)
     e2e_click_testid(driver, "prot-norm-run", timeout = 120000L)
-    e2e_wait_for_r6_state(driver, "proteomics", "normalized", timeout = 240000L)
+    # DIA_LIMPA saves no 'normalized' state (as test-e2e-proteomics-dia-limpa.R, which waits on none).
+    if (!identical(lane_id, "prot_dia_limpa")) e2e_wait_for_r6_state(driver, "proteomics", "normalized",
+      timeout = 240000L)
     e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
 
     # Too early: the S4 download and the session export name the step.
