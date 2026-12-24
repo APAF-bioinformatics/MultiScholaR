@@ -1,0 +1,43 @@
+{
+ "requested_by": "Independent re-audit of ux-fix2-import-omics-1224: affected tests on the merge probe",
+ "label": "re-audit import-omics merge tests",
+ "package_commit": "f0750b8d36a3d648b1b53eaf3aba19d30ca5fab8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-1224.R",
+  "test-ux-fix2-import-browser.R",
+  "test-ux-fix2-import-omics-app.R",
+  "test-ux-fix2-import-omics.R",
+  "test-ux-fix2-import-omics-card.R",
+  "test-kit342-app-shell.R",
+  "test-kit380-chooser-paths.R",
+  "test-kit417-text-sample-columns.R",
+  "test-kit302-psm-import.R",
+  "test-prot-01c-import-module-contracts.R",
+  "test-prot-01d-import-module-characterization.R",
+  "test-module-ci-prot-import.R",
+  "test-module-ci-lipid-import.R",
+  "test-module-ci-metab-import.R",
+  "test-module-ci-trx-app.R",
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R",
+  "test-gui-entry-transcriptomics.R",
+  "test-workflow-omics-import.R",
+  "test-e2e-proteomics-tmt-lfq.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": []
+}
