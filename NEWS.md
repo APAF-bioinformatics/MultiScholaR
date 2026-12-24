@@ -2,6 +2,9 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Differential analysis: a design column named for a donor, patient, subject, participant, individual, animal, mouse, pair or block is read as labels, also when it holds numbers. Numbering replicates, donors or pairs works as labels only when the same number is the same donor or block in every group. The analysis page says before Run how each column of numbers will be used.
+ * Differential analysis: a comparison is judged on the model that is fitted, with the unwanted-variation factors, and on the samples each assay has; when the factors are too many, they are named as the cause. The reason stays on the analysis page until the next run, and the lipidomics and metabolomics reports list a refused comparison once. `runTestsContrasts()` warns when a script asks for a comparison the model cannot estimate (its values are unchanged).
+ * Saving or importing a design with a model formula that cannot be read, or that names a column the design does not have, is refused with the reason, also when only the formula changed.
  * Importing a design folder into a project that already has a saved design now replaces the whole set of design files (design, comparisons, data tables, column mapping), so the project's folder never holds new groups with old values. The earlier set is kept in an `earlier_design_<date>` folder. If a file cannot be written, the earlier files stay as they were and the app says so. If you imported a corrected folder with v0.9.0 to v0.9.2 and later opened that project's folder again, compare its `design_matrix.tab` with its data tables.
  * Other comparisons imported with the same design and data now replace the project's comparisons file, and a design saved with no comparison no longer leaves the earlier file behind.
  * Lipidomics and metabolomics: "Load Filtered Session" now brings back the model formula the session was saved with, not the one from the first design save.
@@ -2404,8 +2407,6 @@ intended to remain unchanged.
 
 #### Standardized Heatmap Saving
 
-- Differential analysis: a design column named for a donor, patient, subject, participant, individual, animal, mouse, pair or block is read as labels, also when it holds numbers. Numbering replicates, donors or pairs works as labels only when the same number is the same donor or block in every group. The analysis page says before Run how each column of numbers will be used.
-- Saving or importing a design with a model formula that cannot be read, or that names a column the design does not have, is refused with the reason, also when only the formula changed.
 - **Manual Save Requirement**: Heatmaps are now saved manually via a new "Save Heatmap" button in the Heatmap tab, rather than automatically during DE analysis. This allows users to fine-tune clustering and aesthetics before exporting.
 - **Warning Banner**: Added an informative banner to the results tab in all omics modules (Proteomics, Metabolomics, Lipidomics) to remind users that heatmaps must be saved manually.
 - **Reproducibility Artifacts**: The save function now generates:
