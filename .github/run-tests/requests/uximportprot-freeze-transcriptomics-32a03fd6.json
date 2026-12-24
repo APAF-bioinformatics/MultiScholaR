@@ -1,0 +1,37 @@
+{
+  "requested_by": "UX fix2 import-prot lane: freeze the transcriptomics GUI-entry oracle (import card text changed)",
+  "label": "uximportprot-freeze-transcriptomics-32a03fd6",
+  "package_commit": "32a03fd674f28e69eb499eb3fba18e7b143fd702",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/ux-freeze/freeze-gui-entry.R",
+      "args": [
+        "transcriptomics"
+      ],
+      "env": {
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE": "1"
+      },
+      "out": "frz-out",
+      "out_pattern": "\\.json$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
