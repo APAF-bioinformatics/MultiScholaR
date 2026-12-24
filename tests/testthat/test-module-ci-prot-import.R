@@ -81,7 +81,7 @@ test_that("MCI-004.2 Proteome Discoverer TMT matrix covers real names, simplifie
   collision <- module_ci_prot_make_tmt(variant = "collision")
   expect_error(
     suppressMessages(suppressWarnings(importProteomeDiscovererTMTData(collision))),
-    "Duplicate TMT reporter channel/sample names after normalization",
+    "Two or more columns have the same channel and sample name: ",
     fixed = TRUE
   )
 

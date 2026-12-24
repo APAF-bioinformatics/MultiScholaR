@@ -69,6 +69,25 @@ pdTmtDecimalCommaText <- function(path) {
     basename(path), decimal[[1L]], if (separator == ";") "semicolons" else "tabs"), accession)
 }
 
+#' The refusal for columns that cannot be told apart: each collision as its heading says it, with the F numbers it is in.
+#' `names` are the columns' sample names after the reader's renaming, `plex` their F numbers (NA without one).
+#' @noRd
+pdTmtDuplicateText <- function(columns, names, plex, limit = 5L) {
+  heading <- sub("^Abundance(: (F[0-9]+: )?|[.])", "", columns)
+  collisions <- unique(names[duplicated(names)])
+  listed <- vapply(utils::head(collisions, limit), function(collision) {
+    same <- names == collision
+    f <- unique(plex[same])
+    if (all(is.na(f))) return(heading[same][[1L]])
+    f[is.na(f)] <- "a column without an F number"
+    sprintf("%s (%s)", heading[same][[1L]], paste(f, collapse = ", "))
+  }, character(1))
+  more <- length(collisions) - length(listed)
+  paste0("Two or more columns have the same channel and sample name: ", paste(listed, collapse = "; "),
+    if (more) sprintf("; and %d more", more), ". If they are the same sample measured several times, combine them in ",
+    "Proteome Discoverer and export the table again. If they are different samples, give them different names there.")
+}
+
 #' The F numbers that repeat channels and sample names: one with two or more channels whose every channel-and-name pair
 #' is also in another F number, and that other one. Plexes with general sample names, fractions and repeat injections
 #' look alike here; plexes that share a pool beside their own samples do not.
@@ -386,12 +405,7 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
     }
     duplicate_abundance_names <- unique(normalized_abundance_names[duplicated(normalized_abundance_names)])
     if (length(duplicate_abundance_names) > 0L) {
-      stop(
-        "Duplicate TMT reporter channel/sample names after normalization: ",
-        paste(duplicate_abundance_names, collapse = ", "),
-        ". Rename colliding abundance columns before import.",
-        call. = FALSE
-      )
+      stop(pdTmtDuplicateText(abundance_cols_raw, normalized_abundance_names, column_plex), call. = FALSE)
     }
     
     # Rename columns to be unique BEFORE pivoting
