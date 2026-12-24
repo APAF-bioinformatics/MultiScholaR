@@ -368,6 +368,9 @@ test_that("UXD transcriptomics: the Design page of a project opened from a saved
       if (nzchar(text)) break
       Sys.sleep(2)
     }
+    cat("UXD", second$label, "formula box:", second$driver$get_js(
+      "Array.from(document.querySelectorAll('[id$=\\'-formula_string\\']')).map(function(e){return e.id+'='+e.value}).join(' | ')"),
+      "\n")
     cat("UXD", second$label, "analysis page before Run:", gsub("[[:space:]]+", " ", text), "\n")
     expect_match(text, "'donor' holds numbers and is used as labels", fixed = TRUE)
     expect_match(text, "'age' is used as a number", fixed = TRUE)
