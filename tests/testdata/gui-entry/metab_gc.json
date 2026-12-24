@@ -1,9 +1,9 @@
 {
   "lane": "metab_gc",
-  "source_sha": "2101822e651bf4582dc9989603515f46d2749cd3",
+  "source_sha": "19d581dd17be1b67e91786e28dd6534206e8746e",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
-  "frozen": "2026-12-23",
+  "frozen": "2026-12-24",
   "steps": {
     "import_refusal": {
       "step": "import_refusal",
@@ -363,7 +363,7 @@
       "notifications": [
         {
           "type": "warning",
-          "message": "No samples have been assigned to groups."
+          "message": "The design was not saved. No samples have been assigned to groups."
         }
       ],
       "refusal_check": {
@@ -409,7 +409,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -512,11 +512,7 @@
       "notifications": [
         {
           "type": "message",
-          "message": "Design saved successfully!"
-        },
-        {
-          "type": "message",
-          "message": "Design matrix and contrasts saved successfully!"
+          "message": "Design matrix and contrasts saved successfully! 6 samples in 2 groups (KO 3, WT 3), 1 comparison (KO vs WT). Next: open the Quality Control tab."
         }
       ]
     },
@@ -559,7 +555,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -723,7 +719,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -900,7 +896,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -1080,7 +1076,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -1259,7 +1255,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -1443,7 +1439,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -1637,7 +1633,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -1842,7 +1838,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -2049,7 +2045,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -2256,7 +2252,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -2467,7 +2463,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -2693,7 +2689,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -2916,7 +2912,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -3145,7 +3141,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -3387,7 +3383,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",
@@ -3640,7 +3636,7 @@
         "metabolomics_workflow-design-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
         "metabolomics_workflow-design-builder-contrast_factors_info": "Note: Contrasts will use 'group' prefix based on formula: ~ 0 + group",
         "metabolomics_workflow-design-builder-data_table": "<text> c9917ef2eb0dd3072229f87df49ce8021e4e9f1e2cbef8218c02ab36b5fb4ca5",
-        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 03041356b8a6c7503ef1287a8cad2b77981470682516d59d4285085972dd7028",
+        "metabolomics_workflow-design-builder-defined_contrasts_display": "<ui> 67ea32decc5c4609a2eab7eb4734d18b66226a1da4b89812c4a828b0c811209e",
         "metabolomics_workflow-design-builder-range_preview": "<req>",
         "metabolomics_workflow-design-builder-removed_samples_display": "No samples have been removed.",
         "metabolomics_workflow-design-builder-replicate_inputs": "<req>",

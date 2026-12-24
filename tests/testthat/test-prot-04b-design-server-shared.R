@@ -332,7 +332,7 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     expect_identical(as.character(output$available_factors_display$html), "<p>WT, KO</p>")
   })
   expect_identical(w6_seen$events, c(
-    "note[warning|5|]: No samples have been assigned to groups. Please assign metadata before saving.",
+    "note[warning|5|]: The design was not saved. No samples have been assigned to groups. Please assign metadata before saving.",
     "note[warning|5|]: Please select at least two samples to assign as technical replicates.",
     "note[warning|5|]: All selected samples must belong to the same group. Please assign metadata first.",
     paste("note[message|5|]: Assigned 2 samples as technical replicates with biological replicate number 1",
