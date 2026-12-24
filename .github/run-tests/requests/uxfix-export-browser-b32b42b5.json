@@ -1,0 +1,37 @@
+{
+  "requested_by": "Export/summary buttons fix: browser check of the changed buttons (DIA, LFQ, lipidomics) and the existing e2e lanes",
+  "label": "uxfix-export-browser-b32b42b5",
+  "package_commit": "b32b42b5db9bc0616766260078f2daa5cd1119cf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-export-buttons.R",
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-prot-norm-core.R": 90,
+    "test-gui-entry-proteomics.R": 120,
+    "test-kit129-run-path.R": 60,
+    "test-prot-norm-input-current.R": 60
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
