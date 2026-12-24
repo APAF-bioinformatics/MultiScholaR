@@ -1,0 +1,39 @@
+{
+ "requested_by": "UX audit fix lane da: corrected audit studies end to end (numeric IDs, unbalanced designs)",
+ "label": "ux2da-audit-probe-wide",
+ "package_commit": "4e79697bbd7c55b4fc0f5084f941dd4325cfca78",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/run.R",
+   "args": [
+    "lipid_num",
+    "metab_num",
+    "lipid_numnone",
+    "metab_zeros",
+    "trx_num",
+    "trx_numnone",
+    "trx_wilcox",
+    "lipid_small"
+   ],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

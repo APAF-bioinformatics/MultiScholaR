@@ -1,0 +1,30 @@
+{
+ "requested_by": "UX audit fix lane da: fail-first, new tests on the audited commit",
+ "label": "ux2da audit failfirst",
+ "package_commit": "356d1f1d125bdf99979b4c6f43f1df46bacd9a8b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-da-before-columns.R",
+  "test-ux-fix2-da-numeric-ids.R",
+  "test-ux-fix2-da-ready.R",
+  "test-ux-fix2-da-trx-log.R",
+  "test-ux-fix2-da-nits.R",
+  "test-ux-fix2-da-busy.R",
+  "test-omic-da-module.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
