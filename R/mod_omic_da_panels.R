@@ -397,13 +397,19 @@ omicDaTableWidget <- function(daResults, selectedContrast, selectedAssay, tableS
         results <- results[results[[significance]] < daQValThresh & results[[fold]] < -lfcThreshold, ]
     }
     if (nrow(results) == 0) return(NULL)
-    if (nrow(results) > tableMaxRows) results <- results[seq_len(tableMaxRows), ]
+    total <- nrow(results)
+    if (total > tableMaxRows) results <- results[seq_len(tableMaxRows), ]
     # KIT-325 (VAL-714): both adjusted columns are shown side by side; `columns$also_show` is the one that did not decide.
     shown <- intersect(c(columns$id, columns$label, "assay", fold, columns$pvalue, significance, columns$also_show, "significant"),
         colnames(results))
     results <- results[, shown, drop = FALSE]
-    args <- list(results, options = list(pageLength = 25, scrollX = TRUE, dom = "Bfrtip", buttons = c("copy", "csv", "excel")),
+    # G1-27: the table is paged on the server, so its buttons hold the page on screen and say so, as proteomics' do; rows
+    # cut by "Max Rows" are said above the table.
+    args <- list(results, options = list(pageLength = 25, scrollX = TRUE, dom = "Bfrtip", buttons = diaDisplayTablePageButtons()),
         extensions = "Buttons", rownames = FALSE, filter = "top")
+    if (total > nrow(results)) args$caption <- sprintf(
+        "Showing the first %s of %s rows. Raise Max Rows to see more; Download All Results has every row.",
+        format(nrow(results), big.mark = ","), format(total, big.mark = ","))
     if (!is.null(columns$significance_label)) args$colnames <- ifelse(shown == significance, columns$significance_label, shown)
     do.call(datatableFactory, args) |>
         formatRoundFactory(columns = fold, digits = 3) |>
