@@ -1,0 +1,24 @@
+{
+ "requested_by": "UX fix round two, import-omics: rerun of the one test file with a wrong line, corrected",
+ "label": "import-omics trx import rerun",
+ "package_commit": "79a8751a01dec21272b8f976a2d6ae84f30264b6",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-module-ci-trx-import.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
