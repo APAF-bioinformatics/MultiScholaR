@@ -1521,6 +1521,8 @@ integrationWriteRecordBundle <- function(manager, directory, format = "docx", re
         checkWorkflowFigureFiles(file.path(scratch, expected), "the integration record or report was not written")
         list(files = expected, methods = integrationMethodsText(read, texts))
     }, message = "the integration record and report could not be copied into the project")
+    # An earlier model's table of stand-in names would describe a model.hdf5 that is no longer there.
+    if (is.null(value$stand_in_names)) unlink(file.path(directory, "model_names.tsv"))
     list(directory = directory, files = file.path(directory, out$files), methods = out$methods)
 }
 

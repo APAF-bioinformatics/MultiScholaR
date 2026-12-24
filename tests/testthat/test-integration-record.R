@@ -949,8 +949,12 @@ test_that("model_names.tsv is written beside model.hdf5 only when the model file
         project <- intRecProject()
         trainer <- function(views, options) c(intRecTrainer()(views, options), if (with) list(stand_in_names = standIns))
         journey <- intRecJourney(project, trainer = trainer)
+        # An earlier model's table, left in the folder the record is saved to.
+        dir.create(file.path(project$root, "bundle"))
+        writeLines("old", file.path(project$root, "bundle", "model_names.tsv"))
         bundle <- integrationWriteRecordBundle(journey$manager, file.path(project$root, "bundle"), renderFn = intRecRender)
         expect_identical("model_names.tsv" %in% basename(bundle$files), with)
+        expect_identical(file.exists(file.path(project$root, "bundle", "model_names.tsv")), with)
         if (with) {
             written <- utils::read.delim(file.path(project$root, "bundle", "model_names.tsv"), encoding = "UTF-8")
             expect_identical(written$name_in_model_file, "nonascii_sample_000001")
