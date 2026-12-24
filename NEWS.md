@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * After reopening a session, running the same differential analysis again no longer makes 'Copy to Publication Directory' ask for a new Save (DIA, label-free, TMT).
  * A session file now brings back the protein counts, so that a Save after reopening keeps them in study_parameters.txt.
  * With 'Save Workflow Arguments' never pressed, the page no longer says that the arguments were saved after a copy or a report.
  * Transcriptomics: the copy no longer reports the RUVIII before-and-after figure as not copied when no RUVIII export was run.
