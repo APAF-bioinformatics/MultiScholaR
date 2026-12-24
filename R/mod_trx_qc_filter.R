@@ -35,7 +35,8 @@ mod_trx_qc_filter_ui <- function(id) {
         shiny::column(4, shiny::wellPanel(
             shiny::h4("Gene Expression Filter"),
             shiny::p("Removes genes with too few reads to be tested. A gene is kept when it has about 10 or more reads in",
-                "at least as many samples as your smallest group. Genes with the same count in every sample are also removed."),
+                "at least as many samples as your smallest group (for a smallest group above 10: 10 samples plus 70 % of the",
+                "rest). Genes with the same count in every sample are also removed."),
             shiny::tags$details(shiny::tags$summary("Details"), shiny::helpText("edgeR's filterByExpr on the TMM-scaled",
                 "library sizes of the design's groups, with its defaults: min.count 10, min.total.count 15, large.n 10,",
                 "min.prop 0.7.")),

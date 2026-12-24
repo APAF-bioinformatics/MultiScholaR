@@ -456,7 +456,7 @@ setMethod(
                     # Create PC1 boxplot
                     pc1_box <- ggplot(pca_data_for_plot, aes(x = !!rlang::sym(grouping_variable), y = PC1, fill = !!rlang::sym(grouping_variable))) +
                         geom_boxplot(notch = FALSE, outlier.shape = NA) +
-                        geom_point() +
+                        geom_point(position = ggplot2::position_jitter(width = 0.2, height = 0, seed = 1L)) +
                         theme_bw() +
                         labs(
                             title = paste(title, "-", assay_name),
@@ -477,7 +477,7 @@ setMethod(
                     # Create PC2 boxplot
                     pc2_box <- ggplot(pca_data_for_plot, aes(x = !!rlang::sym(grouping_variable), y = PC2, fill = !!rlang::sym(grouping_variable))) +
                         geom_boxplot(notch = FALSE, outlier.shape = NA) +
-                        geom_point() +
+                        geom_point(position = ggplot2::position_jitter(width = 0.2, height = 0, seed = 1L)) +
                         theme_bw() +
                         labs(
                             x = "",

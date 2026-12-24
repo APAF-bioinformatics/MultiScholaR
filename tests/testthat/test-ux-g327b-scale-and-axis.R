@@ -26,7 +26,7 @@ test_that("a protein or peptide table is called log2 only when its values can be
 
 test_that("the correlation axis starts at the lowest value, which the figure states", {
     plot <- suppressWarnings(suppressMessages(plotPearson(g327bLipid(TRUE), correlation_group = "group",
-        tech_rep_remove_regex = NA_character_)))$A
+        tech_rep_remove_regex = "")))$A
     lowest <- min(plot$data$pearson_correlation, na.rm = TRUE)
     built <- ggplot2::ggplot_build(plot)
     expect_identical(plot$labels$caption, sprintf("Lowest correlation: %.3f.", lowest))

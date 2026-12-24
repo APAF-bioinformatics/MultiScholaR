@@ -553,7 +553,7 @@ app_ui <- function(request) {
           color: var(--ruv-muted);
           font-size: 12px;
           line-height: 18px;
-          white-space: nowrap;
+          white-space: normal;
         }
         .ruv-design-tier > strong.ruv-design-tier-recommended {
           border-color: #1e7b45;

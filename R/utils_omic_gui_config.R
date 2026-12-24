@@ -1287,8 +1287,9 @@ omicGuiFeatureQcTexts <- function(noun, class) {
             "Only the ID column is checked: rows that share a name or annotation but have different IDs are different",
             "features and are all kept."), noun), # KIT-326: the last two sentences are draft wording for the owner.
         duplicates_none = sprintf("All %s IDs are unique. No resolution needed.", noun),
-        itsd_pattern_help = sprintf(paste("Regular expression to identify internal standards in %s IDs.",
-            "Leave empty to use the pattern set at import."), noun),
+        itsd_pattern_help = sprintf(paste("Regular expression to identify internal standards. It is matched in the",
+            "annotation column, or in the %s ID column when there is no annotation column. Leave empty to use the pattern",
+            "set at import."), noun),
         finalize_total_label = sprintf("Total %ss:", capitalised),
         finalize_id_label = sprintf("%s ID Column:", capitalised),
         finalize_count_column = paste0(capitalised, "s"),

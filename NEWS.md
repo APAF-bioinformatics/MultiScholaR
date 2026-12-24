@@ -2,6 +2,14 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Lipidomics and metabolomics, changes results where affected: with internal-standard normalisation, a feature with a blank annotation cell is no longer dropped from the data.
+ * DIA: after a precursor rollup made without the Q-value filter, Protein Evidence says that it cannot run and what to do, in place of ending in an error.
+ * Lipidomics and metabolomics: the page names the internal standards used in each assay and says when samples were scaled to a single one.
+ * RUV approaches: no advice to choose is shown on an approach that cannot be chosen; clearer advice words; the closed section also names the approach of the last run.
+ * Smaller repairs: the processing history follows later steps; a normalised table is not asked about before "Finalize QC" refuses it; after Skip the figure says that all samples were kept; corrected help texts; points in box plots are spread so that many samples can be told apart; long figure captions are wrapped.
+ * All omics: a number typed beside a threshold slider is the value used, also when the button is clicked at once or Enter is pressed. Before, the previous value could be used.
+ * Lipidomics and metabolomics: the Internal Standards tab gives one CV per standard, also when standards share an annotation; before, they were merged into one.
+ * Lipidomics and metabolomics reports: the number of internal standards used per assay is now shown.
  * Metabolomics and lipidomics: after the correlation filter had removed samples and normalisation was run again, applying the same filter again was refused with an untrue reason. It is now applied.
  * Lipidomics and metabolomics, changes results where affected: internal standards are searched in the annotation column, or in the ID column when there is no annotation column, by the same rule everywhere. The page, the analysis record and the report say how many standards were found in each assay and that internal-standard normalisation was not applied where none was found. With the method None and no standard found, the app asks before running.
  * RUV approaches: the 'Tier' column is now 'Advice', with a word in every row, and the section says to keep the default if you are not sure.
@@ -12,6 +20,7 @@
  * Quality control: the tabs of the steps that are done are marked, and a skipped imputation is named among the steps not applied, on the page and in the report.
  * PCA figures of metabolites, lipids and proteins say what scale their values have; the sample-correlation histogram of metabolites and lipids starts its axis at the lowest correlation and states it.
  * Lipidomics and metabolomics: with no internal-standard pattern from the import and ITSD ticked, the run no longer stops with an error; internal-standard normalisation is not applied and the page says why.
+ * All omics: emptying the row-limit box above the results table no longer puts an error in place of the table.
  * All omics: the quality-control tabs say which steps are done and what each filter will do with your design.
  * RUV plots no longer mark a best percentage where none was chosen, and a RUV approach that is not available keeps your earlier choice.
  * Pages with nothing to show say why, in place of blank plots or lines meant for another step.

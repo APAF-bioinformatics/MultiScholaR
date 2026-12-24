@@ -537,7 +537,12 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         output$ruv_design_now <- shiny::renderText({
             table <- shown_table()$table
             id <- input$ruv_design %||% table$selected
-            Find(\(option) identical(option$id, id), table$options)$label %||% ""
+            label <- Find(\(option) identical(option$id, id), table$options)$label %||% ""
+            # The choice is not the run: the approach of the last run is named beside it.
+            ran <- normData$ruv_design_result$design
+            last <- if (length(ran) == 1L) Find(\(option) identical(option$id, ran),
+                design$tables[[shown_table()$name]]$options)$label
+            if (is.null(last)) label else sprintf("%s (last run: %s)", label, last)
         })
         output$ruv_search_note <- shiny::renderUI({
             note <- omicNormRuvSearchNote(normData$ruv_design_result, shown_table()$table$features)
@@ -1013,13 +1018,17 @@ omicNormRuvSearchNote <- function(result, features) {
 #' @return One string.
 #' @noRd
 omicNormRuvAdvice <- function(option, features) {
+    # No advice to choose an approach that cannot be chosen; its reason stands in the note.
+    if (!is.null(option$unavailable_now) || identical(option$status, "unavailable")) return("Not available")
     against <- regmatches(option$note %||% "", regexec("^Not advised for ([^.:]+)", option$note %||% ""))[[1L]]
     if (length(against)) return(paste("Not advised for", against[[2L]]))
     switch(option$id, groups_all_features = "First choice when RUV is needed",
-        technical_replicates = , batch_in_model = , groups_all_features_batch = "Only if your design has them",
+        technical_replicates = "Only if your design has them",
+        batch_in_model = , groups_all_features_batch = "If you entered a batch",
         supplied_controls = "Only if you have such a list",
-        first_pass_nulls = paste("Only if few", features %||% "features", "change"),
-        none = "If there is no batch effect", "Optional")
+        first_pass_nulls = paste("Only if few", features %||% "features",
+            "change and your groups are spread evenly over the batches"),
+        none = "If you expect no unwanted variation", "Optional")
 }
 
 #' KIT-314 (VAL-560 B, C), KIT-441. The two batch options on this session: dropped unless the design section is on
@@ -1647,7 +1656,8 @@ omicNormItsdOutcomeUi <- function(normData) {
 #' @noRd
 omicNormItsdUnreadableText <- function() {
     paste("The list of possible internal standards could not be read. With 'Apply ITSD normalization' ticked, the run",
-        "searches the annotation column with the pattern from the import.")
+        "searches the annotation column, or the ID column when there is no annotation column, with the pattern from the",
+        "import.")
 }
 
 #' The ITSD selection tables, built from the head's state a page at a time (KIT-082; nothing whole kept), and the shown
@@ -1820,5 +1830,10 @@ omicSliderNumberScript <- function() {
         "  if (!range) return;",
         "  if (!isNaN(value)) { range.update({from: value}); slider.trigger('change'); }",
         "  this.value = range.result.from;",
+        # The slider's own message waits 250 ms; a button clicked at once would run with the value before the typed one.
+        "  if (window.Shiny && Shiny.setInputValue) Shiny.setInputValue($(this).data('slider'), range.result.from);",
+        "});",
+        "$(document).on('keydown', 'input.slider-number', function(e) {",
+        "  if (e.key === 'Enter') { e.preventDefault(); $(this).trigger('change'); }",
         "});", sep = "\n")
 }

@@ -50,9 +50,11 @@ for (class in guxClasses) {
                 expect_false(is.null(output$itsd_table_lcms_pos))
             })
             found <- kit172Quiet(analyzeWorkflowOmicsItsd(binding, fx$owner, NULL, config$qc$itsd))
-            # The tab names a standard by the value in the searched column.
-            expect_identical(sort(found$metrics$is_id), if (annotation) "ISTD" else sprintf("IS_%d", 1:5),
-                info = paste("tab", annotation))
+            # The tab gives one CV per standard, also when the standards share an annotation.
+            id <- methods::slot(object, if (class == "lipid") "lipid_id_column" else "metabolite_id_column")
+            names_shown <- if (annotation) sprintf("ISTD (%s IS_%d)", id, 1:5) else sprintf("IS_%d", 1:5)
+            expect_identical(sort(found$metrics$is_id), names_shown, info = paste("tab", annotation))
+            expect_match(found$result_text, "Total IS detected: 5", fixed = TRUE, info = paste("tab", annotation))
             expect_identical(unname(omicsItsdCountBeforeRun(binding, fx$owner, NULL, NULL)), 5L)
         }
     })
@@ -91,3 +93,15 @@ for (class in guxClasses) {
         expect_identical(params$itsd_normalization$used_per_assay, "LCMS_Pos 0 (internal-standard normalisation was not applied)")
     })
 }
+
+test_that("the page names the standards of the last run per assay, and says when there was only one", {
+    rows <- function(ids) list(annotation = rep("ISTD", length(ids)), identifier = ids)
+    itsd <- list(applied_per_assay = list(A = TRUE, B = TRUE), counts_per_assay = list(A = 2L, B = 1L),
+        rows_used = list(A = rows(c("IS_1", "IS_2")), B = rows("IS_3")), id_column = "ID")
+    lines <- omicsItsdPageLines(itsd, "none")
+    words <- omicsItsdRowWords(itsd$rows_used$A, "ID")
+    expect_identical(lines[[1L]], paste0("A: 2 internal standards used, then removed from the data: ",
+        paste(words, collapse = "; "), "."))
+    expect_identical(lines[[2L]], paste0("B: every sample was scaled to a single internal standard, ",
+        omicsItsdRowWords(itsd$rows_used$B, "ID"), ", which was then removed from the data."))
+})

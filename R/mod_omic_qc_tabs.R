@@ -804,11 +804,13 @@ omicQcStateHistoryUi <- function(history) {
 
 #' The processing history's output (mod_lipid_qc_s4.R:125-145).
 #' @noRd
-registerOmicQcStateHistory <- function(output, workflow_data) {
+registerOmicQcStateHistory <- function(output, workflow_data, session = shiny::getDefaultReactiveDomain()) {
+    # The owner is no reactive value: it is polled, so that steps taken on other tabs move the "(current)" mark.
+    read <- function() tryCatch(shiny::isolate(workflow_data$state_manager)$getHistory(), error = function(e) character(0))
+    history <- shiny::reactivePoll(3000, session, function() paste(unlist(read()), collapse = " "), read)
     output$state_history <- shiny::renderUI({
         shiny::req(workflow_data$state_manager)
-        history <- tryCatch(workflow_data$state_manager$getHistory(), error = function(e) character(0))
-        omicQcStateHistoryUi(history)
+        omicQcStateHistoryUi(history())
     })
     invisible(output)
 }
@@ -1071,7 +1073,10 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
         if (!finalize_after_start()) return(invisible(NULL))
         shiny::req(workflow_data$state_manager)
         # G1-32 (S-8): with no filter applied, asked once; the answer goes on. Nothing is refused.
-        if (omicQcNoFilterApplied(workflow_data$state_manager, config$binding$binding$omic_type)) {
+        # A normalised table is refused by the finalise itself, so it is not asked about first.
+        normalised <- tryCatch({ assertOmicQcHeadNotNormalised(config$binding$binding, workflow_data$state_manager); FALSE },
+            error = function(e) TRUE)
+        if (!normalised && omicQcNoFilterApplied(workflow_data$state_manager, config$binding$binding$omic_type)) {
             shiny::showModal(shiny::modalDialog(title = "No filter applied",
                 shiny::p("No filter has been applied. Finish quality control anyway?"),
                 footer = shiny::tagList(shiny::modalButton("Go back"),

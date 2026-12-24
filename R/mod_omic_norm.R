@@ -147,8 +147,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     if ("correlation_filter" %in% tabs) {
         output$correlation_filter_summary <- omicNormCorrelationSummary(normData, workflowData, config$binding$read_metadata)
         output$final_qc_plot <- omicNormFinalQcPlot(normData, getPlotAesthetics, workflowData, config)
-        output$final_qc_heading <- shiny::renderText(if (isTRUE(normData$correlation_filtering_complete))
-            "Your samples after the filter" else "Your samples now (not filtered yet)")
+        output$final_qc_heading <- shiny::renderText(omicNormFinalQcHeading(normData))
         shiny::observeEvent(input$apply_correlation_filter, applyOmicNormCorrelation(input, workflowData, normData, addLog, config))
         shiny::observeEvent(input$skip_correlation_filter, skipOmicNormCorrelation(workflowData, normData, addLog, config))
     }
@@ -917,6 +916,16 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
 # ------------------------------------------------------------------------------------------------
 # The export.
 # ------------------------------------------------------------------------------------------------
+
+#' The heading over the final PCA. A skipped filter holds the run's own result as the filtered table.
+#' @noRd
+omicNormFinalQcHeading <- function(normData) {
+    if (!isTRUE(normData$correlation_filtering_complete)) return("Your samples now (not filtered yet)")
+    if (identical(normData$correlation_filtered_obj, normData$ruv_corrected_obj %||% normData$post_norm_obj)) {
+        return("Your samples (filter skipped: all kept)")
+    }
+    "Your samples after the filter"
+}
 
 #' The export's directory: the source directory, else the export directory (created when missing).
 #' @noRd

@@ -397,6 +397,8 @@ omicDaTableWidget <- function(daResults, selectedContrast, selectedAssay, tableS
         results <- results[results[[significance]] < daQValThresh & results[[fold]] < -lfcThreshold, ]
     }
     if (nrow(results) == 0) return(NULL)
+    # An emptied "Max Rows" box arrives as NA: no limit, instead of an error in place of the table.
+    if (length(tableMaxRows) == 1L && is.na(tableMaxRows)) tableMaxRows <- Inf
     if (nrow(results) > tableMaxRows) results <- results[seq_len(tableMaxRows), ]
     # KIT-325 (VAL-714): both adjusted columns are shown side by side; `columns$also_show` is the one that did not decide.
     shown <- intersect(c(columns$id, columns$label, "assay", fold, columns$pvalue, significance, columns$also_show, "significant"),

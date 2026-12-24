@@ -359,7 +359,14 @@ omicsItsdPageLines <- function(itsd, norm_method) {
             return(sprintf("%s: 0 internal standards used. Internal-standard normalisation was not applied to this assay.", assay))
         }
         count <- as.integer(itsd$counts_per_assay[[assay]] %||% 0L)
-        sprintf("%s: %d internal standard%s used, then removed from the data.", assay, count, if (count == 1L) "" else "s")
+        rows <- itsd$rows_used[[assay]]
+        words <- if (length(rows$identifier)) omicsItsdRowWords(rows, itsd$id_column)
+        if (count == 1L) {
+            return(sprintf(paste("%s: every sample was scaled to a single internal standard%s, which was then removed from",
+                "the data."), assay, if (length(words)) paste0(", ", words[[1L]]) else ""))
+        }
+        sprintf("%s: %d internal standards used, then removed from the data%s.", assay, count,
+            if (length(words)) paste0(": ", paste(words, collapse = "; ")) else "")
     }, character(1))
     if (identical(norm_method, "none") && any(!applied)) {
         lines <- c(lines, sprintf(paste("%s had no internal standard, so with None its samples are not made comparable.",

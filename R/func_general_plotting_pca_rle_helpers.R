@@ -51,7 +51,9 @@ formatPcaPercentExplained <- function(proportion) {
 pcaFeatureCaption <- function(used, all, cv_percentile, values_scale = NULL) {
   drawn <- if (used < all) sprintf("Drawn from the %d most variable of %d features (top %d%% by coefficient of variation).",
     used, all, as.integer(round((1 - cv_percentile) * 100))) else sprintf("Drawn from all %d features.", all)
-  paste(c(drawn, values_scale, if (used < 3L) "Too few features for a PCA; read it with care."), collapse = "\n")
+  lines <- c(drawn, values_scale, if (used < 3L) "Too few features for a PCA; read it with care.")
+  # Wrapped, so that a narrow panel does not cut a line off.
+  paste(unlist(lapply(lines, strwrap, width = 62L)), collapse = "\n")
 }
 
 #' G3-27: the line on the scale of a lipid or metabolite table, from the object's record of its log2 step.
