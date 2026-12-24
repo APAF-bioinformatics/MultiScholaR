@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX fix2 import-prot: where the unsaved Design entry is after Cancel/confirm (head)",
+  "label": "uximportb-diag-d791b163",
+  "package_commit": "d791b163e08e9882f9e7bb411855819b62e14017",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-ux-fix2-import-browser.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
