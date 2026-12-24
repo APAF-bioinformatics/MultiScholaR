@@ -687,6 +687,8 @@ if (!app.requestSingleInstanceLock()) {
   });
 
   app.on('before-quit', () => { quitting = true; });
+  // app.quit() does not emit window-all-closed: the made folder is removed on every quit.
+  app.on('will-quit', removeTempFolder);
 
   app.whenReady().then(async () => {
     fs.mkdirSync(app.getPath('logs'), { recursive: true });
