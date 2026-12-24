@@ -43,11 +43,28 @@ ux2Press <- function(driver) {
   e2e_wait_for_idle(driver, timeout = 120000L)
 }
 
-ux2Start <- function(case_id, omic = "proteomics", env = parent.frame()) {
+# The app as a user starts it. The shared e2e driver switches the RUV design panel off, and with it the pre-selection of
+# the batch in the model; the two TMT runs must see the page's real defaults.
+ux2DefaultDriver <- function(case_id) {
+  project <- normalizePath(testthat::test_path("..", ".."))
+  launch <- local({
+    app_project_dir <- project
+    function() {
+      setwd(app_project_dir)
+      options(multischolar.test_mode = TRUE)
+      pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
+      run_app(test_mode = TRUE)
+    }
+  })
+  shinytest2::AppDriver$new(launch, name = case_id, seed = 20260428L, timeout = 60000L, load_timeout = 180000L,
+    width = 1440L, height = 1100L)
+}
+
+ux2Start <- function(case_id, omic = "proteomics", env = parent.frame(), defaults = FALSE) {
   root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
-  driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L,
-    load_timeout = 180000L)
+  driver <- if (defaults) ux2DefaultDriver(case_id) else e2e_new_app_driver(case_id = case_id,
+    launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
   withr::defer(e2e_stop_driver(driver), envir = env)
   e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
   e2e_select_omics(driver, omic, timeout = 60000L)
@@ -76,7 +93,7 @@ ux2DaTables <- function(root) {
 ux2Analyse <- function(case_id, table, empty_batch, env = parent.frame()) {
   lane <- read_e2e_manifest()$prot_tmt
   fasta <- normalizePath(testthat::test_path("..", "testdata", "e2e", "prot_tmt_pd", "proteins.fasta"))
-  session <- ux2Start(case_id, env = env)
+  session <- ux2Start(case_id, env = env, defaults = TRUE)
   driver <- session$driver
   paths <- e2e_proteomics_project_paths(session$root, case_id)
   guiEntryInstallUniprotCache(paths)
