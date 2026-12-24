@@ -193,7 +193,7 @@ jobs:
         run: |
           set +e
           mkdir -p "$UX_OUT"
-          for s in qcdelay; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2.js "$s" || echo "$s ended with $?"; done
+          for s in qcdelay worker prot; do source .github/ux-desktop/display.sh 1920 1080; timeout -k 10 2800 dbus-run-session -- node .github/ux-desktop/fix2.js "$s" || echo "$s ended with $?"; done
       - name: "Check what will be uploaded (g2)"
         if: ${{ always() }}
         run: python3 .github/ux-desktop/guard.py ux-out
@@ -388,7 +388,7 @@ jobs:
           UX_OUT: ${{ github.workspace }}/ux-out/g2
         run: |
           New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          $env:UX_CLOSED_ONLY = "1"; node .github\ux-desktop\install.js w11; "w11 ended with $LASTEXITCODE"
+          foreach ($s in "worker prot".Split(" ")) { node .github\ux-desktop\fix2.js $s; "$s ended with $LASTEXITCODE" }
           exit 0
       - name: "Check what will be uploaded (g2)"
         if: ${{ always() }}

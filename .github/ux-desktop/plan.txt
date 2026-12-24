@@ -1,3 +1,3 @@
 linux: all
-windows: 
-# sixth run: QC click delay, product base 47ae2d9bb
+windows: w9
+# seventh run: fixed per-flush cost; click delay, closing during a step, finished route

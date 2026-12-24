@@ -35,7 +35,7 @@ workflowOmicsInProcessVolcanoPageFactory <- function(binding, manager, experimen
             list(contrast = selected_contrast, assay = selected_assay, qvalue = as.numeric(da_q_val_thresh)), experiment_paths)
         if (!is.null(display$message)) stop(display$message, call. = FALSE)
         if (is.null(display$page)) return(NULL)
-        htmltools::tags$iframe(srcdoc = rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, display$page)$bytes),
+        htmltools::tags$iframe(srcdoc = daVolcanoPageDocument(rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, display$page)$bytes)),
             style = "width:100%;height:820px;border:0;", title = paste("Interactive volcano", selected_contrast))
     }
 }

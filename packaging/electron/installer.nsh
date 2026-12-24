@@ -1,6 +1,7 @@
 ; Not included in the installer yet (audit K167-I01): `packaging/electron/package.json` gains `"include":
 ; "installer.nsh"` in the release that switches `MultiScholaR.reference_mapping` on; until then the in-app refusal
-; `reference_mapping_engine_runtime_missing` is the only runtime check.
+; `reference_mapping_engine_runtime_missing` is the only runtime check. package.json includes `uninstall.nsh` today;
+; the release that includes this file instead brings that one along with the line below.
 ;
 ; KIT-167 (section 8.6, pool S6): the Microsoft Visual C++ x64 runtime ("Visual C++ v14") the bundled DIAMOND needs on
 ; Windows. The per-user installer does not elevate, so it does not install the runtime: when the runtime is absent or
@@ -13,6 +14,8 @@
 ; without a runtime and with the oldest one Microsoft serves (14.0.24215) the program stops with 0xC0000135 (DLL not
 ; found: it imports MSVCP140_1.dll and VCRUNTIME140_1.dll, which that runtime lacks); with the current one (build 35211)
 ; it runs. No build between the two was tried, so the check asks for 35211 or later.
+!include "${__FILEDIR__}\uninstall.nsh"
+
 !ifndef MSR_VC_MIN_BLD
   !define MSR_VC_MIN_BLD 35211
 !endif

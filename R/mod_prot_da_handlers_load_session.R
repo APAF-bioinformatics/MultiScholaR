@@ -331,6 +331,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S")
         )
 
+        markSessionExported(workflow_data) # the loaded work is the file's
         shiny::showNotification(
           summary_msg,
           type = "message",
