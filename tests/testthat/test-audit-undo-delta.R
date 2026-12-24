@@ -172,9 +172,12 @@ for (late in c(TRUE, FALSE)) test_that(paste("audit T2: Undo on another tab whil
     step$apply(list(annotations = NULL)); session$flushReact()
     job <- step$active()$owner$job
     expect_false(is.null(job))
-    folder <- file.path(job$paths$request_dir, "da-publication")
-    expect_true(audit_wait(session, function() if (late) dir.exists(folder) else identical(step$active()$owner$job$stage, "running")))
-    audit_say(if (late) "LATE" else "EARLY", "stage:", step$active()$owner$job$stage, "| input read:", dir.exists(folder))
+    expect_true(audit_wait(session, function() identical(step$active()$owner$job$stage, "running")))
+    # late: the worker has computed everything and written its result, and the application has not read it yet
+    # (no `session$elapse` while waiting, so the 50 ms poll does not run)
+    written <- file.path(job$paths$request_dir, "worker-result.rds")
+    if (late) expect_true(processTestFile(written, 300))
+    audit_say(if (late) "LATE" else "EARLY", "stage:", step$active()$owner$job$stage, "| result written:", file.exists(written))
     text <- ask("qc-revert")
     audit_say("DA running, question:", text)
     expect_match(text, "The differential analysis is still running on another tab; undoing does not stop it, but its result will not be used.",
