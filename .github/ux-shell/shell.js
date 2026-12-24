@@ -108,10 +108,18 @@ S.boxes = async () => { // how many boxes are on the screen
   if (WIN) spawnSync('taskkill', ['/F', '/IM', 'Rscript.exe', '/T']); else spawnSync('pkill', ['-9', '-f', 'stub-r.js']);
   await sleep(4000); shot('engine-behind-hang'); log('engine dies with the hang box open', { windows: titles(), boxes: boxes() }); await killApp();
 };
+S.stale = async () => {
+  await start(UNSAVED); const p = await new L.Page().connect(5000);
+  p.eval('(()=>{const e=Date.now()+45000;while(Date.now()<e){}})()', 1000).catch(() => {});
+  await sleep(40000); log('hang box', { windows: titles() }); await sleep(15000); shot('after-answer'); log('page answers again', { windows: titles() });
+  const box = L.windows().find((w) => /is not answering/.test(w.title));
+  if (box) { if (WIN) L.ps('focus', box.id); else spawnSync('wmctrl', ['-i', '-a', box.id]); await sleep(500); key('right'); await sleep(300); key('enter'); log('Close pressed on the box', await waitExit(10000)); }
+  await killApp();
+};
 S.folder = async () => { // File > Open the project folder while the page is frozen
   await start(project()); await sleep(8000); const p = await new L.Page().connect(5000);
   p.eval('(()=>{const e=Date.now()+30000;while(Date.now()<e){}})()', 1000).catch(() => {});
-  await sleep(3000); L.xdo('key', '--clearmodifiers', 'alt+f'); await sleep(1000); key('down'); await sleep(300); key('enter'); await sleep(6000); shot('frozen-folder');
+  await sleep(3000); const w = win(); log('window at', w); L.xdo('mousemove', String(w.x + 16), String(w.y + (w.y < 100 ? 32 : 10))); L.xdo('mousemove', '276', '103'); L.xdo('click', '1'); await sleep(1500); shot('menu-open'); L.xdo('mousemove', '340', '127'); await sleep(300); L.xdo('click', '1'); await sleep(6000); shot('frozen-folder');
   log('open the project folder, frozen page', { asked: events.filter((e) => e.event === 'open-project-folder').map((e) => e.found), boxes: boxes(), windows: titles() }); await killApp();
 };
 (async () => { const g = setTimeout(() => { log('TIME LIMIT'); process.exit(3); }, 300000); try { await S[NAME](); log('DONE'); } catch (e) { log('FAILED', e.stack); shot('failed'); await end(); } clearTimeout(g); process.exit(0); })();

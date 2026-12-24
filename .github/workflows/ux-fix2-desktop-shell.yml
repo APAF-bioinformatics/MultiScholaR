@@ -28,7 +28,7 @@ jobs:
           set +e
           export UX_OUT="$GITHUB_WORKSPACE/ux-out"; mkdir -p "$UX_OUT"
           run() { source .github/ux-shell/display.sh 1920 1080; timeout -k 5 330 dbus-run-session -- node .github/ux-shell/shell.js "$RUNNER_TEMP/$1/packaging/electron" "$1" "$2"; }
-          for s in term boxes folder; do run base $s; run head $s; done
+          for s in term boxes folder stale; do run base $s; run head $s; done
           python3 .github/ux-shell/guard.py ux-out
       - uses: actions/upload-artifact@v4
         if: always()
@@ -57,7 +57,7 @@ jobs:
           }
       - run: |
           $env:UX_OUT = "$env:GITHUB_WORKSPACE\ux-out"; New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
-          foreach ($t in 'base','head') { node .github\ux-shell\shell.js "$env:RUNNER_TEMP\$t\packaging\electron" $t boxes }
+          foreach ($t in 'base','head') { node .github\ux-shell\shell.js "$env:RUNNER_TEMP\$t\packaging\electron" $t boxes; node .github\ux-shell\shell.js "$env:RUNNER_TEMP\$t\packaging\electron" $t stale }
           python .github/ux-shell/guard.py ux-out
           exit 0
       - uses: actions/upload-artifact@v4
