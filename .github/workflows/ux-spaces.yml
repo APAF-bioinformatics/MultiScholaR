@@ -30,7 +30,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { case: failfirst, sha: 3cd8a4b65242068d1094d60e7b2834e06c6a5df0 }
+          - { case: failfirst, sha: c8b34859e7e9379197df166bea1f88aa764b1b93 }
+          - { case: fix, sha: 505311e3f32a0e08071601f853ffbb0ca9687a3b }
     defaults:
       run:
         shell: pwsh
@@ -103,7 +104,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { case: failfirst, sha: 3cd8a4b65242068d1094d60e7b2834e06c6a5df0 }
+          - { case: failfirst, sha: c8b34859e7e9379197df166bea1f88aa764b1b93 }
+          - { case: fix, sha: 505311e3f32a0e08071601f853ffbb0ca9687a3b }
     env:
       R_LIBS_USER: /nonexistent-user-library
       R_LIBS_SITE: /nonexistent-site-library
@@ -192,6 +194,10 @@ jobs:
       - name: A user service manager with a bus
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq dbus-user-session > /dev/null
+          # the io controller too: the systemd route reads the slice's io.stat
+          sudo mkdir -p /etc/systemd/system/user@.service.d
+          printf '[Service]\nDelegate=cpu cpuset io memory pids\n' | sudo tee /etc/systemd/system/user@.service.d/delegate.conf > /dev/null
+          sudo systemctl daemon-reload
           sudo loginctl enable-linger "$(id -un)"; sleep 5
           { echo "XDG_RUNTIME_DIR=/run/user/$(id -u)"; echo "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/$(id -u)/bus"; } >> "$GITHUB_ENV"
           export XDG_RUNTIME_DIR="/run/user/$(id -u)" DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$(id -u)/bus"

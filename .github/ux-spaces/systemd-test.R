@@ -18,7 +18,9 @@ test_that("systemd route: a real step in project folders with spaces", {
         manager$saveState("protein_peptide_filtered",
             makeWorkflowCheckpointPeptide(readWorkflowCheckpointRecipe("small", repo)), list(), "systemd spaces")
         owner <- newWorkflowExecutionController(manager, app)
-        runWorkflowAction("precursor_rollup", list(state = getDIAStateReference(manager)), list(), owner)
+        withCallingHandlers(
+            runWorkflowAction("precursor_rollup", list(state = getDIAStateReference(manager)), list(), owner),
+            error = function(e) print(utils::limitedLabels(sys.calls())))
         paths <- owner$job$paths
         scratch <- c(scratchOf(app$config, paths$request_dir, "worker"), scratchOf(app$config, paths$request_dir, "monitor"))
         deadline <- proc.time()[["elapsed"]] + 85
