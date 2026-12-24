@@ -422,7 +422,7 @@ test_that("the way back names Load Filtered Session only when normalised data we
   dir <- withr::local_tempdir()
   expect_no_match(omicEnrichNoDaText(dir), "Load Filtered Session", fixed = TRUE)
   writeLines("x", file.path(dir, "filtered_session_data_latest.rds"))
-  expect_match(omicEnrichNoDaText(dir), "press 'Load Filtered Session' and run the differential analysis", fixed = TRUE)
+  expect_match(omicEnrichNoDaText(dir), "press 'Load Filtered Session', and if no results appear there, 'Run DA Analysis'", fixed = TRUE)
   writeLines("x", file.path(dir, "B_vs_A_up_enrichment_results.tsv"))
   expect_match(omicEnrichEarlierRunNote(list(analysis_complete = FALSE), dir, dir), "Load Filtered Session", fixed = TRUE)
 })
@@ -499,4 +499,19 @@ test_that("N2: a download without a run does not say there were no terms to save
     zipFn = function(zipfile, files, flags) NULL, notRunNote = "No enrichment analysis has finished.")
   expect_match(written, "* No result files.", fixed = TRUE)
   expect_no_match(written, "there are no terms to save", fixed = TRUE)
+})
+
+test_that("the Run button's state is sent again when a tab is opened", {
+  enabled <- logical()
+  testthat::local_mocked_bindings(omicEnrichSetRunEnabled = function(session, on) enabled <<- c(enabled, on))
+  config <- omicGuiConfig("proteomics")$enrichment
+  opened <- shiny::reactiveVal("setup")
+  shiny::testServer(function(input, output, session) {
+    runOmicEnrichServer(input, output, session, "x", shiny::reactiveValues(), list(), config, opened)
+  }, {
+    session$flushReact()
+    opened("enrichment_analysis")
+    session$flushReact()
+    expect_identical(enabled, c(FALSE, FALSE))
+  })
 })

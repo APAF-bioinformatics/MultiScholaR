@@ -525,6 +525,8 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   # The Run is off until the tab holds a differential analysis (the status says what to do). A run in progress keeps it
   # off by its own rule.
   shiny::observe({
+    # Sent again when a tab is opened: a change sent before the page holds the button is lost.
+    if (!is.null(selectedTab)) selectedTab()
     ready <- !is.null(tab$da_results_data)
     if (!isTRUE(background$active)) tryCatch(omicEnrichSetRunEnabled(session, ready),
       error = function(e) logger::log_warn(paste("The Run button could not be changed:", conditionMessage(e))))
@@ -969,7 +971,8 @@ omicEnrichNoDaText <- function(source_dir = NULL) {
   saved <- length(source_dir) && any(file.exists(file.path(source_dir,
     c("filtered_session_latest.json", "filtered_session_data_latest.rds"))))
   way <- if (saved) {
-    "On the Differential Expression tab, press 'Load Filtered Session' and run the differential analysis."
+    paste("On the Differential Expression tab, press 'Load Filtered Session', and if no results appear there,",
+      "'Run DA Analysis'.")
   } else "Run the analysis up to the differential analysis (Differential Expression tab)."
   paste("There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off.", way,
     "Then come back to this tab and press 'Run Enrichment Analysis'.")
