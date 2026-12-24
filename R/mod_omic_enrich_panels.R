@@ -31,6 +31,32 @@ enrichmentSignificanceLabel <- function(significance_rule) {
   rules$label[match(significance_rule %||% "qvalue", rules$rule)]
 }
 
+#' Show p-value columns with three significant figures, in scientific notation below 0.001 (G3-38). The values are not
+#' changed: the widget formats them when it draws the table, and its copy, CSV and Excel buttons save what is drawn.
+#' @param table A `DT::datatable` without row names. @param columns The columns to format.
+#' @return `table`.
+#' @noRd
+formatEnrichmentPValueColumns <- function(table, columns) {
+  if (!length(columns)) return(table)
+  render <- DT::JS(paste(
+    "function(data, type) {",
+    "  if (data === null || data === '' || isNaN(Number(data))) return data;",
+    "  var x = Number(data);",
+    "  return x !== 0 && Math.abs(x) < 0.001 ? x.toExponential(2) : String(Number(x.toPrecision(3)));",
+    "}"))
+  table$x$options$columnDefs <- c(table$x$options$columnDefs,
+    list(list(targets = match(columns, names(table$x$data)) - 1L, render = render)))
+  table
+}
+
+#' The g:Profiler table as the page shows it (G3-38): without the columns that repeat another (`term_name`, `p_value`,
+#' `intersection_size`, `source`). The saved and downloaded tables keep every column.
+#' @noRd
+protEnrichGprofilerScreenTable <- function(table) {
+  repeats <- c(Description = "term_name", p.adjust = "p_value", Count = "intersection_size", data_source = "source")
+  table[, setdiff(names(table), names(repeats)[repeats %in% names(table)]), drop = FALSE]
+}
+
 #' A setting as the run used it, never rounded (G3-37).
 #' @noRd
 protEnrichValue <- function(value) {
@@ -367,7 +393,7 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
                                                   directionFilter = "all",
                                                   renderDtFn = DT::renderDT,
                                                   datatableFn = DT::datatable,
-                                                  formatRoundFn = DT::formatRound,
+                                                  formatRoundFn = formatEnrichmentPValueColumns,
                                                   catFn = cat,
                                                   gprofilerResultsTable = NULL,
                                                   emptyMessage = NULL,
@@ -399,6 +425,8 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
         pager$rows <- first$rows
         pager$read <- function(offset, limit) readDIADisplayTablePage(gprofilerResultsTableNow, filter = filter,
           offset = offset, limit = limit, manager = manager)$data
+        readAll <- pager$read
+        pager$read <- function(offset, limit) protEnrichGprofilerScreenTable(readAll(offset, limit))
         currentResults <- first$data
       } else {
       currentResults <- gprofilerResultsNow
@@ -411,6 +439,8 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
       }
       }
 
+      currentResults <- protEnrichGprofilerScreenTable(currentResults)
+
       datatableFn(
         currentResults,
         options = if (is.null(pager$read)) list(
@@ -422,10 +452,7 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
         extensions = "Buttons",
         rownames = FALSE
       ) |>
-        formatRoundFn(
-          columns = intersect(c("pvalue", "p.adjust", "qvalue"), names(currentResults)),
-          digits = 4
-        )
+        formatRoundFn(columns = intersect(c("p_value", "pvalue", "p.adjust", "qvalue"), names(currentResults)))
     }, error = function(e) {
       catFn(paste("*** ERROR in gprofiler2 results table:", e$message, "\n"))
       datatableFn(data.frame(Message = paste("Error:", e$message)))
@@ -606,7 +633,7 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
                                                         directionFilter = "all",
                                                         renderDtFn = DT::renderDT,
                                                         datatableFn = DT::datatable,
-                                                        formatRoundFn = DT::formatRound,
+                                                        formatRoundFn = formatEnrichmentPValueColumns,
                                                         catFn = cat,
                                                         clusterprofilerResultsTable = NULL,
                                                         emptyMessage = NULL,
@@ -658,10 +685,7 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
         extensions = "Buttons",
         rownames = FALSE
       ) |>
-        formatRoundFn(
-          columns = intersect(c("pvalue", "p.adjust", "qvalue", "p_adjust_family"), names(currentResults)),
-          digits = 4
-        )
+        formatRoundFn(columns = intersect(c("pvalue", "p.adjust", "qvalue", "p_adjust_family"), names(currentResults)))
     }, error = function(e) {
       catFn(sprintf("*** ERROR in clusterProfileR results table: %s ***\n", e$message))
       datatableFn(data.frame(Message = paste("Error:", e$message)))

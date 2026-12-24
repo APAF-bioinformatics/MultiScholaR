@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER (enrichment p-values). Proteomics enrichment tables: p-values show three significant figures, in scientific notation below 0.001 (before, 0.0000); the g:Profiler table on the page no longer repeats four columns and says that its p-values are adjusted. Saved and downloaded tables are unchanged.
  * DRAFT WORDING FOR THE OWNER (enrichment settings). Proteomics enrichment: the status gives the cutoffs as entered (0.585, not 0.6) and, with g:Profiler, the correction used, which the downloaded summary now holds too. The clusterProfiler notice about the g:Profiler correction appears only when you changed it.
  * DRAFT WORDING FOR THE OWNER (enrichment notices and connection). Proteomics enrichment: a new run takes away the notices of the run before; success notices leave by themselves and failures stay until the next run. The count of gene names taken from the FASTA file is now a line in the status box, not a notice, and is not mentioned when it is zero. When g:Profiler cannot be reached, the run stops at the first list without an answer and the status box keeps what happened and what to do; a list that was answered with no terms is not asked again.
  * DRAFT WORDING FOR THE OWNER (enrichment, unused tab). Proteomics enrichment: the tab of the method the run did not use no longer shows the other method's plot; it shows only the sentence saying which tab holds the results.

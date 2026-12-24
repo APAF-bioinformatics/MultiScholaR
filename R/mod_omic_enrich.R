@@ -307,6 +307,7 @@ omicEnrichServiceTab <- function(service, ns) {
             
             # gprofiler2 results table
             DT::DTOutput(ns("gprofiler_results_table")),
+            shiny::helpText("g:Profiler gives adjusted p-values only."), # DRAFT WORDING FOR THE OWNER (G3-38)
             
             shiny::br(),
             

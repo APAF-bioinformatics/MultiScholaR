@@ -159,3 +159,17 @@ test_that("G3-37: status and zip hold the same settings, unrounded, with the g:P
   expect_true(all(c("Up log2FC Cutoff: 0.585", "Down log2FC Cutoff: 0.25", "Adjusted p-value cutoff: 0.0123",
     "Correction: g:SCS") %in% text))
 })
+
+# --- G3-38: readable p-values, no repeated column on screen ----------------------------------------------------------
+
+test_that("G3-38: p-value columns are formatted by three figures and the repeated g:Profiler columns are not shown", {
+  table <- data.frame(term_name = "a", p_value = 3.2e-08, intersection_size = 3L, source = "GO:BP",
+    Description = "a", p.adjust = 3.2e-08, Count = 3L, data_source = "GO:BP", stringsAsFactors = FALSE)
+  shown <- protEnrichGprofilerScreenTable(table)
+  expect_identical(names(shown), c("term_name", "p_value", "intersection_size", "source"))
+  widget <- formatEnrichmentPValueColumns(DT::datatable(shown, rownames = FALSE), "p_value")
+  definition <- widget$x$options$columnDefs[[length(widget$x$options$columnDefs)]]
+  expect_identical(definition$targets, 1L)
+  expect_match(as.character(definition$render), "toExponential(2)", fixed = TRUE)
+  expect_identical(widget$x$data$p_value, 3.2e-08) # the value itself is untouched
+})
