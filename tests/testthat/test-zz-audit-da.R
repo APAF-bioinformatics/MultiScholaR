@@ -56,7 +56,7 @@ wideLane <- function(n, omic, ids = "text", norm = "cyclicloess", n2 = 60L, cont
     id <- switch(ids, text = paste0("F", label), numeric = label, plain = label, zeros = sprintf("%07d", as.integer(number)))
     if (omic == "lipidomics") data.frame(LipidName = id, LipidClass = rep_len(c("TG", "PC", "PE"), k), FattyAcid = "16:0", IonType = "[M+H]+",
       BaseRt = 5 + seq_len(k) / 100, CalcMz = 700 + seq_len(k), Grade = "A", x, check.names = FALSE) else
-      data.frame(Feature.Name = id, Name = ifelse(seq_len(k) %in% c(4, 8), "Leucine", paste0("met", seq_len(k))), m.z = 100 + seq_len(k), Retention.Time = 1 + seq_len(k) / 50, x, check.names = FALSE)
+      data.frame(Feature.Name = id, Name = ifelse(seq_len(k) %in% c(4, 8), "Leucine", if (isTRUE(getOption("audit.greek"))) paste0("\u03b1-tocopherol ", seq_len(k)) else paste0("met", seq_len(k))), m.z = 100 + seq_len(k), Retention.Time = 1 + seq_len(k) / 50, x, check.names = FALSE)
   }
   auditSave(make(120L, 11L), file.path(dir, "a1.tsv")); if (!one_assay) auditSave(make(n2, 12L), file.path(dir, "a2.tsv"))
   auditLanes[[n]] <- list(lane_id = n, omic_type = omic, import_tool = if (omic == "lipidomics") "lipidsearch" else "custom", audit_dir = dir,
@@ -108,6 +108,8 @@ for (o in c("lipidomics", "metabolomics")) local({
   lanes[[paste0(s, "_small")]] <<- function(n) wideLane(n, omic, "text", norm = "none", n2 = 6L, more = foreign)
   lanes[[paste0(s, "_one")]] <<- function(n) wideLane(n, omic, "text", contrasts = c3[1], one_assay = TRUE)
 })
+
+lanes$metab_greek <- function(n) { options(audit.greek = TRUE); wideLane(n, "metabolomics", "text") }
 
 # ---- transcriptomics ----
 trxLane <- function(n, ids = "text", ruv = NULL, test = NULL, k = NULL, design_id = NULL, rule = NULL) {
