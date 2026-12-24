@@ -120,7 +120,18 @@ new_context <- function(name) {
   x$name <- name
   x
 }
+# Chrome sometimes misses its 10 second start-up window on a runner: the launch alone is tried three times.
 start <- function(x) {
+  for (attempt in 1:2) {
+    failed <- tryCatch({ start_once(x); NULL }, error = function(e) e)
+    if (is.null(failed)) return(invisible())
+    if (!grepl("debugging port", paste(conditionMessage(failed), conditionMessage(failed$parent %||% failed)))) stop(failed)
+    message("Chrome did not start, trying again")
+    Sys.sleep(20)
+  }
+  start_once(x)
+}
+start_once <- function(x) {
   if (isTRUE(definition$applet)) {
     applet_process <<- uxStartApplet(x)
     x$driver <- shinytest2::AppDriver$new("http://127.0.0.1:7461", name = "applet", width = 1440L, height = 900L, load_timeout = 180000L, timeout = 60000L)
