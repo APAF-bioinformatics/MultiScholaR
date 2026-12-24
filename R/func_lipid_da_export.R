@@ -86,7 +86,7 @@ outputLipidDaResultsAllContrasts <- function(
     }
 
     # Get DE results with sample intensity columns (already included from runLipidsDA)
-    da_lipids_long <- da_results_list$da_lipids_long
+    da_lipids_long <- daAddQvalueNote(da_results_list$da_lipids_long, da_results_list$qvalue_warnings)
 
     # Get unique assays and contrasts
     assays <- unique(da_lipids_long$assay)
@@ -137,7 +137,7 @@ outputLipidDaResultsAllContrasts <- function(
                     # Reorder columns: ID, name first, then stats, then intensity columns
                     priority_cols <- c(
                         "lipid_id", "lipid_name", "assay",
-                        "logFC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh", "significant",
+                        "logFC", "raw_pvalue", "fdr_qvalue", "q_value_note", "fdr_value_bh", "significant",
                         "comparison", "friendly_name", "numerator", "denominator"
                     )
                     priority_cols <- intersect(priority_cols, colnames(assay_contrast_data))

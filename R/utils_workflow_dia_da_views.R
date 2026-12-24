@@ -336,7 +336,10 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                     # is shown only above 0 (the first stays shown at 0, KIT-204)
                     sprintf("Not tested (no value in a compared group): %d", counts$not_tested - (counts$not_tested_ruv %||% 0)),
                     if ((counts$not_tested_ruv %||% 0) > 0) sprintf("Not tested (%s): %d", diaDaRuvReason(daResultsList$model$model), counts$not_tested_ruv),
-                    sprintf("Fold-change cutoff: %.2f", lfcCutoff), note), collapse = "\n"))
+                    sprintf("Fold-change cutoff: %.2f", lfcCutoff), note,
+                    # G1-26: the selected comparison's q-value fallback, beside the table
+                    if (length(selectDIAContrastReference(daResultsList, tableContrast)$qvalue_warnings))
+                        daQvalueRepeatText(tableContrast, NA_character_)), collapse = "\n"))
             }
             if (!is.null(daResultsList$da_proteins_long)) {
                 # Filter for selected contrast
@@ -409,12 +412,15 @@ diaDaDownloadContent <- function(daResultsList, file, manager = getDIAActiveMana
     columns <- unique(unlist(lapply(results, `[[`, "columns"), use.names = FALSE))
     columns <- if (is.null(before)) columns[!startsWith(columns, "raw.")] else
         sub("^raw\\.", "log2_before_normalisation.", columns)
+    noted <- any(vapply(results, function(result) length(result$qvalue_warnings) > 0L, logical(1)))
+    if (noted) columns <- append(columns, "q_value_note", after = match("fdr_qvalue", columns, nomatch = length(columns)))
     first <- TRUE
     reason <- NULL
     for (result in results) {
         table <- as.data.frame(materializeDIATable(manager$.context, result$tables$da_proteins_long, NULL))
         labelled <- labelProtDaBeforeColumns(table, before, daResultsList$protein_id_column)
         table <- labelled$table
+        if (noted) table$q_value_note <- rep(if (length(result$qvalue_warnings)) DA_QVALUE_NOTE else "", nrow(table))
         reason <- reason %||% labelled$reason
         for (absent in setdiff(columns, names(table))) table[[absent]] <- NA
         utils::write.table(table[, columns, drop = FALSE], file, sep = ",", dec = ".", qmethod = "double",

@@ -514,7 +514,10 @@ omicDaDownloadHandler <- function(readResults, longTable, download, downloadHand
 #' What the download writes: a managed tab's writer (KIT-082: it holds no per-sample columns), else its long table.
 #' @noRd
 omicDaDownloadData <- function(daResultsList, longTable) {
-    daResultsList$write_download %||% daResultsList[[longTable]]
+    if (!is.null(daResultsList$write_download)) return(daResultsList$write_download)
+    long <- daResultsList[[longTable]]
+    if (is.null(long)) return(NULL)
+    daAddQvalueNote(long, daResultsList$qvalue_warnings)
 }
 
 # ------------------------------------------------------------------------------------------------

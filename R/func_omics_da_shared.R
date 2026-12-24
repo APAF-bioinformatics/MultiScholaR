@@ -103,3 +103,49 @@ omicDaUntestedText <- function(n, noun) {
     if (n == 1L) return(sprintf("1 %s could not be tested and is not shown.", noun))
     sprintf("%d %ss could not be tested and are not shown.", n, noun)
 }
+
+# G1-26: where Storey's q-value could not be calculated the q-value column holds Benjamini-Hochberg values. The page and
+# the saved files say so; which correction decides is not changed.
+
+#' The sentence beside a results table, or NULL when nothing fell back.
+#' @param comparisons,assays The fallback comparisons' names and their assays (NA: no assay).
+#' @noRd
+daQvalueRepeatText <- function(comparisons, assays) {
+  if (!length(comparisons)) return(NULL)
+  where <- ifelse(is.na(assays), comparisons, paste(comparisons, "in", assays))
+  paste0("Storey's q-value could not be calculated for ", paste(unique(where), collapse = ", "),
+    ", so the q-value column repeats the Benjamini-Hochberg values.")
+}
+
+#' The value of the `q_value_note` column of an affected row.
+#' @noRd
+DA_QVALUE_NOTE <- "Storey's q-value could not be calculated; this q-value repeats the Benjamini-Hochberg value."
+
+#' A saved results table with `q_value_note` beside `fdr_qvalue` on the affected rows; unchanged when nothing fell back.
+#' @param long The long results table (`comparison`, and `assay` and `friendly_name` where the omic has them).
+#' @param qvalue_warnings The results' record (assay -> comparison -> TRUE, or comparison -> TRUE).
+#' @noRd
+daAddQvalueNote <- function(long, qvalue_warnings) {
+  keys <- daQvalueFallbackKeys(qvalue_warnings)
+  if (!NROW(keys) || !"fdr_qvalue" %in% names(long)) return(long)
+  note <- rep("", nrow(long))
+  for (i in seq_len(nrow(keys))) {
+    names_of_key <- c(keys$key[[i]], daQvalueFallbackNames(keys$key[[i]], NULL))
+    hit <- long$comparison %in% names_of_key
+    if ("friendly_name" %in% names(long)) hit <- hit | long$friendly_name %in% names_of_key
+    if (!is.na(keys$assay[[i]]) && "assay" %in% names(long)) hit <- hit & long$assay == keys$assay[[i]]
+    note[which(hit)] <- DA_QVALUE_NOTE
+  }
+  daPlaceQvalueNote(long, note)
+}
+
+#' `long` with `q_value_note` directly after `fdr_qvalue`.
+#' @noRd
+daPlaceQvalueNote <- function(long, note) {
+  long <- as.data.frame(long, check.names = FALSE)
+  long$q_value_note <- note
+  at <- match("fdr_qvalue", names(long))
+  if (is.na(at)) return(long)
+  others <- setdiff(seq_along(long), ncol(long))
+  long[, c(others[others <= at], ncol(long), others[others > at]), drop = FALSE]
+}

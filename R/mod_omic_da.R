@@ -351,6 +351,9 @@ registerOmicDaTableOutputs <- function(output, input, tab, da, binding) {
             # KIT-220 E-7 (I04): transcriptomics' interactive page is coloured at the box too (trxVolcanoWidget's p.value).
             boxConsumers = if (identical(binding$omic_type, "transcriptomics")) "the table filter and both volcano plots" else
                 "the table filter and the static volcano plot"))
+        fell_back <- daQvalueFallbackKeys(results$qvalue_warnings)
+        if (NROW(fell_back)) cat("\n\n", daQvalueRepeatText(daQvalueFallbackNames(fell_back$key, tab$contrasts_available),
+            fell_back$assay), sep = "")
     })
     output$da_results_table <- DT::renderDT({
         results <- tab$da_results_list

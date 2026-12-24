@@ -65,6 +65,9 @@ setMethod(
           theObject@args$outputDaResultsAllContrasts$before_normalisation, args_row_id)
         contrast_result$da_proteins_long <- labelled$table
         if (!is.null(labelled$reason)) message(paste("   outputDaResultsAllContrasts:", labelled$reason))
+        # G1-26: said beside the q-value column when Storey's q-value could not be calculated
+        if (length(contrast_result$qvalue_warnings))
+          contrast_result$da_proteins_long <- daPlaceQvalueNote(contrast_result$da_proteins_long, DA_QVALUE_NOTE)
 
         # Clean contrast name for safe filename
         safe_contrast_name <- gsub("[^A-Za-z0-9_-]", "_", contrast_name)
