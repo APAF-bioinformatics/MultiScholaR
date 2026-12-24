@@ -1,0 +1,32 @@
+{
+  "requested_by": "UX fix model: files the full affected run found failing, after the factor-note correction",
+  "label": "model5-fix-3fda1832",
+  "package_commit": "3fda183231ff4330ab4df02cc038a36413e72435",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-saved-da.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-kit303-applied-k-record.R",
+    "test-dia-limpa-ruv-rules.R",
+    "test-ux-fix-model.R",
+    "test-kit331-da-residual-df.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
