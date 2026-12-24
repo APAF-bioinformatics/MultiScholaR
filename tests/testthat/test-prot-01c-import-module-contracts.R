@@ -274,7 +274,8 @@ test_that("buildProtImportFormatDetectionUi maps format labels and confidence st
   expect_match(detectedHtml, "alert-success")
   expect_match(detectedHtml, "Detected format:")
   expect_match(detectedHtml, "DIA-NN")
-  expect_match(detectedHtml, "Confidence: 91%")
+  # UX round two (G3-11): the card states the match, with no unexplained percentage.
+  expect_no_match(detectedHtml, "Confidence")
 
   unknownHtml <- htmltools::renderTags(
     buildProtImportFormatDetectionUi(

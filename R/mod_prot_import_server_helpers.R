@@ -521,10 +521,11 @@ registerProtImportObservers <- function(
       },
       workflowData = workflowData,
       localData = localData,
-      logError = logError,
-      experimentPaths = experimentPaths
+      logError = logError
     )
   }
+  # The folders whose files a failed second import puts back.
+  localData$experiment_paths <- experimentPaths
   observeEventFn(input$process_data, {
     # A PSM export is imported from the box's button, which says how the matches are combined; the Import button only
     # points to it.

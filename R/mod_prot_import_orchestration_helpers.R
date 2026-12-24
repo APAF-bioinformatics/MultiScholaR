@@ -408,11 +408,10 @@ runProtImportProcessingSafely <- function(
     , logError = logger::log_error
     , resetWorkflowState = resetProtImportWorkflowStateOnError
     , removeModal = shiny::removeModal
-    , experimentPaths = NULL
 ) {
   # A project that already holds an import keeps it when the new one fails.
   earlier <- if (protImportHoldsImport(workflowData)) {
-    snapshotProtImportState(workflowData, localData, experimentPaths)
+    snapshotProtImportState(workflowData, localData, shiny::isolate(localData$experiment_paths))
   }
   tryCatch(
     {

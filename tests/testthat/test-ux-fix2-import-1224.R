@@ -56,6 +56,12 @@ test_that("G1-08: several plexes in one table fill the batch from the F number",
   expect_identical(result$column_mapping$batch_col, "Batch")
 })
 
+test_that("G1-08: one F number for each column names no plexes: no batch, as before", {
+  result <- ux2Read(ux2File(c(ux2Abundance("F1", "126", "KO_1"), ux2Abundance("F2", "127N", "WT_1"))))
+  expect_false("Batch" %in% names(result$data))
+  expect_null(result$tmt_plexes)
+})
+
 test_that("G1-08: the same pool name in both plexes no longer stops the import", {
   result <- ux2Read(ux2File(c(ux2Abundance("F1", c("126", "127N"), c("Pool", "WT_1")),
     ux2Abundance("F2", c("126", "127N"), c("Pool", "WT_2")))))

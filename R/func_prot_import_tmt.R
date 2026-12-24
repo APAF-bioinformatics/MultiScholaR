@@ -165,7 +165,8 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
     column_plex <- ifelse(grepl("^Abundance: F[0-9]+:", abundance_cols_raw),
       sub("^Abundance: (F[0-9]+):.*$", "\\1", abundance_cols_raw), NA_character_)
     plexes <- unique(column_plex)
-    several_plexes <- length(plexes) > 1L && !anyNA(plexes)
+    # A plex holds two or more channels. A table that gives every column its own F number names no plexes.
+    several_plexes <- length(plexes) > 1L && !anyNA(plexes) && all(table(column_plex) > 1L)
     # The same channel and sample name in two plexes (a pool, a reference) are two samples: the F number tells them apart.
     if (several_plexes && anyDuplicated(normalized_abundance_names) &&
         !anyDuplicated(paste(column_plex, normalized_abundance_names))) {
