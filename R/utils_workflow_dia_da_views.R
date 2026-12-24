@@ -411,7 +411,7 @@ diaDaDownloadContent <- function(daResultsList, file, manager = getDIAActiveMana
     before <- protDaBeforeNormalisation(manager)
     columns <- unique(unlist(lapply(results, `[[`, "columns"), use.names = FALSE))
     columns <- if (is.null(before)) columns[!startsWith(columns, "raw.")] else
-        sub("^raw\\.", "log2_before_normalisation.", columns)
+        sub("^raw\\.", "log2_before_normalisation.", columns[!isDaRawPadding(columns)])
     noted <- any(vapply(results, function(result) length(result$qvalue_warnings) > 0L, logical(1)))
     if (noted && !"q_value_note" %in% columns) columns <- append(columns, "q_value_note", after = match("fdr_qvalue", columns, nomatch = length(columns)))
     first <- TRUE
