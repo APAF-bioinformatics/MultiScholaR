@@ -1893,20 +1893,21 @@ integrationAlignmentPreview <- function(object, views, match = NULL, manager = N
 #' @return A data frame.
 #' @noRd
 integrationReadSampleMatch <- function(path) {
+    unreadable <- function(error) integrationRefuse(sprintf("the sample match file cannot be read as a tab-separated table: %s",
+        conditionMessage(error)), "integration_sample_match_invalid")
+    # UX review G2-11: UTF-8, UTF-16 (Excel's "Unicode Text") and Windows-1252 (Excel's "Text (Tab delimited)" on
+    # Windows) are read; anything else is not a plain text table. That refusal is raised outside tryCatch, which would
+    # otherwise catch it as an unreadable file.
+    utf8 <- tryCatch(integrationUploadedText(readBin(path, "raw", n = file.size(path))), error = unreadable)
+    if (is.na(utf8)) integrationGuiRefuse(integrationGuiTexts()[["match_not_text"]], "integration_sample_match_invalid")
     tryCatch({
-        # UX review G2-11: UTF-8, UTF-16 (Excel's "Unicode Text") and Windows-1252 (Excel's "Text (Tab delimited)" on
-        # Windows) are read; anything else is not a plain text table.
-        utf8 <- integrationUploadedText(readBin(path, "raw", n = file.size(path)))
-        if (is.na(utf8)) integrationGuiRefuse(integrationGuiTexts()[["match_not_text"]], "integration_sample_match_invalid")
         plain <- tempfile(fileext = ".tsv")
         on.exit(unlink(plain), add = TRUE)
         writeBin(charToRaw(utf8), plain)
         utils::read.delim(plain, colClasses = "character", check.names = FALSE, na.strings = character(),
             stringsAsFactors = FALSE, quote = "", comment.char = "",
             encoding = if (isTRUE(l10n_info()[["UTF-8"]])) "unknown" else "UTF-8")
-    }, integration_refused = function(error) stop(error),
-        error = function(error) integrationRefuse(sprintf("the sample match file cannot be read as a tab-separated table: %s",
-            conditionMessage(error)), "integration_sample_match_invalid"))
+    }, error = unreadable)
 }
 
 #' The uploaded file's bytes as UTF-8 text without a byte-order mark (UX review G2-11): UTF-16 by its byte-order mark,
