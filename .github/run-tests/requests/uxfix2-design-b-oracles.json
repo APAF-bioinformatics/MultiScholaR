@@ -1,0 +1,30 @@
+{
+  "requested_by": "UX fix lane design, audit corrections: write the GUI-entry records of the corrected head",
+  "label": "uxfix2-design-b-oracles",
+  "package_commit": "0c3ec081f076efb20aab948db2e5c6fb6e07ad13",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_GUI_ENTRY_FREEZE": "1",
+    "MULTISCHOLAR_GUI_ENTRY_ORACLE_DIR": "/home/runner/work/_temp/out/logs"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
