@@ -735,7 +735,9 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
         export = list(
             history = "<unchanged>",
             tab_status = "<unchanged>",
-            log = "Exported comprehensive session data to: <ROOT>/source/lipid_filtered_session_data_<TIME>.rds",
+            log = c(
+                "Exported comprehensive session data to: <ROOT>/source/lipid_filtered_session_data_<TIME>.rds",
+                "Exported the complete session to: <ROOT>/source/filtered_session_<TIME>_native-export-<HEX>.msdia.tar"),
             notes = "[message] Session data exported successfully!\nSaved as: lipid_filtered_session_data_<TIME>.rds\nSee summary file for details.",
             norm = "<unchanged>",
             operations = "<unchanged>",
@@ -744,14 +746,17 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             normdata = "b90ac22ef2936d4e91b22b73b14fb49b69e0174f5e897117c525e4004d2fbe9c",
             images = "a0c87ca2722cb92df805b32b411d00e20a752aca1136b35a582b1b5924a5851c",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "84aa90c2123ca6b14c4763eb9823747b485850262dc2971f31bc6551dbe96c2f",
+            outputs = "9a32d5a38f1e20fb9d6ddf67e3afdcc48b7fd0054750de12e56863e716b6dec4",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
             source_files = c(
-                "export_complete_dia-export-<HEX>.json", "lipid_filtered_session_data_<TIME>.rds",
+                "export_complete_dia-export-<HEX>.json",
+                "filtered_session_<TIME>_native-export-<HEX>.msdia.tar", "filtered_session_latest.json",
+                "lipid_filtered_session_archive_pair.json", "lipid_filtered_session_data_<TIME>.rds",
                 "lipid_filtered_session_data_latest.rds", "lipid_filtered_session_summary.txt",
-                "lipid_qc_params.RDS")),
+                "lipid_qc_params.RDS", "native_export_complete_native-export-<HEX>.json",
+                "session_project_id.txt")),
         reset = list(
             history = c(
                 "initial", "lipid_qc_complete", "lipid_log2", "lipid_normalized",
@@ -775,7 +780,7 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             normdata = "b90ac22ef2936d4e91b22b73b14fb49b69e0174f5e897117c525e4004d2fbe9c",
             images = "1cfa99b8bcf8de32b177068e75bf057617d7e7d23f564d96ef264f48846f6740",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "6d0214f82660f84acb1f73831f9ff413bf5153ef3aa64f27b50e901ad4ae5d24",
+            outputs = "b38590df4a4b80d5942f0c5e72d1c974801a21bf7340af65a4ad9525f816e092",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
@@ -963,7 +968,9 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
         export = list(
             history = "<unchanged>",
             tab_status = "<unchanged>",
-            log = "Exported comprehensive session data to: <ROOT>/source/metab_filtered_session_data_<TIME>.rds",
+            log = c(
+                "Exported comprehensive session data to: <ROOT>/source/metab_filtered_session_data_<TIME>.rds",
+                "Exported the complete session to: <ROOT>/source/filtered_session_<TIME>_native-export-<HEX>.msdia.tar"),
             notes = "[message] Session data exported successfully!\nSaved as: metab_filtered_session_data_<TIME>.rds\nSee summary file for details.",
             norm = "<unchanged>",
             operations = "<unchanged>",
@@ -972,14 +979,17 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             normdata = "4b0dea10b7acc65c43d560580b2cfbce4827a2d280afc5f527a06956115b41a2",
             images = "a0c87ca2722cb92df805b32b411d00e20a752aca1136b35a582b1b5924a5851c",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "ca5d88a054637ed55f417a6c2c612b37fa02774bc81637994fde241bba478bc0",
+            outputs = "f51bcb2420d204500a540725f4ea2a9afb80de7b4beeb8f5cdcaf560f434a300",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
             source_files = c(
-                "export_complete_dia-export-<HEX>.json", "metab_filtered_session_data_<TIME>.rds",
+                "export_complete_dia-export-<HEX>.json",
+                "filtered_session_<TIME>_native-export-<HEX>.msdia.tar", "filtered_session_latest.json",
+                "metab_filtered_session_archive_pair.json", "metab_filtered_session_data_<TIME>.rds",
                 "metab_filtered_session_data_latest.rds", "metab_filtered_session_summary.txt",
-                "metab_qc_params.RDS")),
+                "metab_qc_params.RDS", "native_export_complete_native-export-<HEX>.json",
+                "session_project_id.txt")),
         reset = list(
             history = c(
                 "initial", "metab_qc_complete", "metab_log2", "metab_normalized",
@@ -1003,7 +1013,7 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             normdata = "4b0dea10b7acc65c43d560580b2cfbce4827a2d280afc5f527a06956115b41a2",
             images = "1cfa99b8bcf8de32b177068e75bf057617d7e7d23f564d96ef264f48846f6740",
             labels = "aaf4247ea00fa60b9ef6d876a18a08971175b031209ba32ca975b9e31310635f",
-            outputs = "c3c80a2138aeaee7eb2857ede473fb27665c5de167e4c81ac16e2c4dff78d165",
+            outputs = "4b041eb01362f924fb95c4f6048bd8157b581b7cf73f4213fb2d3cee7a6b1bd2",
             final_pca = list(),
             annotations = NULL,
             qc_files = "<unchanged>",
