@@ -17,7 +17,8 @@ omicAnalysisExists <- function(workflowData) {
 omicReimportTexts <- function() list(
     title = "Import a new file?",
     body = paste("This starts the analysis again. The design, quality control, normalisation and differential analysis",
-        "of this project are removed from the app. Files already saved stay in the project folder."),
+        "of this project are removed from the app. Files already saved stay in the project folder, but the import and the",
+        "later steps replace files of the same name: copy the folder first to keep them."),
     confirm = "Import and start again",
     keep = "Keep the current analysis")
 
@@ -116,6 +117,14 @@ registerProtNormNextStep <- function(output, session, workflowData, normData) {
     invisible(NULL)
 }
 
+#' Bus fields an analysis adds beside `omicWorkflowInitialBus()`'s.
+#' @noRd
+OMIC_RESTART_DERIVED <- c("accession_cleanup_results", "da_analysis_results_list", "da_ui_params", "design_formula_saved",
+    "enrichment_organism_filter", "enrichment_ui_params", "fasta_file_path", "fasta_metadata", "aa_seq_tbl_final",
+    "mixed_species_analysis", "organism_distribution", "prot_design_log2_counts", "protein_counts",
+    "protein_replicate_filter_in_progress", "qc_params", "reference_mapping_done", "ruv_normalised_for_da_analysis_obj",
+    "ruv_optimization_result", "uniprot_annotation_removed", "uniprot_dat_cln", "uniprot_mapping", "uniparc_mapping")
+
 #' Set the open analysis aside before a new import: the state history, the workflow bus, every later tab's mark, and
 #' (through `analysis_restart`, which the tabs observe) what the tabs hold and show.
 #' @param workflowData The workflow bus.
@@ -128,7 +137,8 @@ restartOmicAnalysis <- function(workflowData, config, session = NULL) {
     initial <- omicWorkflowInitialBus(config$shell)
     cleared <- setdiff(names(initial), c("state_manager", "tab_status"))
     for (name in cleared) workflowData[[name]] <- initial[[name]]
-    for (name in c("design_matrix", "contrasts_tbl", "ruv_control_list", "ruv_correction_selected")) {
+    # Audit M1: what the earlier analysis added to the bus beside its starting fields.
+    for (name in c("design_matrix", "contrasts_tbl", "ruv_control_list", "ruv_correction_selected", OMIC_RESTART_DERIVED)) {
         if (!is.null(shiny::isolate(workflowData[[name]]))) workflowData[[name]] <- NULL
     }
     workflowData$ruv_run_failed <- FALSE
@@ -144,12 +154,13 @@ restartOmicAnalysis <- function(workflowData, config, session = NULL) {
 }
 
 #' The import button's gate: with no analysis the import runs at once; with one, the user is asked, and only "Import and
-#' start again" restarts and imports.
+#' start again" imports. `proceed` is given the restart, which it calls once the new file has been read and checked, so
+#' that a file that cannot be imported leaves the open analysis as it was (audit M2).
 #' @param input,session The import module's.
 #' @param workflowData The workflow bus.
 #' @param config An omic GUI configuration.
 #' @param observeEventFn,showModal,removeModal Shiny's, injectable.
-#' @return `function(proceed)`.
+#' @return `function(proceed)`, `proceed` a `function(restart)`.
 #' @noRd
 installReimportGuard <- function(input, session, workflowData, config, observeEventFn = shiny::observeEvent,
                                  showModal = shiny::showModal, removeModal = shiny::removeModal) {
@@ -159,11 +170,10 @@ installReimportGuard <- function(input, session, workflowData, config, observeEv
         proceed <- pending
         pending <<- NULL
         if (is.null(proceed)) return(invisible(NULL))
-        restartOmicAnalysis(workflowData, config, session)
-        proceed()
+        proceed(function() restartOmicAnalysis(workflowData, config, session))
     })
     function(proceed) {
-        if (!omicAnalysisExists(workflowData)) return(proceed())
+        if (!omicAnalysisExists(workflowData)) return(proceed(function() invisible(NULL)))
         pending <<- proceed
         texts <- omicReimportTexts()
         showModal(shiny::modalDialog(title = texts$title, texts$body, easyClose = FALSE, footer = shiny::tagList(

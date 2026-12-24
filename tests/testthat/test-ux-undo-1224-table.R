@@ -108,7 +108,7 @@ test_that("G1-06: with every step undone, normalisation refuses instead of takin
     fixture$manager$state_history <- list("initial")
     fixture$manager$current_state <- "initial"
     expect_error(withDIAStateScope(fixture$manager, function() diaNormalizationSource(fixture$manager, norm)),
-        "All Quality Control steps were undone, so there is no table to normalise")
+        "There is no table to normalise yet")
 })
 
 test_that("G1-06, G1-34: Undo stops at the saved design's table", {

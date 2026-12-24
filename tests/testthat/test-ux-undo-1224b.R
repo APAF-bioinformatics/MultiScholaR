@@ -190,3 +190,38 @@ test_that("H2: an adopted old session without Quality Control states is as it wa
     f$manager$.context$snapshot$step_provenance$normalized$adopted <- TRUE
     expect_false(withDIAStateScope(f$manager, function() diaNormalisationStale(f$manager)))
 })
+
+test_that("G3-01: pressing Undo and confirming tells the later pages (the button, not the marking function)", {
+    for (omic in c("lipid", "metab", "trx")) {
+        history <- c("initial", paste0(omic, "_raw_data_s4"), paste0(omic, "_qc_complete"))
+        manager <- new.env()
+        manager$getHistory <- function() as.list(history)
+        testthat::local_mocked_bindings(selectWorkflowStateReference = function(manager, state_name)
+            history <<- history[seq_len(match(state_name, history))])
+        config <- omicGuiConfig(c(lipid = "lipidomics", metab = "metabolomics", trx = "transcriptomics")[[omic]])
+        keys <- vapply(config$shell$tabs, `[[`, "", "status_key")
+        bus <- shiny::reactiveValues(state_manager = manager,
+            tab_status = stats::setNames(as.list(rep("complete", length(keys))), keys))
+        shiny::testServer(function(input, output, session) {
+            registerOmicQcRevertObserver(input, output, "undo_last", bus, "finalize_results", function() NULL,
+                "Undid the last quality-control step to", "Undo last step")
+        }, {
+            session$setInputs(undo_last = 1L)
+            expect_length(history, 3L) # asked first
+            session$setInputs(undo_last_confirm = 1L)
+            expect_length(history, 2L)
+            expect_identical(shiny::isolate(bus$analysis_undone)$count, 1L, info = omic)
+            expect_identical(shiny::isolate(bus$tab_status)$session_summary, "disabled", info = omic)
+        })
+    }
+})
+
+test_that("audit low: the step before the last one is named after the saved design, and the empty state in plain words", {
+    fake <- list(getHistory = function() list("initial", "protein_s4_initial", "protein_accession_cleaned"))
+    expect_match(qcUndoConfirmText(fake), "how it was when you saved the design", fixed = TRUE)
+    expect_identical(qcUndoDoneText("protein_s4_initial"), "Undone. The table is back to how it was when you saved the design.")
+    fixture <- protNormCoreOwner()
+    fixture$manager$state_history <- list("initial")
+    fixture$manager$current_state <- "initial"
+    expect_error(withDIAStateScope(fixture$manager, function() readDIAStateMetadata(fixture$manager)), "there is no table yet")
+})
