@@ -3,6 +3,10 @@
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
  * DRAFT WORDING FOR THE OWNER (VAL-1254). Transcriptomics can now be saved and continued later, as the other omics can: 'Export Normalized Data' on the Normalization tab saves the analysis (counts, design with the summed technical replicates and the unwanted factors, settings and figures), and 'Load Filtered Session' on the Differential Expression tab opens it again, in the same project or a new one. A damaged file or another omic's file is refused and the open project is not changed; project files that differ from the session's are moved into a folder named replaced_by_session_load_ and the date and time, not overwritten.
+
+ * DRAFT WORDING FOR THE OWNER (VAL-1254). Lipidomics and metabolomics: an analysis continued from a saved session now keeps the earlier steps in its record. 'Export Normalized Data' also saves a complete session file (ending .msdia.tar) beside the .rds files, which are written as before, and 'Load Filtered Session' takes it, or a file you choose. Sessions saved by earlier versions still load; they hold the normalised table only, so their record still starts at the load.
+
+ * DRAFT WORDING FOR THE OWNER (VAL-1254). After a saved session is loaded, the step bar ticks the steps it holds, the Normalization tab shows the run again (where the session file holds it) and the message says what to press next.
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). RNA-seq: when no unwanted variation was removed, the figures, their titles and the log no longer name RUV.
 
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Lipidomics, metabolomics and transcriptomics: a numeric identifier column no longer stops differential analysis; identifiers are read as labels.
