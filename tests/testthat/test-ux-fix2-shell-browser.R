@@ -301,3 +301,15 @@ test_that("G4-05, G3-31: the earlier project's folder fills label and folder; a 
   expect_true(uxfWait(function() grepl("does not exist", uxfText("#project_dir_problem", driver), fixed = TRUE)),
     info = "message under the box")
 })
+
+test_that("G1-41: a lost connection is still reported; the reload that starts another project is not", {
+  driver <- e2e_new_app_driver("ux-fix2-shell-lost", launch_surface = "run_app")
+  withr::defer(driver$stop())
+  expect_true(uxfWait(function() uxfJs("!!document.getElementById('msr-announce')", driver), 90), info = "page loaded")
+  box <- "!!document.getElementById('msr-disconnect-box')"
+  driver$run_js("window.msrFreshStart = true; jQuery(document).trigger('shiny:disconnected');")
+  expect_false(uxfJs(box, driver))
+  driver$run_js("window.msrFreshStart = false; jQuery(document).trigger('shiny:disconnected');")
+  expect_true(uxfJs(box, driver))
+  e2e_assert_no_console_errors(driver)
+})

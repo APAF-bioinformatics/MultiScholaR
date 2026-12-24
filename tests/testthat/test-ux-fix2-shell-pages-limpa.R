@@ -59,7 +59,7 @@ uxfContrast <- "
     var ratio = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
     var size = parseFloat(s.fontSize);
     var need = (size >= 24 || (size >= 18.66 && Number(s.fontWeight) >= 700)) ? 3 : 4.5;
-    if (ratio < need) bad.push(ratio.toFixed(2) + ' <' + el.tagName + ' class=\"' + el.className + '\"> ' + own[0].textContent.trim().slice(0, 50));
+    if (ratio < need) bad.push(ratio.toFixed(2) + ' <' + el.tagName + ' class=\"' + el.className + '\" in ' + [el.parentElement, el.parentElement.parentElement, el.parentElement.parentElement.parentElement].map(function(p) { return p ? p.tagName + '#' + p.id + '.' + p.className : ''; }).join(' < ') + ' on ' + getComputedStyle(el).color + '/' + behind(el) + '> ' + own[0].textContent.trim().slice(0, 50));
   });
   return Array.from(new Set(bad)).slice(0, 40).join('\\n');
 })()"
