@@ -2740,7 +2740,7 @@ test_that("(VAL-1257 M1) lipidomics and metabolomics: a set of pooled runs does 
         fixture <- kit129OmicsOwner(omic)
         table <- omicNormRuvMarkTable(omicNormRuvRunTable(omic), omicNormRuvHeadTechnicalReplicates(fixture$owner))
         option <- Find(function(option) identical(option$id, "groups_all_features"), table$options)
-        expect_null(option$not_offered, info = omic)
+        expect_null(option$unavailable_now, info = omic)
         expect_false(identical(option$status, "unavailable"), info = omic)
         # real replicates among the ordinary samples still count, beside the pool set
         mode$replicates <- TRUE
