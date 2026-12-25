@@ -707,21 +707,76 @@ test_that("N7: a list setting written back reads the same", {
   expect_identical(second$plotRle$yaxis_limit, c(-3, 3))
 })
 
-test_that("N7: a design save that changes nothing leaves the data table's file; 1e+05 is 100000", {
+test_that("N10: a kept file is not moved or parsed; the data table is written as before", {
   folder <- withr::local_tempdir()
   writeLines(c("Run\tgene\tn", "a\tNA\t1e+05"), file.path(folder, "data_cln.tab"))
   writeLines("Run", file.path(folder, "design_matrix.tab"))
-  before <- tools::md5sum(file.path(folder, "data_cln.tab"))
-  replaceOmicsDesignSet(folder, function(staged) {
-    writeLines(c("Run\tgene\tn", "a\t\t100000"), file.path(staged, "data_cln.tab"))
-    writeLines("Run", file.path(staged, "design_matrix.tab"))
-  })
-  expect_identical(tools::md5sum(file.path(folder, "data_cln.tab")), before)
-  replaceOmicsDesignSet(folder, function(staged) {
-    writeLines(c("Run\tgene\tn", "a\t\t100001"), file.path(staged, "data_cln.tab"))
-    writeLines("Run", file.path(staged, "design_matrix.tab"))
-  })
-  expect_identical(readLines(file.path(folder, "data_cln.tab"))[[2L]], "a\t\t100001")
+  Sys.setFileTime(file.path(folder, "data_cln.tab"), Sys.time() - 100)
+  before <- file.info(file.path(folder, "data_cln.tab"))[c("size", "mtime")]
+  replaceOmicsDesignSet(folder, function(staged) writeLines("Run", file.path(staged, "design_matrix.tab")),
+    keep = "data_cln.tab")
+  expect_identical(file.info(file.path(folder, "data_cln.tab"))[c("size", "mtime")], before)
+  expect_false(omicsDesignTableIsTheFile(NULL, NULL, folder))
+  # one digest per column: the same values are the same, whatever the number's storage; one digit is not
+  table <- data.frame(Run = c("a", "b"), q = c(1.66533e-16, 3.45e-23), n = c(1L, 100000L))
+  mark <- function(x) omicsDesignTableMark(names(x), function(name) x[[name]])
+  expect_identical(mark(table), mark(transform(table, n = as.numeric(n))))
+  expect_false(identical(mark(table), mark(transform(table, q = c(1.6e-16, 3.45e-23)))))
+  expect_false(identical(mark(table), mark(table[2:1, ])))
+})
+
+test_that("N9: beside a session without a record, settings the session holds are accepted without a recorded time", {
+  folder <- withr::local_tempdir()
+  path <- file.path(folder, "config.ini")
+  copy <- file.path(withr::local_tempdir(), "config.ini")
+  stale <- list(deAnalysisParameters = list(formula_string = "~ 0 + group"), filterQc = list(cutoff = 60))
+  applied <- list(deAnalysisParameters = list(formula_string = "~ 0 + group"), filterQc = list(cutoff = 80))
+  ini::write.ini(stale, copy)
+  ini::write.ini(applied, path)
+  expect_false(diaNativeFormulaOnlyChange(copy, path, applied))
+  expect_true(diaNativeFormulaOnlyChange(copy, path, applied, timed = FALSE))
+  expect_false(diaNativeFormulaOnlyChange(copy, path, stale, timed = FALSE))
+})
+
+test_that("N11: an earlier session's design replaces both files or neither, with one kept folder or none", {
+  folder <- withr::local_tempdir()
+  design <- data.frame(Run = c("a", "b"), group = c("KO", "WT"))
+  write <- function(table) utils::write.table(table, file.path(folder, "design_matrix.tab"), sep = "\t",
+    row.names = FALSE, quote = FALSE)
+  view <- list(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
+  write(transform(design, group = c("WT", "KO")))
+  writeLines("groupWT-groupKO", file.path(folder, "contrast_strings.tab"))
+  writeLines("data", file.path(folder, "data_cln.tab"))
+  before <- tools::md5sum(list.files(folder, full.names = TRUE))
+  testthat::local_mocked_bindings(writeOmicsDesignContrastsFile = function(...) stop("contrast_strings.tab is open"))
+  expect_error(alignDIAEarlierSessionDesign(view, folder), "contrast_strings.tab is open", class = "saved_entity_conflict")
+  expect_identical(tools::md5sum(list.files(folder, full.names = TRUE)), before)
+  expect_length(list.files(folder, pattern = "^earlier_design_|^design-write-"), 0L)
+})
+
+test_that("N11: after the replacement one folder holds the earlier files; renamed samples are explained", {
+  folder <- withr::local_tempdir()
+  design <- data.frame(Run = c("a", "b"), group = c("KO", "WT"))
+  utils::write.table(transform(design, Run = c("a", "new")), file.path(folder, "design_matrix.tab"), sep = "\t",
+    row.names = FALSE, quote = FALSE)
+  writeLines("data", file.path(folder, "data_cln.tab"))
+  view <- list(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
+  said <- alignDIAEarlierSessionDesign(view, folder)
+  expect_match(said[[length(said)]], "still holds the newer sample names", fixed = TRUE)
+  expect_identical(diaNativeTextTable(file.path(folder, "design_matrix.tab"))$Run, design$Run)
+  expect_identical(readLines(file.path(folder, "contrast_strings.tab")), "groupKO-groupWT")
+  expect_identical(readLines(file.path(folder, "data_cln.tab")), "data")
+  expect_length(list.files(folder, pattern = "^earlier_design_"), 1L)
+})
+
+test_that("a later session of the project is named beside a refusal", {
+  folder <- withr::local_tempdir()
+  file.create(file.path(folder, "filtered_session_20260101_100000_native-export-a.msdia.tar"),
+    file.path(folder, "filtered_session_20260102_100000_native-export-b.msdia.tar"))
+  at <- as.POSIXct("2026-01-01 10:00:00")
+  expect_match(diaNativeLaterSessionText(folder, at), "20260102_100000", fixed = TRUE)
+  expect_identical(diaNativeLaterSessionText(folder, at + 86400), "")
+  expect_identical(diaNativeLaterSessionText(folder, NULL), "")
 })
 
 test_that("a cut-off save that could not be undone is not undone over a newer save", {
