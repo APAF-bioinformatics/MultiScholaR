@@ -89,6 +89,7 @@ pcaScaleFromValues <- function(values) {
 #' @param geom.text.size The size of the text labels if `label_column` is provided. Defaults to 11.
 #' @param ncomp The number of principal components to compute. Defaults to 2.
 #' @param cv_percentile The percentile threshold for selecting features based on coefficient of variation. Defaults to 0.90 (top 10% most variable features).
+#' @param values_scale A line for the caption saying what scale the values have, or `NULL` (the default) for none.
 #' @param ... Additional arguments passed to other methods (not currently used).
 #'
 #' @return A `ggplot` object representing the PCA plot.
