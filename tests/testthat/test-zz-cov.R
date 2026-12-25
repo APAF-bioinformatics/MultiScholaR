@@ -15,8 +15,18 @@ test_that("limpa covariates pressed during a step", {
   notes <- function(tag) { text <- zzText(d, ".shiny-notification"); cat("\n-- ", tag, " --\n", text, "\n", sep = ""); text }
   during <- function(tag) {
     zzClear(d); Sys.sleep(1)
-    force_click("apply_correlation_filter"); Sys.sleep(0.5)
-    cat("greyed when pressed", tag, ":", force_click("apply_ruv_covariates"), "\n"); Sys.sleep(3)
+    # Press covariates the moment the page greys it (a step is running), and keep a timeline of both buttons.
+    d$get_js(sprintf(paste(
+      "window.zz={line:[],pressed:null}; var t0=Date.now(); var f=%s, c=%s; var last='';",
+      "var off=function(i){var b=document.getElementById(i); return !b || b.disabled || b.classList.contains('disabled');};",
+      "var timer=setInterval(function(){var s=off(f)+'/'+off(c)+'/'+document.documentElement.classList.contains('shiny-busy');",
+      "if(s!==last){window.zz.line.push((Date.now()-t0)+':'+s); last=s;}",
+      "if(window.zz.pressed===null && off(c)){var b=document.getElementById(c); window.zz.pressed=Date.now()-t0; b.disabled=false; b.classList.remove('disabled'); b.click();}",
+      "if(Date.now()-t0>60000) clearInterval(timer);},50); document.getElementById(f).click(); true"),
+      jsonlite::toJSON(norm("apply_correlation_filter"), auto_unbox = TRUE), jsonlite::toJSON(norm("apply_ruv_covariates"), auto_unbox = TRUE)))
+    zzWait(function() isTRUE(d$get_js("window.zz.pressed !== null")), 60, "the covariates button to be greyed")
+    Sys.sleep(3)
+    cat("timeline", tag, "(ms: filter off/covariates off/busy):", d$get_js("window.zz.line.join(' ')"), "pressed at", d$get_js("window.zz.pressed"), "\n")
     first <- notes(paste(tag, "right after the press"))
     e2e_wait_for_r6_state(d, "proteomics", "correlation_filtered", timeout = 600000L)
     Sys.sleep(40); e2e_wait_for_idle(d, timeout = 240000L)
