@@ -127,3 +127,19 @@ audManyFactors <- function(lane_id, ks = c(3L, 2L)) {
     Sys.sleep(30); audLines(a, paste(label, "30 s later")); audAppRecords(a, label) }), error = function(e) aud(lane_id, "| APP ERROR k", k, gsub("\\s+", " ", substr(conditionMessage(e), 1, 500))))
   testthat::succeed()
 }
+# A formula typed on the analysis page and not run, then the normalisation run again; a reopened session's lines before Run.
+audExtra <- function(lane_id) {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; omic <- lane$omic_type; B <- audBatches(lane$sample_count / 2); F1 <- "~ 0 + group + batch"; F2 <- "~ 0 + group + replicates"; root <- file.path(tempdir(), paste0("audx-", lane_id)); object <- NULL
+  step <- function(name, expr) tryCatch(expr, error = function(e) aud(lane_id, "| APP ERROR in", name, ":", gsub("\\s+", " ", substr(conditionMessage(e), 1, 500))))
+  type <- function(a, f) { audGo(a, "da"); e2e_set_input_and_idle(a$d, e2e_input_id(omic, "da", "formula_string"), f, timeout = 60000L); Sys.sleep(3) }
+  step("typed", local({ a <- c(audAppStart(paste0("AUDE-", lane_id), omic, root), lane = lane_id); d <- a$d
+    e2e_upload_lane_inputs(d, lane); e2e_click_process_import(d, omic); e2e_wait_for_step_status(d, omic, "setup_import", "complete", timeout = 180000L); audAppDesign(a, lane, B, F1); audAppNorm(a); object <<- audTry(audArchive(a)); audAppRun(a, "X1"); audAppState(a, "X1 fitted")
+    type(a, F2); audLines(a, "X2 replicates typed, not run"); type(a, "~ 0 + group + log2(replicates)"); audLines(a, "X2b log2(replicates) typed"); type(a, F2)
+    if (omic == "proteomics") { e2e_switch_workflow_tab(d, "proteomics", "normalization"); e2e_click_testid(d, "prot-norm-run", timeout = 240000L); Sys.sleep(20); e2e_wait_for_idle(d, timeout = 240000L)
+      e2e_set_input_and_idle(d, e2e_input_id("proteomics", "norm", "norm_qc_tabs"), "Correlation Filtering", timeout = 240000L); e2e_click_input_id(d, e2e_input_id("proteomics", "norm", "skip_correlation_filter"), timeout = 240000L); e2e_wait_for_r6_state(d, "proteomics", "correlation_filtered", timeout = 240000L); Sys.sleep(5)
+      e2e_click_testid(d, "prot-norm-export-session", timeout = 60000L) } else audAppNorm(a)
+    audAppState(a, "X3 normalisation run again after typing group + replicates (last fitted: group + batch)"); audLines(a, "X3"); audAppRun(a, "X3"); audAppState(a, "X3 after DA"); audAppFit(a, "X3 against replicates", F2, object); audAppFit(a, "X3 against batch", F1, object) }))
+  step("reopened", local({ a <- c(audAppStart(paste0("AUDER-", lane_id), omic, root, reuse = TRUE), lane = lane_id); audGo(a, "da"); audAppState(a, "X4 project reopened, nothing loaded"); audLines(a, "X4 nothing loaded"); e2e_click_da_load_session(a$d, omic, timeout = 60000L); e2e_wait_for_idle(a$d, timeout = 180000L); Sys.sleep(8); audSaid(a, "X4 load"); audAppState(a, "X4 session loaded"); audLines(a, "X4 session loaded, before Run")
+    type(a, F1); audLines(a, "X5 batch typed, before Run"); audAppRun(a, "X5"); audLines(a, "X5 after Run"); audAppFit(a, "X5", F1, object); audAppState(a, "X5") }))
+  testthat::succeed()
+}
