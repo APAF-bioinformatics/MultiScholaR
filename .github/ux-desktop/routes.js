@@ -1102,7 +1102,6 @@ CASES.stuck = async (r) => {
 CASES.stuckreopen = async (r) => {
   await stuckQc(r);
   await reopen(r, 'reopened');
-  r.reopenApply = await stuckPress(r, APPLYF(), 'reopen-apply');
   await importData(); await design(); await goTab('qc'); await sleep(3000); await settle(120000, 4000);
   r.imported = await stuckPress(r, APPLYF(), 'import-apply');
 };
@@ -1118,7 +1117,7 @@ CASES.stuckprot = async (r) => {
   await peptide('Q-Value Filter'); r.afterSave = await stuckPress(r, Q(), 'after-save');
 };
 Object.keys(PLAN).forEach((k) => { if (k.startsWith('ab-')) delete PLAN[k]; });
-Object.assign(PLAN, { 'ab-lipid': ['stuck 0', 'stuckreopen 0'], 'ab-trx': ['stuck 0', 'stuckreopen 0'], 'ab-dia': ['stuckprot 0'] });
+Object.assign(PLAN, { 'ab-lipid': ['stuckreopen 0'], 'ab-trx': ['stuckreopen 0'] });
 async function probeRoute() {
   let k = 0;
   for (const item of PLAN[ROUTE]) {
