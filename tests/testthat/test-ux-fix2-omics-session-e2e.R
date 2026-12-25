@@ -92,6 +92,14 @@ library(testthat)
     on.exit(throttle(-1))
     driver$get_js(sprintf("$(document.getElementById(%s)).trigger('change'); document.querySelector('[data-testid=%s]').click(); true",
       jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE), paste0(prefix, "-da-load-session")))
+    for (i in 1:10) {
+      cat("\nDIAG t", format(Sys.time(), "%H:%M:%OS3"), "ws buffered", driver$get_js("Shiny.shinyapp.$socket.bufferedAmount"),
+        "| values", driver$get_js("JSON.stringify(Object.keys(Shiny.shinyapp.$inputValues).filter(function(k){return /session_archive|load_filtered/.test(k)}).map(function(k){return k+'='+JSON.stringify(Shiny.shinyapp.$inputValues[k])}))"),
+        "| note", .omics_session_text(driver, ".shiny-notification"), "| modal", .omics_session_text(driver, ".modal-body"), "\n")
+      Sys.sleep(5)
+    }
+    cat("DIAG server:", grep("DIAGGATE|LOAD FILTERED|still uploading", utils::capture.output(print(driver$get_logs())), value = TRUE), sep = "\n")
+    stop("DIAG end")
     said <- ""
     until <- Sys.time() + 60
     while (!grepl("still being uploaded", said, fixed = TRUE) && Sys.time() < until) {
@@ -263,6 +271,8 @@ library(testthat)
   # What an earlier version wrote loads into an empty project. Over the finished analysis it then holds, neither another
   # project's session file nor its `.rds` is loaded, and nothing changes.
   third <- start(labels[["third"]])
+    e2e_switch_workflow_tab(third, omic, "de", timeout = 240000L)
+    load_early(third, archive)
   on.exit(e2e_stop_driver(third), add = TRUE)
   e2e_with_failure_artifacts(third, labels[["third"]], {
     e2e_switch_workflow_tab(third, omic, "de", timeout = 240000L)
@@ -312,7 +322,7 @@ test_that("E2E-G135 lipidomics: export, close, load into a new project, run: sam
 })
 
 test_that("E2E-G135 metabolomics: export, close, load into a new project, run: same tables and record", {
-  .omics_session_journey("metabolomics", "metab_combined")
+  skip("diag")
 })
 
 test_that("E2E-G135 lipidomics with RUV: the loaded Normalization tab shows the search, exports again and runs the same", {

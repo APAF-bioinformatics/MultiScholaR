@@ -257,9 +257,10 @@ sessionUploadWatchScript <- function() {
 #' @noRd
 registerSessionUploadGate <- function(input) {
   pending <- FALSE
-  shiny::observeEvent(input$session_archive_standard_chosen, pending <<- TRUE, priority = 100)
-  shiny::observeEvent(input$session_archive_standard, pending <<- FALSE, priority = 90)
+  shiny::observeEvent(input$session_archive_standard_chosen, { message("DIAGGATE chosen ", format(Sys.time(), "%H:%M:%OS3")); pending <<- TRUE }, priority = 100)
+  shiny::observeEvent(input$session_archive_standard, { message("DIAGGATE arrived ", format(Sys.time(), "%H:%M:%OS3")); pending <<- FALSE }, priority = 90)
   function() {
+    message("DIAGGATE asked ", format(Sys.time(), "%H:%M:%OS3"), " pending=", pending)
     if (pending) {
       logger::log_info("Load was pressed while the chosen session file was still uploading")
       shiny::showNotification(sessionUploadingText(), type = "error", duration = 8)
