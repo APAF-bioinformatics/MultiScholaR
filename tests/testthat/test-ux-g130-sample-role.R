@@ -549,6 +549,13 @@ test_that("(fourth audit P2) the memory is cleared with new data and follows a r
         as.data.frame(matrix(values, nrow = 2L, dimnames = list(NULL, c("Pool_1", "A1", "A2"))))))
     data <- shiny::reactiveVal(wide(1:6))
     mapping <- list(lipid_id_col = "GeneID", annotation_col = "GeneName", sample_columns = c("Pool_1", "A1", "A2"))
+    # the builder's memory, as its observers are given it
+    state <- NULL
+    register <- registerOmicsDesignBuilderObservers
+    testthat::local_mocked_bindings(registerOmicsDesignBuilderObservers = function(...) {
+        state <<- list(...)[[8L]]
+        register(...)
+    }, .package = "MultiScholaR")
     suppressMessages(shiny::testServer(mod_omic_design_builder_server, args = list(data_tbl = data,
         config_list = shiny::reactive(list(deAnalysisParameters = list(formula_string = "~ 0 + group"))),
         column_mapping = shiny::reactive(mapping), config = omicGuiConfig("transcriptomics")), {
