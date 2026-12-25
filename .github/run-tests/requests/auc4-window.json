@@ -1,0 +1,21 @@
+{
+  "requested_by": "Re-check of the session repairs: proteomics sessions through the file chooser; synthetic data",
+  "label": "auc4-window",
+  "package_commit": "f164068ebff766bbff7c26d90c0de2e3f21cecea",
+  "base_commit": "none",
+  "tests": [
+    "test-zz8-prot-lfq.R",
+    "test-zz8-prot-dia.R",
+    "test-zz8-trx.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 100,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
