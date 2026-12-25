@@ -779,7 +779,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     shiny::observeEvent(input$remove_assay2, remove_second())
     output$assay2_remove <- shiny::renderUI({
         shiny::req(local_data$assay2_file)
-        shiny::actionLink(session$ns("remove_assay2"), "Remove second file")
+        # A button, not a link: the link colour is too faint to read in the dark theme.
+        shiny::actionButton(session$ns("remove_assay2"), "Remove second file", class = "btn-default btn-xs")
     })
     # G1-03: a format that was not recognised is read with the chosen format's reader, so a new choice reads it again.
     shiny::observeEvent(input$vendor_format, {
