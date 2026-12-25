@@ -459,7 +459,7 @@ handleProtNormCorrelationError <- function(
   showNotificationFn(
     paste(notificationPrefix, cli::ansi_strip(conditionMessage(error))),
     type = "error",
-    duration = 10
+    duration = if (omicsCorrelationRefused(error)) 30 else 10
   )
 
   invisible(NULL)

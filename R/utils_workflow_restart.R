@@ -185,12 +185,15 @@ installReimportGuard <- function(input, session, workflowData, config, observeEv
         removeModal()
         proceed <- pending
         pending <<- NULL
+        if (workflowPressRefused(session)) return(invisible(NULL))
         if (!is.null(proceed)) proceed(function() {
             restartOmicAnalysis(workflowData, config, announce = announce)
             TRUE
         })
     })
     function(proceed) {
+        # A press while a step runs is refused before anything is asked.
+        if (workflowPressRefused(session)) return(invisible(NULL))
         if (!omicAnalysisExists(workflowData)) return(proceed(function() invisible(NULL)))
         pending <<- proceed
         texts <- omicReimportTexts()
@@ -231,6 +234,7 @@ installForeignDesignGuard <- function(input, session, workflowData, experimentPa
         removeModal()
         proceed <- pending
         pending <<- NULL
+        if (workflowPressRefused(session)) return(invisible(NULL))
         if (!is.null(proceed)) proceed()
     })
     function(importPath, proceed) {

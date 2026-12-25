@@ -249,7 +249,7 @@ mod_prot_qc_peptide_protein_server <- function(id, workflow_data, omic_type, exp
       })
     
     # Step 4: Protein Peptide Count Filter (chunk 13)
-    shiny::observeEvent(input$apply_protein_peptide_filter, {
+    apply_protein_peptide <- function() {
       if (!is.null(workflowSessionApplication(session))) {
         if (!protQcManagedApplyAllowed(workflow_data, "protein identification evidence filter", "protein_peptide_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(list(num_peptides_per_protein_thresh = input$min_peptides_per_protein,
@@ -267,6 +267,16 @@ mod_prot_qc_peptide_protein_server <- function(id, workflow_data, omic_type, exp
       )
       if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
       do.call(runProteinPeptideApplyObserver, apply_arguments)
+    }
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    shiny::observeEvent(input$apply_protein_peptide_filter, {
+      if (workflowPressRefused(session, own = "^peptide_protein_evidence_filter$")) return(invisible(NULL))
+      if (qcQvalueLimitApplied(session, workflow_data, "protein_peptide_without_qvalue", evidence = TRUE)) apply_protein_peptide()
+    })
+    shiny::observeEvent(input$protein_peptide_without_qvalue, {
+      if (workflowPressRefused(session, own = "^peptide_protein_evidence_filter$")) return(invisible(NULL))
+      shiny::removeModal()
+      apply_protein_peptide()
     })
     
     # Revert Protein Peptide Filter

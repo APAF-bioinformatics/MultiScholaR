@@ -186,6 +186,7 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
         # UX review G1-37: what a new import would remove.
         at_stake <- function() !is.null(workflow_data$integration_alignment) || !is.null(workflow_data$integration_model)
         shiny::observeEvent(input$import, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
             if (!at_stake()) return(commit())
             text <- texts[[if (is.null(workflow_data$integration_model)) "import_again_text_table" else "import_again_text"]]
             shiny::showModal(shiny::modalDialog(title = texts[["import_again_title"]], shiny::p(text),
@@ -193,6 +194,7 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
                     class = "btn-danger", onclick = integrationImportOffScript(session$ns("import"))), shiny::modalButton(texts[["import_again_no"]])), easyClose = FALSE))
         })
         shiny::observeEvent(input$import_again, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
             shiny::removeModal()
             # A second press of the same question finds nothing left to remove.
             if (at_stake()) commit()

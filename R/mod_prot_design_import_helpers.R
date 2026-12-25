@@ -898,6 +898,7 @@ registerProtDesignImportConfirmationObserver <- function(
   askBeforeForeign <- installForeignDesignGuard(input, session, workflowData, experimentPaths, observeEventFn,
     removeModal = removeModalFn) # G1-07
   observeEventFn(input$confirm_import, {
+    if (workflowPressRefused()) return(invisible(NULL))
     importPath <- if (is_test_mode()) {
       reqFn(input$import_dir_text)
       input$import_dir_text

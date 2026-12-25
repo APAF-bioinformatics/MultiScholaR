@@ -82,7 +82,7 @@ k235Cases <- list(
     S_metab = list(omic = "metab", workflow = "metabolomics", make = function() k235Metab(FALSE)))
 
 #' The study-parameters lines the writer produces for a case (its '*' shape)
-k235WriterLines <- function(case) {
+k235WriterLines <- function(case, object = NULL) {
     spec <- k235Cases[[case]]
     dir <- withr::local_tempdir(pattern = "kit235-writer-")
     had_config <- exists("config_list", envir = .GlobalEnv, inherits = FALSE)
@@ -92,7 +92,7 @@ k235WriterLines <- function(case) {
         add = TRUE)
     path <- NULL
     invisible(utils::capture.output(path <- createWorkflowArgsFromConfig(workflow_name = spec$workflow,
-        source_dir_path = dir, final_s4_object = spec$make(),
+        source_dir_path = dir, final_s4_object = if (is.null(object)) spec$make() else object,
         contrasts_tbl = data.frame(contrast = "A_vs_B", stringsAsFactors = FALSE)), type = "output"))
     readLines(path, warn = FALSE, encoding = "UTF-8")
 }
@@ -205,7 +205,7 @@ test_that("KIT-235 T4: the single RUV form (L1) reaches the Methods without a fa
     k235ExpectMethods(got, "L1")
     method <- got$content$method_details
     expect_true(k235Has(method, "The dataset contains a single assay: assay_main."))
-    expect_true(k235Has(method, "Data were analyzed on the original intensity scale without log transformation."))
+    expect_true(k235Has(method, "Data were analysed on the original intensity scale without log transformation."))
     expect_true(k235Has(method,
         "RUV correction was applied independently to each assay using the 'group' variable to preserve biological signal."))
     expect_false(k235Has(method, "NA unwanted"))
@@ -240,6 +240,9 @@ k272Substitute <- function(text, old, new) {
     sub(old, new, text, fixed = TRUE)
 }
 
+# Declared edit (audit item: British spelling in the lipidomics and metabolomics method text): applied to the base side.
+k235British <- function(x) gsub("([Nn])ormaliz", "\\1ormalis", gsub("visualiz", "visualis", gsub("analyzed", "analysed", x)))
+
 test_that("KIT-235 T6: '\u2022' and '-' files print the base text, and the same text as the '*' file (M, L1)", {
     for (case in c("M", "L1")) {
         omic <- k235Cases[[case]]$omic
@@ -254,7 +257,7 @@ test_that("KIT-235 T6: '\u2022' and '-' files print the base text, and the same 
             expect_true(k235Has(head$content$method_details, "METHOD DETAILS"), info = info)
             # KIT-236 (declared edit (b)): the Methods changed by design outside the RUV and quality-control paragraphs.
             for (heading in c("Batch Effect Correction", "Quality Control")) {
-                base_paragraph <- k235Paragraph(k235Text(base$content$method_details), heading)
+                base_paragraph <- k235Paragraph(k235British(k235Text(base$content$method_details)), heading)
                 if (identical(heading, "Quality Control")) base_paragraph <- k272Substitute(base_paragraph, k272OldBullet,
                     k272NewBullet[[omic]])
                 expect_identical(k235Paragraph(k235Text(head$content$method_details), heading), base_paragraph,
@@ -262,5 +265,21 @@ test_that("KIT-235 T6: '\u2022' and '-' files print the base text, and the same 
             }
             expect_identical(k235Text(head$content$method_details), head_star, info = info)
         }
+    }
+})
+
+test_that("M2: the finished lipid and metabolite reports state the internal standards used per assay", {
+    for (case in c("M", "L2")) {
+        object <- k235Cases[[case]]$make()
+        assays <- if (case == "M") c("assay_pos", "assay_neg") else "assay_main"
+        counts <- stats::setNames(as.list(seq_along(assays)), assays)
+        object@args$ITSDNormalization <- list(applied = TRUE, method_type = "median", itsd_aggregation = "sum",
+            removed_itsd = TRUE, itsd_counts_per_assay = counts,
+            applied_per_assay = stats::setNames(as.list(rep(TRUE, length(assays))), assays),
+            itsd_features_per_assay = stats::setNames(as.list(paste0("IS_", seq_along(assays))), assays))
+        got <- k235Run(k235Cases[[case]]$omic, k235WriterLines(case, object))
+        k235ExpectMethods(got, case)
+        expect_true(k235Has(got$content$method_details, paste0("Internal standards used per assay: ",
+            paste(assays, seq_along(assays), collapse = "; "), ".")), info = case)
     }
 })

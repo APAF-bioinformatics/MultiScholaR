@@ -676,6 +676,9 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             usable(current) && isTRUE(current$settings$filter$available)
         })
         shiny::observe({
+            # Read so that the state is sent again once the controls are drawn: a message sent before that is lost.
+            input$factor
+            input$top_n
             # The module's own N refusal keeps the controls as they were, so the number can be corrected.
             if (inherits(result(), "integration_coregulation_top_n")) return()
             toggle("factor", filter_available())

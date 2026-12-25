@@ -91,8 +91,8 @@ test_that("G1-34, G3-01: the shared Revert asks first and marks the later steps 
 
 test_that("G3-02: every shared state has a plain name in the history", {
     states <- paste0("lipid_", c("itsd_norm", "log2", "normalized", "ruv_corrected", "correlation_filtered"))
-    expect_identical(omicQcStepLabel(states), c("Internal standards applied", "Log2", "Normalised", "RUV applied",
-        "Sample correlation filter"))
+    expect_identical(omicQcStepLabel(states), c("Internal standard step done", "Log2 transformation done",
+        "Between-sample normalisation done", "RUV step done", "Correlation filter applied"))
 })
 
 test_that("G3-19: on DIA with limpa, Normalisation is marked done only by the RUV step", {

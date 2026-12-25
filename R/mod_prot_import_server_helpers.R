@@ -355,6 +355,7 @@ registerProtImportObservers <- function(
   pending_channels <- new.env(parent = emptyenv())
   runImport <- function(psmRollup = NULL, unreadChannels = NULL, repeatedPlexes = NULL,
                         restart = function() invisible(NULL)) {
+    if (workflowPressRefused()) return(invisible(NULL))
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
@@ -608,6 +609,8 @@ registerProtImportObservers <- function(
 
   # Nothing is left out, kept under a channel name, or read as separate plexes, without one of these answers.
   answerChannels <- function(choice, repeats = NULL) {
+    # Every answer but Cancel starts or ends an import: refused while a step runs, with the question left open.
+    if (!(is.null(choice) && is.null(repeats)) && workflowPressRefused()) return(invisible(NULL))
     question <- pending_channels$question
     reqFn(!is.null(question))
     repeated <- length(question$repeated) > 0L

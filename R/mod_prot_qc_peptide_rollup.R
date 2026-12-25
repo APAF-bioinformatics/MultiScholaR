@@ -230,7 +230,7 @@ mod_prot_qc_peptide_rollup_server <- function(id, workflow_data, omic_type, expe
       })
 
     # Step 2: Precursor Rollup (chunk 11)
-    shiny::observeEvent(input$apply_rollup, {
+    apply_rollup <- function() {
       if (!is.null(workflowSessionApplication(session))) {
         if (!protQcManagedApplyAllowed(workflow_data, "precursor rollup", "precursor_rollup", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(list())
@@ -245,6 +245,16 @@ mod_prot_qc_peptide_rollup_server <- function(id, workflow_data, omic_type, expe
       )
       if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
       do.call(runPeptideRollupApplyObserver, apply_arguments)
+    }
+    # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
+    shiny::observeEvent(input$apply_rollup, {
+      if (workflowPressRefused(session, own = "^precursor_rollup$")) return(invisible(NULL))
+      if (qcQvalueLimitApplied(session, workflow_data, "rollup_without_qvalue")) apply_rollup()
+    })
+    shiny::observeEvent(input$rollup_without_qvalue, {
+      if (workflowPressRefused(session, own = "^precursor_rollup$")) return(invisible(NULL))
+      shiny::removeModal()
+      apply_rollup()
     })
     
     # Revert Precursor Rollup

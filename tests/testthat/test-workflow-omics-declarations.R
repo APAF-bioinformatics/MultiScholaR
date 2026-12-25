@@ -53,6 +53,13 @@ test_that("KIT-073: the omics declarations and their journeys equal the frozen d
     current$registry[[omic]][[name]]$entry$defaults$significance_method <- NULL
     current$registry[[omic]][[name]]$declaration$parameters <- setdiff(entry$declaration$parameters, "significance_method")
   }
+  # S-5 (2026-12-24): the ITSD step declares its search rule, fixed; checked, then taken out.
+  itsd_steps <- c(lipidomics = "lipid_itsd_normalisation", metabolomics = "metab_itsd_normalisation")
+  for (omic in names(itsd_steps)) {
+    name <- itsd_steps[[omic]]
+    expect_identical(current$registry[[omic]][[name]]$declaration$fixed$itsd_search, "annotation_then_id", info = name)
+    current$registry[[omic]][[name]]$declaration$fixed$itsd_search <- NULL
+  }
   expect_identical(names(current$registry$lipidomics), names(frozen$registry$lipidomics))
   expect_identical(names(current$registry$metabolomics), names(frozen$registry$metabolomics))
   expect_identical(current$registry, frozen$registry)

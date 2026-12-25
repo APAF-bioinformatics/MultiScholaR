@@ -306,7 +306,8 @@ test_that("MCI-020.6 browser smoke exposes every lipid QC tab control", {
 lipidQcClickBeforeStart <- function(button) {
   workflow <- module_ci_lipid_qc_workflow()
   owner <- workflow$state_manager
-  selectWorkflowStateReference(owner, "lipid_raw_data_s4")
+  # Revert stops at the saved design, so its buttons get a later step to take back.
+  if (!grepl("revert", button)) selectWorkflowStateReference(owner, "lipid_raw_data_s4")
   workflow$state_manager <- NULL
   out <- new.env(parent = emptyenv())
   suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(function(input, output, session) {
@@ -320,13 +321,12 @@ lipidQcClickBeforeStart <- function(button) {
     session$userData$trigger(TRUE)
     session$flushReact()
     out$at_start <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
-    # G1-34: Undo stops at the design's table and asks first, so a step is applied for a revert to take back.
+    # G1-34: the Undo asks first.
     revert <- grepl("revert", button)
-    if (revert) {
-      session$setInputs(`qc-intensity-apply_filter` = 1L)
-      out$applied <- owner$getHistory()
-    }
     click(2L)
+    if (startsWith(button, "s4_finalize") && omicQcNoFilterApplied(owner, "lipidomics")) {
+      session$setInputs(`qc-s4_finalize-finalize_without_filter` = 1L) # G1-32: the question is answered
+    }
     if (revert) do.call(session$setInputs, stats::setNames(list(1L), paste0("qc-", button, "_confirm")))
     out$after_click <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
   }))))
@@ -344,8 +344,8 @@ test_that("KIT-101 F-24: a lipid QC apply or revert click made before the QC sub
   )
   for (button in names(after_click)) {
     out <- lipidQcClickBeforeStart(button)
-    expect_identical(out$at_start, list(history = design, qc = "pending"), info = button)
-    if (grepl("revert", button)) expect_identical(out$applied, c(design, "lipid_intensity_filtered"), info = button)
+    before <- if (grepl("revert", button)) c(design, "lipid_intensity_filtered") else design
+    expect_identical(out$at_start, list(history = before, qc = "pending"), info = button)
     # A click after the start runs as before.
     expect_identical(out$after_click, after_click[[button]], info = button)
   }

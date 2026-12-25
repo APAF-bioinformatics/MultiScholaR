@@ -173,7 +173,8 @@ getLipidInternalStandardMetrics <- function(assay_data,
                                        is_pattern,
                                        lipid_id_col,
                                        sample_id_col,
-                                       sample_columns = NULL) {
+                                       sample_columns = NULL,
+                                       fallback = TRUE) {
     # --- Input Validation --- #
     if (is.null(is_pattern) || is.na(is_pattern) || is_pattern == "") {
         # message("Internal standard pattern is missing or invalid. Skipping IS metrics.")
@@ -228,7 +229,7 @@ getLipidInternalStandardMetrics <- function(assay_data,
     }
 
     # Fallback: try common ITSD naming conventions if no matches found
-    if (length(is_rows) == 0) {
+    if (fallback && length(is_rows) == 0) {
         common_is_patterns <- omicsInternalStandardFallbackPatterns()
         combined_pattern <- paste(common_is_patterns, collapse = "|")
 
@@ -712,6 +713,8 @@ generateLipidFilteringPlots <- function(prog_met = NULL) {
                 panel.grid.major.x = element_blank()
             ) +
             scale_fill_brewer(palette = "Set1")
+    } else if (length(prog_met@steps)) {
+        plot_list$is_cv <- omicsItsdNoneFigure()
     }
 
 

@@ -1291,8 +1291,9 @@ omicGuiFeatureQcTexts <- function(noun, class) {
             "Only the ID column is checked: rows that share a name or annotation but have different IDs are different",
             "features and are all kept."), noun), # KIT-326: the last two sentences are draft wording for the owner.
         duplicates_none = sprintf("All %s IDs are unique. No resolution needed.", noun),
-        itsd_pattern_help = sprintf(paste("Regular expression to identify internal standards in %s IDs.",
-            "Leave empty to use the pattern set at import."), noun),
+        itsd_pattern_help = sprintf(paste("Regular expression to identify internal standards. It is matched in the",
+            "annotation column, or in the %s ID column when there is no annotation column. Leave empty to use the pattern",
+            "set at import."), noun),
         finalize_total_label = sprintf("Total %ss:", capitalised),
         finalize_id_label = sprintf("%s ID Column:", capitalised),
         finalize_count_column = paste0(capitalised, "s"),
@@ -1443,8 +1444,8 @@ omicGuiLog2Texts <- function() {
 #' OD-4 (a); proposed wording, implemented as proposed, the owner edits it before release, VAL-41).
 #' @noRd
 omicGuiItsdTexts <- function() {
-    c(import_help = paste("Regular expression, case-sensitive. The normalisation matches it in the annotation column chosen",
-            "above (the integration also in the identifier column). With 'Apply ITSD normalization' ticked and no standard",
+    c(import_help = paste("Regular expression, case-sensitive. It is matched in the annotation column chosen above, or in",
+            "the identifier column when no annotation column is chosen (the integration also looks in the identifier column). With 'Apply ITSD normalization' ticked and no standard",
             "selected in the ITSD Selection tab, every matching row is used as an internal standard to normalise each sample",
             "and is then removed from the data. Leave it empty for none."),
         # %s: the assay; %d: the rows; %s: the rows, each as `row`.
@@ -1531,8 +1532,8 @@ omicGuiRuvKRules <- function() {
                 "In simulation it was on average close to the true number of factors."),
             cons = paste("It comes from surrogate variable analysis (the sva package), not from the RUV publications.",
                 "Because the group differences are set aside first, a factor that is tied to the groups can be",
-                "under-counted. It is a rough estimate with only 3 samples per group. It needs the optional R",
-                "package sva."),
+                "under-counted. It is a rough estimate with only 3 samples per group.",
+                if (!requireNamespace("sva", quietly = TRUE)) "It needs the optional R package sva, which is not installed."),
             diagnostic = paste("For each pattern, the share of the remaining variation it explains in your data",
                 "beside the shuffled data, with the estimated number marked (RUV QC tab).")),
         sweep_bounded = list(label = "Separation rule",
@@ -1617,8 +1618,8 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
             test_form = "batch_in_model", k_rules = character()),
         groups_all_features_batch = list(id = "groups_all_features_batch", tier = "valid_with_conditions",
             label = sprintf("Estimate from all %s within your groups, and use the batch you entered", features),
-            description = paste("Removes unwanted variation as the default does, and also uses the batch you entered in the",
-                "statistical model."),
+            description = paste("Removes unwanted variation using the samples of each group as replicates, and also uses the batch",
+                "you entered in the statistical model."),
             tooltip = sprintf(paste("%s with the experimental groups as replicate sets and all %s as negative controls. %s",
                 "The batch you entered in the design is also a term of the differential model (~ group + batch + the factors)."),
                 method[["replicates"]], features, in_model),
@@ -1669,7 +1670,7 @@ omicGuiRuvBatchRows <- function(sim, not_advised = list(), extra_source = NULL) 
         batch_in_model = row("batch_in_model", "bim", 51L, paste("Use this one if you entered a batch (for example a TMT plex or a",
             "plate) and want it in the statistical model. It does not remove other unwanted variation.")),
         groups_all_features_batch = row("groups_all_features_batch", "comb", 52L, paste("Use this one if you entered a batch and also",
-            "expect other unwanted variation: it is removed as in the first option, and the batch is also in the model. It needs",
+            "expect other unwanted variation: it is removed using the samples of each group, and the batch is also in the model. It needs",
             "no technical replicates.")))
 }
 
@@ -1744,7 +1745,10 @@ omicGuiRuvTexts <- function(features) {
         control_list_design = "Control features for RUV (optional)",
         # KIT-389 (DRAFT): one plain line saying what the box is, shown before the help; the owner sets the final wording.
         control_list_what = sprintf(paste("Leave this empty unless you have %s known not to change between your groups (for example",
-            "spike-in standards); while a list is entered, RUV on the Normalization tab uses only these."), features),
+            "spike-in standards); while a list is entered, RUV on the Normalization tab uses only these. Used by the RUV approach",
+            "'%s own list of control %s' on the Normalization tab."), features,
+            # G3-08: the approach's name as that omic shows it (lipids and metabolites have their own, ruled 2026-11-19).
+            if (features %in% c("lipids", "metabolites")) "Your" else "Estimate from your", features),
         control_list_help = if (identical(features, "genes")) paste("Genes you list here are kept through the expression filter (a gene with the same count in every sample is still removed) so",
             "that RUV can use them as controls, and are not tested for differential expression. While a list is entered, the",
             "expression filter keeps it, and RUV runs only with the supplied controls approach: any other approach is refused",
@@ -1847,7 +1851,7 @@ omicGuiRuvTexts <- function(features) {
         # KIT-316 (VAL-559 item 3, VAL-562): the diagnostics beside the RUV choice. DRAFTS for the owner (VAL-41, VAL-560 F),
         # listed in docs/qa/workflow-execution/kit/kit-316/outcome.md. One template per diagnostic and status: only
         # numbers and names are filled in (`ruvDiagnosticSentences`), every number by `formatRuvDiagnosticNumber`.
-        diag_heading = "What your data show",
+        diag_heading = "What your data show (open to see plots of your own data that help you choose)",
         # KIT-400 (DRAFT, D2): the section is closed until opened and says where its plots come from.
         diag_head = paste("These plots are calculated from your own data, not from simulations. They describe your data;",
             "they do not choose for you. No approach is best on every data set."),
@@ -2179,6 +2183,9 @@ omicGuiRuvRecordTexts <- function() {
             "were used (%s) and included as covariates in the differential model fitted to the uncorrected values; the",
             "corrected matrix was used for figures and export only. Standard errors: %s. Test: %s."),
         methods_none = "No correction for unwanted variation was applied.",
+        methods_batch_only = "No removal of unwanted variation was asked for, so no unwanted factors were estimated.",
+        # Printed after the methods sentence of a design with the batch; `reportRuvDesignWithoutDa` leaves it out.
+        methods_batch_term = "The batch entered in the design is a term of the differential model.",
         # %s: the method, the reason
         methods_not_applied = "%s could not be applied (%s); no correction was made.",
         # %s: the largest association, the detection limit
@@ -2214,6 +2221,14 @@ omicGuiRuvCells <- function() {
         bp50 = "half of the batch labels wrong")
 }
 
+#' G3-08 (S-10): the note of an approach that is not advised, naming the approach to use instead.
+#' @param against What it is not advised for. @param features The omic's features in words.
+#' @return One string.
+#' @noRd
+omicGuiRuvNotAdvised <- function(against, features) {
+    sprintf("Not advised for %s. If you need RUV, use 'Estimate from all %s, within your groups'.", against, features)
+}
+
 #' KIT-400 (DRAFT wording for the owner, M3b and M3c): the "When to use it" note of each approach that can be chosen, with
 #' no simulated figure. Where an omic words a note differently its table overrides the entry (lipidomics and metabolomics
 #' for the first two, DIA with limpa and the lipid/metab tables for the controls chosen from the data and the no-RUV row).
@@ -2223,7 +2238,7 @@ omicGuiRuvCells <- function() {
 omicGuiRuvWhenToUse <- function(features) {
     list(
         none = paste("Use this one if your samples were prepared and measured together and you do not expect differences",
-            "between batches, run days or handling. This is where the app starts."),
+            "between batches, run days or handling."),
         groups_all_features = paste("If you expect unwanted variation (for example several batches, run days or operators) and",
             "have no technical replicates, use this one. It needs no control list. It assumes that samples of the same group",
             "should look alike. It is less reliable with only 3 samples per group."),
@@ -2232,7 +2247,7 @@ omicGuiRuvWhenToUse <- function(features) {
         supplied_controls = sprintf(paste("Use this one if you have a list of %s that you know do not change between your",
             "groups, for example spike-ins or housekeeping %s. It is only as good as the list."), features, features),
         first_pass_nulls = sprintf(paste("Use this one only if your groups were spread evenly over the batches and you expect",
-            "few %s to change. If you are not sure, use the first option."), features))
+            "few %s to change."), features))
 }
 
 #' The assumption of the design first_pass_nulls in plain words (KIT-313 3.5; DRAFT wording, the owner's, VAL-41): what the
@@ -2349,7 +2364,7 @@ omicGuiRuvTableDiaLimpa <- function() {
                 source = "KIT-124 S2 arm 41 (scored/confirm-gha): worst cell C5 0.057, power C0 0.90")),
             source = "KIT-129 1b; KIT-124 S2 arm 35 (scored/confirm-gha): worst cell C6 0.056, power C0 0.91; arm 36: C1 0.090"),
         first_pass_nulls = list(status = "measured", fdp = 0.147, fdp_where = cell[["c5"]], power = 0.92,
-            note = "Not advised for DIA with limpa: use the first option.", # KIT-400 (DRAFT, D5)
+            note = omicGuiRuvNotAdvised("DIA with limpa", "proteins"), # KIT-400 (DRAFT, D5)
             k_rule_figures = list(sweep_bounded = list(fdp = 0.151, fdp_where = cell[["c5"]], power = 0.92,
                 source = "KIT-124 S2 arm 40 (scored/confirm-gha): worst cell C5 0.151, C0 0.095, power C0 0.92")),
             source = "KIT-129 1b; KIT-124 S2 arm 39 (scored/confirm-gha): worst cell C5 0.147, C1 0.072, C0 0.092, power C0 0.92"),
@@ -2388,14 +2403,15 @@ omicGuiRuvTableDiaLimpa <- function() {
         none = list(status = "measured", fdp = 0.191, fdp_where = cell[["c5"]], power = 0.56,
             # KIT-400 (DRAFT, M3c): DIA with limpa starts on the first option instead.
             note = paste("Use this one only if you are confident there is no batch or run-order effect. For DIA with limpa",
-                "the app starts on the first option instead."),
+                "the default removes unwanted variation instead."),
             source = "KIT-129 1b; KIT-124 S2 arm 1 (the shipped arm 37 identical, confirmation round Part 1): worst cell C5 0.191, C0 0.065, power C0 0.56")),
         selected = "groups_all_features", selected_with_technical_replicates = "technical_replicates",
         batch_rows = omicGuiRuvBatchRows("s2", not_advised = list(
-            batch_in_model = "Not advised for DIA with limpa: use the first option."))) # KIT-441 (DRAFT; owner Q1)
+            batch_in_model = omicGuiRuvNotAdvised("DIA with limpa", "proteins")))) # KIT-441 (DRAFT; owner Q1)
     # VAL-832 (owner, 2026-12-09), DRAFT wording for the owner (VAL-41): DIA with limpa keeps RUV with the groups' design by default.
     table$texts[["default_none"]] <- paste("In DIA with limpa, RUV with your groups' design and all proteins as controls is applied by",
         "default: in simulation, analysis without RUV did not keep false discoveries at the 5% target when unwanted variation was present.")
+    table$texts[["apply_hint"]] <- "Your choice is applied when you press 'Compute RUV-III Covariates' on the Correlation Filtering tab."
     table$texts[["default_technical_replicates"]] <- paste("In DIA with limpa, RUV with your technical replicates as controls is applied",
         "by default: in simulation, analysis without RUV did not keep false discoveries at the 5% target when unwanted variation",
         "was present.")
@@ -2483,7 +2499,7 @@ omicGuiRuvTableFeature <- function(features) {
                     "without RUV): worst cell C5 0.095, C0 0.081, power C0 0.26"))),
             source = "KIT-129 1d; KIT-124 S4 arm 35 (standards; scored/confirm-gha): worst cell C5 0.079, power C0 0.40; arm 36: C2 0.399"),
         first_pass_nulls = list(status = "measured", fdp = 0.203, fdp_where = cell[["c5"]], power = 0.48,
-            note = sprintf("Not advised for %s: use the first option.", features), # KIT-400 (DRAFT, D5)
+            note = omicGuiRuvNotAdvised(features, features), # KIT-400 (DRAFT, D5)
             k_rule_figures = list(sweep_bounded = list(fdp = 0.261, fdp_where = cell[["c5"]], power = 0.53,
                 source = "KIT-124 S4 arm 40 (scored/confirm-gha): worst cell C5 0.261, C0 0.108, power C0 0.53")),
             source = paste("KIT-129 1d; KIT-124 S4 arm 39 (scored/confirm-gha; C4 void): worst cell C5 0.203,",
@@ -2506,8 +2522,8 @@ omicGuiRuvTableFeature <- function(features) {
             source = "KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical to arm 1): worst cell C7 0.059, power C0 0.003")),
         # KIT-441 (DRAFT; owner Q1): the batch options measured poorly here and are not advised; they stay offered.
         batch_rows = omicGuiRuvBatchRows("s4", not_advised = list(
-            batch_in_model = sprintf("Not advised for %s: use the first option.", features),
-            groups_all_features_batch = sprintf("Not advised for %s: use the first option.", features))))
+            batch_in_model = omicGuiRuvNotAdvised(features, features),
+            groups_all_features_batch = omicGuiRuvNotAdvised(features, features))))
     # KIT-291 (VAL-1174, VAL-1175): DRAFT wording for the owner. The caution on missing values is added to the tooltip (hover
     # text) of the first option, for lipids and metabolites only: the notes carry no figure (KIT-400), the tooltip is the place
     # for extra detail. The figures are the counted simulation's (KIT-291). The caution comes first: Chromium cuts a tooltip at
@@ -2603,6 +2619,12 @@ omicGuiTrxAssayNames <- function() {
 validateTrxCountMapping <- function(data, id_column, sample_columns) {
     validation <- validateLipidColumnMapping(data, id_column, sample_columns)
     if (!is.null(validation$summary$n_lipids)) validation$summary$n_genes <- validation$summary$n_lipids
+    # G3-10: the shared check words its findings for lipids; on RNA data they name genes and where to resolve them.
+    repeated <- if (!is.null(validation$summary$n_lipids)) length(unique(data[[id_column]][duplicated(data[[id_column]])])) else 0L
+    validation$warnings[grepl("duplicate lipid IDs detected", validation$warnings, fixed = TRUE)] <- sprintf(
+        "%d gene %s on more than one row. You can keep one row for %s on Quality Control, Duplicate Genes.", repeated,
+        if (repeated == 1L) "ID appears" else "IDs appear", if (repeated == 1L) "it" else "each")
+    validation$errors <- gsub("Lipid ID", "Gene ID", validation$errors, fixed = TRUE)
     validation
 }
 
@@ -2708,11 +2730,8 @@ omicGuiProteomicsNorm <- function() {
         stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 1L,
         # With the RUV design section off, the earlier tab's search is what chooses k and the controls (Automatic mode), so its wording stays.
         ruv_heading = if (omicGuiRuvDesignEnabled("proteomics")) "What RUV did in this run" else "RUV Parameter Optimization Results",
-        ruv_help = if (omicGuiRuvDesignEnabled("proteomics")) paste("The summary shows the number of factors (k) and the controls this run used.",
-            "The plot and the table show the search over control proteins. It chose the controls or k only with the earlier-versions",
-            "option (controls and k) or the Separation rule (k; with your own control list, the plot and k are the rule's on that list);",
-            "with any other option it is shown for reference only.",
-            "The plot shows the separation between 'All' and 'Control' protein groups across different k values.") else
+        ruv_help = if (omicGuiRuvDesignEnabled("proteomics")) paste("The summary shows the number of factors (k) and the",
+            "controls this run used. This table shows a search over several percentages of control proteins.") else
             paste("Canonical correlation plot and optimization summary for RUV-III parameter selection. This plot",
             "shows the separation between 'All' and 'Control' protein groups across different k values."),
         ruv_single_result = TRUE,
@@ -3169,7 +3188,7 @@ omicGuiLipidNorm <- function() {
             buildLipidItsdSelectionTable(assay_data = assay_data, lipid_id_col = id_col, annotation_cols = annotation_cols, ...)
         },
         skip_correlation_flags = "before_commit", final_pca = list(preparing_size = 5, error_size = 4),
-        managed_correlation_notify = FALSE)
+        managed_correlation_notify = TRUE)
 }
 
 #' The lipid QC tab (mod_lipid_qc*.R at b423b764). `itsd` holds the inline analysis's entries
@@ -3700,9 +3719,10 @@ omicGuiTrxQc <- function() {
         tabset_id = "trx_qc_tabs", # mod_trx_qc_filter.R:179
         # mod_trx_qc_filter.R:179-180, the titles at :77 and mod_lipid_qc_s4.R:43
         groups = list(list(id = NULL, title = NULL, component = NULL, tabs = list(
-            omicGuiQcTab("filter", "Expression Filter", "trx_qc_filter", "TRANSCRIPTOMICS"),
+            # G1-32 (S-8): duplicate genes are resolved before the expression filter.
             # KIT-341: the shared duplicates and sample tabs, and the before-and-after figures of the QC steps.
             omicGuiQcTab("duplicates", "Duplicate Genes", "omic_qc_duplicates", "TRANSCRIPTOMICS"),
+            omicGuiQcTab("filter", "Expression Filter", "trx_qc_filter", "TRANSCRIPTOMICS"),
             omicGuiQcTab("samples", "Sample Quality", "omic_qc_samples", "TRANSCRIPTOMICS"),
             omicGuiQcTab("compare", "Before and After", "trx_qc_compare", "TRANSCRIPTOMICS"),
             omicGuiQcTab("s4_finalize", "Finalize QC", "omic_qc_finalize", "TRANSCRIPTOMICS")))),
@@ -3805,9 +3825,9 @@ omicGuiTrxImport <- function() {
             "column per sample, named exactly as in the design. Counts must be whole numbers: a",
             "missing, negative or fractional count is refused, with no rounding. Sample names are",
             "kept as they are in the file."),
-        assay_name = "counts", id_label = "Gene ID Column", id_custom_label = "Lipid ID Column",
+        assay_name = "counts", id_label = "Gene ID Column", id_custom_label = "Gene ID Column",
         id_custom_placeholder = "e.g., Compound_ID", annotation_label = "Gene Name Column",
-        annotation_custom_placeholder = "e.g., Lipid_Name",
+        annotation_custom_placeholder = "e.g., Gene_Name",
         # ui:113; trxDesignObject reads `lipid_id_col` (trx:195); ui:255
         second_assay = FALSE, id_mapping_key = "lipid_id_col", aux_inputs = character(),
         # output:5; trx:117

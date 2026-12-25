@@ -1184,7 +1184,9 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         message <- paste(failure_prefix, conditionMessage(error))
         if (quiet) logger::log_info(message) else {
             logger::log_error(message)
-            shiny::showNotification(message, type = "error", duration = 15)
+            shiny::showNotification(message, type = "error", duration = if (omicsCorrelationRefused(error)) 30 else 15)
+            # A tab with its own error notice does not repeat this one.
+            class(error) <- c(class(error), "workflow_step_reported")  # last: class(error)[1] is logged
         }
         if (is.function(ui$failed)) ui$failed(error)
         invisible(NULL)
@@ -1235,7 +1237,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         if (is.null(application)) cli::cli_abort("no managed application on this session", class = "workflow_execution_scope")
         if (!is.null(shiny::isolate(managed_action()))) {
             logger::log_warn(paste("A press was refused:", ui$label, "is already running"))
-            shiny::showNotification(workflowBusyTexts()$same, type = "warning", duration = NULL)
+            workflowShowRefusal(workflowBusyTexts()$same)
             return(invisible(NULL))
         }
         action <- list(owner = NULL, phase = "starting", operation = operation_name)
@@ -1246,9 +1248,14 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             busy <- inherits(action$reservation, "workflow_execution_busy")
             if (busy) {
                 logger::log_warn(paste("A press of", ui$label, "was refused:", conditionMessage(action$reservation)))
-                action$reservation <- rlang::error_cnd("workflow_execution_busy", message = workflowBusyTexts()$press)
+                running <- shiny::isolate(workflowSessionRunningStep(session))
+                action$reservation <- rlang::error_cnd("workflow_execution_busy",
+                    message = if (is.null(running)) workflowBusyTexts()$press else workflowPressRefusalText(workflowStepName(running)))
             }
-            shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15)
+            if (busy) workflowNoteRefusal(session)
+            # One notice however often the button is pressed, taken away when no step runs.
+            shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15,
+                id = if (busy) "workflow_press_refused")
             if (is.function(ui$failed)) ui$failed(action$reservation)
             return(invisible(NULL))
         }
@@ -1286,7 +1293,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             if (is.null(owner)) owner <- newWorkflowExecutionController(manager, application)
             action$owner <- owner
             action$phase <- "running"
-            action$worker_request_id <- runWorkflowAction(operation_name, list(state = input %||% getWorkflowStateReference(manager)),
+            action$worker_request_id <- runWorkflowAction(operation_name, list(state = input %||% workflowActionInputReference(operation_name, manager)),
                 parameters, owner, reservation = action$reservation,
                 completion_context = context %||% workflowManagedCompletionContext(operation_name, workflow_data))
             managed_action(action)
@@ -1310,7 +1317,9 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             # VAL-1184 D3: a RUV diagnostics action (quality-control plots only, nothing committed) that went stale because
             # the table or project changed under it (for example by the session export) is dropped without an error notice;
             # the error's class tells the omic runner to ask for the diagnostics once more.
-            quiet <- identical(result$status, "stale") && grepl("ruv[-_]diagnostics$", action$operation)
+            # The correlation tab's final PCA of lipids and metabolites is the same: a picture, nothing committed. "Skip"
+            # pressed while it is drawn moves the head; the old picture is dropped and asked for once more.
+            quiet <- identical(result$status, "stale") && workflowManagedQuietStale(action$operation)
             (if (quiet) logger::log_info else logger::log_error)(paste("managed action", action$operation, "ended:", result$status))
             minutes <- if (identical(result$worker$Result, "timeout"))
                 workflowActionWorkerDeadline(action$operation, action$owner$application$config$policy) / 60 else NA_real_
@@ -1373,6 +1382,12 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         data$workflow_steps <- c(data$workflow_steps, list(step))
         if (is.null(data$workflow_steps_changed)) data$workflow_steps_changed <- shiny::reactiveVal(0L)
         data$workflow_steps_changed(shiny::isolate(data$workflow_steps_changed()) + 1L)
+        # A refusal is no longer true once no step runs: it is taken away then.
+        if (is.null(data$workflow_refusal_watch)) data$workflow_refusal_watch <- shiny::observe({
+            if (!is.null(workflowSessionRunningStep(session)) || !isTRUE(data$workflow_refusal_shown)) return()
+            data$workflow_refusal_shown <- FALSE
+            shiny::removeNotification("workflow_press_refused")
+        })
     }
     step
 }
@@ -3745,8 +3760,24 @@ workflowActionWorkerDeadline <- function(operation, policy) {
 #' @noRd
 assertWorkflowActionInputSelected <- function(operation, manager, input_references) {
     if (identical(input_references$state, getWorkflowStateReference(manager)) ||
+        identical(input_references$state, workflowActionInputReference(operation, manager)) ||
         isTRUE(workflowActionSpec(operation)$named_input)) return(invisible(NULL))
     cli::cli_abort("action input is not the selected immutable checkpoint", class = "workflow_execution_stale")
+}
+
+#' The table an operation reads: the head, except that the Q-value filter pressed after later steps reads the imported
+#' table (G1-32: it needs the columns and rows the import holds).
+#' @param operation,manager Registered operation identifier and the owner's state manager.
+#' @return A saved state reference.
+#' @noRd
+workflowActionInputReference <- function(operation, manager) {
+    if (identical(operation, "peptide_qvalue_filter")) {
+        history <- as.character(unlist(manager$.context$snapshot$state_history))
+        if ("raw_data_s4" %in% history && !"qvalue_filtered" %in% history) {
+            return(getWorkflowStateReference(manager, "raw_data_s4"))
+        }
+    }
+    getWorkflowStateReference(manager)
 }
 
 #' Validate the registered scientific role without collecting assay data.

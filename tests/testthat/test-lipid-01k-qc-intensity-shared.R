@@ -392,7 +392,8 @@ test_that("lipidomics intensity module preserves apply-filter error behavior", {
     evaluate_plot = FALSE
   )
 
-  workflow_data <- makeSharedLipidIntensityWorkflow(list(not = "s4"), captured)
+  workflow_data <- # VAL-1261: no filter in the history, so the press reaches the filter.
+    makeSharedLipidIntensityWorkflow(list(not = "s4"), captured, history = "raw_lipid_s4")
   server_fn(
     id = "intensity",
     workflow_data = workflow_data,

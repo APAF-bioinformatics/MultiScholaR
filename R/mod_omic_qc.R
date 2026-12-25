@@ -44,6 +44,38 @@ qcClickAfterStart <- function(input, id) {
     function() !identical(input[[id]], at_start)
 }
 
+#' VAL-1261: an omic's feature filter is applied once. When the current history already holds its state, a further press
+#' is refused before anything is computed or saved: it would filter the filtered table. Revert, or a new import, takes the
+#' state out of the history. A normalised table is left to its own refusal (KIT-194).
+#' @param session The session (the notice is shown in it).
+#' @param binding The omic's declaration binding.
+#' @param manager The state owner.
+#' @param state_name The state the filter commits.
+#' @return TRUE when the press is refused.
+#' @noRd
+omicQcFilterAlreadyDone <- function(binding, manager, state_name) {
+    history <- tryCatch(manager$getHistory(), error = function(error) NULL)
+    at <- match(state_name, history)
+    if (is.na(at)) return(FALSE)
+    normalised <- tryCatch({
+        assertOmicQcHeadNotNormalised(binding, manager)
+        FALSE
+    }, error = function(error) TRUE)
+    if (normalised) return(FALSE)
+    presses <- length(history) - at + 1L
+    revert <- if (presses == 1L) "press 'Revert' first" else
+        sprintf("press 'Revert' %d times first (this also undoes the later steps)", presses)
+    shiny::showNotification(paste0("The filter is already done. To use other settings, ", revert,
+        ", then set them and press 'Apply Filter' again."), id = "qc_filter_done", type = "warning", duration = NULL)
+    TRUE
+}
+
+#' Said by Revert when only the saved design is left.
+#' @noRd
+omicQcNothingToUndoText <- function() {
+    "There is no quality control step left to undo. The data are as they were when the design was saved."
+}
+
 #' A QC sub-tab's Revert button: the state before the head selected without materialising it (KIT-075), the sub-tab's
 #' results text saying so and its display cleared. A click made before the server started is not run (F-24). The
 #' lipid intensity and duplicate reverts (mod_lipid_qc_intensity_server_helpers.R:85-124,
@@ -60,12 +92,19 @@ qcClickAfterStart <- function(input, id) {
 registerOmicQcRevertObserver <- function(input, output, button, workflow_data, results_output, clear, log_label,
                                        button_text = "Revert") {
     # G1-34: the proteomics Undo (question, floor at the saved design, off with nothing to undo).
-    installQcUndoGuard(input, button, workflow_data, label_button = button_text, accept = qcClickAfterStart(input, button), undo = function() {
+    installQcUndoGuard(input, button, workflow_data, label_button = button_text, accept = qcClickAfterStart(input, button),
+        nothing_text = omicQcNothingToUndoText(), undo = function() {
         tryCatch({
             history <- workflow_data$state_manager$getHistory()
             if (length(history) <= 1) stop("No previous state to revert to.")
             previous <- history[[length(history) - 1]]
+            # The rule of `qcUndoPlan`, for a press without a session (a unit test of the wiring).
+            if (qcUndoBelowFloor(previous)) {
+                shiny::showNotification(omicQcNothingToUndoText(), id = "qc_nothing_to_undo", type = "warning")
+                return(invisible(NULL))
+            }
             selectWorkflowStateReference(workflow_data$state_manager, previous)
+            shiny::removeNotification("qc_filter_done")
             title <- qcUndoStepTitle(previous)
             output[[results_output]] <- shiny::renderText(paste("Undone. The table is now at:",
                 if (is.na(title)) previous else title))
@@ -134,6 +173,42 @@ omicQcRouteGroups <- function(qc, route) {
         group
     })
     Filter(function(group) length(group$tabs) > 0L, groups)
+}
+
+#' The line above the quality-control tabs (G4-11): what has to be done.
+#' @noRd
+omicQcGuide <- function(omic_type) {
+    switch(omic_type,
+        proteomics = "Work from left to right. Apply or skip each step; a step you leave out is named at the end.",
+        lipidomics = , metabolomics = paste("Work from left to right. Only the last tab, Finalize QC, is required; the others",
+            "are recommended checks."),
+        transcriptomics = paste("1 Duplicate Genes (if a gene ID occurs twice). 2 Expression Filter (recommended).",
+            "3 Sample Quality and Before and After: optional checks. 4 Finalize QC: press it to continue."),
+        "")
+}
+
+#' Which of the omic's steps the history holds (G4-11).
+#' @noRd
+omicQcStepStatus <- function(history, omic_type, route = NULL, skipped = character()) {
+    titles <- qcStepTitles(omic_type, route)
+    if (!length(titles)) return("")
+    missing <- qcStepsNotApplied(history, omic_type, route, skipped)
+    done <- setdiff(unname(titles), missing)
+    paste0("Done: ", if (length(done)) paste(done, collapse = ", ") else "none", ". Not done: ",
+        if (length(missing)) paste(missing, collapse = ", ") else "none", ".")
+}
+
+#' A mark on each tab whose step is done (G4-11), as a style rule: the tabs themselves are not redrawn. The mark is the
+#' word "done" after the tab's title.
+#' @param history,omic_type,route,skipped As `omicQcStepStatus()`.
+#' @param scope The id of the element that holds the tabs, so that another omic's tabs of the same name stay unmarked.
+#' @return A `<style>` tag, or NULL when no step is done.
+#' @noRd
+omicQcDoneMarks <- function(history, omic_type, scope, route = NULL, skipped = character()) {
+    done <- setdiff(unname(qcStepTitles(omic_type, route)), qcStepsNotApplied(history, omic_type, route, skipped))
+    if (!length(done)) return(NULL)
+    selectors <- paste(sprintf('#%s a[data-value="%s"]::after', scope, done), collapse = ", ")
+    shiny::tags$style(shiny::HTML(paste0(selectors, ' { content: " (done)"; font-size: 85%; opacity: 0.8; }')))
 }
 
 #' The QC tabset on `route`: the flat tabs of an unnamed group (lipid, metab, trx; mod_lipid_qc.R:119-125), or one
@@ -278,7 +353,22 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
                     " Please complete the 'Design Matrix' step first. QC tabs will appear here once data is available."))
             }
         }
-        omicQcTabsetUi(ns, config, route())
+        shiny::tagList(shiny::tags$p(omicQcGuide(config$shell$omic_type)),
+            shiny::uiOutput(ns("qc_step_status")), omicQcTabsetUi(ns, config, route()))
+    })
+
+    # G4-11: which steps are done. The sub-tabs commit steps on their own, so the history is looked at on a timer and
+    # the line is drawn again only when it changed.
+    step_history <- function() tryCatch(as.character(unlist(shiny::isolate(workflow_data$state_manager)$getHistory())),
+        error = function(e) NULL)
+    history_seen <- shiny::reactivePoll(3000, session, function() paste(step_history(), collapse = " "), step_history)
+    output$qc_step_status <- shiny::renderUI({
+        history <- history_seen()
+        if (is.null(history)) return(NULL)
+        on_route <- if (by_route) route() else NULL
+        skipped <- qcSkippedSteps(shiny::isolate(workflow_data$state_manager))
+        shiny::tagList(omicQcDoneMarks(history, config$shell$omic_type, ns("dynamic_qc_tabs"), on_route, skipped),
+            shiny::helpText(omicQcStepStatus(history, config$shell$omic_type, on_route, skipped)))
     })
 
     start_once <- function() {

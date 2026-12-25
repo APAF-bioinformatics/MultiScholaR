@@ -716,6 +716,7 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
         da_significance_method = if (isTRUE(da$significance_choice)) daSignificanceMethod(input$da_significance_method))
     # KIT-407 (VAL-925): the test of an omic that offers the choice (a setting only then, so the other omics' are as they were).
     if (isTRUE(da$test_choice)) settings$da_test <- daTestMethod(input$da_test)
+    if (workflowPressRefused(shiny::getDefaultReactiveDomain(), own = "(^|[_-])da([_-]|$)")) return(invisible(NULL))
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     data <- omicDaRunData(tab, workflowData, da, binding)
     if (identical(data$refusal, "no_data")) {
@@ -946,6 +947,7 @@ omicDaReportExport <- function(export, experimentPaths, da) {
 #' @noRd
 registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experimentPaths, da, binding, experiment_label = NULL) {
     shiny::observeEvent(input$load_filtered_session, {
+        if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
         directory <- omicsDaSessionDir(experimentPaths)
         path <- if (!is.null(directory)) file.path(directory, da$session_load$file)
         replaces <- !is.null(tab$da_results_list)
@@ -960,6 +962,7 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
     })
     shiny::observeEvent(input$confirm_load_session, {
         shiny::removeModal()
+        if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
         replaces <- !is.null(tab$da_results_list)
         res <- loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding)
         if (replaces && identical(res$status, "success")) {
@@ -1220,6 +1223,8 @@ registerOmicDaBusyGate <- function(session, omic_type) {
 #' @noRd
 registerOmicDaPluginRunGate <- function(session, tab, workflowData) {
     shiny::observe({
+        # Read so that the state is sent again once the button is drawn: a message sent before that is lost.
+        session$input$run_da_analysis
         ready <- !is.null(tab$current_s4_object) && is.null(omicDaPluginRunBlocker(workflowData))
         tryCatch(shinyjs::toggleState(id = "run_da_analysis", condition = ready), error = function(e) NULL)
     })

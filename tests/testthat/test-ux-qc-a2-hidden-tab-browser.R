@@ -54,9 +54,12 @@ test_that("A1: the Undo button names its step, asks first and undoes on confirma
     app_dir <- withr::local_tempdir()
     writeLines(c(
         sprintf("source_file <- %s", deparse(source_file)),
-        "keep <- c('DIA_QC_STEP_TITLES', 'DIA_QC_PEPTIDE_STEP_TITLES', 'qcUndoStepTitle', 'qcUndoPlan', 'qcUndoWhere', 'qcUndoLabel', 'qcUndoConfirmText', 'markStepsUndone', 'installQcUndoGuard')",
+        "keep <- c('DIA_QC_STEP_TITLES', 'DIA_QC_PEPTIDE_STEP_TITLES', 'qcUndoStepTitle', 'qcUndoBelowFloor', 'qcUndoPlan', 'qcUndoWhere', 'qcUndoLabel', 'qcUndoConfirmText', 'markStepsUndone', 'installQcUndoGuard')",
         "for (e in parse(source_file)) if (is.call(e) && is.name(e[[2]]) && as.character(e[[2]]) %in% keep) eval(e, globalenv())",
         "assign('diaStateHistory', function(manager) manager$history, envir = globalenv())",
+        # No step runs here, and what an undo marks on the other tabs is tested with the real owner.
+        "assign('workflowPressRefused', function(...) FALSE, envir = globalenv())",
+        "assign('markStepsUndone', function(...) invisible(NULL), envir = globalenv())",
         "ui <- shiny::fluidPage(shiny::actionButton('undo_btn', 'Undo last step'), shiny::textOutput('undone'))",
         "server <- function(input, output, session) {",
         "  workflow <- shiny::reactiveValues(state_manager = list(history = c('raw_data_s4', 'qvalue_filtered', 'intensity_filtered', 'sample_filtered')))",
@@ -72,14 +75,14 @@ test_that("A1: the Undo button names its step, asks first and undoes on confirma
     app <- shinytest2::AppDriver$new(app_dir, name = "undo-guard", load_timeout = 60000)
     withr::defer(app$stop())
     label <- function() app$get_js("document.getElementById('undo_btn').textContent.trim()")
-    app$wait_for_js("document.getElementById('undo_btn').textContent.trim() === 'Undo last step (Sample Quality Filter)'", timeout = 20000)
+    app$wait_for_js("document.getElementById('undo_btn').textContent.trim() === 'Undo last step (Sample Quality)'", timeout = 20000)
     app$run_js("document.getElementById('undo_btn').click(); true")
     app$wait_for_js("!!document.getElementById('undo_btn_confirm')", timeout = 20000)
     expect_match(app$get_js("document.querySelector('.modal-body').textContent"),
-        "Undo Sample Quality Filter? The table goes back to how it was after Peptide Intensity Filter.", fixed = TRUE)
+        "Undo Sample Quality? The table goes back to how it was after Intensity Filter.", fixed = TRUE)
     expect_identical(app$get_js("document.getElementById('undone').textContent"), "undone 0")
     app$run_js("document.getElementById('undo_btn_confirm').click(); true")
     app$wait_for_js("document.getElementById('undone').textContent === 'undone 1'", timeout = 20000)
-    app$wait_for_js("document.getElementById('undo_btn').textContent.trim() === 'Undo last step (Peptide Intensity Filter)'", timeout = 20000)
-    expect_identical(label(), "Undo last step (Peptide Intensity Filter)")
+    app$wait_for_js("document.getElementById('undo_btn').textContent.trim() === 'Undo last step (Intensity Filter)'", timeout = 20000)
+    expect_identical(label(), "Undo last step (Intensity Filter)")
 })

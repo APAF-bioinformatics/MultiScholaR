@@ -384,6 +384,9 @@ test_that("audit in the app: repeated plexes are asked about; a late failure kee
   e2e_set_input_and_idle(driver, builder("batch_value"), "ZZBATCH", timeout = 60000L)
   e2e_click_input_id(driver, builder("assign_batch"), timeout = 60000L)
   e2e_wait_for_idle(driver, timeout = 60000L)
+  # The table's rows are fetched after the app is idle.
+  e2e_wait_for_js(driver, sprintf("document.querySelectorAll('#%s tbody tr td').length > 1", builder("data_table")),
+    timeout = 60000L)
   expect_match(page(), "ZZBATCH", fixed = TRUE)
   listed <- function() sort(list.files(paths$source_dir, all.files = TRUE, no.. = TRUE))
   before <- listed()

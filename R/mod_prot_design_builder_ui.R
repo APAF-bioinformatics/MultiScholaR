@@ -245,8 +245,10 @@ mod_prot_design_builder_ui <- function(id) {
                         "<b>Technical Replicates:</b> These are repeated measurements of the same biological sample ",
                         "(e.g., multiple injections or runs of the same sample). Use the 'Technical Replicates' tab to group ",
                         "samples that are technical replicates. They will share the same biological replicate number but have ",
-                        "distinct technical replicate numbers. This information is used downstream for missing value imputation."
+                        "distinct technical replicate numbers."
                     )),
+                    # G3-10: what the replicates are used for depends on the route.
+                    shiny::uiOutput(ns("technical_use_note")),
                     shiny::helpText(shiny::HTML(
                         "<b>Contrasts:</b> These define the specific statistical comparisons you want to make ",
                         "between the groups you've defined (e.g., 'TreatmentA vs Control', 'Timepoint2 vs Timepoint1'). ",

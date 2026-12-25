@@ -28,7 +28,7 @@ mod_omic_qc_samples_ui <- function(id, config) {
             shiny::selectizeInput(ns("samples_to_remove"), "Samples to remove (optional)", choices = NULL, multiple = TRUE,
                 width = "100%"),
             shiny::helpText("The chosen samples are removed from the data and from the design for all later steps. Revert",
-                "brings back the state before the removal."),
+                "brings them back. This also brings back samples removed earlier."),
             shiny::div(
                 shiny::actionButton(ns("remove_samples"), "Remove Selected Samples", class = "btn-danger", width = "48%"),
                 shiny::actionButton(ns("revert_samples"), "Revert", class = "btn-warning", width = "48%", style = "margin-left: 4%")))),
@@ -57,13 +57,20 @@ omicQcSamplesFlagText <- function(outliers) {
     fence <- outliers$fence
     if (all(is.na(fence))) return("The outlier flag needs at least 4 samples with a correlation; none is flagged.")
     several <- length(fence) > 1L
+    # G3-26: a correlation is never below -1, so such a cutoff can flag nothing.
+    unreachable <- !is.na(fence) & fence < -1
+    where <- if (several) sprintf(" (%s)", paste(names(fence)[unreachable], collapse = ", ")) else ""
+    notice <- if (any(unreachable)) paste0("No sample can be flagged here: the samples differ too much from each other for this check",
+        where, ". Look at the table and the heatmap yourself.")
+    if (all(unreachable[!is.na(fence)]) && !length(outliers$flagged)) return(notice)
     shown <- format(round(fence, 3), nsmall = 3)
     cutoff <- if (several) paste(sprintf("%s %s", names(fence), shown), collapse = "; ") else shown
-    if (!length(outliers$flagged)) return(sprintf("No sample is flagged (cutoff: median correlation %s).", cutoff))
+    if (!length(outliers$flagged)) return(paste(c(sprintf("No sample is flagged (cutoff: median correlation %s).", cutoff),
+        notice), collapse = " "))
     named <- vapply(outliers$flagged, function(sample) if (several) sprintf("%s (in %s)", sample,
         paste(outliers$flagged_assays[[sample]], collapse = ", ")) else sample, "")
-    sprintf("Flagged as possible outliers: %s (median correlation below %s). This is only a flag; nothing is removed unless you choose it.",
-        paste(named, collapse = ", "), cutoff)
+    paste(c(sprintf("Flagged as possible outliers: %s (median correlation below %s). This is only a flag; nothing is removed unless you choose it.",
+        paste(named, collapse = ", "), cutoff), notice), collapse = " ")
 }
 
 #' The removal's result text.
@@ -109,6 +116,7 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
     remove_after_start <- qcClickAfterStart(input, "remove_samples")
     shiny::observeEvent(input$remove_samples, {
         if (!remove_after_start()) return(invisible(NULL))
+        if (workflowPressRefused(session, own = "remove_samples")) return(invisible(NULL))
         shiny::req(workflow_data$state_manager)
         chosen <- input$samples_to_remove
         if (!length(chosen)) {
