@@ -148,6 +148,23 @@ library(testthat)
       artifact_dir = e2e_case_artifact_dir(case_id), filename = paste0("downloaded-", lane$report_template))
     e2e_assert_file_nonempty(report)
     cat("UXF", lane_id, "report:", basename(report), file.size(report), "bytes\n")
+    # A second copy moves that report to the backup folder: the button goes and the page asks for the report again.
+    shown <- function() isTRUE(driver$get_js(paste0("(function(){ var e = document.querySelector(",
+      "\"[data-testid='prot-summary-download-report']\"); return !!(e && e.offsetParent !== null); })()")))
+    expect_true(shown())
+    e2e_click_summary_action(driver, "proteomics", "copy_publication")
+    status <- .uxf_copy_status(driver, "proteomics", "Generate the report again", timeout = 240000L)
+    cat("UXF", lane_id, "second copy:", status, "\n")
+    expect_match(status, "backup folder of the earlier results", fixed = TRUE)
+    expect_false(shown())
+    e2e_click_summary_action(driver, "proteomics", "generate_report")
+    e2e_wait_for_selector(driver, "prot-summary-download-report", timeout = 240000L)
+    deadline <- Sys.time() + 240
+    while (!shown() && Sys.time() < deadline) Sys.sleep(1)
+    expect_true(shown())
+    again <- e2e_get_download(driver, e2e_input_id("proteomics", "summary", "download_report"),
+      artifact_dir = e2e_case_artifact_dir(case_id), filename = paste0("again-", lane$report_template))
+    e2e_assert_file_nonempty(again)
     if (identical(lane_id, "prot_dia")) {
       earlier <- paste0(tools::file_path_sans_ext(template), "_earlier.rmd")
       expect_true(file.exists(earlier))

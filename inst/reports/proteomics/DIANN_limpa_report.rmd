@@ -1555,7 +1555,8 @@ Main <- function() {
       # control; the analysis carried the factors as covariates (no corrected matrix entered the model).
       # KIT-227: in the correction mode the corrected matrix entered the model; without a recorded RUV-III k no RUV ran
       # (the column layout is then not known); off the limpa route the caption follows the recorded RUV state.
-      results        = if (!is.null(analysis_results$numbers$dpc_engine) &&
+      results        = MultiScholaR:::reportSkippedFilterText(source_dir = get0("report_source_dir", ifnotfound = NULL),
+        text = if (!is.null(analysis_results$numbers$dpc_engine) &&
         !identical(analysis_results$numbers$dpc_engine, "not recorded") && !all(is.na(analysis_results$numbers$dpc_engine))) {
         ruvcov_k <- analysis_results$numbers$ruvcov_k
         # KIT-266 (VAL-316 (1), (4)): the recorded between-sample method (absent = none, as the Methods read it), and every
@@ -1572,7 +1573,7 @@ Main <- function() {
               "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only)"))
       } else FormatResults(correlation_data, ruv_applied = analysis_results$numbers$ruv_applied %||% NA,
         ruv_column = "after RUVIII-C correction",
-        norm_method = analysis_results$numbers$normalisation_method %||% NA),
+        norm_method = analysis_results$numbers$normalisation_method %||% NA)),
       interpretation = FormatAnalystInterpretation(),
       de_details     = FormatDEDetails(analysis_results$numbers),
       go_enrichment  = FormatGOEnrichment(analysis_results$numbers,
@@ -1619,7 +1620,7 @@ results_data <- tryCatch({
 
 `r results_data$content$results`
 
-```{r QC_metrics, echo=FALSE, warning=FALSE, out.height="8.5in", fig.align="center", fig.cap="Figure 1: QC metrics across normalisation stages. On DIA with limpa the first two columns are before the sample-correlation filter, and a third column, when the figure has one, is after it."}
+```{r QC_metrics, echo=FALSE, warning=FALSE, out.height="8.5in", fig.align="center", fig.cap=if (MultiScholaR:::reportFilterSkipped(get0("report_source_dir", ifnotfound = NULL))) "Figure 1: QC metrics across normalisation stages." else "Figure 1: QC metrics across normalisation stages. On DIA with limpa the first two columns are before the sample-correlation filter, and a third column, when the figure has one, is after it."}
 # Use NEW path variable
 composite_qc_fig_path <- file.path(report_qc_figures_dir, paste0(params$omic_type, "_composite_QC_figure.png"))
 if(file.exists(composite_qc_fig_path)) {
@@ -1659,9 +1660,9 @@ FormatPlaceholderPanels <- function(qc_figures_dir, omic_type) {
   items <- vapply(rows, function(row) paste0(row[[1L]], " (", describe(row[[2L]]), ")"), "")
   joined <- if (length(items) == 1L) items else
     paste(paste(items[-length(items)], collapse = ", "), "and", items[[length(items)]])
-  paste0("In Figure 1, ", if (length(items) == 1L) "panel " else "panels ", joined,
+  MultiScholaR:::reportSkippedFilterText(source_dir = get0("report_source_dir", ifnotfound = NULL), text = paste0("In Figure 1, ", if (length(items) == 1L) "panel " else "panels ", joined,
     " could not be drawn by the application; ", if (length(items) == 1L) "it shows" else "each shows",
-    " a note giving the reason instead of the plot.")
+    " a note giving the reason instead of the plot."))
 }
 qc_placeholder_text <- FormatPlaceholderPanels(report_qc_figures_dir, params$omic_type)
 if (nzchar(qc_placeholder_text)) cat("\n\n", qc_placeholder_text, "\n\n", sep = "")
