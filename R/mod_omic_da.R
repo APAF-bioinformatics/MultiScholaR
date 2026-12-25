@@ -672,7 +672,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     if (!is.null(res$formula)) shiny::updateTextAreaInput(session, "formula_string", value = res$formula)
     shiny::removeNotification("loading_session")
     if (identical(res$status, "success")) {
-        showOmicDaLoadedDesign(workflowData, tab$current_state_name, res$formula)
+        showOmicDaLoadedDesign(workflowData, res$formula)
         shiny::showNotification("Session loaded successfully!", type = "message", duration = 3)
     } else {
         shiny::showNotification(paste("Error loading session:", res$message), type = "error", duration = 10)

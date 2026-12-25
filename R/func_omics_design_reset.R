@@ -141,17 +141,12 @@ removeOmicsDesignNote <- function(id) {
 #' A loaded wide-omics session's design for the Design page: the loaded state's own design table, put on the bus only
 #' when the bus holds none, then the signal the page follows. The loaded results are not changed.
 #' @noRd
-showOmicDaLoadedDesign <- function(workflowData, stateName, formula = NULL) {
+showOmicDaLoadedDesign <- function(workflowData, formula = NULL) {
   shiny::isolate({
     manager <- workflowData$state_manager
-    if (is.null(workflowData$design_matrix) && inherits(manager, "DIAStateAdapter") && length(stateName)) {
-      design <- tryCatch(withWorkflowStateScope(manager, function() {
-        readWorkflowStateMetadata(manager, getWorkflowStateReference(manager, stateName))$data$slots$design_matrix
-      }), error = function(e) {
-        logger::log_warn(paste("The loaded design could not be read:", conditionMessage(e)))
-        NULL
-      })
-      if (is.data.frame(design) && "group" %in% names(design)) workflowData$design_matrix <- as.data.frame(design)
+    if (is.null(workflowData$design_matrix) && inherits(manager, "DIAStateAdapter")) {
+      design <- readWorkflowHeadDesignForKeyCheck(manager)$design
+      if (is.data.frame(design) && "group" %in% names(design)) workflowData$design_matrix <- design
     }
     workflowData$design_session_loaded <- list(at = Sys.time(), formula = formula)
   })
@@ -181,6 +176,8 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
     NROW(state$contrasts()) || length(state$removed_samples()) || length(state$renames())
   saved <- state$saved_design()
   if (entered || is.null(saved)) return(invisible(FALSE))
+  # A column the save works out again; the page does not show it.
+  saved$design_matrix$tech_rep_group <- NULL
   if (!is.null(adapter$read_data(state$data_cln))) {
     refused <- resetOmicsDesignBuilder("last_save", imported, saved, state, adapter, updateFormula)
     if (is.character(refused)) {
