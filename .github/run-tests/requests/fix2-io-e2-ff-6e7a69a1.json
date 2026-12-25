@@ -1,0 +1,20 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: fail-first: silent Process and empty gene-name column on 4f291588",
+ "label": "fix2-io-e2-ff-6e7a69a1",
+ "package_commit": "6e7a69a1b98acecdf287729439372df5e1c4cb92",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-tables.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
