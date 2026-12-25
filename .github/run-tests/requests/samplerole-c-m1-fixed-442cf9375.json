@@ -1,0 +1,24 @@
+{
+  "requested_by": "qcrules agent: third audit M1 and nits",
+  "label": "samplerole-c M1 fixtures head 442cf9375",
+  "package_commit": "442cf93757f8a0dc6aa97bb3903b70cd97ba5769",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,24 @@
+{
+  "requested_by": "qcrules agent: third audit M1 and nits",
+  "label": "samplerole-c M1 fail-first fec4d87d7",
+  "package_commit": "fec4d87d73c0a8f61acb79def55929878983fd38",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
