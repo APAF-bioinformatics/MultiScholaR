@@ -14,10 +14,10 @@ prDiff <- function(a, b, path = "") {
     sprintf("%s | origin: %s | replay: %s", path, substr(show(a), 1L, 300L), substr(show(b), 1L, 300L))
 }
 
-prCase <- function(omic, label, parameters, env) {
+prCase <- function(omic, label, parameters, env, empty_config = FALSE) {
     binding <- omicsDeclarationBindings()[[omic]]
     fixture <- kit320OwnerFixture(omic, env)
-    ruv <- kit320Quiet(runWorkflowOmicsReferenceRuv(binding, fixture$owner, parameters, fixture$workflow$config_list))
+    ruv <- kit320Quiet(runWorkflowOmicsReferenceRuv(binding, fixture$owner, parameters, if (empty_config) list() else fixture$workflow$config_list))
     kit320Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, fixture$owner, ruv$reference, kit320DaSettings, fixture$contrasts))
     history <- unlist(fixture$owner$.context$snapshot$state_history)
     json <- file.path(withr::local_tempdir(.local_envir = env), "analysis_record.json")
@@ -60,7 +60,17 @@ for (omic in c("lipidomics", "metabolomics")) test_that(paste("probe", omic), {
     cases <- list(batch_in_model = kit320BatchParameters,
         factors_typed = factors("groups_all_features", 1L, "user")[setdiff(names(kit320BatchParameters), "ruv_batch_column")],
         factors_batch_typed = factors("groups_all_features_batch", 1L, "user"))
-    for (label in names(cases)) tryCatch(prCase(omic, label, cases[[label]], env),
-        error = function(error) cat("\nPR|", omic, label, "| ERROR:", conditionMessage(error), "\n"))
+    estimated <- function(design) {
+        out <- factors(design, NULL, NULL)
+        out[c("ruv_k", "ruv_k_rule", "ruv_k_seed")] <- list(NULL)
+        out
+    }
+    cases$factors_estimated <- estimated("groups_all_features")[setdiff(names(kit320BatchParameters), "ruv_batch_column")]
+    cases$factors_batch_estimated <- estimated("groups_all_features_batch")
+    for (label in names(cases)) for (empty in c(FALSE, TRUE)) {
+        name <- paste0(label, if (empty) " (empty config)" else "")
+        tryCatch(prCase(omic, name, cases[[label]], env, empty),
+            error = function(error) cat("\nPR|", omic, name, "| ERROR:", conditionMessage(error), "\n"))
+    }
     expect_true(TRUE)
 })
