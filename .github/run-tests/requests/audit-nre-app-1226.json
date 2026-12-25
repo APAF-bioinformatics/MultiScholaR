@@ -1,0 +1,42 @@
+{
+ "requested_by": "Audit of ux-fix2-normrefuse-c-1226 (report only): double presses in the running app",
+ "label": "audit-nre-app-1226",
+ "package_commit": "20d4b39c8e8b089a3c15588cfbfa51322c338b79",
+ "base_commit": "none",
+ "tools_ref": "7a0801998feecfc95fcbb841a063946ac5f8c08d",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/audit-nr/app.R",
+   "args": [
+    "lipid"
+   ],
+   "env": {},
+   "out": "tools/audit-nr/out-lipid",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "tools/audit-nr/app.R",
+   "args": [
+    "lfq"
+   ],
+   "env": {},
+   "out": "tools/audit-nr/out-lfq",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
