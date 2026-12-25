@@ -2013,8 +2013,7 @@ workflowRecordReportSources <- list(
 reportTechRepUnrecordedText <- function(ids) {
     ids <- ids[!is.na(ids) & nzchar(ids)]
     if (!anyDuplicated(ids)) return("")
-    paste(" How technical replicates were modelled was not recorded for these results; running the differential",
-        "analysis again records it.")
+    " How technical replicates were modelled was not recorded for these results."
 }
 
 #' Overlay a report's parameters with the analysis record (KIT-033). Without a record the parameters are
