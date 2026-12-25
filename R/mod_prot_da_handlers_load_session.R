@@ -156,8 +156,10 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
                 )
                 if (!is.null(object_formula) && !identical(gsub("\\s", "", formula_from_s4), gsub("\\s", "", object_formula))) {
                   # DRAFT wording
-                  shiny::showNotification(sprintf(paste("Model formula restored from the saved session: %s (the session's data",
-                    "also holds an earlier formula, %s, which is not used)."), formula_from_s4, object_formula),
+                  taken_from <- if (identical(formula_from_s4, saved_formula)) "the saved session" else
+                    "the project's config.ini, saved later than the session"
+                  shiny::showNotification(sprintf("Model formula restored from %s: %s (the session's data also holds %s, which is not used).",
+                    taken_from, formula_from_s4, object_formula),
                     type = "message", duration = 15)
                 }
               }

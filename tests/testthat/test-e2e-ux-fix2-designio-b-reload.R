@@ -68,6 +68,14 @@ for (.uxr_call in parse(testthat::test_path("test-e2e-ux-fix2-designio-b.R"))) {
   e2e_wait_for_idle(driver, timeout = 240000L)
 }
 
+.uxr_qc_norm_again <- function(app, lane_id) {
+  if (lane_id == "prot_dia_limpa") e2e_run_prot_dia_limpa_normalization_export(app$driver, timeout = 300000L) else
+    e2e_run_prot_normalization_export(app$driver, timeout = 240000L)
+  # an export notice of the first normalisation can satisfy the helper before this export is done
+  Sys.sleep(30)
+  e2e_wait_for_idle(app$driver, timeout = 300000L)
+}
+
 .uxr_lane <- function(lane_id, omic) {
   skip_if_no_e2e_browser()
   if (identical(lane_id, "prot_dia_limpa")) skip_if_not_installed("limpa")
@@ -181,17 +189,8 @@ for (.uxr_call in parse(testthat::test_path("test-e2e-ux-fix2-designio-b.R"))) {
     e2e_click_optional_input_id(driver, e2e_input_id("proteomics", "design", "confirm_design_resave"), timeout = 20000L)
     e2e_wait_for_idle(driver, timeout = 180000L)
     expect_identical(.uxr_recorded(app), "~ 0 + group")
-    norm <- function(input) e2e_input_id("proteomics", "norm", input)
-    e2e_switch_workflow_tab(driver, "proteomics", "normalization", timeout = 120000L)
-    e2e_click_testid(driver, "prot-norm-run", timeout = 240000L)
-    Sys.sleep(20)
-    e2e_wait_for_idle(driver, timeout = 240000L)
-    e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
-    e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 240000L)
-    e2e_wait_for_r6_state(driver, "proteomics", "correlation_filtered", timeout = 240000L)
-    Sys.sleep(5)
-    e2e_click_testid(driver, "prot-norm-export-session", timeout = 60000L)
-    e2e_wait_for_idle(driver, timeout = 240000L)
+    # the whole normalisation again, as the first time (limpa's includes its RUV covariates step), and its export
+    .uxr_qc_norm_again(app, lane_id)
     .uxr_go_da(app)
     e2e_click_da_load_session(driver, "proteomics", timeout = 120000L)
     said <- ""
