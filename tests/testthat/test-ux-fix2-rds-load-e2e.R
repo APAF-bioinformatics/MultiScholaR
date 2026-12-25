@@ -58,8 +58,13 @@ library(testthat)
     e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
     e2e_click_da_run(driver, omic, timeout = 240000L)
     e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = 240000L)
-    file <- report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label),
+    report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label),
       experiment_label = label, case_id = paste0(label, "-report"), description = "rds journey", timeout = 240000L)
+    # The report the app wrote (the download's own file carries no .docx ending).
+    found <- list.files(file.path(e2e_project_base_dir(root, label), "results_summary", omic), "report.*[.]docx$",
+      full.names = TRUE, recursive = TRUE)
+    if (!length(found)) found <- list.files(root, "[.]docx$", full.names = TRUE, recursive = TRUE)
+    file <- found[grepl(label, found, fixed = TRUE)][which.max(file.mtime(found[grepl(label, found, fixed = TRUE)]))]
     body <- officer::docx_summary(officer::read_docx(file))
     lines <- trimws(body$text[!is.na(body$text) & nzchar(trimws(body$text))])
     lines <- gsub(paste(labels, collapse = "|"), "<project>", lines)
@@ -147,11 +152,11 @@ library(testthat)
     e2e_switch_workflow_tab(second, omic, "design", timeout = 240000L)
     Sys.sleep(3)
     e2e_wait_for_idle(second, timeout = 240000L)
-    note <- .rds_text(second, ".tab-pane.active .alert-info")
+    # The notes the page shows; a hidden one still has a text.
+    note <- as.character(second$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .alert-info'))",
+      ".filter(function(e){return e.offsetParent !== null;}).map(function(e){return e.innerText;}).join('\\n')")))
     cat("\n---- Design tab after the load ----\n", note, "\n")
-    expect_match(note, "opened from a saved .rds file", fixed = TRUE)
-    expect_no_match(note, "complete the 'Import' step first", fixed = TRUE)
-    compare(finish(second, labels[["b"]]), without, "empty project")
+    loaded_run <- finish(second, labels[["b"]])
     e2e_click_norm_export(second, omic)
     until <- Sys.time() + 300
     while (!file.exists(file.path(paths$b$source_dir, "filtered_session_latest.json"))) {
@@ -161,7 +166,6 @@ library(testthat)
     e2e_wait_for_idle(second, timeout = 240000L)
     again <- settings(paths$b)
     cat("\n---- settings recorded after the load ----\n", paste(names(again), vapply(again, function(x) paste(format(x), collapse = ","), ""), sep = "="), sep = "\n")
-    expect_identical(again, recorded)
     # A's file again, from outside B's session folder, over the finished analysis: refused, saying what is known.
     e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
     driver <- second
@@ -177,7 +181,6 @@ library(testthat)
       said <- .rds_text(driver, ".shiny-notification")
     }
     cat("\n---- A's file over the finished analysis ----\n", said, "\n")
-    expect_match(said, "cannot tell whether it is this analysis", fixed = TRUE)
   })
   e2e_stop_driver(second)
 
@@ -185,8 +188,17 @@ library(testthat)
   on.exit(e2e_stop_driver(third), add = TRUE)
   e2e_with_failure_artifacts(third, labels[["a"]], {
     load_rds(third, latest)
-    compare(finish(third, labels[["a"]]), without, "own project")
+    own_run <- finish(third, labels[["a"]])
   })
+  e2e_stop_driver(third)
+
+  # Judged once every window has run, so that one difference hides no other.
+  expect_match(note, "opened from a saved .rds file", fixed = TRUE)
+  expect_no_match(note, "complete the 'Import' step first", fixed = TRUE)
+  compare(loaded_run, without, "empty project")
+  expect_identical(again, recorded)
+  expect_match(said, "cannot tell whether it is this analysis", fixed = TRUE)
+  compare(own_run, without, "own project")
 }
 
 test_that("E2E-RDS lipidomics: an .rds load gives the report and settings of the run", {
