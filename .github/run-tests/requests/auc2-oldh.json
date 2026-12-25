@@ -1,0 +1,19 @@
+{
+  "requested_by": "Re-audit of the .rds session route: sessions of the earlier version, record traceback, broken upload; synthetic data",
+  "label": "auc2-oldh",
+  "package_commit": "cf7777acbe7d88ddeb8142c1394e2c670b904ce3",
+  "base_commit": "none",
+  "tests": [
+    "test-zz3-oldhead-lipid.R",
+    "test-zz3-oldhead-metab.R",
+    "test-zz2-early.R",
+    "test-zz3-trace.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 120,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
