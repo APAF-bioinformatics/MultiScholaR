@@ -148,7 +148,7 @@ audReopenLines <- function(lane_id) {
   skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; omic <- lane$omic_type; B <- audBatches(lane$sample_count / 2); F1 <- "~ 0 + group + batch"; root <- file.path(tempdir(), paste0("audl-", lane_id))
   step <- function(name, expr) tryCatch(expr, error = function(e) aud(lane_id, "| APP ERROR in", name, ":", gsub("\\s+", " ", substr(conditionMessage(e), 1, 500))))
   step("typed", local({ a <- c(audAppStart(paste0("AUDL-", lane_id), omic, root), lane = lane_id); d <- a$d; e2e_upload_lane_inputs(d, lane); e2e_click_process_import(d, omic); e2e_wait_for_step_status(d, omic, "setup_import", "complete", timeout = 180000L)
-    audAppDesign(a, lane, B, F1); audAppNorm(a); audAppRun(a, "L1") }))
+    audAppDesign(a, lane, B, F1); audAppNorm(a); audAppRun(a, "L1"); if (nzchar(Sys.getenv("AUD_SAVE")) || TRUE) audAppRecords(a, "L1") }))
   step("reopened", local({ a <- c(audAppStart(paste0("AUDLR-", lane_id), omic, root, reuse = TRUE), lane = lane_id); audGo(a, "da"); e2e_click_da_load_session(a$d, omic, timeout = 60000L); e2e_wait_for_idle(a$d, timeout = 180000L); Sys.sleep(8); audSaid(a, "L2 load"); audAppState(a, "L2 session loaded"); audLines(a, "L2 session loaded, before Run")
     e2e_set_input_and_idle(a$d, e2e_input_id(omic, "da", "formula_string"), "~ 0 + group + replicates", timeout = 60000L); Sys.sleep(4); audLines(a, "L3 replicates typed, before Run"); audAppRun(a, "L3"); audLines(a, "L3 after Run") }))
   testthat::succeed()
