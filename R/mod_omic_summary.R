@@ -205,14 +205,12 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
 
     shiny::observeEvent(input$save_workflow_args, {
-        if (workflowPressRefused(session)) return(invisible(NULL))
         shiny::req(input$experiment_label)
         omicSummarySave(output, values, input$experiment_label, input$description, projectDirs, omicType, workflowData,
             config)
     })
 
     shiny::observeEvent(input$copy_to_publication, {
-        if (workflowPressRefused(session)) return(invisible(NULL))
         shiny::req(input$experiment_label)
         copied_result <- omicSummaryCopy(output, values, input$experiment_label, input$description, projectDirs, omicType,
             workflowData, config)
@@ -220,7 +218,6 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     }, ignoreInit = TRUE)
 
     shiny::observeEvent(input$generate_report, {
-        if (workflowPressRefused(session)) return(invisible(NULL))
         # KIT-212 (K212-I02): a DA run since the last Copy makes the copied files another analysis's; Copy is asked for again.
         if (isTRUE(values$files_copied) && !identical(copied$da, omicSummaryDaReference(workflowData))) values$files_copied <- FALSE
         # KIT-101 F-11: a refused report says why before the gate stops it.
@@ -237,7 +234,6 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
 
     shiny::observeEvent(input$push_to_github, {
-        if (workflowPressRefused(session)) return(invisible(NULL))
         # KIT-245 (b), audit I04: the installed application offers no push, whatever inputs a client sends.
         if (nzchar(Sys.getenv("MSR_BUNDLE"))) return(invisible(NULL))
         shiny::req(input$enable_github, input$github_org, input$github_email, input$github_username, input$project_id)
@@ -247,7 +243,6 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
 
     shiny::observeEvent(input$export_session_state, {
-        if (workflowPressRefused(session)) return(invisible(NULL))
         if (!nzchar(input$experiment_label %||% "")) {
             output$export_state_status <- shiny::renderText("Enter an experiment label before exporting the session state.")
             return(invisible(NULL))
@@ -474,7 +469,6 @@ registerOmicSummaryExportStep <- function(input, output, session, step, workflow
             selected = choice$selected), if (!available) do.call(shiny::helpText, as.list(choice$unavailable)))
     })
     shiny::observeEvent(input[[step$button$input]], {
-        if (workflowPressRefused(session, own = "_export$")) return(invisible(NULL))
         shiny::req(workflowData$state_manager)
         runWorkflowSummaryExportStep(step, workflowData, experimentPaths, input[[choice$input]] %||% choice$selected,
             done = shown, binding = omicGuiConfig(omicType)$binding$binding, failed = function(error) {

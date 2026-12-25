@@ -131,7 +131,6 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 quote = FALSE, row.names = FALSE, na = "")
         })
         shiny::observeEvent(input$match_upload, {
-            if (workflowPressRefused(session)) return(invisible(NULL))
             match_error(NULL)
             upload <- input$match_upload
             manager <- workflow_data$state_manager
@@ -153,7 +152,6 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             workflow_data$integration_alignment <- NULL
         })
         shiny::observeEvent(input$match_clear, {
-            if (workflowPressRefused(session)) return(invisible(NULL))
             match_error(NULL)
             if (!is.null(match_table())) workflow_data$integration_alignment <- NULL
             match_table(NULL)
@@ -178,7 +176,6 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
         })
 
         shiny::observeEvent(input$confirm, {
-            if (workflowPressRefused(session)) return(invisible(NULL))
             confirm_error(NULL)
             summary <- workflow_data$integration_import
             manager <- workflow_data$state_manager
