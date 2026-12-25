@@ -653,7 +653,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     for (binding in omicsDeclarationBindings()) {
         if (!identical(snapshot$workflow_type, toupper(binding$omic_type))) next
         for (i in rev(which(vapply(steps, function(step) identical(step$operation, "legacy"), logical(1))))) {
-            loaded <- omicsLoadedRuvStep(binding, records[[history[[i]]]], context)
+            loaded <- omicsLoadedRuvStep(binding, records[[history[[i]]]])
             if (is.null(loaded)) next
             step <- utils::modifyList(steps[[i]], list(operation = loaded$operation, outcomes = loaded$outcomes,
                 step_label = workflowOperationEntry(loaded$operation)$step_label %||% steps[[i]]$step_label))

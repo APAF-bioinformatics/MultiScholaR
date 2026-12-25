@@ -731,7 +731,7 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
         loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, path, ask = ask,
             open_project = experiment_label)
     }
-    asked <- new.env(parent = emptyenv()) # `path`: the file the question was about
+    asked <- NULL # the file the question was about
     shiny::observeEvent(input$load_filtered_session, {
         choice <- chosen()
         # KIT-380: a refused typed path loads nothing.
@@ -753,7 +753,7 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
         # Asked only once the load has found that it may go ahead and moves nothing; where files would be moved it asks
         # about that instead, and a refused file asks nothing.
         load(choice$path, ask = if (replaces || !is.null(origin)) function() {
-            asked$path <- choice$path
+            asked <<- choice$path
             shiny::removeNotification("loading_session")
             shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin, if (replaces) paste(
                 "Loading the saved data replaces the analysis that is open.",
@@ -764,7 +764,7 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
     })
     shiny::observeEvent(input$confirm_load_session, {
         shiny::removeModal()
-        if (identical(load(asked$path)$status, "success")) clearOmicDaResults(workflowData, tab, da)
+        if (identical(load(asked)$status, "success")) clearOmicDaResults(workflowData, tab, da)
     })
 }
 

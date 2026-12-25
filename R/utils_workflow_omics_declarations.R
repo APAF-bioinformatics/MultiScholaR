@@ -2375,15 +2375,13 @@ omicsRoutePublications <- list(c("qc_figures", "computeWorkflowOmicsQcFiguresAct
 #' analysis uses. Its outcomes are written as the run's own step writes them.
 #' @param binding The omic's binding.
 #' @param record The loaded state's record.
-#' @param context The owner's context: the record holds `ruv_factors` as a saved reference.
 #' @return `list(operation, outcomes)`, or NULL for an object without a declared design.
 #' @noRd
-omicsLoadedRuvStep <- function(binding, record, context = NULL) {
+omicsLoadedRuvStep <- function(binding, record) {
     args <- record$data$slots$args
     declared <- args$ruvFactorsDeclaration
     if (is.null(declared$ruv_design)) return(NULL)
     factors <- args$ruv_factors %||% list()
-    if (isSavedWorkflowReference(factors)) factors <- resolveWorkflowStateValue(context, factors)
     each <- function(name) lapply(factors, `[[`, name)
     saved <- c(declared[intersect(names(declared), c("ruv_design", "ruv_k_rule", "ruv_k_seed", "ruv_replicate_structure",
         "ruv_grouping_variable", "ruv_batch_column"))], list(best_k = declared$k, factors = factors,

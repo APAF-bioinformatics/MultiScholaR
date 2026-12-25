@@ -262,9 +262,7 @@ trxSessionNormTab <- function(normData) {
     values <- c("assay_names", "itsd_selections", "correlation_results", "normalization_complete", "ruv_complete",
         "correlation_filtering_complete", "pre_norm_qc_generated")
     c(list(ruv_optimization_results = grid, ruv_design_result = design, ruv_inputs = shiny::isolate(normData$ruv_run_inputs)),
-        shiny::isolate(stats::setNames(lapply(values, function(field) normData[[field]]), values)),
-        # What an `.rds` recorded and the tab does not show (selections, the applied design): a loaded tab exports it again.
-        if (!is.null(shiny::isolate(normData$rds_record))) list(rds_record = shiny::isolate(normData$rds_record)))
+        shiny::isolate(stats::setNames(lapply(values, function(field) normData[[field]]), values)))
 }
 
 #' A kept figure as the tab's renderers draw it. It is made without unevaluated arguments, which the `.rds` export of
@@ -497,12 +495,11 @@ tickOmicsSessionSteps <- function(workflowData, saved_status = NULL) {
 #' @noRd
 trxSessionRefusalTexts <- function(omic_type = "transcriptomics") {
     endings <- if (identical(omic_type, "transcriptomics")) ".msdia.tar)" else ".msdia.tar or .rds)"
-    bare <- sub(")$", "", endings)
     list(
         none = paste0("No exported session was found in this project folder. Press 'Export Normalized Data' on the ",
-            "Normalization tab first, or choose a saved session file above (ending ", bare, ")."),
+            "Normalization tab first, or choose a saved session file above (ending ", sub(")$", "", endings), ")."),
         damaged = paste("The session file could not be read as a complete MultiScholaR session, so it was not loaded. The",
-            "open project is unchanged. Check the free disk space. Then choose another file ending", bare,
+            "open project is unchanged. Check the free disk space. Then choose another file ending", endings,
             "or export the session again."),
         empty = paste("This saved file holds no data table of an analysis, so it was not loaded. The open project is",
             "unchanged. Choose another saved session file."),

@@ -236,8 +236,7 @@ omicsRuvSessionSummaryLines <- function(sessionData) {
                 as.integer(sessionData$ruv_design_applied[[assay_name]]$k)))
         }
     }
-    if (lines != "") return(lines)
-    if (identical(sessionData$ruv_mode, "not recorded")) "\n  (not recorded)" else "\n  (RUV skipped or not applied)"
+    if (lines == "") "\n  (RUV skipped or not applied)" else lines
 }
 
 #' The normalisation export's files under the owner's publication request (KIT-105 W2, from `saveLipidNormExportArtifacts`

@@ -37,9 +37,6 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     cat("WORKFLOW ARGS: Starting parameter extraction\n")
-    # What a loaded `.rds` recorded of its run (NULL for a run of this session or of an archive).
-    loaded <- if (!is.null(workflow_data)) shiny::isolate(workflow_data$session_norm_tab$ruv_inputs)
-    if (!isTRUE(loaded$from_rds)) loaded <- NULL
 
     # KIT-033: on the on-disk DIA path the analysis record is the source; values are written in full with the
     # record's own formatter and the record's step parameters are added. Other owners keep the current writer.
@@ -381,10 +378,6 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         }
 
         # Add Between-Sample Normalization section
-        # An analysis loaded from an `.rds`: the object may not name the method; the file's own setting is then the record.
-        if (!is.null(loaded) && (is.null(metab_params$normalisation_method) || is.na(metab_params$normalisation_method))) {
-            metab_params$normalisation_method <- loaded$norm_method %||% "not recorded"
-        }
         if (!is.null(metab_params$normalisation_method) && !is.na(metab_params$normalisation_method)) {
             norm_lines <- c(
                 "Between-Sample Normalization:",
@@ -474,8 +467,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
 
             ruv_section <- c(ruv_section, "")
             output_lines <- c(output_lines, ruv_section)
-        } else if (!is.null(metab_params) && !identical(loaded$ruv_mode_recorded, "not recorded") &&
-            (is.null(metab_params$ruv_params) || !isTRUE(metab_params$ruv_params$applied))) {
+        } else if (!is.null(metab_params) && (is.null(metab_params$ruv_params) || !isTRUE(metab_params$ruv_params$applied))) {
             # Metabolomics without RUV applied
             ruv_section <- c(
                 "RUV-III Batch Correction:",
@@ -590,10 +582,6 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         }
 
         # Add Between-Sample Normalization section
-        # An analysis loaded from an `.rds`: the object may not name the method; the file's own setting is then the record.
-        if (!is.null(loaded) && (is.null(lipid_params$normalisation_method) || is.na(lipid_params$normalisation_method))) {
-            lipid_params$normalisation_method <- loaded$norm_method %||% "not recorded"
-        }
         if (!is.null(lipid_params$normalisation_method) && !is.na(lipid_params$normalisation_method)) {
             norm_lines <- c(
                 "Between-Sample Normalization:",
@@ -683,8 +671,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
 
             ruv_section <- c(ruv_section, "")
             output_lines <- c(output_lines, ruv_section)
-        } else if (!is.null(lipid_params) && !identical(loaded$ruv_mode_recorded, "not recorded") &&
-            (is.null(lipid_params$ruv_params) || !isTRUE(lipid_params$ruv_params$applied))) {
+        } else if (!is.null(lipid_params) && (is.null(lipid_params$ruv_params) || !isTRUE(lipid_params$ruv_params$applied))) {
             # Lipidomics without RUV applied
             ruv_section <- c(
                 "RUV-III Batch Correction:",
