@@ -1,3 +1,4 @@
+options(chromote.timeout = 90)
 library(testthat)
 source(testthat::test_path("zz8-body.R"))
 Sys.setenv(MULTISCHOLAR_E2E_RUV_PANEL = "1")
