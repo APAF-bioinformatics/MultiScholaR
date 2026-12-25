@@ -1,0 +1,25 @@
+{
+ "requested_by": "Independent fifth check of the design folder and session side: a project of an earlier version whose imported design was not written to its folder",
+ "label": "audit-designio-1225-e5",
+ "package_commit": "96e2c61df9db7dc09fac1a82b8ee601ce12e775d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr5-old-v092-over-lfq.R",
+  "test-e2e-apr5-old-stag-over-lfq.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
