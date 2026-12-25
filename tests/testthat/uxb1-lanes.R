@@ -62,7 +62,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   lane <- read_e2e_manifest()[[project$lane_id]]
   e2e_wait_for_selector(app$driver, "prot-import-process", timeout = 180000L)
   e2e_wait_for_idle(app$driver, timeout = 180000L)
-  e2e_upload_lane_inputs(app$driver, lane)
+  if (is.null(project$upload)) e2e_upload_lane_inputs(app$driver, lane) else project$upload(app, lane)
   if (identical(project$lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(app$driver,
     e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
   e2e_click_process_import(app$driver, "proteomics")
