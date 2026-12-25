@@ -1378,7 +1378,11 @@ adoptDIAGUIReferenceOwner <- function(manager, workflow_data, session) {
 adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, experiment_paths = NULL, replace = FALSE) {
     manager <- imported$manager
     adopted <- FALSE
+    added <- character()
+    aside <- NULL
     on.exit(if (!adopted) {
+        discardDIANativeGuiFiles(added)
+        if (!is.null(aside)) aside$rollback()
         extracted <- dirname(manager$.context$store$directory)
         closeDIAStateAdapter(manager)
         removeDIAReplacedSessionFolder(extracted, NULL, list(source_dir = source_dir))
@@ -1416,14 +1420,21 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
         stored <- resolveDIAStateValue(manager$.context, manager$.context$native_metadata_reference)
         files <- protRestoreSessionFiles(imported, stored, workflow_data$state_manager, experiment_paths, replace,
             settings = view$config_list, timed = !is.null(view$project_inputs), exported = view$export_timestamp)
-        # Compared once the session's files are in place: a result the project keeps is the one that differs.
-        manager$.context$session_results_differ <- diaNativeResultsDiffer(imported, experiment_paths)
+        aside <- files$aside
         restored <- files$created
-        view$moved_aside_note <- protSessionAsideText(files$aside)
-        recordProtSessionLoaded(experiment_paths$source_dir, stored$project_identity, manager)
+        added <- restored
+        view$moved_aside_note <- protSessionAsideText(aside)
         view$kept_files_note <- diaNativeKeptFilesText(attr(restored, "kept"), experiment_paths$source_dir,
             attr(restored, "left_out"), attr(restored, "project_only"))
+        # a session with a record writes only what the project lacks; an earlier one is brought to its design below
+        if (!is.null(view$project_inputs)) {
+            added <- c(added, addDIAMissingSessionDesign(view, experiment_paths$source_dir))
+        }
         manager$.context$session_notices <- alignDIAEarlierSessionDesign(view, experiment_paths$source_dir)
+        # Compared once the session's files are in place: a result the project keeps is the one that differs.
+        manager$.context$session_results_differ <- diaNativeResultsDiffer(imported, experiment_paths)
+        # Recorded from the design files as they now are, or the same session would be refused the next time.
+        recordProtSessionLoaded(experiment_paths$source_dir, stored$project_identity, manager)
     }
     manager$.context$experiment_paths <- experiment_paths
     previous <- workflow_data$state_manager
@@ -1791,8 +1802,11 @@ restoreDIANativeLegacyArtifacts <- function(value, manager, paths, root, previou
                 destination = paste(area, basename(file), sep = "/"))
         }
     }
+    # Checked before any file is set aside.
+    if (!is.null(paths$source_dir)) assertDIASessionDesignCurrent(list(design_matrix = value$design_matrix,
+        project_inputs = value$project_inputs), paths$source_dir)
     files <- protRestoreSessionFiles(list(manager = manager, dependencies = dependencies), value, previous, paths,
-        replace, own, rds = TRUE)
+        replace, own, rds = TRUE, timed = !is.null(value$project_inputs))
     if (!is.null(paths$source_dir)) recordProtSessionLoaded(paths$source_dir, value$project_identity, manager)
     invisible(protSessionAsideText(files$aside))
 }
@@ -2081,7 +2095,9 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
             isTRUE(file.size(entry$target) > 0)
     }, logical(1)) & !differs
     # The project's own identity, the project this analysis was taken from (the second line), or the same result tables.
-    own <- own || !is.null(identity) && identical(readTrxSessionProject(paths$source_dir), identity) ||
+    # A session without a record opens with its own design (the design check has refused one none of whose samples is
+    # in this project).
+    own <- own || !timed || !is.null(identity) && identical(readTrxSessionProject(paths$source_dir), identity) ||
         omicsSessionLoadedFrom(paths$source_dir, identity, targets, protSessionDesignRecord(imported$manager)) ||
         any(evidence)
     if (!empty && !own) {

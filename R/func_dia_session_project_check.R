@@ -116,8 +116,11 @@ assertDIASessionDesignCurrent <- function(view, sourceDir) {
     current <- diaProjectInputFingerprint(sourceDir)
     differs <- function(name) !is.null(recorded[[name]]) && !is.null(current[[name]]) &&
         !identical(recorded[[name]], current[[name]])
-    changed <- c(if (differs("design")) "design", if (differs("data")) "data table",
-        if (differs("contrasts")) "list of comparisons")
+    # A project that holds the session's own design or comparisons does not differ from it, however the file was
+    # written (a session loaded into a project without these files writes them itself).
+    changed <- c(if (differs("design") && !diaNativeHoldsSessionDesign(view, sourceDir)) "design",
+        if (differs("data")) "data table",
+        if (differs("contrasts") && !diaNativeHoldsSessionComparisons(view, sourceDir)) "list of comparisons")
     if (length(changed)) {
         elsewhere <- !is.null(recorded$project) &&
             !identical(recorded$project, normalizePath(sourceDir, winslash = "/", mustWork = FALSE))
@@ -127,6 +130,68 @@ assertDIASessionDesignCurrent <- function(view, sourceDir) {
             class = "saved_entity_conflict")
     }
     invisible(TRUE)
+}
+
+#' The session's design as the builder writes it to `design_matrix.tab`, in `file`.
+#' @noRd
+diaNativeWriteSessionDesign <- function(view, file) {
+    utils::write.table(as.data.frame(view$design_matrix), file = file, sep = "\t", row.names = FALSE, quote = FALSE)
+}
+
+#' A design file in the form it is compared with the session's: without the replicate key the save computes.
+#' @noRd
+diaNativeCanonicalDesignFile <- function(path) {
+    table <- diaNativeTextTable(path)
+    omicsDesignCanonicalTable(table[, setdiff(names(table), "tech_rep_group"), drop = FALSE])
+}
+
+#' TRUE when the project's design file holds the session's own design.
+#' @noRd
+diaNativeHoldsSessionDesign <- function(view, sourceDir) {
+    file <- file.path(sourceDir, "design_matrix.tab")
+    if (!is.data.frame(view$design_matrix) || !file.exists(file)) return(FALSE)
+    written <- withr::local_tempfile(fileext = ".tab")
+    diaNativeWriteSessionDesign(view, written)
+    identical(diaNativeCanonicalDesignFile(written), diaNativeCanonicalDesignFile(file))
+}
+
+#' TRUE when the project's list of comparisons is the session's.
+#' @noRd
+diaNativeHoldsSessionComparisons <- function(view, sourceDir) {
+    file <- file.path(sourceDir, "contrast_strings.tab")
+    contrasts <- as.character(view$contrasts_tbl$contrasts)
+    length(contrasts) && file.exists(file) &&
+        identical(diaNativeComparisons(readLines(file, warn = FALSE)), diaNativeComparisons(contrasts))
+}
+
+#' Write the session's design and/or comparisons into the project: all of them, or none (`replaceOmicsDesignSet`; every
+#' other file of the set stays where it is).
+#' @noRd
+diaNativeWriteSessionFiles <- function(view, sourceDir, design, contrasts) {
+    others <- setdiff(omicsDesignSetNames(sourceDir), c(if (design) "design_matrix.tab",
+        if (contrasts) "contrast_strings.tab"))
+    others <- c(others, if (file.exists(file.path(sourceDir, "config.ini"))) "config.ini")
+    replaceOmicsDesignSet(sourceDir, function(folder) {
+        if (design) diaNativeWriteSessionDesign(view, file.path(folder, "design_matrix.tab"))
+        if (contrasts) writeOmicsDesignContrastsFile(folder, view$contrasts_tbl)
+    }, keep = others)
+}
+
+#' A project without a design or a list of comparisons (a session loaded into a new project) gets the session's own:
+#' the report and the copied results read them. Nothing that is there is replaced.
+#' @return The files written (character, possibly empty).
+#' @noRd
+addDIAMissingSessionDesign <- function(view, sourceDir) {
+    if (length(sourceDir) != 1L || !dir.exists(sourceDir) || !is.data.frame(view$design_matrix)) return(character())
+    files <- file.path(sourceDir, c("design_matrix.tab", "contrast_strings.tab"))
+    design <- !file.exists(files[[1L]])
+    contrasts <- !file.exists(files[[2L]]) && length(view$contrasts_tbl$contrasts) > 0L
+    if (!design && !contrasts) return(character())
+    tryCatch(diaNativeWriteSessionFiles(view, sourceDir, design, contrasts), error = function(error) {
+        cli::cli_abort(paste("The session's design could not be written into the project folder, so the session was not",
+            "opened. {conditionMessage(error)}"), class = "saved_entity_conflict")
+    })
+    files[c(design, contrasts)]
 }
 
 #' A session of an earlier version opens with its own design. What is copied and reported reads the project's design and
@@ -156,14 +221,8 @@ alignDIAEarlierSessionDesign <- function(view, sourceDir) {
             named <- c(named, "groups")
         }
     }
-    written <- withr::local_tempfile(fileext = ".tab")
-    utils::write.table(saved, file = written, sep = "\t", row.names = FALSE, quote = FALSE)
-    canonical <- function(table) omicsDesignCanonicalTable(table[, setdiff(names(table), "tech_rep_group"),
-        drop = FALSE])
-    designDiffers <- is.null(project) || !identical(canonical(diaNativeTextTable(written)), canonical(project))
-    contrasts <- as.character(view$contrasts_tbl$contrasts)
-    contrastsDiffer <- length(contrasts) && (!file.exists(contrastFile) || !identical(
-        diaNativeComparisons(readLines(contrastFile, warn = FALSE)), diaNativeComparisons(contrasts)))
+    designDiffers <- !diaNativeHoldsSessionDesign(view, sourceDir)
+    contrastsDiffer <- length(view$contrasts_tbl$contrasts) > 0L && !diaNativeHoldsSessionComparisons(view, sourceDir)
     if (!designDiffers && !contrastsDiffer) return(notices)
     replaced <- c(if (designDiffers) designFile, if (contrastsDiffer) contrastFile)
     replaced <- replaced[file.exists(replaced)]
@@ -183,18 +242,12 @@ alignDIAEarlierSessionDesign <- function(view, sourceDir) {
         }
     }
     # both files are replaced, or neither
-    others <- setdiff(omicsDesignSetNames(sourceDir), c(if (designDiffers) "design_matrix.tab",
-        if (contrastsDiffer) "contrast_strings.tab"))
-    others <- c(others, if (file.exists(file.path(sourceDir, "config.ini"))) "config.ini")
-    tryCatch(replaceOmicsDesignSet(sourceDir, function(folder) {
-        if (designDiffers && !file.copy(written, file.path(folder, "design_matrix.tab"))) {
-            stop("The design file could not be written; the earlier design files were left as they were.")
-        }
-        if (contrastsDiffer) writeOmicsDesignContrastsFile(folder, view$contrasts_tbl)
-    }, keep = others), error = function(error) {
+    tryCatch(diaNativeWriteSessionFiles(view, sourceDir, designDiffers, contrastsDiffer), error = function(error) {
         if (!is.null(kept)) unlink(kept, recursive = TRUE)
         cannot(conditionMessage(error))
     })
+    # a file that was not there is added without a word: nothing of the project's was set aside
+    if (!length(replaced)) return(notices)
     keptText <- if (!is.null(kept)) sprintf(" The files that were there are kept in its folder '%s'.", basename(kept)) else
         ""
     what <- if (length(named)) paste("differs from the session's design in its", paste(named, collapse = " and ")) else
