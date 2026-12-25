@@ -108,6 +108,8 @@ applyProtImportResultToWorkflow <- function(
         "Please export protein quantities, with one row per protein group and run, and import that file instead."),
       class = "prot_import_peptide_table_unsupported", call = NULL)
   }
+  # B5: before anything of the earlier data is replaced.
+  rememberProtDesignBeforeImport(workflowData)
   manager <- getDIAActiveManager()
   # KIT-020: every format the owner serves (DIA-NN and the protein-level readers) takes the owned path.
   candidate <- inherits(manager, "DIAStateAdapter") && !is.na(workflowTypeForImportFormat(format, dataImportResult$data_type))

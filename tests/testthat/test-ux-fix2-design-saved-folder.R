@@ -199,3 +199,131 @@ test_that("after the real commit the record is on the bus and in manifest.json, 
     })
   }
 })
+
+# B5 (re-check of 5369b75e): a project of an earlier version (no rename record) with two samples' names swapped across
+# the groups, its data imported again with changed values. What Undo and Save give is checked by value.
+uxFix2ChangedData <- function(code) {
+  home <- environment(kit247Lane)
+  original <- get("guiEntryFixtureDir", home)
+  on.exit(assign("guiEntryFixtureDir", original, home))
+  dir <- tempfile("ux-fix2-data-")
+  dir.create(dir)
+  assign("guiEntryFixtureDir", function(lane) {
+    if (!length(list.files(dir))) file.copy(list.files(original(lane), full.names = TRUE), dir)
+    dir
+  }, home)
+  # the same samples, one row fewer
+  code(function(lane_id) {
+    file <- file.path(dir, guiEntryLane(lane_id)$seed_file)
+    lines <- readLines(file)
+    writeLines(lines[-length(lines)], file)
+  })
+}
+
+# What a restart leaves of an earlier version's project: the design, no rename record, nothing remembered of the save.
+uxFix2AsOlder <- function(a) {
+  a$api$workflow_data$design_renames <- NULL
+  manager <- shiny::isolate(a$api$workflow_data$state_manager)
+  manager$.context$kit247_design_compared <- NULL
+}
+
+uxFix2ImportAgain <- function(a) {
+  a$api$set(stats::setNames(list("setup"), a$api$tabs))
+  a$probe$steps$import$run(a$api)
+  kit247Click(a$api, "setup_import-process_data")
+  a$probe$flush()
+  a$api$set(stats::setNames(list("design"), a$api$tabs))
+  a$set(formula_string = "~ 0 + group")
+}
+
+test_that("B5: an older project's data imported again keeps each name's sample through Undo and Save", {
+  for (lane_id in c("prot_dia", "prot_dia_limpa", "prot_tmt", "prot_lfq", "prot_lfq_fragpipe")) {
+    if (identical(lane_id, "prot_dia_limpa") && !requireNamespace("limpa", quietly = TRUE)) next
+    uxFix2ChangedData(function(change) {
+      uxFix2SavedFolder("swap", function(a, kept) {
+        sample <- names(kept$imported)[match(kept$saved$sum, unname(kept$imported))]
+        uxFix2AsOlder(a)
+        change(lane_id)
+        uxFix2ImportAgain(a)
+        now <- signif(uxFix2Sums(a, "data_tbl"), 10)
+        expect_false(isTRUE(all.equal(sort(unname(now)), sort(unname(kept$imported)))), info = lane_id)
+        notes <- a$undo()
+        expect_false(any(grepl("was not restored", notes, fixed = TRUE)), info = lane_id)
+        a$save()
+        expect_identical(uxFix2Held(a), data.frame(run = kept$saved$run, group = kept$saved$group,
+          sum = unname(now[sample])), info = lane_id)
+      }, lane_id = lane_id)
+    })
+  }
+})
+
+test_that("B5: after data with other values is imported, Save does not say that nothing changed", {
+  uxFix2ChangedData(function(change) {
+    uxFix2SavedFolder("swap", function(a, kept) {
+      for (id in c("cleanup", "intensity", "peptide_qc", "rollup", "protein_qc", "norm")) {
+        step <- a$probe$steps[[id]]
+        if (is.null(step)) next
+        if (!is.null(step$tab)) a$api$set(stats::setNames(list(step$tab), a$probe$tabs))
+        step$run(a$api)
+        a$probe$flush()
+      }
+      uxFix2AsOlder(a)
+      change("prot_lfq")
+      uxFix2ImportAgain(a)
+      a$undo()
+      notes <- a$save()
+      expect_false(any(grepl("nothing changed", notes, fixed = TRUE)), info = paste(notes, collapse = " | "))
+    })
+  })
+})
+
+test_that("B5: names that the earlier tables cannot tell are recorded as unknown, and Undo refuses", {
+  workflow <- shiny::reactiveValues(design_matrix = data.frame(Run = c("a", "b"), group = c("x", "y")),
+    data_tbl = data.frame(Run = c("a", "b"), Intensity = c(1, 2)), column_mapping = list(run_col = "Run",
+      quantity_col = "Intensity"))
+  rememberProtDesignBeforeImport(workflow)
+  record <- shiny::isolate(workflow$design_renames)
+  expect_false(record$from_original)
+  expect_false(omicsDesignRecordKnown(record, list()))
+  # a record already held is kept
+  held <- list(renames = c(a = "b", b = "a"), from_original = TRUE)
+  workflow$design_renames <- held
+  rememberProtDesignBeforeImport(workflow)
+  expect_identical(shiny::isolate(workflow$design_renames), held)
+})
+
+test_that("B5: lipid, metabolite and RNA: an older project's data imported again is not given the earlier names", {
+  for (lane_id in c("lipid_canonical", "metab_lc", "trx_screen")) {
+    uxFix2Lane(lane_id, "import", function(a) {
+      design <- guiEntryReadDesign(a$api)
+      groups <- split(design$sample, design$group)
+      for (name in names(groups)) {
+        a$set(new_factor = name)
+        a$click("add_factor")
+      }
+      for (name in names(groups)) {
+        a$set(selected_runs = groups[[name]], factor1_select = name, factor2_select = "", factor3_select = "",
+          replicate_start = 1L)
+        a$click("assign_metadata")
+      }
+      a$contrast(names(groups)[[1L]], names(groups)[[2L]])
+      a$set(formula_string = "~ 0 + group")
+      x <- groups[[1L]][[1L]]
+      y <- groups[[2L]][[1L]]
+      a$rename(x, "tmp")
+      a$rename(y, x)
+      a$rename("tmp", y)
+      a$save()
+      saved <- as.data.frame(a$probe$bus("design_matrix"))
+      uxFix2AsOlder(a)
+      a$api$set(stats::setNames(list("import"), a$api$tabs))
+      a$probe$steps$import$run(a$api)
+      kit247Click(a$api, "import-process_import")
+      a$probe$flush()
+      a$api$set(stats::setNames(list("design"), a$api$tabs))
+      notes <- a$undo()
+      expect_true(any(grepl("was not restored", notes, fixed = TRUE)), info = paste(lane_id, notes, collapse = " | "))
+      expect_identical(as.data.frame(a$probe$bus("design_matrix")), saved, info = lane_id)
+    })
+  }
+})

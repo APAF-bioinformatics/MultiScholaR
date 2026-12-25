@@ -110,6 +110,34 @@ omicsDesignRecordByValues <- function(imported, saved, mapping) {
     list(renames = renames[names(renames) != renames], from_original = !isTRUE(mapping$folder_unknown))
 }
 
+#' B5: called before a proteomics import replaces the tables, while a design is held. What only the old tables can tell
+#' is kept: the record of which sample each saved name belongs to (from the values; `from_original = FALSE`, so that
+#' Undo refuses, when they do not tell), and the design and data the next save is compared with.
+#' @noRd
+rememberProtDesignBeforeImport <- function(workflowData) {
+  shiny::isolate({
+    design <- workflowData$design_matrix
+    if (is.null(design)) return(invisible(NULL))
+    if (is.null(workflowData$design_renames)) {
+      record <- tryCatch(
+        omicsDesignRecordByValues(workflowData$data_tbl, workflowData$data_cln, workflowData$column_mapping),
+        error = function(e) {
+          logger::log_warn(paste("The earlier sample names could not be matched:", conditionMessage(e)))
+          NULL
+        })
+      workflowData$design_renames <- record %||%
+        list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
+    }
+    manager <- workflowData$state_manager
+    if (inherits(manager, "DIAStateAdapter") && is.null(manager$.context$kit247_design_compared) &&
+        !is.null(workflowData$data_cln)) {
+      rememberOmicsDesignCommit(manager, design, workflowData$data_cln, workflowData$config_list,
+        workflowData$ruv_control_list)
+    }
+  })
+  invisible(NULL)
+}
+
 #' The `manifest.json` entry of a design folder: the record, when the imported names are known.
 #' @noRd
 omicsDesignManifestRenames <- function(record) {
