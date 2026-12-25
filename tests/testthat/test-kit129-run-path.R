@@ -2385,6 +2385,9 @@ test_that("(VAL-1257 R1, R2) proteomics: pooled samples change neither a refused
     object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
     object@design_matrix$sample_role <- ifelse(object@design_matrix$Run %in% pooled, "pooled", "sample")
     object@design_matrix$group <- ifelse(object@design_matrix$Run %in% pooled, "Pool", as.character(object@design_matrix$group))
+    # each pooled injection is its own unit
+    object@design_matrix$tech_rep_group <- ifelse(object@design_matrix$Run %in% pooled, object@design_matrix$Run,
+        as.character(object@design_matrix$tech_rep_group))
     parameters <- c(kit129ProtParameters(), list(ruv_design = "first_pass_nulls", ruv_k_rule = "user", ruv_k_seed = NULL))
     normalise <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
         run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
@@ -2463,6 +2466,13 @@ test_that("(VAL-1257 R1, R2) transcriptomics: pooled samples change neither a re
         kit129Groups(groups, "accepted")
         accepted <- kit129TrxOwner()
         kit129Quiet(runTrxReferenceRuvs(accepted$owner, NULL, list(), design_parameters = declared))
+        # the diagnostics read the design from the state itself
+        state <- readWorkflowOmicsState
+        testthat::local_mocked_bindings(readWorkflowOmicsState = function(...) {
+            object <- state(...)
+            object@design_matrix$sample_role <- ifelse(object@design_matrix[[object@sample_id]] %in% pooled, "pooled", "sample")
+            object
+        })
         inputs <- kit129Quiet(withWorkflowStateScope(accepted$owner, function()
             trxRuvDiagnosticsRunInputs(transcriptomicsDeclarationBinding, accepted$owner,
                 getWorkflowStateReference(accepted$owner))))
@@ -2524,6 +2534,7 @@ test_that("(VAL-1257 R5) automatic controls stay on when one pooled sample is al
         design$group[design$Sample_ID == "S12"] <- "Pool"
         object@design_matrix <- design
         controls <- kit129Quiet(getNegCtrlMetabAnova(object, percentage_as_neg_ctrl = 20))
+        expect_identical(names(controls), c("pos", "neg"), info = omic)
         expect_false(any(vapply(controls, is.null, logical(1))), info = omic)
         expect_true(all(vapply(controls, \(x) any(x), logical(1))), info = omic)
     }
