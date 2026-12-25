@@ -1,0 +1,22 @@
+{
+  "requested_by": "Re-audit of sample types: fields of the RUV result, probe repaired",
+  "label": "auditsrb-fields-e0b60cd2b",
+  "package_commit": "e0b60cd2be1d68cb4ea0feff408275dd6e11f505",
+  "base_commit": "717e3018dbac4bab550b15c587c7d7484619f648",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-srb-fields.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
