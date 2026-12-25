@@ -10,6 +10,10 @@ write_case <- function(omic, path, seed, duplicates) {
     numbers <- sample(c(1:9, 10:99, 100:999), 44L)       # text order differs from number order
     if (duplicates) table <- rbind(table, table[c(3L, 7L), ] )
     if (duplicates) table[45:46, design$Run] <- table[45:46, design$Run] * 0.6
+    # an unwanted factor that is not the groups, so that the estimated number of RUV factors is above zero
+    set.seed(seed + 2L)
+    hidden <- outer(stats::rnorm(nrow(table), 0, 0.8), stats::rnorm(nrow(design)))
+    table[design$Run] <- table[design$Run] * 2^hidden
     id <- c(numbers, if (duplicates) numbers[c(3L, 7L)])
     names <- paste0(ifelse(table$Ontology == "ISTD", "IS_", "Compound "), id)
     out <- cbind(data.frame(`Alignment ID` = id, `Metabolite name` = names, check.names = FALSE), table[design$Run])
@@ -70,5 +74,37 @@ cases <- list()
 for (omic in c("lipidomics", "metabolomics")) for (duplicates in c(FALSE, TRUE)) {
     cases[[paste(omic, if (duplicates) "duplicates" else "plain")]] <- run_case(omic, duplicates)
 }
+# Internal standards KEPT: the application always removes them, so this is the direct method call of a script.
+kept_case <- function(omic) {
+    config <- omicGuiConfig(omic)
+    path <- tempfile(fileext = ".tsv")
+    write_case(omic, path, 31L, FALSE)
+    preview <- config$import$preview(path, import = config$import)
+    source_dir <- tempfile("src"); dir.create(source_dir)
+    imported <- importOmicsTables(list(assay1_name = "LCMS_Pos", assay1_data = preview$assay_data, assay1_file = path,
+        assay2_file = NULL, assay2_name = "", vendor_format = "msdial", detected_format = preview$detected_format,
+        id_col = "Alignment ID", annotation_col = "Metabolite name", sample_columns = preview$import_result$sample_columns,
+        sanitize_names = FALSE, is_pattern = "^IS_", experiment_paths = list(source_dir = source_dir)), config)
+    data_cln <- buildOmicsDesignSaveDataList(imported$assays, design$Run, imported$column_mapping,
+        config$import$id_mapping_key)
+    object <- config$design$build_object(list(data_cln = data_cln, design_matrix = design, config_list = list()),
+        imported$column_mapping)
+    object@internal_standard_regex <- "^IS_"
+    lipid <- omic == "lipidomics"
+    out <- suppressWarnings(suppressMessages({
+        itsd <- normaliseUntransformedData(object, method = "ITSD", remove_itsd_after_norm = FALSE)
+        logged <- logTransformAssays(itsd, offset = 1)
+        normaliseBetweenSamples(logged, normalisation_method = "cyclicloess")
+    }))
+    table <- as.data.frame(methods::slot(out, if (lipid) "lipid_data" else "metabolite_data")[[1L]])
+    values <- as.matrix(table[, design$Run])
+    rownames(values) <- as.character(table[["Alignment ID"]])
+    k <- estimateRuvFactorCount(values, design$group)
+    fit <- limma::eBayes(limma::lmFit(values, stats::model.matrix(~ group, design)))
+    list(itsd_rows = rownames(values), normalised_rows = rownames(values), normalised = table, k = k$k,
+        estimate = k, da = limma::topTable(fit, coef = 2L, number = Inf, sort.by = "none"))
+}
+for (omic in c("lipidomics", "metabolomics")) cases[[paste(omic, "standards kept")]] <- kept_case(omic)
 saveRDS(cases, "out-order/cases.rds", version = 3)
-for (name in names(cases)) cat(name, "| k", unlist(cases[[name]]$factors$k), "| first rows", head(cases[[name]]$normalised_rows, 8), "\n")
+for (omic in c("lipidomics", "metabolomics")) cat(omic, "standards kept | k", cases[[paste(omic, "standards kept")]]$k, "\n")
+for (name in names(cases)[1:4]) cat(name, "| k", unlist(cases[[name]]$factors$k), "| first rows", head(cases[[name]]$normalised_rows, 8), "\n")
