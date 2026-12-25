@@ -878,7 +878,12 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     tryCatch({
         # KIT-194: only the last run's result, or a correlation-step state made from it (7.4).
         assertOmicNormHeadIsResult(binding, manager, normData)
-        shiny::req(normData$ruv_corrected_obj %||% normData$post_norm_obj)
+        # A silent stop here logged an empty error: the reason is said.
+        if (is.null(normData$ruv_corrected_obj %||% normData$post_norm_obj)) {
+            rlang::abort(paste("The correlation filter was not applied, because this page holds no normalised data (a session",
+                "loaded from an .rds file does not bring it back). Run the normalisation again, then apply the filter."),
+                class = "omic_norm_correlation_input_stale")
+        }
         logger::log_info("Calculating Pearson correlations per sample pair...")
         finish <- function(corr_results, reference) {
             normData$correlation_results <- corr_results
