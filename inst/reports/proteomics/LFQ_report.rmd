@@ -1021,6 +1021,12 @@ FormatGOEnrichment <- function(numbers, findings = "") {
       "proteins and may be unstable.")
   }
   
+  # Without the record the settings of the enrichment run are not known: none is stated.
+  if (isTRUE(numbers$record_missing)) {
+    parameter_bullets <- "• The fold-change cutoff, the enrichment cutoff and the background are not recorded."
+    enrichment_tool_text <- "The enrichment tool, the term family and the significance rule are not recorded for this analysis."
+  }
+
   glue::glue("
 GO ENRICHMENT ANALYSIS
 

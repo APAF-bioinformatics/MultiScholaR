@@ -751,6 +751,16 @@ variation across samples.")
   qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
   filtering_text <- paste(MultiScholaR:::reportOmicsIntensityText(qc, "metab", "metabolites", "metabolite"),
     MultiScholaR:::reportOmicsDuplicateText(qc, "metab", "metabolite"))
+  # Without the record which checks were run is not known.
+  checks_text <- if (isTRUE(numbers$record_missing)) "Which batch-effect checks were run is not recorded for this analysis." else
+    paste0("At each stage of data normalisation, samples were checked for batch effects using:
+• Principal component analysis (PCA) to visualise sample clustering
+• Box plots of the samples' scores on the first two principal components of every metabolite with at least two values, a separate analysis from the PCA panels, which use the tenth of the metabolites with the largest ratio of standard deviation to mean
+• Relative log-expression (RLE) plots to detect systematic biases
+• Pearson correlation matrices to evaluate replicate consistency
+
+Per-Assay Quality Metrics
+Per-assay quality control: the quality-control figures were drawn separately for each assay.", same_samples_text, "")
   correlation_text <- MultiScholaR:::reportOmicsCorrelationText(qc, "metab")
   normalisation_removed_text <- MultiScholaR:::reportNormalisationRemovedText(qc,
     c("metab_normalized", "metab_norm_complete"), "normalisation_samples_removed")
@@ -783,14 +793,7 @@ Batch Effect Correction
 {numbers$ruv_design_methods %||% ruv_text}
 
 Quality Control
-At each stage of data normalisation, samples were checked for batch effects using:
-• Principal component analysis (PCA) to visualise sample clustering
-• Box plots of the samples' scores on the first two principal components of every metabolite with at least two values, a separate analysis from the PCA panels, which use the tenth of the metabolites with the largest ratio of standard deviation to mean
-• Relative log-expression (RLE) plots to detect systematic biases
-• Pearson correlation matrices to evaluate replicate consistency
-
-Per-Assay Quality Metrics
-Per-assay quality control: the quality-control figures were drawn separately for each assay.{same_samples_text}
+{checks_text}
 
 {correlation_text}
 

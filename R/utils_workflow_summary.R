@@ -969,6 +969,8 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
     notify = function(...) NULL) {
     nothing <- function() invisible(NULL)
     manager <- workflowData$state_manager
+    # a marker left by a report during which R stopped does not speak for this one
+    if (!is.null(paths$source_dir)) unlink(file.path(paths$source_dir, ".report_without_record"))
     if (!usesWorkflowReferenceStates(manager) || is.null(paths$source_dir)) return(nothing)
     record <- file.path(paths$source_dir, "analysis_record.json")
     # A record here is a Save's, and the guards above have accepted it as current.

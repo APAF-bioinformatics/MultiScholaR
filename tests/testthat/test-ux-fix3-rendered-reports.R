@@ -65,7 +65,7 @@ ux3_study <- function(kind, ruv, itsd, method, settings = character(), itsd_remo
     "  Delimiter: ;", "", "Contrasts:", "----------", "  KO_vs_WT=groupKO-groupWT")
 
 ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cyclicloess", steps = NULL,
-                       record = !scenario %in% c("norecord", "failedrecord"), settings = character(), itsd_removed = "Yes") {
+                       record = !scenario %in% c("norecord", "failedrecord"), settings = character(), itsd_removed = "Yes", rich = FALSE) {
     spec <- ux3_templates[[kind]]
     omic <- spec[[1L]]
     root <- tempfile("ux3-")
@@ -79,8 +79,15 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
     for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
     writeLines(ux3_study(kind, ruv, itsd, method, settings, itsd_removed), file.path(paths$source_dir, "study_parameters.txt"))
     runs <- paste0(rep(c("KO_", "WT_"), each = 3L), 1:3)
+    # a design with two assays, technical replicates and an enrichment result folder
+    if (rich) {
+        cat(c("", "Assay Information:", "-------------------", "* Number of Assays: 2", "* Assay Names: LCMS_Pos, LCMS_Neg"),
+            file = file.path(paths$source_dir, "study_parameters.txt"), sep = "\n", append = TRUE)
+        dir.create(file.path(paths$publication_figures_dir, "Enrichment_Plots"))
+        writeLines("plot", file.path(paths$publication_figures_dir, "Enrichment_Plots", "terms.txt"))
+    }
     utils::write.table(data.frame(Run = runs, group = rep(c("KO", "WT"), each = 3L), replicates = rep(1:3, 2L),
-        tech_rep_group = runs), file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", quote = FALSE,
+        tech_rep_group = if (rich) rep(runs[c(1L, 2L, 4L, 5L)], c(2L, 1L, 2L, 1L)) else runs), file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", quote = FALSE,
         row.names = FALSE)
     if (record) {
         steps <- steps %||% ux3_steps(kind)
@@ -343,4 +350,31 @@ test_that("the settings writer does not turn an unknown ITSD removal into No", {
         group_id = "group", technical_replicate_id = "Run", args = args)
     params <- suppressMessages(MultiScholaR:::extractMetabS4Params(object))
     expect_true(is.na(params$itsd_normalization$removed_after_norm))
+})
+
+test_that("without the record, two assays, technical replicates and RUV: no rule, test or check is stated as known", {
+    skip_if_not(rmarkdown::pandoc_available())
+    claims <- c("q-value \\(Storey, 2002\\) was below", "clusterProfiler R package", "simulat", "dpcDE", "samples were checked for batch effects using", "correction was not applied", "covariates of the differential")
+    for (kind in names(ux3_templates)) for (ruv in c(FALSE, TRUE)) {
+        lines <- ux3_render(kind, "failedrecord", ruv = ruv, rich = TRUE)
+        ux3_clean(lines, paste(kind, "rich without a record"))
+        text <- paste(lines, collapse = " ")
+        for (claim in claims) {
+            expect_false(grepl(claim, text, perl = TRUE), info = paste(kind, ruv, "states:",
+                paste(grep(claim, lines, value = TRUE, perl = TRUE), collapse = " / ")))
+        }
+        if (kind == "limpa") expect_false(grepl("lmFit|eBayes|TREAT", text), info = kind)
+        if (kind %in% c("dia", "limpa", "lfq", "tmt")) expect_match(text,
+            "the term family and the significance rule are not recorded", info = kind)
+        if (kind %in% c("lipid", "metab")) expect_match(text, "Which batch-effect checks were run is not recorded", info = kind)
+    }
+})
+
+test_that("a marker left beside a record does not speak for the report", {
+    folder <- withr::local_tempdir()
+    file.create(file.path(folder, ".report_without_record"))
+    expect_true(MultiScholaR:::reportMadeWithoutRecord(folder))
+    writeLines("{}", file.path(folder, "analysis_record.json"))
+    expect_false(MultiScholaR:::reportMadeWithoutRecord(folder))
+    expect_identical(MultiScholaR:::daResidualDfReportParagraph(folder, "proteins"), "")
 })

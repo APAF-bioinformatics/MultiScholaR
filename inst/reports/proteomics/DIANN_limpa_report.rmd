@@ -820,6 +820,17 @@ table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{r
 .trim = FALSE))
   }
   
+  if (isTRUE(numbers$record_missing)) {
+    return(glue::glue("
+DIFFERENTIAL ABUNDANCE ANALYSIS
+
+Differential abundance analysis of proteins was performed for the comparisons defined in the contrast table. The test that was used, the model that was fitted, the false discovery rate method and the cutoffs are not recorded for this analysis.
+
+{volcano_text} Full details of all proteins are provided in the supplementary results
+table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{residual_df_text}",
+.trim = FALSE))
+  }
+
   glue::glue("
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
@@ -1016,6 +1027,12 @@ FormatGOEnrichment <- function(numbers, findings = "") {
       "proteins and may be unstable.")
   }
   
+  # Without the record the settings of the enrichment run are not known: none is stated.
+  if (isTRUE(numbers$record_missing)) {
+    parameter_bullets <- "• The fold-change cutoff, the enrichment cutoff and the background are not recorded."
+    enrichment_tool_text <- "The enrichment tool, the term family and the significance rule are not recorded for this analysis."
+  }
+
   glue::glue("
 GO ENRICHMENT ANALYSIS
 
