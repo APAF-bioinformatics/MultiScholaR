@@ -296,3 +296,65 @@ test_that("E2E-UXD proteomics: a formula saved after the export is not moved asi
     expect_false(any(basename(moved) == "config.ini"))
   })
 })
+
+# The same in lipidomics: the box shows the later formula and the results fitted with the other one are announced.
+test_that("E2E-UXD lipidomics: a formula run after the export stays, is shown and the older results are announced", {
+  skip_if_no_e2e_browser()
+  omic <- "lipidomics"
+  lane <- read_e2e_manifest()[["lipid_canonical"]]
+  root <- file.path(tempdir(), paste0("E2E-UXF2-lipid-later-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  label <- "UXF2-lipid-later"
+  source_dir <- e2e_lipidomics_project_paths(root, label)$source_dir
+  input <- function(tab, id) e2e_input_id(omic, tab, id)
+  config <- file.path(source_dir, "config.ini")
+  formula_line <- function() grep("^\\s*formula_string", readLines(config, warn = FALSE), value = TRUE)
+  differential <- function(driver, formula) {
+    e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
+    e2e_set_input_and_idle(driver, input("da", "formula_string"), formula, timeout = 240000L)
+    e2e_click_da_run(driver, omic, timeout = 240000L)
+    e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = 240000L)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+  }
+  first <- .uxf2_start(omic, label, root)
+  on.exit(e2e_stop_driver(first), add = TRUE)
+  e2e_with_failure_artifacts(first, label, {
+    e2e_upload_lane_inputs(first, lane)
+    e2e_click_process_import(first, omic)
+    e2e_wait_for_step_status(first, omic, "setup_import", "complete", timeout = 120000L)
+    e2e_complete_lipid_design_from_manifest(first, lane, timeout = 180000L)
+    e2e_wait_for_step_status(first, omic, "design_matrix", "complete", timeout = 180000L)
+    e2e_run_lipid_qc_finalize(first, timeout = 120000L)
+    e2e_run_lipid_normalization_export(first, timeout = 240000L)
+    e2e_wait_for_step_status(first, omic, "normalization", "complete", timeout = 240000L)
+    differential(first, .uxf2_loaded)
+    e2e_switch_workflow_tab(first, omic, "norm", timeout = 240000L)
+    e2e_click_norm_export(first, omic)
+    .uxf2_wait_for_file(file.path(source_dir, "filtered_session_latest.json"))
+    Sys.sleep(10)
+    e2e_wait_for_idle(first, timeout = 240000L)
+    differential(first, .uxf2_formulas[["different"]])
+  })
+  e2e_stop_driver(first)
+  later <- formula_line()
+  expect_match(later, .uxf2_formulas[["different"]], fixed = TRUE)
+
+  second <- .uxf2_start(omic, label, root, reopen = TRUE)
+  on.exit(e2e_stop_driver(second), add = TRUE)
+  e2e_with_failure_artifacts(second, paste0(label, "-again"), {
+    e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
+    e2e_click_testid(second, "lipid-da-load-session", timeout = 240000L)
+    .uxf2_load(second, omic)
+    said <- as.character(second$get_js(
+      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' ')"))
+    cat("\nSAID | lipidomics |", said, "\n")
+    box <- .uxf2_box(second, omic, "de")
+    cat("\nBOX | lipidomics | formula run after the export | after the load:", box, "| config.ini:", formula_line(), "\n")
+    expect_identical(formula_line(), later)
+    expect_identical(box, .uxf2_formulas[["different"]])
+    expect_match(said, "opened without differential analysis results", fixed = TRUE)
+    moved <- list.files(file.path(source_dir, "replaced_by_session_load"), recursive = TRUE)
+    cat("\nMOVED |", paste(moved, collapse = " "), "\n")
+    expect_false(any(basename(moved) == "config.ini"))
+  })
+})
