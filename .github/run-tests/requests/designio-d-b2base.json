@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-d: fail-first of the session sequences on c283bdd5",
+  "label": "designio-d-b2base",
+  "package_commit": "71c2c84b3e800cbf9c7ec1fc74c3e1811a85adeb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-d-b2-lfq.R",
+    "test-e2e-ux-fix2-designio-d-b2-dia.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 170,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
