@@ -1,0 +1,30 @@
+{
+ "requested_by": "Independent re-check of the design folder and session side at 392756fb: tables copied without a new run, corrected data, other covariate values, other quality control limits",
+ "label": "audit-designio-1225-d5",
+ "package_commit": "56f1b211724b8f1be6cf48c1f6c435da15c49481",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr4-m2-lfq.R",
+  "test-e2e-apr4-m2-dia.R",
+  "test-e2e-apr4-m2-limpa.R",
+  "test-e2e-apr4-u2-lfq.R",
+  "test-e2e-apr4-u2-dia.R",
+  "test-e2e-apr4-v-lfq.R",
+  "test-e2e-apr4-c-lfq.R"
+ ],
+ "shards": 7,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
