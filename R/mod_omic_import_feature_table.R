@@ -345,9 +345,13 @@ omicImportFormatStatus <- function(detected_format, labels, sample_columns) {
 #' The count table's card: what will be read with the chosen columns.
 #' @param data The count table.
 #' @param id_col,name_col The chosen gene ID and gene name columns.
+#' @param samples The columns that Process imports as samples.
 #' @noRd
-omicImportCountsStatus <- function(data, id_col, name_col) {
-    samples <- setdiff(names(data), c(id_col, name_col))
+omicImportCountsStatus <- function(data, id_col, name_col,
+                                   samples = {
+                                       others <- setdiff(names(data), c(id_col, name_col))
+                                       others[!omicsCountNonSample(data, others)]
+                                   }) {
     text <- samples[!vapply(data[samples], is.numeric, logical(1))]
     if (!length(samples)) {
         return(shiny::tags$div(class = "alert alert-danger",
@@ -930,7 +934,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         shiny::req(local_data$detected_format)
         if (identical(local_data$detected_format, "trx_counts")) {
             shiny::req(local_data$assay1_data, input[[ids[["id_col"]]]])
-            return(omicImportCountsStatus(local_data$assay1_data, input[[ids[["id_col"]]]], input$annotation_col))
+            return(omicImportCountsStatus(local_data$assay1_data, input[[ids[["id_col"]]]], input$annotation_col,
+                sample_columns()))
         }
         omicImportFormatStatus(local_data$detected_format, import$format_labels,
             local_data$assay1_import_result$sample_columns)
@@ -1020,7 +1025,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             if (is.null(name) || !nzchar(name)) {
                 warnings <- "No gene-name column is chosen. Your gene IDs will be used as names."
             } else if (!identical(name, id_col()) && name %in% names(local_data$assay1_data) &&
-                !tolower(name) %in% OMICS_GENE_ID_NAMES &&
+                !tolower(name) %in% c(OMICS_GENE_ID_NAMES, OMICS_GENE_NAME_SPELLINGS) &&
                 !trxColumnHoldsText(local_data$assay1_data[[name]]) &&
                 all(omicsImportNumberCells(stats::na.omit(local_data$assay1_data[[name]])))) {
                 warnings <- sprintf("%s holds numbers and looks like a sample. Choose the column with gene names.",

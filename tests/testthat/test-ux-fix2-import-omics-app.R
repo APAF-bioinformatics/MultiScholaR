@@ -305,3 +305,107 @@ test_that("S2: a count table without a gene name column keeps every sample and s
   saved <- utils::read.delim(Sys.glob(file.path(app$source_dir, "data_cln_*.tab"))[[1L]], check.names = FALSE)
   expect_true(all(samples %in% toupper(names(saved))))
 })
+
+test_that("a featureCounts table imports with and without a gene_name column", {
+    ids <- paste0("ENSG", 1:12)
+    for (with_name in c(FALSE, TRUE)) {
+        app <- audit_app("transcriptomics")
+        dir <- tempfile("made-up")
+        dir.create(dir)
+        x <- data.frame(Geneid = ids, Chr = "chr1", Start = 1:12, End = 1:12 + 50L, Strand = "+", Length = 1000L + 1:12)
+        for (s in app_runs) x[[s]] <- stats::rpois(12L, 200)
+        if (with_name) x$gene_name <- paste0("name", 1:12)
+        app$upload(app_write(x, "counts.tsv", dir))
+        expect_match(app$js("document.body.innerText"), "12 genes, 6 samples", fixed = TRUE)
+        expect_identical(app$js("$('#%s').val()", app$id("annotation_col")), if (with_name) "gene_name" else "(none)")
+        app$click("process_import")
+        Sys.sleep(8)
+        expect_setequal(toupper(app$mapping()$sample_columns), app_runs)
+        app$driver$stop()
+    }
+})
+
+# Windows-1252 letters in sample names, through to a finished differential analysis.
+for (route in c("typed", "folder")) local({
+    route <- route
+    test_that(sprintf("sample names with \u00b5 and \u2013 reach a finished analysis, design %s", route), {
+        skip_if_no_e2e_browser()
+        samples <- c("KO_\u00b5_1", "KO_\u00b5_2", "KO\u20133", "WT_\u00b5_1", "WT\u20132", "WT\u20133")
+        groups <- rep(c("KO", "WT"), each = 3L)
+        dir <- tempfile("made-up")
+        dir.create(dir)
+        set.seed(11L)
+        x <- data.frame(id = sprintf("F%03d", 1:60), Name = paste("Compound", 1:60))
+        for (i in seq_along(samples)) x[[samples[[i]]]] <- round(exp(stats::rnorm(60L, 8, 0.2)) * (1 + (i > 3L)), 2)
+        names(x)[1L] <- "Alignment ID"
+        path <- file.path(dir, "cp1252.tsv")
+        lines <- c(paste(names(x), collapse = "\t"), apply(x, 1L, paste, collapse = "\t"))
+        writeBin(unlist(lapply(lines, function(line) c(charToRaw(iconv(line, "UTF-8", "WINDOWS-1252")), as.raw(10L)))), path)
+        root <- tempfile("project")
+        dir.create(root)
+        label <- paste0("enc-", route)
+        driver <- e2e_new_app_driver(case_id = label, launch_surface = "run_app", timeout = 90000L,
+            load_timeout = 300000L)
+        on.exit(e2e_stop_driver(driver), add = TRUE)
+        e2e_wait_for_selector(driver, "tile-metabolomics", timeout = 60000L)
+        e2e_select_omics(driver, "metabolomics", timeout = 60000L)
+        e2e_complete_project_setup(driver, label, root, timeout = 60000L)
+        e2e_wait_for_selector(driver, "metab-tab-import", timeout = 60000L)
+        input <- function(step, name) e2e_input_id("metabolomics", step, name)
+        e2e_upload_file(driver, input("import", "assay1_file_std"), path)
+        e2e_wait_for_idle(driver, timeout = 60000L)
+        e2e_set_input_and_idle(driver, input("import", "sanitize_names"), FALSE, timeout = 60000L)
+        e2e_click_process_import(driver, "metabolomics")
+        e2e_wait_for_step_status(driver, "metabolomics", "setup_import", "complete", timeout = 120000L)
+        source_dir <- file.path(e2e_project_base_dir(root, label), "scripts", "metabolomics")
+        mapping <- jsonlite::read_json(file.path(source_dir, "column_mapping.json"), simplifyVector = TRUE)
+        expect_setequal(mapping$sample_columns, samples)
+        e2e_switch_workflow_tab(driver, "metabolomics", "design", timeout = 120000L)
+        e2e_wait_for_selector(driver, "metab-tab-design", timeout = 120000L)
+        builder <- function(name) input("design", paste0("builder-", name))
+        if (route == "typed") {
+            e2e_set_input_and_idle(driver, builder("main_tabs"), "Factors", timeout = 60000L)
+            for (group in c("KO", "WT")) {
+                e2e_set_input_and_idle(driver, builder("new_factor"), group, timeout = 60000L)
+                e2e_click_input_id(driver, builder("add_factor"), timeout = 60000L)
+            }
+            e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = 60000L)
+            available <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = 60000L)
+            for (group in c("KO", "WT")) {
+                e2e_set_selectize_values(driver, builder("selected_runs"),
+                    e2e_match_available_values(samples[groups == group], available), timeout = 60000L)
+                e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = 60000L)
+                e2e_set_selectize_values(driver, builder("factor1_select"), group, timeout = 60000L, multiple = FALSE)
+                e2e_click_input_id(driver, builder("assign_metadata"), timeout = 60000L)
+            }
+            e2e_set_input_and_idle(driver, builder("main_tabs"), "Contrasts", timeout = 60000L)
+            e2e_set_selectize_values(driver, builder("contrast_group1"), "KO", timeout = 60000L, multiple = FALSE)
+            e2e_set_selectize_values(driver, builder("contrast_group2"), "WT", timeout = 60000L, multiple = FALSE)
+            e2e_click_input_id(driver, builder("add_contrast"), timeout = 60000L)
+            e2e_click_input_id(driver, builder("save_results"), timeout = 60000L)
+        } else {
+            folder <- file.path(dir, "design")
+            dir.create(folder)
+            design <- c("Run\tgroup\treplicates", paste(samples, groups, rep(1:3, 2L), sep = "\t"))
+            writeBin(charToRaw(enc2utf8(paste0(paste(design, collapse = "\n"), "\n"))),
+                file.path(folder, "design_matrix.tab"))
+            writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+            e2e_click_input_id(driver, input("design", "show_import_modal"), timeout = 60000L)
+            e2e_wait_for_input_id(driver, input("design", "import_dir"), timeout = 60000L)
+            e2e_set_input_and_idle(driver, input("design", "import_dir"), folder, timeout = 60000L)
+            e2e_click_input_id(driver, input("design", "confirm_import"), timeout = 60000L)
+        }
+        e2e_wait_for_step_status(driver, "metabolomics", "design_matrix", "complete", timeout = 180000L)
+        e2e_run_metab_qc_finalize(driver, timeout = 120000L)
+        e2e_wait_for_step_status(driver, "metabolomics", "quality_control", "complete", timeout = 120000L)
+        e2e_run_metab_normalization_export(driver, timeout = 240000L)
+        e2e_wait_for_step_status(driver, "metabolomics", "normalization", "complete", timeout = 240000L)
+        e2e_run_metab_da(driver, timeout = 240000L)
+        e2e_wait_for_step_status(driver, "metabolomics", "differential_analysis", "complete", timeout = 240000L)
+        tables <- list.files(e2e_metabolomics_project_paths(root, label)$da_output_dir, pattern = "_long_annot\\.tsv$",
+            full.names = TRUE)
+        expect_gt(length(tables), 0L)
+        header <- names(utils::read.delim(tables[[1L]], check.names = FALSE, nrows = 1L, fileEncoding = "UTF-8"))
+        expect_true(all(samples %in% header))
+    })
+})
