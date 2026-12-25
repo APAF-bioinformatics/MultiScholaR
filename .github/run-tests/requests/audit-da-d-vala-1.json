@@ -1,0 +1,31 @@
+{
+ "requested_by": "Audit of the differential analysis repairs, fourth check: synthetic studies through the module servers",
+ "label": "audit-da-d-vala-1",
+ "package_commit": "20f6e87ab754dafd618e7031c2fdf7a05687983e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/run.R",
+   "args": [
+    "dia_bal",
+    "limpa_un"
+   ],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
