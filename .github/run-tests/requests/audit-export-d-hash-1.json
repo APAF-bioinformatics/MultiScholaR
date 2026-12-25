@@ -1,0 +1,32 @@
+{
+  "requested_by": "Last check of ux-fix-export-1224: tables by content, 0478ec54 versus 39749503",
+  "label": "audit-export-d-hash-1",
+  "package_commit": "aa80ac682f11326d44ec8c53496a37226f9521e0",
+  "base_commit": "d7c0912efa7f1512f230eb53c284ffc0156596f2",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-proteomics-dia.R",
+    "test-e2e-proteomics-dia-limpa.R",
+    "test-e2e-proteomics-tmt-lfq.R",
+    "test-e2e-proteomics-enrichment.R",
+    "test-e2e-lipidomics-canonical.R",
+    "test-e2e-metabolomics-lc-gc.R",
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-trx-journey.R": 120,
+    "test-e2e-proteomics-dia-limpa.R": 120
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
