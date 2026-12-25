@@ -1,0 +1,25 @@
+{
+  "requested_by": "Independent audit of ux-fix-model-1224 (model formula and batch labels)",
+  "label": "audit-model3-trx-3",
+  "package_commit": "55f3341aaa50827fef501223def331bc693d2176",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzaudtrx.R",
+    "test-zzaudshort.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
