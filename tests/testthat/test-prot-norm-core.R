@@ -1684,7 +1684,7 @@ test_that("KIT-111 W3: the DIA_LIMPA RUV covariates, unmanaged and managed, give
     }
 })
 
-test_that("KIT-111 W3 (R5): a click while the tab's action runs waits for it; a click the application refuses commits nothing", {
+test_that("KIT-111 W3 (R5): a click while the tab's action runs is refused; a click the application refuses commits nothing", {
     skip_if_not(workflowOwnerCapable())
     fixture <- protNormCoreOwner()
     probe <- new.env()
@@ -1699,21 +1699,16 @@ test_that("KIT-111 W3 (R5): a click while the tab's action runs waits for it; a 
         do.call(session$setInputs, protNormW3Inputs("skip"))
         session$setInputs(run_normalization = 1)
         session$setInputs(run_normalization = 2)
-        # The second click waits: one action reserved, nothing delivered.
+        # The second click is refused and said once (it used to wait): one action reserved, nothing delivered.
         expect_identical(probe$operations, "normalization-ruv")
-        expect_identical(log$notes, "[default NULL] Applying proteomics step ...")
+        expect_identical(log$notes, c("[default NULL] Applying proteomics step ...",
+            "[warning NULL] This step is already running. Its result will appear when it has finished."))
         probe$hold <- FALSE
         session$elapse(100)
         session$flushReact()
-        # KIT-122 (re-frozen: the operations only): the first run's figures come before the click that waited.
-        # KIT-122 (composite; re-frozen: the operations and the actions' positions only): each run's figures are the
-        # stage's and the composite's.
-        expect_identical(probe$operations, c("normalization-ruv", "normalization-qc-figures", "normalization-qc-figures",
-            "normalization-ruv", "normalization-qc-figures", "normalization-qc-figures"))
-        expect_identical(sum(log$notes == done), 2L)
+        expect_identical(probe$operations, c("normalization-ruv", "normalization-qc-figures", "normalization-qc-figures"))
+        expect_identical(sum(log$notes == done), 1L)
         expect_identical(as.character(unlist(fixture$manager$state_history)), c("initial", "protein_replicate_filtered", "normalized"))
-        expect_identical(probe$values[[4L]]$operation, "normalization-ruv")
-        expect_null(probe$values[[4L]]$commit)
         # Another heavy action holds the application: the click is refused with that notice and the tab's error.
         log$notes <- character()
         testthat::with_mocked_bindings({
@@ -1724,7 +1719,7 @@ test_that("KIT-111 W3 (R5): a click while the tab's action runs waits for it; a 
         refused <- "Another step is still running, so nothing was done. Press the button again when it has finished."
         expect_identical(log$notes, c(paste("[error NULL]", refused), paste("[error 10] Error in normalization:", refused)))
         expect_identical(fixture$manager$current_state, "normalized")
-        expect_length(probe$actions, 6L)
+        expect_length(probe$actions, 3L)
     })))
 })
 

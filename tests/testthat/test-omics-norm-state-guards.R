@@ -662,7 +662,9 @@ test_that("KIT-194 T2: transcriptomics' Expression Filter and Finalize QC refuse
     k194TrxPress(project, "finalize") # the history ends at the new filter since the Revert (VAL-1261)
     selectWorkflowStateReference(owner, "trx_qc_complete")
     rec <- k194Runner(project$workflow, hold = TRUE)
-    k194TrxPress(project, "finalize", runner = rec$runner)
+    # VAL-1261 would refuse this press at once; the case is about the check when the queued filter starts.
+    testthat::with_mocked_bindings(k194TrxPress(project, "apply", runner = rec$runner),
+        omicQcFilterAlreadyDone = function(...) FALSE, .package = "MultiScholaR")
     expect_length(rec$queued, 1L)
     k194TrxRun(project, omicNormReactiveState(), list(ruv_mode = "manual", ruv_k = 2L, ruv_percentage = 10), seen)
     expect_identical(owner$current_state, "trx_ruvs", info = "T2 managed precondition")
