@@ -49,9 +49,9 @@ gg_save_logging <- function(
   for (format_ext in plots_format) {
     file_name <- paste0(file_name_part, format_ext)
     captured_output <- capture.output(
-      ggsave(
+      saveFigureFile(
         plot = input_plot,
-        filename = file_name,
+        path = file_name,
         width = width,
         height = height
       ),

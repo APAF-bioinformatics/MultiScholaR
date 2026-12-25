@@ -92,13 +92,38 @@ omicsAssayPartition <- function(scope, context, component, label, assay, worker_
     list(columns = columns, prototype = prototype,
         numeric_columns = function() names(prototype)[vapply(prototype, is.numeric, logical(1))],
         # Every value of the columns, for a pre-pass that needs them all.
-        all_values = function(selected) {
+        all_values = function(selected, convert = identity) {
             values <- list()
             streamWorkflowTableRows(scope, selected, function(page, offset, row_names) {
-                values[[length(values) + 1L]] <<- unlist(page, use.names = FALSE)
+                values[[length(values) + 1L]] <<- unlist(convert(page), use.names = FALSE)
                 invisible(NULL)
             })
             unlist(values, use.names = FALSE)
+        },
+        # Under the earlier rule of `rule`, the given columns that hold numbers as text, and what turns a page's back.
+        numbers_again = function(candidates, rule) {
+            marker <- workflowReplayRuleMarkers[[rule]]
+            found <- character()
+            types <- list()
+            if (identical(getOption(marker$option), marker$earlier)) for (column in intersect(candidates, columns)) {
+                values <- list()
+                streamWorkflowTableRows(scope, column, function(page, offset, row_names) {
+                    values[[length(values) + 1L]] <<- page[[1L]]
+                    invisible(NULL)
+                })
+                values <- unlist(values, use.names = FALSE)
+                if (!omicsHoldsNumbers(values)) next
+                found <- c(found, column)
+                types[[column]] <- storage.mode(omicsTextAsNumbers(values))
+            }
+            # one type for the whole column, so that no page's type differs from another's
+            list(columns = found, convert = function(page) {
+                for (column in intersect(found, names(page))) {
+                    page[[column]] <- as.numeric(page[[column]])
+                    storage.mode(page[[column]]) <- types[[column]]
+                }
+                page
+            })
         },
         has_duplicates = function(id_column) {
             if (!scope$metadata$rows) return(FALSE)
@@ -146,6 +171,40 @@ omicsIntensityFilterRefuse <- function(assay, invalid) {
             "design."), assay, length(invalid), shown)
     }
     rlang::abort(message, class = "omics_intensity_filter_samples_invalid", assay = assay, columns = invalid)
+}
+
+#' Whether the text of a column is numbers written out, as `omicsIdsAsText` writes them: no leading zero ("007" was
+#' read as text before as well).
+#' @noRd
+omicsHoldsNumbers <- function(values) {
+    if (!is.character(values)) return(FALSE)
+    present <- values[!is.na(values)]
+    length(present) > 0L && all(grepl("^-?(0|[1-9][0-9]*)([.][0-9]+)?$", present))
+}
+
+#' Numbers written as text, as the numbers they were: integer where every one is, else double.
+#' @noRd
+omicsTextAsNumbers <- function(values) {
+    numbers <- as.numeric(values)
+    present <- numbers[!is.na(numbers)]
+    if (all(present == trunc(present) & abs(present) <= .Machine$integer.max)) as.integer(numbers) else numbers
+}
+
+#' One table with the named identifier and annotation columns that hold numbers as numbers again. Identifiers are now
+#' read as text; a record made before counted them under its earlier rule of "every numeric column".
+#' @noRd
+omicsNumbersAgain <- function(table, columns) {
+    for (column in intersect(columns, names(table))) {
+        if (omicsHoldsNumbers(table[[column]])) table[[column]] <- omicsTextAsNumbers(table[[column]])
+    }
+    table
+}
+
+#' `omicsNumbersAgain` while a record is replayed under the earlier rule of `rule`; otherwise the table as it is.
+#' @noRd
+omicsEarlierRuleTable <- function(table, columns, rule) {
+    marker <- workflowReplayRuleMarkers[[rule]]
+    if (identical(getOption(marker$option), marker$earlier)) omicsNumbersAgain(table, columns) else table
 }
 
 #' The columns the lipid and metabolite intensity filter counts as samples in one assay (KIT-202, VAL-118 (1)): the
@@ -256,9 +315,13 @@ omicsDuplicateResolutionSampleColumns <- function(table_columns, numeric_columns
 #' @param assay_name The assay's name (for the refusal).
 #' @return `list(table, columns)`.
 #' @noRd
-omicsDuplicateResolutionInput <- function(assay, numeric_columns, design_samples, id_column, assay_name) {
+omicsDuplicateResolutionInput <- function(assay, numeric_columns, design_samples, id_column, assay_name,
+                                          annotation_column = NULL) {
     marker <- workflowReplayRuleMarkers$duplicate_resolution_samples
-    if (identical(getOption(marker$option), marker$earlier)) return(list(table = assay, columns = numeric_columns))
+    if (identical(getOption(marker$option), marker$earlier)) {
+        assay <- omicsNumbersAgain(assay, c(id_column, annotation_column))
+        return(list(table = assay, columns = names(assay)[vapply(assay, is.numeric, logical(1))]))
+    }
     duplicated_id <- id_column %in% names(assay) && any(dplyr::count(assay, .data[[id_column]])$n > 1)
     if (!duplicated_id) {
         samples <- omicsDesignSampleColumnsOf(names(assay), design_samples, id_column)
@@ -509,17 +572,24 @@ omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
                 id_column <- methods::slot(template, binding$id_slot)
                 design <- methods::slot(template, "design_matrix")
                 design_samples <- as.character(design[[methods::slot(template, "sample_id")]])
-                # KIT-202: the design's samples of this assay (every numeric column under a record's earlier rule).
+                # KIT-202: the design's samples of this assay (every numeric column under a record's earlier rule, the
+                # identifier and annotation columns of numbers among them).
+                numbers <- partition$numbers_again(c(id_column, methods::slot(template, "annotation_id_column")),
+                    "intensity_filter_samples")
                 sample_columns <- if (id_column %in% partition$columns) omicsIntensityFilterSampleColumns(
-                    names(partition$prototype), partition$numeric_columns(), design_samples, id_column, assay)
-                intensities <- if (length(sample_columns)) partition$all_values(sample_columns)
-                if (!length(intensities) || all(is.na(intensities))) return(partition$write_rows(partition$prototype, identity))
+                    names(partition$prototype), union(partition$numeric_columns(), numbers$columns), design_samples,
+                    id_column, assay)
+                intensities <- if (length(sample_columns)) partition$all_values(sample_columns, numbers$convert)
+                if (!length(intensities) || all(is.na(intensities))) {
+                    return(partition$write_rows(numbers$convert(partition$prototype), numbers$convert))
+                }
                 threshold <- stats::quantile(intensities, na.rm = TRUE, probs = c(percentile / 100))[1]
                 intensities <- NULL
                 # KIT-217: the design's group of each sample column (the S4 method on the template checked the design).
                 group_id <- methods::slot(template, "group_id")
                 group_labels <- if (group_id %in% names(design)) as.character(design[[group_id]])[match(sample_columns, design_samples)]
                 page_filter <- function(page) {
+                    page <- numbers$convert(page)
                     kept <- binding$filter_intensity_page(page, threshold, proportion, id_column, sample_columns, group_labels,
                         min_values_per_group, min_groups, protected_ids = listed)
                     missing <- omicsIntensityFilterRemovedMissing(as.data.frame(page)[, sample_columns, drop = FALSE],
@@ -595,7 +665,9 @@ omicsDuplicateResolutionOperation <- function(binding) {
             paste0(binding$prefix, "-duplicates-resolved"),
             write_assay = function(assay, component, prototype, template, partition) {
                 id_column <- methods::slot(template, binding$id_slot)
-                numeric_columns <- partition$numeric_columns()
+                numbers <- partition$numbers_again(c(id_column, methods::slot(template, "annotation_id_column")),
+                    "duplicate_resolution_samples")
+                numeric_columns <- union(partition$numeric_columns(), numbers$columns)
                 without_samples[[assay]] <<- !length(numeric_columns)
                 if (!id_column %in% partition$columns || !length(numeric_columns) || !partition$has_duplicates(id_column)) {
                     return(partition$write_rows(partition$prototype, identity))
@@ -836,6 +908,19 @@ omicsItsdNormalisationOperation <- function(binding) {
         })
 }
 
+#' An object's identifier and annotation columns.
+#' @noRd
+omicsAssayIdColumns <- function(binding, object) c(methods::slot(object, binding$id_slot), object@annotation_id_column)
+
+#' An assay object with those columns as text. A state saved before identifiers were read as text holds them as numbers;
+#' normalisation starts from the log step, which converts them, so that 100000 is not written 1e+05.
+#' @noRd
+omicsAssayIdsAsText <- function(binding, object) {
+    methods::slot(object, binding$data_slot) <- lapply(methods::slot(object, binding$data_slot), omicsIdColumnsAsText,
+        columns = omicsAssayIdColumns(binding, object))
+    object
+}
+
 #' Per assay, the number of log2 values below 0 in the sample columns (KIT-172; read by the `scale` warning).
 #' @noRd
 omicsNegativeLogCounts <- function(binding, object) {
@@ -856,6 +941,7 @@ omicsNegativeLogCounts <- function(binding, object) {
 #' @noRd
 omicsLog2Operation <- function(binding) {
     transform <- function(object, parameters) {
+        object <- omicsAssayIdsAsText(binding, object)
         logTransformAssaysFn <- logTransformAssays
         logTransformAssaysFn(theObject = object, offset = parameters$offset)
     }
@@ -886,7 +972,7 @@ omicsLog2Operation <- function(binding) {
             write_assay = function(assay, component, prototype, template, partition) {
                 nonpositive[[assay]] <<- c(nonpositive = 0L, nonfinite = 0L)
                 negative_log[[assay]] <<- 0L
-                partition$write_rows(prototype, function(page) {
+                partition$write_rows(omicsIdColumnsAsText(prototype, omicsAssayIdColumns(binding, template)), function(page) {
                     object <- template
                     methods::slot(object, binding$data_slot) <- stats::setNames(list(page), assay)
                     transformed <- withCallingHandlers(transform(object, parameters), omics_log2_nonpositive = function(w) {
@@ -1862,6 +1948,7 @@ omicsDaOperation <- function(binding) {
         kernel = function(object, parameters, store) {
             result <- binding$run_da(object, parameters)
             object <- NULL
+            annotation <- omicsDaAnnotationColumn(result)
             result$theObject <- NULL
             accepted <- list(schema = paste0(binding$prefix, ".da_references.v1"), source = store$source, tables = list(),
                 results = list(), products = list(), qvalue_warnings = result$qvalue_warnings)
@@ -1876,6 +1963,8 @@ omicsDaOperation <- function(binding) {
             accepted$products$da_results <- store$product(result, "da_results", paste0(binding$prefix, "-da-results"))
             accepted$rows <- if (is.data.frame(result[[long_table]])) nrow(result[[long_table]]) else 0L
             accepted$columns <- names(result[[long_table]])
+            # G3-28: the column the labels come from; where it holds lipid classes the labels are the identifiers.
+            accepted$annotation_column <- annotation
             # KIT-128: the assays the kernel could not compute, as it names them.
             if (length(result$failed_assays)) accepted$failed_assays <- result$failed_assays
             # KIT-201 (D3): the TREAT moderation the DA ran under (the replay rule marker).
@@ -2260,6 +2349,7 @@ readWorkflowOmicsDaResults <- function(binding, manager, manifest) {
             da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed),
         # KIT-325 (VAL-714): what decided significance in the run (omics with the choice only)
         if (!is.null(manifest$parameters$significance_method)) list(da_significance_method = manifest$parameters$significance_method),
+        if (!is.null(manifest$annotation_column)) list(annotation_column = manifest$annotation_column),
         # KIT-309 (VAL-531): per assay, the not-tested features RUV could not correct (the tab's second not-tested line)
         omicsDaRuvNotTested(manifest))
 }
@@ -2300,10 +2390,14 @@ omicsDaTabResults <- function(binding, results) {
 #' @noRd
 writeWorkflowOmicsDaDownload <- function(binding, manager, manifest, columns, file) {
     first <- TRUE
+    # G1-26: with any q-value fallback in the run every table gets the note column, filled on the affected ones.
+    noted <- any(vapply(manifest$results, function(entry) length(unlist(entry$qvalue_warnings)) > 0L, logical(1)))
+    if (noted && !"q_value_note" %in% names(columns)) columns <- append(columns, c(q_value_note = "character"), after = match("fdr_qvalue", names(columns), nomatch = length(columns)))
     for (assay in manifest$assays) for (entry in manifest$results) {
         if (is.null(entry$products$da_contrast)) next
         table <- hydrateSavedWorkflowEntity(manager$.context$store, entry$products$da_contrast)$value$assays[[assay]][["table"]]
         if (is.null(table) || !nrow(table)) next
+        if (noted) table$q_value_note <- daQvalueNoteRows(table, length(entry$qvalue_warnings[[assay]]) > 0L)
         for (absent in setdiff(names(columns), names(table))) table[[absent]] <- NA
         table <- as.data.frame(table)[, names(columns), drop = FALSE]
         for (column in names(columns)) storage.mode(table[[column]]) <- columns[[column]]
@@ -3079,7 +3173,9 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,
-            parameters = parameters, model = model))
+            parameters = parameters, model = model),
+        # G3-28: the column the labels come from (lipid classes are not names); transcriptomics has none.
+        if (!is.null(metadata$slots$annotation_id_column)) list(annotation_column = metadata$slots$annotation_id_column))
     reference <- saveWorkflowStateValue(context, manifest, "da-result-references", codec = "rds")
     snapshot <- context$snapshot
     snapshot$da_results <- reference

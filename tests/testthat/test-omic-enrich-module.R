@@ -896,6 +896,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -935,7 +936,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>"),
         returned = c(
             all_enrichment_results = "<list> 28df520b992b4a4b", analysis_complete = "FALSE",
@@ -1043,7 +1044,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             `results$groupB-groupA` = "<manifest da_proteins_long>", contrasts = "groupB-groupA",
             summaries = "6122a4961d0ad898"),
         resources = "gprofiler2 ; gprofiler2_test_double ; database_version ; enrichment of 1 contrasts, taxon 9606",
-        kernel = "kernel=runProtEnrichDeterministicProcessEnrichments ; taxon_id=9606 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=gene_name ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=7015946deb2cd92d ; da_names=groupB-groupA ; da_rows=6x18 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=13df57c377de46dc",
+        kernel = "kernel=runProtEnrichDeterministicProcessEnrichments ; taxon_id=9606 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=gene_name ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=1effbdada4fff011 ; da_names=groupB-groupA ; da_rows=6x14 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=13df57c377de46dc",
         services = character(0),
         bus = c(
             enrichment_analysis_results = "gprofiler_results,clusterprofiler_results,stringdb_results,full_enrichment_results,selected_contrast,analysis_method,parameters dcc3ee2f940bd0fa",
@@ -1082,7 +1083,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `results/pathway_enrichment/groupB-groupA_down_enrichment_results.tsv` = "511024ccd86710326a8c45231c97c82595eabf1732e3bab43fd98c53f3b289d7",
             `results/pathway_enrichment/groupB-groupA_up_enrichment_results.tsv` = "b9b76ea1cdcd7200ad5ca6ab181e831781c08df2df93f223d26cda697738397a"),
@@ -1283,6 +1284,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -1322,7 +1324,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>"),
         returned = c(
             all_enrichment_results = "<list> 28df520b992b4a4b", analysis_complete = "FALSE",
@@ -1438,7 +1440,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             `results$groupB-groupA` = "<manifest da_proteins_long>", contrasts = "groupB-groupA",
             summaries = "5d6736b697306a94"),
         resources = "<unchanged>",
-        kernel = "kernel=runProtEnrichDeterministicProcessEnrichments ; taxon_id=999999 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=uniprot_acc ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=7015946deb2cd92d ; da_names=groupB-groupA ; da_rows=6x18 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=0218200d5d349843",
+        kernel = "kernel=runProtEnrichDeterministicProcessEnrichments ; taxon_id=999999 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=uniprot_acc ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=1effbdada4fff011 ; da_names=groupB-groupA ; da_rows=6x14 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=0218200d5d349843",
         services = character(0),
         bus = c(
             enrichment_analysis_results = "gprofiler_results,clusterprofiler_results,stringdb_results,full_enrichment_results,selected_contrast,analysis_method,parameters 54dc05374647be6e",
@@ -1478,7 +1480,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `results/pathway_enrichment/groupB-groupA_down_enrichment_results.tsv` = "cb1c7be929956b9c2cfb8932d8136fcf92e6abd76b42c2a89c5b57d12b1ed8b0",
             `results/pathway_enrichment/groupB-groupA_up_enrichment_results.tsv` = "077ca85b815eecc33439f47e14ff20ceb7fb4d0ee1bd79a44d27a2f13f7d3dad"),
@@ -1636,6 +1638,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -1677,7 +1680,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>"),
         returned = c(
             all_enrichment_results = "<list> 28df520b992b4a4b", analysis_complete = "FALSE",
@@ -1785,7 +1788,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             `results$groupB-groupA` = "<manifest da_proteins_long>", contrasts = "groupB-groupA",
             summaries = "18ee1ae7f00ccf86"),
         resources = "gprofiler2 ; e2e_fake_gost ; database_version ; enrichment of 1 contrasts, taxon 9606",
-        kernel = "kernel=processEnrichments ; taxon_id=9606 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=gene_name ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=7015946deb2cd92d ; da_names=groupB-groupA ; da_rows=6x18 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=13df57c377de46dc",
+        kernel = "kernel=processEnrichments ; taxon_id=9606 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=gene_name ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=1effbdada4fff011 ; da_names=groupB-groupA ; da_rows=6x14 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=13df57c377de46dc",
         services = c(
             "gost ; organism=hsapiens ; sources=GO:BP|GO:MF|GO:CC|KEGG|REAC ; user_threshold=0.05 ; correction_method=gSCS ; exclude_iea=FALSE ; domain_scope=custom ; significant=TRUE ; query=3 80f1f68e42bf388e ; custom_bg=6 b6534d4a26da9fed",
             "gost ; organism=hsapiens ; sources=GO:BP|GO:MF|GO:CC|KEGG|REAC ; user_threshold=0.05 ; correction_method=gSCS ; exclude_iea=FALSE ; domain_scope=custom ; significant=TRUE ; query=1 907fd80ff1d231f2 ; custom_bg=6 b6534d4a26da9fed"),
@@ -1826,7 +1829,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `results/pathway_enrichment/groupB-groupA_down_enrichment_plot.html` = "<present>",
             `results/pathway_enrichment/groupB-groupA_down_enrichment_plot.png` = "<present>",
@@ -1866,6 +1869,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -1907,7 +1911,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>"),
         returned = c(
             all_enrichment_results = "<list> 28df520b992b4a4b", analysis_complete = "FALSE",
@@ -2025,7 +2029,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             `results$groupB-groupA` = "<manifest da_proteins_long>", contrasts = "groupB-groupA",
             summaries = "28df520b992b4a4b"),
         resources = "<unchanged>",
-        kernel = "kernel=processEnrichments ; taxon_id=999999 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=uniprot_acc ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=7015946deb2cd92d ; da_names=groupB-groupA ; da_rows=6x18 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=0218200d5d349843",
+        kernel = "kernel=processEnrichments ; taxon_id=999999 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=uniprot_acc ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=1effbdada4fff011 ; da_names=groupB-groupA ; da_rows=6x14 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=0218200d5d349843",
         services = c(
             "enricher ; gene=3 779b8ace99d9ed37 ; universe=6 11a1f4f7bc6cf8ce ; TERM2GENE=d55bee1aee30e2b5 ; pvalueCutoff=0.05 ; pAdjustMethod=BH",
             "enricher ; gene=1 b3c43de36f5ed92f ; universe=6 11a1f4f7bc6cf8ce ; TERM2GENE=d55bee1aee30e2b5 ; pvalueCutoff=0.05 ; pAdjustMethod=BH"),
@@ -2067,7 +2071,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `results/pathway_enrichment/groupB-groupA_down_enrichment_plot.html` = "<present>",
             `results/pathway_enrichment/groupB-groupA_down_enrichment_plot.png` = "<present>",
@@ -2105,6 +2109,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -2146,7 +2151,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>"),
         returned = c(
             all_enrichment_results = "<list> 28df520b992b4a4b", analysis_complete = "FALSE",
@@ -2256,7 +2261,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             `results$groupB-groupA` = "<manifest da_proteins_long>", contrasts = "groupB-groupA",
             summaries = "6122a4961d0ad898"),
         resources = "gprofiler2 ; gprofiler2_test_double ; database_version ; enrichment of 1 contrasts, taxon 9606",
-        kernel = "kernel=runProtEnrichDeterministicProcessEnrichments ; taxon_id=9606 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=gene_name ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=7015946deb2cd92d ; da_names=groupB-groupA ; da_rows=6x18 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=13df57c377de46dc",
+        kernel = "kernel=runProtEnrichDeterministicProcessEnrichments ; taxon_id=9606 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=gene_name ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=1effbdada4fff011 ; da_names=groupB-groupA ; da_rows=6x14 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=13df57c377de46dc",
         services = character(0),
         bus = c(
             enrichment_analysis_results = "gprofiler_results,clusterprofiler_results,stringdb_results,full_enrichment_results,selected_contrast,analysis_method,parameters dcc3ee2f940bd0fa",
@@ -2295,7 +2300,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `results/pathway_enrichment/groupB-groupA_down_enrichment_results.tsv` = "511024ccd86710326a8c45231c97c82595eabf1732e3bab43fd98c53f3b289d7",
             `results/pathway_enrichment/groupB-groupA_up_enrichment_results.tsv` = "b9b76ea1cdcd7200ad5ca6ab181e831781c08df2df93f223d26cda697738397a"),
@@ -2328,6 +2333,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -2369,7 +2375,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>"),
         returned = c(
             all_enrichment_results = "<list> 28df520b992b4a4b", analysis_complete = "FALSE",
@@ -2508,7 +2514,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             `results$groupB-groupA` = "<manifest da_proteins_long>", contrasts = "groupB-groupA",
             summaries = "6122a4961d0ad898"),
         resources = "gprofiler2 ; gprofiler2_test_double ; database_version ; enrichment of 1 contrasts, taxon 9606",
-        kernel = "kernel=runProtEnrichDeterministicProcessEnrichments ; taxon_id=9606 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=gene_name ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=72aaf916ff319a78 ; da_names=groupB-groupA ; da_rows=0x18 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=13df57c377de46dc",
+        kernel = "kernel=runProtEnrichDeterministicProcessEnrichments ; taxon_id=9606 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=gene_name ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=bff0a51d80787e89 ; da_names=groupB-groupA ; da_rows=0x14 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=13df57c377de46dc",
         services = character(0),
         bus = c(
             enrichment_analysis_results = "gprofiler_results,clusterprofiler_results,stringdb_results,full_enrichment_results,selected_contrast,analysis_method,parameters dcc3ee2f940bd0fa",
@@ -2547,7 +2553,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `results/pathway_enrichment/groupB-groupA_down_enrichment_results.tsv` = "511024ccd86710326a8c45231c97c82595eabf1732e3bab43fd98c53f3b289d7",
             `results/pathway_enrichment/groupB-groupA_up_enrichment_results.tsv` = "b9b76ea1cdcd7200ad5ca6ab181e831781c08df2df93f223d26cda697738397a"),
@@ -2655,6 +2661,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -2694,7 +2701,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>"),
         returned = c(
             all_enrichment_results = "<list> 28df520b992b4a4b", analysis_complete = "FALSE",
@@ -2824,6 +2831,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -2865,7 +2873,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>"),
         returned = c(
             all_enrichment_results = "<list> 28df520b992b4a4b", analysis_complete = "FALSE",
@@ -2965,6 +2973,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -3006,7 +3015,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>"),
         returned = c(
             all_enrichment_results = "<list> 28df520b992b4a4b", analysis_complete = "FALSE",
@@ -3117,6 +3126,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -3158,7 +3168,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>"),
         returned = c(
             all_enrichment_results = "<list> 28df520b992b4a4b", analysis_complete = "FALSE",
@@ -3266,7 +3276,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             `results$groupB-groupA` = "<manifest da_proteins_long>", contrasts = "groupB-groupA",
             summaries = "6122a4961d0ad898"),
         resources = "gprofiler2 ; gprofiler2_test_double ; database_version ; enrichment of 1 contrasts, taxon 9606",
-        kernel = "kernel=runProtEnrichDeterministicProcessEnrichments ; taxon_id=9606 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=gene_name ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=7015946deb2cd92d ; da_names=groupB-groupA ; da_rows=6x18 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=13df57c377de46dc",
+        kernel = "kernel=runProtEnrichDeterministicProcessEnrichments ; taxon_id=9606 ; up_cutoff=0 ; down_cutoff=0 ; q_cutoff=0.05 ; exclude_iea=FALSE ; protein_id_column=gene_name ; contrast_names=groupB-groupA ; correction_method=gSCS ; pathway_dir=<ROOT>/results/pathway_enrichment ; da_data=1effbdada4fff011 ; da_names=groupB-groupA ; da_rows=6x14 ; da_contrasts=950ddbb7d830df8c ; da_design=bcd78aff6b352869 ; go_annotations=13df57c377de46dc",
         services = character(0),
         bus = c(
             enrichment_analysis_results = "gprofiler_results,clusterprofiler_results,stringdb_results,full_enrichment_results,selected_contrast,analysis_method,parameters dcc3ee2f940bd0fa",
@@ -3305,7 +3315,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             `publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
-            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `results/da_proteins/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `results/da_proteins/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `results/pathway_enrichment/groupB-groupA_down_enrichment_results.tsv` = "511024ccd86710326a8c45231c97c82595eabf1732e3bab43fd98c53f3b289d7",
             `results/pathway_enrichment/groupB-groupA_up_enrichment_results.tsv` = "b9b76ea1cdcd7200ad5ca6ab181e831781c08df2df93f223d26cda697738397a"),

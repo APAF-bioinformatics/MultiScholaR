@@ -60,6 +60,15 @@ setMethod(
       contrast_result <- readDIAContrastOutput(contrast_result)
 
       if (!is.null(contrast_result$da_proteins_long)) {
+        # G1-14: the values before normalisation, under their own name (the app passes them; a script gets no columns)
+        labelled <- labelProtDaBeforeColumns(contrast_result$da_proteins_long,
+          theObject@args$outputDaResultsAllContrasts$before_normalisation, args_row_id)
+        contrast_result$da_proteins_long <- labelled$table
+        if (!is.null(labelled$reason)) message(paste("   outputDaResultsAllContrasts:", labelled$reason))
+        # G1-26: said beside the q-value column when Storey's q-value could not be calculated
+        if (length(contrast_result$qvalue_warnings))
+          contrast_result$da_proteins_long <- daPlaceQvalueNote(contrast_result$da_proteins_long, DA_QVALUE_NOTE)
+
         # Clean contrast name for safe filename
         safe_contrast_name <- gsub("[^A-Za-z0-9_-]", "_", contrast_name)
 
@@ -208,7 +217,7 @@ setMethod(
         # Save as PNG
         tryCatch(
           {
-            ggplot2::ggsave(volcano_png_path, volcano_plot, width = 7, height = 7, dpi = 300)
+            saveFigureFile(volcano_png_path, volcano_plot, width = 7, height = 7, dpi = 300)
             message(sprintf("   outputDaResultsAllContrasts: Saved volcano plot PNG: %s", basename(volcano_png_path)))
           },
           error = function(e) {
@@ -219,7 +228,7 @@ setMethod(
         # Save as PDF
         tryCatch(
           {
-            ggplot2::ggsave(volcano_pdf_path, volcano_plot, width = 7, height = 7)
+            saveFigureFile(volcano_pdf_path, volcano_plot, width = 7, height = 7)
             message(sprintf("   outputDaResultsAllContrasts: Saved volcano plot PDF: %s", basename(volcano_pdf_path)))
           },
           error = function(e) {
@@ -288,7 +297,7 @@ setMethod(
 
         # Generate multi-page PDF
         if (length(all_volcano_plots) > 0) {
-          pdf(file = combined_pdf_path, width = 7, height = 7, onefile = TRUE)
+          openFigurePdf(combined_pdf_path, width = 7, height = 7, onefile = TRUE)
           tryCatch(purrr::walk(all_volcano_plots, print), finally = invisible(dev.off())) # KIT-064 (roar BUG-22)
           message(sprintf(
             "   outputDaResultsAllContrasts: Created combined PDF with %d volcano plots: %s",
@@ -393,12 +402,12 @@ setMethod(
 
             # Save as PNG
             png_path <- file.path(numsigde_dir, paste0(file_prefix, "_num_sig_da_molecules.png"))
-            ggplot2::ggsave(png_path, num_sig_de_barplot, width = plot_width, height = 6, dpi = 300)
+            saveFigureFile(png_path, num_sig_de_barplot, width = plot_width, height = 6, dpi = 300)
             message(sprintf("   outputDaResultsAllContrasts: Saved NumSigDE barplot PNG: %s", basename(png_path)))
 
             # Save as PDF
             pdf_path <- file.path(numsigde_dir, paste0(file_prefix, "_num_sig_da_molecules.pdf"))
-            ggplot2::ggsave(pdf_path, num_sig_de_barplot, width = plot_width, height = 6)
+            saveFigureFile(pdf_path, num_sig_de_barplot, width = plot_width, height = 6)
             message(sprintf("   outputDaResultsAllContrasts: Saved NumSigDE barplot PDF: %s", basename(pdf_path)))
           } else {
             message("   outputDaResultsAllContrasts: No significant DE molecules found - skipping barplot")

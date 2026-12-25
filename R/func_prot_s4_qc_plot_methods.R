@@ -104,7 +104,7 @@ savePlotRleList <- function(input_list, prefix = "RLE", suffix = c("png", "pdf")
     list_of_filenames$plots,
     list_of_filenames$filename,
     \(.x, .y){
-      ggsave(plot = .x, filename = file.path(output_dir, .y))
+      saveFigureFile(plot = .x, path = file.path(output_dir, .y))
     }
   )
 
@@ -257,7 +257,7 @@ savePlotPcaList <- function(input_list, prefix = "PCA", suffix = c("png", "pdf")
     list_of_filenames$plots,
     list_of_filenames$filename,
     \(.x, .y){
-      ggsave(plot = .x, filename = file.path(output_dir, .y))
+      saveFigureFile(plot = .x, path = file.path(output_dir, .y))
     }
   )
 
@@ -447,7 +447,7 @@ savePlotDensityList <- function(input_list, prefix = "Density", suffix = c("png"
     list_of_filenames$plots,
     list_of_filenames$filename,
     \(.x, .y) {
-      ggsave(plot = .x, filename = file.path(output_dir, .y))
+      saveFigureFile(plot = .x, path = file.path(output_dir, .y))
     }
   )
 

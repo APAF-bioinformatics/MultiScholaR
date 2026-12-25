@@ -18,6 +18,51 @@
  * DRAFT WORDING FOR THE OWNER (enrichment, table buttons). The buttons of the enrichment tables are named for the page they save ("Copy this page", "CSV (this page)", "Excel (this page)"), and the page says that the download for the comparison has every row.
  * DRAFT WORDING FOR THE OWNER (enrichment, Run without a differential analysis). Proteomics enrichment: without a differential analysis 'Run Enrichment Analysis' is off and the page says what to do ('Run DA Analysis' when the normalised data are at hand, 'Load Filtered Session' when the project saved them); before, the button did nothing and said nothing.
  * DRAFT WORDING FOR THE OWNER (enrichment, g:Profiler counts and download name). Proteomics enrichment: a g:Profiler run no longer reports "clusterProfileR: 0 terms", on the page or in the downloaded summary, and a download made before any differential analysis is named "Enrichment_results_no_run_<date>.zip" (before, "Enrichment_results__<date>.zip").
+
+ * Proteomics differential analysis: when a sample name held no digit (for example "plain"), the results table and the files made from it left that sample out and put other samples' values under the wrong names. The per-sample columns are now those of the samples in the design, each named for the sample its values came from. Fold changes, p-values and q-values were not affected. If any of your sample names has no digit, run the differential analysis again before using the per-sample values from an earlier results file.
+
+ * Lipidomics and metabolomics: results saved by an earlier version with feature identifiers that are all digits (for example MS-DIAL numbers) are replayed with the same values as before, and normalising such a project again writes the identifiers as they are (100000, not 1e+05). Proteomics projects with numbers as identifiers can be normalised again and analysed.
+
+ * Differential analysis: after a saved state with no sample left, Run says that the correlation filter removed all samples; the proteomics status says why Run is not available, also beside finished results; an assay with no result for a comparison is said so in place of the interactive volcano; a lipid session whose assays do not match is refused before anything in the open project changes; and a press before the Normalization tab is finished names that step.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, figures). Saved PDF figures keep Greek and other letters that R's standard PDF device wrote as dots (for example "α-tocopherol"), in proteomics, lipidomics, metabolomics, transcriptomics and integration. Where R has Cairo graphics, ordinary letters in these PDFs are now set in the system's sans-serif font instead of Helvetica; size and layout are unchanged.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). When no sample is left (for example after a correlation filter that removed all of them), pressing Run says so and what to do; in lipidomics and metabolomics it ended the app session.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Numeric identifiers such as 100000 are no longer written as 1e+05. Unequal group sizes no longer lose the before-normalisation columns. The status line says what Run would refuse instead of "Ready".
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). RNA-seq: when no unwanted variation was removed, the figures, their titles and the log no longer name RUV.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Lipidomics, metabolomics and transcriptomics: a numeric identifier column no longer stops differential analysis; identifiers are read as labels.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Loading a saved differential-analysis session asks first when results are open, and no longer ends the session on a finished analysis.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Lipidomics and metabolomics: the heat map and interactive volcano work when the normalisation method is None.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Lipidomics and metabolomics: a feature without a value no longer removes the interactive volcano; the page says how many are not shown.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Results tables: the buttons say that they copy or save the page on screen, and a table cut by Max Rows says how many rows there are.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Where Storey's q-value could not be calculated, the page and the saved results say that the q-value column repeats the Benjamini-Hochberg values.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Differential analysis: the help text under the choice of test follows the test chosen.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Differential analysis: the status line says which comparisons will be tested, or what is still missing.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Lipidomics and metabolomics: the heat map legend names the scale that was drawn.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Lipidomics and metabolomics: where nothing passes the threshold, the page says so in plain words and how to see every row.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Lipidomics and metabolomics: plot labels tell features apart, and a lipid class column is headed as a class.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Proteomics results files: the columns that were named raw. are now log2_before_normalisation. and hold the values after quality control and before normalisation; where those are not available the columns are left out and the app says why. Statistics are unchanged.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). Result figures have a description for screen readers; a volcano plot's description gives the counts it shows.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). While another step is running, the differential analysis page says so and its Run button waits; a refused press stays on screen. It can no longer run before the correlation filter has been applied or skipped.
+
+ * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). "Load Filtered Session" now asks before loading saved data that another project wrote, naming that project and the date; where an older file records no project and is not in the open project's folder, it says so. Saved proteomics sessions now record the project that wrote them.
+
  * DRAFT WORDING FOR THE OWNER (UX review, wrap-up of the audit findings). Text only. On DIA with limpa, after a RUV-III request that failed, choosing the no-RUV option does not end the failure by itself: the messages now say to press "Compute RUV-III Covariates" to confirm. Where no search over control proteins ran, the RUV plot and table say so instead of "Run normalization...". The label of the control search, the help above its table and the share-of-controls line are corrected for a supplied control list and for runs with no recorded share. Protein replicate filter: supplied control proteins are kept if they have any value. The "skipped" notice for between-sample normalisation says the method is None, the default for this route. The Undo question mentions a running step only while one is running: the tab's own step "is stopped"; for a step on another tab, named, it says that undoing does not stop it but that its result will not be used. Where the imported data is no longer in the session, the Undo button of the Q-value Filter tab is greyed out and says "Nothing to undo on this tab".
  * DRAFT WORDING FOR THE OWNER (UX review, import). "Overwrite Project" now says what it deletes (the folders of the ticked omics inside results, results_summary and scripts, the saved analysis included; other files are kept) and asks a second time ("Delete and start again") before it deletes anything. Once an analysis is open, unticking its tile on Home no longer removes it: the tile stays ticked and a message says so (ticking another tile after setup still rebuilds the open pages; that part is not fixed). Importing a second time with another DIA-NN workflow or file type no longer empties the existing import; the page says that a project keeps the file type and DIA-NN workflow of its first import and that to use another one you close and restart the app and start a new project with a new experiment label, and the workflow choice is locked after an import. An import that stops now leaves its reason in a red box under the Import button until the next import, an unreadable file shows the reason under the detected format, and Import is refused with a message while the format is unknown. The developer box "Capture Test Checkpoints" is shown only in test mode. The FASTA failure message lost its "DRAFT:" prefix. No result changes.
  * DRAFT WORDING FOR THE OWNER (UX review fixes A6, A7, A18, A19, A20, A38). Proteomics design builder: saving now refuses runs that have no group, naming them, as lipidomics and metabolomics already did (before, they were silently left out; owner-visible behaviour change for parity). A rename or save that would give two samples the same name, or an empty name, is refused. The help and labels describe group labels (for example KO, WT) and the "Extract by Position" rename as the code works. A design saved without comparisons says so and that the differential analysis will then compare every pair of groups. The reset confirmation says in plain words what each part resets, and pressing Reset no longer rebuilds the builder before you confirm (Cancel changes nothing; resetting one part leaves the others as they are; this also applies to lipidomics, metabolomics and transcriptomics).

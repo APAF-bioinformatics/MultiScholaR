@@ -290,7 +290,7 @@ saveProtNormQcPlotArtifact <- function(
   width,
   height,
   dpi = 150,
-  savePlotFn = ggplot2::ggsave
+  savePlotFn = saveFigureFile
 ) {
   if (is.null(qcDir)) {
     return(NULL)
@@ -369,7 +369,7 @@ writeProtNormFigurePlaceholder <- function(path, figure, reason, width, height, 
     ggplot2::theme_void() +
     ggplot2::theme(plot.background = ggplot2::element_rect(fill = "white", colour = NA))
   tryCatch({
-    ggplot2::ggsave(path, plot, width = width, height = height, dpi = dpi)
+    saveFigureFile(path, plot, width = width, height = height, dpi = dpi)
     writeLines(gsub("[\r\n\t]+", " ", reason), paste0(path, ".placeholder"), useBytes = TRUE)
     checkWorkflowFigureFiles(c(path, paste0(path, ".placeholder")),
       "a placeholder for a figure that could not be drawn was not written")
