@@ -1,0 +1,28 @@
+{
+ "requested_by": "UX qc-stuck: the state read count and the browser test",
+ "label": "uxqcstuck3-1226",
+ "package_commit": "adb7f089583525ac40bbf222269197b23ec2bf1c",
+ "base_commit": "0e5e559390d88080d01264be3a1ddb1ee2055a25",
+ "tools_ref": "adb7f089583525ac40bbf222269197b23ec2bf1c",
+ "tests": [
+  "test-omics-audit-carry-overs.R",
+  "test-ux-qc-stuck-browser.R",
+  "test-lipid-01j-qc-orchestrator-shared.R",
+  "test-metab-01w-qc-orchestrator-shared.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

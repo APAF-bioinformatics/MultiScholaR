@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX qc-stuck: fail-first with the owner bound before the page",
+ "label": "uxqcstuck3-ff-1226",
+ "package_commit": "fed3c276de4448bb6dcb63ae81fe3062e05bfa62",
+ "base_commit": "none",
+ "tools_ref": "fed3c276de4448bb6dcb63ae81fe3062e05bfa62",
+ "tests": [
+  "test-ux-qc-stuck-browser.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
