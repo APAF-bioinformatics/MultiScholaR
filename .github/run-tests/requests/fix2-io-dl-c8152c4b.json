@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: the download wait reads the link attribute: DIA journey, export buttons and the harness",
+ "label": "fix2-io-dl-c8152c4b",
+ "package_commit": "c8152c4b2235f1908074da4c10fbf202a94c4526",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-browser-harness.R",
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-ux-export-buttons.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
