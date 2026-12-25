@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session lane: proteomics archive in an empty and in its own project, four routes; synthetic data",
+  "label": "ux2p-f1fix-proof",
+  "package_commit": "4fbf6f5e03f8be4f7ea2f15683be47d0484bfa36",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz4-plr-dia.R",
+    "test-zz4-plr-limpa.R",
+    "test-zz4-plr-tmt.R",
+    "test-zz4-plr-lfq.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
