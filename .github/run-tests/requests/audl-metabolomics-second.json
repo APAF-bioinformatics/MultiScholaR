@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audl-metabolomics-second",
+  "label": "audl-metabolomics-second",
+  "package_commit": "4e4de23d9203db09fa36023c25aef91c5a6137cd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUH": "metabolomics:metab_lc:second",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
