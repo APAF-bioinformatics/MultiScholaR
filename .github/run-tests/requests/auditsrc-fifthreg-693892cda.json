@@ -1,0 +1,30 @@
+{
+  "requested_by": "Fifth audit of sample types: earlier probes on the new head",
+  "label": "auditsrc-fifthreg-693892cda",
+  "package_commit": "693892cda68294a78b12cd5bbf3cee837e394913",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-src-fourth.R",
+    "test-zz-audit-src-memory.R",
+    "test-zz-audit-src-same.R",
+    "test-zz-audit-src-tech.R",
+    "test-zz-audit-src-marks.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 110,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
