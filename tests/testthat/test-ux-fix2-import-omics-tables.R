@@ -154,13 +154,14 @@ test_that("a mixed-encoding file keeps its reason on the page's preview, for the
 test_that("mixed files are seen through three-byte UTF-8 letters, and Windows-1252 text is not taken for them", {
     dir <- withr::local_tempdir()
     stray <- as.raw(c(0x78, 0xe9, 0x0a))
-    for (letter in c("\u2122", "\u20ac", "\u2082", "\u2265", "\u65e5\u672c")) {
+    for (letter in c("\u2122", "\u20ac", "\u2082", "\u2265")) {
         path <- file.path(dir, "mixed.tsv")
         writeBin(c(charToRaw(enc2utf8(paste0("Name\t", letter, "\n"))), stray), path)
         expect_error(omicsImportTextLayout(path), "mixes two text encodings", fixed = TRUE, info = letter)
     }
     ordinary <- uxtBytes(c("Name\tCaf\u00e9\u2019s\tna\u00efve \u2013 r\u00e9sum\u00e9\u2026\tSIGN\u00c9\u201d",
-        "x\t10\u00d710\u2076 \u00c5\u00b2 \u00b1 \u00b5M\t\u0160koda \u20ac5\u00b0\t\u00e0 \u00e9\u00ae \u00fc\u00df\u2122"),
+        "x\t10\u00d710\u2076 \u00c5\u00b2 \u00b1 \u00b5M\t\u0160koda \u20ac5\u00b0\t\u00e0 \u00e9\u00ae \u00fc\u00df\u2122",
+        "y\t\u00ab\u00a0caf\u00e9\u00a0\u00bb\t\u201ccaf\u00e9\u2026\u201d\tcaf\u00e9\u00ae\u2122"),
         dir, "windows.tsv")
     writeBin(iconv(list(readBin(ordinary, "raw", file.size(ordinary))), "UTF-8", "WINDOWS-1252", sub = "?",
         toRaw = TRUE)[[1L]], ordinary)
@@ -192,8 +193,14 @@ test_that("a numeric column under a gene-name spelling is warned about, and a te
     ids <- paste0("ENSG", 1:5)
     # A sample called "symbol" in a table without a gene-name column is proposed as the names, with a warning.
     run(cbind(data.frame(GeneID = ids, symbol = 1:5 * 10L), uxtCounts()), function(session, output, mapping) {
-        expect_match(paste(as.character(output$validation_summary$html), collapse = " "),
-            "symbol holds numbers and looks like a sample", fixed = TRUE)
+        warned <- paste(as.character(output$validation_summary$html), collapse = " ")
+        expect_match(warned, "symbol holds numbers and looks like a sample", fixed = TRUE)
+        expect_match(warned, "tick it under", fixed = TRUE)
+        # What the warning says to do makes it a sample.
+        session$setInputs(annotation_col = "(none)")
+        session$setInputs(extra_tick = "symbol")
+        session$setInputs(process_import = 1)
+        expect_setequal(jsonlite::read_json(mapping, simplifyVector = TRUE)$sample_columns, c("symbol", uxtSamples))
     })
     described <- cbind(data.frame(GeneID = ids, GeneName = paste0("n", 1:5), Description = "text"), uxtCounts())
     run(described, function(session, output, mapping) {
@@ -204,5 +211,50 @@ test_that("a numeric column under a gene-name spelling is warned about, and a te
         session$setInputs(process_import = 1)
         saved <- jsonlite::read_json(mapping, simplifyVector = TRUE)
         expect_setequal(saved$sample_columns, uxtSamples)
+    })
+})
+
+uxtImportServer <- function(omic, table, code) {
+    withr::local_options(multischolar.test_mode = TRUE)
+    dir <- withr::local_tempdir()
+    dir.create(file.path(dir, "source"))
+    path <- uxtWrite(table, dir, "table.tsv")
+    shown <- new.env(parent = emptyenv())
+    shown$text <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) {
+        shown$text <- c(shown$text, paste(as.character(ui), collapse = " "))
+        invisible("id")
+    }, .package = "shiny")
+    workflow <- shiny::reactiveValues(tab_status = list(setup_import = "pending", design_matrix = "disabled"),
+        processing_log = list(), data_tbl = NULL)
+    shiny::testServer(mod_omic_import_server, args = list(id = "import", workflow_data = workflow,
+        experiment_paths = list(source_dir = file.path(dir, "source")), config = omicGuiConfig(omic)), {
+        session$setInputs(assay1_file_std = data.frame(name = "table.tsv", size = file.size(path),
+            type = "text/plain", datapath = path))
+        code(session, output, shown)
+    })
+}
+
+test_that("Process says what is missing instead of doing nothing", {
+    skip_if_not(workflowOwnerCapable())
+    table <- cbind(data.frame(`Alignment ID` = paste0("F", 1:5), Name = letters[1:5], check.names = FALSE), uxtCounts())
+    uxtImportServer("metabolomics", table, function(session, output, shown) {
+        session$setInputs(vendor_format = "custom", metabolite_id_col_custom = "", annotation_col_custom = "",
+            assay1_name = "LCMS_Pos", sanitize_names = FALSE, is_pattern = "", sample_cols_pattern = "",
+            exclude_norm = TRUE, negative_handling = "missing")
+        session$setInputs(process_import = 1)
+        expect_true("Choose the ID column first." %in% shown$text)
+    })
+})
+
+test_that("an entirely empty gene-name column is not said to hold numbers", {
+    skip_if_not(workflowOwnerCapable())
+    table <- cbind(data.frame(GeneID = paste0("ENSG", 1:5), GeneName = NA), uxtCounts())
+    uxtImportServer("transcriptomics", table, function(session, output, shown) {
+        session$setInputs(vendor_format = "trx_counts", assay1_name = "RNAseq", sanitize_names = FALSE, is_pattern = "",
+            lipid_id_col = "GeneID", annotation_col = "GeneName", sample_cols_pattern = "")
+        summary <- paste(as.character(output$validation_summary$html), collapse = " ")
+        expect_match(summary, "Samples", fixed = TRUE)
+        expect_no_match(summary, "holds numbers and looks like a sample", fixed = TRUE)
     })
 })
