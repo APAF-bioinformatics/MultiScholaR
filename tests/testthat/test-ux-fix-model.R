@@ -749,8 +749,13 @@ test_that("an analysis with the formula config.ini holds writes nothing; a sessi
   workflow <- new.env(parent = emptyenv())
   before <- readLines(path)
   file.copy(path, copy)
+  # a file of an earlier version records no time: it gets one, nothing else, and the next run writes nothing
   recordFittedDaFormula(workflow, source_dir, "~ 0 + group")
-  expect_identical(readLines(path), before)
+  expect_identical(grep("^; formula saved:", readLines(path), value = TRUE, invert = TRUE), before)
+  expect_true(diaNativeFormulaOnlyChange(copy, path))
+  stamped <- readLines(path)
+  recordFittedDaFormula(workflow, source_dir, "~ 0 + group")
+  expect_identical(readLines(path), stamped)
   # a file the app never wrote a time in is not the app's work
   writeLines(sub("~ 0 + group", .uxm_batched, before, fixed = TRUE), path)
   expect_false(diaNativeFormulaOnlyChange(copy, path))

@@ -291,10 +291,12 @@ replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarl
     differs <- vapply(setdiff(old, "config.ini"), function(name) {
         !name %in% new || !omicsDesignSameFile(file.path(before, name), file.path(staged, name))
     }, logical(1))
+    # A data table that holds what the project's already holds is not written over it.
+    moved <- new[!(new == "data_cln.tab" & new %in% old & !differs[new] %in% TRUE)]
     # Written before the first file moves and removed after the last: a move cut off by closing the app is undone later.
     writeLines(setdiff(new, old), file.path(work, "moving"))
     tryCatch({
-        for (name in new) if (!suppressWarnings(file.rename(file.path(staged, name), file.path(sourceDir, name)))) failed(name)
+        for (name in moved) if (!suppressWarnings(file.rename(file.path(staged, name), file.path(sourceDir, name)))) failed(name)
         for (name in removed) if (unlink(file.path(sourceDir, name)) != 0L || file.exists(file.path(sourceDir, name))) failed(name)
     }, error = function(error) {
         unlink(file.path(sourceDir, setdiff(new, old)))
@@ -313,7 +315,8 @@ replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarl
         }
         stop(error)
     })
-    unlink(file.path(work, "moving"))
+    # This save is whole and newer than any cut-off one that could not be undone: none of those is undone later.
+    unlink(file.path(list.files(sourceDir, pattern = "^design-write-", full.names = TRUE), "moving"))
     if (isTRUE(keepEarlier) && any(differs)) keepOmicsEarlierDesign(sourceDir, before)
     value
 }
@@ -341,7 +344,15 @@ omicsDesignSameFile <- function(a, b) {
             value <- Filter(function(entry) length(entry) > 0L, value)
             value[order(names(value))]
         } else {
-            utils::read.delim(file, check.names = FALSE, colClasses = "character", quote = "", na.strings = c("", "NA"))
+            table <- utils::read.delim(file, check.names = FALSE, colClasses = "character", quote = "",
+                na.strings = c("", "NA"))
+            # 1e+05 and 100000 are one number
+            table[] <- lapply(table, function(column) {
+                long <- grep("^-?[0-9]+([.][0-9]+)?e[+][0-9]+$", column)
+                column[long] <- format(as.numeric(column[long]), scientific = FALSE, trim = TRUE, digits = 15L)
+                column
+            })
+            table
         }
     }
     if (!grepl("[.](json|tab)$", a)) return(FALSE)
