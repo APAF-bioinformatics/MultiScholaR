@@ -1,0 +1,14 @@
+{
+  "requested_by": "Re-audit of the session repair; synthetic data: which of the 15 failures come from this branch and which from its base",
+  "label": "aupar2-base",
+  "package_commit": "713702c12e264ee123cef78219bb6dd746ad13d3",
+  "base_commit": "0f6a62eece24f7325a73274267ce65ba18434457",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-gui-config.R",
+    "test-workflow-omics-application-reads.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "check": false
+}
