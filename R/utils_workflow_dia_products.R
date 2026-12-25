@@ -918,10 +918,10 @@ DIA_QC_STEP_TITLES <- c(protein_s4_initial = "the design step (before quality co
 #' The peptide quality-control steps as the Quality Control tab names them, for `assertQcStepNotApplied`'s refusal
 #' (KIT-279; with `DIA_QC_STEP_TITLES`, draft wording for the owner's pass).
 #' @noRd
-DIA_QC_PEPTIDE_STEP_TITLES <- c(qvalue_filtered = "Q-value Filter", protein_peptide_filtered = "Protein Identification Evidence Filter",
+DIA_QC_PEPTIDE_STEP_TITLES <- c(qvalue_filtered = "Q-value Filter", protein_peptide_filtered = "Protein Evidence",
     precursor_rollup = "Precursor Rollup", intensity_filtered = "Intensity Filter",
-    sample_filtered = "Sample Quality Filter", replicate_filtered = "Peptide Replicate Filter",
-    imputed = "Missing Value Imputation", log2_matrix = "Log2 Matrix",
+    sample_filtered = "Sample Quality", replicate_filtered = "Replicate Filter",
+    imputed = "Imputation", log2_matrix = "Log2 Matrix",
     peptide_accession_cleaned = "Peptide Accession Cleanup")
 
 #' A saved state's bounded record for the lineage checks (KIT-182), or NULL when it is not a readable component

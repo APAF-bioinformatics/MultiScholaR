@@ -2666,7 +2666,7 @@ test_that("runProteinReplicateFilterRevertStep reverts to the previous state in 
 
   expect_identical(result$previousState, "sample_filtered")
   expect_identical(result$revertedS4, "reverted_s4")
-  expect_identical(result$resultText, "Undone. The table is now at: Sample Quality Filter.")
+  expect_identical(result$resultText, "Undone. The table is now at: Sample Quality.")
 })
 
 test_that("runProteinReplicateFilterRevertStep errors when there is no prior state", {

@@ -1718,7 +1718,7 @@ test_that("runPeptideImputationRevertStep reverts to the previous state in histo
 
   expect_equal(result$previousState, "sample_filtered")
   expect_equal(result$revertedS4, "reverted_object")
-  expect_equal(result$resultText, "Undone. The table is now at: Sample Quality Filter.")
+  expect_equal(result$resultText, "Undone. The table is now at: Sample Quality.")
   expect_equal(reverted_to, "sample_filtered")
 })
 
@@ -2573,7 +2573,7 @@ test_that("runPeptideReplicateRevertStep reverts to the previous state in histor
 
   expect_identical(result$previousState, "sample_filtered")
   expect_identical(result$revertedS4, "reverted_object")
-  expect_identical(result$resultText, "Undone. The table is now at: Sample Quality Filter.")
+  expect_identical(result$resultText, "Undone. The table is now at: Sample Quality.")
   expect_identical(reverted_to, "sample_filtered")
 })
 
@@ -4062,7 +4062,7 @@ test_that("runPeptideSampleRevertStep reverts to the previous state in history",
 
   expect_identical(result$previousState, "sample_filtered")
   expect_identical(result$revertedS4, "reverted_object")
-  expect_identical(result$resultText, "Undone. The table is now at: Sample Quality Filter.")
+  expect_identical(result$resultText, "Undone. The table is now at: Sample Quality.")
   expect_identical(reverted_to, "sample_filtered")
 })
 

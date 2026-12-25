@@ -397,8 +397,9 @@ updateMetaboliteFiltering <- function(theObject,
             message("Created directory for QC plots: ", actual_save_dir)
         }
 
+        saved_plots <- omicsSavedFilteringPlots(plot_list)
         # Save individual plots directly into actual_save_dir (which is the time_dir)
-        purrr::iwalk(plot_list, function(plot, plot_name) {
+        purrr::iwalk(saved_plots, function(plot, plot_name) {
             filename <- file.path(actual_save_dir, sprintf("%s_%s.png", step_name, plot_name))
             message(sprintf("Saving plot: %s", filename))
             # KIT-077: from the store: a hit writes the stored bytes.
@@ -423,11 +424,11 @@ updateMetaboliteFiltering <- function(theObject,
             # KIT-077: a grid has no plot-data rebuild path; its product keeps the rendered bytes only.
             writeWorkflowOmicsFigure(filename_grid, function(target) {
                 pdf(NULL)
-                grid_plot_obj <- do.call(gridExtra::arrangeGrob, c(plot_list, ncol = 2))
+                grid_plot_obj <- do.call(gridExtra::arrangeGrob, c(saved_plots, ncol = 2))
                 invisible(dev.off())
                 ggsave(target, plot = grid_plot_obj, width = 15, height = 15, dpi = 300)
                 TRUE
-            }, "metabolomics", content = lapply(plot_list, omicsFigurePlotContent), figure = sprintf("%s_combined_plots", step_name), type = "filtering_grid",
+            }, "metabolomics", content = lapply(saved_plots, omicsFigurePlotContent), figure = sprintf("%s_combined_plots", step_name), type = "filtering_grid",
                 width = 15, height = 15, dpi = 300)
         }
         message("Metabolomics QC plots saved to: ", actual_save_dir)
