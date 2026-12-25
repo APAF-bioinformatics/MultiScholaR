@@ -107,7 +107,7 @@ audResultsFile <- function(probe) {
 audReference <- function(probe, formula, numeric = FALSE, contrast = "groupKO-groupWT", labels = NULL, extra = NULL) {
   object <- audObject(probe); design <- as.data.frame(object@design_matrix)
   if (!is.null(extra)) design <- extra(design)
-  if (is.null(labels)) labels <- grep("^(donor|patient|subject|participant|individual|animal|mouse|pair|block)([ ._-]?(id|no))?$|^(group|factor[123]|batch|tech_rep_group|replicates)$", names(design), ignore.case = TRUE, value = TRUE)
+  if (is.null(labels)) labels <- intersect(names(design), c("group", "factor1", "factor2", "factor3", "batch", "tech_rep_group", "replicates", "replicate", "donor", "PatientID", "Block_No", "Batch", "batch_id", "patient_number", "donors", "mice"))
   for (l in intersect(labels, names(design))) design[[l]] <- if (numeric && l == "batch") as.numeric(as.character(design[[l]])) else factor(as.character(design[[l]]))
   rownames(design) <- design[[object@sample_id]]
   w <- grep("^W[0-9]+$", names(design), value = TRUE)
@@ -120,7 +120,7 @@ audReference <- function(probe, formula, numeric = FALSE, contrast = "groupKO-gr
     limpa <- object@args$limpa_dpc_quant_results$quantified_elist
     fit <- if (!is.null(limpa) && identical(probe$lane$lane_id, "prot_dia_limpa")) { keep <- intersect(rownames(limpa$E), rownames(m)); limpa::dpcDE(limpa[keep, runs], model, plot = FALSE) } else
       limma::lmFit(if (!is.null(object@args$ruv_uncorrected_quant)) object@args$ruv_uncorrected_quant[, runs] else m, model)
-    fit <- suppressWarnings(limma::contrasts.fit(fit, limma::makeContrasts(contrasts = contrast, levels = colnames(model))))
+    fit <- suppressWarnings(limma::contrasts.fit(fit, { cm <- matrix(0, ncol(model), 1L, dimnames = list(colnames(model), contrast)); s <- strsplit(contrast, "-", fixed = TRUE)[[1L]]; cm[s[1L], 1L] <- 1; cm[s[2L], 1L] <- -1; cm }))
     fit <- limma::eBayes(fit, trend = TRUE, robust = TRUE)
     list(columns = colnames(model), rank_df = nrow(model) - qr(model)$rank, p = fit$p.value[, 1L], fc = fit$coefficients[, 1L], df = fit$df.residual)
   })
@@ -165,6 +165,7 @@ audRecords <- function(api, probe, label) {
   nt <- audTry(substr(jsonlite::toJSON(jsonlite::read_json(file.path(src, "analysis_record.json"))$analyses$differential_abundance$model[c("not_estimable")], auto_unbox = TRUE), 1, 500)); aud(lane$lane_id, "|", label, "| record not_estimable:", nt)
   for (x in docx) { txt <- audTry({ if (grepl("docx$", x)) { u <- tempfile(); utils::unzip(x, files = "word/document.xml", exdir = u); y <- paste(readLines(file.path(u, "word/document.xml"), warn = FALSE), collapse = "") } else y <- paste(readLines(x, warn = FALSE), collapse = " ")
     y <- strsplit(y, "</w:p>|</p>|</tr>")[[1L]]; y <- gsub("<[^>]+>", " ", y); grep("~ *0|not tested:|used as|left out", y, value = TRUE) })
+    full <- gsub("\\s+", " ", paste(txt, collapse = " ")); for (z in unique(regmatches(full, gregexpr("'[^']{1,40}' (is used as|holds numbers)[^.]*[.]|[^.]{0,160}not tested[^.]*[.]|Differential abundance [^.]{0,300}[.]", full))[[1L]])) aud(lane$lane_id, "|", label, "| REPORT SENTENCE:", z)
     aud(lane$lane_id, "|", label, "| report", basename(x), ":", substr(paste(gsub("\\s+", " ", txt), collapse = " ; "), 1, 1500)) }
 }
 audFolder <- function(probe, edit = identity, formula = NULL, name = "saved") {
@@ -265,6 +266,25 @@ audScenario <- function(lane_id, part) {
       if (!startsWith(lane_id, "prot")) run("assay short", function(d) { g <- unique(d$group); d$batch <- ""; d$batch[d$group == g[1]] <- c("1", "1", "2"); d$batch[d$group == g[2]] <- c("2", "3", "3"); keep$drop <- d$Run[d$group == g[1]][3]; d }, F1,
         files = function(folder) { f <- list.files(folder, pattern = "^data_cln", full.names = TRUE); aud(lane_id, "| data files", paste(basename(f), collapse = ",")); x <- utils::read.delim(f[1], check.names = FALSE); aud(lane_id, "| dropped", keep$drop, "from", basename(f[1]), keep$drop %in% names(x)); if (keep$drop %in% names(x)) utils::write.table(x[names(x) != keep$drop], f[1], sep = "\t", row.names = FALSE, quote = FALSE) })
   }
+  if (part == "names") {
+    withr::local_options(aud.noexport = startsWith(lane_id, "prot"))
+    audLane(lane_id, base, "import", function(api, probe) { lane <- probe$lane; start(api, probe); audDesign(api, lane, B, F1); keep$folder <- audFolder(probe) })
+    probe <- list(paths = list(source_dir = keep$folder))
+    cols <- function(d) { d$replicates <- ave(seq_len(nrow(d)), d$group, FUN = seq_along); r <- as.integer(d$replicates); k <- seq_len(nrow(d))
+      d$Batch <- r; d$batch_id <- r; d$patient_number <- r; d$mice <- r; d$replicate <- r; d$rep <- r; d$plate <- rep(c(1, 2, 5), 4)[k]; d$age <- c(31, 45, 52, 38, 60, 41, 33, 47, 55, 36)[k]; d$Donor <- paste0("d", r); d[["Patient age"]] <- d$age; d }
+    cases <- c(tdonor = "Donor", rep = "rep", plate = "plate", age = "age", ageplate = "age + plate", Batch = "Batch", batchid = "batch_id", patno = "patient_number", mice = "mice", replicate = "replicate",
+      log2 = "log2(age)", scale = "scale(age)", fplate = "factor(plate)", cut = "cut(age, 2)", over = "I(age > 40)", space = "`Patient age`")
+    if (nzchar(Sys.getenv("AUD_STAGING")) || !exists("daPlannedColumnUseLines")) cases <- cases[1:5]
+    for (k in names(cases)) { formula <- paste("~ 0 + group +", cases[[k]]); folder <- audFolder(probe, cols, formula, "nam")
+      audLane(lane_id, paste0(base, "-", k), NULL, function(api, probe) { lane <- probe$lane; start(api, probe); probe$clear_notes(); audImport(api, lane, folder); audNotes(probe, paste(k, "import"))
+        audSteps(api, probe); probe$clear_notes(); d <- audTry(as.data.frame(audObject(probe)@design_matrix)); aud(lane_id, "|", k, "| planned lines:", audTry(paste(daPlannedColumnUseLines(d, formula), collapse = " || ")))
+        audRunDa(api, probe, formula); audNotes(probe, paste(k, "DA")); audPage(probe, k); audFit(probe, k, formula, labels = c("group", "factor1", "factor2", "factor3", "batch", "replicates", "Batch", "batch_id", "patient_number", "mice", "replicate", "Donor")) }) }
+    audit_dump_hashes()
+  }
+  if (part == "insession") audLane(lane_id, base, "import", function(api, probe) { lane <- probe$lane; start(api, probe); audDesign(api, lane, B, F1); audSteps(api, probe); audState(api, probe, "I1 normalised with group + batch")
+    audDesign(api, lane, NULL, F0, assign = FALSE, contrast = FALSE); audConfirm(api, lane); audNotes(probe, "I2 formula-only save"); audState(api, probe, "I2 group only saved")
+    ids <- names(probe$steps); audSteps(api, probe, ids[match("norm", ids):(match("da", ids) - 1L)]); audNotes(probe, "I3 normalised again"); audState(api, probe, "I3 before the load")
+    audTab(api, lane); api$press("differential_expression-load_filtered_session"); audNotes(probe, "I4 load"); audState(api, probe, "I4 loaded"); audRunDa(api, probe); audNotes(probe, "I5 DA"); audState(api, probe, "I5 after DA"); audFit(probe, "I5", F0) })
   if (part == "bad") audLane(lane_id, base, "import", function(api, probe) {
     lane <- probe$lane; start(api, probe); audDesign(api, lane, B, F1); audSteps(api, probe); audRunDa(api, probe); audState(api, probe, "good run")
     for (f in c("~ 0 + group + nosuch", "~ 0 + group +", "hello", "", "~ group + batch", "group ~ batch")) {
