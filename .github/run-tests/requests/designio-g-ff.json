@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-g: fail-first",
+  "label": "designio-g-ff",
+  "package_commit": "73e6e448f89730aa482cca01130c4b3a1a5db9c5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-folder.R",
+    "test-e2e-ux-fix2-designio-g-n10.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 170,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
