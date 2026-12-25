@@ -1,0 +1,19 @@
+{
+  "requested_by": "The same on staging, for comparison; synthetic data",
+  "label": "auc5-other-stag",
+  "package_commit": "5b47d010459c8b7e3f08f9d64e1dcdbb60b3c63f",
+  "tests": [
+    "test-zz13-other-lfq.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 90,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}

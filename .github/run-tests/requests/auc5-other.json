@@ -1,0 +1,20 @@
+{
+  "requested_by": "Re-check of the session repairs: other proteomics data imported over an analysis; synthetic data",
+  "label": "auc5-other",
+  "package_commit": "6e990446ae055429903890eaf671dffec09c96b6",
+  "tests": [
+    "test-zz13-other-lfq.R",
+    "test-zz13-other-dia.R"
+  ],
+  "shards": 2,
+  "base_commit": "none",
+  "file_timeout_minutes": 90,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
