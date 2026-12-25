@@ -1,0 +1,42 @@
+{
+ "requested_by": "Audit of ux-fix2-qc-stuck-1226 (report only): the running app, early visits",
+ "label": "audit-qs-omics-head-1226",
+ "package_commit": "47a977b46c7e1031879d80e28529e08eb698a538",
+ "base_commit": "none",
+ "tools_ref": "7e637ce579594d6e57dcf246e5d57b999aa6470e",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/audit-qs/app.R",
+   "args": [
+    "lipid"
+   ],
+   "env": {},
+   "out": "tools/audit-qs/out-lipid",
+   "timeout_minutes": 35
+  },
+  {
+   "path": "tools/audit-qs/app.R",
+   "args": [
+    "metab"
+   ],
+   "env": {},
+   "out": "tools/audit-qs/out-metab",
+   "timeout_minutes": 35
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
