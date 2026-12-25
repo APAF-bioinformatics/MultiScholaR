@@ -750,7 +750,7 @@ FormatDEDetails <- function(numbers) {
   # S4 parameters
   ebayes_trend_val <- numbers$s4_ebayes_trend %||% NA
   ebayes_robust_val <- numbers$s4_ebayes_robust %||% NA
-  formula_string_val <- numbers$s4_formula_string %||% NA
+  formula_string_val <- unlist(numbers$report_facts$formula_used %||% numbers$s4_formula_string %||% NA)
   formula_words <- if (MultiScholaR:::reportRecorded(formula_string_val))
     paste0("using the formula '", formula_string_val, "'") else "(the model formula is not recorded)"
 
@@ -1195,21 +1195,9 @@ ReportRecordFacts <- function(design_matrix, study_params) {
       assay = vapply(failed, function(x) as.character(x$assay %||% NA_character_), ""),
       error = vapply(failed, function(x) as.character(x$error %||% ""), ""), stringsAsFactors = FALSE)
   }
-  # KIT-236 (I01): the declared RUV design (KIT-129) tests the uncorrected values with each assay's factors in the model;
-  # the RUV step's record names the design and the factors per assay.
-  ruv_steps <- Filter(function(step) grepl("(^|_)ruv$", as.character(step$operation %||% "")), steps)
-  if (length(ruv_steps)) {
-    ruv_step <- ruv_steps[[length(ruv_steps)]]
-    design_parameter <- Filter(function(p) identical(p$name, "ruv_design"), ruv_step$parameters)
-    declared <- ruv_step$outcomes$ruv_design %||% (if (length(design_parameter)) decode(design_parameter[[1L]]$value))
-    if (ReportKnown(declared)) {
-      best_k <- ruv_step$outcomes$best_k
-      facts$ruv_declared <- list(design = as.character(declared),
-        k = if (is.list(best_k) && length(best_k) && !is.null(names(best_k))) {
-          unlist(lapply(best_k, function(x) if (is.numeric(x) && length(x) == 1L) x else NA_real_))
-        } else NULL)
-    }
-  }
+  # KIT-236 (I01): the declared RUV design and the formula, as the record names the model that ran.
+  facts$ruv_declared <- MultiScholaR:::reportDeclaredRuv(steps, da$model)
+  facts$formula_used <- da$model$formula_used
   # Internal standards: the assays the file lists under 'ITSD Features Per Assay' (KIT-235's parser returns the block
   # as a section of its own).
   itsd_block <- study_params[["ITSD Features Per Assay"]] %||% study_params[["ITSD Normalization"]][["ITSD Features Per Assay"]]
@@ -1508,8 +1496,9 @@ AnalyzeSamples <- function(design_matrix, study_params) {
     final_numbers$report_facts <- tryCatch(ReportRecordFacts(design_matrix, study_params), error = function(e) list())
     # KIT-129 sixth pass item 6: a new RUV design's methods sentence, from the study parameters' section
     # "Unwanted variation (RUV)" (absent for today's design, whose text is unchanged)
-    ruv_design_methods <- safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL)
-    if (!(isTRUE(params_extracted$record_complete) && isFALSE(params_extracted$ruv_applied)) && is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- if (get0("da_present", ifnotfound = TRUE)) ruv_design_methods else
+    ruv_design_methods <- MultiScholaR:::reportRuvDesignMethods(get0("report_source_dir", ifnotfound = NULL),
+      safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL))
+    if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- if (get0("da_present", ifnotfound = TRUE)) ruv_design_methods else
       MultiScholaR:::reportRuvDesignWithoutDa(ruv_design_methods)
     
     list( numbers = final_numbers, table = group_summary )
