@@ -48,7 +48,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
   shiny::observeEvent(input$run_da_analysis, {
     withDIAStateScope(getDIAActiveManager(), function() {
     cat("=== STARTING DIFFERENTIAL EXPRESSION ANALYSIS ===\n")
-    da_data$not_tested <- character()
+    omicDaForgetNotTested(session)
 
     # KIT-306 (VAL-498): a failed RUV covariates request (DIA with limpa) closes the analysis until RUV is computed or skipped.
     if (protNormRuvFailed(workflow_data)) {
@@ -79,7 +79,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       cat(paste("*** ERROR in DA analysis:", e$message, "\n"))
       # VAL-1258: why no comparison was tested stays on the page until the next run
       if (grepl("The comparison .* was not tested", e$message)) {
-        da_data$not_tested <- regmatches(e$message, regexpr("The comparison .*", e$message))
+        omicDaNotTested(session)(regmatches(e$message, regexpr("The comparison .*", e$message)))
       }
       shiny::showNotification(
         paste("Error in DA analysis:", e$message),

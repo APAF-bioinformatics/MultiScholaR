@@ -277,7 +277,7 @@ keepOmicsEarlierDesign <- function(sourceDir, before) {
 #' @noRd
 writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, contrasts, columnMapping = NULL,
                                           configList = NULL, controlList = NULL, workflowType = NULL) {
-    if (is.null(sourceDir) || !dir.exists(sourceDir)) return(invisible(FALSE))
+    if (is.null(sourceDir) || !dir.exists(sourceDir) || !is.character(designFile)) return(invisible(FALSE))
     from <- dirname(designFile)
     if (identical(normalizePath(from, mustWork = FALSE), normalizePath(sourceDir, mustWork = FALSE))) {
         if (!is.null(configList)) writeOmicsDaFormulaIni(sourceDir, configList, create = TRUE)
