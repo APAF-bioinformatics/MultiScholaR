@@ -923,3 +923,16 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
   e2e_with_failure_artifacts(driver, b$label, { .apr_step(b, "own folder", { .apr_try_import(b, b$source_dir); .apr_tabs_now(b, "after its own folder") }); .apr_step(b, "run", { got <- .apr_run_all(b, "new session"); if (!is.null(old)) .apr_compare(old, got, paste(b$label, "against a", to, "project")) }) })
   expect_true(TRUE)
 })
+# ---- the Design page of a finished project that is opened again ----
+.apr_reopen <- function(a, suffix) {
+  driver <- e2e_new_app_driver(case_id = paste0(a$label, suffix), launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L)
+  e2e_wait_for_selector(driver, paste0("tile-", a$omic), timeout = 60000L); e2e_select_omics(driver, a$omic, assert_digest = TRUE, timeout = 60000L); e2e_complete_project_setup(driver, basename(a$base), dirname(a$base), timeout = 60000L); e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+  b <- a; b$driver <- driver; b$label <- paste0(a$label, suffix); b
+}
+.apr_design_again <- function(lane_id) test_that(paste("APRD", lane_id), {
+  skip_if_no_e2e_browser(); m <- read_e2e_manifest(); omic <- .apr_omic(lane_id); a <- .apr_start(paste0("APRD-", lane_id), omic, lane_id)
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, m[[lane_id]]); .uxd_design(a, m[[lane_id]]); .apr_run_all(a, "first"); cat("APR", a$label, "page in the first session:", .apr_page(a), "\n") }); e2e_stop_driver(a$driver)
+  b <- .apr_reopen(a, "-loaded"); .apr_step(b, "loaded session", { .apr_load(b, "again"); cat("APR", b$label, "page after Load Filtered Session:", .apr_page(b), "\n"); .apr_try_import(b, b$source_dir); cat("APR", b$label, "page after importing its own folder:", .apr_page(b), "\n") }); e2e_stop_driver(b$driver)
+  b <- .apr_reopen(a, "-folder"); .apr_step(b, "own folder only", { .apr_try_import(b, b$source_dir); cat("APR", b$label, "page after importing its own folder, no session loaded:", .apr_page(b), "\n") }); e2e_stop_driver(b$driver)
+  expect_true(TRUE)
+})
