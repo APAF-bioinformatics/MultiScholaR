@@ -101,21 +101,22 @@ plr_journey <- function(lane_id) {
     e2e_click_da_load_session(driver, "proteomics")
     said <- ""
     until <- Sys.time() + 600
-    while (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE) && Sys.time() < until) {
+    loaded <- "Session loaded successfully|Next: press 'Run DA Analysis'"
+    while (!grepl(loaded, said) && !grepl("Load error|Error loading|Failed to load", said) && Sys.time() < until) {
       Sys.sleep(1)
       modal <- .plr_text(driver, ".modal-body")
       if (nzchar(trimws(modal))) cat("\n---- question or modal ----\n", modal, "\n")
       for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
-      said <- .plr_text(driver, ".shiny-notification")
+      said <- as.character(driver$get_js("window.__seen.join('\\n~ ')"))
     }
     cat("\n---- said ----\n", said, "\n")
     cat("\n---- everything shown ----", as.character(driver$get_js("window.__seen.join('\\n~ ')")), sep = "\n")
-    if (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE)) {
+    if (!grepl(loaded, said)) {
       log <- as.character(unlist(driver$get_logs()$message))
       cat("\n---- app log ----", utils::tail(grep("LOAD|[Ee]rror|[Ww]arn|session", log, value = TRUE), 60), sep = "\n")
     }
-    if (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE)) stop("the load did not finish: ", said)
+    if (!grepl(loaded, said)) stop("the load did not finish: ", said)
     e2e_wait_for_idle(driver, timeout = 600000L)
   }
   differences <- character()
