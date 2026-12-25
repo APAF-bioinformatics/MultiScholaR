@@ -179,7 +179,7 @@ library(testthat)
     cat("UXP", second$label, "files changed:", paste(changed, collapse = ", "), "\n")
     if (prot) {
       expect_match(note, "nothing changed", fixed = TRUE)
-      expect_false(any(c("design_matrix.tab", "contrast_strings.tab") %in% changed))
+      expect_length(changed, 0L)
     } else {
       # the refusal is still on the page after 12 s
       expect_match(.uxp_said(second), "Import the data on the Setup & Import tab, then save the design", fixed = TRUE)

@@ -224,6 +224,9 @@ runProtDesignBuilderObserverShell <- function(
       results$sample_renames)
     sourceDir <- experimentPaths$source_dir
     if (!is.null(sourceDir) && dir.exists(sourceDir)) {
+      # Nothing changed: the group order on record stays (a reopened page lists the groups in another order).
+      recorded <- readOmicsDesignGroupOrder(sourceDir)
+      if (setequal(recorded, results$group_order %||% results$group_levels)) results$group_order <- recorded
       tryCatch(persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir),
         error = function(e) logger::log_warn(paste("Design files not written:", e$message)))
     }
