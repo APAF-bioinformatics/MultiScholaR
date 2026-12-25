@@ -374,6 +374,12 @@ run_case <- function() {
         if (grepl("confirm_design_resave", open_buttons(x) %||% "")) press(x, id("design", "confirm_design_resave"), "fasta Save", 600)
       }); state_check(x, "after-import")
     },
+    # the report link after the files were copied a second time, without a new report
+    "audit-copy" = {
+      first_run(x, "first"); report_link(x, "first")
+      step("second copy", summarise(x, "second", FALSE)); report_link(x, "second"); go(x, tabs$summary); shot(x, "second-copy", "summary page after the second copy"); files(x, "second")
+      note("summary page", js(x, "Array.from(document.querySelectorAll('.tab-pane.active')).map(function(e){return e.innerText;}).pop().replace(/\\s+/g,' ').slice(0,1500)"))
+    },
     # a second file that cannot be read, right after the design is saved: does the app stay open, and is the project kept?
     "audit-unreadable" = {
       probe(x, "before")
