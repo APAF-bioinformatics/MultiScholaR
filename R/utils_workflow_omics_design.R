@@ -804,6 +804,7 @@ compareOmicsDesignResult <- function(manager, results, stateName, current) {
 #' look unchanged.
 #' @noRd
 rememberOmicsDesignCommit <- function(manager, design, data, config = NULL, controlList = NULL) {
+    clearOmicsDesignDataPending()
     # KIT-277 (C03): the record also holds the saved formula, so that a later save of the same design is compared with it.
     # KIT-312 (section C): and the supplied RUV control list.
     if (inherits(manager, "DIAStateAdapter")) {
@@ -1040,6 +1041,7 @@ omicsDesignContrastsChanged <- function(new, old) {
 #' @noRd
 applyOmicsDesignUnchanged <- function(workflowData, results, daStatusKey, notify = shiny::showNotification,
                                       quiet = FALSE) {
+    clearOmicsDesignDataPending()
     changed <- omicsDesignContrastsChanged(results$contrasts_tbl, workflowData$contrasts_tbl)
     workflowData$contrasts_tbl <- results$contrasts_tbl
     workflowData$config_list <- results$config_list

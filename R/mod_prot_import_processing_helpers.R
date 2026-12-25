@@ -150,6 +150,7 @@ applyProtImportResultToWorkflow <- function(
   workflowType <- if (identical(format, "diann") && identical(manager_type, "DIA_LIMPA")) "DIA_LIMPA" else workflowTypeForImportFormat(format, dataImportResult$data_type)
   workflowData$state_manager$setWorkflowType(workflowType)
   workflowData$fasta_file_path <- fastaPath
+  showOmicsDesignDataPending(workflowData, showNotification)
 
   invisible(workflowType)
 }
@@ -293,6 +294,7 @@ resetProtImportWorkflowStateOnError <- function(
 #' @return The new statuses, invisibly.
 #' @noRd
 clearProtImportWorkflowState <- function(workflowData) {
+  clearOmicsDesignDataPending()
   workflowData$data_tbl <- NULL
   workflowData$data_format <- NULL
   workflowData$data_type <- NULL

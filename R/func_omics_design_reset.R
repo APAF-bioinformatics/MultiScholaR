@@ -110,6 +110,24 @@ omicsDesignRecordByValues <- function(imported, saved, mapping) {
     list(renames = renames[names(renames) != renames], from_original = !isTRUE(mapping$folder_unknown))
 }
 
+#' Data imported while a design is held are not used by the later steps until a design is saved: said on every page, and
+#' taken away when a design is saved. A notice only.
+#' @noRd
+showOmicsDesignDataPending <- function(workflowData, notify = shiny::showNotification) {
+  if (is.null(shiny::isolate(workflowData$design_matrix))) return(invisible(FALSE))
+  # DRAFT wording for the owner.
+  notify(paste("The newly imported data are not in use yet. Quality Control, normalisation and later steps still work on",
+    "the data and groups of the last saved design. Save the design on the Design page to use the new data."),
+    id = "design_data_not_in_use", type = "warning", duration = NULL, closeButton = FALSE)
+  invisible(TRUE)
+}
+
+#' @noRd
+clearOmicsDesignDataPending <- function() {
+  if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification("design_data_not_in_use")
+  invisible(NULL)
+}
+
 #' B5: called before a proteomics import replaces the tables, while a design is held. What only the old tables can tell
 #' is kept: the record of which sample each saved name belongs to (from the values; `from_original = FALSE`, so that
 #' Undo refuses, when they do not tell), and the design and data the next save is compared with.
