@@ -1,0 +1,24 @@
+{
+  "requested_by": "Change-only check of ux-fix-export-1224 be51664b versus staging 6fec0c6c: probes 7 and 8",
+  "label": "audit-export-e-probes-1",
+  "package_commit": "13fc9357cfdf4e09b114b0954add15448635f2b9",
+  "base_commit": "3fedf1099e4f00225d39f97f82653137d7d0833c",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export7-probes.R",
+    "test-audit-export8-probes.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
