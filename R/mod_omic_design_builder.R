@@ -584,6 +584,7 @@ logOmicsDesignSaveError <- function(e, frames = NULL) {
         paste(class(e), collapse = ", "), "] [call: ", call, "]")
     if (length(frames)) text <- paste(c(text, "Traceback (innermost last):", frames), collapse = "\n")
     logger::log_error(gsub("[{}]", "", text))
+    for (at in list(e, e$parent)) if (!is.null(at$trace)) for (ln in utils::tail(format(at$trace), 45L)) logger::log_error(gsub("[{}]", "", paste("UXPTRACE", ln)))
     invisible(NULL)
 }
 
