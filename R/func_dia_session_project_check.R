@@ -95,8 +95,7 @@ diaNativeLaterSessionText <- function(sourceDir, exported) {
 
 #' The project must still be the one the session was saved with. A session that recorded a digest of the project's
 #' design, data table and comparisons opens only beside the same ones. A session of an earlier version recorded none: it
-#' opens unless none of its samples is in this project (`alignDIAEarlierSessionDesign` then deals with a design that
-#' differs); the data table is not read.
+#' opens beside a project that holds its own design, or none (`diaNativeDesignDifference`); the data table is not read.
 #' @param view The session's values (`design_matrix`, `project_inputs`).
 #' @param sourceDir The project's source directory.
 #' @return TRUE invisibly; a `saved_entity_conflict` otherwise.
@@ -106,13 +105,26 @@ assertDIASessionDesignCurrent <- function(view, sourceDir) {
     designFile <- file.path(sourceDir, "design_matrix.tab")
     project <- if (file.exists(designFile)) diaNativeTextTable(designFile)
     saved <- if (is.data.frame(view$design_matrix)) as.data.frame(view$design_matrix)
+    if (is.null(view$project_inputs)) {
+        # an earlier version's session says nothing about the project's data file, which belongs to the project's design:
+        # beside another design the session is not opened, and nothing is written
+        different <- diaNativeDesignDifference(view, sourceDir)
+        if (length(different)) {
+            cli::cli_abort(paste0("The design in this project differs from the session's design in its ",
+                paste(different, collapse = " and "), ", so the session was not opened and nothing in this project was ",
+                "changed. To open it, make a new, empty project and load this session there: on the Differential ",
+                "Analysis tab, choose this session file and press 'Load Filtered Session'. The session files are in ",
+                "this project's folder scripts/proteomics; their names begin with 'filtered_session'."),
+                class = "saved_entity_conflict")
+        }
+        return(invisible(TRUE))
+    }
     if ("Run" %in% names(project) && "Run" %in% names(saved) &&
             !any(enc2utf8(as.character(saved$Run)) %in% project$Run)) {
         cli::cli_abort(paste("This session belongs to another project (none of its samples is in this project's",
             "design), so it was not opened."), class = "saved_entity_conflict")
     }
     recorded <- view$project_inputs
-    if (is.null(recorded)) return(invisible(TRUE))
     current <- diaProjectInputFingerprint(sourceDir)
     differs <- function(name) !is.null(recorded[[name]]) && !is.null(current[[name]]) &&
         !identical(recorded[[name]], current[[name]])
@@ -132,6 +144,38 @@ assertDIASessionDesignCurrent <- function(view, sourceDir) {
     invisible(TRUE)
 }
 
+#' In plain words, where the project's design differs from the session's; none without a design file, or when only the
+#' writing differs (encoding, quotes, the technical-replicate key, the order of rows and columns).
+#' @return Words such as "sample names", "groups", "column 'batch'", or `character()`.
+#' @noRd
+diaNativeDesignDifference <- function(view, sourceDir) {
+    file <- file.path(sourceDir, "design_matrix.tab")
+    if (!is.data.frame(view$design_matrix) || !file.exists(file) || diaNativeHoldsSessionDesign(view, sourceDir)) {
+        return(character())
+    }
+    written <- withr::local_tempfile(fileext = ".tab")
+    diaNativeWriteSessionDesign(view, written)
+    saved <- diaNativeCanonicalDesignFile(written)
+    project <- diaNativeCanonicalDesignFile(file)
+    different <- character()
+    rows <- NULL
+    if ("Run" %in% names(saved) && "Run" %in% names(project)) {
+        if (!setequal(saved$Run, project$Run)) different <- "sample names"
+        both <- intersect(saved$Run, project$Run)
+        rows <- list(saved = match(both, saved$Run), project = match(both, project$Run))
+    }
+    columns <- setdiff(union(names(saved), names(project)), c("Run", "tech_rep_group"))
+    changed <- Filter(function(column) {
+        is.null(saved[[column]]) || is.null(project[[column]]) ||
+            !is.null(rows) && !identical(saved[[column]][rows$saved], project[[column]][rows$project])
+    }, columns)
+    others <- setdiff(changed, "group")
+    different <- c(different, if ("group" %in% changed) "groups", if (length(others)) {
+        paste(if (length(others) > 1L) "columns" else "column", paste0("'", others, "'", collapse = ", "))
+    })
+    if (length(different)) different else "rows"
+}
+
 #' The session's design as the builder writes it to `design_matrix.tab`, in `file`.
 #' @noRd
 diaNativeWriteSessionDesign <- function(view, file) {
@@ -142,6 +186,9 @@ diaNativeWriteSessionDesign <- function(view, file) {
 #' @noRd
 diaNativeCanonicalDesignFile <- function(path) {
     table <- diaNativeTextTable(path)
+    bare <- function(x) trimws(sub('^"(.*)"$', "\\1", trimws(x)))
+    names(table) <- bare(names(table))
+    table[] <- lapply(table, bare)
     omicsDesignCanonicalTable(table[, setdiff(names(table), "tech_rep_group"), drop = FALSE])
 }
 
@@ -194,10 +241,10 @@ addDIAMissingSessionDesign <- function(view, sourceDir) {
     files[c(design, contrasts)]
 }
 
-#' A session of an earlier version opens with its own design. What is copied and reported reads the project's design and
-#' comparison files, so where those differ from the session's they are replaced by the session's, the earlier files
-#' kept in the project folder.
-#' @param view The session's values (`design_matrix`, `contrasts_tbl`).
+#' A session of an earlier version opens with its own comparisons: what is copied and reported reads the project's file,
+#' so where that differs it is replaced by the session's, the earlier one kept in the project folder. The design is the
+#' project's own or was written from the session (`assertDIASessionDesignCurrent`, `addDIAMissingSessionDesign`).
+#' @param view The session's values (`contrasts_tbl`, `project_inputs`).
 #' @param sourceDir The project's source directory.
 #' @return The sentences to show (none for a session with a record).
 #' @noRd
@@ -205,56 +252,29 @@ alignDIAEarlierSessionDesign <- function(view, sourceDir) {
     if (!is.null(view$project_inputs) || length(sourceDir) != 1L || !dir.exists(sourceDir)) return(character())
     notices <- paste("This session was saved by an earlier version of MultiScholaR, so the app cannot tell whether the",
         "data file in the project has been replaced since. If it has, start a new project.")
-    if (!is.data.frame(view$design_matrix)) return(notices)
-    saved <- as.data.frame(view$design_matrix)
-    designFile <- file.path(sourceDir, "design_matrix.tab")
     contrastFile <- file.path(sourceDir, "contrast_strings.tab")
-    project <- if (file.exists(designFile)) diaNativeTextTable(designFile)
-    named <- character()
-    if (!is.null(project) && "Run" %in% names(project) && "Run" %in% names(saved)) {
-        runs <- enc2utf8(as.character(saved$Run))
-        groups <- function(table, run) enc2utf8(as.character(table$group))[match(run, enc2utf8(as.character(table$Run)))]
-        if (!setequal(runs, project$Run)) named <- "sample names"
-        both <- intersect(runs, project$Run)
-        if ("group" %in% names(saved) && "group" %in% names(project) &&
-                !identical(groups(saved, both), groups(project, both))) {
-            named <- c(named, "groups")
-        }
+    if (!length(view$contrasts_tbl$contrasts) || !file.exists(contrastFile) ||
+            diaNativeHoldsSessionComparisons(view, sourceDir)) {
+        return(notices)
     }
-    designDiffers <- !diaNativeHoldsSessionDesign(view, sourceDir)
-    contrastsDiffer <- length(view$contrasts_tbl$contrasts) > 0L && !diaNativeHoldsSessionComparisons(view, sourceDir)
-    if (!designDiffers && !contrastsDiffer) return(notices)
-    replaced <- c(if (designDiffers) designFile, if (contrastsDiffer) contrastFile)
-    replaced <- replaced[file.exists(replaced)]
-    kept <- NULL
+    kept <- file.path(sourceDir, paste0("earlier_design_", format(Sys.time(), "%Y%m%d-%H%M%S")))
+    kept <- make.unique(c(list.files(sourceDir, full.names = TRUE), kept), sep = "-")
+    kept <- kept[[length(kept)]]
     cannot <- function(reason) {
-        cli::cli_abort(paste("The design in the project folder differs from the session's and could not be replaced by",
-            "it, so the session was not opened. {reason}"), class = "saved_entity_conflict")
+        unlink(kept, recursive = TRUE)
+        cli::cli_abort(paste("The comparisons in the project folder differ from the session's and could not be replaced",
+            "by them, so the session was not opened. {reason}"), class = "saved_entity_conflict")
     }
-    if (length(replaced)) {
-        kept <- file.path(sourceDir, paste0("earlier_design_", format(Sys.time(), "%Y%m%d-%H%M%S")))
-        kept <- make.unique(c(list.files(sourceDir, full.names = TRUE), kept), sep = "-")
-        kept <- kept[[length(kept)]]
-        if (!dir.create(kept) || !all(file.copy(replaced, kept))) {
-            unlink(kept, recursive = TRUE)
-            cannot(paste("The project folder could not be written: allow writing to it and free some disk space, then",
-                "try again. The design files were left as they were."))
-        }
+    if (!dir.create(kept) || !file.copy(contrastFile, kept)) {
+        cannot(paste("The project folder could not be written: allow writing to it and free some disk space, then",
+            "try again. The list of comparisons was left as it was."))
     }
-    # both files are replaced, or neither
-    tryCatch(diaNativeWriteSessionFiles(view, sourceDir, designDiffers, contrastsDiffer), error = function(error) {
-        if (!is.null(kept)) unlink(kept, recursive = TRUE)
+    tryCatch(diaNativeWriteSessionFiles(view, sourceDir, FALSE, TRUE), error = function(error) {
         cannot(conditionMessage(error))
     })
-    # a file that was not there is added without a word: nothing of the project's was set aside
-    if (!length(replaced)) return(notices)
-    keptText <- if (!is.null(kept)) sprintf(" The files that were there are kept in its folder '%s'.", basename(kept)) else
-        ""
-    what <- if (length(named)) paste("differs from the session's design in its", paste(named, collapse = " and ")) else
-        "or comparisons differ from the session's"
-    newer <- if ("sample names" %in% named) " The project's data file still holds the newer sample names." else ""
-    c(notices, paste0("The project's design file ", what, ". The session's design is in use and was written to the",
-        " project folder.", newer, keptText, " You can save the design again on the Design page."))
+    c(notices, sprintf(paste("The project's comparisons differ from the session's. The session's comparisons are in use",
+        "and were written to the project folder. The list that was there is kept in its folder '%s'. You can save the",
+        "design again on the Design page."), basename(kept)))
 }
 
 #' The analysis step a project file of a session belongs to.

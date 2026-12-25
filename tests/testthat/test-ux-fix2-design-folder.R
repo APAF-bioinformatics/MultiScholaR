@@ -645,45 +645,41 @@ test_that("N3: any changed design column, added column, sample or data value ref
   expect_error(assertDIASessionDesignCurrent(other, folder), "another project", class = "saved_entity_conflict")
 })
 
-test_that("N4: a session of an earlier version opens beside any table, with its own design written to the folder", {
+test_that("N4/N12: a session of an earlier version opens beside its own design, however written, and is refused beside another", {
   folder <- withr::local_tempdir()
   latin <- "\xb5M"
   Encoding(latin) <- "latin1"
-  design <- data.frame(Run = c("01", "02", latin), group = c("KO", "WT", "WT"), batch = c("1", "1", "2"))
-  write <- function(table, name) utils::write.table(table, file.path(folder, name), sep = "\t", row.names = FALSE,
-    quote = FALSE, fileEncoding = "UTF-8")
+  design <- data.frame(Run = c("01", "02", latin), group = c("KO", "WT", "WT"), batch = c("1", "1", "2"), replicates = 1:3)
+  write <- function(table, name = "design_matrix.tab", quote = FALSE) utils::write.table(table, file.path(folder, name),
+    sep = "\t", row.names = FALSE, quote = quote, fileEncoding = "UTF-8")
   view <- list(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
-  write(transform(design, Run = enc2utf8(Run)), "design_matrix.tab")
+  project <- transform(design, Run = enc2utf8(Run))
   writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
   # nothing read of the data table: an unreadable one does not matter
   writeLines("\"", file.path(folder, "data_cln.tab"))
-  expect_true(assertDIASessionDesignCurrent(view, folder))
-  before <- readLines(file.path(folder, "design_matrix.tab"))
-  notices <- alignDIAEarlierSessionDesign(view, folder)
-  expect_length(notices, 1L)
-  expect_match(notices, "saved by an earlier version")
-  expect_identical(readLines(file.path(folder, "design_matrix.tab")), before)
-  # another group in the folder: the session opens, the notice names it, the folder gets the fitted design
-  write(transform(design, Run = enc2utf8(Run), group = c("WT", "KO", "WT")), "design_matrix.tab")
-  expect_true(assertDIASessionDesignCurrent(view, folder))
-  notices <- alignDIAEarlierSessionDesign(view, folder)
-  expect_length(notices, 2L)
-  expect_match(notices[[2L]], "differs from the session's design in its groups")
-  published <- diaNativeTextTable(file.path(folder, "design_matrix.tab"))
-  expect_identical(published$Run, enc2utf8(design$Run))
-  expect_identical(published$group, design$group)
-  kept <- list.files(folder, pattern = "^earlier_design_", full.names = TRUE)
-  expect_identical(diaNativeTextTable(file.path(kept, "design_matrix.tab"))$group, c("WT", "KO", "WT"))
-  # renamed samples are named; none of the samples is another project
-  write(transform(design, Run = c("01", "new", enc2utf8(latin))), "design_matrix.tab")
-  said <- alignDIAEarlierSessionDesign(view, folder)
-  expect_identical(length(said), 2L, info = paste(c(readLines(file.path(folder, "design_matrix.tab")), said,
-    Sys.getlocale("LC_CTYPE")), collapse = " / "))
-  expect_match(said[length(said)], "sample names")
-  write(transform(design, Run = c("x", "y", "z")), "design_matrix.tab")
-  expect_error(assertDIASessionDesignCurrent(view, folder), "another project", class = "saved_entity_conflict")
-  # a session with a record is left alone
-  expect_length(alignDIAEarlierSessionDesign(c(view, list(project_inputs = list())), folder), 0L)
+  # quotes, the technical-replicate key, and the order of rows and columns are writing, not another design
+  for (written in list(list(project, FALSE), list(project, TRUE), list(transform(project, tech_rep_group = "x"), FALSE),
+      list(project[3:1, rev(names(project))], FALSE))) {
+    write(written[[1L]], quote = written[[2L]])
+    expect_true(assertDIASessionDesignCurrent(view, folder))
+    expect_length(alignDIAEarlierSessionDesign(view, folder), 1L)
+  }
+  refused <- function(table, words) {
+    write(table)
+    before <- tools::md5sum(list.files(folder, full.names = TRUE))
+    expect_error(assertDIASessionDesignCurrent(view, folder), paste0("differs from the session's design in its ", words),
+      fixed = TRUE, class = "saved_entity_conflict")
+    expect_identical(tools::md5sum(list.files(folder, full.names = TRUE)), before)
+    expect_length(list.files(folder, pattern = "^earlier_design_|^design-write-"), 0L)
+  }
+  refused(transform(project, Run = c("01", "new", enc2utf8(latin))), "sample names")
+  refused(project[1:2, ], "sample names")
+  refused(transform(project, Run = c("x", "y", "z")), "sample names")
+  refused(transform(project, group = c("WT", "KO", "WT")), "groups")
+  refused(transform(project, batch = c("1", "2", "2")), "column 'batch'")
+  refused(project[, names(project) != "batch"], "column 'batch'")
+  refused(transform(project, group = c("WT", "KO", "WT"), age = 1:3), "groups and column 'age'")
+  expect_error(assertDIASessionDesignCurrent(view, folder), "make a new, empty project", fixed = TRUE)
 })
 
 test_that("N6: only result tables decide whether old results are shown, by their content", {
@@ -738,36 +734,28 @@ test_that("N9: beside a session without a record, settings the session holds are
   expect_false(diaNativeFormulaOnlyChange(copy, path, stale, timed = FALSE))
 })
 
-test_that("N11: an earlier session's design replaces both files or neither, with one kept folder or none", {
+test_that("N11: an earlier session's comparisons are replaced with the earlier list kept, or nothing changes", {
   folder <- withr::local_tempdir()
   design <- data.frame(Run = c("a", "b"), group = c("KO", "WT"))
-  write <- function(table) utils::write.table(table, file.path(folder, "design_matrix.tab"), sep = "\t",
-    row.names = FALSE, quote = FALSE)
+  utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
   view <- list(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
-  write(transform(design, group = c("WT", "KO")))
   writeLines("groupWT-groupKO", file.path(folder, "contrast_strings.tab"))
   writeLines("data", file.path(folder, "data_cln.tab"))
   before <- tools::md5sum(list.files(folder, full.names = TRUE))
-  testthat::local_mocked_bindings(writeOmicsDesignContrastsFile = function(...) stop("contrast_strings.tab is open"))
-  expect_error(alignDIAEarlierSessionDesign(view, folder), "contrast_strings.tab is open", class = "saved_entity_conflict")
+  testthat::with_mocked_bindings(
+    expect_error(alignDIAEarlierSessionDesign(view, folder), "contrast_strings.tab is open",
+      class = "saved_entity_conflict"),
+    writeOmicsDesignContrastsFile = function(...) stop("contrast_strings.tab is open"))
   expect_identical(tools::md5sum(list.files(folder, full.names = TRUE)), before)
   expect_length(list.files(folder, pattern = "^earlier_design_|^design-write-"), 0L)
-})
-
-test_that("N11: after the replacement one folder holds the earlier files; renamed samples are explained", {
-  folder <- withr::local_tempdir()
-  design <- data.frame(Run = c("a", "b"), group = c("KO", "WT"))
-  utils::write.table(transform(design, Run = c("a", "new")), file.path(folder, "design_matrix.tab"), sep = "\t",
-    row.names = FALSE, quote = FALSE)
-  writeLines("data", file.path(folder, "data_cln.tab"))
-  view <- list(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
   said <- alignDIAEarlierSessionDesign(view, folder)
-  expect_match(said[[length(said)]], "still holds the newer sample names", fixed = TRUE)
-  expect_identical(diaNativeTextTable(file.path(folder, "design_matrix.tab"))$Run, design$Run)
+  expect_match(said[[2L]], "comparisons differ from the session's", fixed = TRUE)
   expect_identical(readLines(file.path(folder, "contrast_strings.tab")), "groupKO-groupWT")
   expect_identical(readLines(file.path(folder, "data_cln.tab")), "data")
-  expect_length(list.files(folder, pattern = "^earlier_design_"), 1L)
+  kept <- list.files(folder, pattern = "^earlier_design_", full.names = TRUE)
+  expect_identical(readLines(file.path(kept, "contrast_strings.tab")), "groupWT-groupKO")
 })
+
 
 test_that("a later session of the project is named beside a refusal", {
   folder <- withr::local_tempdir()
@@ -880,9 +868,9 @@ test_that("an earlier session into an empty project writes its design with the o
   folder <- withr::local_tempdir()
   view <- list(design_matrix = data.frame(Run = c("a", "b"), group = c("KO", "WT")),
     contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
-  said <- alignDIAEarlierSessionDesign(view, folder)
-  expect_length(said, 1L)
-  expect_true(all(file.exists(file.path(folder, c("design_matrix.tab", "contrast_strings.tab")))))
+  expect_true(assertDIASessionDesignCurrent(view, folder))
+  expect_length(addDIAMissingSessionDesign(view, folder), 2L)
+  expect_length(alignDIAEarlierSessionDesign(view, folder), 1L)
 })
 
 test_that("a project holding the session's own design opens whatever its digest, and a differing one is refused", {
