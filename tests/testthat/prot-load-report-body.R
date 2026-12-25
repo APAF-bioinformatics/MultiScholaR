@@ -1,0 +1,158 @@
+# Proof (not for merge): a proteomics session loaded from its archive or .rds must give the report sentences and the
+# differential tables of the same project without a load. Real report templates.
+
+.plr_text <- function(driver, selector) as.character(driver$get_js(sprintf(
+  "Array.from(document.querySelectorAll(%s)).map(function(e){return e.innerText;}).join(' | ')",
+  jsonlite::toJSON(selector, auto_unbox = TRUE))))
+
+.plr_parts <- c("RUV sentence" = "RUV|[Uu]nwanted variation|unwanted factor|Batch Effect Correction",
+  formula = "formula", "degrees of freedom" = "[Dd]egrees of freedom",
+  cutoff = "Differentially (abundant|expressed).*(were|was)|q-value (threshold|cut)|FDR.*(below|threshold|<)",
+  "software version" = "MultiScholaR [0-9]")
+
+plr_journey <- function(lane_id) {
+  skip_if_no_e2e_browser()
+  testthat::skip_if_not_installed("officer")
+  lane <- read_e2e_manifest()[[lane_id]]
+  limpa <- identical(lane_id, "prot_dia_limpa")
+  root <- file.path(tempdir(), paste0("PLR-", lane_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  labels <- c(a = paste0("PLR-", lane_id, "-a"), b = paste0("PLR-", lane_id, "-b"), c = paste0("PLR-", lane_id, "-c"))
+  paths <- lapply(labels, function(label) e2e_proteomics_project_paths(root, label))
+  report <- e2e_run_prot_summary_report
+  environment(report) <- list2env(list(e2e_seed_report_template = function(...) invisible(NULL)),
+    parent = environment(report))
+  da <- function(input) e2e_input_id("proteomics", "da", input)
+  start <- function(label, reopen = FALSE, suffix = "") {
+    driver <- e2e_new_app_driver(case_id = paste0(label, suffix), launch_surface = "run_app", timeout = 60000L,
+      load_timeout = 180000L)
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, label, root, timeout = 60000L)
+    if (reopen) e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    driver
+  }
+  finish <- function(driver, key) {
+    label <- labels[[key]]
+    e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
+    e2e_click_da_run(driver, "proteomics")
+    e2e_click_optional_input_id(driver, da("acknowledge_qvalue_warning"), timeout = 240000L)
+    e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = 600000L)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label), experiment_label = label,
+      case_id = paste0(label, "-report"), description = "load journey", timeout = 600000L)
+    found <- list.files(file.path(e2e_project_base_dir(root, label)), "[.]docx$", full.names = TRUE, recursive = TRUE)
+    if (!length(found)) stop("no report .docx in ", label)
+    file <- found[which.max(file.mtime(found))]
+    body <- officer::docx_summary(officer::read_docx(file))
+    lines <- trimws(body$text[!is.na(body$text) & nzchar(trimws(body$text))])
+    lines <- gsub(paste(labels, collapse = "|"), "<project>", lines)
+    lines <- gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>", lines)
+    lines <- gsub("/[^ ]*/", "<dir>/", lines)
+    out <- paths[[key]]$da_output_dir
+    files <- list.files(out, pattern = "[.](tsv|csv)$", recursive = TRUE)
+    list(lines = lines, tables = stats::setNames(unname(tools::md5sum(file.path(out, files))), files))
+  }
+  load_session <- function(driver, file) {
+    e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
+    e2e_wait_for_selector(driver, "prot-tab-da", timeout = 240000L)
+    if (!is.null(file)) {
+      e2e_upload_file(driver, da("session_archive_standard"), file)
+      until <- Sys.time() + 120
+      while (!identical(driver$get_value(input = da("session_archive_standard"))$name, basename(file))) {
+        if (Sys.time() > until) stop("the chosen session file did not arrive")
+        Sys.sleep(0.5)
+      }
+    }
+    e2e_click_da_load_session(driver, "proteomics")
+    said <- ""
+    until <- Sys.time() + 600
+    while (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE) && Sys.time() < until) {
+      Sys.sleep(1)
+      modal <- .plr_text(driver, ".modal-body")
+      if (nzchar(trimws(modal))) cat("\n---- question or modal ----\n", modal, "\n")
+      for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
+        "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
+      said <- .plr_text(driver, ".shiny-notification")
+    }
+    cat("\n---- said ----\n", said, "\n")
+    if (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE)) stop("the load did not finish: ", said)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+  }
+  differences <- character()
+  judge <- function(what, same) if (!isTRUE(same)) differences <<- c(differences, what)
+  compare <- function(run, without, what) {
+    cat("\n---- ", what, ": report lines ", length(run$lines), " (without a load ", length(without$lines), ") ----\n", sep = "")
+    cat("only without a load:", setdiff(without$lines, run$lines), sep = "\n  ")
+    cat("\nonly after the load:", setdiff(run$lines, without$lines), sep = "\n  ")
+    for (part in names(.plr_parts)) {
+      said <- function(x) sort(unique(grep(.plr_parts[[part]], x$lines, value = TRUE)))
+      same <- identical(said(run), said(without))
+      cat("\nCOMPARED |", what, "|", part, "| lines without a load:", length(said(without)), "| identical:", same, "\n")
+      judge(paste(what, part), same && length(said(without)) > 0L)
+    }
+    same <- length(without$tables) > 0L && identical(run$tables, without$tables)
+    cat("\nCOMPARED |", what, "| result tables | files:", length(without$tables), "| identical:", same, "\n")
+    judge(paste(what, "result tables"), same)
+  }
+  window <- function(label, suffix, reopen, code) {
+    driver <- start(label, reopen, suffix)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+    tryCatch(e2e_with_failure_artifacts(driver, paste0(label, suffix), code(driver)), error = function(e) {
+      cat("\nWINDOW FAILED |", label, suffix, "|", conditionMessage(e), "\n")
+      differences <<- c(differences, paste("window failed:", label, suffix))
+    })
+  }
+
+  without <- NULL
+  window(labels[["a"]], "", FALSE, function(driver) {
+    e2e_assert_project_dirs_exist(paths$a)
+    guiEntryInstallUniprotCache(paths$a)
+    e2e_upload_lane_inputs(driver, lane)
+    if (limpa) e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+    e2e_click_process_import(driver, "proteomics")
+    e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
+    e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+    e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
+    if (limpa) {
+      e2e_run_prot_dia_limpa_qc(driver, timeout = 180000L)
+      e2e_wait_for_r6_state(driver, "proteomics", "peptide_count_filtered", timeout = 60000L)
+      e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 900000L)
+    } else {
+      if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 180000L) else
+        e2e_run_prot_protein_qc(driver, timeout = 120000L)
+      e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
+      e2e_run_prot_normalization_export(driver, timeout = 900000L)
+    }
+    e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
+    without <<- finish(driver, "a")
+  })
+  expect_false(is.null(without))
+  if (is.null(without)) return(invisible(NULL))
+  cat("\n---- report without a load ----", without$lines, sep = "\n")
+  source <- paths$a$source_dir
+  cat("\n---- A's session folder ----", list.files(source), sep = "\n  ")
+  outside <- file.path(root, "outside")
+  dir.create(outside, showWarnings = FALSE)
+  archive <- list.files(source, "[.]msdia[.]tar$", full.names = TRUE, recursive = TRUE)
+  archive <- archive[which.max(file.mtime(archive))]
+  rds <- file.path(source, "filtered_session_data_latest.rds")
+  files <- list(b = if (length(archive)) archive, c = if (file.exists(rds)) rds)
+  for (key in names(files)) {
+    kind <- c(b = "archive into an empty project", c = ".rds into an empty project")[[key]]
+    if (is.null(files[[key]])) { cat("\nNO FILE |", kind, "\n"); next }
+    copy <- file.path(outside, basename(files[[key]]))
+    file.copy(files[[key]], copy)
+    window(labels[[key]], "", FALSE, function(driver) {
+      guiEntryInstallUniprotCache(paths[[key]])
+      load_session(driver, copy)
+      compare(finish(driver, key), without, kind)
+    })
+  }
+  window(labels[["a"]], "-again", TRUE, function(driver) {
+    load_session(driver, NULL)
+    compare(finish(driver, "a"), without, "own project reopened")
+  })
+  expect_identical(differences, character())
+}
