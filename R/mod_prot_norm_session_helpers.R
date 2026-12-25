@@ -192,7 +192,7 @@ collectProtNormExportSessionData <- function(
     ))
   )
   # Which imported sample each saved name is; absent for a design with no record.
-  session_data$design_renames <- workflowData$design_renames
+  session_data$design_renames <- if (!nzchar(Sys.getenv("MULTISCHOLAR_AUD_OLD"))) workflowData$design_renames
 
   messageFn("*** EXPORT: Gathered session data successfully ***")
   messageFn(sprintf("*** EXPORT: Final protein count: %d ***", session_data$final_protein_count))

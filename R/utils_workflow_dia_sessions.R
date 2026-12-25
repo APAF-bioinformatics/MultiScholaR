@@ -2217,6 +2217,7 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
         "qc_params", "protein_counts", "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln",
         "data_format", "data_type", "column_mapping", "ruv_control_list",
         "design_renames")) metadata[field] <- list(workflow_data[[field]])
+    if (nzchar(Sys.getenv("MULTISCHOLAR_AUD_OLD"))) metadata$design_renames <- NULL
     list(metadata = metadata, references = extra)
 }
 
