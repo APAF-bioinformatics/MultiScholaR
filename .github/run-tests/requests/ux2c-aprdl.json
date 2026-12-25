@@ -1,0 +1,20 @@
+{
+  "requested_by": "ux fix2 diagnostic: how the DA table download differs from the written file",
+  "label": "ux2c-aprdl",
+  "package_commit": "47633235811f3a7723fc5da12b2381c33bf3c289",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "tests/testthat/test-workflow-omics-application-reads.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
