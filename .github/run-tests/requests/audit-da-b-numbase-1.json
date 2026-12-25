@@ -1,0 +1,31 @@
+{
+ "requested_by": "Audit of the differential analysis repairs, second round: synthetic studies through the module servers",
+ "label": "audit-da-b-numbase-1",
+ "package_commit": "e3b33758907dbe6646e9a8b21d0faf6831cb3ef2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/run.R",
+   "args": [
+    "dia_num",
+    "lfq_num"
+   ],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
