@@ -210,6 +210,11 @@ run_case <- function() {
       note("config.ini lines", list(before = lengths(before), after = lengths(config_ini(x))))
       probe(x, "after-save"); later_view(x, "after-save")
     },
+    "audit-config" = { # Save Design on the open project with no import before it
+      first_run(x, "first", "apply"); before <- config_ini(x); step("save design", save_design(x, "plain"))
+      note("config.ini same after Save Design", identical(before, config_ini(x)))
+      writeLines(as.character(unlist(before)), file.path(out, "config-before.txt")); writeLines(as.character(unlist(config_ini(x))), file.path(out, "config-after.txt"))
+    },
     "audit-figures" = {
       first_run(x, "first", "apply"); later_view(x, "first"); tree(x, "first")
       step("second import", second_import(x, "same")); probe(x, "after-import"); later_view(x, "second")
