@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux-fix2 design lane: B5 module tests, head",
+ "label": "uxfix2-design-d-b5",
+ "package_commit": "70a78b70b432a44de8f51bc319a39f727de4eab8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-design-saved-folder.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {
+  "test-ux-fix2-design-saved-folder.R": 150
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

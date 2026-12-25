@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux-fix2 design lane: B5 module tests, fail-first on 5369b75e",
+ "label": "uxfix2-design-d-b5-failfirst",
+ "package_commit": "d77eb4bbca53adaaf3390b87e3486b5554a1e95a",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-design-saved-folder.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {
+  "test-ux-fix2-design-saved-folder.R": 150
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
