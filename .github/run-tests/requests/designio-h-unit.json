@@ -1,0 +1,26 @@
+{
+  "requested_by": "designio-g",
+  "label": "designio-h-unit",
+  "package_commit": "08ffb4ec7691dd94b7bf97d124d9718c9bc7759b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-folder.R",
+    "test-workflow-native-session.R",
+    "test-ux-fix-model.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
