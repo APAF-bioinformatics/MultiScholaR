@@ -63,7 +63,7 @@ function lowMemory(reason) {
 const KEEP_OPEN = 'Keep MultiScholaR open';
 
 // G1-36 (owner decision P-2): the question before the window closes, or null when nothing would be lost.
-// state: { running: boolean, unsaved: [sentence, ...] }, or null when the page does not answer.
+// state: { running: boolean, unsaved: [sentence, ...], analysed: boolean }, or null when the page does not answer.
 function closeQuestion(state) {
   if (state === null) {
     return {
@@ -82,9 +82,9 @@ function closeQuestion(state) {
   if (unsaved.length > 0) {
     parts.push(`MultiScholaR cannot reopen this analysis after it is closed. Not exported:\n${unsaved.join('\n')}`);
   }
-  parts.push('Files already written to your project folder stay there. A differential analysis writes its result files '
-    + 'there, but its settings are added to the study parameters record only when you press "Save Workflow Arguments" on '
-    + 'the summary tab.');
+  parts.push('Files already written to your project folder stay there.' + (state.analysed
+    ? ' A differential analysis writes its result files there, but its settings are added to the study parameters record '
+      + 'only when you press "Save Workflow Arguments" on the summary tab.' : ''));
   return {
     title: 'Close MultiScholaR?',
     message: state.running ? 'A step is still running.' : 'Finished steps have not been exported.',
