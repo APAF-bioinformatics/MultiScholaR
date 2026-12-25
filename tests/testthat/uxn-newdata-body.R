@@ -64,7 +64,15 @@
       "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' ')"))
   }
   cat("\n---- said ----\n", said, "\n")
-  if (!grepl(done, said)) stop("the load did not finish: ", said)
+  if (!grepl(done, said)) {
+    cat("\n---- page ----", as.character(driver$get_js(paste0("JSON.stringify({modal: Array.from(document.querySelectorAll(",
+      "'.modal-body')).map(function(e){return e.innerText;}), tab: Array.from(document.querySelectorAll('.tab-pane.active'))",
+      ".map(function(e){return e.getAttribute('data-value');}), buttons: Array.from(document.querySelectorAll(",
+      "'[data-testid$=da-load-session]')).map(function(e){return [e.id, e.disabled, e.className, e.offsetParent !== null];})})"))),
+      sep = "\n")
+    cat("---- app log ----", substr(utils::tail(as.character(unlist(driver$get_logs()$message)), 80), 1L, 300L), sep = "\n")
+    stop("the load did not finish: ", said)
+  }
   e2e_wait_for_idle(driver, timeout = 600000L)
 }
 
