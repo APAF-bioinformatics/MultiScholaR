@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * A report no longer prints a default number of RUV-III components, or another default value, for a step that was not run, and says that the batch-effect checks are not recorded when they are not.
  * Reports state the accession cleanup's delimiter, method and protein-group counts from the analysis record, and a settings group with the same title as a section no longer empties that section.
  * Reports say a zero was read as missing only for the import that did that; an older log2(x + 1) import is described as such, and RUVs genes are called filtered only when the expression filter ran.
  * DIA reports name samples left out at the protein roll-up, and without a record no longer state the roll-up method or the batch-effect checks as facts.
@@ -12,6 +13,7 @@
  * Reports print the branch and commit only when they are recorded.
  * DRAFT WORDING FOR THE OWNER (report, FASTA). The protein annotation sentence names the supplied FASTA file and its header format instead of a standard database.
  * RNA-seq reports show no "Figure not available" line for a figure that was never due, and a RUV run with k = 0 is described as adding no factor.
+ * A proteomics report now says so when the design has technical replicates and the results do not record how they were modelled, and that running the differential analysis again records it.
  * A report is no longer made without its settings when study_parameters.txt is open in another program: the page names the file and says to close it and make the report again.
  * The message about an outdated Save now names the enrichment analysis, and after a stopped copy the Report button says to copy again.
  * study_parameters.txt no longer lists a default normalisation method or RUV-III k that the analysis did not use.

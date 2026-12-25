@@ -351,14 +351,15 @@ studyParameterUnusedSections <- list(DIA_LIMPA = c("removePeptidesWithOnlyOneRep
 #' other values. The printed blocks state what the step recorded, or no line.
 #' @param sections Sections to print (the object's arguments or the bus configuration).
 #' @param recorded The sections that hold what the steps recorded, the object's arguments first.
+#' @param limpa_method The method the `protein_between_sample_normalisation` step recorded, NULL when it did not run;
+#'   the Normalization tab's method is not this step's.
 #' @return `sections`.
 #' @noRd
-studyParameterUsedValues <- function(sections, recorded) {
+studyParameterUsedValues <- function(sections, recorded, limpa_method = NULL) {
     method <- recorded$normaliseBetweenSamplesFn$normalisation_method %||%
         recorded$normaliseBetweenSamples$normalisation_method
-    for (name in intersect(c("normaliseBetweenSamples", "limpaProteinNormalisation"), names(sections))) {
-        sections[[name]]$method <- method
-    }
+    if ("normaliseBetweenSamples" %in% names(sections)) sections$normaliseBetweenSamples$method <- method
+    if ("limpaProteinNormalisation" %in% names(sections)) sections$limpaProteinNormalisation$method <- limpa_method
     if ("ruvIII_C_Varying" %in% names(sections)) {
         sections$ruvIII_C_Varying$ruv_number_k <- recorded$ruvIII_C_VaryingFn$ruv_number_k %||%
             recorded$ruv_correction_applied$k

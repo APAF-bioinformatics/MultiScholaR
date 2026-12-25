@@ -48,11 +48,11 @@ ux3_steps <- function(kind) {
 
 ux3_optional <- "intensity_filtered|peptide_filtered|sample_filtered|replicate_filtered|imputed|accession_cleaned|duplicate|correlation_filtered|expression_filtered"
 
-ux3_study <- function(kind, ruv, itsd, method) c("Study Parameters", "================", "", "Basic Information:",
+ux3_study <- function(kind, ruv, itsd, method, settings = character()) c("Study Parameters", "================", "", "Basic Information:",
     "-----------------", "Workflow Name: synthetic", "Description: synthetic", "", "Workflow Parameters:",
     "-------------------", "", "  Parameters from Final S4 Object:", "  --------------------------------",
     "[deAnalysisParameters]", "  formula_string = ~ 0 + group", "[normaliseBetweenSamples]",
-    paste("  normalisation_method =", method), "",
+    paste("  normalisation_method =", method), settings, "",
     if (itsd) c("ITSD Normalization:", "-------------------", "* Applied: Yes", "* Method Type: median",
         "* Aggregation: sum", "* ITSD Removed After Normalization: Yes", ""),
     if (ruv) c("RUV-III Batch Correction:", "-------------------------", "* Status: Applied",
@@ -65,7 +65,7 @@ ux3_study <- function(kind, ruv, itsd, method) c("Study Parameters", "==========
     "  Delimiter: ;", "", "Contrasts:", "----------", "  KO_vs_WT=groupKO-groupWT")
 
 ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cyclicloess", steps = NULL,
-                       record = !identical(scenario, "norecord")) {
+                       record = !identical(scenario, "norecord"), settings = character()) {
     spec <- ux3_templates[[kind]]
     omic <- spec[[1L]]
     root <- tempfile("ux3-")
@@ -77,7 +77,7 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
     paths$publication_figures_dir <- file.path(paths$results_summary_dir, "Publication_figures")
     paths$publication_tables_dir <- file.path(paths$results_summary_dir, "Publication_tables")
     for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
-    writeLines(ux3_study(kind, ruv, itsd, method), file.path(paths$source_dir, "study_parameters.txt"))
+    writeLines(ux3_study(kind, ruv, itsd, method, settings), file.path(paths$source_dir, "study_parameters.txt"))
     runs <- paste0(rep(c("KO_", "WT_"), each = 3L), 1:3)
     utils::write.table(data.frame(Run = runs, group = rep(c("KO", "WT"), each = 3L), replicates = rep(1:3, 2L),
         tech_rep_group = runs), file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", quote = FALSE,
@@ -185,6 +185,19 @@ test_that("a DIA report without a record does not state the roll-up or the batch
     expect_match(text, "How protein quantities were calculated is not recorded", fixed = TRUE)
     expect_match(text, "Which batch-effect checks were run is not recorded", fixed = TRUE)
     expect_no_match(text, "were checked for batch effects")
+    for (kind in c("lfq", "tmt", "limpa")) {
+        text <- paste(ux3_render(kind, "norecord"), collapse = " ")
+        expect_match(text, "Which batch-effect checks were run is not recorded", fixed = TRUE, info = kind)
+        expect_no_match(text, "were checked for batch effects", info = kind)
+    }
+})
+
+test_that("Figure 1 claims no between-sample normalisation when the method is not recorded", {
+    for (kind in c("lfq", "tmt")) {
+        text <- paste(ux3_render(kind, "all", method = "N/A", ruv = TRUE), collapse = " ")
+        expect_match(text, "its method is not recorded", fixed = TRUE, info = kind)
+        expect_no_match(text, "after between-sample normalisation", info = kind)
+    }
 })
 
 test_that("RUVs on genes: \"filtered\" only when the expression filter is recorded as applied", {
@@ -228,4 +241,68 @@ test_that("the metabolomics publication copy takes the significant-metabolite co
         force = TRUE))))
     expect_true(file.exists(file.path(paths$results_summary_dir, "Publication_tables",
         "da_metabolomics_num_sig_de_molecules.tab")))
+})
+
+# The configuration copy a project holds has a default for every step, run or not. These are the sections of the shipped
+# config.ini as the settings writer prints them for a run that recorded no RUV-III k, with values no report would state
+# by chance.
+ux3_default_settings <- function() {
+    ini <- system.file("config", "config.ini", package = "MultiScholaR")
+    if (!nzchar(ini)) ini <- testthat::test_path("..", "..", "inst", "config", "config.ini")
+    sections <- list()
+    name <- NULL
+    for (line in trimws(readLines(ini, warn = FALSE))) {
+        if (grepl("^\\[.*\\]$", line)) {
+            name <- gsub("^\\[|\\]$", "", line)
+        } else if (!is.null(name) && grepl("^[A-Za-z_0-9]+\\s*=", line)) {
+            sections[[name]][[trimws(sub("=.*$", "", line))]] <- trimws(sub("^[^=]*=", "", line))
+        }
+    }
+    distinct <- c(peptides_intensity_cutoff_percentile = "17.37", peptides_proportion_of_samples_below_cutoff = "0.8317",
+        peptides_per_sample_cutoff = "4321", peptides_per_protein_cutoff = "9173", peptidoforms_per_protein_cutoff = "8263",
+        groupwise_percentage_cutoff = "67.19", max_groups_percentage_cutoff = "68.23",
+        proteins_intensity_cutoff_percentile = "13.57", metabolites_intensity_cutoff_percentile = "19.31",
+        metabolites_proportion_of_samples_below_cutoff = "0.7129", lipids_intensity_cutoff_percentile = "23.41",
+        lipids_proportion_of_samples_below_cutoff = "0.6143", ruv_number_k = "77")
+    sections <- lapply(sections, function(section) {
+        hit <- intersect(names(section), names(distinct))
+        section[hit] <- distinct[hit]
+        section
+    })
+    sections <- MultiScholaR:::studyParameterUsedValues(sections,
+        list(normaliseBetweenSamplesFn = list(normalisation_method = "none")))
+    lines <- lapply(sections, function(section) sprintf("  %s = %s", names(section), unlist(section)))
+    # the first lines belong to the [normaliseBetweenSamples] section the study file has already opened
+    c(lines$normaliseBetweenSamples, unlist(lapply(setdiff(names(lines), c("deAnalysisParameters",
+        "normaliseBetweenSamples")), function(section) c(paste0("[", section, "]"), lines[[section]]))))
+}
+
+# The record of a run whose between-sample normalisation was "none" and that ran no RUV-III: as the application
+# records it, the protein normalisation step holds `ruv_k` as NA.
+ux3_without_normalisation <- function(steps) lapply(steps, function(step) {
+    if (identical(step$state, "normalized")) {
+        step$operation <- "normalization-ruv"
+        step$parameters <- c(step$parameters, list(ux3_param("ruv_k", NA)))
+    }
+    step$parameters <- lapply(step$parameters, function(parameter) {
+        if (parameter$name %in% c("norm_method", "normalisation_method")) ux3_param(parameter$name, "none") else parameter
+    })
+    if (!is.null(step$outcomes$norm_method)) step$outcomes$norm_method <- "none"
+    step
+})
+
+test_that("a run without RUV-III, normalisation, imputation or filters prints no default and no unused value", {
+    settings <- ux3_default_settings()
+    expect_false(any(grepl("ruv_number_k|cyclicloess", settings)))
+    for (kind in setdiff(names(ux3_templates), "trx")) for (scenario in c("skipped", "undone")) {
+        lines <- ux3_render(kind, scenario, method = "none", settings = settings,
+            steps = ux3_without_normalisation(ux3_steps(kind)))
+        ux3_clean(lines, paste(kind, scenario, "defaults"))
+        text <- paste(lines, collapse = "\n")
+        for (bad in c("default shown", "ruv_number_k", "cyclicloess", "17\\.37", "0\\.8317", "\\b4321\\b", "\\b9173\\b",
+            "\\b8263\\b", "67\\.19", "68\\.23", "13\\.57", "19\\.31", "0\\.7129", "23\\.41", "0\\.6143")) {
+            expect_false(grepl(bad, text), info = paste(kind, scenario, "has", bad, ":",
+                paste(grep(bad, lines, value = TRUE), collapse = " / ")))
+        }
+    }
 })

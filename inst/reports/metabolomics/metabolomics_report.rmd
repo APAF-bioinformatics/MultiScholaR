@@ -458,7 +458,7 @@ ExtractStudyParametersNew <- function(study_params) {
     } else if (!is.null(s4_ruv$ruv_number_k) && !is.na(s4_ruv$ruv_number_k)) {
       as.numeric(s4_ruv$ruv_number_k)
     } else {
-      2
+      NA_real_ # not recorded
     },
 
     # DE Analysis S4 parameters
@@ -476,7 +476,7 @@ ExtractStudyParametersNew <- function(study_params) {
     ui_enrichment_up_lfc = if(is.null(ui_enrich$up_log2fc_cutoff) || is.na(ui_enrich$up_log2fc_cutoff)) 0 else as.numeric(ui_enrich$up_log2fc_cutoff),
     ui_enrichment_down_lfc = if(is.null(ui_enrich$down_log2fc_cutoff) || is.na(ui_enrich$down_log2fc_cutoff)) 0 else as.numeric(ui_enrich$down_log2fc_cutoff),
     ui_enrichment_q_value_cutoff = suppressWarnings(as.numeric(ui_enrich$q_value_cutoff %||% NA)),
-    ui_enrichment_database_source = ui_enrich$database_source %||% "KEGG",
+    ui_enrichment_database_source = ui_enrich$database_source %||% NA_character_,
 
     # Contrasts
     contrasts = contrasts

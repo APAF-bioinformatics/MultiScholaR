@@ -199,13 +199,22 @@ reportNormalisationRemovedText <- function(facts, states, field = "samples_remov
         if (length(removed) == 1L) "was" else "were", " removed at normalisation: ", reportNameList(removed), ".")
 }
 
-#' The log2 transformation of a protein table at import, as the design step recorded it (LFQ, TMT).
+#' The words for Figure 1's normalised stage. With no recorded method no normalisation is claimed.
 #' @noRd
 reportNormalisedStageText <- function(method) {
+    if (!reportRecorded(as.character(method)[1L])) {
+        return("after the between-sample normalisation step (its method is not recorded)")
+    }
     if (identical(as.character(method)[1L], "none")) return(paste("after the between-sample normalisation step, at",
         "which no normalisation was applied"))
     "after between-sample normalisation"
 }
+
+#' What is said of the batch-effect checks when the record does not show which were run.
+#' @noRd
+reportBatchChecksUnknownText <- function() paste("Which batch-effect checks were run is not recorded for this analysis.",
+    "This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores,",
+    "relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups.")
 
 #' The samples the DIA protein roll-up left out, from its record; empty when it left none out.
 #' @noRd
@@ -216,8 +225,13 @@ reportDroppedSamplesText <- function(facts) {
     paste0(if (n == 1L) "One sample" else paste(n, "samples"), " had too few peptides to quantify at the protein ",
         "roll-up and ", if (n == 1L) "was" else "were", " left out of every later step: ", reportNameList(names), ".")
 }
+#' A share of features used as controls, or that it is not recorded.
+#' @noRd
 reportShareText <- function(value) if (reportRecorded(value))
     paste0(value, "% (shown rounded to three decimals)") else "which is not recorded"
+
+#' The log2 transformation of a protein table at import, as the design step recorded it (LFQ, TMT).
+#' @noRd
 reportImportLog2Text <- function(facts) {
     transform <- as.character(reportStepParameter(reportStep(facts, "protein_s4_initial"), "transform") %||% "")[1L]
     if (grepl("^log2\\(x\\); 0 missing$", transform)) {
