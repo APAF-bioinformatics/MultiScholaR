@@ -1,0 +1,24 @@
+{
+ "requested_by": "Independent re-check of the design folder and session side at 392756fb: whether the advice of the refusal can be followed in a reopened project",
+ "label": "audit-designio-1225-d4",
+ "package_commit": "35b379b9ff4971da15753f640ca913ad1d7f2e63",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr4-w-lfq.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
