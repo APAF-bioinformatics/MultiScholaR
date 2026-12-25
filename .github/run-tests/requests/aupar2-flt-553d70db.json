@@ -1,0 +1,18 @@
+{
+  "requested_by": "Re-audit of the session repair; synthetic data: loads that fail halfway, a slow upload, the RNA journey",
+  "label": "aupar2-flt",
+  "package_commit": "553d70db0c431941d391140f461e048e49dd2931",
+  "base_commit": "none",
+  "tests": [
+    "test-zz2-faults.R",
+    "test-zz2-early.R",
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
