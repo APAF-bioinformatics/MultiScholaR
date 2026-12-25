@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux fix2: session and design tests on the merged proteomics head after the second .rds repairs",
+  "label": "ux2p-unit3",
+  "package_commit": "f7bc233c841767d40a6212ff984b7791909fa4f6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-rds.R",
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix2-session-prot.R",
+    "test-omic-da-module.R",
+    "test-omics-module-globals.R",
+    "test-omic-gui-config.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-ux-fix-export.R",
+    "test-ux-fix2-session-h2.R",
+    "test-workflow-omics-sessions.R",
+    "test-ux-fix2-da-session-origin.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lobstr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
