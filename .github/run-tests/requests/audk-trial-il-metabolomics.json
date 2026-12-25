@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audk-trial-il-metabolomics",
+  "label": "audk-trial-il-metabolomics",
+  "package_commit": "34fdd9a23f033381acfa84aa37d9bc62b50b6622",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUG": "metabolomics:metab_lc:swap",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
