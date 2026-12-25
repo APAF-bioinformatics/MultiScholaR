@@ -2701,7 +2701,7 @@ test_that("(VAL-1257 M1) lipidomics and metabolomics: a set of pooled runs does 
     real <- kit129OmicsObject
     mode <- list(set = TRUE, replicates = FALSE)
     pooled_object <- function(omic = "lipidomics", ..., technical = FALSE) {
-        kit129OmicsPools(real(omic, ..., technical = technical), mode$set, mode$replicates)
+        kit129OmicsPools(real(omic, ..., technical = technical || mode$replicates), mode$set, mode$replicates)
     }
     environment(kit129OmicsOwner) <- list2env(list(kit129OmicsObject = pooled_object), parent = environment(kit129OmicsOwner))
     environment(kit129OmicsRunPath) <- list2env(list(kit129OmicsOwner = kit129OmicsOwner), parent = environment(kit129OmicsRunPath))
@@ -2740,7 +2740,7 @@ test_that("(VAL-1257 M1) lipidomics and metabolomics: a set of pooled runs does 
         fixture <- kit129OmicsOwner(omic)
         table <- omicNormRuvMarkTable(omicNormRuvRunTable(omic), omicNormRuvHeadTechnicalReplicates(fixture$owner))
         option <- Find(function(option) identical(option$id, "groups_all_features"), table$options)
-        expect_null(option$not_offered, info = omic)
+        expect_null(option$unavailable_now, info = omic)
         expect_false(identical(option$status, "unavailable"), info = omic)
         # real replicates among the ordinary samples still count, beside the pool set
         mode$replicates <- TRUE
@@ -2822,6 +2822,7 @@ test_that("(VAL-1257 N1) an ordinary group called Pool takes part in the control
         object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
         object@design_matrix$group <- ifelse(object@design_matrix$group == "treated", name, "control")
         object@design_matrix$sample_role <- "sample"
+        rownames(object@design_matrix) <- NULL
         kit129Quiet(getNegCtrlProtAnova(object, ruv_grouping_variable = "group", percentage_as_neg_ctrl = 20,
             ruv_qval_cutoff = 0.05, ruv_fdr_method = "BH"))
     }
@@ -2837,4 +2838,42 @@ test_that("(VAL-1257 N1) an ordinary group called Pool takes part in the control
         expect_false(any(vapply(kept, is.null, logical(1))), info = omic)
         expect_identical(kept, features("B"), info = omic)
     }
+})
+
+# VAL-1260: the recorded value of the warning that the factors follow the groups is that of the ordinary samples.
+test_that("(VAL-1260) classic proteomics and transcriptomics: the recorded warning value leaves pooled samples out", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    declared <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL))
+    out <- kit129ProtRunPath(declared, "a=grouptreated-groupcontrol", object = kit129ProtPools(FALSE))
+    factors <- kit129Quiet(computeProtRuvModelFactors(out$normalised, ruv_k = 1L, ruv_k_rule = "user", ruv_grouping_variable = "group"))
+    design <- out$normalised@design_matrix
+    value <- function(rows) {
+        W <- factors$W[intersect(rownames(factors$W), design$Run[rows]), , drop = FALSE]
+        max(ruvFactorGroupAssociations(W, as.character(design$group[match(rownames(W), design$Run)])))
+    }
+    ordinary <- value(design$sample_role == "sample")
+    expect_equal(out$value$ruv_result$ruv_group_association$ruv_group_association, ordinary, tolerance = 1e-12)
+    expect_false(isTRUE(all.equal(ordinary, value(TRUE))))
+
+    real <- trxAssayInputs
+    probe <- kit129TrxOwner()
+    pooled <- utils::tail(real(readTrxWorkflowState(probe$owner, getWorkflowStateReference(probe$owner)))$design$Run, 3L)
+    local_mocked_bindings(trxAssayInputs = function(object) {
+        x <- real(object)
+        x$design$sample_role <- ifelse(x$design$Run %in% pooled, "pooled", "sample")
+        x$design$group <- ifelse(x$design$Run %in% pooled, "Pool", as.character(x$design$group))
+        x
+    })
+    fixture <- kit129TrxOwner()
+    run <- kit129Quiet(runTrxReferenceRuvs(fixture$owner, NULL, list(),
+        design_parameters = trxRuvDesignParameters("groups_all_features", 1L, "user")))
+    state <- kit129Quiet(withWorkflowStateScope(fixture$owner, function() {
+        ruvs <- trxStateRuvs(fixture$owner, getWorkflowStateReference(fixture$owner))
+        list(W = as.matrix(ruvs$W), design = readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, fixture$owner)$design_matrix)
+    }))
+    groups <- ifelse(state$design$Run %in% pooled, "Pool", as.character(state$design$group))[match(rownames(state$W), state$design$Run)]
+    kept <- !rownames(state$W) %in% pooled
+    expect_equal(run$value$outcomes$ruv_group_association,
+        max(ruvFactorGroupAssociations(state$W[kept, , drop = FALSE], groups[kept])), tolerance = 1e-12)
+    expect_false(isTRUE(all.equal(run$value$outcomes$ruv_group_association, max(ruvFactorGroupAssociations(state$W, groups)))))
 })
