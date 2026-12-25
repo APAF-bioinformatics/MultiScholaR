@@ -1,0 +1,25 @@
+{
+ "requested_by": "Audit: the lane tests at d0ca31ed (probe files added only)",
+ "label": "audit-da-d-tests-1",
+ "package_commit": "20f6e87ab754dafd618e7031c2fdf7a05687983e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-da-reaudit2.R",
+  "test-ux-fix2-da-reaudit.R",
+  "test-omic-da-module.R",
+  "test-ux-fix2-da-before-columns.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
