@@ -1,0 +1,50 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: r3-groups2",
+  "package_commit": "a9a67dad71aa951d06a14ec89de30f2fd36b2d70",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-foreign",
+        "prot_lfq",
+        "groups"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-foreign-prot_lfq-groups"
+      },
+      "out": "ux-out/audit-foreign-prot_lfq-groups",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-foreign",
+        "prot_tmt",
+        "groups"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-foreign-prot_tmt-groups"
+      },
+      "out": "ux-out/audit-foreign-prot_tmt-groups",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
