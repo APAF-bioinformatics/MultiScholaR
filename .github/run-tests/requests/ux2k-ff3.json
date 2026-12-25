@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: rds protein counts test on the code before (fail-first); synthetic data",
+  "label": "ux2k-ff3",
+  "package_commit": "dbfafb1f074d714bafc2929985b8f27dafeca341",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-audit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
