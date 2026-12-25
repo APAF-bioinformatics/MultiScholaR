@@ -354,3 +354,144 @@ test_that("a replay names the samples with no batch once, and says nothing about
   expect_length(rna, 1L)
   expect_match(rna[[1L]], "no value in", fixed = TRUE)
 })
+
+# A folder is refused when it was saved from another omic, and what an older folder cannot tell is said.
+
+.uxom_wide <- c("lipidomics", "metabolomics", "transcriptomics")
+
+# A saved folder of `omic`, copied so that it can be changed.
+.uxom_folder <- function(omic, env = parent.frame()) {
+  if (identical(omic, "proteomics")) return(.uxdf_folder("LFQ", env)$folder)
+  copy <- withr::local_tempdir(.local_envir = env)
+  file.copy(list.files(.uxds_project(omic, env)$folder, full.names = TRUE), copy)
+  copy
+}
+
+# As a folder saved before the omic was recorded.
+.uxom_older <- function(folder) {
+  file <- file.path(folder, "manifest.json")
+  if (file.exists(file)) {
+    manifest <- jsonlite::read_json(file)
+    manifest$omic_type <- NULL
+    jsonlite::write_json(manifest, file, auto_unbox = TRUE)
+  }
+  folder
+}
+
+.uxom_record <- function(project) {
+  list(files = tools::md5sum(list.files(project$folder, full.names = TRUE, recursive = TRUE)),
+    history = project$workflow$state_manager$getHistory(),
+    design = shiny::isolate(project$workflow$design_matrix),
+    columns = shiny::isolate(project$workflow$column_mapping))
+}
+
+for (target in .uxom_wide) local({
+  target <- target
+  test_that(sprintf("a folder saved from another omic is refused and nothing changes (into %s)", target), {
+    skip_if_not(workflowOwnerCapable())
+    seen <- .uxds_events()
+    project <- .uxds_project(target)
+    for (source in setdiff(c("proteomics", .uxom_wide), target)) {
+      folder <- .uxom_folder(source)
+      seen$events <- character()
+      before <- .uxom_record(project)
+      .uxds_import(project, folder)
+      said <- paste(seen$events, collapse = " | ")
+      expect_true(grepl(sprintf("saved from %s data and this is a %s project", source, target), said, fixed = TRUE),
+        info = paste(source, said))
+      expect_identical(.uxom_record(project), before, info = source)
+    }
+  })
+})
+
+test_that("a wide-omic folder is refused on the proteomics Design page, older or not", {
+  skip_if_not(workflowOwnerCapable())
+  .uxds_events()
+  for (source in .uxom_wide) {
+    folder <- .uxom_folder(source)
+    for (older in c(FALSE, TRUE)) {
+      if (older) .uxom_older(folder)
+      resolved <- suppressMessages(resolveProtDesignImportArtifacts(folder))
+      expect_false(resolved$ok)
+      expect_false(isTRUE(resolved$designOnly))
+      expect_match(resolved$errorMessage, paste0("saved from .*", source, ".* data and this is a proteomics project"))
+    }
+  }
+  expect_true(resolveProtDesignImportArtifacts(.uxom_folder("proteomics"))$ok)
+})
+
+test_that("an older folder that records no omic is judged on its columns, or the user is told", {
+  skip_if_not(workflowOwnerCapable())
+  seen <- .uxds_events()
+  project <- .uxds_project("lipidomics")
+  folder <- .uxom_older(.uxom_folder("metabolomics"))
+  .uxds_import(project, folder)
+  expect_true(any(grepl("saved from metabolomics data", seen$events, fixed = TRUE)))
+  seen$events <- character()
+  .uxds_import(project, .uxom_older(.uxom_folder("lipidomics")))
+  expect_true(any(grepl("whether it was saved from lipidomics or transcriptomics data", seen$events, fixed = TRUE)),
+    info = paste(seen$events, collapse = " | "))
+  expect_false(any(grepl("^error", seen$events)))
+})
+
+for (omic in .uxom_wide) local({
+  omic <- omic
+  test_that(sprintf("a folder without column_mapping.json shows which columns were taken (%s)", omic), {
+    skip_if_not(workflowOwnerCapable())
+    seen <- .uxds_events()
+    project <- .uxds_project(omic)
+    folder <- .uxom_folder(omic)
+    id <- names(.uxds_table(list.files(folder, pattern = "^data_cln", full.names = TRUE)[[1L]]))[[1L]]
+    unlink(file.path(folder, "column_mapping.json"))
+    .uxds_import(project, folder)
+    expect_true(any(grepl(sprintf("identifiers from the column '%s'", id), seen$events, fixed = TRUE)),
+      info = paste(seen$events, collapse = " | "))
+    expect_false(any(grepl("^error", seen$events)), info = paste(seen$events, collapse = " | "))
+  })
+
+  test_that(sprintf("a file that cannot be read or used is refused in plain words (%s)", omic), {
+    skip_if_not(workflowOwnerCapable())
+    seen <- .uxds_events()
+    project <- .uxds_project(omic)
+    refused <- function(change) {
+      folder <- .uxom_folder(omic)
+      change(folder)
+      seen$events <- character()
+      before <- .uxom_record(project)
+      .uxds_import(project, folder)
+      expect_identical(.uxom_record(project), before)
+      paste(grep("^error", seen$events, value = TRUE), collapse = " | ")
+    }
+    said <- refused(function(folder) writeLines("{\"sample_columns\":", file.path(folder, "column_mapping.json")))
+    expect_match(said, "The file column_mapping.json could not be read", fixed = TRUE)
+    said <- refused(function(folder) {
+      design <- .uxds_table(file.path(folder, "design_matrix.tab"))
+      design$group <- NULL
+      .uxds_write(design, file.path(folder, "design_matrix.tab"))
+    })
+    expect_match(said, "group", fixed = TRUE)
+    expect_false(grepl("object 'group' not found|mutate", said), info = said)
+    build <- project$config$design$build_object
+    project$config$design$build_object <- function(...) stop("invalid class \"X\" object: raw text")
+    said <- refused(function(folder) NULL)
+    expect_match(said, "design file and data tables do not fit together", fixed = TRUE)
+    expect_false(grepl("invalid class", said, fixed = TRUE), info = said)
+    project$config$design$build_object <- build
+    # No sample column can be found without the file that records them.
+    said <- refused(function(folder) {
+      unlink(file.path(folder, "column_mapping.json"))
+      design <- .uxds_table(file.path(folder, "design_matrix.tab"))
+      design$Run <- paste0("x_", design$Run)
+      .uxds_write(design, file.path(folder, "design_matrix.tab"))
+    })
+    expect_match(said, "has no column_mapping.json and no column of data_cln_", fixed = TRUE)
+  })
+})
+
+test_that("a saved design records its omic in manifest.json", {
+  skip_if_not(workflowOwnerCapable())
+  .uxds_events()
+  for (omic in .uxom_wide) {
+    expect_identical(jsonlite::read_json(file.path(.uxom_folder(omic), "manifest.json"))$omic_type, omic)
+  }
+})
