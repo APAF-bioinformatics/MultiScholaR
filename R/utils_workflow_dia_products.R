@@ -1118,6 +1118,10 @@ qcUndoPlan <- function(manager, target = NULL) {
     back <- if (is.null(target)) history[[length(history) - 1L]] else target(history)
     position <- match(back, history)
     if (length(back) != 1L || is.na(position) || position >= length(history)) return(NULL)
+    # Quality control never goes back past the table it starts from: the design step (TMT, LFQ), else the imported data.
+    start <- match(c("protein_s4_initial", "raw_data_s4"), history)
+    start <- start[!is.na(start)]
+    if (length(start) && position < start[[1L]]) return(NULL)
     list(back = back, undone = history[(position + 1L):length(history)])
 }
 

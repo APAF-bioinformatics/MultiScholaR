@@ -23,6 +23,17 @@ test_that("the QC Undo button's state is sent again when the button is drawn", {
     })
 })
 
+test_that("Undo is not offered back past the table quality control starts from", {
+    owner <- function(history) list(getHistory = function() as.list(history))
+    nothing <- "Nothing to undo on this tab"
+    expect_identical(qcUndoLabel(owner(c("initial", "raw_data_s4"))), nothing)
+    expect_identical(qcUndoLabel(owner(c("initial", "raw_data_s4", "protein_s4_initial"))), nothing)
+    expect_null(qcUndoConfirmText(owner(c("initial", "raw_data_s4"))))
+    expect_identical(qcUndoLabel(owner(c("initial", "raw_data_s4", "qvalue_filtered"))), "Undo last step (Q-value Filter)")
+    expect_identical(qcUndoLabel(owner(c("initial", "raw_data_s4", "protein_s4_initial", "protein_accession_cleaned"))),
+        "Undo last step (Accession Cleanup)")
+})
+
 test_that("the proteomics Run button's state is sent again when the button is drawn", {
     sent <- logical()
     testthat::local_mocked_bindings(toggleState = function(id, condition = TRUE, ...) sent[[length(sent) + 1L]] <<- condition,
