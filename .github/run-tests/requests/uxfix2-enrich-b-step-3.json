@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux-fix2 enrich lane: app walk rerun 2 (helpers need to start from a test file)",
+  "label": "ux-fix2 enrich step run 3",
+  "package_commit": "7919ca654d0c52165e7fc78f5b35c104b4ba57fe",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/step-run.R",
+      "args": [],
+      "env": {},
+      "out": "ux-out",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
