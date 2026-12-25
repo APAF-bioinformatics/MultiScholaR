@@ -1,0 +1,24 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: probe: what the proteomics Undo and Run buttons are on first opening",
+ "label": "fix2-io-bsprobe-cc939c0e",
+ "package_commit": "cc939c0eca632ccfa50dcbde86bd4fe5172462ba",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-button-state.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 30,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
