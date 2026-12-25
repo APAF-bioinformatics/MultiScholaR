@@ -105,7 +105,8 @@ setMethod(
     # This ensures we have the grouping information needed for Pool/QC detection
     design_matrix_for_anova <- design_matrix |>
       column_to_rownames(sample_id) |>
-      dplyr::select(!!sym(ruv_grouping_variable))
+      # VAL-1257: with the sample types, so that they decide, not a group's name.
+      dplyr::select(!!sym(ruv_grouping_variable), dplyr::any_of(OMICS_SAMPLE_ROLE_COLUMN))
 
     # VAL-1257: pooled and QC samples take no part in choosing the controls.
     left_out <- omicsExcludedRuns(design_matrix, sample_id)

@@ -20,13 +20,13 @@ OMICS_EXPERIMENT_WORDS <- paste0("^(vector|control|ctrl|beads?|guide|s?g?rna|sgr
 #' and a word may end in a number. A group name also suggests a type where it only holds "pool", "QC" or "blank" (what
 #' the lipid and metabolite filters read before the design had sample types). A suggestion does nothing by itself.
 #' @param run Sample names. @param group Their group names (NA where none).
-#' @return One value of `OMICS_SAMPLE_ROLES` per sample.
+#' @return One value of `OMICS_SAMPLE_ROLES` per sample, or "solvent" (ask, suggest no type).
 #' @noRd
 suggestOmicsSampleRole <- function(run, group = rep(NA_character_, length(run))) {
     spelled <- function(x) gsub("quality[^[:alnum:]]*control", "qc", tolower(x))
     words <- function(x) strsplit(spelled(x), "[^[:alnum:]]+")
     group <- ifelse(is.na(group), "", as.character(group))
-    patterns <- c(blank = "^((solvent|process|method|extraction)?blanks?|blk|solvent)[0-9]*$", empty = "^empty[0-9]*$",
+    patterns <- c(blank = "^((solvent|process|method|extraction)?blanks?|blk)[0-9]*$", empty = "^empty[0-9]*$",
         qc = "^((lt|st|s)?qcs?([0-9]+[a-z]?)?|qualitycontrol[0-9]*|(pool(ed)?qc|qcpool(ed)?)[0-9]*)$",
         pooled = "^(pool(ed)?[a-z]?|pool(ed)?samples?|samplepool(ed)?)[0-9]*$")
     mapply(function(found, named) {
@@ -36,6 +36,8 @@ suggestOmicsSampleRole <- function(run, group = rep(NA_character_, length(run)))
         if (grepl("blank", named, ignore.case = TRUE)) return("blank")
         if (grepl("qc", spelled(named))) return("qc")
         if (grepl("pool", named, ignore.case = TRUE)) return("pooled")
+        # A bare "solvent" can be a blank or a vehicle control: the user is asked and no type is suggested.
+        if (any(grepl("^solvent[0-9]*$", found))) return("solvent")
         "sample"
     }, words(paste(run, group)), group, USE.NAMES = FALSE)
 }

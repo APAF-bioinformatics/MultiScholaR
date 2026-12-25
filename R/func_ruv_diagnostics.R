@@ -900,7 +900,7 @@ ruvDiagDesignColumns <- function(design, group_column, keep = rep(TRUE, nrow(des
     checkmate::assert_data_frame(design)
     checkmate::assert_choice(group_column, names(design))
     fixed <- c(group_column, "batch", "replicates", technical_column, "factor1", "factor2", "factor3")
-    left_out <- c(sample_column, "tech_reps", factor_names, grep("^W_?[0-9]+$", names(design), value = TRUE))
+    left_out <- c(sample_column, "tech_reps", OMICS_SAMPLE_ROLE_COLUMN, factor_names, grep("^W_?[0-9]+$", names(design), value = TRUE))
     ordered <- setdiff(unique(c(intersect(fixed, names(design)), names(design))), left_out)
     values <- lapply(stats::setNames(nm = ordered), function(name) {
         labels <- trimws(as.character(design[[name]][keep]))

@@ -1373,7 +1373,8 @@ computeRuvCovariates <- function(theObject, k, controls, ruv_grouping_variable =
   Y <- t(matrix[, sample_ids, drop = FALSE])
   replicate_blocks <- resolveProtRuvReplicateBlocks(design_matrix, sample_id, theObject@group_id,
     theObject@technical_replicate_id, ruv_grouping_variable)
-  block <- resolveProtTechnicalReplicateBlock(design_matrix, theObject@group_id, theObject@technical_replicate_id)
+  block <- resolveProtTechnicalReplicateBlock(omicsOrdinaryRows(design_matrix), theObject@group_id,
+    theObject@technical_replicate_id)
   M <- getRuvIIIReplicateMatrixHelper(replicate_blocks$design, !!sym(sample_id), .ruv_replicate_block)
   M <- M[sample_ids, , drop = FALSE]
   ruv_res <- ruv::RUVIII(Y = Y, M = M, ctl = controls, k = k, return.info = TRUE)
@@ -1711,7 +1712,8 @@ protRuvModelReplicateSets <- function(theObject, ruv_design, grouping) {
     invalid(sprintf("ruv_design must be one of %s on the classic route's new design", paste(designs, collapse = ", ")))
   }
   if (ruv_design %in% c("groups_all_features", "supplied_controls", RUV_BATCH_DESIGNS)) return(grouping)
-  design_matrix <- theObject@design_matrix
+  # VAL-1257: pooled and QC runs marked together are not replicates of a biological sample.
+  design_matrix <- omicsOrdinaryRows(theObject@design_matrix)
   technical <- resolveProtTechnicalReplicateBlock(design_matrix, theObject@group_id, theObject@technical_replicate_id)
   if (!isTRUE(technical$technical)) {
     if (identical(ruv_design, "first_pass_nulls")) return(grouping)

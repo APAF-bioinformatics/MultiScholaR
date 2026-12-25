@@ -300,7 +300,8 @@ setMethod(
                     } else {
                         design_matrix_filtered |>
                             tibble::column_to_rownames(var = sample_id) |>
-                            dplyr::select(dplyr::all_of(ruv_grouping_variable_final))
+                            # VAL-1257: with the sample types, so that they decide, not a group's name.
+                            dplyr::select(dplyr::all_of(ruv_grouping_variable_final), dplyr::any_of(OMICS_SAMPLE_ROLE_COLUMN))
                     }
                 },
                 error = function(e) {

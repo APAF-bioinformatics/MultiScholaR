@@ -142,7 +142,7 @@ ruvDaAdjustmentStatus <- function(design, formula_string, k, grouping, group_id,
                                   omic = "proteomics", replicate_structure = NA_character_) {
   k <- as.integer(k %||% 0L)
   if (!is.finite(k) || k < 1L) return(list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_, caveat = NA_character_))
-  design <- as.data.frame(design)
+  design <- omicsOrdinaryRows(as.data.frame(design))
   grouping <- if (!is.null(grouping) && grouping %in% colnames(design)) grouping else group_id
   terms <- intersect(all.vars(stats::as.formula(formula_string)), colnames(design))
   # RUV's replicate sets are the biological units only where the applied correction recorded `technical_replicates` (the

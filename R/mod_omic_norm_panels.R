@@ -1023,7 +1023,7 @@ omicNormRuvHeadTechnicalReplicates <- function(manager) {
         reference <- getWorkflowStateReference(manager)
         if (is.null(reference)) return(FALSE)
         spec <- readWorkflowStateMetadata(manager, reference)$data
-        design <- as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix))
+        design <- omicsOrdinaryRows(as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix)))
         isTRUE(resolveProtTechnicalReplicateBlock(design, spec$slots$group_id %||% NA_character_,
             spec$slots$technical_replicate_id %||% NA_character_, check = FALSE)$technical)
     }), error = function(error) FALSE)

@@ -55,8 +55,9 @@ omicsBuilderSampleRoleLines <- function(design, removed, omic = NULL) {
         if (!named) ", and no sample or group name suggests one", ". If some samples are, select them here and set their type."),
         if (length(groups)) omicsNoComparisonText(groups)))
     c(omicsSampleRoleText(roles, omic = omic),
-        if (length(suggested)) sprintf(paste("Suggested by their names, not applied yet: %s. Save Design asks you to",
-            "confirm them."), omicsSuggestedRoleList(suggested)),
+        if (any(suggested != "solvent")) sprintf(paste("Suggested by their names, not applied yet: %s. Save Design asks",
+            "you to confirm them."), omicsSuggestedRoleList(suggested)),
+        if (any(suggested == "solvent")) omicsSolventText(suggested),
         if (length(groups)) omicsNoComparisonText(groups))
 }
 
@@ -71,6 +72,14 @@ omicsSuggestedRoleList <- function(suggested) {
     paste(listed[nzchar(listed)], collapse = "; ")
 }
 
+#' The line for names that say only "solvent"; NULL without one.
+#' @noRd
+omicsSolventText <- function(suggested) {
+    found <- names(suggested)[suggested == "solvent"]
+    if (length(found)) sprintf(paste("These names say solvent, which can be a blank or a vehicle control: %s. No type is",
+        "suggested for them."), paste(found, collapse = ", "))
+}
+
 #' The design with the user's answer to the suggestions written into its `sample_role` column: the suggested types, or
 #' (`keep`) "sample" for every suggested one.
 #' @noRd
@@ -78,7 +87,8 @@ omicsAnswerSampleRoles <- function(design, suggested, keep) {
     if (!omicsDesignDeclaresRoles(design)) design[[OMICS_SAMPLE_ROLE_COLUMN]] <- rep(NA_character_, nrow(design))
     design[[OMICS_SAMPLE_ROLE_COLUMN]] <- as.character(design[[OMICS_SAMPLE_ROLE_COLUMN]])
     at <- match(names(suggested), as.character(design$Run))
-    design[[OMICS_SAMPLE_ROLE_COLUMN]][at] <- if (keep) "sample" else unname(suggested)
+    design[[OMICS_SAMPLE_ROLE_COLUMN]][at] <- if (keep) "sample" else
+        ifelse(suggested == "solvent", "sample", unname(suggested))
     design
 }
 
@@ -90,16 +100,20 @@ omicsSampleRoleQuestion <- function(ns, design, suggested, contrasts, removed = 
     dropped <- if (length(groups) && is.data.frame(contrasts) && nrow(contrasts)) {
         contrasts$contrast_name[omicsBuilderContrastsNaming(contrasts, groups, as.character(design$group))]
     }
+    typed <- any(suggested != "solvent")
+    solvent <- omicsSolventText(suggested)
     shiny::modalDialog(
         title = "Are these samples pooled, QC, blank or empty?",
-        lapply(c(sprintf("Their names suggest it. %s.", omicsSuggestedRoleList(suggested)),
-            paste("If you use these types: pooled and QC samples are", omicsLeftOutSentence(omic), "Blank and empty samples are removed."),
+        lapply(c(if (typed) c(sprintf("Their names suggest it. %s.", omicsSuggestedRoleList(suggested)),
+                paste("If you use these types: pooled and QC samples are", omicsLeftOutSentence(omic),
+                    "Blank and empty samples are removed.")),
+            if (!is.null(solvent)) paste(solvent, if (typed) "Both buttons below keep them as ordinary samples."),
             if (length(dropped)) sprintf("These comparisons will then be left out: %s.", paste(dropped, collapse = ", ")),
-            paste("If you keep them all as ordinary samples, every sample is analysed. To mix the two, press Cancel and",
-                "set the types on this page.")), shiny::p),
+            paste("If you keep them all as ordinary samples, every sample is analysed.", if (typed) "To mix the two,"
+                else "To give a sample another type,", "press Cancel and set the types on this page.")), shiny::p),
         footer = shiny::tagList(shiny::modalButton("Cancel"),
             shiny::actionButton(ns("sample_roles_keep"), "Keep all as ordinary samples and save"),
-            shiny::actionButton(ns("sample_roles_use"), "Use these types and save")))
+            if (typed) shiny::actionButton(ns("sample_roles_use"), "Use these types and save")))
 }
 
 #' @noRd
@@ -114,6 +128,16 @@ omicsNoComparisonText <- function(groups) {
 omicsBuilderContrastsNaming <- function(contrasts, groups, all = groups) {
     contrasts$numerator %in% groups | contrasts$denominator %in% groups |
         omicsContrastsNaming(contrasts$numerator, groups, all) | omicsContrastsNaming(contrasts$denominator, groups, all)
+}
+
+#' Which samples the user (or an imported file) has said are ordinary in this session: a move to another group does not
+#' ask about them again.
+#' @noRd
+omicsRememberOrdinary <- function(state, runs, ordinary = TRUE) {
+    kept <- state$kept_ordinary
+    if (!is.environment(kept)) return(invisible(NULL))
+    kept$runs <- if (ordinary) union(kept$runs, as.character(runs)) else setdiff(kept$runs, as.character(runs))
+    invisible(NULL)
 }
 
 #' The panel's observers and output.
@@ -143,7 +167,7 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
         known <- shiny::isolate(seen())
         seen(union(known, keys))
         if (is.null(known) || !omicsDesignDeclaresRoles(design)) return()
-        renamed <- !keys %in% known & omicsSampleRoleValues(design[[OMICS_SAMPLE_ROLE_COLUMN]]) %in% "sample" &
+        renamed <- !keys %in% known & !as.character(design$Run) %in% state$kept_ordinary$runs & omicsSampleRoleValues(design[[OMICS_SAMPLE_ROLE_COLUMN]]) %in% "sample" &
             suggestOmicsSampleRole(as.character(design$Run), group) != "sample"
         if (!any(renamed)) return()
         design[[OMICS_SAMPLE_ROLE_COLUMN]] <- as.character(design[[OMICS_SAMPLE_ROLE_COLUMN]])
@@ -169,6 +193,7 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
         design[[OMICS_SAMPLE_ROLE_COLUMN]] <- as.character(design[[OMICS_SAMPLE_ROLE_COLUMN]])
         design[[OMICS_SAMPLE_ROLE_COLUMN]][as.character(design$Run) %in% input$sample_role_runs] <- input$sample_role_type
         state$design_matrix(design)
+        omicsRememberOrdinary(state, input$sample_role_runs, identical(input$sample_role_type, "sample"))
         shiny::updateSelectizeInput(session, "sample_role_runs", selected = character(0))
     })
     invisible(NULL)
