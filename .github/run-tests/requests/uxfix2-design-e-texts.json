@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: design tests with the new refusal texts",
+  "label": "uxfix2-design-e-texts",
+  "package_commit": "4dc60c1cb83f36d6c0b26f0ebd4b6eee45a46d74",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
