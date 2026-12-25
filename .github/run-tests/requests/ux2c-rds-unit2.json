@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2: the .rds unit tests after test fixes, with the recorded RUV factors printed",
+  "label": "ux2c-rds-unit2",
+  "package_commit": "a1f62af34e4a55a8d4731d80e1044c2651021085",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-rds.R",
+    "test-ux-fix2-omics-session.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-omic-gui-config.R",
+    "test-omics-module-globals.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
