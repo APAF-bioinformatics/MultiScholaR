@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Report states an unwanted-variation (RUV) design from the analysis record, so a design that found no factor is described as such, with the reason, and an earlier run's wording is not carried over. The differential analysis paragraph takes its matrix, formula and RUV factors from the record: it no longer calls uncorrected values "RUV-III corrected", or names factors that were not in the model.
  * Report now says when the publication folder's copy of study_parameters.txt could not be replaced, and adds its note about a missing analysis record without risking the finished file. When the project's scripts folder cannot be written to, it says so and names the folder.
  * A report no longer describes internal standard normalisation, log transformation, between-sample normalisation, RUV correction or sample removal as done when the step was never applied or was undone; before, lipidomics and metabolomics reports could take these from an older settings file.
  * A report whose analysis record holds only refused comparisons now says that no differential analysis result is in the project and names each comparison that was not tested, with its reason.

@@ -226,8 +226,8 @@ reportHasDa <- function(source_dir, paths, omic_type) {
         })
     if (!is.null(record)) {
         da <- record$analyses$differential_abundance
-        # a run in which every comparison was refused holds no result
-        return(!is.null(da) && !(length(da$failures) && !length(da$results)))
+        # a run in which every comparison was refused or could not be estimated holds no result
+        return(!is.null(da) && !(!length(da$results) && (length(da$failures) || length(da$model$not_estimable))))
     }
     workflowSummaryHasDaResults(paths, omic_type)
 }
@@ -254,8 +254,10 @@ reportNoDaText <- function(source_dir = NULL) {
     }, character(1L))
     failed <- unlist(lapply(da$failures, function(item) {
         error <- as.character(unlist(item$error))
+        assay <- as.character(unlist(item$assay))
+        assay <- if (length(assay) == 1L && !assay %in% c(NA, "", "NA")) sprintf(" (assay %s)", assay) else ""
         ifelse(startsWith(error, "The comparison "), error,
-            sprintf("The comparison %s (assay %s) was not tested: %s", item$contrast, item$assay, error))
+            paste0("The comparison ", paste(unlist(item$contrast), collapse = ", "), assay, " was not tested: ", error))
     }))
     paste(c(text, unique(c(refused, failed))), collapse = "\n\n")
 }
@@ -614,6 +616,61 @@ reportFastaText <- function(facts, format = NULL, sequences = NULL, cleanup_appl
         if (used) " Accessions were chosen mainly by sequence length and alphabetical order.")
 }
 
+#' The analysis record beside a report.
+#' @param source_dir The omic's source directory, or NULL.
+#' @return The record, or NULL when there is none that can be read.
+#' @noRd
+reportReadRecord <- function(source_dir) {
+    path <- if (is.null(source_dir)) "" else file.path(source_dir, "analysis_record.json")
+    if (!nzchar(path) || !file.exists(path)) return(NULL)
+    tryCatch(jsonlite::read_json(path, simplifyVector = FALSE), error = function(e) NULL, warning = function(w) NULL)
+}
+
+#' The methods sentence of the run's RUV design. A readable record decides alone, so a sentence an earlier run left in
+#' study_parameters.txt is never used; without a record the file's sentence stands.
+#' @param source_dir The omic's source directory. @param file_text The sentence study_parameters.txt holds, or NULL.
+#' @return The sentence, or NULL when the run had no such design.
+#' @noRd
+reportRuvDesignMethods <- function(source_dir, file_text = NULL) {
+    record <- reportReadRecord(source_dir)
+    if (is.null(record)) return(file_text)
+    workflowRuvDesignSummary(record)$methods
+}
+
+#' The declared RUV design of a record's last RUV step.
+#' @param steps The record's steps. @param model The record's differential analysis model, or NULL.
+#' @return NULL without a declared design; else `list(design, k)`, `k` the factors (named by assay where there are
+#'   assays), 0 where the model tested the normalised matrix.
+#' @noRd
+reportDeclaredRuv <- function(steps, model = NULL) {
+    steps <- Filter(function(step) isTRUE(step$operation %in%
+        c("normalization-ruv", "protein_ruv_covariates", "lipid_ruv", "metab_ruv")), steps)
+    if (!length(steps)) return(NULL)
+    step <- steps[[length(steps)]]
+    o <- step$outcomes
+    design <- unlist(o$ruv_design)
+    if (!length(design)) {
+        parameter <- Filter(function(p) identical(p$name, "ruv_design"), step$parameters)
+        if (length(parameter)) design <- unlist(tryCatch(decodeWorkflowRecordValue(parameter[[1L]]$value), error = function(e) NULL))
+    }
+    if (!reportRecorded(design)) return(NULL)
+    k <- o[["ruv_k_per_assay"]] %||% o[["best_k"]] %||% o[["k_per_assay"]] %||% o[["ruv_k"]] %||% o[["k"]]
+    k <- vapply(as.list(k), function(x) {
+        x <- unlist(x)
+        if (length(x) == 1L && is.numeric(x)) as.numeric(x) else NA_real_
+    }, numeric(1L))
+    if (identical(unlist(model$tested_matrix), "normalised")) k <- 0
+    list(design = as.character(design), k = if (length(k)) k)
+}
+
+#' Whether the declared design put RUV factors into the model; TRUE when the number of factors is not recorded.
+#' @noRd
+reportRuvFactorsInModel <- function(declared) {
+    if (is.null(declared) || identical(declared$design, "none")) return(FALSE)
+    k <- declared$k
+    !(length(k) && !anyNA(k) && all(k == 0))
+}
+
 #' The words for the matrix the differential abundance model was fitted to, by what was applied to it.
 #' @param declared The record's declared RUV design (`design`, per-assay `k`), or NULL.
 #' @param ruv_applied TRUE, FALSE or not recorded.
@@ -623,8 +680,10 @@ reportDaMatrixText <- function(declared, ruv_applied, norm_method, per_assay = F
         "the abundance matrix without between-sample normalisation" else "the normalised abundance matrix"
     if (!is.null(declared)) {
         if (identical(declared$design, "none")) return(paste0("on ", base, ", with no RUV factors (the declared RUV design 'none')"))
+        if (!reportRuvFactorsInModel(declared)) return(paste0("on ", base,
+            ", with no RUV factors (none was estimated under the chosen RUV design)"))
         k <- declared$k
-        k_text <- if (length(k) && !all(is.na(k))) paste0(" (", paste0(names(k), ": ", k, " factors", collapse = "; "), ")") else ""
+        k_text <- if (!is.null(names(k)) && !all(is.na(k))) paste0(" (", paste0(names(k), ": ", k, " factors", collapse = "; "), ")") else ""
         return(paste0("on the uncorrected abundance matrix, with ", if (per_assay) "each assay's" else "the",
             " RUV factors as covariates in the model", k_text))
     }
