@@ -1,0 +1,26 @@
+{
+ "requested_by": "Independent re-audit of the design folder: a folder of another proteomics type in a saved project",
+ "label": "audit-designio-1225-b5",
+ "package_commit": "a41a26f001123f02890b41cdb01f1a1f205e2ea3",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr-type-dia-limpa.R",
+  "test-e2e-apr-type-lfq-dia-finished.R",
+  "test-e2e-apr-type-lfq-dia.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

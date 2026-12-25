@@ -1,0 +1,25 @@
+{
+ "requested_by": "The same on the base version",
+ "label": "audit-designio-1225-ost3",
+ "package_commit": "4cbeb2d338187dab6a9e420fb5fb1c4d8ead8332",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr-type-lfq-dia-finished.R",
+  "test-e2e-apr-type-lfq-dia.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
