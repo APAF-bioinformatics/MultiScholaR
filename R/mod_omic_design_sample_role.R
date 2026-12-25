@@ -140,6 +140,38 @@ omicsRememberOrdinary <- function(state, runs, ordinary = TRUE) {
     invisible(NULL)
 }
 
+#' After a rename the memory follows the sample to its new name. A sample that takes a name from the rename without
+#' having been answered for is open again where that name or its group suggests a type.
+#' @param design The renamed design. @param renameMap New names, named by the old ones.
+#' @return `design`.
+#' @noRd
+omicsRenameRemembered <- function(state, design, renameMap) {
+    kept <- state$kept_ordinary
+    if (!is.environment(kept)) return(design)
+    moved <- unname(renameMap[intersect(kept$runs, names(renameMap))])
+    kept$runs <- union(setdiff(kept$runs, c(names(renameMap), unname(renameMap))), moved)
+    if (!omicsDesignDeclaresRoles(design)) return(design)
+    runs <- as.character(design$Run)
+    group <- if ("group" %in% names(design)) as.character(design$group) else rep(NA_character_, nrow(design))
+    open <- runs %in% setdiff(unname(renameMap), kept$runs) & suggestOmicsSampleRole(runs, group) != "sample" &
+        omicsSampleRoleValues(design[[OMICS_SAMPLE_ROLE_COLUMN]]) %in% "sample"
+    if (any(open)) {
+        design[[OMICS_SAMPLE_ROLE_COLUMN]] <- as.character(design[[OMICS_SAMPLE_ROLE_COLUMN]])
+        design[[OMICS_SAMPLE_ROLE_COLUMN]][open] <- NA_character_
+    }
+    design
+}
+
+#' An imported "sample" is remembered as an answer only where the sample's name or group already suggests a type.
+#' @noRd
+omicsRememberImported <- function(state, design) {
+    if (!omicsDesignDeclaresRoles(design)) return(invisible(NULL))
+    runs <- as.character(design$Run)
+    group <- if ("group" %in% names(design)) as.character(design$group) else rep(NA_character_, nrow(design))
+    said <- omicsSampleRoleValues(design[[OMICS_SAMPLE_ROLE_COLUMN]]) %in% "sample"
+    omicsRememberOrdinary(state, runs[said & suggestOmicsSampleRole(runs, group) != "sample"])
+}
+
 #' The panel's observers and output.
 #' @noRd
 registerOmicsSampleRoleObservers <- function(input, output, session, state) {
@@ -210,9 +242,13 @@ omicsImportedSampleRoleNote <- function(design, omic = NULL) {
     }
     # Samples the file says nothing about (no column, or an empty cell).
     suggested <- omicsSuggestedSampleRoles(design)
-    note <- c(marked, if (length(suggested)) sprintf(paste("By their names these samples look pooled, QC, blank or empty: %s.",
+    typed <- names(suggested)[suggested != "solvent"]
+    solvent <- omicsSolventText(suggested)
+    note <- c(marked, if (length(typed)) sprintf(paste("By their names these samples look pooled, QC, blank or empty: %s.",
         "The imported design does not mark them, so they are analysed as before. To apply it, open the Design page, check",
-        "the list and press Save Design."), paste(names(suggested), collapse = ", ")))
+        "the list and press Save Design."), paste(typed, collapse = ", ")),
+        if (!is.null(solvent)) paste(solvent, "The imported design does not mark them, so they are analysed as before.",
+            "To give one a type, open the Design page, set it and press Save Design."))
     if (length(note)) paste(note, collapse = " ")
 }
 

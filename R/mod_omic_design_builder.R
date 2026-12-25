@@ -630,6 +630,8 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
     initializationObserver <- shiny::observe({
         initial <- initialState()
         shiny::req(initial)
+        # VAL-1253: other data may carry the same sample names, so their answers are asked again.
+        if (is.environment(state$kept_ordinary)) state$kept_ordinary$runs <- character()
         state$design_matrix(initial$design_matrix)
         state$data_cln(initial$data_cln)
         state$sample_names(initial$sample_names)
@@ -749,8 +751,7 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
             # selections back.
             if (!identical(seeded$design_matrix, shiny::isolate(state$design_matrix())) ||
                 length(shiny::isolate(state$removed_samples()))) state$selections_reset(TRUE)
-            if (omicsDesignDeclaresRoles(seeded$design_matrix)) omicsRememberOrdinary(state, seeded$design_matrix$Run[
-                omicsSampleRoleValues(seeded$design_matrix[[OMICS_SAMPLE_ROLE_COLUMN]]) %in% "sample"])
+            omicsRememberImported(state, seeded$design_matrix)
             state$design_matrix(seeded$design_matrix)
             state$groups(seeded$groups)
             state$factors(seeded$factors)
@@ -947,7 +948,7 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         }
         renamed <- adapter$rename(state$design_matrix(), adapter$read_data(state$data_cln), state$sample_names(),
             renameMap)
-        state$design_matrix(renamed$designMatrix)
+        state$design_matrix(omicsRenameRemembered(state, renamed$designMatrix, renameMap))
         state$data_cln(renamed$assayList)
         state$sample_names(renamed$sampleNames)
     }

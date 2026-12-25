@@ -995,7 +995,8 @@ omicNormRuvHeadBatchDeclaration <- function(manager) {
         reference <- getWorkflowStateReference(manager)
         if (is.null(reference)) return(NULL)
         spec <- readWorkflowStateMetadata(manager, reference)$data
-        design <- as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix))
+        # VAL-1257: the batch is judged on the ordinary samples, as the run judges it.
+        design <- omicsOrdinaryRows(as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix)))
         omicBatchDeclaration(design, spec$slots$group_id %||% "group")
     }), error = function(error) NULL)
 }

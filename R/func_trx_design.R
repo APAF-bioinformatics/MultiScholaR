@@ -79,7 +79,9 @@ trxDesignCheck <- function(results, columnMapping) {
         # is one unit (`spanned_by_design`) has one sample per group, which is refused below.
         replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(checked$design), "group", "tech_rep_group")
         units <- replicate$reason %in% c("technical_replicates", "spanned_by_design")
-        sizes <- table(if (units) checked$group[!duplicated(replicate$block)] else checked$group)
+        # VAL-1257: a pooled or QC sample is not one of its group's two.
+        ordinary <- omicsDesignSampleRoles(as.data.frame(checked$design)) == "sample"
+        sizes <- table(checked$group[ordinary & (if (units) !duplicated(replicate$block) else TRUE)])
         small <- setdiff(names(sizes)[sizes < 2L], omicsExcludedGroups(as.data.frame(checked$design)))
         if (length(small)) {
             trxAbort(sprintf("group(s) with fewer than two samples: %s", paste(small, collapse = ", ")),
