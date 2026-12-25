@@ -1405,7 +1405,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     head <- readWorkflowHeadDesignForKeyCheck(manager)
     if (!is.null(head)) noteOmicsDesignReplicateKeyCollisionOnOpen(head$design, head$group_id, head$technical_replicate_id, head$run)
     if (!is.null(experiment_paths)) {
-        assertDIASessionDesignCurrent(view, experiment_paths$source_dir)
+        assertDIASessionDesignCurrent(view, experiment_paths$source_dir, imported$extra_references$data_cln, manager)
+        manager$.context$session_results_differ <- diaNativeResultsDiffer(imported, experiment_paths)
         restored <- restoreDIANativeGuiFiles(imported, experiment_paths, view$config_list)
         view$kept_files_note <- diaNativeKeptFilesText(attr(restored, "kept"), experiment_paths$source_dir,
             attr(restored, "left_out"), attr(restored, "project_only"))
@@ -2003,9 +2004,8 @@ diaNativeFormulaOnlyChange <- function(archived, target, settings = NULL) {
     }
     if (!all(names(before) %in% names(after))) return(FALSE)
     changed <- is.na(before[names(after)]) | unname(before[names(after)]) != unname(after)
-    addedSection <- !any(startsWith(names(before), "[ruvParameters] ")) & startsWith(names(after), "[ruvParameters] ")
     asHeld <- !is.na(held[names(after)]) & unname(held[names(after)]) == unname(after)
-    all(!changed | addedSection | (asHeld %in% TRUE))
+    all(!changed | (asHeld %in% TRUE))
 }
 
 #' Restore archived GUI files only into vacant or byte-identical destinations, and beside a `config.ini` whose formula
@@ -2046,23 +2046,24 @@ restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL) {
         }
         source <- describeDIANativeFile(dependency$path)
         if (file.exists(target)) {
-            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target, settings)) {
+            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target, settings) &&
+                    !diaNativeSameAnnotation(dependency$path, target)) {
                 # Text files the application writes again after a session file was made (a Save, a later export): the
                 # project's own file is kept.
                 if (dependency$destination %in% c(pair, "source/filtered_session_summary.txt")) {
                     kept <- c(kept, basename(target))
                     next
                 }
-                if (!diaNativeAnalysisOutput(dependency$destination)) conflicts <- c(conflicts, relative)
+                if (!diaNativeAnalysisOutput(dependency$destination)) conflicts <- c(conflicts, dependency$destination)
             }
         } else if (!(ownPair && dependency$destination %in% pair)) {
             copies[[target]] <- list(source = dependency$path, description = source, root = root)
         }
     }
     if (length(conflicts)) {
-        cli::cli_abort(paste("These project files changed after the session was saved: {.file {utils::head(conflicts, 5L)}}.",
-            "The session was not opened. Export the session again from the Normalization tab, or open it in a new",
-            "project."), class = "saved_entity_conflict")
+        steps <- paste(diaNativeConflictStep(conflicts), collapse = " and the ")
+        cli::cli_abort(paste("The {steps} of this project changed after the session was saved, so the session was not",
+            "opened.", diaNativeRefusalAdvice()), class = "saved_entity_conflict")
     }
     created <- character()
     completed <- FALSE

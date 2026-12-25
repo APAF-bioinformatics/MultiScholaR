@@ -552,7 +552,7 @@ test_that("a session is refused beside a changed design or comparisons, and open
   writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
   design$group <- c("WT", "KO", "WT")
   utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
-  expect_error(assertDIASessionDesignCurrent(view, folder), "Export the session again", class = "saved_entity_conflict")
+  expect_error(assertDIASessionDesignCurrent(view, folder), "export the session again", class = "saved_entity_conflict")
 })
 
 test_that("files an analysis writes again do not count against a saved session; data and settings do", {
@@ -567,7 +567,10 @@ test_that("files an analysis writes again do not count against a saved session; 
   file.copy(path, copy)
   stampOmicsDaFormulaTime(path)
   write(c("", "[ruvParameters]", "best_k = 2"), path, append = TRUE)
-  expect_true(diaNativeFormulaOnlyChange(copy, path))
+  # an added RUV section is accepted only with the session's own values
+  expect_false(diaNativeFormulaOnlyChange(copy, path))
+  expect_true(diaNativeFormulaOnlyChange(copy, path, list(ruvParameters = list(best_k = 2))))
+  expect_false(diaNativeFormulaOnlyChange(copy, path, list(ruvParameters = list(best_k = 1))))
   # a section the archive already holds is a setting, and a changed one still refuses
   write(c("", "[ruvParameters]", "best_k = 1"), copy, append = TRUE)
   expect_false(diaNativeFormulaOnlyChange(copy, path))
@@ -602,4 +605,85 @@ test_that("B1: a design save that writes the session's applied settings into con
   write("; edited", path, append = TRUE)
   stampOmicsDaFormulaTime(path)
   expect_false(diaNativeFormulaOnlyChange(copy, path, stale))
+})
+
+test_that("N3: any changed design column, added column, sample or data value refuses a saved session", {
+  folder <- withr::local_tempdir()
+  design <- data.frame(Run = c("a", "b", "c"), group = c("KO", "WT", "WT"), age = c(30, 41, 52), replicates = 1:3)
+  data <- data.frame(Run = c("a", "b", "c"), Precursor.Quantity = c(1.5, 2, 3))
+  write <- function(table, name) utils::write.table(table, file.path(folder, name), sep = "\t", row.names = FALSE,
+    quote = FALSE)
+  reset <- function() {
+    write(design, "design_matrix.tab")
+    write(data, "data_cln.tab")
+    writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+  }
+  reset()
+  recorded <- list(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"),
+    project_inputs = diaProjectInputFingerprint(folder))
+  earlier <- recorded[c("design_matrix", "contrasts_tbl")]
+  for (view in list(recorded = recorded, earlier = earlier)) {
+    reset()
+    expect_true(assertDIASessionDesignCurrent(view, folder, data))
+    # the same content written again, rows in another order, is the same design
+    write(design[3:1, ], "design_matrix.tab")
+    expect_true(assertDIASessionDesignCurrent(view, folder, data))
+    changes <- list(age = transform(design, age = c(31, 41, 52)), added = transform(design, site = c("x", "y", "x")),
+      group = transform(design, group = c("WT", "KO", "WT")))
+    for (name in names(changes)) {
+      reset()
+      write(changes[[name]], "design_matrix.tab")
+      expect_error(assertDIASessionDesignCurrent(view, folder, data), "design in this project",
+        class = "saved_entity_conflict", info = name)
+    }
+    reset()
+    write(transform(data, Precursor.Quantity = Precursor.Quantity * 4), "data_cln.tab")
+    expect_error(assertDIASessionDesignCurrent(view, folder, data), "data table", class = "saved_entity_conflict")
+  }
+  reset()
+  write(rbind(design, data.frame(Run = "d", group = "KO", age = 20, replicates = 4)), "design_matrix.tab")
+  expect_error(assertDIASessionDesignCurrent(recorded, folder, data), "design", class = "saved_entity_conflict")
+  other <- recorded
+  other$design_matrix$Run <- c("x", "y", "z")
+  expect_error(assertDIASessionDesignCurrent(other, folder, data), "another project", class = "saved_entity_conflict")
+})
+
+test_that("an annotation table that differs only in its lookup time is the same table", {
+  one <- file.path(withr::local_tempdir(), "uniprot_dat_cln.RDS")
+  two <- file.path(withr::local_tempdir(), "uniprot_dat_cln.RDS")
+  table <- data.frame(Entry = c("P1", "P2"))
+  attr(table, "processing_timestamp") <- as.POSIXct("2026-01-01", tz = "UTC")
+  saveRDS(table, one)
+  attr(table, "processing_timestamp") <- as.POSIXct("2026-02-01", tz = "UTC")
+  saveRDS(table, two)
+  expect_true(diaNativeSameAnnotation(one, two))
+  table$Entry[[2L]] <- "P3"
+  saveRDS(table, two)
+  expect_false(diaNativeSameAnnotation(one, two))
+})
+
+test_that("N2: results are shown only with the formula, comparisons and thresholds they were fitted with", {
+  results <- list(parameters = list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0),
+    contrasts = data.frame(contrasts = "groupKO-groupWT"))
+  session <- list(contrasts_tbl = data.frame(contrasts = "KO-WT"),
+    da_ui_params = list(q_value_threshold = 0.05, log_fold_change_cutoff = 0))
+  expect_true(diaSessionResultsBelong(results, session, "~0 + group"))
+  expect_false(diaSessionResultsBelong(results, session, "~ 0 + group + batch"))
+  expect_false(diaSessionResultsBelong(results, session, NULL))
+  other <- session
+  other$da_ui_params$q_value_threshold <- 0.01
+  expect_false(diaSessionResultsBelong(results, other, "~ 0 + group"))
+  other <- session
+  other$contrasts_tbl <- data.frame(contrasts = "WT-KO")
+  expect_false(diaSessionResultsBelong(results, other, "~ 0 + group"))
+})
+
+test_that("a cut-off design save is reported as put back only for files that were", {
+  folder <- withr::local_tempdir()
+  work <- file.path(folder, "design-write-1")
+  dir.create(file.path(work, "before"), recursive = TRUE)
+  writeLines("manifest.json", file.path(work, "moving"))
+  recovered <- recoverOmicsDesignSet(folder)
+  expect_false(isTRUE(recovered))
+  expect_match(attr(recovered, "unfinished"), "no earlier design files")
 })
