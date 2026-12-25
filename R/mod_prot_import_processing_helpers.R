@@ -268,6 +268,7 @@ resetProtImportWorkflowStateOnError <- function(
     , removeModal = shiny::removeModal
     , showNotification = shiny::showNotification
     , messageFn = message
+    , earlierImport = NULL
 ) {
   messageFn("========================================")
   messageFn(sprintf("[mod_prot_import] ERROR: %s", errorMessage))
@@ -277,13 +278,108 @@ resetProtImportWorkflowStateOnError <- function(
   removeModal()
   showNotification(paste("Error:", errorMessage), type = "error", duration = 10)
   # The reason stays on the page (under the Import button) until the next import.
-  localData$import_error <- protImportStoppedText(errorMessage)
+  localData$import_error <- if (is.null(earlierImport)) protImportStoppedText(errorMessage) else
+    protImportEarlierKeptText(errorMessage)
   localData$processing <- FALSE
   # KIT-250: a failed import leaves no organism dialog waiting (removeModal above closed any).
   localData$waiting_for_organism_selection <- FALSE
   localData$organism_unconfirmed <- FALSE
 
+  # A failed second import keeps the project as it was; only a failed first import is cleared.
+  if (!is.null(earlierImport)) {
+    restoreProtImportState(workflowData, localData, earlierImport)
+    return(invisible(shiny::isolate(workflowData$tab_status)))
+  }
   invisible(clearProtImportWorkflowState(workflowData))
+}
+
+#' The text shown when a second import failed.
+#' @noRd
+protImportEarlierKeptText <- function(errorMessage) {
+  paste0("The new file was not imported: ", sub("[[:space:]]*[.]?[[:space:]]*$", "", errorMessage),
+    ". Your earlier import is unchanged.")
+}
+
+#' @noRd
+PROT_IMPORT_EARLIER_KEPT_ORGANISM_TEXT <- paste(
+  "The new file was not imported: no organism was chosen. Your earlier import is unchanged.")
+
+#' Whether the project already holds an import (from a search file or a saved design folder).
+#' @noRd
+protImportHoldsImport <- function(workflowData) {
+  any(vapply(c("data_tbl", "data_cln", "design_matrix"),
+    function(field) !is.null(shiny::isolate(workflowData[[field]])), logical(1)))
+}
+
+#' The bus fields an import writes before it can still fail.
+#' @noRd
+PROT_IMPORT_KEPT_FIELDS <- c("data_tbl", "data_cln", "data_format", "data_type", "column_mapping", "fasta_file_path",
+  "aa_seq_tbl_final", "fasta_metadata", "config_list", "processing_log", "tab_status", "taxon_id", "organism_name",
+  "uniprot_mapping", "uniparc_mapping", "organism_distribution", "mixed_species_analysis", "state_manager")
+
+#' What the state owner keeps beside its record.
+#' @noRd
+PROT_IMPORT_KEPT_NOTES <- c("normalisation_undone", "kit247_design_compared", "pending_provenance", "import_metadata_cache",
+  "native_extra_references", "native_metadata_reference", "input_file_leases", "input_files_ready")
+
+#' What a failed second import must put back: the bus fields, the state owner's type and record, what the panel keeps,
+#' and the project files an import overwrites.
+#' @noRd
+snapshotProtImportState <- function(workflowData, localData, experimentPaths = NULL) {
+  manager <- shiny::isolate(workflowData$state_manager)
+  owner <- inherits(manager, "DIAStateAdapter")
+  fields <- setdiff(unique(c(PROT_IMPORT_KEPT_FIELDS, names(omicGuiConfig("proteomics")$shell$bus), OMIC_RESTART_DERIVED,
+    "design_matrix", "contrasts_tbl", "ruv_control_list", "ruv_correction_selected", "ruv_run_failed")),
+    c("analysis_restart", "analysis_undone", "state_update_trigger"))
+  files <- c(
+    if (!is.null(experimentPaths$source_dir)) file.path(experimentPaths$source_dir,
+      c("aa_seq_tbl_final.RDS", "fasta_metadata.RDS", "psm_rollup_counts.tsv", "config.ini")),
+    if (!is.null(experimentPaths$results_dir)) file.path(experimentPaths$results_dir, "cache", "aa_seq_tbl.RDS"))
+  copies <- vapply(files, function(path) {
+    if (!file.exists(path)) return(NA_character_)
+    copy <- tempfile("kept-import-")
+    if (file.copy(path, copy)) copy else NA_character_
+  }, character(1))
+  list(
+    fields = lapply(stats::setNames(nm = fields),
+      function(field) shiny::isolate(workflowData[[field]])),
+    type = tryCatch(manager$workflow_type, error = function(e) NULL),
+    record = if (owner) manager$.context$snapshot,
+    notes = if (owner) lapply(stats::setNames(nm = PROT_IMPORT_KEPT_NOTES), function(note) manager$.context[[note]]),
+    local = lapply(stats::setNames(nm = c("psm_rollup", "organism_distribution", "organism_mapping")),
+      function(field) shiny::isolate(localData[[field]])),
+    files = files, copies = copies
+  )
+}
+
+#' Delete the temporary file copies of a snapshot that is no longer needed.
+#' @noRd
+dropProtImportSnapshotCopies <- function(snapshot) {
+  copies <- snapshot$copies[!is.na(snapshot$copies)]
+  if (length(copies)) unlink(copies)
+  invisible(NULL)
+}
+
+#' @noRd
+restoreProtImportState <- function(workflowData, localData, snapshot) {
+  for (field in names(snapshot$fields)) workflowData[[field]] <- snapshot$fields[[field]]
+  for (field in names(snapshot$local)) localData[[field]] <- snapshot$local[[field]]
+  manager <- shiny::isolate(workflowData$state_manager)
+  if (!is.null(snapshot$record) && !identical(manager$.context$snapshot, snapshot$record)) {
+    publishDIAStateHead(manager$.context, snapshot$record)
+  }
+  if (!is.null(snapshot$notes)) {
+    for (note in names(snapshot$notes)) manager$.context[[note]] <- snapshot$notes[[note]]
+  }
+  if (!is.null(snapshot$type) && !identical(manager$workflow_type, snapshot$type)) {
+    manager$setWorkflowType(snapshot$type)
+  }
+  for (i in seq_along(snapshot$files)) {
+    if (is.na(snapshot$copies[[i]])) unlink(snapshot$files[[i]]) else
+      file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)
+  }
+  dropProtImportSnapshotCopies(snapshot)
+  invisible(workflowData)
 }
 
 #' The workflow fields an import writes, cleared, and `setup_import` written `incomplete`: the error path's

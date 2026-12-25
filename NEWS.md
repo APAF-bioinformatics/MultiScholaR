@@ -2,6 +2,12 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * A refused import into a project that already holds one now keeps every field and result and says so; Save Design no longer drops sections of the project's config.ini.
+
+ * Saving a changed design, or importing another project's saved folder, clears the figures, results, report and Setup summary made before. After a new file or an Undo the normalisation figures, candidate tables and RUV results of the earlier table are not shown until they are made again.
+
+ * An Undo removes the omic's earlier integration input, and the recorded settings of the undone proteomics steps. The notice after every step was undone also says what to press in a reopened project, and on DIA with limpa names "Compute RUV-III Covariates".
+
  * A project saved with a normalised table that had been made from a table since undone in Quality Control now sets that table and its results aside when it is opened, and says what to press; "Run Normalization & RUV" no longer takes an undone table.
 
  * After an Undo, or after importing a new file, the figures, result texts, saved and copied marks and enrichment results of the steps that no longer hold are cleared. Lipidomics, metabolomics and transcriptomics have "Undo last step" under the processing history on Finalize QC, and the refusals name that tab, the button and the step as the history shows it.

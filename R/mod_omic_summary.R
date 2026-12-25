@@ -208,6 +208,18 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         output$report_ready <- shiny::reactive(FALSE)
         shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
     }, "session_summary")
+    # An Undo leaves no integration input behind that the integration could take.
+    shiny::observeEvent(workflowData$analysis_undone, {
+        if (!"session_summary" %in% workflowData$analysis_undone$steps) return()
+        paths <- projectDirs[[omicType]]
+        directory <- paths$integration_dir %||% if (!is.null(paths$base_dir)) file.path(paths$base_dir, "integration")
+        removed <- tryCatch(length(removeOmicIntegrationInput(directory, omicType)) > 0L, error = function(e) {
+            shiny::showNotification(cli::ansi_strip(conditionMessage(e)), type = "warning", duration = NULL)
+            FALSE
+        })
+        if (removed) shiny::showNotification("The earlier integration input of this omic was removed.", type = "warning",
+            duration = 15)
+    }, ignoreInit = TRUE)
 
     output$template_status <- shiny::renderText({
         shiny::req(projectDirs)

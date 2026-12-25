@@ -325,6 +325,13 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             }
           }
           if (!is.null(stale)) {
+            da_data$da_results_list <- NULL
+            workflow_data$da_analysis_results_list <- NULL
+            integration <- experiment_paths$integration_dir %||%
+              if (!is.null(experiment_paths$base_dir)) file.path(experiment_paths$base_dir, "integration")
+            tryCatch(removeOmicIntegrationInput(integration, "proteomics"), error = function(e) {
+              shiny::showNotification(cli::ansi_strip(conditionMessage(e)), type = "warning", duration = NULL)
+            })
             da_data$current_s4_object <- NULL
             da_data$analysis_complete <- FALSE
           }

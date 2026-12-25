@@ -1322,9 +1322,10 @@ omicNormPlotAestheticsGetter <- function(input) {
 #' `<sanitised assay>_<stagePrefix>_<plotType>.png` in `experimentPaths[[qcDirKey]]`.
 #' @param sanitizeAssayNameFn The file stem of an assay name (trx: `trx`, its `norm$image_stem`).
 #' @param qcDirKey The QC directory's key in `experimentPaths`.
+#' @param normalisedFn Whether the project holds a normalised table (a reopened project that was undone does not).
 #' @noRd
 omicNormQcImageRenderer <- function(normData, experimentPaths,
-    sanitizeAssayNameFn = function(assayName) gsub("[^A-Za-z0-9]", "_", tolower(assayName)), qcDirKey, noRuvNote = FALSE, ruvPendingFn = function() FALSE) {
+    sanitizeAssayNameFn = function(assayName) gsub("[^A-Za-z0-9]", "_", tolower(assayName)), qcDirKey, noRuvNote = FALSE, ruvPendingFn = function() FALSE, normalisedFn = function() TRUE) {
     function(assaySlot, plotType, stagePrefix) {
         # Bind this output's own spec now: the registrars call this in a loop (F105-01).
         force(assaySlot)
@@ -1341,7 +1342,11 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
             qc_dir <- experimentPaths[[qcDirKey]]
             if (is.null(qc_dir)) return(list(src = "", alt = "QC directory not configured"))
             img_path <- file.path(qc_dir, filename)
-            if (!file.exists(img_path)) {
+            # A file the earlier analysis left in the folder is not this one's figure.
+            earlier <- file.exists(img_path) && (identical(omicNormFigureStamp(img_path), normData$stale_figures[[filename]]) ||
+                (!identical(unname(stagePrefix), "pre_norm") && !startsWith(stagePrefix, "raw") &&
+                    !isTRUE(normData$normalization_complete) && !isTRUE(normalisedFn())))
+            if (!file.exists(img_path) || earlier) {
                 # KIT-344 (M1): before the run the plot is to come; after it, a RUV stage that was not run (Skip RUV keeps the normalised object as the corrected one) is not produced
                 # for the route, and any other missing plot failed to draw. The app's styles turn each alt into a plain note.
                 # Proteomics keeps the two objects under `normalized_protein_obj` and `ruv_normalized_obj`.
@@ -1363,6 +1368,20 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
             list(src = img_path, contentType = "image/png", width = "100%", height = "auto", alt = paste(plotType, "-", assay_name))
         }, deleteFile = FALSE)
     }
+}
+
+#' What tells one writing of a figure file from another.
+#' @noRd
+omicNormFigureStamp <- function(path) {
+    info <- file.info(path, extra_cols = FALSE)
+    paste(format(as.numeric(info$mtime), digits = 17), info$size)
+}
+
+#' The figure files now in a QC directory, by name: what `omicNormQcImageRenderer` no longer shows until written again.
+#' @noRd
+omicNormFigureStamps <- function(directory) {
+    files <- if (is.null(directory)) character() else list.files(directory, pattern = "[.]png$", full.names = TRUE)
+    stats::setNames(lapply(files, omicNormFigureStamp), basename(files))
 }
 
 #' The stage grid's image slots `<kind>_<post_filter|post_norm|ruv_corrected>_assay<n>`, for `assaySlots` assays, each the

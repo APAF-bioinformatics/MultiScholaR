@@ -16,7 +16,9 @@ createProtImportLocalData <- function(
     waiting_for_organism_selection = FALSE,
     organism_unconfirmed = FALSE,
     import_error = NULL,
-    detection_error = NULL
+    detection_error = NULL,
+    earlier_import = NULL,
+    restart_pending = FALSE
   )
 }
 
@@ -390,8 +392,9 @@ registerProtImportObservers <- function(
         )
         if (!is.null(psmRollup)) read_arguments$psmRollup <- psmRollup
         data_import_result <- do.call(readDataWithStatusFn, read_arguments)
-        # Audit M2: the earlier analysis is set aside only now that the new file has been read.
-        restart()
+        # Audit M2: the earlier analysis is set aside only now that the new file has been read; a later refusal puts it
+        # back, and the tabs are told only when the import is through.
+        restarted <- isTRUE(restart())
         if (is.list(data_import_result) && !is.null(data_import_result$psm_rollup)) {
           recordProtImportPsmRollup(localData, data_import_result$psm_rollup, experimentPaths$source_dir, logInfo)
         }
@@ -504,6 +507,10 @@ registerProtImportObservers <- function(
           format = format,
           completeSuccessState = completeSuccessStateFn
         )
+        if (restarted) {
+          if (isTRUE(shiny::isolate(localData$waiting_for_organism_selection))) localData$restart_pending <- TRUE else
+            announceOmicRestart(workflowData)
+        }
 
         invisible(data_import_result)
         })
@@ -515,7 +522,7 @@ registerProtImportObservers <- function(
   }
   # G1-07: a file of another route is refused by the import itself (the analysis stays), so it is not asked about.
   reimportGuard <- installReimportGuard(input, session, workflowData, omicGuiConfig("proteomics"),
-    observeEventFn = observeEventFn)
+    observeEventFn = observeEventFn, announce = FALSE)
   askBeforeImport <- function(proceed) {
     format <- activeFormatReactive()
     type <- workflowTypeForImportFormat(format, if (identical(format, "spectronaut")) {
@@ -525,6 +532,8 @@ registerProtImportObservers <- function(
       return(proceed(function() invisible(NULL)))
     reimportGuard(proceed)
   }
+  # The folders whose files a failed second import puts back.
+  localData$experiment_paths <- experimentPaths
   observeEventFn(input$process_data, {
     # A PSM export is imported from the box's button, which says how the matches are combined; the Import button only
     # points to it.
