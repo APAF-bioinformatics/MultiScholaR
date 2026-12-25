@@ -1,0 +1,24 @@
+{
+ "requested_by": "Independent re-audit of the design folder: one file again, the browser did not take the folder path",
+ "label": "audit-designio-1225-b6",
+ "package_commit": "a41a26f001123f02890b41cdb01f1a1f205e2ea3",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr-old-v090-lipid-canonical.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
