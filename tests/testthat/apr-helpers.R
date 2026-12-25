@@ -936,3 +936,10 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
   b <- .apr_reopen(a, "-folder"); .apr_step(b, "own folder only", { .apr_try_import(b, b$source_dir); cat("APR", b$label, "page after importing its own folder, no session loaded:", .apr_page(b), "\n") }); e2e_stop_driver(b$driver)
   expect_true(TRUE)
 })
+.apr_load_again <- function(lane_id, times = 3L) test_that(paste("APRE", lane_id), {
+  skip_if_no_e2e_browser(); m <- read_e2e_manifest(); omic <- .apr_omic(lane_id); a <- .apr_start(paste0("APRE-", lane_id), omic, lane_id)
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, m[[lane_id]]); .uxd_design(a, m[[lane_id]]); .apr_run_all(a, "first") }); e2e_stop_driver(a$driver)
+  for (i in seq_len(times)) { b <- .apr_reopen(a, paste0("-", i)); .apr_step(b, "loaded session", { .apr_load(b, "again"); .apr_said(b, "after loading"); Sys.sleep(5); .apr_said(b, "5 s later"); cat("APR", b$label, "page:", .apr_page(b), "\n"); .apr_try_import(b, b$source_dir); cat("APR", b$label, "page after importing its own folder:", .apr_page(b), "\n")
+    got <- NULL; .apr_step(b, "analysis", got <- .apr_da(b, "after that")) }); e2e_stop_driver(b$driver) }
+  expect_true(TRUE)
+})
