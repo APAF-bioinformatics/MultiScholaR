@@ -1,0 +1,39 @@
+{
+ "requested_by": "Audit of the differential analysis repairs, second round: synthetic studies through the module servers",
+ "label": "audit-da-b-glimt-head-1",
+ "package_commit": "03979ed4054e4ed7d63190e082adbe56a850b714",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/run.R",
+   "args": [
+    "gl_trx_1",
+    "gl_trx_2",
+    "gl_trx_3",
+    "gl_trx_4",
+    "gl_trx_10",
+    "gl_trxnone_1",
+    "gl_trxnone_2",
+    "gl_trxnone_3",
+    "gl_trxnone_4",
+    "gl_trxnone_10"
+   ],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
