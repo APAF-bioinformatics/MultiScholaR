@@ -327,7 +327,140 @@ ruv_shown <- function(x) {
   })
 }
 
+# ---- the re-audit of the follow-up branch ----------------------------------------------------------------------------
+# the installed app's worker route (tooling of the undo lane's audit)
+managed_driver <- function(case_id) {
+  folder <- file.path(tempdir(), paste0("managed-", sample(1e6, 1L))); dir.create(folder)
+  port <- httpuv::randomPort()
+  managed$process <- callr::r_bg(function(folder, port, probe_file, probe_dir, panel) {
+    options(warn = 1, multischolar.test_mode = TRUE, shiny.testmode = TRUE, multischolar.workflow_launcher = "process")
+    if (!panel) options(MultiScholaR.ruv_design_panel = FALSE)
+    library(MultiScholaR)
+    probe <- new.env(); sys.source(probe_file, envir = probe); probe$uxveInstallProbe(probe_dir)
+    MultiScholaR:::launchWorkflowApplication(folder, mode = "gui", port = port)
+  }, args = list(folder = folder, port = port, probe_file = file.path(package, "tests/ux-verify-e/probe.R"), probe_dir = probe_dir, panel = panel),
+    stdout = file.path(out, "managed-stdout.log"), stderr = file.path(out, "managed-stderr.log"))
+  end <- Sys.time() + 180
+  while (Sys.time() < end && inherits(try(suppressWarnings(readLines(sprintf("http://127.0.0.1:%d", port), n = 1L, warn = FALSE)), silent = TRUE), "try-error")) Sys.sleep(2)
+  if (!managed$process$is_alive()) stop("the managed app stopped: ", paste(utils::tail(readLines(file.path(out, "managed-stderr.log")), 15), collapse = " / "))
+  shinytest2::AppDriver$new(sprintf("http://127.0.0.1:%d", port), name = "managed", timeout = 120000, load_timeout = 300000, width = 1440, height = 900)
+}
+
+wire <- "(function(){if(window.__ws){return true;}window.__ws=[];var s=WebSocket.prototype.send;WebSocket.prototype.send=function(d){try{window.__ws.push(String(d));}catch(e){}return s.apply(this,arguments);};return true;})()"
+boxes_seen <- function(x) { v <- js(x, "Array.from(document.querySelectorAll('input.slider-number')).filter(function(e){return e.checkVisibility();}).map(function(e){return e.getAttribute('data-slider');}).join('|')"); if (nzchar(v)) strsplit(v, "|", fixed = TRUE)[[1L]] else character() }
+# every message the browser sends is kept: the typed value has to leave before, or with, the button's press
+type_and_click <- function(x, slider, button, how, fraction) {
+  b <- x$driver$get_chromote_session(); js(x, wire)
+  b$Emulation$setDeviceMetricsOverride(width = 1440, height = 5000, deviceScaleFactor = 1, mobile = FALSE); Sys.sleep(1); js(x, "window.scrollTo(0,0)"); Sys.sleep(0.5)
+  box <- sprintf("document.querySelector('input.slider-number[data-slider=\"'+%s+'\"]')", q(slider)); target <- sprintf("document.getElementById(%s)", q(button))
+  value <- js(x, sprintf("(function(){var s=document.getElementById(%s);var a=+s.getAttribute('data-min'),b=+s.getAttribute('data-max'),t=+s.getAttribute('data-step');return String(+(a+t*Math.round((b-a)*%f/t)).toFixed(4));})()", q(slider), fraction))
+  spot <- function(find) as.numeric(strsplit(js(x, sprintf("(function(){var r=%s.getBoundingClientRect();return (r.left+r.width/2)+'|'+(r.top+r.height/2);})()", find)), "|", fixed = TRUE)[[1L]])
+  at <- spot(box); to <- spot(target)
+  hit <- function(p, find) js(x, sprintf("(function(){var e=document.elementFromPoint(%f,%f),t=%s;return !!e&&(e===t||t.contains(e));})()", p[[1L]], p[[2L]], find))
+  hits <- c(hit(at, box), hit(to, target))
+  mouse(b, at); js(x, sprintf("(function(){%s.select();return true;})()", box)); b$Input$insertText(text = value); Sys.sleep(0.6)
+  js(x, "window.__ws.length=0")
+  if (how == "Enter, then mouse") for (t in c("keyDown", "keyUp")) b$Input$dispatchKeyEvent(type = t, key = "Enter", code = "Enter", windowsVirtualKeyCode = 13L, text = if (t == "keyDown") "\r")
+  if (how == "keyboard only") { js(x, sprintf("(function(){%s.focus();return true;})()", target)); for (t in c("keyDown", "keyUp")) b$Input$dispatchKeyEvent(type = t, key = "Enter", code = "Enter", windowsVirtualKeyCode = 13L, text = if (t == "keyDown") "\r") } else mouse(b, to)
+  Sys.sleep(2)
+  sent <- js(x, sprintf("(function(){var s=%s,b=%s,sa=-1,ba=-1,v=null,sb=-1;window.__ws.forEach(function(m,i){var d;try{d=JSON.parse(m).data;}catch(e){return;}if(!d){return;}Object.keys(d).forEach(function(k){var n=k.split(':')[0];if(n===s&&sa<0){sa=i;v=d[k];}if(n===b&&ba<0){ba=i;}});});return JSON.stringify({value_message:sa,value:v,button_message:ba});})()", q(slider), q(button)))
+  if (is.character(sent)) sent <- tryCatch(jsonlite::fromJSON(sent), error = function(e) sent)
+  settle(x, 900)
+  ok <- is.list(sent) && isTRUE(sent$value_message >= 0) && isTRUE(sent$button_message >= sent$value_message) && isTRUE(abs(as.numeric(sent$value) - as.numeric(value)) < 1e-9)
+  note(paste("BOX", sub(".*-", "", slider), how), list(ok = ok, typed = value, sent = sent, hits = hits, box_after = js(x, sprintf("%s.value", box)), server_after = tryCatch(x$driver$get_value(input = slider), error = function(e) conditionMessage(e))))
+  try(b$Emulation$clearDeviceMetricsOverride())
+}
+three_ways <- function(x, slider, button, after = function() NULL) {
+  ways <- c("mouse", "Enter, then mouse", "keyboard only")
+  for (i in seq_along(ways)) step(paste(slider, ways[[i]]), { type_and_click(x, slider, button, ways[[i]], c(0.3, 0.45, 0.2)[[i]]); after() })
+}
+all_boxes <- function(x) {
+  groups <- if (omic == "proteomics") c(if (lane$workflow_type == "DIA") "peptide", "protein") else ""
+  go(x, tabs$qc)
+  for (g in groups) {
+    if (nzchar(g)) tab(x, id("qc", if (lane$workflow_type == "DIA") "qc_tabs_lfq" else "qc_tabs_tmt"), if (g == "peptide") "Peptide QC" else "Protein QC")
+    for (name in anchors(x, if (nzchar(g)) id("qc", sprintf("%s_qc-%s_filter_tabs", g, g)) else qcset())) {
+      qc_tab(x, g, name); found <- boxes_seen(x); note(paste("boxes on", g, name), found)
+      for (s in found) three_ways(x, s, id("qc", "intensity-apply_filter"), function() { page(x, paste0("box-", sub(".*-", "", s)), FALSE); probe(x, "box"); undo(x, id("qc", "intensity-revert_filter"), "undo") })
+    }
+  }
+  if (feature) { apply_filter(x, "boxes"); finalise(x, "boxes") } else stages$qc(x)
+  go(x, tabs$norm); fold(x, TRUE); note("boxes on normalisation", boxes_seen(x))
+  if (!panel) for (mode in c("automatic", "manual")) step(paste("RUV", mode), {
+    set(x, id("norm", "ruv_mode"), mode); settle(x, 30); found <- boxes_seen(x); note(paste("boxes in RUV mode", mode), found)
+    for (s in found) three_ways(x, s, id("norm", "run_normalization"), function() probe(x, paste0("ruv-", mode)))
+  })
+  if (!trx) step("correlation", {
+    if (!panel) set(x, id("norm", "ruv_mode"), "skip")
+    press(x, id("norm", "run_normalization"), "run", 900); tab(x, id("norm", "norm_qc_tabs"), "Correlation Filtering"); found <- boxes_seen(x); note("boxes on correlation", found)
+    for (s in found) three_ways(x, s, id("norm", "apply_correlation_filter"), function() { page(x, "box-correlation", FALSE); probe(x, "box-correlation") })
+  })
+}
+listing <- function(x) { f <- list.files(x$project_root, recursive = TRUE, full.names = TRUE); f <- f[!grepl("cache|log|\\.duckdb|store", f)]; sprintf("%s %s", tools::md5sum(f), substring(f, nchar(x$project_root) + 2L)) }
+# a threshold that would remove every sample, on a head with a filter and results; then the threshold the message names
+refused <- function(x) {
+  step("qc", if (feature) { apply_filter(x, "refuse"); finalise(x, "refuse") } else stages$qc(x))
+  step("run", { go(x, tabs$norm); press(x, id("norm", "run_normalization"), "run", 900) })
+  ask <- function(label, threshold) {
+    go(x, tabs$norm); tab(x, id("norm", "norm_qc_tabs"), "Correlation Filtering"); set(x, id("norm", "min_pearson_correlation_threshold"), threshold)
+    before <- probe(x, paste0(label, "-before")); files_before <- listing(x); text_before <- text_of(x, id("norm", "correlation_filter_summary")); heading <- text_of(x, id("norm", "final_qc_heading"))
+    press(x, id("norm", "apply_correlation_filter"), label, 900)
+    shown <- js(x, "JSON.stringify(Array.from(document.querySelectorAll('#shiny-notification-panel .shiny-notification')).map(function(e){return e.innerText.replace(/\\s+/g,' ').trim();}))")
+    shown <- tryCatch(as.character(jsonlite::fromJSON(shown)), error = function(e) shown)
+    after <- probe(x, paste0(label, "-after")); files_after <- listing(x); page(x, label)
+    note(paste("REFUSAL", label), list(messages_on_page = sum(grepl("would remove all", shown)), shown = shown, history_same = identical(history(before), history(after)), current_same = identical(before$current_state, after$current_state),
+      da_before = before$da_status, da_after = after$da_status, files_gone_or_changed = setdiff(files_before, files_after), files_new = setdiff(files_after, files_before), text_same = identical(text_before, text_of(x, id("norm", "correlation_filter_summary"))),
+      heading = c(heading, text_of(x, id("norm", "final_qc_heading")))))
+    grep("would remove all", shown, value = TRUE)
+  }
+  step("on the run alone", said <<- ask("refused-on-run", 1))
+  step("on a filtered table with results", { correlation(x, "apply", "kept"); note("heading after a filter that keeps all", text_of(x, id("norm", "final_qc_heading"))); if (limpa) covariates(x, "kept"); analyse(x, "kept"); files(x, "kept"); ask("refused-on-filtered", 1) })
+  step("results after the refusal", { analyse(x, "after-refusal") })
+  step("the threshold it names", {
+    value <- as.numeric(sub(".*a threshold of ([0-9.]+) or lower.*", "\\1", said[[1L]])); note("named threshold", value)
+    go(x, tabs$norm); tab(x, id("norm", "norm_qc_tabs"), "Correlation Filtering"); set(x, id("norm", "min_pearson_correlation_threshold"), value)
+    press(x, id("norm", "apply_correlation_filter"), "named threshold", 900); probe(x, "named"); page(x, "named")
+  })
+}
+steps_all <- function(x, skip = "Q-Value|Precursor", label = "step") {
+  for (group in c("peptide", "protein")) {
+    tab(x, id("qc", "qc_tabs_lfq"), if (group == "peptide") "Peptide QC" else "Protein QC")
+    for (name in anchors(x, id("qc", sprintf("%s_qc-%s_filter_tabs", group, group)))) {
+      if (nzchar(skip) && grepl(skip, name)) next
+      qc_tab(x, group, name)
+      button <- js(x, sprintf("(function(){var p=document.querySelectorAll('.tab-pane.active button[id*=\"%s_qc-\"][id*=\"-apply_\"]');var b=Array.from(p).filter(function(e){return e.checkVisibility();})[0];return b?b.id:null;})()", group))
+      if (!is.character(button)) { note("no button", name); next }
+      r <- press(x, button, paste(label, name), 900)
+      if (length(r$seen$modals)) { page(x, paste0("question-", gsub("[^A-Za-z]", "", name))); js(x, "(function(){var b=document.querySelector('.modal button[data-dismiss],.modal button[data-bs-dismiss]');if(b){b.click();}return true;})()"); settle(x, 30) }
+    }
+  }
+}
+late_qvalue <- function(x) {
+  qv <- id("qc", "peptide_qc-qvalue_filter-apply_qvalue_filter"); rollup <- id("qc", "peptide_qc-rollup-apply_rollup")
+  step("without", { qc_tab(x, "peptide", "Precursor Rollup"); press(x, rollup, "rollup", 300)
+    b <- js(x, "(function(){var b=Array.from(document.querySelectorAll('.modal button')).filter(function(b){return b.checkVisibility()&&/Go on without/.test(b.innerText);})[0];return b?b.id:null;})()")
+    press(x, b, "Go on without it", 600); steps_all(x); status(x, "without"); run_norm(x, "without"); to_end(x, "without") })
+  step("late", { qc_tab(x, "peptide", "Q-Value Filter"); before <- probe(x, "late-before"); press(x, qv, "Q-value filter late", 900); page(x, "late"); probe(x, "late-after"); status(x, "late")
+    note("late result text", js(x, "Array.from(document.querySelectorAll('.tab-pane.active pre')).filter(function(e){return e.checkVisibility();}).map(function(e){return e.innerText;}).join(' || ')")) })
+  step("stale: DA", { go(x, tabs$da); page(x, "late-da"); press(x, id("da", "run_da_analysis"), "DA on the late filter", 600); probe(x, "late-da") })
+  step("stale: correlation", { go(x, tabs$norm); tab(x, id("norm", "norm_qc_tabs"), "Correlation Filtering"); press(x, id("norm", "apply_correlation_filter"), "correlation on the late filter", 600); probe(x, "late-correlation") })
+  step("stale: normalisation", { go(x, tabs$norm); press(x, id("norm", "run_normalization"), "normalisation on the late filter", 900); probe(x, "late-norm"); page(x, "late-norm") })
+  step("stale: summary", { export(x, "late"); summarise(x, "late", TRUE); probe(x, "late-summary") })
+  step("again", { qc_tab(x, "peptide", "Precursor Rollup"); steps_all(x, "Q-Value", "again"); status(x, "again"); run_norm(x, "again"); to_end(x, "again") })
+  step("limit pressed again", { qc_tab(x, "peptide", "Q-Value Filter"); press(x, qv, "Q-value filter pressed again after all", 900); page(x, "third"); probe(x, "third") })
+}
+nits <- function(x) {
+  step("tab", { qc_tab(x, "", "Internal Standards"); press(x, id("qc", "itsd-analyze_is"), "Analyze", 300); page(x, "itsd-tab"); note("itsd tab", list(text_of(x, id("qc", "itsd-is_results")), text_of(x, id("qc", "itsd-is_summary")))) })
+  step("qc", { apply_filter(x, "nits"); finalise(x, "nits") })
+  step("run", { go(x, tabs$norm); set(x, id("norm", "apply_itsd"), TRUE); run_norm(x, "nits", "apply"); note("heading, filter that keeps all", text_of(x, id("norm", "final_qc_heading"))); norm_pages(x, "nits") })
+  step("finish on a normalised table", { qc_tab(x, "", "Finalize QC"); note("processing history", text_of(x, id("qc", "s4_finalize-state_history"))); before <- probe(x, "finish-before"); press(x, id("qc", "s4_finalize-finalize_qc"), "Finalize QC on a normalised table", 300); page(x, "finish"); after <- probe(x, "finish-after"); note("finish changed nothing", identical(history(before), history(after))) })
+  step("end", to_end(x, "nits"))
+  step("skip", { correlation(x, "skip", "nits-skip"); note("heading after skip", text_of(x, id("norm", "final_qc_heading"))) })
+}
+said <- character()
+
 run_case <- function() {
+  if (has("managed")) managed$on <- TRUE
   x <- context(paste0("aud_", gsub("[^a-z]", "_", case)))
   on.exit(stop_app(x))
   if (grepl("^(anno|noanno|both)", argument)) write_fixture(sub("-.*", "", argument))
@@ -338,6 +471,7 @@ run_case <- function() {
     "audit-hash" = hashes(x),
     "audit-qvalue" = step("q-value", skip_qvalue(x)),
     "audit-typed" = step("typed", typed(x)),
+    "audit-boxes" = all_boxes(x), "audit-refuse" = refused(x), "audit-late" = late_qvalue(x), "audit-nits" = nits(x),
     "audit-hand" = step("by hand", by_hand(x)),
     "audit-ruv" = ruv_shown(x),
     "audit-itsd" = {
