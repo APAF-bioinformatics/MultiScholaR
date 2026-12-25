@@ -1,0 +1,27 @@
+{
+  "requested_by": "design lane: reopened-session and dates app lanes on design-e head",
+  "label": "uxfix2-design-e-head-apps",
+  "package_commit": "5f4be1e246c224b37b3572ad19d78ce63cf9d59f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-e2e-ux-fix2-design-dates.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,27 @@
+{
+  "requested_by": "design lane: the same app lanes on the trial head",
+  "label": "uxfix2-design-e-trial-apps3",
+  "package_commit": "6426a672804c008c0271ba15b41a3e75c7fe1a66",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-e2e-ux-fix2-design-dates.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
