@@ -455,3 +455,8 @@ aud_test("Z-refused-save-then-on", for (kind in c("none", "swap")) for (deep in 
 aud_test("R-import-record", aud_new(aud_lane, "import", function(a) { m <- function() { x <- getDIAImportMetadata(shiny::isolate(a$api$workflow_data$state_manager)); substr(gsub("[[:space:]]+", " ", paste(utils::capture.output(utils::str(x$import_summary, give.attr = FALSE, vec.len = 6)), collapse = " ")), 1L, 1500L) }
   a$fill(); a$save("first"); aud_say("import record BEFORE:", m()); aud_say("mapping BEFORE:", jsonlite::toJSON(shiny::isolate(a$api$workflow_data$column_mapping), auto_unbox = TRUE))
   a$import(a$folder(), "own folder"); aud_say("import record AFTER:", m()); aud_say("mapping AFTER:", jsonlite::toJSON(shiny::isolate(a$api$workflow_data$column_mapping), auto_unbox = TRUE)) }))
+
+# Q: the data imported again and not saved; then the project's OWN folder opened with Import Existing Design
+aud_test("Q-own-folder-after-import", for (kind in c("none", "swap", "plain")) aud_new(aud_lane, "import", function(a) {
+  a$fill(); a$kind(kind); a$save(kind); a$truth(paste(kind, "first"), a$reference); a$again(kind); aud_say(kind, "files:", list.files(a$probe$paths$source_dir)); a$import(a$probe$paths$source_dir, paste(kind, "own folder")); a$truth(paste(kind, "OWN FOLDER"), a$reference); a$record(paste(kind, "own folder"))
+  a$more(); a$save(paste(kind, "after")); a$truth(paste(kind, "OWN FOLDER saved"), a$reference) }))
