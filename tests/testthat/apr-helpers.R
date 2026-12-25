@@ -1398,3 +1398,17 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
   .apr_step(b, "names of two samples exchanged", { m <- .apr_md(b); .apr_imp(b, b$source_dir, "own folder again"); .uxd_rename_and_swap(b); .apr_save_any(b, "names exchanged"); .apr_oracle(b, "names exchanged", m) }); e2e_stop_driver(b$driver)
   expect_true(TRUE)
 })
+# ---- seventh round, fourth part: an earlier version's project whose two sample NAMES were exchanged after the session; exchanged names change nothing in the results, so the first session's results are the right ones for the folder too ----
+.apr_truth <- function(b, when, fx) { sums <- function(dir) { x <- utils::read.delim(file.path(dir, "data_cln.tab"), check.names = FALSE, quote = ""); q <- intersect(c("Precursor.Quantity", "Intensity", "Abundance"), names(x))[[1L]]; tapply(x[[q]], x$Run, sum, na.rm = TRUE) }
+  first <- sums(file.path(fx, "folder")); g0 <- .uxd_read(file.path(fx, "folder"), "design_matrix.tab"); g0 <- stats::setNames(as.character(g0$group), g0$Run); now <- sums(b$source_dir); d <- .uxd_read(b$source_dir, "design_matrix.tab")
+  from <- vapply(as.character(d$Run), function(r) { if (!r %in% names(now)) return("no data"); i <- which(abs(first - now[[r]]) <= 1e-9 * abs(first)); if (length(i) == 1L) names(first)[[i]] else "unknown" }, ""); wrong <- from %in% names(g0) & g0[from] != as.character(d$group)
+  cat("APR", b$label, when, "PROJECT FOLDER by value (name in the folder <- sample whose values it holds, its real group, its group in the folder's design):", paste0(d$Run, "<-", from, "(", g0[from], "/", d$group, ")", ifelse(wrong, " WRONG GROUP", ""), collapse = ", "), "| samples in a wrong group:", sum(wrong), "\n") }
+.apr_case_exch11 <- function(version, lane_id) test_that(paste("APRV11", version, lane_id), {
+  skip_if_no_e2e_browser(); fx <- .apr_fixture2(version, lane_id, "exch"); known <- list(old = .apr_old_da(fx)); point <- function(s) file.copy(file.path(fx, "first.json"), file.path(s$source_dir, "filtered_session_latest.json"), overwrite = TRUE)
+  own <- function(b, when) .apr_step(b, paste(when, "own folder, analysis"), { .apr_imp(b, b$source_dir, when); .apr_confirm(b); cat("APR", b$label, when, "page:", .apr_page(b), "\n"); .apr_truth(b, paste(when, "after the import"), fx); .apr_qc_norm(b); .uxm_tab(b, "da"); .apr_who(b, .apr_run(b, when), known, when) })
+  a <- .apr_project6(fx, version, lane_id, "exch", "fresh"); b <- .apr_reopen(a, "-1"); .apr_watch(b); .apr_truth(b, "as the earlier version left it", fx); own(b, "no session loaded"); e2e_stop_driver(b$driver)
+  a <- .apr_project6(fx, version, lane_id, "exch", "loaded"); point(a); b <- .apr_reopen(a, "-1"); .apr_watch(b); .apr_step(b, "session loaded", { .apr_load_now(b, known, "earlier session"); .apr_truth(b, "after loading the session", fx) }); e2e_stop_driver(b$driver)
+  b <- .apr_reopen(a, "-2"); .apr_watch(b); own(b, "next window"); e2e_stop_driver(b$driver)
+  a <- .apr_project6(fx, version, lane_id, "exch", "same"); point(a); b <- .apr_reopen(a, "-1"); .apr_watch(b); .apr_step(b, "session loaded", .apr_load_now(b, known, "earlier session")); own(b, "same window"); e2e_stop_driver(b$driver)
+  expect_true(TRUE)
+})
