@@ -1045,6 +1045,8 @@ setMethod(
 
             # KIT-202 (VAL-118 (1)): the design's samples of this assay, less the id column (every numeric column under
             # the earlier rule of a record made before); an absent or non-numeric design sample is refused.
+            assay_table <- omicsEarlierRuleTable(assay_table, c(lipid_id_col, theObject@annotation_id_column),
+                "intensity_filter_samples")
             sample_cols <- omicsIntensityFilterSampleColumns(names(assay_table),
                 names(assay_table)[sapply(assay_table, is.numeric)], design_samples, lipid_id_col, assay_name_for_msg)
 
