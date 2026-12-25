@@ -346,7 +346,7 @@ test_that("a design folder whose object cannot be built leaves the page as it wa
   expect_error(shiny::withReactiveDomain(omicsOwnerSession(), {
     imported <- readOmicsDesignImport(root, config, fixture$paths$source_dir)
     suppressWarnings(suppressMessages(commitOmicsDesignImport(fixture$workflow, imported, fixture$paths$source_dir, config)))
-  }), "cannot build")
+  }), "design file and data tables do not fit together", class = "omics_design_refused")
   expect_identical(designImportRefusalWritten(fixture), before)
 })
 
