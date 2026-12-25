@@ -232,7 +232,7 @@ for (o in c("lipid", "metab", "trx")) for (g in c("onegroup", "nogroup", "nosamp
 lanes$trx_old <- function(n) { trxLane(n, "numeric"); f <- auditLanes[[n]]$steps; auditLanes[[n]]$steps <- function(lane) { x <- f(lane); i <- which(vapply(x, `[[`, "", "id") == "norm"); append(x, list(auditStep("old_ids", "norm", function(api) auditPut(api, auditNumericIds))), i - 1L) } }
 
 # ---- small tables: the interactive volcano, 1 to 10 features per assay ----
-auditShrink <- function(n, k) { f <- auditLanes[[n]]; for (a in c("a1.tsv", "a2.tsv", "counts.tsv")) { p <- file.path(f$audit_dir, a); if (file.exists(p)) { x <- utils::read.delim(p, check.names = FALSE, colClasses = "character"); keep <- if (a == "counts.tsv") order(-rowSums(sapply(x[-(1:2)], as.numeric)))[seq_len(k)] else setdiff(seq_len(nrow(x)), c(2, 3, 7))[seq_len(k)]; auditSave(x[sort(keep), ], p) } } }
+auditShrink <- function(n, k, gap = FALSE) { f <- auditLanes[[n]]; for (a in c("a1.tsv", "a2.tsv", "counts.tsv")) { p <- file.path(f$audit_dir, a); if (file.exists(p)) { x <- utils::read.delim(p, check.names = FALSE, colClasses = "character"); keep <- if (a == "counts.tsv") order(-rowSums(sapply(x[-(1:2)], as.numeric)))[seq_len(k)] else (if (gap) seq_len(nrow(x)) else setdiff(seq_len(nrow(x)), c(2, 3, 7)))[seq_len(k)]; auditSave(x[sort(keep), ], p) } } }
 glimAsk <- function(n, assays, contrasts) { f <- auditLanes[[n]]$steps
   auditLanes[[n]]$steps <- function(lane) { x <- auditKeep(f(lane), "^dump_|^view"); c(x, unlist(lapply(assays, function(a) lapply(contrasts, function(k) auditStep(paste("dump glimma", k, a), "de", function(api) {
     api$set(list(`de-volcano_interactive` = TRUE)); api$set(list(`de-volcano_contrast` = k, `de-volcano_assay` = a)); 
@@ -244,6 +244,8 @@ PFX <- function(api) { o <- names(api$root$.__enclos_env__$private$outs); sub("v
 for (k in c(1, 2, 3, 4, 10)) local({ k <- k
   for (o in c("lipidomics", "metabolomics")) for (m in c("none", "cyclicloess", "quantile")) local({ omic <- o; meth <- m
     lanes[[paste("gl", substr(omic, 1, 5), meth, k, sep = "_")]] <<- function(n) { wideLane(n, omic, "text", norm = meth); auditShrink(n, k); glimAsk(n, c("LCMS_Pos", "LCMS_Neg"), c("KO_vs_WT", "RES_vs_WT")) } })
+  for (o in c("lipidomics", "metabolomics")) for (m in c("none", "cyclicloess")) local({ omic <- o; meth <- m
+    lanes[[paste("glgap", substr(omic, 1, 5), meth, k, sep = "_")]] <<- function(n) { wideLane(n, omic, "text", norm = meth); auditShrink(n, k, TRUE); glimAsk(n, c("LCMS_Pos", "LCMS_Neg"), c("KO_vs_WT", "RES_vs_WT")) } })
   lanes[[paste("gl_trx", k, sep = "_")]] <<- function(n) { trxLane(n); auditShrink(n, k); glimAsk(n, "counts", c("Sera_vs_RPMI", "Late_vs_RPMI")) }
   lanes[[paste("gl_trxnone", k, sep = "_")]] <<- function(n) { trxLane(n, ruv = "skip"); auditShrink(n, k); glimAsk(n, "counts", c("Sera_vs_RPMI", "Late_vs_RPMI")) }
 })
