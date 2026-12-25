@@ -207,4 +207,18 @@ aux_folder <- function(omic, lane_id, kind) test_that(paste("AUXF", lane_id, kin
   step("import, then load", { aux_import(r, lane, paste(w, "IMPORT FIRST")); aux_load(r, paste(w, "IMPORT FIRST")); aua_tab(r); aua_list(r, paste(w, "IMPORT FIRST")); aua_resave(r, paste(w, "IMPORT FIRST")); aux_check(r, flipped, s$contrasts, paste(w, "IMPORT FIRST")) })
   e2e_stop_driver(r$driver); expect_true(TRUE)
 })
-for (one in strsplit(Sys.getenv("MULTISCHOLAR_AUC", ""), ",")[[1L]]) { v <- strsplit(one, ":")[[1L]]; switch(v[[1L]], proteomics = aua_c(v[[2L]], v[[3L]], identical(v[4L], "old")), empty = aua_empty(v[[2L]], v[[3L]]), older = aua_old(v[[2L]], v[[3L]]), reopen = aux_main(v[[2L]], v[[3L]], v[[4L]]), folder = aux_folder(v[[2L]], v[[3L]], v[[4L]]), aua_w(v[[1L]], v[[2L]], v[[3L]])) }
+# lipid and metabolite, as the refusal says: load the session, Save (refused), import the same data, look, Save; then the project's own folder
+aux_logs <- function(app, w) { l <- tryCatch(utils::tail(as.character(app$driver$get_logs()$message), 45L), error = function(e) conditionMessage(e)); for (x in l) cat("AUL", w, substr(gsub("[[:space:]]+", " ", x), 1L, 400L), "\n") }
+aux_told <- function(omic, lane_id, kind) test_that(paste("AUXT", lane_id, kind), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; w <- paste("AUXT", lane_id, kind)
+  run <- function(app, what, expr) tryCatch(expr, error = function(e) { aua(w, "ERROR in", what, ":", substr(conditionMessage(e), 1L, 300L)); aux_logs(app, paste(w, what)) })
+  b <- aua_start(paste0("AUXT", kind), omic, lane); g <- aua_design(b, lane); aua_kind(b, g, kind); aua_save(b, w); s <- aux_read(b); aua(w, "SAVED:", s$design); aua_norm(b); e2e_stop_driver(b$driver); keep <- tempfile("keep-"); dir.create(keep); file.copy(b$root, keep, recursive = TRUE)
+  again <- function() { unlink(as.character(b$root), recursive = TRUE); file.copy(file.path(keep, basename(as.character(b$root))), dirname(as.character(b$root)), recursive = TRUE); aua_start("", omic, lane, root = b$root, import = FALSE) }
+  r <- again(); run(r, "as told", { aux_load(r, w); aua_tab(r); aua_resave(r, paste(w, "BEFORE THE DATA")); aux_import(r, lane, w); aua(w, "folder after the import alone:", aua_disk(r)); aua_tab(r); aua_list(r, paste(w, "imported")); aua_resave(r, paste(w, "AFTER THE DATA")); aux_check(r, s$design, s$contrasts, paste(w, "AFTER THE DATA")) }); e2e_stop_driver(r$driver)
+  r <- again(); run(r, "import, then own folder", { aux_load(r, w); aux_import(r, lane, w); aua_open(r, r$paths$source_dir, paste(w, "OWN FOLDER AFTER THE IMPORT")); aua_list(r, paste(w, "OWN FOLDER AFTER THE IMPORT")); aux_check(r, s$design, s$contrasts, paste(w, "OWN FOLDER AFTER THE IMPORT")) }); e2e_stop_driver(r$driver)
+  r <- again(); run(r, "own folder", { aux_load(r, w); aua_open(r, r$paths$source_dir, paste(w, "OWN FOLDER")); aua_list(r, paste(w, "OWN FOLDER")); aua_resave(r, paste(w, "OWN FOLDER")); aux_check(r, s$design, s$contrasts, paste(w, "OWN FOLDER")) }); e2e_stop_driver(r$driver)
+  r <- again(); run(r, "import first", { aux_import(r, lane, w); aux_load(r, paste(w, "IMPORT FIRST")); aua_tab(r); aua_list(r, paste(w, "IMPORT FIRST")) }); e2e_stop_driver(r$driver)
+  r <- again(); run(r, "reset all", { aux_load(r, w); aua_tab(r); aua(w, "reset all:", .uxd_reset(r, "all")); aua_list(r, paste(w, "after reset all")) }); e2e_stop_driver(r$driver)
+  expect_true(TRUE)
+})
+for (one in strsplit(Sys.getenv("MULTISCHOLAR_AUC", ""), ",")[[1L]]) { v <- strsplit(one, ":")[[1L]]; switch(v[[1L]], proteomics = aua_c(v[[2L]], v[[3L]], identical(v[4L], "old")), empty = aua_empty(v[[2L]], v[[3L]]), older = aua_old(v[[2L]], v[[3L]]), reopen = aux_main(v[[2L]], v[[3L]], v[[4L]]), told = aux_told(v[[2L]], v[[3L]], v[[4L]]), folder = aux_folder(v[[2L]], v[[3L]], v[[4L]]), aua_w(v[[1L]], v[[2L]], v[[3L]])) }
