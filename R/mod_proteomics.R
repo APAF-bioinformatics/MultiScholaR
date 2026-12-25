@@ -133,7 +133,8 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
       logger::log_error(paste("Peptide checkpoint save failed:", conditionMessage(error)))
     })
   })
-  shiny::observeEvent(input$open_peptide_checkpoint, {
+  asked <- NULL # the checkpoint the question was about
+  open_checkpoint <- function(replace = FALSE, chosen = NULL) {
     # KIT-380: the box's text is read when the button is clicked; a refused text opens nothing.
     if (!is.null(checkpoint_chooser) && !isTRUE(checkpoint_chooser$sync())) return(invisible(NULL))
     tryCatch({
@@ -142,7 +143,9 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
         path <- checkpoint_chooser$path()
       } else path <- input$peptide_checkpoint_upload$datapath
       if (is.null(path) || !file.exists(path)) stop("choose a peptide checkpoint first")
-      state <- openDIAPeptideCheckpoint(path, workflow_data, session, experiment_paths)
+      if (!is.null(chosen)) path <- chosen
+      asked <<- path
+      state <- openDIAPeptideCheckpoint(path, workflow_data, session, experiment_paths, replace)
       status <- workflow_data$tab_status
       status$setup_import <- "complete"
       status$design_matrix <- "complete"
@@ -150,11 +153,15 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
       workflow_data$tab_status <- status
       shiny::updateTabsetPanel(session, "workflow_tabs", selected = "qc")
       checkpoint_status(paste("Checkpoint opened:", state))
+    }, prot_session_confirm = function(condition) {
+      file <- asked
+      askOmicDaSessionReplace(session, conditionMessage(condition), function() open_checkpoint(TRUE, file))
     }, error = function(error) {
       checkpoint_status(paste("Checkpoint open failed:", conditionMessage(error)))
       logger::log_error(paste("Peptide checkpoint open failed:", conditionMessage(error)))
     })
-  })
+  }
+  shiny::observeEvent(input$open_peptide_checkpoint, open_checkpoint())
   # The on-disk DIA state manager is attached at import (initializeDIANativeImport, KIT-011); the
   # capacity-trial session of the PERF era is gone.
 

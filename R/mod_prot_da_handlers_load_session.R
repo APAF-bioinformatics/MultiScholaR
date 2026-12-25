@@ -10,11 +10,13 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
       chooserDefaultVolumes, c("tar", "rds"))
   }
   upload_arrived <- registerSessionUploadGate(input)
+  asked <- NULL # the file the load is reading
   # G2-06: with differential results on the page the load is asked about first, as for the other omics.
-  load_session <- function() {
-    if (is.null(session_chooser) && !upload_arrived()) return(invisible(NULL))
+  # `replace`: the user has answered that differing files may be set aside; `chosen`: the file that question was about.
+  load_session <- function(replace = FALSE, chosen = NULL) {
+    if (!replace && is.null(session_chooser) && !upload_arrived()) return(invisible(NULL))
     # KIT-380: the box's text is read when the button is clicked; a refused text loads nothing.
-    if (!is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
+    if (!replace && !is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
     withDIAStateScope(getDIAActiveManager(), function() {
     cat("=== LOAD FILTERED SESSION BUTTON CLICKED (DA) ===\n")
 
@@ -26,12 +28,13 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           stop("Could not find the source directory to load session data.")
         }
 
-        selected_session <- NULL
-        if (!is.null(session_chooser)) {
+        selected_session <- chosen
+        if (!replace && !is.null(session_chooser)) {
           selected_session <- session_chooser$path()
-        } else if (!is.null(input$session_archive_standard$datapath)) {
+        } else if (!replace && !is.null(input$session_archive_standard$datapath)) {
           selected_session <- input$session_archive_standard$datapath
         }
+        asked <<- selected_session
         native_pointer <- file.path(source_dir, "filtered_session_latest.json")
         native_requested <- !is.null(selected_session) && grepl("[.]msdia[.]tar$", selected_session) ||
           is.null(selected_session) && file.exists(native_pointer)
@@ -51,7 +54,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             if (is.null(session_data)) {
               archive <- if (is.null(selected_session)) readDIANativeLatestPath(native_pointer) else selected_session
               imported <- openDIANativeSession(archive, source_dir)
-              session_data <- adoptDIANativeSession(imported, workflow_data, session, source_dir, experiment_paths)
+              session_data <- adoptDIANativeSession(imported, workflow_data, session, source_dir, experiment_paths, replace)
+              if (!is.null(session_data$moved_aside_note)) shiny::showNotification(session_data$moved_aside_note,
+                type = "message", duration = NULL)
               # KIT-216 (item 6, T1): an archive whose current state was the enrichment opened at its table.
               if (!is.null(session_data$enrichment_conversion)) shiny::showNotification(session_data$enrichment_conversion,
                 type = "message", duration = NULL)
@@ -66,8 +71,12 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               "MultiScholaR session. Choose a file whose name ends in .msdia.tar or .rds."))
           }
           validateProtDaFilteredSession(session_data, source_dir = source_dir, manager = workflow_data$state_manager)
-          if (!owned_generation && ingestDIANativeLegacySession(session_data,
-              workflow_data, session, source_dir, experiment_paths)) {
+          adopted_legacy <- !owned_generation && ingestDIANativeLegacySession(session_data, workflow_data, session,
+            source_dir, experiment_paths, replace, own = startsWith(normalizePath(latest_session_file, winslash = "/"),
+              paste0(normalizePath(source_dir, winslash = "/"), "/")))
+          if (adopted_legacy) {
+            if (!is.null(attr(adopted_legacy, "note"))) shiny::showNotification(attr(adopted_legacy, "note"),
+              type = "message", duration = NULL)
             owned_generation <- TRUE
             session_data$current_s4_object <- getDIAStateReference(workflow_data$state_manager)
             session_data$correlation_filtered_s4 <- getDIAStateReference(workflow_data$state_manager, "correlation_filtered")
@@ -353,6 +362,10 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         )
 
         cat("=== LOAD FILTERED SESSION COMPLETED SUCCESSFULLY ===\n")
+      },
+      prot_session_confirm = function(condition) {
+        file <- asked
+        askOmicDaSessionReplace(session, conditionMessage(condition), function() load_session(TRUE, file))
       },
       error = function(e) {
         # CRITICAL FIX: Use paste() for logger calls in error handlers to avoid interpolation bug

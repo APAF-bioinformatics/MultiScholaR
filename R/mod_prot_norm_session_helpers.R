@@ -277,6 +277,7 @@ runProtNormExportSessionWorkflow <- function(
   if (isDIANativeSession(manager)) return(withProgressFn(message = "Exporting native DIA session...", value = 0, {
     incProgressFn(0.2, detail = "Packaging committed checkpoints without hydrating history...")
     collected <- collectDIANativeSessionMetadata(workflowData, normData, input)
+    collected$metadata$project_identity <- ensureTrxSessionProject(sourceDir)
     prepare_outputs <- function(metadata, request) {
       saveProtNormExportMetadataFiles(metadata, sourceDir, messageFn = messageFn, strict = TRUE)
       for (field in c("aa_seq_tbl_final", "uniprot_dat_cln")) {
