@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: browser cases of the .rds and omics session routes; synthetic data",
+  "label": "ux2c-f1fix-app",
+  "package_commit": "bfd27a00f90a72da198051a82a41390aae40f89e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R",
+    "test-ux-fix2-omics-session-e2e.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 240,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
