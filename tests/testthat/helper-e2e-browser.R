@@ -76,7 +76,8 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = FALSE) # KIT-304: the lanes drive today's RUV radio
+        # KIT-304: the lanes drive today's RUV radio, unless a lane asks for the panel as users see it.
+        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1"))
         library(MultiScholaR)
         run_app(test_mode = TRUE)
       }
@@ -85,7 +86,8 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = FALSE) # KIT-304: the lanes drive today's RUV radio
+        # KIT-304: the lanes drive today's RUV radio, unless a lane asks for the panel as users see it.
+        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1"))
         pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
         run_app(test_mode = TRUE)
       }
@@ -843,8 +845,8 @@ e2e_upload_lane_inputs <- function(driver, lane) {
 
     if (identical(lane$import_tool, "custom")) {
       e2e_set_input_and_idle(driver, metab_import("metabolite_id_col_custom"), "Feature.Name")
-      e2e_set_input_and_idle(driver, metab_import("annotation_col_custom"), "")
-      e2e_set_input_and_idle(driver, metab_import("sample_cols_pattern"), "^(WT|KO)_")
+      e2e_set_input_and_idle(driver, metab_import("annotation_col_custom"), if (startsWith(lane$fixture_dir, "zz_")) "Compound" else "")
+      e2e_set_input_and_idle(driver, metab_import("sample_cols_pattern"), "^(WT|KO|DR)_")
       e2e_set_input_and_idle(driver, metab_import("is_pattern"), "^ITSD|_d[0-9]+$")
       e2e_set_input_and_idle(driver, metab_import("sanitize_names"), FALSE)
     }
@@ -1628,6 +1630,12 @@ e2e_run_prot_da <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
   e2e_wait_for_selector(driver, "prot-tab-da", timeout = timeout)
   e2e_click_da_load_session(driver, "proteomics")
+  e2e_wait_for_js(driver, sprintf(
+    "Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){return (n.textContent||'').indexOf(%s)!==-1;})",
+    jsonlite::toJSON("Next: press 'Run DA Analysis'.", auto_unbox = TRUE)), timeout = timeout)
+  for (step in c("setup_import", "design_matrix", "quality_control", "normalization")) {
+    e2e_wait_for_step_status(driver, "proteomics", step, "complete", timeout = timeout)
+  }
   e2e_click_da_run(driver, "proteomics")
   e2e_click_optional_input_id(
     driver,
