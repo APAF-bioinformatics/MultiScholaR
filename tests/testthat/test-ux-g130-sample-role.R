@@ -344,7 +344,7 @@ test_that("(re-audit R3, low) the page does not deny a suggestion that exists, a
     expect_false(any(grepl("name suggests one", lines, fixed = TRUE)))
     d <- data.frame(Run = c("A1", "A2"), group = c("A", "A"))
     expect_true(any(grepl("name suggests one", omicsBuilderSampleRoleLines(d, character()), fixed = TRUE)))
-    help <- omicGuiFeatureQcTexts("lipid", "LipidomicsAssayData")$intensity_share_help
+    help <- omicGuiFeatureQcTexts("lipid", "LipidomicsAssayData")[["intensity_share_help"]]
     expect_false(grepl("in the threshold and", help, fixed = TRUE))
     expect_true(grepl("are not in the differential analysis", help, fixed = TRUE))
 })
@@ -377,4 +377,26 @@ test_that("(re-audit low) a sample renamed to a pooled name after saving is aske
         session$flushReact()
         expect_identical(state$design_matrix()$sample_role, c("sample", NA))
     }))
+})
+
+test_that("(re-audit low) the control ANOVA keeps a group named pool that the design says is ordinary", {
+    set.seed(3L)
+    samples <- paste0("S", 1:9)
+    data <- matrix(stats::rnorm(60L * 9L, 20), 60L, dimnames = list(paste0("p", 1:60), samples))
+    design <- data.frame(group = rep(c("A", "B", "pool"), each = 3L), sample_role = "sample", row.names = samples)
+    said <- character()
+    utils::capture.output(withCallingHandlers(suppressWarnings(getNegCtrlProtAnovaHelper(data, design, ruv_fdr_method = "BH")),
+        message = function(m) {
+            said <<- c(said, conditionMessage(m))
+            invokeRestart("muffleMessage")
+        }))
+    expect_false(any(grepl("Excluding", said, fixed = TRUE)))
+})
+
+test_that("(re-audit low) the RNA test recommendation counts ordinary samples only", {
+    design <- data.frame(Run = paste0("s", 1:10), group = rep(c("A", "B"), each = 5L),
+        sample_role = c(rep("sample", 3), "pooled", "pooled", rep("sample", 5)))
+    testthat::local_mocked_bindings(trxDaReadMetadata = function(workflowData) list(design_matrix = design,
+        slots = list(group_id = "group")), trxDaRecommendedTest = function(sizes, ...) sizes)
+    expect_identical(trxDaRecommendation(list(contrasts_tbl = NULL), "~ 0 + group"), c(A = 3L, B = 5L))
 })
