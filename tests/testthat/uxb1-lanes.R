@@ -208,7 +208,98 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
       Sys.sleep(5)
       e2e_wait_for_idle(app$driver, timeout = 240000L)
       cat("UXB1", app$label, "after the exchanged save the page says:", substr(.uxr_said(app), 1L, 600L), "\n")
-      .uxb_refused(app, "Export the session again")
+      .uxb_refused(app, "export the session again")
+    })
+  })
+}
+
+.uxb_load <- function(app) {
+  .uxr_go_da(app)
+  .uxb_clear(app)
+  e2e_click_da_load_session(app$driver, "proteomics", timeout = 120000L)
+  said <- ""
+  for (attempt in 1:90) {
+    said <- .uxr_said(app)
+    if (grepl("Session loaded successfully|Error loading session", said)) break
+    Sys.sleep(2)
+  }
+  e2e_wait_for_idle(app$driver, timeout = 240000L)
+  Sys.sleep(3)
+  said <- .uxr_said(app)
+  cat("UXB1", app$label, "load says:", substr(said, 1L, 900L), "\n")
+  said
+}
+
+# A load after another run: no old result on the page, and Summary refuses the copy and the report without a Run.
+.uxb_without_results <- function(project, app) {
+  said <- .uxb_load(app)
+  expect_match(said, "Session loaded successfully", fixed = TRUE)
+  expect_match(said, "opened without differential analysis results", fixed = TRUE)
+  expect_identical(.uxr_box(app), .uxb_last)
+  .uxr_go_da(app)
+  expect_false(grepl("Analysis Complete", .uxr_js(app, "document.body.innerText"), fixed = TRUE))
+  .uxb_summary(project, app)
+  for (action in c("copy_publication", "generate_report")) {
+    .uxb_clear(app)
+    e2e_click_summary_action(app$driver, "proteomics", action)
+    refused <- ""
+    for (attempt in 1:60) {
+      refused <- .uxr_said(app)
+      if (grepl("holds differential analysis files|Copy error|generation failed|success", refused,
+          ignore.case = TRUE)) break
+      Sys.sleep(2)
+    }
+    cat("UXB1", app$label, action, "says:", substr(refused, 1L, 600L), "\n")
+    expect_match(refused, "holds differential analysis files", fixed = TRUE, info = paste(app$label, action))
+  }
+}
+
+# Another run after the Summary save (N2), and data or design changed in the project since the export (N3).
+.uxb_changed <- function(lane_id) {
+  test_that(sprintf("UXB1 %s: a run after the Summary save; the session opens without the older results", lane_id), {
+    project <- .uxb_project(lane_id, "n2")
+    .uxb_session(project, function(app) {
+      .uxb_prepare(project, app)
+      .uxb_summary(project, app)
+      .uxb_run(project, app, .uxb_last)
+    })
+    .uxb_session(project, function(app) .uxb_without_results(project, app))
+  })
+
+  test_that(sprintf("UXB1 %s: a changed data value or an added design column refuses the session", lane_id), {
+    project <- .uxb_project(lane_id, "n3")
+    .uxb_session(project, function(app) {
+      .uxb_prepare(project, app)
+      file <- function(name) file.path(app$source_dir, name)
+      keep <- function(name) {
+        aside <- tempfile()
+        stopifnot(file.copy(file(name), aside))
+        function() stopifnot(file.copy(aside, file(name), overwrite = TRUE))
+      }
+      table <- function(name) utils::read.delim(file(name), check.names = FALSE)
+      write <- function(value, name) utils::write.table(value, file(name), sep = "\t", row.names = FALSE, quote = FALSE)
+
+      restore <- keep("data_cln.tab")
+      data <- table("data_cln.tab")
+      column <- utils::tail(which(vapply(data, is.numeric, logical(1))), 1L)
+      row <- which(!is.na(data[[column]]) & data[[column]] != 0)[[1L]]
+      data[[column]][[row]] <- data[[column]][[row]] * 4
+      write(data, "data_cln.tab")
+      .uxb_refused(app, "The data table in this project")
+      restore()
+
+      restore <- keep("design_matrix.tab")
+      design <- table("design_matrix.tab")
+      design$age <- seq_len(nrow(design)) + 30L
+      write(design, "design_matrix.tab")
+      .uxb_refused(app, "The design in this project")
+      restore()
+    })
+    .uxb_session(project, function(app) {
+      .uxd_tab(app)
+      .uxd_import(app, app$source_dir)
+      said <- .uxb_load(app)
+      expect_match(said, "Session loaded successfully", fixed = TRUE)
     })
   })
 }
