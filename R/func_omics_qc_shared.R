@@ -207,7 +207,8 @@ resolveDuplicateFeaturesByIntensity <- function(assay_tibble, id_col, sample_col
         keepDuplicateResolutionRow() %>%
         dplyr::ungroup() %>%
         # Remove the temporary columns
-        dplyr::select(-avg_intensity, -"n_measured", -"avg_measured")
+        dplyr::select(-avg_intensity, -"n_measured", -"avg_measured") %>%
+        omicsArrangeById(id_col)
 
     # Report how many rows were removed
     rows_removed <- nrow(assay_tibble) - nrow(resolved_tibble)
@@ -494,4 +495,30 @@ omicsQcFinalizeAlignment <- function(shell, omic_type) {
     alignment <- validateOmicsDesignAlignment(design, methods::slot(shell, binding$data_slot), rules,
         columnMapping = mapping, sampleIdCol = shell@sample_id, groupCol = shell@group_id, requireReplicates = FALSE)
     alignment[c("valid", "errors")]
+}
+
+#' The numbers rows were ordered by while identifiers that look like numbers were read as numbers: the value of each
+#' identifier when `vroom` reads every one of them as a number (or TRUE/FALSE, a date, a time); else NULL.
+#' @noRd
+omicsIdSortValues <- function(ids) {
+    if (!is.character(ids)) return(NULL)
+    filled <- !is.na(ids) & nzchar(ids)
+    if (!any(filled) || any(grepl("[\t\r\n\"]", ids[filled]))) return(NULL)
+    read <- suppressWarnings(vroom::vroom(I(paste0(c("id", ids[filled]), "\n", collapse = "")), delim = "\t",
+        guess_max = sum(filled), col_types = vroom::cols(id = vroom::col_guess()), show_col_types = FALSE,
+        progress = FALSE, altrep = FALSE))[[1L]]
+    if (is.character(read) || length(read) != sum(filled) || anyNA(read)) return(NULL)
+    values <- rep(NA_real_, length(ids))
+    values[filled] <- as.numeric(read)
+    values
+}
+
+#' Rows in identifier order: by number (ties by the text) when every identifier of `all_ids` reads as a number, as
+#' before identifiers were kept as text; else as `dplyr::arrange()` orders them.
+#' @param all_ids The identifiers of the whole assay, when `table` holds only some of its rows.
+#' @noRd
+omicsArrangeById <- function(table, id_column, all_ids = table[[id_column]]) {
+    if (is.null(omicsIdSortValues(all_ids))) return(dplyr::arrange(table, !!rlang::sym(id_column)))
+    values <- omicsIdSortValues(table[[id_column]])
+    dplyr::arrange(table, !!values, !!rlang::sym(id_column))
 }

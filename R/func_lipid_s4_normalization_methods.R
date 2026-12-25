@@ -360,7 +360,7 @@ setMethod(
                 # Here, we keep them unnormalized as their purpose was the factor calculation.
                 final_assay_tibble <- dplyr::bind_rows(normalized_non_itsd_data, itsd_data) |>
                     # Optional: arrange back by original ID or similar if needed
-                    dplyr::arrange(!!rlang::sym(lipid_id_col))
+                    omicsArrangeById(lipid_id_col)
                 message(sprintf("   Kept %d ITSD features (unnormalized) in the output.", n_itsd))
             }
 

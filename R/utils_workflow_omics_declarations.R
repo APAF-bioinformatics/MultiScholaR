@@ -114,7 +114,7 @@ omicsAssayPartition <- function(scope, context, component, label, assay, worker_
         }),
         write_groups = function(output_prototype, id_column, batch_kernel) saveWorkflowPartitionedTable(context, output_prototype, identity_of("groups"), function(append) {
             partitionByFeatureGroup(scope, columns, id_column, kernel = function(batch, index) batch_kernel(batch), consume = function(value, index) append(value),
-                worker_cap = worker_cap, working_bytes_per_row = working, overhead_bytes = overhead, policy = "omics-feature-groups-v1", group_order = "key")
+                worker_cap = worker_cap, working_bytes_per_row = working, overhead_bytes = overhead, policy = "omics-feature-groups-v1", group_order = "id")
             invisible(NULL)
         }))
 }
@@ -604,7 +604,9 @@ omicsDuplicateResolutionOperation <- function(binding) {
                     methods::slot(template, "design_matrix")[[methods::slot(template, "sample_id")]], id_column, assay)
                 as_double <- function(table) dplyr::mutate(table, dplyr::across(dplyr::any_of(numeric_columns), as.numeric))
                 partition$write_groups(tibble::as_tibble(as_double(partition$prototype)), id_column, function(batch) {
-                    binding$resolve_duplicates_batch(as_double(batch), id_column, sample_columns)
+                    kept <- binding$resolve_duplicates_batch(as_double(batch), id_column, sample_columns)
+                    # in the order the groups arrived in, which is the whole assay's identifier order
+                    kept[order(match(kept[[id_column]], unique(batch[[id_column]]))), , drop = FALSE]
                 })
             })
         rows <- function(tables) vapply(tables, function(table) as.integer(table$metadata$shape[[1L]]), integer(1))

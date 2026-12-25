@@ -175,3 +175,16 @@ test_that("a table that no longer matches its file is left as it is", {
   expect_identical(omicsImportIdsAsWritten(table, path, "Alignment ID"), table)
   expect_identical(omicsImportIdsAsWritten(table, NULL, "Alignment ID"), table)
 })
+
+test_that("rows are in the order they had while numeric identifiers were read as numbers", {
+  ids <- c("10", "2", "1", "100000", "1e3")
+  expect_identical(omicsArrangeById(data.frame(id = ids), "id")$id, c("1", "2", "10", "1e3", "100000"))
+  # any identifier that was read as text keeps the whole column in text order, as before
+  for (ids in list(c("10", "2", "a"), c("10", "2", "007"), c("M10", "M2"))) {
+    expect_identical(omicsArrangeById(data.frame(id = ids), "id")$id, dplyr::arrange(data.frame(id = ids), id)$id)
+  }
+  table <- data.frame(id = c("10", "2", "10", "1"), KO_1 = c(5, 7, 9, 2), WT_1 = c(3, 4, 6, 8))
+  for (resolve in list(resolveDuplicateFeaturesByIntensity, resolveLipidDuplicateFeaturesByIntensity)) {
+    expect_identical(suppressMessages(resolve(table, "id", c("KO_1", "WT_1")))$id, c("1", "2", "10"))
+  }
+})

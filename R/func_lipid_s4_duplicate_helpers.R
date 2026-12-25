@@ -310,7 +310,8 @@ resolveDuplicateFeaturesForLipidObject <- function(theObject, itsd_pattern_colum
                     # KIT-258: the most measured row, then the highest mean, then the first
                     keepDuplicateResolutionRow() %>%
                     dplyr::ungroup() %>%
-                    dplyr::select(-avg_intensity, -"n_measured", -"avg_measured")
+                    dplyr::select(-avg_intensity, -"n_measured", -"avg_measured") %>%
+                    omicsArrangeById(id_col, c(non_itsd_rows[[id_col]], itsd_rows[[id_col]]))
 
                 rows_removed_non_itsd <- nrow(non_itsd_rows) - nrow(processed_non_itsd_rows)
                 if (rows_removed_non_itsd > 0) {
