@@ -1,0 +1,24 @@
+{
+  "requested_by": "Re-check of ux-fix-export-1224 354160b1: probes 8 and 9",
+  "label": "audit-export-f-probes-1",
+  "package_commit": "4baa034222226541ba71ea0581bff82e9db93294",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export8-probes.R",
+    "test-audit-export9-probes.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
