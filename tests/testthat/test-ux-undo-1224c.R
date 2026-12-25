@@ -224,3 +224,40 @@ test_that("H-D: the instruction after every step was undone names what works in 
     expect_match(DIA_SAVE_DESIGN_AGAIN, "'Import Existing Design'", fixed = TRUE)
     expect_error(abortDIANoQcTable(), "scripts/proteomics", class = "prot_norm_no_qc_table")
 })
+
+# ---- H-A in lipids, metabolites and RNA: an unreadable file after a good one ------------------------------------------------
+
+test_that("an unreadable file leaves nothing of the earlier file to be imported in its place", {
+    good <- withr::local_tempfile(fileext = ".tsv")
+    utils::write.table(data.frame(Feature_ID = paste0("f", 1:5), S1 = 1:5, S2 = 6:10, check.names = FALSE), good,
+        sep = "\t", row.names = FALSE, quote = FALSE)
+    bad <- withr::local_tempfile(fileext = ".tsv")
+    set.seed(1224)
+    writeBin(as.raw(sample(1:255, 4000, replace = TRUE)), bad)
+    upload <- function(path) data.frame(name = basename(path), size = file.size(path), type = "", datapath = path,
+        stringsAsFactors = FALSE)
+    module <- function(id, config) shiny::moduleServer(id, function(input, output, session) {
+        omicImportFeatureTableServer(input, output, session, workflow_data = list(tab_status = list()),
+            experiment_paths = list(), volumes = character(), config = config, complete = function(...) invisible(NULL))
+    })
+    withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
+    for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+        config <- omicGuiConfig(omic)
+        input_id <- if (identical(omic, "transcriptomics")) "search_results_standard" else "assay1_file_std"
+        messages <- character()
+        testthat::local_mocked_bindings(showNotification = function(ui, ..., type = "default") {
+            messages <<- c(messages, paste(as.character(ui), collapse = ""))
+            invisible(NULL)
+        }, .package = "shiny")
+        suppressWarnings(suppressMessages(shiny::testServer(module, args = list(id = "card", config = config), {
+            do.call(session$setInputs, stats::setNames(list(upload(good)), input_id))
+            expect_false(is.null(local_data$assay1_data), info = omic)
+            do.call(session$setInputs, stats::setNames(list(upload(bad)), input_id))
+            expect_null(local_data$assay1_data, info = omic)
+            expect_null(local_data$assay1_import_result, info = omic)
+            session$setInputs(process_import = 1)
+        })))
+        expect_match(messages[[length(messages)]], "Nothing was imported: the chosen file could not be read", fixed = TRUE,
+            info = omic)
+    }
+})
