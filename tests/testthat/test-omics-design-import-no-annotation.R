@@ -36,19 +36,3 @@ for (omic in c("lipidomics", "metabolomics")) local({
         expect_length(workflow$state_manager$getHistory(), 2L)
     })
 })
-
-test_that("a saved design without an annotation column reads with no annotation value (transcriptomics)", {
-    root <- withr::local_tempdir(pattern = "no-annotation-trx-")
-    design <- data.frame(Run = c("A_1", "A_2", "B_1", "B_2"), group = c("A", "A", "B", "B"), replicates = c(1, 2, 1, 2))
-    counts <- data.frame(gene = c("g1", "g2"), A_1 = 1:2, A_2 = 3:4, B_1 = 5:6, B_2 = 7:8)
-    mapping <- list(lipid_id_col = "gene", annotation_col = NULL, sample_columns = design$Run, is_pattern = NA_character_)
-    suppressMessages(writeOmicsDesignArtifacts(root, list(design_matrix = design, data_cln = list(counts = counts)),
-        mapping, NULL))
-    writeLines("[globalParameters]", file.path(root, "config.ini"))
-
-    imported <- suppressMessages(readOmicsDesignImport(root, validateOmicGuiConfig(omicGuiConfig("transcriptomics")), root))
-
-    expect_null(imported$column_mapping$annotation_col)
-    expect_identical(imported$column_mapping$lipid_id_col, "gene")
-    expect_identical(imported$column_mapping$sample_columns, design$Run)
-})

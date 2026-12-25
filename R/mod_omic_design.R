@@ -157,6 +157,12 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     shiny::outputOptions(output, "design_matrix_exists", suspendWhenHidden = FALSE)
 
     builder_results <- plugins$builder(workflow_data, config, design_imported)
+    # A later import that was refused or cancelled put the earlier one back: the builder takes its design again.
+    shiny::observeEvent(workflow_data$import_restored, {
+        if (!is.null(workflow_data$design_matrix)) {
+            signalOmicsDesignImported(design_imported, workflow_data, readOmicsDesignGroupOrder(experiment_paths$source_dir))
+        }
+    }, ignoreInit = TRUE)
     registerOmicsDesignControlList(input, output, session, workflow_data, config)
     plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
         qc_trigger, config)

@@ -1134,12 +1134,13 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
       if (!is.null(fasta$steps)) {
         target <- shiny::isolate(diaStateHistory(manager))
         cleanup <- protDesignCleanupState(manager)
+        removed <- target[match(cleanup, target):length(target)]
         target <- target[[match(cleanup, target) - 1L]]
         cutOmicsDesignHistory(manager, target)
         completeOmicsDesignCut(workflowData, "proteomics", experimentPaths, notify, cutText = function(removed) {
           paste0(omicsDesignLimitedNotice("fasta_cut", detail = fasta),
             if (isTRUE(removed)) " The earlier integration input of this omic was removed." else "")
-        })
+        }, removedStates = removed)
       } else {
         notify(omicsDesignLimitedNotice("fasta_used", detail = fasta), type = "message")
       }

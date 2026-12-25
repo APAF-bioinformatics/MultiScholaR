@@ -574,7 +574,12 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
     columnMapping <- if (file.exists(files$column_mapping)) {
         # A column the import did not name is written `{}` (or `null`), which reads back as an empty list: no value.
         saved <- jsonlite::read_json(files$column_mapping, simplifyVector = TRUE)
-        saved[lengths(saved) > 0L]
+        saved <- saved[lengths(saved) > 0L]
+        if (is.null(saved[[config$design$id_mapping_key]])) {
+            fail(paste("The column_mapping.json in this folder does not name the ID column, so its saved data cannot",
+                "be read. Import your data files again on Setup & Import, or choose another folder."))
+        }
+        saved
     } else {
         logger::log_warn("column_mapping.json not found. Inferring from data structure.")
         inferOmicsDesignImportMapping(assayList, designMatrix, config)
@@ -857,9 +862,11 @@ removeOmicIntegrationInput <- function(integrationDir, omicType) {
 #' @param omicType The omic.
 #' @param experimentPaths The project paths (`integration_dir`, `base_dir`).
 #' @param notify `shiny::showNotification`'s contract.
+#' @param removedStates The states that left the history, where only part of the Quality Control was set aside; NULL
+#'   after a design save, which sets all of it aside.
 #' @noRd
 completeOmicsDesignCut <- function(workflowData, omicType, experimentPaths, notify = shiny::showNotification,
-                                   cutText = omicsDesignCutText) {
+                                   cutText = omicsDesignCutText, removedStates = NULL) {
     status <- workflowData$tab_status
     names_status <- names(status)
     at <- match("quality_control", names_status)
@@ -869,7 +876,7 @@ completeOmicsDesignCut <- function(workflowData, omicType, experimentPaths, noti
         workflowData$tab_status <- status
         # G3-01: the pages let go of the figures, results and report made with the previous design.
         clearUndoneStepResults(workflowData, head = "", undone = character(), after = names_status[seq_along(names_status) >= at],
-            qc = omicQcStateTabs(NULL, omicType))
+            qc = omicQcStateTabs(removedStates, omicType))
     }
     integrationDir <- experimentPaths$integration_dir %||%
         if (!is.null(experimentPaths$base_dir)) file.path(experimentPaths$base_dir, "integration")
@@ -1181,6 +1188,12 @@ runOmicsDesignUnchangedSave <- function(workflowData, results, config, formula =
 writeOmicConfigIni <- function(config, path) {
     if (file.exists(path)) {
         saved <- tryCatch(ini::read.ini(path), error = function(e) list())
+        # A section or a single setting the session does not hold is kept as the file has it.
+        for (section in intersect(names(saved), names(config))) {
+            if (is.list(config[[section]])) {
+                config[[section]] <- c(config[[section]], saved[[section]][setdiff(names(saved[[section]]), names(config[[section]]))])
+            }
+        }
         config <- c(config, saved[setdiff(names(saved), names(config))])
     }
     ini::write.ini(config, path)
