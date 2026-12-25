@@ -322,3 +322,59 @@ test_that("the study parameters name the marked samples, and say nothing without
     expect_true(any(grepl("P1", marked, fixed = TRUE)))
     expect_false("Sample types:" %in% written(data.frame(Run = "A1", group = "A")))
 })
+
+test_that("(re-audit R3) a group that holds pool, QC or blank is asked about, whatever else its name says", {
+    groups <- c("QC_control", "Pooled_control", "Pool control", "control_pool", "QC_KO", "Pool KO", "Blank_control",
+        "Mock_QC", "QC_guide", "QC beads")
+    asked <- suggestOmicsSampleRole(paste0("run", seq_along(groups)), groups)
+    expect_identical(asked, c("qc", "pooled", "pooled", "pooled", "qc", "pooled", "blank", "qc", "qc", "qc"))
+    expect_identical(suggestOmicsSampleRole(c("PooledSample1", "SamplePool_1", "sQC_2", "QC1a", "Solvent_1")),
+        c("pooled", "pooled", "qc", "qc", "blank"))
+    ordinary <- c("Sample_1", "Control_1", "KO_2", "Solventless_1", "Spooled_1", "Liverpool_1", "SQCase", "Treated")
+    expect_identical(suggestOmicsSampleRole(ordinary), rep("sample", length(ordinary)))
+    # A group named so changes nothing by itself: every sample is saved as ordinary until the user answers.
+    d <- data.frame(Run = c("a", "b"), group = c("QC_control", "A"))
+    saved <- settleOmicsSampleRoles(d, character())
+    expect_identical(saved$design$sample_role, c("sample", "sample"))
+})
+
+test_that("(re-audit R3, low) the page does not deny a suggestion that exists, and the low-intensity help reads whole", {
+    d <- data.frame(Run = c("Pool_1", "A1"), group = c("Pool", "A"), sample_role = c("sample", "sample"))
+    lines <- omicsBuilderSampleRoleLines(d, character())
+    expect_false(any(grepl("name suggests one", lines, fixed = TRUE)))
+    d <- data.frame(Run = c("A1", "A2"), group = c("A", "A"))
+    expect_true(any(grepl("name suggests one", omicsBuilderSampleRoleLines(d, character()), fixed = TRUE)))
+    help <- omicGuiFeatureQcTexts("lipid", "LipidomicsAssayData")$intensity_share_help
+    expect_false(grepl("in the threshold and", help, fixed = TRUE))
+    expect_true(grepl("are not in the differential analysis", help, fixed = TRUE))
+})
+
+test_that("(re-audit low) a partly filled imported column still gets the note for the unmarked names", {
+    d <- data.frame(Run = c("Pool_1", "Blank_1", "A1"), group = c("A", "A", "A"), sample_role = c("pooled", NA, NA))
+    note <- omicsImportedSampleRoleNote(d)
+    expect_match(note, "Pooled or QC samples: 1 (Pool_1)", fixed = TRUE)
+    expect_match(note, "pooled, QC, blank or empty: Blank_1.", fixed = TRUE)
+    imported <- settleOmicsSampleRoles(d, character(), declare = FALSE)
+    expect_identical(imported$design$sample_role, c("pooled", NA, NA))
+})
+
+test_that("(re-audit low) the transcriptomics sentences do not speak of imputation", {
+    d <- data.frame(Run = c("A1", "P1"), sample_role = c("sample", "pooled"))
+    rna <- omicsSavedSampleRoleNote(d, omic = "transcriptomics")
+    expect_false(grepl("imputation", rna, fixed = TRUE))
+    expect_match(rna, "normalisation", fixed = TRUE)
+    expect_match(omicsSavedSampleRoleNote(d, omic = "lipidomics"), "imputation", fixed = TRUE)
+})
+
+test_that("(re-audit low) a sample renamed to a pooled name after saving is asked about again", {
+    state <- list(design_matrix = shiny::reactiveVal(NULL), removed_samples = shiny::reactiveVal(character()),
+        contrasts = shiny::reactiveVal(data.frame()), omic_type = "proteomics")
+    server <- function(input, output, session) registerOmicsSampleRoleObservers(input, output, session, state)
+    suppressMessages(shiny::testServer(server, {
+        state$design_matrix(data.frame(Run = c("A1", "A2"), group = c("A", "A"), sample_role = c("sample", "sample")))
+        session$flushReact()
+        state$design_matrix(data.frame(Run = c("A1", "A2"), group = c("A", "Pool"), sample_role = c("sample", "sample")))
+        session$flushReact()
+        expect_identical(state$design_matrix()$sample_role, c("sample", NA))
+    }))
+})
