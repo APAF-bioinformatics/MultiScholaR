@@ -68,6 +68,17 @@ trxQcBeforeAfter <- function(manager, step) {
     list(before = read(history[[at - 1L]]), after = read(step))
 }
 
+#' One half of a before-and-after pair with the axis limits of both; a categorical axis keeps its own.
+#' @param pair `list(before, after)` of ggplots. @param side The half to return.
+#' @noRd
+trxQcSameLimits <- function(pair, side) {
+    both <- function(axis) {
+        ranges <- unlist(lapply(pair, \(plot) ggplot2::layer_scales(plot)[[axis]]$range$range))
+        if (is.numeric(ranges) && length(ranges)) range(ranges)
+    }
+    pair[[side]] + ggplot2::coord_cartesian(xlim = both("x"), ylim = both("y"))
+}
+
 #' @noRd
 mod_trx_qc_compare_ui <- function(id) {
     ns <- shiny::NS(id)
@@ -98,20 +109,31 @@ mod_trx_qc_compare_server <- function(id, workflow_data, omic_type, experiment_l
             manager <- workflow_data$state_manager
             shiny::req(manager)
             steps <- trxQcCompareSteps(manager)
-            if (!length(steps)) return(shiny::helpText("No QC step has been applied yet."))
+            if (!length(steps)) return(shiny::helpText("Nothing to compare yet. Apply the Expression Filter first."))
             shiny::selectInput(session$ns("step"), "QC step", choices = steps, selected = steps[[length(steps)]], width = "100%")
         })
-        show_after_start <- qcClickAfterStart(input, "show")
-        shiny::observeEvent(input$show, {
-            if (!show_after_start()) return(invisible(NULL))
+        draw_step <- function() {
             shiny::req(workflow_data$state_manager, input$step)
             tryCatch({
-                shown(trxQcBeforeAfter(workflow_data$state_manager, input$step))
+                steps <- trxQcCompareSteps(workflow_data$state_manager)
+                shown(c(trxQcBeforeAfter(workflow_data$state_manager, input$step),
+                    list(label = names(steps)[match(input$step, steps)])))
             }, error = function(error) {
                 message <- paste("Error drawing the figures:", conditionMessage(error))
                 logger::log_error(message)
                 shiny::showNotification(message, type = "error", duration = 15)
             })
+        }
+        # G3-30: the chosen step's figures are drawn when the tab has a step and again when the step changes, so that
+        # figures of one step are never shown under another; the button draws them again.
+        shiny::observeEvent(input$step, {
+            shown(NULL)
+            draw_step()
+        })
+        show_after_start <- qcClickAfterStart(input, "show")
+        shiny::observeEvent(input$show, {
+            if (!show_after_start()) return(invisible(NULL))
+            draw_step()
         })
         output$compare_note <- shiny::renderText({
             shiny::req(shown())
@@ -122,13 +144,15 @@ mod_trx_qc_compare_server <- function(id, workflow_data, omic_type, experiment_l
                 side <- side
                 output[[paste0(name, "_", side)]] <- shiny::renderPlot(alt = paste0(figure, " of the samples ", side, " the step."), {
                     shiny::req(shown())
-                    print(plot(shown()[[side]][[name]], paste(title, side)))
+                    pair <- lapply(shown()[c("before", "after")], \(half) plot(half[[name]], ""))
+                    # G3-30: the title names the step, and both halves have the same axes.
+                    print(trxQcSameLimits(pair, side) + ggplot2::labs(title = sprintf("%s %s: %s", title, side, shown()$label)))
                 })
             })
         }
-        draw("pca", trxPcaPlot, "PCA:", "PCA")
-        draw("rle", trxRlePlot, "RLE:", "Relative log expression")
-        draw("density", trxDensityPlot, "Density:", "Density of the values")
+        draw("pca", trxPcaPlot, "PCA", "PCA")
+        draw("rle", trxRlePlot, "RLE", "Relative log expression")
+        draw("density", trxDensityPlot, "Density", "Density of the values")
         shown
     })
 }

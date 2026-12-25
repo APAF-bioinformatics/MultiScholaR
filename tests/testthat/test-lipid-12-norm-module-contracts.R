@@ -2637,7 +2637,7 @@ test_that("handleLipidNormSkipCorrelationFilter keeps the completion contract st
     expect_true(norm_data$correlation_filtering_complete)
     expect_identical(log_message, "Correlation filtering skipped - ready for DE analysis")
     expect_identical(notification, list(
-        message = "Normalization complete! Proceeding to DE analysis.",
+        message = "Normalisation complete. Next: open the differential analysis tab.",
         type = "message"
     ))
 })

@@ -146,7 +146,8 @@ test_that("KIT-326 (2): the IS QC lists the flagged standards of an assay and th
         omicGuiConfig("metabolomics")$qc$itsd)))
     ids <- as.data.frame(found$metrics)
     expect_setequal(ids$is_id[ids$assay == "GCMS"], c("ITSD-Valine", "ITSD-Sorbitol"))
-    expect_setequal(ids$is_id[ids$assay == "OTHER"], "Glucose2")
+    # S-5: an assay without flagged rows is searched in the annotation column, as the run searches it.
+    expect_setequal(ids$is_id[ids$assay == "OTHER"], "D-Glucose")
 })
 
 # ---- 3. the MetaboLights MAF layout ------------------------------------------------------------------------------------

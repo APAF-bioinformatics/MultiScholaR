@@ -892,7 +892,7 @@ omicsItsdNormalisationOperation <- function(binding) {
             "the mean over all samples of each assay's per-sample aggregate standard signal, computed once before any sample is scaled"),
         # KIT-242 (OD-4 (c)) and KIT-260 (VAL-276): records made before replay with the earlier ITSD record and product
         # (`workflowReplayRuleMarkers$itsd_outcome`, one marker for both tickets).
-        fixed = list(method = "ITSD", itsd_outcome = "per_assay"),
+        fixed = list(method = "ITSD", itsd_outcome = "per_assay", itsd_search = "annotation_then_id"),
         kernel = function(object, parameters, store) {
             omicsAssertManualItsdPresent(binding, object, parameters$itsd_feature_ids)
             normaliseUntransformedDataFn <- normaliseUntransformedData
@@ -1693,6 +1693,32 @@ omicsPearsonSelectionOperation <- function(binding) {
         })
 }
 
+#' The correlation filter's refusal when no sample would be left: an error, so nothing is changed. It names the highest
+#' correlation found and the slider step at or below it.
+#' @param n The number of samples. @param correlations The pairs' correlations. @param threshold The threshold asked.
+#' @noRd
+omicsCorrelationRefuseEmpty <- function(n, correlations, threshold) {
+    found <- correlations[is.finite(correlations)]
+    skip <- "use 'Skip the correlation filter (keep all samples)'"
+    advice <- if (!length(found)) {
+        sprintf("No correlation between replicates could be computed, so no threshold keeps a sample; %s.", skip)
+    } else if (max(found) < 0) {
+        sprintf("The highest correlation found between replicates is %s, so no threshold keeps a sample; %s.",
+            format(round(max(found), 3)), skip)
+    } else {
+        sprintf("The highest correlation found between replicates is %s: a threshold of %s or lower keeps samples.",
+            format(floor(max(found) * 1000) / 1000), format(floor(max(found) * 20) / 20))
+    }
+    rlang::abort(sprintf("A correlation threshold of %s would remove all %d samples, so nothing was changed. %s",
+        format(threshold), as.integer(n), advice), class = "omics_correlation_empty")
+}
+
+#' Whether an error is that refusal (the worker returns its message only).
+#' @noRd
+omicsCorrelationRefused <- function(error) {
+    inherits(error, "omics_correlation_empty") || grepl("would remove all", conditionMessage(error), fixed = TRUE)
+}
+
 #' The sample-correlation filter under the within-assay rule (KIT-255, VAL-283), shared by the lipidomics and
 #' metabolomics methods. Per assay: the samples whose column holds no finite value are empty and their pairs are not
 #' counted (VAL-242 item (vii)); a counted sample with no pair at or above the threshold fails there, and its column in
@@ -1717,6 +1743,7 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
     by_name <- !is.null(names(correlations)) && all(nzchar(names(correlations))) && !is.null(names(assay_list))
     excluded <- list()
     reached <- list()
+    computed <- numeric()
     for (i in seq_along(assay_list)) {
         assay_name <- names(assay_list)[i]
         table <- if (by_name) correlations[[assay_name]] else if (i <= length(correlations)) correlations[[i]]
@@ -1737,6 +1764,7 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
         correlation <- table$pearson_correlation[counted]
         x <- x[counted]
         y <- y[counted]
+        computed <- c(computed, correlation)
         passing <- !is.na(correlation) & correlation >= threshold
         reached[[assay_name]] <- unique(c(x[passing], y[passing]))
         failing <- intersect(setdiff(unique(c(x, y)), reached[[assay_name]]), here)
@@ -1756,6 +1784,9 @@ omicsCorrelationFilterWithinAssay <- function(theObject, slot, correlations, thr
     present <- as.character(unlist(lapply(assay_list, function(a) intersect(design_samples, colnames(a)))))
     valued <- as.character(unlist(lapply(assay_list, holds)))
     removed <- setdiff(present, valued)
+    if (length(removed) && !length(setdiff(present, removed))) {
+        omicsCorrelationRefuseEmpty(length(unique(present)), computed, threshold)
+    }
     # A removed sample that did not fail in every assay it has a column in (it was empty somewhere, or untested): the notice says
     # why it left (KIT-255, I03); one that failed everywhere is the base's removal and records nothing.
     failed_everywhere <- vapply(removed, function(s) {
@@ -2672,6 +2703,19 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
 # The wrappers: the operation on a source, its product on the checkpoint, the commit under the module's state name.
 # ---------------------------------------------------------------------------------------------------------------
 
+#' A saved product reused by a later run (a hit) returns the checkpoint of the run that computed it, which names that
+#' run's input. The state committed from it was made from this run's input, so it names that too: otherwise a second,
+#' equal correlation filter is taken for the first run's table and the analysis and export refuse it (G2-32).
+#' @param final The product's final checkpoint.
+#' @param run What `runSavedOperation` returned.
+#' @param source This run's input reference.
+#' @return `final`, on a hit with `source` among its dependencies.
+#' @noRd
+workflowCheckpointFromSource <- function(final, run, source) {
+    if (identical(run$status, "hit")) final$dependencies <- collectWorkflowNativeReferences(list(final$dependencies, source))
+    final
+}
+
 #' Run one state-producing omics declaration and commit its checkpoint (KIT-031; KIT-032: both omics).
 #' @param manager The session owner (`DIAStateAdapter`).
 #' @param declaration The declaration.
@@ -2688,7 +2732,7 @@ runWorkflowOmicsReferenceOperation <- function(manager, declaration, parameters,
     withWorkflowStateScope(manager, function() {
         source <- source %||% getWorkflowStateReference(manager)
         run <- runSavedOperation(manager, declaration, source, parameters, dependencies)
-        final <- readWorkflowStateMetadata(manager, run$value$final)$data
+        final <- workflowCheckpointFromSource(readWorkflowStateMetadata(manager, run$value$final)$data, run, source)
         final$products[[paste0(declaration$name, "_science")]] <- run$reference
         commitWorkflowReferenceState(manager, state_name, final, config, description)
         list(run = run, reference = getWorkflowStateReference(manager), value = run$value,
@@ -2864,7 +2908,117 @@ readWorkflowOmicsItsdTables <- function(binding, manager, assays, build, referen
     })
 }
 
-#' The patterns the internal-standard kernels fall back to when the user's pattern finds nothing.
+#' The column in which internal standards are searched (owner decision S-5): the annotation column, or the identifier
+#' column when there is no annotation column. One rule for the run, the ITSD selection table and the Internal Standards
+#' tab.
+#' @param columns The assay's columns. @param id_column The identifier column. @param annotation_column The annotation
+#'   column named at import, or NA.
+#' @noRd
+omicsItsdSearchColumn <- function(columns, id_column, annotation_column) {
+    named <- is.character(annotation_column) && length(annotation_column) == 1L && !is.na(annotation_column) &&
+        nzchar(annotation_column) && annotation_column %in% columns
+    if (named) annotation_column else id_column
+}
+
+#' FALSE while a record made before S-5 replays (marker `itsd_search`): the annotation column only.
+#' @noRd
+omicsItsdSearchFallsBack <- function() {
+    marker <- workflowReplayRuleMarkers$itsd_search
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The filtering figures that are saved: all but the "none found" figure, which is shown on the page only (a project without
+#' internal standards saves no internal-standard file).
+#' @param plot_list The filtering figures by name; `is_intensity` is made whenever a standard was found.
+#' @noRd
+omicsSavedFilteringPlots <- function(plot_list) {
+    if (is.null(plot_list$is_intensity)) plot_list[names(plot_list) != "is_cv"] else plot_list
+}
+
+#' What an internal-standard figure says when no step holds any.
+#' @noRd
+omicsItsdNoneFigure <- function() {
+    ggplot2::ggplot() + ggplot2::annotate("text", x = 0, y = 0, label = "No internal standards were found,\nso there is nothing to show here.") +
+        ggplot2::labs(title = "Internal Standards CV") + ggplot2::theme_void()
+}
+
+#' New IDs for repeated internal standards: each name numbered _1, _2 in the order given, skipping an ID already in use.
+#' @param names The repeated names, those of one group in order of intensity.
+#' @param taken The IDs other rows of the assay have.
+#' @noRd
+omicsNumberRepeatedIds <- function(names, taken) {
+    taken <- as.character(taken)
+    ids <- character(length(names))
+    for (i in seq_along(names)) {
+        number <- 1L
+        while (paste0(names[[i]], "_", number) %in% taken) number <- number + 1L
+        ids[[i]] <- paste0(names[[i]], "_", number)
+        taken <- c(taken, ids[[i]])
+    }
+    ids
+}
+
+#' Where the ID column is the searched one: warn about numbered IDs the internal-standard pattern no longer matches.
+#' @noRd
+omicsWarnNumberedIdsUnmatched <- function(ids, pattern) {
+    lost <- ids[!stringr::str_detect(ids, pattern) %in% TRUE]
+    if (length(lost)) warning(sprintf(paste("Numbered internal-standard IDs no longer match the pattern '%s', so later steps",
+        "treat these rows as ordinary features: %s"), pattern, paste(lost, collapse = ", ")), call. = FALSE)
+    invisible(lost)
+}
+
+#' The rows the run would take as internal standards by the import's pattern, or by the ids of a flag column.
+#' @noRd
+omicsItsdRunRows <- function(table, pattern, id_column, annotation_column, flagged = NULL) {
+    if (length(flagged)) return(omicsItsdFlagRows(table, id_column, flagged))
+    column <- omicsItsdSearchColumn(names(table), id_column, annotation_column)
+    if (!is.character(pattern) || length(pattern) != 1L || is.na(pattern) || !nzchar(pattern) || !column %in% names(table)) {
+        return(rep(FALSE, nrow(table)))
+    }
+    stringr::str_detect(as.character(table[[column]]), pattern) %in% TRUE
+}
+
+#' The internal-standard metrics of the filtering figures: of the rows a run would take (the flagged ids, else the pattern
+#' in the searched column), with no fallback patterns.
+#' @param assay_data One assay's table. @param metrics `function(rows)` calling the metric function on the chosen rows.
+#' @inheritParams omicsItsdRunRows
+#' @return `is_id`, `mean_intensity`, `cv`; no row when the run would take none.
+#' @noRd
+omicsItsdFigureMetrics <- function(assay_data, pattern, id_column, annotation_column, flagged, metrics) {
+    used <- tryCatch(omicsItsdRunRows(assay_data, pattern, id_column, annotation_column, flagged), error = function(error) {
+        logger::log_warn(paste("Internal standards could not be searched for the filtering figure:", conditionMessage(error)))
+        FALSE
+    })
+    if (!any(used)) return(data.frame(is_id = character(), mean_intensity = numeric(), cv = numeric()))
+    metrics(assay_data[used, , drop = FALSE])
+}
+
+#' Per assay, the number of internal standards a run from `reference` would use (S-5): the ticked rows when any are
+#' ticked, else the rule above. No assay is kept whole.
+#' @param selected The ticked feature ids per assay (`omicsManualItsdFeatureIds`), or NULL.
+#' @noRd
+omicsItsdCountBeforeRun <- function(binding, manager, reference, selected) {
+    reference <- reference %||% getWorkflowStateReference(manager)
+    shell <- readWorkflowOmicsShell(binding, manager, reference)
+    if (length(selected)) {
+        assays <- names(methods::slot(shell, binding$data_slot))
+        return(vapply(stats::setNames(assays, assays), function(assay) length(selected[[assay]]), integer(1)))
+    }
+    pattern <- shell@internal_standard_regex
+    annotation <- shell@annotation_id_column
+    flagged <- omicsItsdFlaggedIds(shell)
+    every <- unlist(flagged, use.names = FALSE)
+    rows <- methods::slot(readWorkflowOmicsRows(binding, manager, reference, function(page, id_column) {
+        omicsItsdRunRows(page, pattern, id_column, annotation) | omicsItsdRunRows(page, pattern, id_column, annotation, every)
+    }), binding$data_slot)
+    id_column <- methods::slot(shell, binding$id_slot)
+    vapply(stats::setNames(names(rows), names(rows)), function(assay) {
+        sum(omicsItsdRunRows(rows[[assay]], pattern, id_column, annotation, flagged[[assay]]))
+    }, integer(1))
+}
+
+#' The patterns the exported internal-standard metric functions (`fallback = TRUE`) try when their pattern finds nothing in
+#' the ID column, and that the Internal Standards tab uses to choose which rows to read. A run does NOT use them.
 #' @noRd
 omicsInternalStandardFallbackPatterns <- function() {
     c(
@@ -2884,7 +3038,7 @@ omicsInternalStandardFallbackPatterns <- function() {
     )
 }
 
-#' The rows an internal-standard kernel can use: those matching the user's pattern or the fallback patterns in any column it
+#' The rows the Internal Standards tab reads: those matching the user's pattern or the fallback patterns in any column it
 #' tries. A row whose value is NA is kept, because the kernels count a match of NA.
 #' @param page One page of an assay.
 #' @param pattern The user's pattern.
@@ -3328,7 +3482,7 @@ computeWorkflowOmicsOperationAction <- function(manager, request, variant) {
         return(list(checkpoint = readWorkflowStateMetadata(manager, source)$data, reference = run$reference,
             native = if (declaration$name %in% binding$native_steps) collectWorkflowNativeReferences(run$value)))
     }
-    final <- readWorkflowStateMetadata(manager, run$value$final)$data
+    final <- workflowCheckpointFromSource(readWorkflowStateMetadata(manager, run$value$final)$data, run, source)
     final$products[[paste0(declaration$name, "_science")]] <- run$reference
     filtering <- declaration$name %in% binding$filtering_steps
     list(checkpoint = final, reference = run$reference,
@@ -3830,8 +3984,10 @@ omicsIntegrationInputNormMethod <- function(manager, lineage, normalised) {
 }
 
 #' Which features of a lipidomics or metabolomics input are internal standards (KIT-135; INT-3: the writer marks them,
-#' the model drops them): a feature whose id or annotation matches the object's `internal_standard_regex`, or one the
-#' lineage's internal-standard step was given by hand (`itsd_feature_ids`, per assay, as its provenance recorded it).
+#' the model drops them), as the run decided them (VAL-1252): the features the lineage's internal-standard step was
+#' given by hand (`itsd_feature_ids`, per assay, as its provenance recorded it) and no others, when there are any; else,
+#' per assay, the rows named by the import's flag column, else those matching the object's `internal_standard_regex` in
+#' the column of `omicsItsdSearchColumn` (the annotation column, or the ID column when there is none).
 #' @param lineage The head's lineage (`protIntegrationInputLineage`).
 #' @param object The final state's object.
 #' @return `list(mark, rule)`: `mark(assay, table, ids)` the logical marks of one assay's rows; `rule` the manifest's
@@ -3842,20 +3998,28 @@ omicsIntegrationInputStandards <- function(binding, manager, lineage, object) {
     if (!is.character(regex) || length(regex) != 1L || is.na(regex) || !nzchar(regex)) regex <- NA_character_
     step <- paste0(binding$prefix, "_itsd_norm")
     selected <- if (step %in% names(lineage)) manager$.context$snapshot$step_provenance[[step]]$values$itsd_feature_ids
-    # A selection too large for the provenance is recorded by class and size only; it is not read back.
-    if (!is.list(selected) || identical(names(selected), c("omitted", "bytes"))) selected <- NULL
-    columns <- unique(c(methods::slot(object, binding$id_slot), object@annotation_id_column))
+    # A selection too large for the provenance is recorded by class and size only; it is not read back. The run used it
+    # and removed those features, so no other row is marked.
+    by_hand <- is.list(selected) && length(selected) > 0L
+    if (!by_hand || identical(names(selected), c("omitted", "bytes"))) selected <- NULL
+    id_column <- methods::slot(object, binding$id_slot)
+    annotation <- object@annotation_id_column
+    assays <- methods::slot(object, binding$data_slot)
+    flagged <- omicsItsdFlaggedIds(object)
+    flagged <- flagged[!by_hand & names(flagged) %in% names(assays)]
+    columns <- unique(unname(vapply(names(assays), function(assay) {
+        if (assay %in% names(flagged)) id_column else omicsItsdSearchColumn(names(assays[[assay]]), id_column, annotation)
+    }, character(1))))
     mark <- function(assay, table, ids) {
-        marked <- ids %in% as.character(unlist(selected[[assay]]))
-        if (!is.na(regex)) {
-            for (column in intersect(columns, names(table))) {
-                marked <- marked | stringr::str_detect(as.character(table[[column]]), regex) %in% TRUE
-            }
-        }
-        marked
+        if (by_hand) return(ids %in% as.character(unlist(selected[[assay]])))
+        omicsItsdRunRows(table, regex, id_column, annotation, flagged[[assay]])
     }
-    list(mark = mark, rule = list(regex = regex, columns = I(columns), selected_by_hand = !is.null(selected),
-        selected_count = length(unlist(selected))))
+    rule <- list(regex = regex, columns = I(columns), selected_by_hand = by_hand,
+        selected_count = if (by_hand && is.null(selected)) NA_integer_ else length(unlist(selected)))
+    # The assays whose standards the import's flag column decided.
+    if (length(flagged)) rule <- c(rule, list(flag_column = as.character(object@args$internal_standard_flag_column %||%
+        NA_character_)[[1L]], flagged_assays = I(names(flagged))))
+    list(mark = mark, rule = rule)
 }
 
 #' The RUV design behind a corrected lipidomics or metabolomics input (KIT-135; KIT-060 audit row C4), from the RUV

@@ -424,6 +424,7 @@ daResidualDfReportText <- function(model, texts, features) {
 #' The same, from the folder that holds `analysis_record.json` (what a report template has): "" without a readable record.
 #' @noRd
 daResidualDfReportParagraph <- function(source_dir, features) {
+    if (reportMadeWithoutRecord(source_dir)) return("\n\nThe residual degrees of freedom of the model are not recorded.")
     path <- if (is.null(source_dir)) "" else file.path(source_dir, "analysis_record.json")
     record <- if (nzchar(path) && file.exists(path)) tryCatch(jsonlite::read_json(path, simplifyVector = FALSE),
         error = function(e) NULL)

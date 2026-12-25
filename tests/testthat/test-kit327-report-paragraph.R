@@ -142,7 +142,8 @@ test_that("T10 the transcriptomics template: the caption's clause and the paragr
     header <- grep("^```\\{r stage-grid,", lines, value = TRUE)
     expect_identical(length(header), 1L)
     caption_code <- sub("^```\\{r stage-grid, fig.cap = (.*)\\}$", "\\1", header)
-    caption <- function(no_ruv, factors_design) eval(parse(text = caption_code), list(no_ruv = no_ruv, factors_design = factors_design))
+    caption <- function(no_ruv, factors_design) eval(parse(text = caption_code), list(no_ruv = no_ruv, factors_design = factors_design,
+        no_record = FALSE))
     plain <- "PCA and RLE of the raw, TMM and RUVs-corrected logCPM (the last for display only)."
     expect_identical(caption(FALSE, FALSE), plain)
     expect_identical(caption(FALSE, TRUE), paste0("PCA and RLE of the raw, TMM and RUVs-corrected logCPM (the last for display only)",

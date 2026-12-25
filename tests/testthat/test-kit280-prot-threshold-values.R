@@ -497,7 +497,6 @@ k280Method <- function(name, steps = NULL) {
 
 k280Rule <- paste0("A value at or below the %s percentile of all intensities in the table counted as present: ",
     "only an absent value counted as missing.")
-k280NeutralSentence <- "Whether intensities at or below the %s percentile of all intensities counted as missing in this filter is not recorded for this analysis."
 k280EarlierSentence <- "were treated as missing."
 k280DiaSentence <- paste("On the DIA route the peptide intensity filter runs first, defaults to 2 groups and counts values",
     "below its own threshold as missing, so at the defaults this protein-level change removes almost no additional protein;",
@@ -519,14 +518,17 @@ test_that("T10: the Methods text states the rule the record says, the earlier ru
         expect_true(k280Has(with_marker, "low_intensity_value"), info = name)
         expect_false(k280Has(with_marker, k280EarlierSentence), info = name)
         expect_identical(k280Has(with_marker, k280DiaSentence), identical(name, "DIANN"), info = name)
-        for (steps in list(before, no_filter)) {
-            earlier <- k280Method(name, steps)
-            expect_true(k280Has(earlier, k280EarlierSentence), info = name)
-            expect_true(k280Has(earlier, "intensities in the table"), info = name)
-            expect_false(k280Has(earlier, "counted as present"), info = name)
-        }
+        earlier <- k280Method(name, before)
+        expect_true(k280Has(earlier, k280EarlierSentence), info = name)
+        expect_true(k280Has(earlier, "intensities in the table"), info = name)
+        expect_false(k280Has(earlier, "counted as present"), info = name)
+        # Declared edit (audit item: an unrecorded filter shows no default cutoff as the project's): a record without
+        # the filter step reads like no record.
+        expect_false(k280Has(k280Method(name, no_filter), k280EarlierSentence), info = name)
         neutral <- k280Method(name)
-        expect_true(k280Has(neutral, sprintf(k280NeutralSentence, "1st")), info = name)
+        # Without the step on record the saved percentile is a default, not the project's: no cutoff is printed.
+        expect_true(k280Has(neutral, "how low intensities were counted, are not recorded"), info = name)
+        expect_false(k280Has(neutral, "percentile of all"), info = name)
         expect_false(k280Has(neutral, k280EarlierSentence), info = name)
         for (text in list(with_marker, neutral, k280Method(name, before))) {
             expect_true(k280Has(text, "exceeded the allowed share"), info = name)
@@ -540,7 +542,7 @@ test_that("T10b: the percentile control says it marks values and does not remove
     html <- as.character(mod_prot_qc_protein_intensity_ui("k280"))
     expect_true(grepl("Low-intensity marking percentile (%)", html, fixed = TRUE))
     expect_true(grepl("marking does not remove proteins", html, fixed = TRUE))
-    expect_true(grepl("measured at 1 %", html, fixed = TRUE))
+    expect_true(grepl("Treat a significant result that rests on a marked value with caution", html, fixed = TRUE))
     expect_true(grepl("only an absent value counts as missing", html, fixed = TRUE))
     expect_true(grepl(k280DiaSentence, html, fixed = TRUE))
 })

@@ -102,6 +102,7 @@ app_ui <- function(request) {
         shiny::tags$script(shiny::HTML(disconnectNoticeScript())),
         # G1-36: what the desktop window asks about before it closes.
         shiny::tags$script(shiny::HTML(desktopShellScript())),
+        shiny::tags$script(shiny::HTML(omicSliderNumberScript())), # G5-14
         # KIT-382: Browse opens the system's own file or folder window in the desktop app (window.msrShell).
         shiny::tags$script(shiny::HTML(chooserShellScript()))
       ),
@@ -556,7 +557,7 @@ app_ui <- function(request) {
           color: var(--ruv-muted);
           font-size: 12px;
           line-height: 18px;
-          white-space: nowrap;
+          white-space: normal;
         }
         .ruv-design-tier > strong.ruv-design-tier-recommended {
           border-color: #1e7b45;
@@ -721,7 +722,7 @@ app_ui <- function(request) {
           content: 'This plot could not be drawn.';
         }
         .shiny-image-output:has(img[alt^='Plot not produced for this route'])::before {
-          content: 'Not produced for this route.';
+          content: 'No RUV was used in this run. Nothing to show here.';
         }
         .shiny-image-output:has(img[alt^='Appears after you press'])::before {
           content: 'Appears after you press Compute RUV-III Covariates.';

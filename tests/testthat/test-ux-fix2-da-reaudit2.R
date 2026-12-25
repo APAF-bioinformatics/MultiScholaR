@@ -1,35 +1,64 @@
-# Third audit of the DA lane: a correlation filter that removes every sample, with the real filter.
+# Third audit of the DA lane, adapted when the correlation filter was made to refuse a threshold that would remove every
+# sample: the refusal is asserted through the real filter, and 'no samples left' on the state an earlier version saved.
 
-emptiedByTheRealFilter <- function() {
-  runs <- paste0(rep(c("ctrl_", "treat_"), each = 3L), 1:3)
+correlationObject <- function(groups = rep(c("ctrl", "treat"), each = 3L)) {
+  runs <- paste0(groups, "_", stats::ave(seq_along(groups), groups, FUN = seq_along))
   set.seed(11L, kind = "Mersenne-Twister", normal.kind = "Inversion")
-  values <- matrix(stats::rnorm(30L * 6L, 20, 2), 30L, dimnames = list(NULL, runs))
-  object <- methods::new("ProteinQuantitativeData",
+  values <- matrix(stats::rnorm(30L * length(runs), 20, 2), 30L, dimnames = list(NULL, runs))
+  methods::new("ProteinQuantitativeData",
     protein_quant_table = data.frame(Protein.Ids = sprintf("P%02d", 1:30), values, check.names = FALSE),
     protein_id_column = "Protein.Ids",
-    design_matrix = data.frame(Run = runs, group = rep(c("ctrl", "treat"), each = 3L), tech_rep_group = runs),
+    design_matrix = data.frame(Run = runs, group = groups, tech_rep_group = runs),
     sample_id = "Run", group_id = "group", technical_replicate_id = "tech_rep_group", args = list())
-  pairs <- utils::combn(runs, 2L)
-  correlations <- data.frame(Run.x = pairs[1L, ], Run.y = pairs[2L, ], pearson_correlation = 0.5)
-  suppressWarnings(suppressMessages({
-    utils::capture.output(filtered <- filterSamplesByProteinCorrelationThreshold(object,
-      pearson_correlation_per_pair = correlations, min_pearson_correlation_threshold = 1))
-  }))
-  filtered
 }
 
-test_that("the real correlation filter at 1 leaves a design with no sample column, and that is 'no samples left'", {
-  filtered <- emptiedByTheRealFilter()
-  expect_identical(ncol(filtered@protein_quant_table), 1L)
-  expect_identical(nrow(filtered@design_matrix), 6L)
-  expect_true(omicDaNoSamples(filtered))
+# What an earlier version saved when its filter removed every sample: the identifier column and the design as it was.
+emptiedByAnEarlierVersion <- function() {
+  object <- correlationObject()
+  object@protein_quant_table <- object@protein_quant_table[, "Protein.Ids", drop = FALSE]
+  object
+}
+
+for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT", "FRAGPIPE")) {
+  test_that(paste("the real correlation filter at 1 is refused: table, design and history unchanged,", type), {
+    fixture <- protNormCoreOwner()
+    manager <- fixture$manager
+    object <- correlationObject()
+    manager$saveState("protein_replicate_filtered", object, list(), "correlation input")
+    manager$workflow_type <- type
+    source <- getDIAStateReference(manager)
+    history <- manager$.context$snapshot$state_history
+    state <- manager$current_state
+    refusal <- "A correlation threshold of 1 would remove all 6 samples, so nothing was changed"
+    withDIAStateScope(manager, function() {
+      expect_error(protNormCoreQuiet(computeDIAReferenceCorrelation(manager, source, "group", 1)), refusal,
+        class = "omics_correlation_empty")
+      pairs <- runSavedOperation(manager, diaPearsonPairsOperation(), source, diaPearsonPairsParameters("group"))$value
+      expect_error(protNormCoreQuiet(filterSamplesByProteinCorrelationThreshold(object,
+        pearson_correlation_per_pair = pairs, min_pearson_correlation_threshold = 1)), refusal,
+        class = "omics_correlation_empty")
+    })
+    expect_identical(getDIAStateReference(manager), source)
+    expect_identical(manager$current_state, state)
+    expect_identical(manager$.context$snapshot$state_history, history)
+    kept <- manager$getState(state)
+    expect_identical(kept@protein_quant_table, object@protein_quant_table)
+    expect_identical(kept@design_matrix, object@design_matrix)
+  })
+}
+
+test_that("a saved table with no sample column, from an earlier version, is 'no samples left'", {
+  saved <- emptiedByAnEarlierVersion()
+  expect_identical(ncol(saved@protein_quant_table), 1L)
+  expect_identical(nrow(saved@design_matrix), 6L)
+  expect_true(omicDaNoSamples(saved))
 })
 
 for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT", "FRAGPIPE")) {
-  test_that(paste("no sample left after the real filter: status and Run name the filter,", type), {
-    filtered <- emptiedByTheRealFilter()
-    metadata <- c(stats::setNames(lapply(methods::slotNames(filtered), function(name) methods::slot(filtered, name)),
-      methods::slotNames(filtered)), list(dimensions = list(columns = names(filtered@protein_quant_table))))
+  test_that(paste("no sample left in a saved state: status and Run name the filter,", type), {
+    saved <- emptiedByAnEarlierVersion()
+    metadata <- c(stats::setNames(lapply(methods::slotNames(saved), function(name) methods::slot(saved, name)),
+      methods::slotNames(saved)), list(dimensions = list(columns = names(saved@protein_quant_table))))
     metadata$protein_quant_table <- NULL
     testthat::local_mocked_bindings(readDIAStateGuiMetadata = function(...) metadata,
       workflowSessionRunningStep = function(...) NULL, protNormRuvPendingForDa = function(...) TRUE)
@@ -43,8 +72,21 @@ for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT", "FRAGPIPE")) {
   })
 }
 
+# Not covered by the refusal (it is for zero samples only): what the analysis says when one group or one sample is left.
+test_that("one group or one sample left: the proteomics analysis names the group column", {
+  contrasts <- data.frame(contrasts = "grouptreat-groupctrl")
+  for (groups in list(rep("ctrl", 3L), "ctrl")) {
+    expect_error(validateProtDaModelAndContrasts(correlationObject(groups), "~ 0 + group", contrasts),
+      "DA formula variable 'group' has a single level in the design; a model term needs at least two", fixed = TRUE)
+  }
+  shown <- tryCatch(validateProtDaModelAndContrasts(correlationObject(rep(c("ctrl", "other"), each = 3L)), "~ 0 + group",
+    contrasts), error = conditionMessage)
+  cat("\n[one compared group gone]", paste(as.character(shown), collapse = " | "), "\n")
+  expect_type(shown, "character")
+})
+
 test_that("a table that keeps one sample, a peptide table and an assay object are not 'no samples left'", {
-  filtered <- emptiedByTheRealFilter()
+  filtered <- emptiedByAnEarlierVersion()
   filtered@protein_quant_table$ctrl_1 <- 1
   expect_false(omicDaNoSamples(filtered))
   peptide <- list(design_matrix = data.frame(Run = "a"), protein_id_column = "Protein.Ids", sample_id = "Run",

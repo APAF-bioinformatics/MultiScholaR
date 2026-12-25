@@ -125,9 +125,13 @@ test_that("a project's template with the withdrawn findings is replaced, kept an
     expect_identical(seen$used, own)
     expect_identical(list.files(seen$folder), "DIANN_limpa_report.rmd")
 
-    withdrawn <- "Key findings from the GO enrichment analysis are summarised"
-    for (template in list.files(system.file("reports", "proteomics", package = "MultiScholaR"), full.names = TRUE)) {
-        expect_false(any(grepl(withdrawn, readLines(template, warn = FALSE), fixed = TRUE)), info = template)
+    # No packaged template holds a sentence that would get it replaced.
+    for (template in list.files(system.file("reports", package = "MultiScholaR"), "[.]rmd$", recursive = TRUE,
+        full.names = TRUE, ignore.case = TRUE)) {
+        text <- paste(readLines(template, warn = FALSE), collapse = "\n")
+        for (sentence in workflowReportWithdrawnSentences()) {
+            expect_false(grepl(sentence, text, fixed = TRUE), info = paste(basename(template), sentence))
+        }
     }
 })
 
@@ -262,6 +266,24 @@ test_that("the note after a save asks for nothing that cannot be done", {
     fixture <- uxfOwner()
     note <- protSummaryRefreshArchive(fixture$workflow, fixture$paths$source_dir)
     expect_match(note, "'Copy to Publication Directory' makes the session file", fixed = TRUE)
+})
+
+test_that("every omic's earlier template with a withdrawn sentence is replaced", {
+    for (sentence in workflowReportWithdrawnSentences()) {
+        folder <- withr::local_tempdir()
+        template <- file.path(folder, "report.rmd")
+        writeLines(c("# earlier", sentence), template)
+        packaged <- file.path(folder, "packaged.rmd")
+        writeLines("# current", packaged)
+        expect_true(workflowReportReplaceWithdrawn(template, packaged, function(...) NULL), info = sentence)
+        expect_identical(readLines(template), "# current")
+        expect_identical(readLines(file.path(folder, "report_earlier.rmd")), c("# earlier", sentence))
+        # A second earlier file does not overwrite the first.
+        writeLines(c("# mine", sentence), template)
+        workflowReportReplaceWithdrawn(template, packaged, function(...) NULL)
+        expect_identical(readLines(file.path(folder, "report_earlier.rmd")), c("# earlier", sentence))
+        expect_identical(readLines(file.path(folder, "report_earlier_2.rmd")), c("# mine", sentence))
+    }
 })
 
 # The application tested as installed: a session file after the project's own later writes, a report without a Save,

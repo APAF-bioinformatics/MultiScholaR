@@ -176,6 +176,12 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
         omicsDesignSavedState(workflow_data)
     }
     builder_results <- plugins$builder(workflow_data, config, design_imported)
+    # G3-10: the builder's sentence on technical replicates, for the project's route (only proteomics' builder shows it).
+    if (identical(config$shell$omic_type, "proteomics")) output[["builder-technical_use_note"]] <- shiny::renderUI({
+        workflow_data$state_update_trigger
+        workflow_data$processing_log
+        shiny::helpText(protDesignTechnicalUseText(tryCatch(workflow_data$state_manager$workflow_type, error = function(e) NULL)))
+    })
     registerOmicsDesignControlList(input, output, session, workflow_data, config)
     plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
         qc_trigger, config)
