@@ -47,6 +47,9 @@ plr_journey <- function(lane_id) {
     found <- list.files(file.path(e2e_project_base_dir(root, label), "results_summary"), "[.]docx$",
       full.names = TRUE, recursive = TRUE)
     if (!length(found)) stop("no report .docx in ", label)
+    # an earlier run of the same project keeps its own copy: the newest of each name is read
+    found <- found[order(file.mtime(found), decreasing = TRUE)]
+    found <- found[!duplicated(basename(found))]
     found <- found[order(gsub(label, "", basename(found)))]
     cat("\n---- report files, ", label, " ----", basename(found), sep = "\n  ")
     lines <- unlist(lapply(found, function(file) {
@@ -58,7 +61,7 @@ plr_journey <- function(lane_id) {
       body <- body[body$content_type == "table cell", ]
       trimws(body$text[!is.na(body$text) & nzchar(trimws(body$text))])
     }))
-    clean <- function(x) gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>",
+    clean <- function(x) gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+([.][0-9]+)?([+][0-9]{4}|Z)?)?", "<date>",
       gsub(paste(labels, collapse = "|"), "<project>", x))
     lines <- gsub(paste(labels, collapse = "|"), "<project>", lines)
     lines <- gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>", lines)
@@ -101,21 +104,22 @@ plr_journey <- function(lane_id) {
     e2e_click_da_load_session(driver, "proteomics")
     said <- ""
     until <- Sys.time() + 600
-    while (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE) && Sys.time() < until) {
+    loaded <- "Session loaded successfully|Next: press 'Run DA Analysis'"
+    while (!grepl(loaded, said) && !grepl("Load error|Error loading|Failed to load", said) && Sys.time() < until) {
       Sys.sleep(1)
       modal <- .plr_text(driver, ".modal-body")
       if (nzchar(trimws(modal))) cat("\n---- question or modal ----\n", modal, "\n")
       for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
-      said <- .plr_text(driver, ".shiny-notification")
+      said <- as.character(driver$get_js("window.__seen.join('\\n~ ')"))
     }
     cat("\n---- said ----\n", said, "\n")
     cat("\n---- everything shown ----", as.character(driver$get_js("window.__seen.join('\\n~ ')")), sep = "\n")
-    if (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE)) {
+    if (!grepl(loaded, said)) {
       log <- as.character(unlist(driver$get_logs()$message))
       cat("\n---- app log ----", utils::tail(grep("LOAD|[Ee]rror|[Ww]arn|session", log, value = TRUE), 60), sep = "\n")
     }
-    if (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE)) stop("the load did not finish: ", said)
+    if (!grepl(loaded, said)) stop("the load did not finish: ", said)
     e2e_wait_for_idle(driver, timeout = 600000L)
   }
   differences <- character()
@@ -124,6 +128,9 @@ plr_journey <- function(lane_id) {
     cat("\n---- ", what, ": report lines ", length(run$lines), " (without a load ", length(without$lines), ") ----\n", sep = "")
     cat("only without a load:", setdiff(without$lines, run$lines), sep = "\n  ")
     cat("\nonly after the load:", setdiff(run$lines, without$lines), sep = "\n  ")
+    counted <- function(x) { n <- table(x); paste0(names(n), " [", as.integer(n), "]") }
+    cat("\ncells only without a load:", setdiff(counted(without$cells), counted(run$cells)), sep = "\n  ")
+    cat("\ncells only after the load:", setdiff(counted(run$cells), counted(without$cells)), sep = "\n  ")
     for (part in c("cells", "design")) {
       same <- length(without[[part]]) > 0L && identical(run[[part]], without[[part]])
       cat("\nCOMPARED |", what, "|", part, "| entries:", length(without[[part]]), "| identical:", same, "\n")
