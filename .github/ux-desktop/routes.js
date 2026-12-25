@@ -984,9 +984,10 @@ Object.assign(CASES, {
   // Apply waits behind the picture of the Correlation tab, then Skip
   async applyqskip(r, n) { await qc(); await toNorm(); await runAndWait(); await watchNotes(); await sampler(); await corrTab(); await sleep(1500); Object.assign(r, await twoPresses(ID(PB().app), ID(PB().skip), n)); await finishNotes(r); r.status = await page.eval(`Array.from(document.querySelectorAll('[id^="${id('norm', '')}"].shiny-text-output')).map(e=>e.innerText).join(' | ').slice(-900)`); shot(`ab-${r.k}-end`); await history(r); },
   // a peptide checkpoint opened: with nothing running (`n` = 0) or `n` ms after Run Normalization
-  async ckpt(r, n) { await qc(); await page.eval(`document.getElementById('${W}save_peptide_checkpoint').click()`); await sleep(8000); await settle();
+  async ckpt(r, n) { await goTab('qc'); await sleep(4000); await page.eval(`document.getElementById('${W}save_peptide_checkpoint').click()`); await sleep(8000); await settle();
     const tar = [...files(PROJECTS).keys()].filter((p) => /\.msdia\.tar$/.test(p)); r.tar = tar.map(rel); r.saved = await page.eval(`(document.getElementById('${W}peptide_checkpoint_status')||{}).innerText||''`);
-    await toNorm(); await page.set(`${W}peptide_checkpoint_typed`, tar[0]); await sleep(2000); await watchNotes(); await sampler();
+    if (!tar.length) throw new Error('no checkpoint: ' + r.saved);
+    await qc(); await toNorm(); await page.set(`${W}peptide_checkpoint_typed`, tar[0]); await sleep(2000); await watchNotes(); await sampler();
     if (n) { r.first = await clickNow(RUN()); await sleep(n); } r.second = await clickNow(ID(`${W}open_peptide_checkpoint`)); await sleep(60000);
     r.dead = await page.eval(DEAD); r.notes = await readNotes(); r.status = await page.eval(`(document.getElementById('${W}peptide_checkpoint_status')||{}).innerText||''`); r.after = [await state(ID(PB().skip)), await state(ID(PB().run))]; },
   async runimport(r, n) { await qc(); await toNorm(); await watchNotes(); await sampler(); r.first = await clickNow(RUN()); await sleep(n); r.second = await clickNow(ID(id('import', 'process_data'))); await finishNotes(r); r.after = [await state(ID(PB().skip)), await state(ID(PB().run))]; r.dead = await page.eval(DEAD); },
@@ -1007,7 +1008,7 @@ Object.assign(PLAN, {
   'ab-lipid2': ['applyapply 0', 'applyapply 1500', 'applyqskip 300', 'applyqskip 1500', 'late2 2500', 'late2 6000'],
   'ab-trx': ['quickfin 0', 'quickfinload 500', 'finrun 300', 'reopenrun 9000', 'reopenrun 3000'],
   'ab-metab': ['runloadx 5000', 'quickfin 0', 'quickfinload 500'],
-  'ab-dia': ['ckpt 0', 'ckpt 4000', 'ckpt 10000', 'runimport 5000'],
+  'ab-dia': ['ckpt 0', 'ckpt 5000', 'ckpt 12000'],
   'ab-dia2': ['applyskipload 1000', 'rerunskipload 0', 'rerunskipload 200', 'rerunskipload 1000'],
   'ab-lfq': ['rerunskipload 1000', 'rerunskipload 500', 'applyapply 0', 'runimport 5000'],
 });
