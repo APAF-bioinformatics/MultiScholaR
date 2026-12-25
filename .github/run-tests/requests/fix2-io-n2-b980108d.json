@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: the two corrected test files, against the merged commit",
+ "label": "fix2-io-n2-b980108d",
+ "package_commit": "b980108d65a0a9ef0d6ff1060c3480503fa910c1",
+ "base_commit": "5ce385401c8db2627ac4730c3b9eb4e0182a9435",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-app.R",
+  "test-workflow-omics-import.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
