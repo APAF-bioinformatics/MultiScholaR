@@ -404,6 +404,37 @@ run_case <- function() {
         if (grepl("confirm_design_resave", open_buttons(x) %||% "")) press(x, id("design", "confirm_design_resave"), "fasta Save", 600)
       }); state_check(x, "after-import")
     },
+    # one sample marked blank: is the record of the removed sample right after the same file is offered again, and after another file?
+    "audit-blank" = {
+      look <- function(label) {
+        go(x, design_tab); settle(x, 60); shot(x, paste0(label, "-design"), "design page")
+        note(paste(label, "sample types"), text_of(x, id("design", "builder-sample_role_summary")))
+        note(paste(label, "samples listed"), js(x, sprintf("(function(){var e=document.getElementById(%s);return e&&e.selectize?Object.keys(e.selectize.options).join(' '):null;})()", q(id("design", "builder-sample_role_runs")))))
+        for (f in list.files(x$project_root, "^config\\.ini$", recursive = TRUE, full.names = TRUE)) note(paste(label, substring(f, nchar(x$project_root) + 2L)), paste(grep("removed_|sampleRoles", readLines(f), value = TRUE), collapse = " / "))
+        for (f in list.files(x$project_root, "^design_matrix\\.tab$", recursive = TRUE, full.names = TRUE)) note(paste(label, "saved design"), paste(utils::read.delim(f)$Run, collapse = " "))
+        probe(x, label)
+      }
+      offer <- function(label, seed, confirm) {
+        go(x, import_tab)
+        if (!is.null(seed)) { with_seed(seed, try(h$e2e_upload_lane_inputs(x$driver, lane))); settle(x, 120) }
+        press(x, import_button(x), paste0(label, ": import button"), 300)
+        if (confirm) press(x, id("import", "reimport_confirm"), paste0(label, ": start again"), 600) else close_window(x, label)
+        shot(x, label, label)
+      }
+      look("start")
+      step("mark", {
+        go(x, design_tab)
+        note("marked", js(x, sprintf("(function(){var e=document.getElementById(%s);var k=Object.keys(e.selectize.options).filter(function(v){return v;});e.selectize.setValue([k[0]]);return k[0];})()", q(id("design", "builder-sample_role_runs")))))
+        set(x, id("design", "builder-sample_role_type"), "blank"); settle(x, 30)
+        press(x, id("design", "builder-set_sample_role"), "Set sample type", 120); save_design(x, "marked")
+      }); look("marked")
+      step("cancel same", offer("same-cancel", NULL, FALSE)); look("same-cancelled")
+      step("save", save_design(x, "after-cancel")); look("saved-after-cancel")
+      step("confirm same", offer("same-confirm", NULL, TRUE)); look("same-confirmed")
+      step("save", save_design(x, "after-same")); look("saved-after-same")
+      step("confirm other", offer("other-confirm", other_seed("other"), TRUE)); look("other-confirmed")
+      step("design", stages$design(x)); look("other-designed")
+    },
     # as audit-fasta, with groups the cleanup resolves by the FASTA file; the steps set aside are done again, and compared with a new project on the changed file
     "audit-ranks" = {
       first_run(x, "first", "skip", FALSE); state_check(x, "first"); files(x, "first"); da_tables(x, "first")
