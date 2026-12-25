@@ -272,10 +272,21 @@ library(testthat)
     before <- held()
     for (file in c(archive, old)) {
       e2e_switch_workflow_tab(third, omic, "de", timeout = 240000L)
-      load_file(third, file)
-      Sys.sleep(5)
+      # No question follows a refusal, and its notice stays ten seconds: read it as it appears.
+      e2e_upload_file(third, input("da", "session_archive_standard"), file)
+      until <- Sys.time() + 120
+      while (!identical(third$get_value(input = input("da", "session_archive_standard"))$name, basename(file))) {
+        if (Sys.time() > until) stop("Timed out waiting for the chosen session file to arrive", call. = FALSE)
+        Sys.sleep(0.5)
+      }
+      e2e_click_testid(third, paste0(prefix, "-da-load-session"), timeout = 240000L)
+      said <- ""
+      until <- Sys.time() + 120
+      while (!grepl("not loaded", said, fixed = TRUE) && Sys.time() < until) {
+        Sys.sleep(0.2)
+        said <- .omics_session_text(third, ".shiny-notification")
+      }
       e2e_wait_for_idle(third, timeout = 240000L)
-      said <- .omics_session_text(third, ".shiny-notification")
       cat("\n---- refused:", basename(file), "----\n", said, "\n")
       expect_match(said, "already holds a different one", fixed = TRUE)
       expect_identical(held(), before)
