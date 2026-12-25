@@ -39,13 +39,13 @@ test_that("A21 a skipped step is announced as skipped with its reason in plain w
   fasta <- "Protein Accession Cleanup Skipped\n ===\n Proteins remaining: 5\n Reason: this project has no usable FASTA file (none was loaded, or it could not be read), so proteins keep their original IDs.\n"
   expect_identical(qcSkipNotice("Protein accession cleanup", fasta),
     "Protein accession cleanup was skipped: this project has no usable FASTA file (none was loaded, or it could not be read), so proteins keep their original IDs.")
-  imputation <- sprintf("Missing Value Imputation Skipped\n ===\n Skip reason: %s.\n", qcSkipReasonText("technical_replicate_column_not_declared"))
+  imputation <- sprintf("Imputation Skipped\n ===\n Skip reason: %s.\n", qcSkipReasonText("technical_replicate_column_not_declared"))
   expect_match(qcSkipNotice("Missing value imputation", imputation), "no technical replicates are marked in the design", fixed = TRUE)
   expect_false(grepl("technical_replicate_column_not_declared", qcSkipNotice("Missing value imputation", imputation)))
   expect_null(qcSkipNotice("Protein accession cleanup", "Protein Accession Cleanup Applied Successfully\n Proteins remaining: 5\n"))
   expect_identical(qcSkipNotice("between-sample normalisation", "Between-Sample Normalisation Skipped (none)\n Method: none\n"),
     "Between-sample normalisation was skipped: the method is None (the default for this route), so the values are carried unchanged.")
-  expect_identical(qcSkipNotice("missing value imputation", "Missing Value Imputation Skipped\n Skip reason: x.\n"),
+  expect_identical(qcSkipNotice("missing value imputation", "Imputation Skipped\n Skip reason: x.\n"),
     "Missing value imputation was skipped: x.")
 })
 

@@ -2884,7 +2884,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
-        notes = "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+        notes = "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         updates = character(0),
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
@@ -3002,7 +3002,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
-        notes = "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+        notes = "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         updates = character(0),
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
@@ -4636,7 +4636,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
-            "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+            "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",

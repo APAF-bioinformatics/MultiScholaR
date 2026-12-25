@@ -1374,7 +1374,7 @@ computeDIAReferenceProteinPeptideCountFilter <- function(manager, reference, par
         sprintf("Min peptidoforms per protein: %d\n", as.integer(forms)),
         sprintf("Quantified EList rows: %s\n", if (is.null(elist_rows)) "n/a" else elist_rows),
         "State saved as: 'peptide_count_filtered'\n",
-        sprintf("\nQuality control is complete: %d proteins remain. Next: open the Normalization tab.", protein_count))
+        paste0("\n", qcProteinCompleteSentence(manager, protein_count, "peptide_count_filtered")))
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "peptide_count_filtered",
         description = "Applied minimum peptide evidence filter on the quantified protein object",

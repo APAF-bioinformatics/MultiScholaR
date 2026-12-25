@@ -921,10 +921,10 @@ DIA_QC_STEP_TITLES <- c(protein_s4_initial = "the design step (before quality co
 #' The peptide quality-control steps as the Quality Control tab names them, for `assertQcStepNotApplied`'s refusal
 #' (KIT-279; with `DIA_QC_STEP_TITLES`, draft wording for the owner's pass).
 #' @noRd
-DIA_QC_PEPTIDE_STEP_TITLES <- c(qvalue_filtered = "Q-value Filter", protein_peptide_filtered = "Protein Identification Evidence Filter",
-    precursor_rollup = "Precursor Rollup", intensity_filtered = "Peptide Intensity Filter",
-    sample_filtered = "Sample Quality Filter", replicate_filtered = "Peptide Replicate Filter",
-    imputed = "Missing Value Imputation", log2_matrix = "Log2 Peptide Matrix",
+DIA_QC_PEPTIDE_STEP_TITLES <- c(qvalue_filtered = "Q-Value Filter", protein_peptide_filtered = "Protein Evidence",
+    precursor_rollup = "Precursor Rollup", intensity_filtered = "Intensity Filter",
+    sample_filtered = "Sample Quality", replicate_filtered = "Replicate Filter",
+    imputed = "Imputation", log2_matrix = "Log2 Matrix",
     peptide_accession_cleaned = "Peptide Accession Cleanup")
 
 #' A saved state's bounded record for the lineage checks (KIT-182), or NULL when it is not a readable component
@@ -1314,6 +1314,13 @@ assertDIALimpaDesignationNotNormalised <- function(manager, normData) {
 diaNormalizationRequest <- function(manager, settings, norm_data, grouping) {
     previous <- norm_data$normalization_input_reference
     source <- diaNormalizationSource(manager, norm_data)
+    # A peptide table (the Q-value filter applied after the rollup) is refused before anything is changed.
+    if (usesDIAReferenceStates(manager) && isSavedWorkflowReference(source) &&
+        identical(readDIALineageRecord(manager, source)$class, "PeptideQuantitativeData")) {
+        rlang::abort(paste0("on DIA, \"Run Normalization & RUV\" needs the protein table that IQ Protein Rollup makes, ",
+            "and the current table is still a peptide table. In the Quality Control tab apply the remaining peptide ",
+            "steps and IQ Protein Rollup, then press \"Run Normalization & RUV\" again."), class = "prot_norm_peptide_input")
+    }
     norm_data$normalization_input_reference <- source
     redraw_pre <- FALSE
     if (usesDIAReferenceStates(manager) && isSavedWorkflowReference(source)) {
@@ -1444,8 +1451,7 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
                     "11_RUV_filtered", omic_type, experiment_label, overwrite = TRUE,
                     return_grid = TRUE, project_dirs = directories)
                 workflow$protein_counts$after_ruv_filtering <- final$metadata$proteins
-                norm_data$filtering_summary_text <- sprintf(
-                    "Filtering Summary through Normalization & RUV:\n\n* Pre-normalization proteins: [Previous step]\n* Post-RUV filtering: %d proteins\n* Proteins removed by RUV: [Calculated from difference]\n\nRUV Parameters:\n* Normalization method: %s\n* RUV mode: %s\n* RUV k value: %d\n* Negative control %%: %.1f",
+                norm_data$filtering_summary_text <- protNormRuvFilteringText(norm_spec$components$protein_quant_table$metadata$shape[[1L]],
                     final$metadata$proteins, settings$norm_method, settings$ruv_mode, saved$best_k, saved$percentage)
                 # KIT-259 (B2): a canonical-correlation figure that cannot be drawn is replaced by its placeholder.
                 if (!is.null(saved$ruv_result$best_cancor_plot)) drawProtNormQcFigure(staged$protein_qc_dir,
@@ -1455,6 +1461,8 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
                 # KIT-327: the figure of the RUV factors against the design, beside it
                 drawDiaRuvFactorsDesignFigure(staged$protein_qc_dir, function() diaRuvFactorsDesignValue(manager, saved),
                     omicNormRuvRunTable("proteomics")$texts)
+            } else {
+                norm_data$filtering_summary_text <- protNormNoRemovalText(norm_spec$components$protein_quant_table$metadata$shape[[1L]])
             }
             # KIT-122: on a managed session the worker built the composite from these staged images and saved its files
             # (`saveWorkflowDiaCompositeFigure`); their bytes are written here. Not found saved (no runner, or other
@@ -2346,11 +2354,16 @@ runDIAReferenceCorrelation <- function(workflow, norm_data, paths, threshold,
     withDIAStateScope(manager, function() {
         assertDIAExportReady(manager, allow_action = "correlation")
         source <- diaCorrelationSource(manager, norm_data)
-        # KIT-257 (VAL-250): the earlier results table (either name) goes before anything is computed or committed.
-        removed <- removeProtNormOwnFiles(paths, "correlation")
-        withProtNormRemovedFiles(removed, {
+        # KIT-257 (VAL-250): the earlier results table (either name) goes before anything is committed; a threshold that
+        # would leave no sample is refused first, and then nothing is removed.
+        removed <- NULL
+        remove <- function() if (is.null(removed)) removed <<- removeProtNormOwnFiles(paths, "correlation")
+        tryCatch({
             original <- readDIAStateMetadata(manager, source)$data
-            run <- if (skipped) list(final = source) else computeDIAReferenceCorrelation(manager, source, grouping(), threshold)
+            run <- if (skipped) {
+                remove()
+                list(final = source)
+            } else computeDIAReferenceCorrelation(manager, source, grouping(), threshold, before_selection = remove)
             commit <- diaCorrelationCommit(manager, run$final, threshold, skipped)
             if (!is.null(commit)) {
                 # KIT-248 (VAL-238): the Skip records itself, only when it commits (a second Skip commits nothing and leaves
@@ -2363,6 +2376,10 @@ runDIAReferenceCorrelation <- function(workflow, norm_data, paths, threshold,
             }
             publishDIAReferenceCorrelation(manager, run, workflow, norm_data, paths, threshold, skipped, omic_type,
                 experiment_label, aesthetics)
+        }, error = function(e) {
+            # A failure of the pairs themselves still removes the earlier table, as before.
+            if (!omicsCorrelationRefused(e)) remove()
+            stop(protNormTagRemovedFiles(e, removed))
         })
     })
 }
@@ -2427,12 +2444,30 @@ diaPearsonPairsParameters <- function(grouping) list(group = grouping, tech_rep_
 #' `computeWorkflowDiaPearsonSelectionAction`).
 #' @return `list(pairs, final)`: the pairs product and the selection's checkpoint.
 #' @noRd
-computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold) {
+computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold, before_selection = function() NULL) {
     pairs <- runSavedOperation(manager, diaPearsonPairsOperation(), source, diaPearsonPairsParameters(grouping))
+    diaCorrelationAssertSamples(manager, source, pairs$value, threshold)
+    before_selection()
     selection <- runSavedOperation(manager, diaPearsonSelectionOperation(), source,
         list(pairs = pairs$reference$entity_id, threshold = threshold, correlations = pairs$value),
         dependencies = list(pairs$reference))
     list(pairs = pairs$reference, final = selection$value)
+}
+
+#' Refuse a threshold that would leave no sample, before anything is removed or committed: a sample stays when a pair
+#' of it reaches the threshold, or when it is in no pair (`filterSamplesByProteinCorrelationThresholdHelper`).
+#' @param pairs The sample pairs' correlations.
+#' @noRd
+diaCorrelationAssertSamples <- function(manager, source, pairs, threshold) {
+    data <- readDIAStateMetadata(manager, source)$data
+    samples <- setdiff(as.character(unlist(data$dimensions$columns)), data$slots$protein_id_column)
+    columns <- paste0(data$slots$sample_id %||% "Run", c(".x", ".y"))
+    if (!length(samples) || !all(c(columns, "pearson_correlation") %in% names(pairs))) return(invisible(NULL))
+    passing <- !is.na(pairs$pearson_correlation) & pairs$pearson_correlation >= threshold
+    of <- function(rows) as.character(unlist(lapply(columns, function(column) pairs[[column]][rows]), use.names = FALSE))
+    kept <- union(of(passing), setdiff(samples, of(TRUE)))
+    if (!length(intersect(samples, kept))) omicsCorrelationRefuseEmpty(length(samples), pairs$pearson_correlation, threshold)
+    invisible(NULL)
 }
 
 #' The correlation filter's commit description (KIT-111 D3), shared by the in-process runner and the worker's completion.

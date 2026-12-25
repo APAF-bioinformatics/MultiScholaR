@@ -15,6 +15,7 @@ plotPcaHelper(
   geom.text.size = 11,
   ncomp = 2,
   cv_percentile = 0.9,
+  values_scale = NULL,
   ...
 )
 }
@@ -38,6 +39,8 @@ plotPcaHelper(
 \item{ncomp}{The number of principal components to compute. Defaults to 2.}
 
 \item{cv_percentile}{The percentile threshold for selecting features based on coefficient of variation. Defaults to 0.90 (top 10\% most variable features).}
+
+\item{values_scale}{A line for the caption saying what scale the values have, or \code{NULL} (the default) for none.}
 
 \item{...}{Additional arguments passed to other methods (not currently used).}
 }

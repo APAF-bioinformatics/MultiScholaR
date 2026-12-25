@@ -192,7 +192,7 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
         setStatus("normalization", "complete")
         addLog("Normalization complete - ready for differential expression")
-        notify("Normalization complete! Proceeding to DE analysis.", type = "message")
+        notify("Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.", type = "message")
     }
     runner <- workflowOmicsManagedActions(binding$omic_type)
     if (!is.null(runner)) return(run$managed(binding, runner, manager, settings, normData, config, addLog, finish, failed))

@@ -1452,6 +1452,14 @@ e2e_run_prot_normalization_export <- function(
 
 e2e_run_prot_dia_normalization_export <- e2e_run_prot_normalization_export
 
+# G1-32: with no filter applied the app asks first; the journeys that filter nothing answer "Finish anyway".
+e2e_finish_without_filter <- function(driver, qc, timeout) {
+  id <- qc("s4_finalize-finalize_without_filter")
+  if (isTRUE(e2e_call_driver_method(driver, "get_js", script = sprintf("!!document.getElementById('%s')", id)))) {
+    e2e_click_input_id(driver, id, timeout = timeout)
+  }
+}
+
 e2e_run_metab_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   qc <- function(input) e2e_input_id("metabolomics", "qc", input)
 
@@ -1459,6 +1467,7 @@ e2e_run_metab_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
   e2e_wait_for_selector(driver, "metab-tab-qc", timeout = timeout)
   e2e_set_input_and_idle(driver, qc("metab_qc_tabs"), "Finalize QC", timeout = timeout)
   e2e_click_input_id(driver, qc("s4_finalize-finalize_qc"), timeout = timeout)
+  e2e_finish_without_filter(driver, qc, timeout)
   invisible(driver)
 }
 
@@ -1469,6 +1478,7 @@ e2e_run_lipid_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
   e2e_wait_for_selector(driver, "lipid-tab-qc", timeout = timeout)
   e2e_set_input_and_idle(driver, qc("lipid_qc_tabs"), "Finalize QC", timeout = timeout)
   e2e_click_input_id(driver, qc("s4_finalize-finalize_qc"), timeout = timeout)
+  e2e_finish_without_filter(driver, qc, timeout)
   invisible(driver)
 }
 

@@ -19,7 +19,18 @@ mod_prot_design_builder_server <- function(id, data_tbl, config_list, column_map
     # KIT-103 W6: back-reference #5, a wrapper over the shared builder server with the proteomics
     # configuration (the `dia_long` adapter). The standalone applet reaches it as the design tab does, through
     # `registerProtDesignBuilderModule` on its own owner (GUI audit R9, P-15).
+    # G3-10: without a route (the standalone applet) the sentence true of every route; the design tab replaces it.
+    shiny::moduleServer(id, function(input, output, session) {
+        output$technical_use_note <- shiny::renderUI(shiny::helpText(protDesignTechnicalUseText(NULL)))
+    })
     mod_omic_design_builder_server(id, data_tbl, config_list, column_mapping,
         config = omicGuiConfig("proteomics"), design_imported = design_imported)
+}
+
+#' What the technical replicates are used for on a route (G3-10): only DIA (iq) fills in missing values from them.
+#' @noRd
+protDesignTechnicalUseText <- function(route) {
+    paste0("Used ", if (identical(route, "DIA")) "for missing value imputation, " else "",
+        "by the statistical test, which then knows that these runs come from one sample, and by RUV-III.")
 }
 

@@ -86,6 +86,7 @@ extractMetabS4Params <- function(metab_s4) {
                         NA_character_
                     },
                     removed_after_norm = if (is.null(itsd$removed_itsd)) NA else isTRUE(itsd$removed_itsd),
+                    used_per_assay = omicsItsdUsedPerAssayText(itsd$applied_per_assay, itsd$itsd_counts_per_assay),
                     timestamp = if (!is.null(itsd$timestamp)) {
                         format(itsd$timestamp, "%Y-%m-%d %H:%M:%S")
                     } else {
@@ -318,6 +319,7 @@ extractLipidS4Params <- function(lipid_s4) {
                         NA_character_
                     },
                     removed_after_norm = if (is.null(itsd$removed_itsd)) NA else isTRUE(itsd$removed_itsd),
+                    used_per_assay = omicsItsdUsedPerAssayText(itsd$applied_per_assay, itsd$itsd_counts_per_assay),
                     timestamp = if (!is.null(itsd$timestamp)) {
                         format(itsd$timestamp, "%Y-%m-%d %H:%M:%S")
                     } else {

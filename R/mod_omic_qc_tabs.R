@@ -111,14 +111,16 @@ mod_omic_qc_intensity_ui <- function(id, config) {
             shiny::numericInput(ns("min_groups"), texts[["intensity_min_groups_label"]], value = 1, min = 1, max = 10,
                 step = 1),
             shiny::helpText(texts[["intensity_min_groups_help"]]),
+            # G4-11: what the two settings mean for this design.
+            shiny::tags$p(shiny::tags$strong(shiny::textOutput(ns("intensity_rule_live"), inline = TRUE))),
             # KIT-319 (VAL-596): a display-only note when an assay looks like concentrations (empty otherwise).
             shiny::uiOutput(ns("concentration_hint")),
             shiny::h5(texts[["intensity_low_heading"]]),
-            shiny::sliderInput(ns("intensity_cutoff_percentile"), "Intensity Cutoff Percentile (%)", min = 1, max = 50,
-                value = 1, step = 1),
+            omicSliderWithNumber(shiny::sliderInput(ns("intensity_cutoff_percentile"), "Intensity Cutoff Percentile (%)", min = 1, max = 50,
+                value = 1, step = 1)),
             shiny::helpText("Intensities below this percentile are considered 'low' (default: 1%)"),
-            shiny::sliderInput(ns("proportion_below_cutoff"), "Max Proportion of Samples Below Threshold", min = 0.1,
-                max = 1.0, value = 0.5, step = 0.05),
+            omicSliderWithNumber(shiny::sliderInput(ns("proportion_below_cutoff"), "Max Proportion of Samples Below Threshold", min = 0.1,
+                max = 1.0, value = 0.5, step = 0.05)),
             shiny::helpText(texts[["intensity_proportion_help"]]),
             shiny::helpText(texts[["intensity_share_help"]]),
             shiny::hr(),
@@ -176,8 +178,11 @@ omicQcIntensitySuccessText <- function(stats, texts) {
 
 #' The intensity filter's results text (mod_lipid_qc_intensity_server_helpers.R:197-223).
 #' @noRd
-omicQcIntensityText <- function(stats, percentile, proportion, texts, prefix) {
-    paste(texts[["intensity_result_heading"]], "============================================",
+omicQcIntensityText <- function(stats, percentile, proportion, texts, prefix, min_values_per_group = NULL,
+    min_groups = NULL) {
+    paste(c(texts[["intensity_result_heading"]], "============================================",
+        if (!is.null(min_values_per_group)) sprintf("Values required per group: %s", min_values_per_group),
+        if (!is.null(min_groups)) sprintf("Groups required: %s", min_groups),
         sprintf("Intensity cutoff percentile: %d%%", percentile),
         sprintf("Max proportion below cutoff: %.2f", proportion),
         "", "Per-Assay Results:",
@@ -186,7 +191,27 @@ omicQcIntensityText <- function(stats, percentile, proportion, texts, prefix) {
                 stats$Removed[i], stats$Percent_Retained[i])
         }, character(1)), collapse = "\n"),
         "", sprintf(texts[["intensity_total"]], sum(stats$Original), sum(stats$Filtered), sum(stats$Removed)),
-        "", "Step saved: intensity filter.", sep = "\n")
+        "", "Step saved: intensity filter."), collapse = "\n")
+}
+
+#' The missing-value rule of the intensity filter for this design, in words (G4-11): the groups counted, and what the
+#' two settings ask of a feature, as `omicsIntensityFilterGroupsPass()` decides it. Empty without a design or with a
+#' setting the filter would refuse.
+#' @param labels Group labels, one per sample. @param noun The feature in words.
+#' @param min_values_per_group,min_groups The settings.
+#' @return One string.
+#' @noRd
+omicQcIntensityRuleText <- function(labels, noun, min_values_per_group, min_groups) {
+    groups <- omicsIntensityFilterCountedGroups(labels)
+    sizes <- table(groups[!is.na(groups)])
+    m <- omicsIntensityFilterWholeNumber(min_values_per_group)
+    g <- omicsIntensityFilterWholeNumber(min_groups)
+    if (!length(sizes) || is.na(m) || m < 1L || is.na(g) || g < 1L || g > length(sizes)) return("")
+    design <- paste(names(sizes), as.integer(sizes), collapse = ", ")
+    needed <- if (length(unique(sizes)) == 1L) sprintf("at least %d of the %d samples", min(m, sizes[[1L]]), sizes[[1L]]) else
+        sprintf("at least %d samples (every sample, in a group with fewer)", m)
+    sprintf(paste("With your design (%s): a %s is kept only if %s of %s have a value. It must also pass the low intensity",
+        "rule below."), design, noun, needed, if (g == 1L) "one group" else sprintf("each of at least %d groups", g))
 }
 
 # KIT-319 (VAL-596, VAL-601, VAL-603): the concentration hint. Frozen before its test request, not calibrated on real
@@ -312,6 +337,15 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
         omicQcConcentrationHintUi(seen$assays, input$intensity_cutoff_percentile %||% 1L)
     })
 
+    output$intensity_rule_live <- shiny::renderText({
+        workflow_data$state_update_trigger
+        labels <- tryCatch({
+            meta <- omicQcHeadMetadata(workflow_data, config)
+            meta$design_matrix[[meta$slots$group_id]]
+        }, error = function(e) NULL)
+        omicQcIntensityRuleText(labels, binding$feature_noun, input$min_values_per_group, input$min_groups)
+    })
+
     apply_after_start <- qcClickAfterStart(input, "apply_filter")
     shiny::observeEvent(input$apply_filter, {
         if (!apply_after_start()) return(invisible(NULL))
@@ -336,7 +370,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
                 stats(table)
                 plot(omicQcDrawn(figure))
                 output$filter_results <- shiny::renderText(omicQcIntensityText(table, percentile, proportion, texts,
-                    binding$prefix))
+                    binding$prefix, min_values_per_group, min_groups_required))
                 noun <- binding$feature_noun
                 logger::log_info(paste(paste0(toupper(substr(noun, 1L, 1L)), substring(noun, 2L)),
                     "intensity filter applied: removed", sum(table$Removed), paste0(noun, "s")))
@@ -665,7 +699,18 @@ registerOmicQcItsd <- function(input, output, session, workflow_data, config) {
             logger::log_info(paste("IS analysis complete:", found$total, "standards found"))
             shiny::removeNotification(working)
             shiny::showNotification(sprintf("Found %d internal standards", found$total), type = "message")
+        }, omics_itsd_none_found = function(e) {
+            # G3-29: none found is not an error; the text stays, and no earlier search is left on the page.
+            metrics(NULL)
+            long(NULL)
+            text <- conditionMessage(e)
+            output$is_results <- shiny::renderText(text)
+            logger::log_info(text)
+            shiny::removeNotification(working)
         }, error = function(e) {
+            metrics(NULL)
+            long(NULL)
+            output$is_results <- shiny::renderText("")
             message <- paste("Error analyzing internal standards:", e$message)
             logger::log_error(message)
             shiny::showNotification(message, type = "error", duration = 10)
@@ -735,7 +780,10 @@ omicQcStepLabel <- function(names) {
     labels <- c("^initial$" = "Data imported", "_raw_data_s4$" = "Data imported and design saved",
         "_intensity_filtered$" = "Intensity filter applied", "_expression_filtered$" = "Expression filter applied",
         "_duplicates_resolved$" = "Duplicates resolved", "_qc_complete$" = "Quality control finished",
-        "_samples_removed$" = "Samples removed (your choice)")
+        "_samples_removed$" = "Samples removed (your choice)", "_itsd_norm$" = "Internal standard step done",
+        "_log2$" = "Log2 transformation done", "_normalized$" = "Between-sample normalisation done",
+        "_ruv_corrected$" = "RUV step done", "_correlation_filtered$" = "Correlation filter applied",
+        "_norm_complete$" = "Normalisation finished (correlation filter skipped)")
     vapply(names, function(name) {
         hit <- vapply(names(labels), function(pattern) grepl(pattern, name), logical(1))
         if (any(hit)) unname(labels[[which(hit)[[1L]]]]) else name
@@ -760,11 +808,13 @@ omicQcStateHistoryUi <- function(history) {
 
 #' The processing history's output (mod_lipid_qc_s4.R:125-145).
 #' @noRd
-registerOmicQcStateHistory <- function(output, workflow_data) {
+registerOmicQcStateHistory <- function(output, workflow_data, session = shiny::getDefaultReactiveDomain()) {
+    # The owner is no reactive value: it is polled, so that steps taken on other tabs move the "(current)" mark.
+    read <- function() tryCatch(shiny::isolate(workflow_data$state_manager)$getHistory(), error = function(e) character(0))
+    history <- shiny::reactivePoll(3000, session, function() paste(unlist(read()), collapse = " "), read)
     output$state_history <- shiny::renderUI({
         shiny::req(workflow_data$state_manager)
-        history <- tryCatch(workflow_data$state_manager$getHistory(), error = function(e) character(0))
-        omicQcStateHistoryUi(history)
+        omicQcStateHistoryUi(history())
     })
     invisible(output)
 }
@@ -896,13 +946,17 @@ registerOmicQcFinalizeSummary <- function(output, workflow_data, config) {
 #' @param history The owner's history after the commit.
 #' @param config An omic GUI configuration.
 #' @noRd
-omicQcFinalizeText <- function(total, n_assays, history, config) {
+omicQcFinalizeText <- function(total, n_assays, history, config, omic_type = NULL) {
+    titles <- qcStepTitles(omic_type %||% "")
+    applied <- unname(titles[names(titles) %in% history & grepl("Filter", titles, fixed = TRUE)])
     paste(c("QC Finalization Complete", "========================", "",
         sprintf(config$qc$texts[["finalize_total"]], total),
         if (!is.null(n_assays)) sprintf("Number of assays: %d", n_assays),
         sprintf("Processing steps completed: %d", length(history)), "", "Processing History:",
         paste(sprintf("  %d. %s", seq_along(history), omicQcStepLabel(history)), collapse = "\n"), "",
         "Step saved: quality control finished.", "",
+        if (length(titles)) c(paste0("Filters applied: ", if (length(applied)) paste(applied, collapse = ", ") else "none", "."),
+            qcNotAppliedSentence(history, omic_type), ""),
         "You can now proceed to the Normalization tab."), collapse = "\n")
 }
 
@@ -980,7 +1034,7 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config) {
         finish <- function() {
             completeOmicQcTabStatus(workflow_data, qc$finalize_opens_norm)
             history <- manager$getHistory()
-            reportOmicQcFinalizeSuccess(omicQcFinalizeText(total, n_assays, history, config), output, config)
+            reportOmicQcFinalizeSuccess(omicQcFinalizeText(total, n_assays, history, config, binding$omic_type), output, config)
         }
         # KIT-082: the figure's metrics read the whole matrix, so a managed session's worker computes them.
         runner <- workflowOmicsManagedActions(binding$omic_type)
@@ -1002,9 +1056,19 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config) {
     }, error = function(e) reportOmicQcFinalizeError(e))
 }
 
+#' Whether the history holds none of the omic's filters. FALSE when the history cannot be read.
+#' @noRd
+omicQcNoFilterApplied <- function(manager, omic_type) {
+    titles <- qcStepTitles(omic_type)
+    filters <- names(titles)[grepl("Filter", titles, fixed = TRUE)]
+    history <- tryCatch(as.character(unlist(manager$getHistory())), error = function(e) NULL)
+    length(filters) > 0L && length(history) > 0L && !any(filters %in% history)
+}
+
 #' The finalise sub-tab inside its module session: the history, the data summary, Finalize QC and the figure.
 #' @noRd
-registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, config) {
+registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, config,
+    session = shiny::getDefaultReactiveDomain()) {
     plot <- shiny::reactiveVal(NULL)
     registerOmicQcStateHistory(output, workflow_data)
     registerOmicQcFinalizeSummary(output, workflow_data, config)
@@ -1012,6 +1076,21 @@ registerOmicQcFinalize <- function(input, output, workflow_data, omic_type, conf
     shiny::observeEvent(input$finalize_qc, {
         if (!finalize_after_start()) return(invisible(NULL))
         shiny::req(workflow_data$state_manager)
+        # G1-32 (S-8): with no filter applied, asked once; the answer goes on. Nothing is refused.
+        # A normalised table is refused by the finalise itself, so it is not asked about first.
+        normalised <- tryCatch({ assertOmicQcHeadNotNormalised(config$binding$binding, workflow_data$state_manager); FALSE },
+            error = function(e) TRUE)
+        if (!normalised && omicQcNoFilterApplied(workflow_data$state_manager, config$binding$binding$omic_type)) {
+            shiny::showModal(shiny::modalDialog(title = "No filter applied",
+                shiny::p("No filter has been applied. Finish quality control anyway?"),
+                footer = shiny::tagList(shiny::modalButton("Go back"),
+                    shiny::actionButton(session$ns("finalize_without_filter"), "Finish anyway", class = "btn-warning"))))
+            return(invisible(NULL))
+        }
+        runOmicQcFinalize(workflow_data, omic_type, plot, output, config)
+    })
+    shiny::observeEvent(input$finalize_without_filter, {
+        shiny::removeModal()
         runOmicQcFinalize(workflow_data, omic_type, plot, output, config)
     })
     registerOmicQcPlotOutput(output, plot)
