@@ -359,6 +359,21 @@ run_case <- function() {
       step("organism confirm", { late("organism-window2", NULL); press(x, id("import", "confirm_organism"), "organism: Confirm", 600) }); state_check(x, "confirmed")
       later_buttons(x, "early")
     },
+    # the project's own design with a changed FASTA file after Accession Cleanup: the steps before the cleanup are kept
+    "audit-fasta" = {
+      first_run(x, "first", "skip", FALSE); state_check(x, "first")
+      step("changed fasta", {
+        own <- dirname(list.files(x$project_root, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE)[[1L]])
+        folder <- file.path(x$project_root, "own-design-copy"); dir.create(folder)
+        file.copy(list.files(own, "^(design_matrix|data_cln.*|contrast_strings|column_mapping|config)\\.(tab|txt|json|ini)$", full.names = TRUE), folder)
+        lines <- readLines(file.path(h$.e2e_fixture_root(), lane$fixture_dir, lane$fasta_file), warn = FALSE)
+        at <- grep("GN=", lines, fixed = TRUE)[[1L]]; lines[[at]] <- sub("GN=[A-Za-z0-9_.-]+", "GN=GENEX1", lines[[at]])
+        writeLines(lines, file.path(folder, "proteins.fasta"))
+        go(x, design_tab); press(x, id("design", "show_import_modal"), "fasta Import Existing Design", 120)
+        set(x, id("design", "import_dir_text"), folder); press(x, id("design", "confirm_import"), "fasta Import", 600)
+        if (grepl("confirm_design_resave", open_buttons(x) %||% "")) press(x, id("design", "confirm_design_resave"), "fasta Save", 600)
+      }); state_check(x, "after-import")
+    },
     "audit-load" = {
       first_run(x, "first", "skip", FALSE)
       if (grepl("undo", argument)) step("undo", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo_until(x, id("qc", last_qc[[3L]]), last_qc[[4L]], "undo", 6L) })
