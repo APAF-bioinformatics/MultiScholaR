@@ -37,7 +37,7 @@ mod_prot_qc_peptide_log2_ui <- function(id) {
     shiny::fluidRow(
       shiny::column(4,
         shiny::wellPanel(
-          shiny::h4("Log2 Peptide Matrix"),
+          shiny::h4("Log2 Matrix"),
           shiny::p("Pivot the rolled-up peptide quantities into a peptide-by-sample matrix and log2 transform it. Values at or below zero become missing; nothing is imputed."),
           shiny::hr(),
           shiny::div(

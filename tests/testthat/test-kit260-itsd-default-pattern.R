@@ -168,8 +168,8 @@ for (class in c("metab", "lipid")) {
       kept <- after_table[[name_col]]
       expect_true(all(KIT260_RETURNED %in% kept), info = assay)
       expect_false(any(KIT260_STANDARDS_HEAD %in% kept), info = assay)
-      # The missing-annotation row is dropped in pattern mode on both sides (P12 (a); not changed here).
-      expect_identical(nrow(after_table), 54L, info = assay)
+      # A row with a blank annotation matches no pattern: it stays and is normalised like any other row.
+      expect_identical(nrow(after_table), 55L, info = assay)
       # The returned rows are scaled by the same per-sample factor as an ordinary row.
       ratio <- function(id) {
         b <- unlist(before_table[before_table[["Alignment ID"]] == id, kit260Runs()])
@@ -177,6 +177,9 @@ for (class in c("metab", "lipid")) {
         a / b
       }
       ordinary <- ratio(1L)
+      blank <- before_table[["Alignment ID"]][is.na(before_table[[name_col]]) | !nzchar(before_table[[name_col]])]
+      expect_length(blank, 1L)
+      expect_equal(ratio(blank), ordinary, tolerance = 1e-12, info = assay)
       for (id in before_table[["Alignment ID"]][before_table[[name_col]] %in% KIT260_RETURNED]) {
         expect_equal(ratio(id), ordinary, tolerance = 1e-12, info = paste(assay, id))
       }

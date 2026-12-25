@@ -1,6 +1,5 @@
 ---
 title: "`r paste('Transcriptomics analysis for', params$workflow_name, '- report - created on', params$timestamp)`"
-author: "Your_fancy_self"
 date: "`r format(Sys.Date(), '%Y-%m-%d')`"
 output:
   word_document:
@@ -32,8 +31,12 @@ report_results_summary_dir <- current_project_paths$results_summary_dir
 if (!dir.exists(report_results_summary_dir)) stop("Report results summary directory not found: ", report_results_summary_dir)
 summary_file <- function(...) file.path(report_results_summary_dir, ...)
 record_path <- file.path(report_source_dir, "analysis_record.json")
-if (!file.exists(record_path)) stop("The analysis record (analysis_record.json) is not beside study_parameters.txt: save the workflow arguments first.")
-record <- jsonlite::read_json(record_path, simplifyVector = FALSE)
+# The report is also made when the record could not be made: every setting is then "not recorded".
+no_record <- !file.exists(record_path) && MultiScholaR:::reportMadeWithoutRecord(report_source_dir)
+if (!no_record && !file.exists(record_path)) stop("The analysis record (analysis_record.json) is not beside study_parameters.txt: save the workflow arguments first.")
+record <- if (no_record) list() else jsonlite::read_json(record_path, simplifyVector = FALSE)
+# Whether this project holds a differential analysis result: without one, nothing is said about a test or a result.
+da_present <- MultiScholaR:::reportHasDa(report_source_dir, current_project_paths, params$omic_type)
 # The record overlay the lipidomics template applies (KIT-031), with no study-parameter values of its own.
 overlay <- MultiScholaR:::workflowRecordReportParameters(record_path, list(), list())
 step_outcomes <- function(operation) {
@@ -42,18 +45,23 @@ step_outcomes <- function(operation) {
 }
 filter_outcomes <- step_outcomes("trx_expression_filter")
 ruv <- step_outcomes("trx_ruvs")
+# The unwanted-variation step (and the TMM values it computes) is described only when the record holds it.
+facts <- MultiScholaR:::reportStepFacts(report_source_dir)
+ruv_step <- MultiScholaR:::reportStep(facts, "trx_ruvs")
+ruv_recorded <- length(Filter(function(step) identical(step$operation, "trx_ruvs"), record$steps)) > 0
 # KIT-186: a run without RUV records ruv_applied FALSE; the grid of earlier versions records TRUE (its text is unchanged).
-no_ruv <- identical(ruv$ruv_applied, FALSE)
+no_ruv <- !ruv_recorded || identical(ruv$ruv_applied, FALSE)
 da <- record$analyses$differential_abundance
 model <- da$model %||% list()
 # KIT-274: a record written by an earlier build may list an export made without RUV; it returned the TMM logCPM unchanged.
 export <- if (no_ruv) NULL else record$analyses$trx_ruviii_export
-fdr_threshold <- overlay$s4_de_q_val_thresh %||% 0.05
-value <- function(x, digits = 4) if (is.null(x)) "not recorded" else if (is.numeric(x)) format(round(x, digits)) else as.character(x)
+fdr_threshold <- overlay$s4_de_q_val_thresh %||% NA_real_
+value <- function(x, digits = 4) if (is.null(x) || (length(x) == 1L && is.na(x))) "not recorded" else if (is.numeric(x)) format(round(x, digits)) else as.character(x)
 # KIT-327 (VAL-775; DRAFT wording): the normalisation figure has the estimated unwanted factors against the study design
 # below the grid exactly when the run wrote that figure, which Copy carries to the QC figures folder.
 factors_design <- !no_ruv && file.exists(summary_file("QC_figures", "ruv_factors_design.png"))
-show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(path) else cat("Figure not available:", basename(path), "\n")
+show_figure <- function(path) if (file.exists(path)) knitr::include_graphics(path) else
+  knitr::asis_output(paste0("Figure not available: ", basename(path), "\n"))
 ```
 
 # Methods
@@ -73,7 +81,17 @@ if (!is.na(sample_type_start)) {
 
 ## Filtering and normalisation
 
-Genes were filtered with edgeR's filterByExpr on the TMM-scaled library sizes of the design's groups, and genes with zero variance across the samples were removed (`r value(filter_outcomes$genes_before)` genes before filtering, `r value(filter_outcomes$genes_after_filter_by_expr)` after filterByExpr, `r value(filter_outcomes$genes_after_zero_variance)` retained). TMM normalisation factors were computed with edgeR and log2 counts per million (prior count 2) were derived for the figures.
+```{r filtering-text, results = "asis"}
+# DRAFT wording: the filter is described only when the record holds its step.
+cat(MultiScholaR:::reportStepText(facts, "trx_expression_filtered", paste0(
+  "Genes were filtered with edgeR's filterByExpr on the TMM-scaled library sizes of the design's groups, and genes with ",
+  "zero variance across the samples were removed (", value(filter_outcomes$genes_before), " genes before filtering, ",
+  value(filter_outcomes$genes_after_filter_by_expr), " after filterByExpr, ",
+  value(filter_outcomes$genes_after_zero_variance), " retained)."), "The expression filter"),
+  "\n\n")
+cat(MultiScholaR:::reportOmicsDuplicateText(facts, "trx", "gene"), "\n\n")
+if (ruv_recorded) cat("TMM normalisation factors were computed with edgeR and log2 counts per million (prior count 2) were derived for the figures.\n\n")
+```
 
 ```{r removal-text, results = "asis"}
 # KIT-341 (DRAFT wording): the samples the analyst removed in the sample quality check; nothing for a run without a removal.
@@ -83,25 +101,31 @@ if (is.character(overlay$sample_removal_methods) && nzchar(overlay$sample_remova
 ## `r if (no_ruv) "Unwanted variation" else "Unwanted variation (RUVs)"`
 
 ```{r ruv-text, results = "asis"}
+# "filtered genes" only when the record shows that the expression filter was applied
+ruv_genes <- if (isTRUE(MultiScholaR:::reportStep(facts, "trx_expression_filtered")$applied)) "filtered genes. " else
+  "genes. "
 # KIT-186: a run without RUV (ruv_applied FALSE: the design none, or a declared design whose k is 0) says so. A run that
 # applied RUV prints the two paragraphs of earlier versions, word for word, with the same values.
-if (!no_ruv && identical(overlay$ruv_mode %||% ruv$ruv_mode, "manual")) {
+if (!ruv_recorded) {
+  cat(if (isFALSE(ruv_step$applied)) "No correction for unwanted variation was applied in this analysis.\n\n" else
+    "Whether a correction for unwanted variation was applied is not recorded for this analysis.\n\n")
+} else if (!no_ruv && identical(overlay$ruv_mode %||% ruv$ruv_mode, "manual")) {
   # KIT-227: a manual run searched no grid of percentages; k and the percentage are the analyst's, and the recorded
   # range and scores are not the run's, so neither is printed.
   cat(paste0("Unwanted variation was estimated with RUVs (RUVSeq) on inferred empirical negative control genes: ",
     "the least significant genes of a preliminary group-only quasi-likelihood GLM, taken at a chosen percentage of the ",
-    "filtered genes. They are inferred from the data, not known in advance. The selection mode was manual: the analyst ",
+    ruv_genes, "They are inferred from the data, not known in advance. The selection mode was manual: the analyst ",
     "set k = ", value(overlay$best_k %||% ruv$k), " and ",
     value(overlay$best_percentage %||% ruv$negative_control_percentage), " % of the genes, giving ",
     value(overlay$num_neg_ctrl %||% ruv$negative_control_count),
     " inferred empirical negative controls; no grid of percentages was searched.\n\n"))
-  cat(paste0("The RUVs factors W_1..W_k were added to the design and used as model covariates in the differential ",
-    "expression model; the counts themselves were not corrected. The RUVs-corrected logCPM was used for display only ",
-    "(PCA and RLE figures).\n\n"))
+  cat(paste0(if (get0("da_present", ifnotfound = TRUE)) paste("The RUVs factors W_1..W_k were added to the design and used as model covariates",
+    "in the differential expression model; the counts") else "The counts", " themselves were not corrected. ",
+    "The RUVs-corrected logCPM was used for display only (PCA and RLE figures).\n\n"))
 } else if (!no_ruv) {
   cat(paste0("Unwanted variation was estimated with RUVs (RUVSeq) on inferred empirical negative control genes: ",
     "the least significant genes of a preliminary group-only quasi-likelihood GLM, taken at a chosen percentage of the ",
-    "filtered genes. They are inferred from the data, not known in advance. The selection mode was ",
+    ruv_genes, "They are inferred from the data, not known in advance. The selection mode was ",
     value(overlay$ruv_mode %||% ruv$ruv_mode), "; the grid tested ", value(ruv$percentage_min), " to ",
     value(ruv$percentage_max), " % in steps of ", value(ruv$percentage_step), " %, with k capped at ",
     value(ruv$max_acceptable_k), " and a k penalty weight of ", value(ruv$k_penalty_weight),
@@ -110,12 +134,12 @@ if (!no_ruv && identical(overlay$ruv_mode %||% ruv$ruv_mode, "manual")) {
     value(overlay$num_neg_ctrl %||% ruv$negative_control_count),
     " inferred empirical negative controls, with a separation score of ", value(ruv$separation_score),
     " and a composite score of ", value(ruv$composite_score), ".\n\n"))
-  cat(paste0("The RUVs factors W_1..W_k were added to the design and used as model covariates in the differential ",
-    "expression model; the counts themselves were not corrected. The RUVs-corrected logCPM was used for display only ",
-    "(PCA and RLE figures).\n\n"))
+  cat(paste0(if (get0("da_present", ifnotfound = TRUE)) paste("The RUVs factors W_1..W_k were added to the design and used as model covariates",
+    "in the differential expression model; the counts") else "The counts", " themselves were not corrected. ",
+    "The RUVs-corrected logCPM was used for display only (PCA and RLE figures).\n\n"))
 } else if (identical(ruv$ruv_design, "none")) {
   cat(paste0("No correction for unwanted variation was applied: the analysis was run without RUV, as chosen on the ",
-    "normalisation tab. The differential expression model held the experimental groups alone (~ 0 + group).\n\n"))
+    "normalisation tab.", if (get0("da_present", ifnotfound = TRUE)) " The differential expression model held the experimental groups alone (~ 0 + group).", "\n\n"))
 } else {
   # The labels the normalisation tab shows for the design and the k rule.
   design_option <- Filter(function(option) identical(option$id, ruv$ruv_design), MultiScholaR:::omicGuiRuvTableTrx()$options)
@@ -125,16 +149,16 @@ if (!no_ruv && identical(overlay$ruv_mode %||% ruv$ruv_mode, "manual")) {
     value(if (length(design_option)) design_option[[1L]]$label), "', with the number of unwanted factors set by the rule '",
     value(rule$label), "'", seed, ". The rule found no unwanted factor (k = 0; recorded reason: ",
     value(ruv$ruv_not_applied_reason), "). This means the rule found no factor it could separate from noise, not that ",
-    "no unwanted variation is present. The differential expression model held the experimental groups alone ",
-    "(~ 0 + group).\n\n"))
+    "no unwanted variation is present.", if (get0("da_present", ifnotfound = TRUE)) " The differential expression model held the experimental groups alone (~ 0 + group).",
+    "\n\n"))
 }
 ```
 
 ## Differential expression
 
-`r MultiScholaR:::trxDaReportMethodSentence(model)` The realised model formula was `r value(model$formula_used %||% overlay$s4_formula_string)`. P-values were adjusted with the Benjamini-Hochberg method, and genes with a false discovery rate (FDR, BH) below `r value(fdr_threshold)` were called significant. No fold-change threshold was tested; fold-change lines in the figures are visual guides.
+`r if (!get0("da_present", ifnotfound = TRUE)) "No differential analysis result is in this project." else paste0(if (no_record) "Which test was used for differential expression is not recorded." else MultiScholaR:::trxDaReportMethodSentence(model), " The realised model formula was ", value(model$formula_used %||% overlay$s4_formula_string), ". P-values were adjusted with the Benjamini-Hochberg method, ", if (no_record) "and the false discovery rate threshold for calling genes significant is not recorded." else paste0("and genes with a false discovery rate (FDR, BH) below ", value(fdr_threshold), " were called significant."), " No fold-change threshold was tested; fold-change lines in the figures are visual guides.")`
 
-```{r residual-df-text, results = "asis"}
+```{r residual-df-text, results = "asis", eval = get0("da_present", ifnotfound = TRUE)}
 # KIT-331 (VAL-810): the residual degrees of freedom of the differential model, from the analysis record.
 cat(MultiScholaR:::daResidualDfReportParagraph(report_source_dir, "genes"), "\n")
 ```
@@ -142,12 +166,15 @@ cat(MultiScholaR:::daResidualDfReportParagraph(report_source_dir, "genes"), "\n"
 ## Integration export (RUVIII)
 
 ```{r ruviii-text, results = "asis"}
-if (is.null(export)) {
+if (no_record) {
+  cat("Whether a RUVIII integration export was made is not recorded.\n")
+} else if (is.null(export)) {
   cat("No RUVIII integration export was recorded for this analysis.\n")
 } else {
   cat(sprintf(paste("RUVIII (ruv::RUVIII) was applied to the TMM logCPM, with the RUVs inferred negative controls and k = %s, for the",
-    "integration export only, with the replicate structure M taken from the %s. The differential expression results do not use it.\n"),
-    value(export$outcomes$k), if (identical(export$outcomes$ruviii_m_source, "technical_replicate")) "technical replicates" else "group"))
+    "integration export only, with the replicate structure M taken from the %s.%s\n"),
+    value(export$outcomes$k), if (identical(export$outcomes$ruviii_m_source, "technical_replicate")) "technical replicates" else "group",
+    if (get0("da_present", ifnotfound = TRUE)) " The differential expression results do not use it." else ""))
 }
 ```
 
@@ -155,11 +182,11 @@ if (is.null(export)) {
 
 ## Normalisation
 
-```{r cca-panels, fig.cap = "Canonical correlation panels of the RUVs control selection."}
+```{r cca-panels, eval = !no_ruv && (file.exists(summary_file("Publication_figures", "canonical_correlation_panels.png")) || is.null(ruv$ruv_design)), fig.cap = "Canonical correlation panels of the RUVs control selection."}
 show_figure(summary_file("Publication_figures", "canonical_correlation_panels.png"))
 ```
 
-```{r stage-grid, fig.cap = if (no_ruv) "PCA and RLE of the raw and TMM logCPM; no correction for unwanted variation was applied, so the third column shows the TMM logCPM again." else paste0("PCA and RLE of the raw, TMM and RUVs-corrected logCPM (the last for display only)", if (factors_design) "; below them, the estimated unwanted factors against the study design", ".")}
+```{r stage-grid, fig.cap = if (no_record) "PCA and RLE of the normalisation stages; whether a correction for unwanted variation was applied is not recorded." else if (no_ruv) "PCA and RLE of the raw and TMM logCPM; no correction for unwanted variation was applied, so the third column shows the TMM logCPM again." else paste0("PCA and RLE of the raw, TMM and RUVs-corrected logCPM (the last for display only)", if (factors_design) "; below them, the estimated unwanted factors against the study design", ".")}
 show_figure(summary_file("QC_figures", "normalization_comparison_grid.png"))
 ```
 
@@ -178,16 +205,23 @@ cat(paste0("Below the PCA and RLE plots, the figure above shows the unwanted fac
 ## Differential expression
 
 ```{r de-counts, results = "asis"}
-tables <- list.files(summary_file("Publication_tables"), pattern = "^de_results_.+\\.csv$", full.names = TRUE)
+if (!get0("da_present", ifnotfound = TRUE)) cat(MultiScholaR:::reportNoDaText(current_project_paths$source_dir), "\n\n")
+tables <- if (get0("da_present", ifnotfound = TRUE)) list.files(summary_file("Publication_tables"), pattern = "^de_results_.+\\.csv$", full.names = TRUE)
 for (path in tables) {
   de <- utils::read.csv(path, check.names = FALSE)
   contrast <- sub("^de_results_(.*)\\.csv$", "\\1", basename(path))
-  cat(sprintf("For %s, %d genes were up and %d down at FDR (BH) < %s, of %d tested.\n\n", contrast,
-    sum(de$FDR < fdr_threshold & de$logFC > 0), sum(de$FDR < fdr_threshold & de$logFC < 0), value(fdr_threshold), nrow(de)))
+  if (is.na(fdr_threshold)) {
+    cat(sprintf("For %s, %d genes were tested; the FDR threshold is not recorded.\n\n", contrast, nrow(de)))
+  } else {
+    up <- sum(de$FDR < fdr_threshold & de$logFC > 0)
+    cat(sprintf("For %s, %s %s up and %d down at FDR (BH) < %s, of %d tested.\n\n", contrast,
+      MultiScholaR:::reportCounted(up, "gene"), if (up == 1L) "was" else "were",
+      sum(de$FDR < fdr_threshold & de$logFC < 0), value(fdr_threshold), nrow(de)))
+  }
 }
 ```
 
-```{r volcanoes, results = "asis"}
+```{r volcanoes, results = "asis", eval = get0("da_present", ifnotfound = TRUE)}
 # DRAFT WORDING FOR THE OWNER (KIT-333): the caption names the raw p-value axis
 for (path in list.files(summary_file("Publication_figures", "Volcano_Plots"), pattern = "\\.png$", full.names = TRUE)) {
   cat(sprintf("![Volcano plot (-log10 p-value; colours and dashed line at FDR (BH) below the threshold): %s](%s)\n\n", sub("^volcano_plot_(.*)\\.png$", "\\1", basename(path)), path))
@@ -197,22 +231,24 @@ for (path in list.files(summary_file("Publication_figures", "NumSigDeMolecules")
 }
 ```
 
-```{r top-genes}
+```{r top-genes, eval = get0("da_present", ifnotfound = TRUE)}
 top_path <- summary_file("Publication_tables", "top_de_genes.tsv")
 if (file.exists(top_path)) {
   top <- utils::read.delim(top_path, check.names = FALSE, colClasses = c(GeneID = "character", DisplaySymbol = "character"))
   keep <- intersect(c("comparison", "regulation", "GeneID", "DisplaySymbol", "logFC", "FDR"), names(top))
-  knitr::kable(top[, keep, drop = FALSE], digits = 4, caption = paste0("Top up- and down-regulated genes per contrast (FDR (BH) < ",
-    value(fdr_threshold), ")."))
+  knitr::kable(top[, keep, drop = FALSE], digits = 4, caption = paste0("Top up- and down-regulated genes per contrast (",
+    if (no_record) "FDR threshold not recorded" else paste("FDR (BH) <", value(fdr_threshold)), ")."))
 }
 ```
 
-## Integration export
+```{r ruviii-heading, results = "asis", eval = !is.null(export)}
+cat("## Integration export\n")
+```
 
 ```{r ruviii-figure, fig.cap = "PCA and RLE before and after RUVIII (the integration export)."}
 # KIT-264: the figure follows the record's export (an earlier export is not listed, so its leftover file is not shown).
 ruviii_figure <- summary_file("QC_figures", "ruviii_before_and_after.png")
-if (is.null(export)) cat("Figure not available:", basename(ruviii_figure), "\n") else show_figure(ruviii_figure)
+if (!is.null(export)) show_figure(ruviii_figure)
 ```
 
 # Appendix: software
@@ -223,4 +259,4 @@ rows <- Filter(function(x) is.atomic(x) && length(x) == 1L, software)
 if (length(rows)) knitr::kable(data.frame(Item = names(rows), Value = vapply(rows, as.character, ""), row.names = NULL))
 ```
 
-The complete analysis record (parameters, inputs, steps and package versions) is exported beside this report as its supplementary information.
+`r if (no_record) "No analysis record is exported with this report, because it could not be made." else "The complete analysis record (parameters, inputs, steps and package versions) is exported beside this report as its supplementary information."`

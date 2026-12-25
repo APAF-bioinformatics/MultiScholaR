@@ -58,7 +58,8 @@ calculateLipidFilteringAssayMetrics <- function(current_assay_data,
                                                 lipid_id_col,
                                                 is_pattern = NULL,
                                                 sample_columns = NULL,
-                                                logged = FALSE) {
+                                                logged = FALSE,
+                                                annotation_column = NA_character_) {
     if (!is.data.frame(current_assay_data)) {
         warning("Assay ", current_assay_name, " is not a data frame. Skipping metrics calculation.")
         return(list(
@@ -118,7 +119,9 @@ calculateLipidFilteringAssayMetrics <- function(current_assay_data,
 
     is_met <- tryCatch(
         {
-            getLipidInternalStandardMetrics(current_assay_data, is_pattern, lipid_id_col, sample_id_col, sample_columns = sample_columns)
+            omicsItsdFigureMetrics(current_assay_data, is_pattern, lipid_id_col, annotation_column, NULL, function(rows) {
+                getLipidInternalStandardMetrics(rows, ".", lipid_id_col, sample_id_col, sample_columns = sample_columns, fallback = FALSE)
+            })
         },
         error = function(e) {
             stop(e)
@@ -334,6 +337,7 @@ saveLipidFilteringPlots <- function(plot_list,
                                     return_grid = FALSE,
                                     publication_graphs_dir = NULL) {
     if (!is.null(actual_save_dir)) {
+        plot_list <- omicsSavedFilteringPlots(plot_list)
         message(sprintf("Proceeding to save plots to derived directory: %s", actual_save_dir))
         if (!dir.exists(actual_save_dir)) {
             dir.create(actual_save_dir, recursive = TRUE)

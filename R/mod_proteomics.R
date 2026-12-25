@@ -65,17 +65,21 @@ protPeptideCheckpointUi <- function(ns) {
     shiny::h4("DIA peptide checkpoints"),
     # KIT-370: Save starts hidden; the server shows it on a DIA route once the design is complete.
     shinyjs::hidden(shiny::actionButton(ns("save_peptide_checkpoint"), "Save peptide checkpoint")),
-    if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
-      shiny::tagList(
-        shinyFiles::shinyFilesButton(ns("peptide_checkpoint_file"), "Choose checkpoint",
-          "Choose a peptide checkpoint", multiple = FALSE),
-        chooserPathInput(ns, "peptide_checkpoint_typed") # KIT-380 (DRAFT)
-      )
-    } else {
-      shiny::fileInput(ns("peptide_checkpoint_upload"), "Checkpoint archive", accept = ".msdia.tar")
-    },
-    shiny::actionButton(ns("open_peptide_checkpoint"), "Open peptide checkpoint"),
-    shiny::helpText("Save the selected peptide stage and its history. Open a checkpoint to resume peptide QC."),
+    # G3-10: opening is folded, so that another route's page does not start with DIA controls.
+    shiny::tags$details(
+      shiny::tags$summary("Resume a DIA project"),
+      if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
+        shiny::tagList(
+          shinyFiles::shinyFilesButton(ns("peptide_checkpoint_file"), "Choose checkpoint",
+            "Choose a peptide checkpoint", multiple = FALSE),
+          chooserPathInput(ns, "peptide_checkpoint_typed") # KIT-380 (DRAFT)
+        )
+      } else {
+        shiny::fileInput(ns("peptide_checkpoint_upload"), "Checkpoint archive", accept = ".msdia.tar")
+      },
+      shiny::actionButton(ns("open_peptide_checkpoint"), "Open peptide checkpoint"),
+      shiny::helpText("Save the selected peptide stage and its history. Open a checkpoint to resume peptide QC.")
+    ),
     shiny::verbatimTextOutput(ns("peptide_checkpoint_status"))
   )
 }

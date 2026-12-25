@@ -134,10 +134,9 @@ for (omic in c("lipidomics", "metabolomics")) local({
                 tolerance = 1e-10, info = views[[i]])
             features <- input$views[[views[[i]]]]$features
             expect_identical(features$assay, rep(assays[[i]], nrow(features)), info = views[[i]])
-            # Internal standards are kept and marked (INT-3), here by the object's regex `^IS_` on the id.
-            standard <- startsWith(features$feature_id, "IS_")
-            expect_true(any(standard), info = views[[i]])
-            expect_identical(features$is_internal_standard, ifelse(standard, "TRUE", "FALSE"), info = views[[i]])
+            # VAL-1252: the regex `^IS_` is searched in the annotation column, which says ISTD here: an ID match alone is no standard.
+            expect_true(any(startsWith(features$feature_id, "IS_")), info = views[[i]])
+            expect_identical(features$is_internal_standard, rep("FALSE", nrow(features)), info = views[[i]])
         }
         expect_identical(manifest$internal_standards$regex, "^IS_")
     })
@@ -232,11 +231,11 @@ test_that("KIT-135: a new RUV design writes the RUV state's corrected table and 
         }
     }
     # The internal-standard step removes the standards it used (`remove_itsd_after_norm`), so the hand-selected one is
-    # gone; the selection is recorded, and the regex's standards it did not use stay, marked.
+    # gone; the selection is recorded.
     features <- input$views$lipidomics_LCMS_Pos$features
     expect_false("pos_L05" %in% features$feature_id)
     expect_true(manifest$internal_standards$selected_by_hand)
-    expect_identical(features$is_internal_standard, ifelse(startsWith(features$feature_id, "IS_"), "TRUE", "FALSE"))
+    expect_identical(features$is_internal_standard, rep("FALSE", nrow(features)))
 
     # Design none: the same state name, no factor; the input is normalised, with no correction.
     none <- integrationOmicsNormalised(integrationOmicsOwner("lipidomics", file.path(root, "none")))

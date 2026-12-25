@@ -270,8 +270,8 @@ omicsDuplicateResolutionStats <- function(value, assay_names) {
         resolved = unname(counts$after[[assay]]), removed = unname(counts$before[[assay]]) - unname(counts$after[[assay]])))
 }
 
-#' The internal standards of the head state: the pattern given, else the state's own; per assay the first column of
-#' the id, the annotation and `itsd$name_columns` in which the metrics kernel finds standards; their CVs and intensities.
+#' The internal standards of the head state: the pattern given, else the state's own; per assay the rows the pattern
+#' matches in the search column (S-5), one CV per feature id; their CVs and intensities.
 #' Only the rows the analysis can use are read (KIT-082). Generalised from metab's `readMetabQcItsdState` and
 #' `analyzeMetabQcItsdData` (mod_metab_qc_itsd.R:48, :57); lipid's inline analysis (mod_lipid_qc_itsd.R:218-380) gives
 #' the same values, text and refusals. A NULL pattern is an empty one (metab's handling; lipid's errored).
@@ -297,7 +297,8 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
     if (is.null(pattern) && !use_flag) stop("No internal standard pattern provided. Please enter a regex pattern to identify IS.")
     logger::log_info(paste("Analyzing internal standards with", if (use_flag) paste("the flag column:", flag) else paste("pattern:", pattern)))
     id_column <- methods::slot(shell, binding$id_slot)
-    columns <- unique(c(id_column, shell@annotation_id_column, itsd$name_columns))
+    annotation <- shell@annotation_id_column
+    columns <- unique(c(id_column, annotation, itsd$name_columns))
     sample_id <- shell@sample_id
     design_samples <- shell@design_matrix[[sample_id]]
     rm(shell)
@@ -311,11 +312,11 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
         binding$data_slot)
     metrics_by_assay <- list()
     long_by_assay <- list()
+    searched <- list()
     for (i in seq_along(assays)) {
         assay_data <- assays[[i]]
         assay_name <- if (!is.null(names(assays))) names(assays)[[i]] else paste0("Assay_", i)
         found <- data.frame(is_id = character(), mean_intensity = numeric(), cv = numeric())
-        used <- NULL
         # KIT-214 (E-8): the design's samples that hold numbers, in the table's order (NULL, the kernels' own guess,
         # only when there are none).
         design_columns <- omicsDesignNumericColumnsOf(assay_data, design_samples, id_column)
@@ -329,35 +330,48 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
                 else omicsInternalStandardRows(assay_data, pattern, columns)
             assay_data <- assay_data[keep_rows, , drop = FALSE]
         }
-        for (column in if (assay_flagged) id_column else columns) {
-            if (!is.null(column) && column %in% colnames(assay_data)) {
-                found <- itsd$metrics(assay_data = assay_data, is_pattern = if (assay_flagged) "." else pattern, id_col = column, sample_id_col = sample_id,
-                    sample_columns = design_columns)
-                if (nrow(found) > 0) {
-                    used <- column
-                    logger::log_info(paste("Found IS in column:", column))
-                    break
-                }
-            }
+        # S-5: the one column the run searches, and the pattern only.
+        search <- omicsItsdSearchColumn(colnames(assay_data), id_column, annotation)
+        searched[[assay_name]] <- if (assay_flagged) id_column else search
+        # The rows are chosen in the searched column; the CV is one per feature id, so standards that share an annotation
+        # (a class such as "ISTD") stay apart.
+        chosen <- !assay_flagged && !identical(search, id_column)
+        if (chosen) {
+            assay_data <- assay_data[tryCatch(omicsItsdRunRows(assay_data, pattern, id_column, annotation),
+                error = function(e) rep(FALSE, nrow(assay_data))), , drop = FALSE]
+        }
+        if (id_column %in% colnames(assay_data)) {
+            found <- itsd$metrics(assay_data = assay_data, is_pattern = if (assay_flagged || chosen) "." else pattern,
+                id_col = id_column, sample_id_col = sample_id, sample_columns = design_columns, fallback = FALSE)
         }
         if (nrow(found) == 0) next
+        logger::log_info(paste("Found IS in column:", if (assay_flagged) id_column else search))
+        ids <- as.character(found$is_id)
+        labels <- if (chosen) omicsItsdLabels(assay_data, ids, id_column, search) else ids
+        found$is_id <- labels
+        if (chosen) found <- found[order(found$is_id), , drop = FALSE]
         found$assay <- assay_name
         metrics_by_assay[[assay_name]] <- found
-        filter_column <- if (!is.null(used)) used else id_column
         sample_columns <- itsd$quant(assay_data, sample_columns = design_columns)$sample_names
-        if (length(sample_columns) == 0 || !filter_column %in% colnames(assay_data)) next
-        rows <- assay_data[[filter_column]] %in% found$is_id
+        if (length(sample_columns) == 0) next
+        rows <- as.character(assay_data[[id_column]]) %in% ids
         if (!any(rows)) next
-        long <- tidyr::pivot_longer(assay_data[rows, c(filter_column, sample_columns), drop = FALSE],
+        long <- tidyr::pivot_longer(assay_data[rows, c(id_column, sample_columns), drop = FALSE],
             cols = dplyr::all_of(sample_columns), names_to = "Sample", values_to = "Intensity")
         long$assay <- assay_name
         names(long)[1] <- "IS_ID"
+        if (chosen) long$IS_ID <- labels[match(as.character(long$IS_ID), ids)]
         long_by_assay[[assay_name]] <- long
     }
+    none <- setdiff(names(searched), names(metrics_by_assay))
+    looked <- if (is.null(pattern)) "none" else pattern
+    none_text <- vapply(none, function(assay) sprintf("No internal standards were found in %s. Searched the column %s for %s.",
+        assay, searched[[assay]], looked), character(1))
     if (length(metrics_by_assay) == 0) {
-        first_columns <- if (length(assays) > 0) colnames(assays[[1]]) else character()
-        stop(paste0("No internal standards found. Pattern: ", if (is.null(pattern)) "none" else pattern,
-            "\nColumns searched: ", paste(columns[columns %in% first_columns], collapse = ", "), "\n", itsd$tip))
+        rlang::abort(paste(c(sprintf("No internal standards found in %s.", paste(none, collapse = ", ")), none_text,
+            paste("If your study has none, go on to the next tab, and untick 'Apply ITSD normalization' on the Normalization tab.",
+                "If it has, type how their names start, for example ^SPLASH, to see them here; to use them, tick them in",
+                "'ITSD Selection' on the Normalization tab.")), collapse = "\n"), class = "omics_itsd_none_found")
     }
     metrics <- do.call(rbind, metrics_by_assay)
     total <- nrow(metrics)
@@ -371,7 +385,19 @@ analyzeWorkflowOmicsItsd <- function(binding, manager, pattern, itsd) {
             sprintf("  %s: %d internal standards", name, nrow(metrics_by_assay[[name]]))
         }, character(1)), collapse = "\n"), sep = "\n")
     list(metrics = metrics, long_data = if (length(long_by_assay) > 0) do.call(rbind, long_by_assay),
-        result_text = result_text, total = total, pattern = pattern, metrics_by_assay = metrics_by_assay)
+        result_text = paste(c(result_text, none_text, if (!use_flag && !identical(pattern, regex) && !is.na(regex) && nzchar(regex))
+            sprintf("Normalisation uses the pattern given at import (%s), not the one typed here.", regex)), collapse = "\n"), total = total, pattern = pattern, metrics_by_assay = metrics_by_assay)
+}
+
+#' The names the internal standards are listed under when they were chosen in the annotation column (S-5): the
+#' annotation when one standard alone carries it, else the annotation with the feature ID, so that each keeps its CV.
+#' @param table The assay's chosen rows. @param ids The feature ids, as text. @param id_column,annotation The columns.
+#' @return One label per id.
+#' @noRd
+omicsItsdLabels <- function(table, ids, id_column, annotation) {
+    named <- as.character(table[[annotation]])[match(ids, as.character(table[[id_column]]))]
+    plain <- !is.na(named) & nzchar(named) & !named %in% named[duplicated(named)]
+    ifelse(plain, named, omicsItsdRowWords(data.frame(annotation = named, identifier = ids), id_column))
 }
 
 #' The internal standards a declared flag column named at import (KIT-326), per assay: `args$internal_standard_ids`,

@@ -34,16 +34,21 @@ mod_trx_qc_filter_ui <- function(id) {
     shiny::tabPanel("Expression Filter", shiny::br(), shiny::fluidRow(
         shiny::column(4, shiny::wellPanel(
             shiny::h4("Gene Expression Filter"),
-            shiny::p("Genes are kept by edgeR's filterByExpr on the TMM-scaled library sizes of the design's groups; genes",
-                "with zero variance across the samples are then removed."),
-            shiny::helpText("filterByExpr's defaults: min.count 10, min.total.count 15, large.n 10, min.prop 0.7."),
+            shiny::p("Removes genes with too few reads to be tested. A gene is kept when it has about 10 or more reads in",
+                "at least as many samples as your smallest group (for a smallest group above 10: 10 samples plus 70 % of the",
+                "rest). Genes with the same count in every sample are also removed."),
+            shiny::tags$details(shiny::tags$summary("Details"), shiny::helpText("edgeR's filterByExpr on the TMM-scaled",
+                "library sizes of the design's groups, with its defaults: min.count 10, min.total.count 15, large.n 10,",
+                "min.prop 0.7.")),
             shiny::hr(),
             shiny::div(testid(shiny::actionButton(ns("apply_filter"), "Apply Filter", class = "btn-primary", width = "48%"), "trx-qc-apply-filter"),
                 shiny::actionButton(ns("revert_filter"), "Revert", class = "btn-warning", width = "48%", style = "margin-left: 4%")))),
         shiny::column(8, shiny::verbatimTextOutput(ns("filter_results")), shiny::textOutput(ns("revert_note")), DT::DTOutput(ns("sample_metrics")), shiny::br(),
             shinyjqui::jqui_resizable(shiny::plotOutput(ns("filter_plot"), height = "600px", width = "100%")),
-            shiny::fluidRow(shiny::column(6, shiny::plotOutput(ns("raw_pca"), height = "400px")),
-                shiny::column(6, shiny::plotOutput(ns("raw_rle"), height = "400px"))))))
+            shiny::fluidRow(shiny::column(6, shiny::plotOutput(ns("raw_pca"), height = "400px"),
+                    shiny::helpText("Each dot is a sample. Samples of one group should lie together.")),
+                shiny::column(6, shiny::plotOutput(ns("raw_rle"), height = "400px"),
+                    shiny::helpText("Boxes should be centred on 0 and similar in height; a box far from the others is a sample to check."))))))
 }
 
 #' Apply the filter: on the worker under a managed session (the commit, then the raw figures), or through the wrapper.
@@ -149,12 +154,12 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
         })
         output$raw_pca <- shiny::renderPlot(alt = "PCA of the samples from the raw log counts. Each point is one sample.", {
             shiny::req(shown()$stats)
-            print(trxPcaPlot(shown()$stats$pca, "PCA: raw logCPM"))
+            print(trxPcaPlot(shown()$stats$pca, "PCA after the filter (log2 counts per million)"))
         })
         output$raw_rle <- shiny::renderPlot(
             alt = "Relative log expression of each sample from the raw log counts, one box per sample.", {
             shiny::req(shown()$stats)
-            print(trxRlePlot(shown()$stats$rle, "RLE: raw logCPM"))
+            print(trxRlePlot(shown()$stats$rle, "RLE after the filter (log2 counts per million)"))
         })
         shown
     })

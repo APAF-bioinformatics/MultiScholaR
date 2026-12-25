@@ -330,7 +330,10 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             itsd_lines <- c(
                 "ITSD Normalization:",
                 "-------------------",
-                paste("* Applied:", ifelse(isTRUE(itsd$applied), "Yes", "No"))
+                paste("* Applied:", ifelse(isTRUE(itsd$applied), "Yes", "No")),
+                # G1-16: the count per assay, also where it is 0 and nothing was applied. It stands before the features
+                # list, which the report parsers read as a section of its own.
+                if (!is.null(itsd$used_per_assay)) paste("* Standards Used Per Assay:", itsd$used_per_assay)
             )
 
             if (isTRUE(itsd$applied)) {
@@ -339,7 +342,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     paste("* Method Type:", itsd$method_type %||% "N/A"),
                     paste("* Aggregation:", itsd$aggregation %||% "N/A"),
                     paste("* Pattern Columns:", itsd$pattern_columns %||% "N/A"),
-                    paste("* ITSD Removed After Normalization:", ifelse(isTRUE(itsd$removed_after_norm), "Yes", "No"))
+                    paste("* ITSD Removed After Normalization:", if (isTRUE(itsd$removed_after_norm)) "Yes" else if (isFALSE(itsd$removed_after_norm)) "No" else "Not recorded")
                 )
                 if (!is.null(itsd$timestamp) && !is.na(itsd$timestamp)) {
                     itsd_lines <- c(itsd_lines, paste("* Timestamp:", itsd$timestamp))
@@ -534,7 +537,10 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             itsd_lines <- c(
                 "ITSD Normalization:",
                 "-------------------",
-                paste("* Applied:", ifelse(isTRUE(itsd$applied), "Yes", "No"))
+                paste("* Applied:", ifelse(isTRUE(itsd$applied), "Yes", "No")),
+                # G1-16: the count per assay, also where it is 0 and nothing was applied. It stands before the features
+                # list, which the report parsers read as a section of its own.
+                if (!is.null(itsd$used_per_assay)) paste("* Standards Used Per Assay:", itsd$used_per_assay)
             )
 
             if (isTRUE(itsd$applied)) {
@@ -543,7 +549,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     paste("* Method Type:", itsd$method_type %||% "N/A"),
                     paste("* Aggregation:", itsd$aggregation %||% "N/A"),
                     paste("* Pattern Columns:", itsd$pattern_columns %||% "N/A"),
-                    paste("* ITSD Removed After Normalization:", ifelse(isTRUE(itsd$removed_after_norm), "Yes", "No"))
+                    paste("* ITSD Removed After Normalization:", if (isTRUE(itsd$removed_after_norm)) "Yes" else if (isFALSE(itsd$removed_after_norm)) "No" else "Not recorded")
                 )
                 if (!is.null(itsd$timestamp) && !is.na(itsd$timestamp)) {
                     itsd_lines <- c(itsd_lines, paste("* Timestamp:", itsd$timestamp))
@@ -819,18 +825,19 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     # Add Accession Cleanup Results
-    if (!is.null(workflow_data) && !is.null(workflow_data$accession_cleanup_results)) {
+    accession <- workflow_data$accession_cleanup_results %||% studyParameterRecordCleanup(analysis_record)
+    if (!is.null(accession)) {
         cat("WORKFLOW ARGS: Adding accession cleanup results\n")
         cleanup_lines <- c(
             "Protein Accession Cleanup:",
             "-------------------------",
-            paste("* Cleanup Applied:", workflow_data$accession_cleanup_results$cleanup_applied),
-            paste("* Aggregation Method:", workflow_data$accession_cleanup_results$aggregation_method),
-            paste("* Delimiter Used:", workflow_data$accession_cleanup_results$delimiter_used),
+            paste("* Cleanup Applied:", accession$cleanup_applied),
+            paste("* Aggregation Method:", accession$aggregation_method),
+            paste("* Delimiter Used:", accession$delimiter_used),
             # KIT-324: the peptide-level cleanup's results carry no counts; its record step does.
-            paste("* Proteins Before Cleanup:", studyParameterCleanupCount(workflow_data$accession_cleanup_results, "before", analysis_record)),
-            paste("* Proteins After Cleanup:", studyParameterCleanupCount(workflow_data$accession_cleanup_results, "after", analysis_record)),
-            paste("* Full UniProt Metadata:", workflow_data$accession_cleanup_results$had_full_metadata),
+            paste("* Proteins Before Cleanup:", studyParameterCleanupCount(accession, "before", analysis_record)),
+            paste("* Proteins After Cleanup:", studyParameterCleanupCount(accession, "after", analysis_record)),
+            paste("* Full UniProt Metadata:", accession$had_full_metadata %||% "N/A"),
             ""
         )
         output_lines <- c(output_lines, cleanup_lines)

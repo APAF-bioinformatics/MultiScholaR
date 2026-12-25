@@ -236,7 +236,8 @@ w6ProtDesignFrozen <- list(
   saved_config = "c36b9360aa43c39a08e22b919202b1a8",
   frame_outputs = c("builder-available_factors_display", "builder-contrast_factors_info", "builder-data_table",
     "builder-defined_contrasts_display", "builder-range_preview", "builder-removed_samples_display",
-    "builder-replicate_inputs", "builder-residual_df_line", "builder-sample_role_summary", "builder-session_info", "builder-tech_rep_summary", "contrasts_preview", "data_available",
+    "builder-replicate_inputs", "builder-residual_df_line", "builder-sample_role_summary", "builder-session_info",
+    "builder-tech_rep_summary", "builder-technical_use_note", "contrasts_preview", "data_available",
     "design_matrix_exists", "design_matrix_preview", "fasta_detection_status", "import_dir_path",
     "ruv_control_list_count"))
 

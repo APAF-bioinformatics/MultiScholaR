@@ -44,7 +44,8 @@ for (omic in c("lipid", "metab")) {
     test_that(sprintf("KIT-259 A3-E5 (%s): a lowest correlation in [-0.3, -0.2) labels the x axis in plain numbers", omic), {
         plot <- k259bOmicsPlot(omic)
         expect_s3_class(plot, "ggplot")
-        expect_equal(plot$scales$get_scales("x")$limits[[1L]], -0.3)
+        # The axis starts at the lowest correlation, rounded down to two decimals (G3-27).
+        expect_equal(plot$scales$get_scales("x")$limits[[1L]], floor(min(plot$data$pearson_correlation) * 100) / 100)
         labels <- as.character(ggplot2::get_guide_data(plot, "x")$.label)
         expect_false(any(grepl("e[-+]", labels)), label = paste(labels, collapse = " "))
         expect_true(any(suppressWarnings(as.numeric(labels)) == 0, na.rm = TRUE), label = paste(labels, collapse = " "))
@@ -414,7 +415,8 @@ k259bSentence <- function(file, list = NULL, composite = TRUE, markers = charact
     env$params <- list(omic_type = "proteomics")
     env$report_qc_figures_dir <- figures
     env$current_project_paths <- list(feature_qc_dir = feature)
-    env$results_data <- list(numbers = list(ruv_applied = FALSE))
+    # declared edit: Figure 1 names a between-sample normalisation only where its method is recorded
+    env$results_data <- list(numbers = list(ruv_applied = FALSE, normalisation_method = "cyclicloess"))
     rmd <- tempfile(fileext = ".Rmd")
     writeLines(chunk, rmd, useBytes = TRUE)
     code <- tempfile(fileext = ".R")

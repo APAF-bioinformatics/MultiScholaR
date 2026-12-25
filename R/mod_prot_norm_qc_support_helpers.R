@@ -79,7 +79,7 @@ protNormRuvNotYetText <- function() paste0("No RUV result yet. If you chose a RU
 
 #' What the RUV boxes say when the user skipped RUV in this run.
 #' @noRd
-protNormRuvNotUsedText <- function() "RUV was not used in this run (you chose to skip it). Nothing to show here."
+protNormRuvNotUsedText <- function() "No RUV was used in this run ('No removal of unwanted variation' was selected). Nothing to show here."
 
 #' What the RUV plot and table say for a held result that carries neither (F-2): no control search ran, or, where the
 #' Separation rule ran, where its plot is; NULL when the result has a search of its own, or there is no result.
@@ -252,4 +252,32 @@ recordProtNormQcPlotPath <- function(qcPlotPaths, stage, plotType, path) {
   }
 
   qcPlotPaths
+}
+
+#' G3-18: the Post-Normalisation QC text after RUV, with the two real protein numbers.
+#' @param before,after Proteins before and after the step. @param method,mode,k,percentage The run's RUV settings.
+#' @return One string.
+#' @noRd
+protNormRuvFilteringText <- function(before, after, method, mode, k, percentage) {
+  sprintf(paste0("Filtering Summary through Normalization & RUV:\n\n* Proteins before RUV: %d\n* Proteins after RUV: %d\n",
+    "* Proteins removed in this step: %d\n\nRUV Parameters:\n* Normalization method: %s\n* RUV mode: %s\n",
+    "* RUV k value: %d\n* Negative control %%: %.1f"), as.integer(before), as.integer(after), as.integer(before - after),
+    method, mode, as.integer(k), as.numeric(percentage))
+}
+
+#' G3-18: the same text where the step removes nothing (no RUV, or DIA with limpa).
+#' @param count Proteins going on, or NULL when not known.
+#' @return One string.
+#' @noRd
+protNormNoRemovalText <- function(count = NULL) {
+  paste(c("No proteins were removed in this step.",
+    if (length(count) == 1L && !is.na(count)) sprintf("Proteins going on to the differential analysis: %d.", as.integer(count))),
+    collapse = " ")
+}
+
+#' The protein rows of a saved protein state, or NULL when they cannot be read.
+#' @noRd
+protNormSavedProteinRows <- function(manager, reference) {
+  tryCatch(readDIAStateMetadata(manager, reference)$data$components$protein_quant_table$metadata$shape[[1L]],
+    error = function(e) NULL)
 }

@@ -48,6 +48,8 @@ uxrReport <- function(template, method, tables = list(), ran = TRUE) {
         dir.create(folder, recursive = TRUE, showWarnings = FALSE)
     }
 
+    # Declared edit: an enrichment follows a differential analysis, so the project holds its result table.
+    file.create(file.path(paths$da_output_dir, "da_proteins_long_annot.xlsx"))
     readr::write_tsv(design, file.path(paths$source_dir, "design_matrix.tab"))
     writeLines(c("Study Parameters", "================", "", "Basic Information:", "-----------------",
         "Workflow Name: uxr", "Description: enrichment text", "", "Workflow Parameters:", "-------------------", "",
@@ -57,7 +59,8 @@ uxrReport <- function(template, method, tables = list(), ran = TRUE) {
         "  q_value_cutoff = 0.05", "  organism_selected = 9606", paste("  database_source =", if (ran) method else "N/A"),
         "", "Contrasts:", "----------", "   KO_vs_WT=groupKO-groupWT"), file.path(paths$source_dir, "study_parameters.txt"))
     if (ran) jsonlite::write_json(list(steps = list(list(order = 1L, operation = "enrichment", parameters = list(),
-        outcomes = list())), analyses = setNames(list(), character())), file.path(paths$source_dir, "analysis_record.json"),
+        outcomes = list())), analyses = list(differential_abundance = list(model = list(model = "limma")))),
+        file.path(paths$source_dir, "analysis_record.json"),
         auto_unbox = TRUE)
     file.copy(system.file("reports", "proteomics", template, package = "MultiScholaR"),
         file.path(paths$source_dir, template))

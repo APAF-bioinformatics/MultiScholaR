@@ -36,6 +36,7 @@ mod_prot_qc_protein_cleanup_ui <- function(id) {
         shiny::wellPanel(
           shiny::h4("Best Protein Accession Selection"),
           shiny::p("Choose the best protein accession for ambiguous mappings using FASTA metadata."),
+          shiny::p("Rows that name only one protein stay as they are, except that isoforms of the same protein are merged."),
           shiny::hr(),
           
           shiny::textInput(ns("delimiter"), 

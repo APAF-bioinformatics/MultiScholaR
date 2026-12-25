@@ -228,6 +228,10 @@ setMethod("resolveDuplicateFeatures",
         resolved_assay_list <- purrr::map(assay_names, function(assay_name) {
             message(sprintf("-- Processing Assay: %s --", assay_name))
             assay_tibble <- assay_list[[assay_name]]
+            # S-5: without an annotation column in the table, the identifier column is searched.
+            if (is.null(itsd_pattern_columns)) {
+                columns_to_check_for_itsd <- omicsItsdSearchColumn(colnames(assay_tibble), id_col, annot_col_slot_name)
+            }
 
             # --- Check required columns (primary ID and specific name col are always needed) ---
             required_cols <- c(id_col, specific_name_col)
@@ -312,6 +316,9 @@ setMethod("resolveDuplicateFeatures",
             # ---------------------- #
 
             # --- Process ITSDs (if separated) --- #
+            # Where the identifier is the searched column, it is what later steps match, so it is kept and only numbered.
+            itsd_name_col <- if (identical(columns_to_check_for_itsd, id_col)) id_col else specific_name_col
+
             processed_itsd_rows <- NULL
             if (is_itsd_present && !is.null(itsd_rows) && nrow(itsd_rows) > 0) {
                 message("Processing ITSD rows...")
@@ -324,45 +331,45 @@ setMethod("resolveDuplicateFeatures",
                     dplyr::ungroup() %>%
                     dplyr::mutate(avg_intensity = ifelse(is.nan(.data$avg_intensity), -Inf, .data$avg_intensity))
 
-                # Use the specific_name_col (e.g., 'metabolite') as the basis for checking duplicates among ITSDs
-                itsd_specific_name_counts <- itsd_rows_intensity %>% dplyr::count(!!rlang::sym(specific_name_col), name = "itsd_specific_count")
+                # itsd_name_col (above) is the basis for checking duplicates among ITSDs
+                itsd_specific_name_counts <- itsd_rows_intensity %>% dplyr::count(!!rlang::sym(itsd_name_col), name = "itsd_specific_count")
                 duplicate_itsd_specific_names <- itsd_specific_name_counts %>%
                     dplyr::filter(.data$itsd_specific_count > 1) %>%
-                    dplyr::pull(!!rlang::sym(specific_name_col))
+                    dplyr::pull(!!rlang::sym(itsd_name_col))
 
                 if (length(duplicate_itsd_specific_names) > 0) {
                     message(sprintf(
                         "Found %d duplicated descriptive ITSD name(s) in column '%s': %s",
-                        length(duplicate_itsd_specific_names), specific_name_col, paste(duplicate_itsd_specific_names, collapse = ", ")
+                        length(duplicate_itsd_specific_names), itsd_name_col, paste(duplicate_itsd_specific_names, collapse = ", ")
                     ))
                     message("Appending intensity rank suffix (_1, _2, ...) to descriptive name before updating ID column.")
 
                     # Process duplicates: Rank within each descriptive name group and create suffixed name
                     duplicates_to_rename <- itsd_rows_intensity %>%
-                        dplyr::filter(!!rlang::sym(specific_name_col) %in% duplicate_itsd_specific_names) %>%
-                        dplyr::group_by(!!rlang::sym(specific_name_col)) %>%
+                        dplyr::filter(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names) %>%
+                        dplyr::group_by(!!rlang::sym(itsd_name_col)) %>%
                         dplyr::arrange(dplyr::desc(.data$avg_intensity), .by_group = TRUE) %>%
-                        dplyr::mutate(
-                            rank_suffix = paste0("_", dplyr::row_number()),
-                            # Create the new, unique ID based on the specific name + suffix
-                            .new_itsd_id = paste0(!!rlang::sym(specific_name_col), .data$rank_suffix)
-                        ) %>%
                         dplyr::ungroup()
 
                     # Get non-duplicates
                     non_duplicates_itsd <- itsd_rows_intensity %>%
-                        dplyr::filter(!(!!rlang::sym(specific_name_col) %in% duplicate_itsd_specific_names)) %>% # Should not have .new_itsd_id yet
-                        dplyr::mutate(.new_itsd_id = !!rlang::sym(specific_name_col)) # Use specific name directly as new ID
+                        dplyr::filter(!(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names)) %>% # Should not have .new_itsd_id yet
+                        dplyr::mutate(.new_itsd_id = !!rlang::sym(itsd_name_col)) # Use specific name directly as new ID
+
+                    # Numbers already in use, by another standard or an ordinary feature, are skipped.
+                    duplicates_to_rename$.new_itsd_id <- omicsNumberRepeatedIds(duplicates_to_rename[[itsd_name_col]],
+                        c(non_duplicates_itsd$.new_itsd_id, non_itsd_rows[[id_col]]))
+                    if (identical(itsd_name_col, id_col)) omicsWarnNumberedIdsUnmatched(duplicates_to_rename$.new_itsd_id, itsd_regex)
 
                     # Combine and overwrite the main ID column (id_col)
                     processed_itsd_rows_temp <- dplyr::bind_rows(non_duplicates_itsd, duplicates_to_rename) %>%
                         dplyr::mutate(!!rlang::sym(id_col) := .data$.new_itsd_id) %>% # Overwrite id_col (e.g. database_identifier)
-                        dplyr::select(-.data$.new_itsd_id, -.data$rank_suffix, -.data$avg_intensity) # Clean up temp columns
+                        dplyr::select(-.data$.new_itsd_id, -.data$avg_intensity) # Clean up temp columns
                 } else {
                     message("No duplicate descriptive ITSD names found.")
                     # Just overwrite id_col with the specific name if no duplicates
                     processed_itsd_rows_temp <- itsd_rows_intensity %>% # Use the one with intensity calculated
-                        dplyr::mutate(!!rlang::sym(id_col) := !!rlang::sym(specific_name_col)) %>% # Overwrite id_col
+                        dplyr::mutate(!!rlang::sym(id_col) := !!rlang::sym(itsd_name_col)) %>% # Overwrite id_col
                         dplyr::select(-.data$avg_intensity) # Clean up temp col
                 }
 
@@ -811,10 +818,10 @@ setMethod(
             if (!is.finite(min_cor)) min_cor <- 0
 
             # Use finer breaks than the protein version's 0.001 step, for visibility.
-            # KIT-259 (A3): the axis and the bins extend below 0 to the lowest correlation; they were [0, 1], which
-            # dropped a negative correlation without a word. For correlations at or above 0 they are as before.
-            lower <- min(0, floor(min_cor * 10) / 10)
-            hist_breaks <- seq(lower, 1, 0.01)
+            # G3-27 (KIT-259 A3 kept: a negative correlation is shown): the axis and the 100 bins start at the lowest
+            # correlation, which the figure also states.
+            lower <- min(floor(min_cor * 100) / 100, 0.99)
+            hist_breaks <- seq(lower, 1, length.out = 101)
             # KIT-259 (A3): the pairs with no correlation are counted in a subtitle (none: no subtitle, as before).
             missing_pairs <- sum(is.na(correlation_vec$pearson_correlation))
 
@@ -827,11 +834,12 @@ setMethod(
                         # Set x-axis limits and breaks
                         # KIT-259 second correction (VAL-287; AUDIT-KIT-259-impl I02): rounded below 0, so that the tick at 0
                         # is 0 (seq() gives 5.6e-17 from -0.3, -0.6 or -0.7, and every label then printed in scientific form).
-                        scale_x_continuous(limits = c(lower, 1), breaks = if (lower < 0) round(seq(lower, 1, 0.1), 1) else seq(lower, 1, 0.1), expand = c(0, 0)) +
+                        scale_x_continuous(limits = c(lower, 1), expand = c(0, 0)) +
                         # # Set fixed y-axis scale, similar to protein version
                         # scale_y_continuous(breaks = seq(0, 4, 1), limits = c(0, 4), expand = c(0, 0)) +
                         xlab("Pearson Correlation") +
                         ylab("Counts") +
+                        ggplot2::labs(caption = sprintf("Lowest correlation: %.3f.", min_cor)) +
                         # ggtitle(paste(assay_name)) +
                         theme_bw() +
                         theme(

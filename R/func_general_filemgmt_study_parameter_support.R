@@ -425,6 +425,24 @@ studyParameterProteinCountLines <- function(counts, record) {
     c("Protein Filtering Summary:", "-------------------------", lines, "")
 }
 
+#' The accession cleanup as the analysis record holds it, for a run whose results did not reach the writer (the
+#' worker's peptide cleanup): the last cleanup step's outcome, parameters and counts.
+#' @param record The analysis record, or NULL.
+#' @return A list shaped as the cleanup results, or NULL without a cleanup step that says whether it was applied.
+#' @noRd
+studyParameterRecordCleanup <- function(record) {
+    steps <- Filter(function(step) isTRUE(step$state %in% c("protein_accession_cleaned", "peptide_accession_cleaned")),
+        record$steps %||% list())
+    if (!length(steps)) return(NULL)
+    step <- steps[[length(steps)]]
+    applied <- reportAccessionApplied(list(step = step))
+    if (is.na(applied)) return(NULL)
+    parameter <- function(name) reportStepParameter(list(step = step), name) %||% "N/A"
+    list(cleanup_applied = applied, aggregation_method = parameter("aggregation_method"),
+        delimiter_used = parameter("delimiter"), proteins_before = step$outcomes$protein_groups_before,
+        proteins_after = step$outcomes$protein_groups_after)
+}
+
 #' A cleanup count of the accession cleanup (KIT-324): the results' `proteins_*` (the protein-level cleanup), else the
 #' peptide-level cleanup's `protein_groups_*` as its step in the analysis record states them (the results carry none).
 #' @param results The accession cleanup results.

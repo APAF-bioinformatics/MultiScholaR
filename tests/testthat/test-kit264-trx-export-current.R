@@ -119,6 +119,7 @@ k264Env <- function(record, results_dir) {
     env <- new.env(parent = globalenv())
     env$report_results_summary_dir <- results_dir
     env$record <- record
+    env$no_record <- FALSE # declared edit: the template now notes whether the record could not be made
     for (e in k264Exprs("Project Setup")) {
         if (is.call(e) && identical(e[[1L]], as.name("<-")) && is.call(e[[3L]]) &&
             identical(e[[3L]][[1L]], as.name("function"))) eval(e, env)
@@ -209,7 +210,7 @@ test_that("KIT-264 L2, G2: never exported, the record lists nothing and the repo
     k264Row("G2", "figure output:", shown$out, "value:", paste(class(shown$value), collapse = ","))
     expect_false(k264Listed(record), info = "L2 record")
     expect_identical(text, k264None, info = "L2 text")
-    expect_identical(shown$out, k264Missing, info = "G2 figure output")
+    expect_identical(shown$out, "", info = "G2 figure output") # no export recorded: no figure is due
     expect_null(shown$value, info = "G2 figure value")
 })
 
@@ -241,7 +242,7 @@ test_that("KIT-264 E1, E5, G7: route A (run k = 2, export, run k = 1): the expor
     expect_false(k264Listed(record), info = "E1 record")
     expect_identical(text, k264None, info = "E1 text")
     k264Row("E5", "figure file:", file.exists(figure), "chunk output:", shown$out, "class:", paste(class(shown$value), collapse = ","))
-    expect_identical(shown$out, k264Missing, info = "E5 figure output")
+    expect_identical(shown$out, "", info = "E5 figure output")
     expect_false(inherits(shown$value, "knit_image_paths"), info = "E5 figure value")
     k264Row("G7", "export kept:", !is.null(k264Snapshot(owner)$exports$trx_ruviii_export), "same source:",
         identical(k264Snapshot(owner)$exports$trx_ruviii_export$source$entity_id, first))
