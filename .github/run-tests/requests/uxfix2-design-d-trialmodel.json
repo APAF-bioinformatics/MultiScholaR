@@ -1,0 +1,18 @@
+{
+  "requested_by": "design lane: probe on the trial merge, folder-import app lanes with a wait for the import dialog's box",
+  "label": "uxfix2-design-d-trialmodel",
+  "package_commit": "732d0203a876527609e3ee78390771c25083787b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-e2e-ux-fix-model.R", "test-ux-fix-model.R", "test-ux-g130-sample-role.R"],
+  "shards": 2,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {"test-e2e-ux-fix-model.R": 200},
+  "extra_packages": ["sva", "shinytest2", "chromote"],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
