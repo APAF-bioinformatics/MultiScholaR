@@ -44,11 +44,11 @@ The contrast string consists of variable that each consist of concatenating the 
 \item{ruv_removed_k}{the number of factors the RUV-III-C step removed from the corrected values being tested (the legacy route); the residual degrees of freedom are reduced by it and the variance rescaled before the empirical-Bayes step (KIT-303, VAL-499). 0 (the default) changes nothing.}
 }
 \value{
-A comparison the model cannot estimate (its groups cannot be separated from another term) raises a warning that names it; its table is returned all the same.
 A list containing two elements. $results returns a list of tables containing logFC and q-values. $fit.eb returns the Empiracle Bayes output object. \code{features_without_values}: present only when the data held proteins with no value in any analysed sample; their ids. Such a protein is a row of every table without statistics (\code{AveExpr} missing).
 }
 \description{
 Run the linear model fitting and statistical tests for a set of contrasts, then adjust with Empirical Bayes function. A protein with no value in any analysed sample is not tested and is listed (\code{features_without_values}).
+A comparison the model cannot estimate (its groups cannot be separated from another term) raises a warning that names it; its table is returned all the same.
 }
 \details{
 TREAT uses the same trend and robust settings as the moderated test (\code{eBayes_trend}, \code{eBayes_robust}; KIT-201).
