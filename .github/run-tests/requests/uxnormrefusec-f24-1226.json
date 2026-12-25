@@ -1,0 +1,29 @@
+{
+ "requested_by": "UX normrefuse-c: files that follow Revert stopping at the saved design, after their repair",
+ "label": "uxnormrefusec-f24-1226",
+ "package_commit": "7a0801998feecfc95fcbb841a063946ac5f8c08d",
+ "base_commit": "0287227bd0318adbd821c1ef370cb3e7458620b3",
+ "tools_ref": "7a0801998feecfc95fcbb841a063946ac5f8c08d",
+ "tests": [
+  "test-module-ci-lipid-qc.R",
+  "test-module-ci-metab-qc.R",
+  "test-module-ci-trx-qc.R",
+  "test-omics-norm-state-guards.R",
+  "test-ux-normrefuse-press-refused.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 90,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
