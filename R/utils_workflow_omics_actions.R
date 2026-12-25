@@ -71,7 +71,9 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
                 }
                 queued <- run$queued
                 run$queued <- NULL
-                if (any(!vapply(queued, is_picture, logical(1)))) workflowShowRefusal(workflowDroppedText())
+                # Its own notice: a refusal is taken away once no step runs, and this is said when the step has just ended.
+                if (any(!vapply(queued, is_picture, logical(1)))) shiny::showNotification(workflowDroppedText(),
+                    id = "workflow_step_dropped", type = "warning", duration = NULL)
                 if (is.function(run$failed)) run$failed(error)
                 # KIT-082: what was waiting is dropped and told, so that a display does not wait for ever. The failure is not
                 # theirs, so a display asks again (`dropped`).

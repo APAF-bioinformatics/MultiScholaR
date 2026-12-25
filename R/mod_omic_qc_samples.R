@@ -28,7 +28,7 @@ mod_omic_qc_samples_ui <- function(id, config) {
             shiny::selectizeInput(ns("samples_to_remove"), "Samples to remove (optional)", choices = NULL, multiple = TRUE,
                 width = "100%"),
             shiny::helpText("The chosen samples are removed from the data and from the design for all later steps. Revert",
-                "brings back the state before the removal."),
+                "brings them back. This also brings back samples removed earlier."),
             shiny::div(
                 shiny::actionButton(ns("remove_samples"), "Remove Selected Samples", class = "btn-danger", width = "48%"),
                 shiny::actionButton(ns("revert_samples"), "Revert", class = "btn-warning", width = "48%", style = "margin-left: 4%")))),

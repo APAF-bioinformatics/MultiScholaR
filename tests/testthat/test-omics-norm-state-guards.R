@@ -1372,6 +1372,36 @@ for (class in c("lipid", "metab")) {
     })
 }
 
+test_that("Revert stops at the saved design, and the processing history follows it", {
+    skip_if_not(workflowOwnerCapable())
+    fx <- k194Fixture(file.path(withr::local_tempdir(), "revert"), "lipid")
+    k194Defer(fx, envir = environment())
+    raw <- paste0(fx$prefix, "_raw_data_s4")
+    k194Revert(fx, until = raw)
+    seen <- k194Notes()
+    val1261Press(fx, 20, 0.5)
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+    kit172Quiet(utils::capture.output(shiny::testServer(mod_omic_qc_finalize_server, args = list(
+        workflow_data = fx$workflow, omic_type = fx$omic, experiment_label = "val1261", config = fx$config), {
+        session$flushReact()
+        expect_match(output$state_history$html, "Intensity filter applied")
+        selectWorkflowStateReference(fx$owner, raw)
+        fx$workflow$state_update_trigger <- Sys.time()
+        session$flushReact()
+        expect_false(grepl("Intensity filter applied", output$state_history$html))
+    })))
+    history <- k194History(fx)
+    kit172Quiet(utils::capture.output(shiny::testServer(mod_omic_qc_intensity_server, args = list(
+        workflow_data = fx$workflow, omic_type = fx$omic, experiment_label = "val1261", config = fx$config), {
+        session$setInputs(revert_filter = 1L)
+    })))
+    expect_identical(k194History(fx), history)
+    expect_identical(k194Head(fx), raw)
+    expect_true(k194Noted(seen, "There is no quality control step left to undo."), info = paste(seen$notes, collapse = " | "))
+    val1261Press(fx, 20, 0.5)
+    expect_identical(k194Head(fx), paste0(fx$prefix, "_intensity_filtered"))
+})
+
 test_that("VAL-1261: transcriptomics, a second Apply Filter is refused until Revert, then gives a single Apply's table", {
     skipWithoutTrxDeclReference()
     reference <- trxDeclReference("trx_edge_12", env = environment())

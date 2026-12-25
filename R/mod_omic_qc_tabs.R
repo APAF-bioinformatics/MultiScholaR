@@ -829,7 +829,11 @@ registerOmicQcStateHistory <- function(output, workflow_data, session = shiny::g
     history <- shiny::reactivePoll(3000, session, function() paste(unlist(read()), collapse = " "), read)
     output$state_history <- shiny::renderUI({
         shiny::req(workflow_data$state_manager)
-        omicQcStateHistoryUi(history())
+        # A step or a Revert changes the head: the list is read again at once, not at the next poll.
+        workflow_data$state_update_trigger
+        workflow_data$tab_status
+        history()
+        omicQcStateHistoryUi(read())
     })
     invisible(output)
 }

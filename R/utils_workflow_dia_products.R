@@ -1117,6 +1117,8 @@ qcUndoPlan <- function(manager, target = NULL) {
     if (length(history) < 2L) return(NULL)
     back <- if (is.null(target)) history[[length(history) - 1L]] else target(history)
     position <- match(back, history)
+    # "initial" holds no data: going back to it would lose the saved design.
+    if (identical(back, "initial")) return(NULL)
     if (length(back) != 1L || is.na(position) || position >= length(history)) return(NULL)
     list(back = back, undone = history[(position + 1L):length(history)])
 }

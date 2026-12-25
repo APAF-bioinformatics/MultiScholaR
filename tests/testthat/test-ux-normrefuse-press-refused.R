@@ -525,3 +525,80 @@ test_that("the page holds every step button from its click", {
     free <- c("x-add_contrast", "x-add_factor", "x-rename_sample", "toggle_log", "x-browse_dir", "x-show_import_modal")
     expect_identical(free[grepl(pattern, free)], character())
 })
+
+test_that("the notice of a waiting step that did not run stays when no step runs", {
+    held <- new.env(parent = emptyenv())
+    held$shown <- list()
+    held$removed <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ..., id = NULL) held$shown <- c(held$shown, list(list(ui, id))),
+        removeNotification = function(id, ...) held$removed <- c(held$removed, id), .package = "shiny")
+    real <- installWorkflowManagedStep
+    testthat::local_mocked_bindings(workflowSessionApplication = function(session) TRUE,
+        installWorkflowManagedStep = function(session, input, workflow_data, operation, publication, ui, ...) {
+            held$failed <- ui$failed
+            # The real step, so that the observer that takes refusals away is the page's own; only its run is faked.
+            step <- real(session, input, workflow_data, operation, publication = publication, ui = ui, ...)
+            fake <- list2env(as.list(step), parent = emptyenv())
+            fake$active <- function() held$active
+            fake$pending <- function() NULL
+            fake$apply <- function(parameters, operation_name, ...) held$active <- list(operation = operation_name)
+            fake
+        })
+    server <- function(input, output, session) {
+        held$runner <- installWorkflowOmicsActions(session, list(state_manager = NULL), "lipidomics", "x", list())
+    }
+    shiny::testServer(server, {
+        held$runner$run(action("lipid_intensity_filter"))
+        held$runner$run(action("lipid_log2"))
+        workflowShowRefusal("a refused press")
+        held$active <- NULL
+        held$failed(simpleError("the worker stopped"))
+        session$userData$workflow_steps_changed(shiny::isolate(session$userData$workflow_steps_changed()) + 1L)
+        session$flushReact()
+        expect_true("workflow_press_refused" %in% held$removed)
+        dropped <- Filter(function(note) identical(note[[1L]], workflowDroppedText()), held$shown)
+        expect_length(dropped, 1L)
+        expect_false(dropped[[1L]][[2L]] %in% held$removed)
+    })
+})
+
+test_that("the browser holds a double click until the page is idle and gives the button back as it was", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    app_dir <- withr::local_tempdir()
+    writeLines(c(
+        sprintf("script <- %s", paste(deparse(pressGuardScript()), collapse = "\n")),
+        "ui <- shiny::fluidPage(",
+        "  shiny::tags$head(shiny::tags$script(shiny::HTML(script))),",
+        "  shiny::tags$script(shiny::HTML(\"Shiny.addCustomMessageHandler('off', function(id) { document.getElementById(id).disabled = true; });\")),",
+        "  shiny::actionButton('apply_filter', 'Apply'), shiny::actionButton('finalize_qc', 'Finalize'),",
+        "  shiny::textOutput('runs'), shiny::textOutput('finals'))",
+        "server <- function(input, output, session) {",
+        "  shiny::observeEvent(input$apply_filter, Sys.sleep(3))",
+        "  shiny::observeEvent(input$finalize_qc, { Sys.sleep(3); session$sendCustomMessage('off', 'finalize_qc') })",
+        "  output$runs <- shiny::renderText(as.integer(input$apply_filter))",
+        "  output$finals <- shiny::renderText(as.integer(input$finalize_qc))",
+        "}",
+        "shiny::shinyApp(ui, server)"), file.path(app_dir, "app.R"))
+    app <- shinytest2::AppDriver$new(app_dir, name = "press-hold", load_timeout = 60000)
+    withr::defer(app$stop())
+    state <- function(id) app$get_js(sprintf(
+        "(function(b){return [b.classList.contains('msr-pressed'), b.disabled].join()})(document.getElementById('%s'))", id))
+    twice <- function(id) app$run_js(sprintf("var b = document.getElementById('%s'); b.click(); b.click(); true", id))
+    idle <- function(id) app$wait_for_js(sprintf(
+        "!document.getElementById('%s').classList.contains('msr-pressed')", id), timeout = 30000)
+    app$wait_for_js("document.getElementById('runs').textContent === '0'", timeout = 20000)
+    twice("apply_filter")
+    expect_identical(state("apply_filter"), "true,false")
+    idle("apply_filter")
+    app$wait_for_js("document.getElementById('runs').textContent === '1'", timeout = 20000)
+    expect_identical(state("apply_filter"), "false,false")
+    app$run_js("document.getElementById('apply_filter').click(); true")
+    idle("apply_filter")
+    app$wait_for_js("document.getElementById('runs').textContent === '2'", timeout = 20000)
+    # A button the server switched off while it was held stays off after the release.
+    twice("finalize_qc")
+    idle("finalize_qc")
+    app$wait_for_js("document.getElementById('finals').textContent === '1'", timeout = 20000)
+    expect_identical(state("finalize_qc"), "false,true")
+})

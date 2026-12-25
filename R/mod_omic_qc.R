@@ -70,6 +70,12 @@ omicQcFilterAlreadyDone <- function(binding, manager, state_name) {
     TRUE
 }
 
+#' Said by Revert when only the saved design is left.
+#' @noRd
+omicQcNothingToUndoText <- function() {
+    "There is no quality control step left to undo. The data are as they were when the design was saved."
+}
+
 #' A QC sub-tab's Revert button: the state before the head selected without materialising it (KIT-075), the sub-tab's
 #' results text saying so and its display cleared. A click made before the server started is not run (F-24). The
 #' lipid intensity and duplicate reverts (mod_lipid_qc_intensity_server_helpers.R:85-124,
@@ -91,6 +97,11 @@ registerOmicQcRevertObserver <- function(input, output, button, workflow_data, r
             history <- workflow_data$state_manager$getHistory()
             if (length(history) <= 1) stop("No previous state to revert to.")
             previous <- history[[length(history) - 1]]
+            # "initial" holds no data: going back to it would lose the saved design.
+            if (identical(previous, "initial")) {
+                shiny::showNotification(omicQcNothingToUndoText(), id = "qc_nothing_to_undo", type = "warning")
+                return(invisible(NULL))
+            }
             selectWorkflowStateReference(workflow_data$state_manager, previous)
             shiny::removeNotification("qc_filter_done")
             output[[results_output]] <- shiny::renderText(paste("Reverted to previous state:", previous))
