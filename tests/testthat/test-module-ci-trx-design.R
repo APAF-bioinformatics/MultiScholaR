@@ -14,7 +14,12 @@ trxDesignObjectValue <- function(object) {
 trxDesignRefusal <- function(commit, class) {
   shown <- vapply(Filter(function(note) identical(note$type, "error"), commit$notes), `[[`, "", "message")
   testthat::expect_length(shown, 1L)
-  testthat::expect_match(shown, class, fixed = TRUE)
+  # The class code stays in the log; the page shows the reason in words.
+  reason <- c(trx_design_runs_missing = "design run(s) not in the counts", trx_design_runs_duplicated = "duplicated run(s)",
+    trx_design_runs_extra = "count column(s) not in the design", trx_design_level_unknown = "outside the declared levels",
+    trx_design_group_empty = "empty group(s)", trx_design_group_singleton = "fewer than two samples")
+  testthat::expect_match(shown, reason[[class]], fixed = TRUE)
+  testthat::expect_no_match(shown, class, fixed = TRUE)
 }
 
 test_that("MCI-027.1 the builder keeps the counts file's run order and names; the commit is the design state", {
@@ -35,7 +40,7 @@ test_that("MCI-027.1 the builder keeps the counts file's run order and names; th
   expect_identical(fixture$workflow$tab_status$design_matrix, "complete")
   expect_true(isTRUE(commit$qc))
   messages <- vapply(commit$notes, `[[`, "", "message")
-  expect_true("Design matrix and contrasts saved successfully!" %in% messages)
+  expect_true(any(startsWith(messages, "Design matrix and comparisons saved successfully!")))
   object <- trxDesignStateObject(owner)
   expect_s4_class(object, "TranscriptomicsAssayData")
   expect_identical(object@args$group_levels, c("RPMI", "Sera"))

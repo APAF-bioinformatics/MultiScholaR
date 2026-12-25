@@ -120,6 +120,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
           workflow_data$contrasts_tbl <- session_data$contrasts_tbl
           workflow_data$design_matrix <- session_data$design_matrix
+          # A session saved without the record leaves none: Undo then does not guess.
+          workflow_data$design_renames <- session_data$design_renames
           workflow_data$config_list <- session_data$config_list
 
           # Step 4: Update DA module state

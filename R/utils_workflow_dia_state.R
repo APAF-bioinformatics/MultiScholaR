@@ -1443,7 +1443,11 @@ protDesignRunNameRefusal <- function(runNames) {
 protDesignRenameRefusal <- function(designMatrix, renameMap) {
     runs <- as.character(designMatrix$Run)
     hit <- match(names(renameMap), runs)
-    runs[hit[!is.na(hit)]] <- unname(renameMap)[!is.na(hit)]
+    renamed <- hit[!is.na(hit)]
+    runs[renamed] <- unname(renameMap)[!is.na(hit)]
+    # A name that differs from another only by an outer space is the same name.
+    close <- setdiff(which(trimws(runs) %in% runs[renamed]), renamed)
+    runs[close] <- trimws(runs[close])
     refusal <- protDesignRunNameRefusal(runs)
     if (is.null(refusal)) return(NULL)
     paste0("This rename was not applied. ", refusal)
@@ -1458,11 +1462,9 @@ applyProtDesignBulkRenameUpdates <- function(
     updatedDesignMatrix <- designMatrix
     updatedDataCln <- dataCln
 
-    for (i in seq_along(selectedSamples)) {
-        originalName <- selectedSamples[[i]]
-        newName <- newNames[[i]]
-        updatedDesignMatrix$Run[updatedDesignMatrix$Run == originalName] <- newName
-    }
+    # All at once, as the table's runs are renamed.
+    hit <- match(updatedDesignMatrix$Run, unlist(selectedSamples))
+    updatedDesignMatrix$Run[!is.na(hit)] <- unname(unlist(newNames))[hit[!is.na(hit)]]
     updatedDataCln <- transformDIADesignTable(getDIAActiveManager(), dataCln,
         rename = stats::setNames(newNames, selectedSamples))
 

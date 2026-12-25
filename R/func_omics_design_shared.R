@@ -629,19 +629,36 @@ omicsDesignSampleColumns <- function(assayList, colMap, config) {
     sampleCols
 }
 
+#' The two groups of the design a comparison `A-B` names, written with or without the `group` prefix; NULL when it
+#' does not name two of them. A group's own name may start with "group".
+#' @noRd
+omicsDesignContrastGroups <- function(contrast, groups) {
+    groups <- as.character(groups[!is.na(groups)])
+    if (!length(groups)) return(NULL)
+    dashes <- gregexpr("-", contrast, fixed = TRUE)[[1L]]
+    splits <- lapply(dashes[dashes > 0L], function(at) c(substr(contrast, 1L, at - 1L), substring(contrast, at + 1L)))
+    for (sides in splits) {
+        stripped <- sub("^group", "", sides)
+        if (all(startsWith(sides, "group")) && all(stripped %in% groups)) return(stripped)
+    }
+    for (sides in splits) if (all(sides %in% groups)) return(sides)
+    NULL
+}
+
 #' C3. The builder's contrasts from an existing contrasts table: `groupA-groupB` is A against B
 #' (`A.vs.B`); any other string is kept whole as its numerator.
 #' @return A data frame: `contrast_name`, `numerator`, `denominator`.
 #' @noRd
-buildOmicsDesignContrastState <- function(existingContrasts) {
+buildOmicsDesignContrastState <- function(existingContrasts, groups = NULL) {
     if (is.null(existingContrasts) || !is.data.frame(existingContrasts) || nrow(existingContrasts) == 0) {
         return(data.frame(contrast_name = character(), numerator = character(), denominator = character(),
             stringsAsFactors = FALSE))
     }
     parsed <- lapply(existingContrasts$contrasts, function(contrastString) {
-        parts <- strsplit(gsub("^group", "", contrastString), "-group")[[1]]
+        known <- omicsDesignContrastGroups(contrastString, groups)
+        parts <- known %||% strsplit(gsub("^group", "", contrastString), "-group")[[1]]
         # KIT-115 (A103-06): a contrast saved under a formula without the `group` prefix is `A-B`.
-        if (length(parts) != 2) parts <- strsplit(contrastString, "-", fixed = TRUE)[[1]]
+        if (is.null(known) && length(parts) != 2) parts <- strsplit(contrastString, "-", fixed = TRUE)[[1]]
         if (length(parts) == 2 && !all(nzchar(parts))) parts <- contrastString
         if (length(parts) == 2) {
             return(list(contrast_name = paste0(parts[1], ".vs.", parts[2]), numerator = parts[1],
@@ -695,12 +712,14 @@ buildOmicsDesignInitialState <- function(assayList, configList, colMap, config, 
     contrasts <- omicsDesignExistingValue(existingContrasts)
     if (useExisting) {
         factors <- character(0)
-        for (column in intersect(c("factor1", "factor2"), names(existing))) {
+        for (column in intersect(c("factor1", "factor2", "factor3"), names(existing))) {
             factors <- c(factors, unique(assigned(existing[[column]])))
         }
+        # G2-30: a design with groups but no factor labels offers its group names as labels.
+        if (!length(factors)) factors <- unique(assigned(existing$group))
         return(list(design_matrix = existing, data_cln = assayList, sample_names = sampleNames,
             groups = unique(assigned(existing$group)), factors = unique(factors), formula = formulaString,
-            contrasts = buildOmicsDesignContrastState(contrasts)))
+            contrasts = buildOmicsDesignContrastState(contrasts, existing$group)))
     }
     designMatrix <- tibble::tibble(Run = runOrder(sampleNames), group = NA_character_, factor1 = NA_character_,
         factor2 = NA_character_, factor3 = NA_character_, batch = NA_character_, replicates = NA_integer_,
@@ -717,9 +736,9 @@ buildOmicsDesignInitialState <- function(assayList, configList, colMap, config, 
 #' C4. Rename runs in the design (`renameMap`: old name -> new name), one name at a time.
 #' @noRd
 renameOmicsDesignRuns <- function(designMatrix, renameMap) {
-    for (oldName in names(renameMap)) {
-        designMatrix$Run[designMatrix$Run == oldName] <- unname(renameMap[[oldName]])
-    }
+    # All at once, as the tables' columns are renamed: one sample may take the name another gives up.
+    hit <- match(designMatrix$Run, names(renameMap))
+    designMatrix$Run[!is.na(hit)] <- unname(unlist(renameMap))[hit[!is.na(hit)]]
     designMatrix
 }
 

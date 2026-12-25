@@ -1294,7 +1294,7 @@
         "sample_count": 12,
         "state_keys": ["trx_raw_data_s4"],
         "provenance_step": "design_builder",
-        "completion_text": "Design matrix and contrasts saved successfully!"
+        "completion_text": "Design matrix and comparisons saved successfully!"
       },
       "expected_artifacts": [
         {"path": "design_matrix.tab", "schema": "module_ci_table"},

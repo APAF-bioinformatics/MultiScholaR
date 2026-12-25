@@ -611,8 +611,9 @@ test_that("KIT-277 F3 (S1): transcriptomics asks nothing and the notice says the
     kit277Skip("S1")
     out <- kit277TrxScenario()
     expect_identical(out$modals, 0L)
-    expect_true(any(grepl(paste("Formula saved. The transcriptomics differential analysis models the groups and the RUV",
-        "factors from the design, so this formula does not change it."), out$notes, fixed = TRUE)))
+    # G1-05 (S-7): the transcriptomics formula is fixed and shown read-only, so a formula sent to the builder is not
+    # taken and there is no "Formula saved" notice.
+    expect_false(any(grepl("Formula saved.", out$notes, fixed = TRUE)))
     expect_identical(out$after$status, out$before$status)
     expect_identical(out$after$copy, "allowed")
     # The guard: the DA still fits what the design gives, not the builder's formula.

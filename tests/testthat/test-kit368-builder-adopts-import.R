@@ -207,7 +207,7 @@ test_that("KIT-368: Reset is unchanged after an import, and a session without da
         kit368Import(h$signal, imported, c("Trt", "Ctrl"), design_rv = h$design)
         session$flushReact()
         expect_identical(shiny::isolate(factors()), c("Trt", "Ctrl"))
-        # Reset returns to the builder's initial state, as before: the existing design, factors in first appearance
+        # A scoped reset changes its own part only; "All changes" returns to the imported sample list (P-4)
         # (pressing Reset alone changes nothing; the confirmed reset of everything rebuilds it)
         session$setInputs(reset_scope = "removed_samples", reset_changes = 1L)
         session$flushReact()
@@ -222,8 +222,9 @@ test_that("KIT-368: Reset is unchanged after an import, and a session without da
         expect_identical(shiny::isolate(factors()), c("Trt", "Ctrl"))
         session$setInputs(confirm_reset = 2L)
         session$flushReact()
-        expect_identical(as.character(shiny::isolate(design_matrix())$group), imported$group)
-        expect_identical(shiny::isolate(factors()), c("Ctrl", "Trt"))
+        # Owner decision P-4: "All changes" returns to the imported sample list, without groups.
+        expect_true(all(is.na(shiny::isolate(design_matrix())$group)))
+        expect_identical(shiny::isolate(factors()), character(0))
     })
 })
 
@@ -611,7 +612,7 @@ test_that("KIT-368 (KIT-392 re-audit R5): an import empties every selection box,
 
 # --- the frame wired to the builder, one test per builder type (I368-04) ---------------------------------------------
 
-kit368Saved <- "Design matrix and contrasts saved successfully!"
+kit368Saved <- "Design matrix and comparisons saved successfully!"
 
 test_that("KIT-368 (I368-04): in the wide frame a Save, an import and a Save commit three times, and the bus holds the design file", {
     withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
@@ -627,7 +628,8 @@ test_that("KIT-368 (I368-04): in the wide frame a Save, an import and a Save com
         state_manager = owner$state_manager)
     file_design <- payload$design_matrix
     folder <- kit368Folder(file_design)
-    saves <- function() sum(grepl(kit368Saved, seen$events, fixed = TRUE))
+    # A save without comparisons has its own sentence; both are a committed save.
+    saves <- function() sum(grepl(kit368Saved, seen$events, fixed = TRUE) | grepl("Design saved without comparisons.", seen$events, fixed = TRUE))
     runs <- as.character(file_design$Run)
     shiny::testServer(mod_lipid_design_server, args = list(workflow_data = bus,
         experiment_paths = module_ci_lipid_design_paths()), {

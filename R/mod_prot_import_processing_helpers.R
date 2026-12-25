@@ -89,7 +89,7 @@ sanitizeProtImportRunNames <- function(
   workflowData <- setDIAOwnedPayload(workflowData, "data_tbl", sanitized$data)
 
   logInfo(sprintf("Sanitized %d unique sample names.", sanitized$count))
-  showNotification("Sample names sanitized for R compatibility.", type = "message")
+  if (!is.null(sanitized$example)) showNotification(protImportSanitizedText(sanitized$example), type = "message")
 
   TRUE
 }
@@ -122,7 +122,7 @@ applyProtImportResultToWorkflow <- function(
       table <- sanitized$data
       if (!is.null(sanitized$count)) {
         logInfo(sprintf("Sanitized %d unique sample names.", sanitized$count))
-        showNotification("Sample names sanitized for R compatibility.", type = "message")
+        if (!is.null(sanitized$example)) showNotification(protImportSanitizedText(sanitized$example), type = "message")
       }
       sanitized <- NULL
     }

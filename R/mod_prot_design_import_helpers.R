@@ -197,7 +197,7 @@ abortProtDesignNoRecordedType <- function() {
 #' @noRd
 protDesignImportKeptFields <- c("design_matrix", "data_cln", "contrasts_tbl", "config_list", "taxon_id", "organism_name",
   "aa_seq_tbl_final", "fasta_metadata", "uniprot_dat_cln", "column_mapping",
-  "ruv_control_list")
+  "ruv_control_list", "design_renames")
 
 #' @noRd
 snapshotProtDesignImportState <- function(workflowData) {
@@ -520,6 +520,8 @@ runProtDesignImportConfirmationFlow <- function(
       # AUDIT I01 (b): the working notice is closed before the question (Cancel then leaves nothing behind).
       if (identical(verdict, "changed") || length(asking)) shiny::removeNotification(successNotificationId)
       return(invisible(runOmicsDesignResaveGate(session, verdict, later, commit = flow, unchanged = function() {
+        on.exit(adoptProtDesignUnchangedFolder(workflowData, importArtifacts$importPath,
+          importedArtifacts$importedGroupOrder, designImported), add = TRUE)
         shiny::removeNotification(successNotificationId)
         workflowData$config_list <- importedConfig
         applyOmicsDesignUnchanged(workflowData, list(contrasts_tbl = importedArtifacts$importedContrasts,
@@ -605,6 +607,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     taxonId = taxonId,
     organismName = organismName
   )
+  adoptProtDesignFolderRecord(workflowData, importArtifacts$importPath)
 
   # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
   if (!is.null(importedArtifacts$importedControlList)) workflowData$ruv_control_list <- importedArtifacts$importedControlList

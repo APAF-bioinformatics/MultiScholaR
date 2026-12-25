@@ -134,7 +134,7 @@ test_that("K351-06 the shared commit and the proteomics commit shell show the pl
     expect_null(committed)
     runProtDesignBuilderObserverShell(list(), list(state_manager = NULL), list(), session = NULL,
       showProcessingModal = function() invisible(NULL),
-      hydrateBuilderResults = function(...) stop("hydrate failed"))
+      hydrateBuilderResults = function(...) stop("hydrate failed"), saveRefusal = function(...) NULL)
   })
   expect_identical(seen$notes, rep(omicsDesignSaveFailureText(), 2L))
   expect_identical(seen$modals_removed, 2L)

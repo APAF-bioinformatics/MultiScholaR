@@ -27,7 +27,8 @@ registerProtDesignInitialStateSyncObserver <- function(
     updateTextInputFn = shiny::updateTextInput,
     logInfoFn = logger::log_info,
     resultRv = NULL,
-    resetAllTick = function() NULL
+    resetAllTick = function() NULL,
+    onRebuild = function() invisible(NULL)
 ) {
     shown <- NULL
     # The import module's organism window, when open (`registerProtImportObservers`).
@@ -106,6 +107,7 @@ registerProtDesignInitialStateSyncObserver <- function(
         factors(state$factors)
         contrasts(state$contrasts)
         removedSamples(if (is.null(restored)) character(0) else restored$removed_samples)
+        onRebuild()
 
         sortedRuns <- state$design_matrix$Run
         updateSelectizeInputFn(
