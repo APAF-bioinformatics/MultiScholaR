@@ -190,7 +190,9 @@ omicImportFileSection <- function(ns, import, use_shiny_files) {
                 omicImportAssayPanel(ns, import, "assay2",
                     "Name for this second file (needed when you add one, for example LCMS_Neg)", "",
                     "e.g., LCMS_Neg", use_shiny_files),
-                shiny::uiOutput(ns("assay2_remove")))
+                # The usual link colour is too faint to read in the dark theme.
+                shiny::tags$style("body.dark-mode .omics-remove-second a { color: #7fc4ff; }"),
+                shiny::div(class = "omics-remove-second", shiny::uiOutput(ns("assay2_remove"))))
         }
     )
 }
@@ -799,8 +801,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     shiny::observeEvent(input$remove_assay2, remove_second())
     output$assay2_remove <- shiny::renderUI({
         shiny::req(local_data$assay2_file)
-        # A button, not a link: the link colour is too faint to read in the dark theme.
-        shiny::actionButton(session$ns("remove_assay2"), "Remove second file", class = "btn-default btn-xs")
+        shiny::actionLink(session$ns("remove_assay2"), "Remove second file")
     })
     # G1-03: a format that was not recognised is read with the chosen format's reader, so a new choice reads it again.
     shiny::observeEvent(input$vendor_format, {
