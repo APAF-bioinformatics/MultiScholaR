@@ -24,6 +24,13 @@ importServer1224 <- function(workflow, ev, root, format, search, fasta, seams = 
     }
 }
 
+# An on-disk owner bound to the route of a format's first import, as the app's is.
+owner1224 <- function(format, root) {
+    type <- workflowTypeForImportFormat(format)
+    newDIAStateAdapter(newWorkflowEntityStore(root, workflowNativeStoreLabel(format, type), type),
+        WorkflowState$new(audit_enabled = FALSE))
+}
+
 heldBus1224 <- function(manager) {
     shiny::reactiveValues(state_manager = manager, data_tbl = data.frame(Run = "a", value = 1), data_cln = data.frame(x = 1),
         data_format = "diann", data_type = "peptide", column_mapping = list(run_col = "Run"),
@@ -42,14 +49,12 @@ kept1224 <- function(workflow) {
 }
 
 test_that("H-A: an unreadable file leaves the open project as it was, for every proteomics format", {
-    withr::local_options(multischolar.dia_native_sessions = FALSE)
     for (format in c("diann", "spectronaut", "fragpipe", "maxquant", "pd_tmt")) {
         root <- withr::local_tempdir()
-        manager <- WorkflowState$new(audit_enabled = FALSE)
-        manager$state_history <- list("initial", "raw_data_s4", "normalized")
-        manager$current_state <- "normalized"
+        manager <- owner1224(format, root)
         workflow <- heldBus1224(manager)
         before <- kept1224(workflow)
+        record <- manager$.context$snapshot
         ev <- new.env()
         shiny::testServer(importServer1224(workflow, ev, root, format, unreadable1224(), "none.fasta"), {
             session$setInputs(sanitize_names = TRUE, organism_name = "Homo sapiens", taxon_id = 9606,
@@ -58,23 +63,22 @@ test_that("H-A: an unreadable file leaves the open project as it was, for every 
             expect_match(ev$local$import_error, "Your earlier import is unchanged.", fixed = TRUE, info = format)
         })
         expect_identical(kept1224(workflow), before, info = format)
-        expect_identical(diaStateHistory(manager), c("initial", "raw_data_s4", "normalized"), info = format)
+        expect_identical(manager$.context$snapshot, record, info = format)
     }
 })
 
 test_that("H-A: a refusal after the file was read puts the analysis back, and the tabs are not told", {
-    withr::local_options(multischolar.dia_native_sessions = FALSE)
     root <- withr::local_tempdir()
-    manager <- WorkflowState$new(audit_enabled = FALSE)
-    manager$state_history <- list("initial", "raw_data_s4", "normalized")
-    manager$current_state <- "normalized"
+    manager <- owner1224("diann", root)
     workflow <- heldBus1224(manager)
     before <- kept1224(workflow)
+    record <- manager$.context$snapshot
     ev <- new.env()
     seams <- list(
         readDataWithStatusFn = function(...) list(data = data.frame(Run = c("n", "n"), value = 1:2), data_type = "peptide",
             column_mapping = list(run_col = "Run")),
-        processFastaDataFn = function(...) stop("the FASTA file failed"))
+        processFastaDataFn = function(...) stop("the FASTA file failed"),
+        applyWorkflowWithStatusFn = function(workflowData, ...) workflowData$data_tbl <- data.frame(new = 1))
     shiny::testServer(importServer1224(workflow, ev, root, "diann", "read.tsv", "bad.fasta", seams), {
         session$setInputs(sanitize_names = FALSE, organism_name = "Homo sapiens", taxon_id = 9606,
             mixed_species_fasta = FALSE, process_data = 1L)
@@ -83,7 +87,7 @@ test_that("H-A: a refusal after the file was read puts the analysis back, and th
     })
     expect_identical(kept1224(workflow), before)
     expect_null(shiny::isolate(workflow$analysis_restart))
-    expect_identical(diaStateHistory(manager), c("initial", "raw_data_s4", "normalized"))
+    expect_identical(manager$.context$snapshot, record)
 })
 
 test_that("H-A: an on-disk DIA project is as it was after an unreadable file, its record included", {
