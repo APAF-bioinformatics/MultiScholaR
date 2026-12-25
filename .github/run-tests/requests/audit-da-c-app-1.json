@@ -1,0 +1,24 @@
+{
+ "requested_by": "Audit of the differential analysis repairs, third round: the real app",
+ "label": "audit-da-c-app-1",
+ "package_commit": "ca6f3c3dc5bcb4c0d1fc429b8813bf59180bf9fc",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-da-app-round3.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
