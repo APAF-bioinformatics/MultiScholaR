@@ -617,7 +617,8 @@ downloadedNote <- function(source_dir, bus = shiny::reactiveValues()) {
   shiny::testServer(function(input, output, session) {
     runOmicEnrichServer(input, output, session, "x", bus, paths, config, shiny::reactiveVal("enrichment_analysis"))
   }, {
-    session$flushReact()
+    # The tab's own boxes, which the application fills from the start.
+    session$setInputs(organism_taxid = "9606", up_cutoff = 0, down_cutoff = 0, q_cutoff = 0.05)
     out <- withr::local_tempdir()
     utils::unzip(output$download_enrichment_results, exdir = out)
     note <<- paste(unlist(lapply(list.files(out, recursive = TRUE, full.names = TRUE), readLines, warn = FALSE)),
