@@ -27,11 +27,12 @@ library(testthat)
   limpa <- identical(lane_id, "prot_dia_limpa")
   norm <- function(input) e2e_input_id("proteomics", "norm", input)
   da <- function(input) e2e_input_id("proteomics", "da", input)
-  start <- function() {
+  start <- function(reopen = FALSE) {
     driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
     e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
     e2e_select_omics(driver, "proteomics", timeout = 60000L)
     e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    if (reopen) e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
     e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
     driver
   }
@@ -89,7 +90,7 @@ library(testthat)
   }), finally = e2e_stop_driver(first))
   expect_gt(length(tables), 0L)
 
-  second <- start()
+  second <- start(reopen = TRUE)
   on.exit(e2e_stop_driver(second), add = TRUE)
   e2e_with_failure_artifacts(second, paste0(case_id, "-reopened"), {
     e2e_switch_workflow_tab(second, "proteomics", "differential_expression")
