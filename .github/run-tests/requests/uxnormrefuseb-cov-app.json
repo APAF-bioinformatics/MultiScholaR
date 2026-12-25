@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX normrefuse-b: limpa covariates pressed during a step, in the app",
+  "label": "uxnormrefuseb-cov-app",
+  "package_commit": "0c1b6b0f40f449e82d772db7b044b9645eb295f4",
+  "base_commit": "none",
+  "tools_ref": "0c1b6b0f40f449e82d772db7b044b9645eb295f4",
+  "tests": [
+    "test-zz-cov.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

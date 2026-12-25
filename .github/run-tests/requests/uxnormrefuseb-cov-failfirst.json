@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX normrefuse-b: covariates refusal tests without the refusal",
+  "label": "uxnormrefuseb-cov-failfirst",
+  "package_commit": "4894454f16af557d515a921885a8273dbff437ad",
+  "base_commit": "none",
+  "tools_ref": "4894454f16af557d515a921885a8273dbff437ad",
+  "tests": [
+    "test-ux-normrefuse-press-refused.R",
+    "test-prot-norm-core.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
