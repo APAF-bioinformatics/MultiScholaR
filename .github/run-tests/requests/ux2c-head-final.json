@@ -1,0 +1,29 @@
+{
+  "requested_by": "ux fix2 session lane: affected unit files on the session-c head for the auditor",
+  "label": "ux2c-head-final",
+  "package_commit": "c088293f21c613b0b7695c48624a10e74b611468",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-rds.R",
+    "test-ux-fix2-omics-session.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-omic-da-module.R",
+    "test-omics-module-globals.R",
+    "test-omic-gui-config.R",
+    "test-ux-fix-export.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
