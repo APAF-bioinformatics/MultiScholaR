@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX normrefuse-b: limpa covariates app sequence, third and last probe attempt",
+  "label": "uxnormrefuseb-cov3-app",
+  "package_commit": "838d7bad191629fea07e9099b95f5469cc861041",
+  "base_commit": "none",
+  "tools_ref": "838d7bad191629fea07e9099b95f5469cc861041",
+  "tests": [
+    "test-zz-cov.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
