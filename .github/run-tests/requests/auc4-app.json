@@ -1,0 +1,25 @@
+{
+  "requested_by": "Re-check of the session repairs: new imports and second runs after a load; synthetic data",
+  "label": "auc4-app",
+  "package_commit": "1972f9686f081e45acf679fd92e1f0147804834e",
+  "base_commit": "none",
+  "tests": [
+    "test-zz4-none-lipid.R",
+    "test-zz4-none-metab.R",
+    "test-zz4-stale-lipid.R",
+    "test-zz4-stale-metab.R",
+    "test-zz4-first-lipid.R",
+    "test-zz4-first-metab.R",
+    "test-zz5-renorm-lipid.R",
+    "test-zz5-renorm-metab.R",
+    "test-zz5-archive-lipid.R",
+    "test-zz5-archive-metab.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}

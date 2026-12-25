@@ -1,0 +1,20 @@
+{
+  "requested_by": "Re-check of the session repairs: the file chooser as installed; synthetic data",
+  "label": "auc4-chooser",
+  "package_commit": "1972f9686f081e45acf679fd92e1f0147804834e",
+  "base_commit": "none",
+  "tests": [
+    "test-zz5-chooser-lipid.R",
+    "test-zz5-chooser-metab.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  }
+}

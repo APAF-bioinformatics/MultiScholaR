@@ -1,0 +1,17 @@
+{
+  "requested_by": "Re-check of the session repairs: the record per RUV design and own files; synthetic data",
+  "label": "auc4-unit",
+  "package_commit": "1972f9686f081e45acf679fd92e1f0147804834e",
+  "base_commit": "none",
+  "tests": [
+    "test-zz5-designs.R",
+    "test-zz4-own.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 40,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
