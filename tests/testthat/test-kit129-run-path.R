@@ -2466,6 +2466,13 @@ test_that("(VAL-1257 R1, R2) transcriptomics: pooled samples change neither a re
         kit129Groups(groups, "accepted")
         accepted <- kit129TrxOwner()
         kit129Quiet(runTrxReferenceRuvs(accepted$owner, NULL, list(), design_parameters = declared))
+        # the diagnostics read the design from the state itself
+        state <- readWorkflowOmicsState
+        testthat::local_mocked_bindings(readWorkflowOmicsState = function(...) {
+            object <- state(...)
+            object@design_matrix$sample_role <- ifelse(object@design_matrix[[object@sample_id]] %in% pooled, "pooled", "sample")
+            object
+        })
         inputs <- kit129Quiet(withWorkflowStateScope(accepted$owner, function()
             trxRuvDiagnosticsRunInputs(transcriptomicsDeclarationBinding, accepted$owner,
                 getWorkflowStateReference(accepted$owner))))
