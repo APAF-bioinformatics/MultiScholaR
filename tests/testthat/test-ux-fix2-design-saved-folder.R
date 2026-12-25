@@ -327,3 +327,32 @@ test_that("B5: lipid, metabolite and RNA: an older project's data imported again
     })
   }
 })
+
+test_that("a folder record that names a sample the data do not hold is not used", {
+  folder <- withr::local_tempdir()
+  write <- function(renames) jsonlite::write_json(list(sample_renames = renames), file.path(folder, "manifest.json"),
+    auto_unbox = TRUE)
+  write(list(s1 = "s2", s2 = "s1"))
+  held <- omicsDesignFolderMapping(list(), folder, c("s1", "s2"))
+  expect_identical(held$record$renames, c(s1 = "s2", s2 = "s1"))
+  write(list(s1 = "nobody", s2 = "s1"))
+  refused <- omicsDesignFolderMapping(list(), folder, c("s1", "s2"))
+  expect_true(refused$record$unreadable)
+  expect_length(refused$record$renames, 0L)
+  expect_null(refused$mapping$folder_renames)
+})
+
+test_that("the project's own folder keeps how its data were imported; another folder does not", {
+  uxFix2SavedFolder("swap", function(a, kept) {
+    choices <- function() {
+      manager <- shiny::isolate(a$api$workflow_data$state_manager)
+      shiny::isolate(withDIAStateScope(manager, function() getDIAImportMetadata(manager)$import_summary$import_options))
+    }
+    before <- choices()
+    expect_false(is.null(before))
+    a$import(a$probe$paths$source_dir)
+    expect_identical(choices(), before)
+    a$import(kept$folder)
+    expect_null(choices())
+  })
+})

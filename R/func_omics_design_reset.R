@@ -168,11 +168,16 @@ omicsDesignFolderRenames <- function(importPath) {
 
 #' The mapping and record of tables read from a design folder: they carry the saved names, and the record says which
 #' imported sample each of those is.
+#' @param samples The samples the folder's tables hold; a record naming another is not used (it counts as unreadable).
 #' @return A list: `mapping`, `record`.
 #' @noRd
-omicsDesignFolderMapping <- function(mapping, importPath) {
+omicsDesignFolderMapping <- function(mapping, importPath, samples = NULL) {
     mapping[c("sample_renames", "folder_renames", "folder_unknown")] <- NULL
     record <- omicsDesignFolderRenames(importPath)
+    if (length(samples) && !all(record$renames %in% samples)) {
+        logger::log_warn("manifest.json names samples that the folder's data do not hold; its rename record is not used.")
+        record <- list(renames = stats::setNames(character(0), character(0)), from_original = FALSE, unreadable = TRUE)
+    }
     if (is.null(record) || isTRUE(record$unreadable)) {
         mapping$folder_unknown <- TRUE
         record <- record %||% list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
@@ -183,7 +188,12 @@ omicsDesignFolderMapping <- function(mapping, importPath) {
 #' The folder's names in the mapping and its record on the bus, as `readOmicsDesignImport()` gives the wide omics.
 #' @noRd
 adoptProtDesignFolderRecord <- function(workflowData, importPath) {
-  folder <- omicsDesignFolderMapping(shiny::isolate(workflowData$column_mapping), importPath)
+  mapping <- shiny::isolate(workflowData$column_mapping)
+  data <- shiny::isolate(workflowData$data_cln)
+  samples <- if (!is.null(data) && length(mapping$run_col)) {
+    unique(as.character(shiny::isolate(resolveDIAOwnedValue(data, workflowData$state_manager))[[mapping$run_col]]))
+  }
+  folder <- omicsDesignFolderMapping(mapping, importPath, samples)
   workflowData$column_mapping <- folder$mapping
   workflowData$design_renames <- folder$record
   invisible(NULL)
@@ -191,10 +201,17 @@ adoptProtDesignFolderRecord <- function(workflowData, importPath) {
 
 #' A folder whose design and data are the ones held: the Design page still takes the folder's names, table and design.
 #' @noRd
-adoptProtDesignUnchangedFolder <- function(workflowData, importPath, groupOrder, designImported) {
+adoptProtDesignUnchangedFolder <- function(workflowData, importPath, groupOrder, designImported, sourceDir = NULL) {
   adoptProtDesignFolderRecord(workflowData, importPath)
-  adoptProtDesignImportedTable(workflowData)
+  adoptProtDesignImportedTable(workflowData, omicsDesignOwnFolder(importPath, sourceDir))
   signalOmicsDesignImported(designImported, workflowData, groupOrder)
+}
+
+#' Whether the imported folder is the project's own.
+#' @noRd
+omicsDesignOwnFolder <- function(importPath, sourceDir) {
+  length(importPath) == 1L && length(sourceDir) == 1L &&
+    identical(normalizePath(importPath, mustWork = FALSE), normalizePath(sourceDir, mustWork = FALSE))
 }
 
 #' Take the rename record out of a design folder's `manifest.json`, leaving its other entries.
