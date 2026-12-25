@@ -27,8 +27,11 @@ test_that("UXB1 prot_dia: a parquet report's unchanged design save leaves the da
   project$upload <- function(app, lane) {
     path <- .uxg_parquet(lane)
     e2e_upload_file(app$driver, e2e_input_id("proteomics", "import", "search_results_standard"), path)
+    Sys.sleep(5)
     e2e_wait_for_idle(app$driver, timeout = 120000L)
     e2e_set_input(app$driver, e2e_input_id("proteomics", "import", "format_override"), lane$import_tool)
+    Sys.sleep(5)
+    e2e_wait_for_idle(app$driver, timeout = 120000L)
   }
   .uxb_session(project, function(app) {
     .uxb_prepare(project, app)
