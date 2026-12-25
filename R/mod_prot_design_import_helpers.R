@@ -547,6 +547,7 @@ runProtDesignImportConfirmationFlow <- function(
 adoptProtDesignImportedTable <- function(workflowData) {
   table <- shiny::isolate(workflowData$data_cln)
   manager <- shiny::isolate(workflowData$state_manager)
+  if (is.null(table)) return(invisible(NULL))
   shiny::isolate(setDIAOwnedPayload(workflowData, "data_tbl", table))
   if (!inherits(manager, "DIAStateAdapter")) return(invisible(NULL))
   type <- shiny::isolate(workflowData$config_list)$globalParameters$workflow_type
