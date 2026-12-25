@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX normrefuse-b: second identical normalisation in the app, proteomics routes and RNA",
+  "label": "uxnormrefuseb-twice-app",
+  "package_commit": "f44028b2f393e987f7eec0f535382ba662343469",
+  "base_commit": "none",
+  "tools_ref": "f44028b2f393e987f7eec0f535382ba662343469",
+  "tests": [
+    "test-zz-twice-prot_dia.R",
+    "test-zz-twice-prot_dia_limpa.R",
+    "test-zz-twice-prot_lfq_fragpipe.R",
+    "test-zz-twice-prot_tmt.R",
+    "test-zz-twice-trx.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
