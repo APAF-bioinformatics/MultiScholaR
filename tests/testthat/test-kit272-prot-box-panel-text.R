@@ -239,6 +239,9 @@ for (name in k272Names) {
         for (variant in k272BaseVariants) {
             head <- k272Results(name, k272RuvOf[[variant]])
             base <- k272Results(name, k272RuvOf[[variant]], side = "base")
+            # Declared edit: no normalisation method is given here, so Figure 1 names the step and says so.
+            base <- sub("after between-sample normalisation",
+                "after the between-sample normalisation step (its method is not recorded)", base, fixed = TRUE)
             back <- sub(k272NewBullet[[variant]], k272OldBullet[[variant]], head, fixed = TRUE)
             back <- sub(k272NewPca[[variant]], k272OldPca[[variant]], back, fixed = TRUE)
             expect_identical(back, base, info = paste(name, variant))

@@ -1,0 +1,944 @@
+{
+ "lipid": [
+  {
+   "state": "lipid_raw_data_s4",
+   "operation": "design_builder",
+   "description": "Initial LipidomicsAssayData S4 object created after design matrix",
+   "outcomes": {
+    "rows": 20,
+    "columns": 8
+   },
+   "parameters": [
+    {
+     "name": "sample_id",
+     "value": {
+      "type": "character",
+      "value": "Run",
+      "length": 1
+     }
+    },
+    {
+     "name": "group_id",
+     "value": {
+      "type": "character",
+      "value": "group",
+      "length": 1
+     }
+    },
+    {
+     "name": "technical_replicate_id",
+     "value": {
+      "type": "character",
+      "value": "tech_rep_group",
+      "length": 1
+     }
+    },
+    {
+     "name": "negative_handling",
+     "value": {
+      "type": "character",
+      "value": "missing",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "lipid_intensity_filtered",
+   "operation": "lipid_intensity_filter",
+   "description": "Applied lipid intensity filter (percentile: 20%, proportion: 0.50, values required per group: 2, groups required: 2)",
+   "outcomes": {
+    "rows": 20,
+    "columns": 8
+   },
+   "parameters": [
+    {
+     "name": "lipids_intensity_cutoff_percentile",
+     "value": {
+      "type": "integer",
+      "value": 20,
+      "length": 1
+     }
+    },
+    {
+     "name": "lipids_proportion_of_samples_below_cutoff",
+     "value": {
+      "type": "double",
+      "value": 0.5,
+      "length": 1
+     }
+    },
+    {
+     "name": "lipids_min_values_per_group",
+     "value": {
+      "type": "integer",
+      "value": 2,
+      "length": 1
+     }
+    },
+    {
+     "name": "lipids_min_groups",
+     "value": {
+      "type": "integer",
+      "value": 2,
+      "length": 1
+     }
+    },
+    {
+     "name": "intensity_filter_samples",
+     "value": {
+      "type": "character",
+      "value": "design",
+      "length": 1
+     }
+    },
+    {
+     "name": "intensity_filter_missing",
+     "value": {
+      "type": "character",
+      "value": "group_counts",
+      "length": 1
+     }
+    },
+    {
+     "name": "intensity_filter_share",
+     "value": {
+      "type": "character",
+      "value": "group_aware",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "lipid_duplicates_resolved",
+   "operation": "lipid_duplicate_resolution",
+   "description": "Resolved duplicate lipid features: kept the row measured in the most design samples, then the highest average of its measured values",
+   "outcomes": {
+    "rows": 20,
+    "columns": 8
+   },
+   "parameters": [
+    {
+     "name": "duplicate_resolution_samples",
+     "value": {
+      "type": "character",
+      "value": "design",
+      "length": 1
+     }
+    },
+    {
+     "name": "duplicate_resolution_rank",
+     "value": {
+      "type": "character",
+      "value": "measured_then_mean",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "lipid_qc_complete",
+   "operation": "lipid_qc_finalize",
+   "description": "QC processing complete - ready for normalization",
+   "outcomes": {
+    "rows": 20,
+    "columns": 8
+   },
+   "parameters": []
+  },
+  {
+   "state": "lipid_log2",
+   "operation": "lipid_log2",
+   "description": "Log2 transformation (offset: 0 )",
+   "outcomes": {
+    "rows": 20,
+    "columns": 8
+   },
+   "parameters": [
+    {
+     "name": "offset",
+     "value": {
+      "type": "double",
+      "value": 0.0,
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "lipid_normalized",
+   "operation": "lipid_between_sample_normalisation",
+   "description": "Between-sample normalization (method: cyclicloess )",
+   "outcomes": {
+    "rows": 20,
+    "columns": 8,
+    "normalisation_applied_per_assay": {
+     "LCMS_Pos": true,
+     "LCMS_Neg": true
+    },
+    "normalisation_samples_excluded_per_assay": [],
+    "normalisation_samples_removed": []
+   },
+   "parameters": [
+    {
+     "name": "normalisation_method",
+     "value": {
+      "type": "character",
+      "value": "cyclicloess",
+      "length": 1
+     }
+    },
+    {
+     "name": "normalisation_fallback",
+     "value": {
+      "type": "character",
+      "value": "exclude",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "lipid_correlation_filtered",
+   "operation": "lipid_pearson_selection",
+   "description": "Correlation filtering (threshold: 0.3 )",
+   "outcomes": {
+    "rows": 20,
+    "columns": 8
+   },
+   "parameters": [
+    {
+     "name": "pairs",
+     "value": {
+      "type": "character",
+      "value": "c80285ddd9d59fc0f1094183b9b0346f8d0fbe8d2bedcc398407549f3647a3f7",
+      "length": 1
+     }
+    },
+    {
+     "name": "min_pearson_correlation_threshold",
+     "value": {
+      "type": "double",
+      "value": 0.3,
+      "length": 1
+     }
+    },
+    {
+     "name": "correlation_exclusion",
+     "value": {
+      "type": "character",
+      "value": "within_assay",
+      "length": 1
+     }
+    }
+   ]
+  }
+ ],
+ "metab": [
+  {
+   "state": "metab_raw_data_s4",
+   "operation": "design_builder",
+   "description": "Initial MetaboliteAssayData S4 object created after design matrix",
+   "outcomes": {
+    "rows": 6,
+    "columns": 7
+   },
+   "parameters": [
+    {
+     "name": "sample_id",
+     "value": {
+      "type": "character",
+      "value": "Run",
+      "length": 1
+     }
+    },
+    {
+     "name": "group_id",
+     "value": {
+      "type": "character",
+      "value": "group",
+      "length": 1
+     }
+    },
+    {
+     "name": "technical_replicate_id",
+     "value": {
+      "type": "character",
+      "value": "tech_rep_group",
+      "length": 1
+     }
+    },
+    {
+     "name": "negative_handling",
+     "value": {
+      "type": "character",
+      "value": "missing",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "metab_intensity_filtered",
+   "operation": "metab_intensity_filter",
+   "description": "Applied metabolite intensity filter (percentile: 20%, proportion: 0.50, values required per group: 2, groups required: 2)",
+   "outcomes": {
+    "rows": 6,
+    "columns": 7
+   },
+   "parameters": [
+    {
+     "name": "metabolites_intensity_cutoff_percentile",
+     "value": {
+      "type": "integer",
+      "value": 20,
+      "length": 1
+     }
+    },
+    {
+     "name": "metabolites_proportion_of_samples_below_cutoff",
+     "value": {
+      "type": "double",
+      "value": 0.5,
+      "length": 1
+     }
+    },
+    {
+     "name": "metabolites_min_values_per_group",
+     "value": {
+      "type": "integer",
+      "value": 2,
+      "length": 1
+     }
+    },
+    {
+     "name": "metabolites_min_groups",
+     "value": {
+      "type": "integer",
+      "value": 2,
+      "length": 1
+     }
+    },
+    {
+     "name": "intensity_filter_samples",
+     "value": {
+      "type": "character",
+      "value": "design",
+      "length": 1
+     }
+    },
+    {
+     "name": "intensity_filter_missing",
+     "value": {
+      "type": "character",
+      "value": "group_counts",
+      "length": 1
+     }
+    },
+    {
+     "name": "intensity_filter_share",
+     "value": {
+      "type": "character",
+      "value": "group_aware",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "metab_duplicates_resolved",
+   "operation": "metab_duplicate_resolution",
+   "description": "Resolved duplicate metabolite features: kept the row measured in the most design samples, then the highest average of its measured values",
+   "outcomes": {
+    "rows": 6,
+    "columns": 7
+   },
+   "parameters": [
+    {
+     "name": "duplicate_resolution_samples",
+     "value": {
+      "type": "character",
+      "value": "design",
+      "length": 1
+     }
+    },
+    {
+     "name": "duplicate_resolution_rank",
+     "value": {
+      "type": "character",
+      "value": "measured_then_mean",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "metab_qc_complete",
+   "operation": "metab_qc_finalize",
+   "description": "QC processing complete - ready for normalization",
+   "outcomes": {
+    "rows": 6,
+    "columns": 7
+   },
+   "parameters": []
+  },
+  {
+   "state": "metab_log2",
+   "operation": "metab_log2",
+   "description": "Log2 transformation (offset: 0 )",
+   "outcomes": {
+    "rows": 6,
+    "columns": 7
+   },
+   "parameters": [
+    {
+     "name": "offset",
+     "value": {
+      "type": "double",
+      "value": 0.0,
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "metab_normalized",
+   "operation": "metab_between_sample_normalisation",
+   "description": "Between-sample normalization (method: cyclicloess )",
+   "outcomes": {
+    "rows": 6,
+    "columns": 7,
+    "normalisation_applied_per_assay": {
+     "LCMS_Pos": true,
+     "LCMS_Neg": true
+    },
+    "normalisation_samples_excluded_per_assay": [],
+    "normalisation_samples_removed": []
+   },
+   "parameters": [
+    {
+     "name": "normalisation_method",
+     "value": {
+      "type": "character",
+      "value": "cyclicloess",
+      "length": 1
+     }
+    },
+    {
+     "name": "normalisation_fallback",
+     "value": {
+      "type": "character",
+      "value": "exclude",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "metab_correlation_filtered",
+   "operation": "metab_pearson_selection",
+   "description": "Correlation filtering (threshold: 0.3 )",
+   "outcomes": {
+    "rows": 6,
+    "columns": 7
+   },
+   "parameters": [
+    {
+     "name": "pairs",
+     "value": {
+      "type": "character",
+      "value": "34d4f8c7fc5cbb9d0ed7756acab0b8afad8460e9562558916e1ed514397e841f",
+      "length": 1
+     }
+    },
+    {
+     "name": "min_pearson_correlation_threshold",
+     "value": {
+      "type": "double",
+      "value": 0.3,
+      "length": 1
+     }
+    },
+    {
+     "name": "correlation_exclusion",
+     "value": {
+      "type": "character",
+      "value": "within_assay",
+      "length": 1
+     }
+    }
+   ]
+  }
+ ],
+ "trx": [
+  {
+   "state": "trx_raw_data_s4",
+   "operation": "design_builder",
+   "description": "Initial TranscriptomicsAssayData S4 object created after design matrix",
+   "outcomes": {
+    "rows": 6000,
+    "columns": 14
+   },
+   "parameters": [
+    {
+     "name": "sample_id",
+     "value": {
+      "type": "character",
+      "value": "Run",
+      "length": 1
+     }
+    },
+    {
+     "name": "group_id",
+     "value": {
+      "type": "character",
+      "value": "group",
+      "length": 1
+     }
+    },
+    {
+     "name": "technical_replicate_id",
+     "value": {
+      "type": "character",
+      "value": "tech_rep_group",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "trx_expression_filtered",
+   "operation": "trx_expression_filter",
+   "description": "Applied the expression filter (filterByExpr) and removed zero-variance genes",
+   "outcomes": {
+    "rows": 4622,
+    "columns": 14,
+    "genes_before": 6000,
+    "genes_after_filter_by_expr": 4623,
+    "genes_after_zero_variance": 4622
+   },
+   "parameters": []
+  },
+  {
+   "state": "trx_qc_complete",
+   "operation": "trx_qc_finalize",
+   "description": "QC processing complete - ready for normalization",
+   "outcomes": {
+    "rows": 4622,
+    "columns": 14
+   },
+   "parameters": []
+  },
+  {
+   "state": "trx_ruvs",
+   "operation": "trx_ruvs",
+   "description": "RUVs: W_1..W_2 added to the design",
+   "outcomes": {
+    "rows": 4622,
+    "columns": 14,
+    "ruv_mode": "automatic",
+    "percentage_min": 5,
+    "percentage_max": 30,
+    "percentage_step": 5,
+    "k_penalty_weight": 0.05,
+    "max_acceptable_k": 3,
+    "k": 2,
+    "negative_control_percentage": 10,
+    "negative_control_count": 462,
+    "controls": "inferred",
+    "control_rule": "least significant genes in the preliminary ~ group QL GLM, coefficient 2",
+    "separation_score": 0.999,
+    "composite_score": 0.974,
+    "failed_members": [],
+    "ruv_applied": true
+   },
+   "parameters": [
+    {
+     "name": "logcpm",
+     "value": {
+      "type": "character",
+      "value": "4c5e5d9be7c4c1d135e95eee0be7db80c3f38449c30c01cdf0744e85d5633e83",
+      "length": 1
+     }
+    },
+    {
+     "name": "grid",
+     "value": {
+      "type": "character",
+      "value": "fd59527d5f8b932eb19da0891f4066b554f6cbdfda105be2f880a88ab17cd253",
+      "length": 1
+     }
+    },
+    {
+     "name": "ruv_supplied_controls",
+     "value": {
+      "type": "character",
+      "value": "removed",
+      "length": 1
+     }
+    },
+    {
+     "name": "ruv_first_pass_controls",
+     "value": {
+      "type": "character",
+      "value": "least_changed_share",
+      "length": 1
+     }
+    },
+    {
+     "name": "ruv_first_pass_estimator",
+     "value": {
+      "type": "character",
+      "value": "ruvs_groups",
+      "length": 1
+     }
+    },
+    {
+     "name": "trx_ruv_estimation_counts",
+     "value": {
+      "type": "character",
+      "value": "upper_quartile",
+      "length": 1
+     }
+    }
+   ]
+  }
+ ],
+ "dia": [
+  {
+   "state": "raw_data_s4",
+   "operation": "design_builder",
+   "description": "Initial Peptide S4 object created after design matrix.",
+   "outcomes": {
+    "rows": 8989,
+    "columns": 16
+   },
+   "parameters": [
+    {
+     "name": "sample_id",
+     "value": {
+      "type": "character",
+      "value": "Run",
+      "length": 1
+     }
+    },
+    {
+     "name": "group_id",
+     "value": {
+      "type": "character",
+      "value": "group",
+      "length": 1
+     }
+    },
+    {
+     "name": "technical_replicate_id",
+     "value": {
+      "type": "character",
+      "value": "tech_rep_group",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "qvalue_filtered",
+   "operation": "peptide_qvalue_filter",
+   "description": "Applied Q-value and proteotypic peptide filter",
+   "outcomes": {
+    "rows": 8253,
+    "columns": 22
+   },
+   "parameters": [
+    {
+     "name": "qvalue_threshold",
+     "value": {
+      "type": "double",
+      "value": 0.01,
+      "length": 1
+     }
+    },
+    {
+     "name": "global_qvalue_threshold",
+     "value": {
+      "type": "double",
+      "value": 0.01,
+      "length": 1
+     }
+    },
+    {
+     "name": "global_pg_qvalue_threshold",
+     "value": {
+      "type": "double",
+      "value": 0.01,
+      "length": 1
+     }
+    },
+    {
+     "name": "proteotypic_only",
+     "value": {
+      "type": "logical",
+      "value": true,
+      "length": 1
+     }
+    },
+    {
+     "name": "confidence_provenance_mode",
+     "value": {
+      "type": "character",
+      "value": "diann_main_report",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "precursor_rollup",
+   "operation": "precursor_rollup",
+   "description": "Applied precursor to peptide rollup",
+   "outcomes": {
+    "rows": 6833,
+    "columns": 9
+   },
+   "parameters": [
+    {
+     "name": "backend",
+     "value": {
+      "type": "character",
+      "value": "P14",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "sample_filtered",
+   "operation": "minimum_peptides_per_sample",
+   "description": "Applied sample quality filter",
+   "outcomes": {
+    "rows": 3478,
+    "columns": 9
+   },
+   "parameters": [
+    {
+     "name": "peptides_per_sample_cutoff",
+     "value": {
+      "type": "integer",
+      "value": 855,
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "imputed",
+   "operation": "peptide_imputation",
+   "description": "Skipped technical-replicate imputation: no_eligible_technical_replicate_groups",
+   "outcomes": {
+    "rows": 3478,
+    "columns": 11,
+    "imputed_rows": 0,
+    "imputation_status": "skipped"
+   },
+   "parameters": [
+    {
+     "name": "proportion_missing_values",
+     "value": {
+      "type": "double",
+      "value": 0.5,
+      "length": 1
+     }
+    },
+    {
+     "name": "skip",
+     "value": {
+      "type": "character",
+      "value": "false",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "protein_s4_created",
+   "operation": "protein_iq_rollup",
+   "description": "IQ protein rollup completed and ProteinQuantitativeData S4 object created",
+   "outcomes": {
+    "rows": 388,
+    "columns": 5
+   },
+   "parameters": [
+    {
+     "name": "normalization",
+     "value": {
+      "type": "character",
+      "value": "none",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "normalized",
+   "operation": "normalization-ruv",
+   "description": "Post-normalization complete: RUV-III skipped by user",
+   "outcomes": {
+    "rows": 388,
+    "columns": 5,
+    "ruv_applied": false,
+    "k": null,
+    "negative_control_percentage": null,
+    "negative_control_count": null
+   },
+   "parameters": [
+    {
+     "name": "norm_method",
+     "value": {
+      "type": "character",
+      "value": "cyclicloess",
+      "length": 1
+     }
+    },
+    {
+     "name": "ruv_mode",
+     "value": {
+      "type": "character",
+      "value": "skip",
+      "length": 1
+     }
+    },
+    {
+     "name": "auto_percentage_min",
+     "value": {
+      "type": "integer",
+      "value": 1,
+      "length": 1
+     }
+    },
+    {
+     "name": "auto_percentage_max",
+     "value": {
+      "type": "integer",
+      "value": 20,
+      "length": 1
+     }
+    },
+    {
+     "name": "separation_metric",
+     "value": {
+      "type": "character",
+      "value": "max_difference",
+      "length": 1
+     }
+    },
+    {
+     "name": "k_penalty_weight",
+     "value": {
+      "type": "double",
+      "value": 0.5,
+      "length": 1
+     }
+    },
+    {
+     "name": "adaptive_k_penalty",
+     "value": {
+      "type": "logical",
+      "value": true,
+      "length": 1
+     }
+    },
+    {
+     "name": "ruv_percentage",
+     "value": {
+      "type": "integer",
+      "value": 5,
+      "length": 1
+     }
+    },
+    {
+     "name": "grouping",
+     "value": {
+      "type": "character",
+      "value": "group",
+      "length": 1
+     }
+    },
+    {
+     "name": "missing_value_comparison",
+     "value": {
+      "type": "character",
+      "value": "counts",
+      "length": 1
+     }
+    },
+    {
+     "name": "protein_normalisation_fallback",
+     "value": {
+      "type": "character",
+      "value": "remove",
+      "length": 1
+     }
+    },
+    {
+     "name": "threshold_values_in_filter",
+     "value": {
+      "type": "character",
+      "value": "present",
+      "length": 1
+     }
+    },
+    {
+     "name": "ruv_supplied_controls",
+     "value": {
+      "type": "character",
+      "value": "removed",
+      "length": 1
+     }
+    },
+    {
+     "name": "ruv_first_pass_controls",
+     "value": {
+      "type": "character",
+      "value": "least_changed_share",
+      "length": 1
+     }
+    },
+    {
+     "name": "ruv_batch_se",
+     "value": {
+      "type": "character",
+      "value": "exact_per_comparison",
+      "length": 1
+     }
+    }
+   ]
+  },
+  {
+   "state": "correlation_filtered",
+   "operation": "pearson-selection",
+   "description": "Applied final sample correlation filter (chunk 28)",
+   "outcomes": {
+    "rows": 388,
+    "columns": 5
+   },
+   "parameters": [
+    {
+     "name": "pairs",
+     "value": {
+      "type": "character",
+      "value": "fe64475f8cc31e816ccd4756d84338feeb6435941f878ea3f7e377dfa98edb0b",
+      "length": 1
+     }
+    },
+    {
+     "name": "threshold",
+     "value": {
+      "type": "double",
+      "value": 0.5,
+      "length": 1
+     }
+    }
+   ]
+  }
+ ]
+}

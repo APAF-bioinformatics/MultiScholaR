@@ -93,6 +93,7 @@ ReadStudyParamsNew <- function(filepath) {
   sub_section <- NULL
   config_block <- NULL
   in_contrasts <- FALSE
+  repeated <- FALSE
   
   for (line in lines) {
     original_line <- line
@@ -107,12 +108,17 @@ ReadStudyParamsNew <- function(filepath) {
     # Detect main sections (e.g., "Basic Information:", "Git Information:")
     if (grepl(":$", line) && !grepl("^[[:space:]]", original_line)) {
       main_section <- trimws(sub(":$", "", line))
+      # A heading that returns (a settings group with the same title as an earlier section) is skipped, so it
+      # cannot empty or overwrite what the first one recorded.
+      repeated <- main_section != "Contrasts" && main_section %in% names(params)
+      if (repeated) next
       params[[main_section]] <- list()
       sub_section <- NULL
       config_block <- NULL
       in_contrasts <- (main_section == "Contrasts")
       next
     }
+    if (repeated) next
     
     # Detect sub-sections (e.g., "Parameters from Final S4 Object:")
     if (grepl(":$", line) && grepl("^[[:space:]]+", original_line)) {
@@ -286,35 +292,35 @@ ExtractStudyParametersTMT <- function(study_params) {
     ruv_separation_metric = ruv_results$"Separation metric", # KIT-227: 'manual' for a manual run
     
     # TMT Protein-level filtering parameters (FIXED: explicit NULL check to handle 0 values)
-    groupwise_percentage_cutoff = if(is.null(s4_prot_filt$groupwise_percentage_cutoff) || is.na(s4_prot_filt$groupwise_percentage_cutoff)) 60 else as.numeric(s4_prot_filt$groupwise_percentage_cutoff),
-    max_groups_percentage_cutoff = if(is.null(s4_prot_filt$max_groups_percentage_cutoff) || is.na(s4_prot_filt$max_groups_percentage_cutoff)) 60 else as.numeric(s4_prot_filt$max_groups_percentage_cutoff),
-    proteins_intensity_cutoff_percentile = if(is.null(s4_prot_filt$proteins_intensity_cutoff_percentile) || is.na(s4_prot_filt$proteins_intensity_cutoff_percentile)) 1 else as.numeric(s4_prot_filt$proteins_intensity_cutoff_percentile),
-    protein_grouping_variable = s4_prot_rep_filt$grouping_variable %||% "group",
+    groupwise_percentage_cutoff = suppressWarnings(as.numeric(s4_prot_filt$groupwise_percentage_cutoff %||% NA)),
+    max_groups_percentage_cutoff = suppressWarnings(as.numeric(s4_prot_filt$max_groups_percentage_cutoff %||% NA)),
+    proteins_intensity_cutoff_percentile = suppressWarnings(as.numeric(s4_prot_filt$proteins_intensity_cutoff_percentile %||% NA)),
+    protein_grouping_variable = s4_prot_rep_filt$grouping_variable %||% NA_character_,
     
     # Protein accession cleanup parameters
-    accession_delimiter = s4_accession$delim %||% ";",
+    accession_delimiter = s4_accession$delim %||% accession_cleanup$"Delimiter Used" %||% NA,
     
     # Normalisation method
-    normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% "cyclicloess",
+    normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% NA_character_,
     
     # RUV parameters (FIXED: explicit NULL check)
-    ruv_number_k = if(is.null(s4_ruv$ruv_number_k) || is.na(s4_ruv$ruv_number_k)) 2 else as.numeric(s4_ruv$ruv_number_k),
+    ruv_number_k = suppressWarnings(as.numeric(s4_ruv$ruv_number_k %||% NA)), # NA = not recorded
     
     # DE Analysis S4 parameters (FIXED: explicit NULL checks)
-    s4_de_q_val_thresh = if(is.null(s4_de$de_q_val_thresh) || is.na(s4_de$de_q_val_thresh)) 0.05 else as.numeric(s4_de$de_q_val_thresh),
+    s4_de_q_val_thresh = suppressWarnings(as.numeric(s4_de$de_q_val_thresh %||% NA)),
     s4_de_treat_lfc_cutoff = suppressWarnings(as.numeric(s4_de$treat_lfc_cutoff %||% NA_real_)), # KIT-236: NA = not recorded
-    s4_ebayes_trend = as.logical(s4_de$eBayes_trend %||% TRUE),
-    s4_ebayes_robust = as.logical(s4_de$eBayes_robust %||% TRUE),
-    s4_formula_string = s4_de$formula_string %||% "~ 0 + group",
+    s4_ebayes_trend = as.logical(s4_de$eBayes_trend %||% NA),
+    s4_ebayes_robust = as.logical(s4_de$eBayes_robust %||% NA),
+    s4_formula_string = s4_de$formula_string %||% NA_character_,
     
     # UI Parameters (FIXED: explicit NULL checks)
-    ui_de_q_value_threshold = if(is.null(ui_de$q_value_threshold) || is.na(ui_de$q_value_threshold)) 0.05 else as.numeric(ui_de$q_value_threshold),
+    ui_de_q_value_threshold = suppressWarnings(as.numeric(ui_de$q_value_threshold %||% NA)),
     ui_de_log_fold_change_cutoff = suppressWarnings(as.numeric(ui_de$log_fold_change_cutoff %||% NA_real_)), # KIT-236: NA = not recorded
     ui_de_treat_enabled = suppressWarnings(as.logical(ui_de$treat_enabled %||% NA)), # KIT-236: NA = not recorded
     
     ui_enrichment_up_lfc = if(is.null(ui_enrich$up_log2fc_cutoff) || is.na(ui_enrich$up_log2fc_cutoff)) 0 else as.numeric(ui_enrich$up_log2fc_cutoff),
     ui_enrichment_down_lfc = if(is.null(ui_enrich$down_log2fc_cutoff) || is.na(ui_enrich$down_log2fc_cutoff)) 0 else as.numeric(ui_enrich$down_log2fc_cutoff),
-    ui_enrichment_q_value_cutoff = if(is.null(ui_enrich$q_value_cutoff) || is.na(ui_enrich$q_value_cutoff)) 0.05 else as.numeric(ui_enrich$q_value_cutoff),
+    ui_enrichment_q_value_cutoff = suppressWarnings(as.numeric(ui_enrich$q_value_cutoff %||% NA)),
     ui_enrichment_organism_selected = ui_enrich$organism_selected,
     ui_enrichment_database_source = ui_enrich$database_source %||% "N/A",
     
@@ -382,13 +388,15 @@ SAMPLE DETAILS
 # UPDATED: Method details for TMT workflow - protein-level processing
 FormatMethodDetailsTMT <- function(numbers) {
   # Use TMT-specific parameters (FIXED: explicit NULL check for 0 values)
-  groupwise_cutoff <- if(is.null(numbers$groupwise_percentage_cutoff) || is.na(numbers$groupwise_percentage_cutoff)) 60 else as.numeric(numbers$groupwise_percentage_cutoff)
-  max_groups_cutoff <- if(is.null(numbers$max_groups_percentage_cutoff) || is.na(numbers$max_groups_percentage_cutoff)) 60 else as.numeric(numbers$max_groups_percentage_cutoff)
-  intensity_cutoff_pct <- if(is.null(numbers$proteins_intensity_cutoff_percentile) || is.na(numbers$proteins_intensity_cutoff_percentile)) 1 else as.numeric(numbers$proteins_intensity_cutoff_percentile)
-  norm_method <- numbers$normalisation_method %||% "cyclicloess"
-  # KIT-236 (B2, I12): "none" says no normalisation was applied; the sentence of a method applied is unchanged.
-  norm_text <- if (identical(as.character(norm_method), "none")) "no between-sample normalisation was applied." else
-    glue::glue("between-sample \nnormalisation was performed using the '{norm_method}' method from the 'limma' \nR package (Ritchie et al., 2015). This normalisation approach adjusts for \nsystematic technical variation while preserving biological differences.", .trim = FALSE)
+  groupwise_cutoff <- MultiScholaR:::reportShareText(numbers$groupwise_percentage_cutoff)
+  max_groups_cutoff <- numbers$max_groups_percentage_cutoff %||% NA
+  intensity_cutoff_pct <- numbers$proteins_intensity_cutoff_percentile %||% NA
+  norm_method <- numbers$normalisation_method %||% NA
+  # KIT-236 (B2, I12): "none" says no normalisation was applied; a method that was not recorded is said to be so.
+  norm_text <- if (!MultiScholaR:::reportRecorded(norm_method)) {
+    "The between-sample normalisation method is not recorded for this analysis."
+  } else if (identical(as.character(norm_method), "none")) "No between-sample normalisation was applied." else
+    glue::glue("Between-sample normalisation was performed using the '{norm_method}' method from the 'limma' R package (Ritchie et al., 2015).")
   
   # RUV parameters from new structure
   best_k_val <- numbers$best_k %||% "auto-determined"
@@ -396,91 +404,64 @@ FormatMethodDetailsTMT <- function(numbers) {
   num_neg_ctrl_val <- numbers$num_neg_ctrl %||% "auto-determined"
   
   # Generate FASTA text BEFORE glue block (with robust NULL checks)
-  fasta_text <- tryCatch({
-    if (!is.null(numbers$fasta_format) && !is.na(numbers$fasta_format) && nzchar(numbers$fasta_format)) {
-      if (numbers$fasta_format == "standard_uniprot") {
-        "Protein identifications were validated against a standard UniProt FASTA database, providing comprehensive protein metadata including evidence levels, reviewed status, gene names, and isoform information. This metadata was used to select the highest-quality protein identifications during accession cleanup."
-      } else {
-        paste0("Protein identifications were validated against a ", numbers$fasta_format, 
-               " FASTA database containing ", numbers$fasta_num_sequences %||% "N/A", 
-               " sequences. Note that comprehensive UniProt metadata (protein evidence levels, reviewed status) was not available for this reference database, and accession selection was based primarily on sequence length and alphabetical ordering.")
-      }
-    } else {
-      "Protein identifications were validated against the provided FASTA reference database to ensure accurate annotation."
-    }
-  }, error = function(e) {
-    "Protein identifications were validated against the provided FASTA reference database to ensure accurate annotation."
-  })
+  qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
+  batch_check_text <- if (isTRUE(qc$complete)) paste(
+    "At each stage of the data normalisation, the samples were checked for batch effects using principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots, and the distribution of Pearson correlation between replicate samples within groups.") else
+    MultiScholaR:::reportBatchChecksUnknownText()
+  fasta_text <- MultiScholaR:::reportFastaText(qc, numbers$fasta_format, numbers$fasta_num_sequences,
+    numbers$accession_cleanup_applied)
   
   # Generate accession cleanup text BEFORE glue block (with robust NULL checks)
-  accession_cleanup_text <- tryCatch({
-    cleanup_applied_val <- numbers$accession_cleanup_applied %||% "FALSE"
-    # Handle character "TRUE"/"FALSE" or logical TRUE/FALSE
-    cleanup_applied <- if (is.character(cleanup_applied_val)) {
-      tolower(cleanup_applied_val) == "true"
+  accession_applied_text <- local({
+    # Check metadata availability
+    has_evidence_val <- numbers$fasta_has_protein_evidence %||% "FALSE"
+    has_metadata <- if (is.character(has_evidence_val)) {
+      tolower(has_evidence_val) == "true"
     } else {
-      isTRUE(cleanup_applied_val)
+      isTRUE(has_evidence_val)
     }
     
-    if (cleanup_applied) {
-      # Check metadata availability
-      has_evidence_val <- numbers$fasta_has_protein_evidence %||% "FALSE"
-      has_metadata <- if (is.character(has_evidence_val)) {
-        tolower(has_evidence_val) == "true"
-      } else {
-        isTRUE(has_evidence_val)
-      }
-      
-      metadata_basis <- if (has_metadata) {
-        "protein evidence levels, sequence length, and database annotation quality"
-      } else {
-        "sequence length and alphabetical ordering"
-      }
-      
-      paste0("Protein groups containing multiple accessions (separated by '", 
-             numbers$accession_delimiter %||% ";", 
-             "' delimiters) were resolved by selecting the best representative protein based on ",
-             metadata_basis, 
-             ". Quantitative values for proteins within the same group were aggregated using the '",
-             numbers$accession_aggregation_method %||% "mean",
-             "' method, reducing ",
-             numbers$accession_proteins_before %||% "N/A",
-             " protein groups to ",
-             numbers$accession_proteins_after %||% "N/A",
-             " unique protein identifications.")
+    metadata_basis <- if (has_metadata) {
+      "protein evidence levels, sequence length, and database annotation quality"
     } else {
-      "Protein accessions were cleaned and validated to ensure accurate annotation and to select the best representative protein ID when multiple accessions were present."
+      "sequence length and alphabetical ordering"
     }
-  }, error = function(e) {
-    "Protein accessions were cleaned and validated to ensure accurate annotation and to select the best representative protein ID when multiple accessions were present."
+    
+    MultiScholaR:::reportAccessionAggregatedText(qc, metadata_basis, numbers$accession_delimiter,
+      numbers$accession_aggregation_method, numbers$accession_proteins_before, numbers$accession_proteins_after)
   })
+  accession_cleanup_text <- MultiScholaR:::reportAccessionText(qc, accession_applied_text,
+    numbers$accession_cleanup_applied)
   
   # Generate protein count text BEFORE glue block
   qc_count_text <- if(!is.null(numbers$protein_count_qc) && !is.na(numbers$protein_count_qc)) {
-    paste0(" After quality control filtering, ", numbers$protein_count_qc, " proteins remained for normalisation.")
+    paste0(" After quality control filtering, ", MultiScholaR:::reportCounted(as.numeric(numbers$protein_count_qc), "protein"),
+      " remained for normalisation.")
   } else {
     ""
   }
   
   ruv_count_text <- if(isTRUE(numbers$ruv_applied) && !is.null(numbers$protein_count_ruv) && !is.na(numbers$protein_count_ruv)) { # KIT-227: only after RUV
     paste0(" Following RUV-III batch correction and subsequent missing value cleanup, ", 
-           numbers$protein_count_ruv, " proteins were retained for differential abundance analysis.")
+           MultiScholaR:::reportCounted(as.numeric(numbers$protein_count_ruv), "protein"), " remained for differential abundance analysis.")
   } else {
     ""
   }
   
   # Generate cross-group filtering text BEFORE glue block (KIT-055: one rule, stated once)
-  cross_groups_text <- if(max_groups_cutoff == 0) {
+  cross_groups_text <- if (is.na(max_groups_cutoff)) {
+    "the share of experimental groups in which a protein was allowed to fail is not recorded."
+  } else if (max_groups_cutoff == 0) {
     "a protein was retained only if it passed in every experimental group."
   } else {
     paste0("a protein was retained if the share of experimental groups in which it failed did not exceed the allowed share, ", max_groups_cutoff, "% (shown rounded to three decimals).")
   }
-  ordinal_suffix <- function(n) { n <- suppressWarnings(as.integer(round(as.numeric(n)))); if (is.na(n)) return("th")
-    if (n %% 100 %in% 11:13) "th" else switch(as.character(n %% 10), "1" = "st", "2" = "nd", "3" = "rd", "th") }
-  intensity_cutoff_suffix <- ordinal_suffix(intensity_cutoff_pct)
+  intensity_cutoff_suffix <- sub("^[0-9.]+|^NA", "", MultiScholaR:::reportOrdinal(intensity_cutoff_pct))
   # KIT-280: the sentence on values at or below the intensity threshold follows the record's marker
   # (`threshold_values_in_filter`; R/func_prot_qc_filtering_helpers.R).
-  threshold_values_text <- MultiScholaR:::proteinThresholdValuesSentence(numbers$threshold_values_rule,
+  threshold_values_text <- if (is.na(intensity_cutoff_pct)) {
+    "How low intensities were counted is not recorded (no intensity percentile is recorded)."
+  } else MultiScholaR:::proteinThresholdValuesSentence(numbers$threshold_values_rule,
     isTRUE(numbers$record_present), intensity_cutoff_pct, intensity_cutoff_suffix,
     earlier = paste0("Intensities below the \n", intensity_cutoff_pct, intensity_cutoff_suffix,
       " percentile of all intensities in the table were treated as missing."))
@@ -546,7 +527,7 @@ FormatMethodDetailsTMT <- function(numbers) {
       "protein abundances between different samples. ", ruv_detail
     )
   } else if (isFALSE(ruv_applied_val)) {
-    "RUV-III batch correction was not applied. The analysis proceeded directly with normalised data for differential abundance analysis."
+    "RUV-III batch correction was not applied."
   } else {
     "Whether RUV-III batch correction was applied is not recorded for this analysis."
   }
@@ -607,6 +588,24 @@ FormatMethodDetailsTMT <- function(numbers) {
     }
   }
 
+  protein_lead_text <- MultiScholaR:::reportProteinFilterLead(qc)
+  duplicate_text <- MultiScholaR:::reportDuplicateText(qc)
+  protein_filter_done <- isTRUE(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied)
+  correlation_text <- MultiScholaR:::reportCorrelationText(qc)
+  log2_text <- MultiScholaR:::reportImportLog2Text(qc)
+  normalisation_removed_text <- MultiScholaR:::reportNormalisationRemovedText(qc, c("normalized", "ruv_corrected"))
+  protein_filter_text <- MultiScholaR:::reportStepText(qc, "protein_intensity_filtered", c(
+    if (protein_filter_done) "Proteins were then filtered on missing values within experimental groups. ", glue::glue(
+    "{threshold_values_text} ",
+    "Within each group a protein failed if the share of its values that were missing exceeded the allowed share, ",
+    "{groupwise_cutoff}; {cross_groups_text}")), "The protein missing-value filter",
+    rule_if_unknown = TRUE)
+  if (is.na(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied) &&
+      !MultiScholaR:::reportRecorded(numbers$proteins_intensity_cutoff_percentile)) {
+    protein_filter_text <- MultiScholaR:::reportProteinFilterUnknownText()
+  }
+  protein_replicate_text <- MultiScholaR:::reportProteinReplicateText(qc)
+
   glue::glue("
 METHOD DETAILS  
 
@@ -615,37 +614,29 @@ SOP reference: [to be completed by the analyst].
 
 **Data import and protein quantification**
 
-{import_text}
+{import_text} {log2_text}
 
 **Protein quality control and filtering**
 
-Protein identifications were filtered to ensure high-confidence quantification 
-and reliable downstream statistical analysis. 
+{protein_lead_text}
 
 **FASTA reference and protein accession cleanup**
 
 {fasta_text}
 
-{accession_cleanup_text} Duplicate protein entries were removed to prevent redundancy in quantification.{mixed_species_text}
+{accession_cleanup_text} {duplicate_text}{mixed_species_text}
 
-Proteins were then filtered on missing values within experimental groups. {threshold_values_text} 
-Within each group a protein failed if the share of its values that were missing exceeded the allowed share, {groupwise_cutoff}% (shown rounded to three decimals); {cross_groups_text}
+{protein_filter_text}
 
-Proteins appearing in only one replicate across all groups were also excluded 
-to ensure measurement reproducibility and reliable quantification across biological 
-replicates.{qc_count_text}
+{protein_replicate_text}{qc_count_text}
 
 **Normalisation and batch effect correction**
 
-Using the protein intensity matrix, zero values were replaced with NA to denote 
-missing values. The data matrix was log (base 2) transformed and {norm_text}
+{norm_text} {normalisation_removed_text}
 
 {numbers$ruv_design_methods %||% ruv_text}{ruv_count_text}
 
-At each stage of the data normalisation, the samples were checked for batch effects 
-using principal component analysis (PCA) plots, box plots of the principal component scores, relative 
-log-expression (RLE) plots, and the distribution of Pearson correlation between 
-replicate samples within groups. These quality control visualisations allow 
+{batch_check_text} {correlation_text} These quality control visualisations allow 
 assessment of technical variation removal while ensuring biological signal is 
 retained.
 
@@ -678,7 +669,8 @@ FormatRuvFactorsDesignRow <- function(qc_figures_dir = get0("report_qc_figures_d
 # UPDATED: Results function - focuses on correlation data (conditional on RUV status, same for TMT and DIA)
 FormatResults <- function(correlation_data,
                          figures_dir = file.path(results_dir, "protein_qc"),
-                         ruv_applied = TRUE) {
+                         ruv_applied = TRUE, norm_method = NA) {
+  centre_stage <- MultiScholaR:::reportNormalisedStageText(norm_method)
   ruv_state <- if (isTRUE(ruv_applied)) TRUE else if (isFALSE(ruv_applied)) FALSE else NA # KIT-227: NA = not recorded
   factors_row <- FormatRuvFactorsDesignRow() # KIT-327
   # KIT-055: the text describes what Figure 1 contains; it makes no claim about what this dataset's panels show.
@@ -688,7 +680,7 @@ FormatResults <- function(correlation_data,
 Quality Control  
 
 Figure 1 shows four quality-control views at three stages of processing: after log2 transformation
-(left column: panels a, d, g, j), after between-sample normalisation (centre column: b, e, h, k) and
+(left column: panels a, d, g, j), {centre_stage} (centre column: b, e, h, k) and
 after RUVIII-C correction (right column: c, f, i, l){factors_row$clause}.  
 • Principal component analysis (panels a-c): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
 • Principal component scores by group (panels d-f): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-c plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
@@ -717,7 +709,7 @@ by the analyst; this report draws no automated conclusion from them. ",
 Quality Control  
 
 Figure 1 shows four quality-control views at two stages of processing: after log2 transformation
-(left column: panels a, c, e, g) and after between-sample normalisation (right column: b, d, f, h).
+(left column: panels a, c, e, g) and {centre_stage} (right column: b, d, f, h).
 RUV-III correction was not applied to this dataset.  
 • Principal component analysis (panels a-b): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
 • Principal component scores by group (panels c-d): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-b plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
@@ -750,15 +742,18 @@ generated automatically.]  ",
 # UPDATED: DE details using new UI and S4 parameters
 FormatDEDetails <- function(numbers) {
   # Get UI parameters with S4 fallbacks
-  ui_q_val_thresh <- numbers$ui_de_q_value_threshold %||% numbers$s4_de_q_val_thresh %||% 0.05
+  ui_q_val_thresh <- MultiScholaR:::reportValue(Find(MultiScholaR:::reportRecorded,
+    list(numbers$ui_de_q_value_threshold, numbers$s4_de_q_val_thresh)))
   # KIT-325 (VAL-714): the wording follows the method that decided significance. DRAFT WORDING FOR THE OWNER.
   q_noun <- ReportQNoun(numbers)
   q_nouns <- ReportQNoun(numbers, plural = TRUE)
   
   # S4 parameters
-  ebayes_trend_val <- numbers$s4_ebayes_trend %||% TRUE
-  ebayes_robust_val <- numbers$s4_ebayes_robust %||% TRUE
-  formula_string_val <- numbers$s4_formula_string %||% "~ 0 + group"
+  ebayes_trend_val <- numbers$s4_ebayes_trend %||% NA
+  ebayes_robust_val <- numbers$s4_ebayes_robust %||% NA
+  formula_string_val <- numbers$s4_formula_string %||% NA
+  formula_words <- if (MultiScholaR:::reportRecorded(formula_string_val))
+    paste0("using the formula '", formula_string_val, "'") else "(the model formula is not recorded)"
 
   # KIT-236 (D20): the fold-change threshold as it was tested (the record's model, else the DA UI block, else the cutoff).
   treat_state <- ReportTreatState(numbers)
@@ -767,11 +762,18 @@ FormatDEDetails <- function(numbers) {
   pvalue_text <- ReportPvalueClause(treat_state)
   # KIT-236 (D11): the FDR method of each comparison where the record names it, else the rule.
   fdr_text <- ReportFdrSentence(numbers)
+  plots_base <- get0("report_publication_figures_dir", ifnotfound = NULL)
+  volcano_text <- MultiScholaR:::reportVolcanoText(3, q_noun, ui_q_val_thresh, treat_state,
+    ReportFoldChangeCriterion(treat_state), if (!is.null(plots_base)) file.path(plots_base, "Volcano_Plots"),
+    "differentially expressed proteins")
   # KIT-331 (VAL-810): the residual degrees of freedom of the DA model, from the analysis record (a paragraph, or nothing for a record without it)
   residual_df_text <- MultiScholaR:::daResidualDfReportParagraph(get0("report_source_dir", ifnotfound = NULL), "proteins")
   # KIT-236 (D10): the technical-replicate block, when the record holds it.
   block_text <- ReportBlockClause(numbers, per_assay = FALSE)
   
+  matrix_text <- MultiScholaR:::reportDaMatrixText(numbers$report_facts$ruv_declared, numbers$ruv_applied,
+    numbers$normalisation_method)
+
   trend_robust <- c()
   if(isTRUE(ebayes_trend_val)) trend_robust <- c(trend_robust, "trended")
   if(isTRUE(ebayes_robust_val)) trend_robust <- c(trend_robust, "robust")
@@ -781,21 +783,22 @@ FormatDEDetails <- function(numbers) {
   } else {
     "A standard empirical Bayes analysis was performed."
   }
+  if (anyNA(c(ebayes_trend_val, ebayes_robust_val))) {
+    trend_robust_text <- "Whether the empirical Bayes step used the trended and robust settings is not recorded."
+  }
   
   glue::glue("
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
-Differential abundance analysis of proteins was performed using the adjusted 
-abundance matrix for the comparisons defined in the contrast table. The 'limma' R 
-package (Ritchie et al., 2015) was used. A linear model was fitted using the formula '{formula_string_val}' with the 
+Differential abundance analysis of proteins was performed {matrix_text},
+for the comparisons defined in the contrast table. The 'limma' R 
+package (Ritchie et al., 2015) was used. A linear model was fitted {formula_words} with the 
 'lmFit' function, and {pvalue_text}.{block_text} 
 {trend_robust_text} {fdr_text} 
 {treat_desc} Significant differentially expressed proteins were defined as those 
 with {q_nouns} less than {ui_q_val_thresh}.
 
-Volcano plots of differentially expressed proteins across all groups are shown 
-in Figure 3, with a threshold of {q_noun} < {ui_q_val_thresh} and no log fold-change 
-threshold. Full details of all proteins are provided in the supplementary results
+{volcano_text} Full details of all proteins are provided in the supplementary results
 table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{residual_df_text}",
 .trim = FALSE)
 }
@@ -814,7 +817,7 @@ FormatGOEnrichment <- function(numbers, findings = "") {
   # Get UI enrichment parameters
   up_lfc_val <- numbers$ui_enrichment_up_lfc %||% 0
   down_lfc_val <- numbers$ui_enrichment_down_lfc %||% 0
-  q_val_cutoff_val <- numbers$ui_enrichment_q_value_cutoff %||% 0.05
+  q_val_cutoff_val <- MultiScholaR:::reportValue(numbers$ui_enrichment_q_value_cutoff)
   database_source_val <- numbers$ui_enrichment_database_source %||% "N/A"
 
   taxon_info <- if (!is.na(taxon_id_val)) glue::glue(" (NCBI Taxonomy ID: {taxon_id_val})") else ""
@@ -825,7 +828,9 @@ FormatGOEnrichment <- function(numbers, findings = "") {
   )
 
   # Text for LFC cutoffs used to define gene sets
-  lfc_text <- if (up_lfc_val > 0 || down_lfc_val < 0) {
+  lfc_text <- if (isTRUE(numbers$record_missing)) {
+      "• The fold change cutoff is not recorded."
+  } else if (up_lfc_val > 0 || down_lfc_val < 0) {
       glue::glue(
           "• Upregulated proteins were defined as those with a log2 fold-change > {up_lfc_val}. ",
           "Downregulated proteins were defined as those with a log2 fold-change < {down_lfc_val}."
@@ -861,7 +866,7 @@ FormatGOEnrichment <- function(numbers, findings = "") {
 
   if (is_clusterprofiler || is_gprofiler) {
     # KIT-173 (B15): the cutoffs the kernel applies (log2FC > up, log2FC < -down, among DA q-values below the cutoff).
-    lfc_text <- if (up_lfc_val > 0 || abs(down_lfc_val) > 0) glue::glue("• Up-regulated proteins were those with a log2 fold-change above {up_lfc_val} and down-regulated proteins those below -{abs(down_lfc_val)}, among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}.") else glue::glue("• Up- and down-regulated proteins were those with a positive or negative log2 fold-change among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}; no fold-change cutoff was applied.")
+    lfc_text <- if (isTRUE(numbers$record_missing)) "• The fold-change cutoff of the up- and down-regulated proteins is not recorded." else if (up_lfc_val > 0 || abs(down_lfc_val) > 0) glue::glue("• Up-regulated proteins were those with a log2 fold-change above {up_lfc_val} and down-regulated proteins those below -{abs(down_lfc_val)}, among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}.") else glue::glue("• Up- and down-regulated proteins were those with a positive or negative log2 fold-change among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}; no fold-change cutoff was applied.")
   }
   if (is_clusterprofiler) {
     # KIT-173 (D3, D7): the route's sets, family, significance flag and background, as the run recorded them.
@@ -978,6 +983,12 @@ FormatGOEnrichment <- function(numbers, findings = "") {
       "proteins and may be unstable.")
   }
   
+  # Without the record the settings of the enrichment run are not known: none is stated.
+  if (isTRUE(numbers$record_missing)) {
+    parameter_bullets <- "• The fold-change cutoff, the enrichment cutoff and the background are not recorded."
+    enrichment_tool_text <- "The enrichment tool, the term family and the significance rule are not recorded for this analysis."
+  }
+
   glue::glue("
 GO ENRICHMENT ANALYSIS
 
@@ -1227,6 +1238,7 @@ ReportTreatSentence <- function(treat) {
 #' The noun the report uses for the deciding adjusted value (KIT-325, VAL-714). It is computed from the record fact, at top
 #' level, so every text function sees it. DRAFT WORDING FOR THE OWNER.
 ReportQNoun <- function(numbers, plural = FALSE) {
+  if (isTRUE(numbers$record_missing)) return(if (plural) "q-values or adjusted p-values" else "q-value or adjusted p-value")
   bh <- any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)
   if (bh) {
     if (plural) "adjusted p-values (Benjamini-Hochberg)" else "adjusted p-value (Benjamini-Hochberg)"
@@ -1238,17 +1250,18 @@ ReportQNoun <- function(numbers, plural = FALSE) {
 #' The definition of a significant feature (D21)
 ReportSignificanceSentence <- function(treat, q_value, features, q_noun = "q-value") {
   if (identical(treat$state, "treat") && !is.na(treat$cutoff)) {
-    return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
+    return(paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ", q_value,
       " and an absolute log2 fold change of at least ", treat$cutoff, "."))
   }
-  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ",
+  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ",
     q_value, "."))
-  paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
+  paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ", q_value,
     "; whether a fold-change threshold also applied is not recorded.")
 }
 
 #' The false discovery rate sentence (D11): per comparison where the record names the method, else the rule
 ReportFdrSentence <- function(numbers) {
+  if (isTRUE(numbers$record_missing)) return("How the false discovery rate was estimated is not recorded for this analysis.")
   facts <- numbers$report_facts
   fdr <- facts$fdr
   if (is.null(fdr) || !nrow(fdr)) {
@@ -1547,7 +1560,8 @@ Main <- function() {
       method_details = paste0(FormatMethodDetailsTMT(analysis_results$numbers),
         if (is.character(analysis_results$numbers$record_defaults_note) && !is.na(analysis_results$numbers$record_defaults_note))
           analysis_results$numbers$record_defaults_note else ""),
-      results        = FormatResults(correlation_data, ruv_applied = analysis_results$numbers$ruv_applied %||% NA), # KIT-227: NA = not recorded
+      results        = FormatResults(correlation_data, ruv_applied = analysis_results$numbers$ruv_applied %||% NA, # KIT-227: NA = not recorded
+        norm_method = analysis_results$numbers$normalisation_method %||% NA),
       interpretation = FormatAnalystInterpretation(),
       de_details     = FormatDEDetails(analysis_results$numbers),
       de_summary     = de_summary_text,
@@ -1603,14 +1617,14 @@ if(file.exists(composite_qc_fig_path)) {
 # not draw). The run writes their letters and figures beside the combined QC figure when it builds it
 # (`<omic>_composite_QC_figure.placeholders`), and Copy carries the file beside the figure this report shows. No such
 # file, or no combined figure: nothing is printed and the report is as before.
-FormatPlaceholderPanels <- function(qc_figures_dir, omic_type) {
+FormatPlaceholderPanels <- function(qc_figures_dir, omic_type, norm_method = NA) {
   figure_path <- file.path(qc_figures_dir, paste0(omic_type, "_composite_QC_figure.png"))
   list_path <- file.path(qc_figures_dir, paste0(omic_type, "_composite_QC_figure.placeholders"))
   if (!file.exists(figure_path) || !file.exists(list_path)) return("")
   rows <- strsplit(readLines(list_path, warn = FALSE), "\t", fixed = TRUE)
   rows <- Filter(function(row) length(row) == 2L && nzchar(row[[1L]]), rows)
   if (!length(rows)) return("")
-  stages <- c(pre_norm = "after log2 transformation", post_norm = "after between-sample normalisation",
+  stages <- c(pre_norm = "after log2 transformation", post_norm = MultiScholaR:::reportNormalisedStageText(norm_method),
     ruv_corrected = "after RUVIII-C correction")
   kinds <- c(pca = "principal component analysis", density = "principal component scores by group", rle = "relative log expression",
     correlation = "Pearson correlation")
@@ -1629,7 +1643,8 @@ FormatPlaceholderPanels <- function(qc_figures_dir, omic_type) {
     " could not be drawn by the application; ", if (length(items) == 1L) "it shows" else "each shows",
     " a note giving the reason instead of the plot.")
 }
-qc_placeholder_text <- FormatPlaceholderPanels(report_qc_figures_dir, params$omic_type)
+qc_placeholder_text <- FormatPlaceholderPanels(report_qc_figures_dir, params$omic_type,
+    results_data$numbers$normalisation_method %||% NA)
 if (nzchar(qc_placeholder_text)) cat("\n\n", qc_placeholder_text, "\n\n", sep = "")
 ```
 
@@ -1660,7 +1675,8 @@ if(dir.exists(num_sig_dir)) {
 ```
 
 ```{r NumSigDE Caption, echo=FALSE, results='asis'}
-cat("*Figure 2: Number of significant differentially expressed proteins for each comparison.*\n\n")
+if (length(list.files(file.path(report_publication_figures_dir, "NumSigDaMolecules"),
+    pattern = "[.]png$", ignore.case = TRUE))) cat("*Figure 2: Number of significant differentially expressed proteins for each comparison.*\n\n")
 ```
 
 ```{r grid_layout, echo=FALSE, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
@@ -1680,7 +1696,8 @@ if(dir.exists(volcano_plots_dir)) {
 ```
 
 ```{r Volcano Plot Caption, echo=FALSE, results='asis'}
-cat("*Figure 3: Volcano plots of differentially expressed proteins one per comparison.*\n\n")
+if (length(list.files(file.path(report_publication_figures_dir, "Volcano_Plots"),
+    pattern = "[.](png|jpg|jpeg)$", ignore.case = TRUE))) cat("*Figure 3: Volcano plots of differentially expressed proteins one per comparison.*\n\n")
 ```
 
 # Analyst interpretation
@@ -1722,7 +1739,8 @@ if(dir.exists(enrichment_plots_dir)) {
 ```
 
 ```{r Go Enrichment Caption, echo=FALSE, eval=enrichment_ran, results='asis'}
-cat("*Figure 4: GO enrichment results by comparison and direction. Plots are ordered alphabetically by comparison and direction.*\n\n")
+if (length(list.files(file.path(report_publication_figures_dir, "Enrichment_Plots"),
+    pattern = "[.](png|jpg|jpeg)$", ignore.case = TRUE))) cat("*Figure 4: GO enrichment results by comparison and direction. Plots are ordered alphabetically by comparison and direction.*\n\n")
 ```
 
 # Software and build
@@ -1734,7 +1752,7 @@ if (isTRUE(results_data$numbers$record_present)) {
     results_data$numbers$software_version, results_data$numbers$source_commit, results_data$numbers$build,
     results_data$numbers$r_version, results_data$numbers$blas))
 } else {
-  cat(sprintf("Repository: %s  \nBranch: %s  \nCommit: %s  \nGit Timestamp: %s  \n",
-    results_data$numbers$repository, results_data$numbers$branch, results_data$numbers$commit, results_data$numbers$git_timestamp))
+  git_text <- MultiScholaR:::reportGitText(results_data$numbers)
+  cat(if (nzchar(git_text)) git_text else "The software build is not recorded for this analysis.\n")
 }
 ```

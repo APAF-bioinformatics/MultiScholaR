@@ -2016,6 +2016,31 @@ reportTechRepUnrecordedText <- function(ids) {
     " How technical replicates were modelled was not recorded for these results."
 }
 
+#' Was this report made without the analysis record, because the record could not be made? A marker left beside a
+#' record (R stopped during a report) does not count.
+#' @noRd
+reportMadeWithoutRecord <- function(source_dir) {
+    length(source_dir) == 1L && file.exists(file.path(source_dir, ".report_without_record")) &&
+        !file.exists(file.path(source_dir, "analysis_record.json"))
+}
+
+#' The report's settings when the record could not be made: without it, the values of study_parameters.txt for
+#' these settings may be defaults, so each is "not recorded" (NA) and `record_missing` says why.
+#' @noRd
+reportUnknownSettings <- function(params) {
+    unknown <- c("ruv_applied", "ruv_number_k", "best_k", "best_percentage", "separation_score", "composite_score",
+        "num_neg_ctrl", "ruv_grouping_variable", "ruv_separation_metric",
+        "s4_formula_string", "da_formula_used", "s4_ebayes_trend", "s4_ebayes_robust",
+        "s4_de_q_val_thresh", "ui_de_q_value_threshold", "s4_de_treat_lfc_cutoff", "ui_de_log_fold_change_cutoff",
+        "ui_de_treat_enabled", "ui_enrichment_up_lfc", "ui_enrichment_down_lfc", "ui_enrichment_q_value_cutoff",
+        "qvalue_threshold", "proteotypic_peptide_only", "intensity_cutoff_percentile", "proportion_samples_below_cutoff",
+        "missing_values_cutoff", "proteins_intensity_cutoff_percentile", "max_groups_percentage_cutoff",
+        "min_peptidoforms_per_protein", "min_peptides_per_protein", "min_peptides_per_sample")
+    params[unknown] <- list(NA)
+    params$record_missing <- TRUE
+    params
+}
+
 #' Overlay a report's parameters with the analysis record (KIT-033). Without a record the parameters are
 #' returned unchanged. With one, every report variable the record carries takes the record's value, and the
 #' variables neither the record nor `study_parameters.txt` carries are named in `record_defaults_note`: the
@@ -2025,7 +2050,10 @@ reportTechRepUnrecordedText <- function(ids) {
 #' @param study_params The parsed `study_parameters.txt` (`ReadStudyParamsNew`).
 #' @noRd
 workflowRecordReportParameters <- function(record_path, params, study_params = list()) {
-    if (!file.exists(record_path)) return(params)
+    if (!file.exists(record_path)) {
+        if (reportMadeWithoutRecord(dirname(record_path))) return(reportUnknownSettings(params))
+        return(params)
+    }
     record <- jsonlite::read_json(record_path, simplifyVector = FALSE)
     from_record <- function(operation, name) {
         parameters <- if (identical(operation, "DA")) record$analyses$differential_abundance$parameters else {
@@ -2073,7 +2101,8 @@ workflowRecordReportParameters <- function(record_path, params, study_params = l
         } else if (kind %in% c("software", "outcomes", "model")) {
             # A record without the field (written before KIT-038) leaves the report's own value, or "not recorded".
             if (is.null(params[[variable]])) params[[variable]] <- "not recorded"
-        } else if (!is.null(source$file) && is.null(file_params[[source$file[[1L]]]][[source$file[[2L]]]]) && !is.null(params[[variable]])) {
+        } else if (!is.null(source$file) && is.null(file_params[[source$file[[1L]]]][[source$file[[2L]]]]) && !is.null(params[[variable]]) &&
+            !all(is.na(params[[variable]]))) {
             shown <- c(shown, sprintf("%s = %s", variable, paste(format(params[[variable]]), collapse = ", ")))
         }
     }

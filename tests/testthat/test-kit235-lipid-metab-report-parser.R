@@ -205,7 +205,7 @@ test_that("KIT-235 T4: the single RUV form (L1) reaches the Methods without a fa
     k235ExpectMethods(got, "L1")
     method <- got$content$method_details
     expect_true(k235Has(method, "The dataset contains a single assay: assay_main."))
-    expect_true(k235Has(method, "Data were analyzed on the original intensity scale without log transformation."))
+    expect_true(k235Has(method, "Data were analysed on the original intensity scale without log transformation."))
     expect_true(k235Has(method,
         "RUV correction was applied independently to each assay using the 'group' variable to preserve biological signal."))
     expect_false(k235Has(method, "NA unwanted"))
@@ -240,6 +240,9 @@ k272Substitute <- function(text, old, new) {
     sub(old, new, text, fixed = TRUE)
 }
 
+# Declared edit (audit item: British spelling in the lipidomics and metabolomics method text): applied to the base side.
+k235British <- function(x) gsub("([Nn])ormaliz", "\\1ormalis", gsub("visualiz", "visualis", gsub("analyzed", "analysed", x)))
+
 test_that("KIT-235 T6: '\u2022' and '-' files print the base text, and the same text as the '*' file (M, L1)", {
     for (case in c("M", "L1")) {
         omic <- k235Cases[[case]]$omic
@@ -254,7 +257,7 @@ test_that("KIT-235 T6: '\u2022' and '-' files print the base text, and the same 
             expect_true(k235Has(head$content$method_details, "METHOD DETAILS"), info = info)
             # KIT-236 (declared edit (b)): the Methods changed by design outside the RUV and quality-control paragraphs.
             for (heading in c("Batch Effect Correction", "Quality Control")) {
-                base_paragraph <- k235Paragraph(k235Text(base$content$method_details), heading)
+                base_paragraph <- k235Paragraph(k235British(k235Text(base$content$method_details)), heading)
                 if (identical(heading, "Quality Control")) base_paragraph <- k272Substitute(base_paragraph, k272OldBullet,
                     k272NewBullet[[omic]])
                 expect_identical(k235Paragraph(k235Text(head$content$method_details), heading), base_paragraph,

@@ -83,11 +83,18 @@ trxNormPublicationsLogText <- function(gridValue) {
 # The sequence.
 # ---------------------------------------------------------------------------------------------------------------
 
+#' The log line of the RUVs state.
+#' @noRd
+trxRuvsAppliedLog <- function(k) {
+    if (isTRUE(k == 0)) return("RUVs: no factor added to the design (k = 0; state 'trx_ruvs')")
+    sprintf("RUVs applied: W_1..W_%d added to the design (state 'trx_ruvs')", k)
+}
+
 #' The RUVs step on the products the tab ran (the commit of the managed sequence).
 #' @noRd
 trxNormRuvsStep <- function(logcpm, grid, k) {
     list(operation = "trx_ruvs", parameters = list(logcpm = logcpm, grid = grid), state_name = "trx_ruvs",
-        description = sprintf("RUVs: W_1..W_%d added to the design", k))
+        description = trxRuvsAddedText(k))
 }
 
 #' The managed sequence: the raw figures and TMM/logCPM, then the grid, then the RUVs commit and its figures. Each later
@@ -103,7 +110,7 @@ runTrxNormManaged <- function(binding, runner, manager, settings, normData, conf
             # KIT-129 fourth pass items 3, 4: what the run did, with the RUVs step's check, for the RUV design section.
             omicNormSetRuvDesignResult(normData, trxRuvDesignResult(held$grid_value, result$value$outcomes), "transcriptomics")
             normData$ruv_corrected_obj <- result$stateReference
-            addLog(sprintf("RUVs applied: W_1..W_%d added to the design (state 'trx_ruvs')", held$k))
+            addLog(trxRuvsAppliedLog(held$k))
         }),
         figures("tmm"), figures("ruvs"), omicsManagedProduct("trx_ruv_publication", list(), function(result) invisible(NULL)),
         omicsManagedProduct("trx_composite_figure", list(figure = "normalization_comparison"),
@@ -136,7 +143,7 @@ runTrxNormInProcess <- function(binding, manager, settings, normData, config, ad
         # KIT-129 fourth pass item 5: a declared design has no grid, and a grid of an earlier run is not shown for it.
         normData$ruv_optimization_results <- if (is.null(run$grid$value[["ruv_design", exact = TRUE]])) list(counts = trxNormRuvQcResult(run$grid$value)) else list()
         normData$ruv_corrected_obj <- run$reference
-        addLog(sprintf("RUVs applied: W_1..W_%d added to the design (state 'trx_ruvs')", run$grid$value$chosen$k))
+        addLog(trxRuvsAppliedLog(run$grid$value$chosen$k))
         runTrxNormPublicationsInProcess(manager, experimentPaths, addLog, run$grid$value)
         finish()
     }, error = failed)

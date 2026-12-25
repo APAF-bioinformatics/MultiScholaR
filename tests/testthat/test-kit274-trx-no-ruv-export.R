@@ -142,7 +142,10 @@ k274Env <- function(record, results_dir) {
     env <- new.env(parent = globalenv())
     env$report_results_summary_dir <- results_dir
     env$record <- record
-    keep <- c("ruv", "no_ruv", "export")
+    # Declared edit: the template now also notes whether the record could not be made (it could, here).
+    env$no_record <- FALSE
+    # Declared edit: the template now also notes whether the RUV step is in the record.
+    keep <- c("ruv", "ruv_recorded", "no_ruv", "export")
     for (e in k274Exprs("Project Setup")) {
         if (!is.call(e) || !identical(e[[1L]], as.name("<-"))) next
         target <- if (is.name(e[[2L]])) as.character(e[[2L]]) else ""
@@ -355,7 +358,7 @@ test_that("KIT-274 T6: the report of the record an older build wrote says that n
         paste(class(shown$value), collapse = ","))
     expect_identical(text, K274None)
     expect_false(grepl("was applied", text, fixed = TRUE))
-    expect_identical(shown$out, K274Missing)
+    expect_identical(shown$out, "") # no export recorded: no figure is due
     expect_false(inherits(shown$value, "knit_image_paths"))
 })
 

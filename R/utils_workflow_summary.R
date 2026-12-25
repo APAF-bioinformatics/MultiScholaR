@@ -591,7 +591,15 @@ workflowSummaryFileWritable <- function(path) {
 #' @noRd
 workflowReportWithdrawnSentences <- function() c(
     "Key findings from the GO enrichment analysis are summarised",
-    "Upregulated processes included cellular stress response")
+    "Upregulated processes included cellular stress response",
+    # lipidomics and metabolomics: findings that were never filled in
+    "Key findings from the pathway enrichment analysis are summarized",
+    # LFQ and TMT, DIA-NN, DIA with limpa: removals stated whether or not anything was removed
+    "Duplicate protein entries were removed to prevent redundancy",
+    "were identified and removed to ensure data quality",
+    "Samples with fewer than {min_peptides_sample} peptides were removed to",
+    # transcriptomics: a filter described whether or not it was applied
+    "genes with zero variance across the samples were removed (`r")
 
 #' Replace a project's report template that holds a withdrawn sentence by the packaged one. The earlier file is kept
 #' under a name no file has.
@@ -961,6 +969,8 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
     notify = function(...) NULL) {
     nothing <- function() invisible(NULL)
     manager <- workflowData$state_manager
+    # a marker left by a report during which R stopped does not speak for this one
+    if (!is.null(paths$source_dir)) unlink(file.path(paths$source_dir, ".report_without_record"))
     if (!usesWorkflowReferenceStates(manager) || is.null(paths$source_dir)) return(nothing)
     record <- file.path(paths$source_dir, "analysis_record.json")
     # A record here is a Save's, and the guards above have accepted it as current.
