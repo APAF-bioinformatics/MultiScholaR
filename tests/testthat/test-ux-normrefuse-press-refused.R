@@ -116,7 +116,7 @@ test_that("Revert, the design's imports and Save Design change nothing while a s
         runningStep(session)
         registerOmicsDesignFileChoice(input, session, bus(), list(), NULL, list())
         registerOmicsDesignBuilderObservers(input, output, session, shiny::reactive(NULL), shiny::reactive(NULL), NULL,
-            NULL, list(), list(on_start = function(...) NULL), list(), "x", function(...) NULL)
+            shiny::reactive(list()), list(), list(on_start = function(...) NULL), list(), "x", function(...) NULL)
     }
     shiny::testServer(server, {
         session$flushReact()
