@@ -169,7 +169,7 @@ if (no_record) {
 } else {
   cat(sprintf(paste("RUVIII (ruv::RUVIII) was applied to the TMM logCPM, with the %s and k = %s, for the",
     "integration export only, with the replicate structure M taken from the %s.%s\n"),
-    if (record_sentence) "negative controls of the RUV design" else "RUVs inferred negative controls",
+    if (get0("record_sentence", ifnotfound = FALSE)) "negative controls of the RUV design" else "RUVs inferred negative controls",
     value(export$outcomes$k), if (identical(export$outcomes$ruviii_m_source, "technical_replicate")) "technical replicates" else "group",
     if (get0("da_present", ifnotfound = TRUE)) " The differential expression results do not use it." else ""))
 }
