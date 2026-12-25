@@ -1,0 +1,24 @@
+{
+  "requested_by": "qcrules agent: fourth audit",
+  "label": "samplerole c p1p2 kit247 049e6aabd",
+  "package_commit": "049e6aabd29d9fbfe45ad293e54baa0e8b4c84cb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit247-design-resave.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 300,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
