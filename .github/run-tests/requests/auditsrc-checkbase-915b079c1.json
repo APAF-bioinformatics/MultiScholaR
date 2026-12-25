@@ -1,0 +1,26 @@
+{
+  "requested_by": "independent audit of ux-fix2-samplerole-c-1224: RNA design check on staging",
+  "label": "auditsrc-checkbase-915b079c1",
+  "package_commit": "915b079c1b527cd350d0ea793c6756fdb63c7c30",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-src-check.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 110,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
