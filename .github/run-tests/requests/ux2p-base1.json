@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux fix2: the failing dependent files on the staging base",
+  "label": "ux2p-base1",
+  "package_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-prot-qc-core.R",
+    "test-prot-norm-core.R",
+    "test-workflow-checkpoint-harness.R",
+    "test-workflow-saved-exports.R",
+    "test-gui-entry-proteomics.R",
+    "test-kit247-design-resave.R",
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lobstr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
