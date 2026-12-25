@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audd-app-oldnone-lfq",
+  "label": "audd-app-oldnone-lfq",
+  "package_commit": "4042ba385046e516ee86bd2baecc35e82895dcd8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 180,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUC": "older:prot_lfq:none",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
