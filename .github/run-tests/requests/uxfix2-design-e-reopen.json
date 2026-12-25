@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: reopened-session app lanes on design-e",
+  "label": "uxfix2-design-e-reopen",
+  "package_commit": "410f8fddb0dcd3a8a318899c2411777b14ee2f72",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,27 @@
+{
+  "requested_by": "design lane: own design folder app lanes (every omic) and unit file",
+  "label": "uxfix2-design-e-own",
+  "package_commit": "410f8fddb0dcd3a8a318899c2411777b14ee2f72",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-own-folder.R",
+    "test-ux-fix2-design-own-folder.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-own-folder.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
