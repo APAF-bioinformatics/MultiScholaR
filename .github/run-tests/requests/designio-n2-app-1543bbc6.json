@@ -1,0 +1,24 @@
+{
+  "requested_by": "designio-b: saved formula restored on load, reload after analysis",
+  "label": "designio-n2-app-1543bbc6",
+  "package_commit": "1543bbc6aca3d3f076bb976fe40ce6881a8370d2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-b-reload.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
