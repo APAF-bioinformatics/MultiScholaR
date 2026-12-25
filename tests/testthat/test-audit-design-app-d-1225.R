@@ -164,4 +164,47 @@ aua_old <- function(lane_id, kind) test_that(paste("AUO", lane_id, kind), {
   step("undo", { aua_tab(r); aua_list(r, paste(w, "imported again")); aua(w, "UNDO:", .uxd_reset(r, "last_save")); aua_list(r, paste(w, "after Undo")); aua_resave(r, w); a <- aua_disk(r); aua(w, "AFTER:", a); aua(w, "CHECK same as saved:", identical(a, saved)) })
   e2e_stop_driver(d); expect_true(TRUE)
 })
-for (one in strsplit(Sys.getenv("MULTISCHOLAR_AUC", ""), ",")[[1L]]) { v <- strsplit(one, ":")[[1L]]; switch(v[[1L]], proteomics = aua_c(v[[2L]], v[[3L]], identical(v[4L], "old")), empty = aua_empty(v[[2L]], v[[3L]]), older = aua_old(v[[2L]], v[[3L]]), aua_w(v[[1L]], v[[2L]], v[[3L]])) }
+# reopened project: session loaded; Save unchanged; one group changed and saved; checked by value and by comparison
+aux_load <- function(app, when) { d <- app$driver; o <- app$omic; e2e_switch_workflow_tab(d, o, if (o == "proteomics") "differential_expression" else "de", timeout = 120000L); e2e_wait_for_idle(d, timeout = 120000L)
+  e2e_click_da_load_session(d, o, timeout = 120000L); all <- character(); for (k in 1:120) { n <- .uxd_text(app, ".shiny-notification-content-text"); all <- unique(c(all, strsplit(n, " | ", fixed = TRUE)[[1L]])); if (grepl("Session loaded successfully|Error loading session", n)) break; Sys.sleep(1) }
+  e2e_wait_for_idle(d, timeout = 300000L); aua(when, "load said:", paste(substr(all, 1L, 300L), collapse = " || ")); Sys.sleep(5); aua(when, "still on screen:", .uxd_text(app, ".shiny-notification-content-text")) }
+aux_read <- function(app) { rd <- function(f) if (file.exists(.uxd_file(app, f))) paste(readLines(.uxd_file(app, f), warn = FALSE), collapse = " ") else "none"; list(design = aua_disk(app), contrasts = rd("contrast_strings.tab"), manifest = gsub("[[:space:]]+", " ", rd("manifest.json"))) }
+aux_check <- function(app, want, contrasts, when) { got <- aux_read(app); aua(when, "CHECK groups by value:", identical(got$design, sort(want)), "| CHECK comparisons:", identical(got$contrasts, contrasts), "| manifest:", got$manifest); if (!identical(got$design, sort(want))) { aua(when, "WANT:", sort(want)); aua(when, "GOT:", got$design) }; if (!identical(got$contrasts, contrasts)) aua(when, "comparisons:", got$contrasts) }
+aux_flip <- function(app, run, to) { .uxd_set(app, "main_tabs", "Assign Metadata"); .uxd_select(app, "selected_runs", run, TRUE); e2e_wait_for_input_id(app$driver, .uxd_id(app, "replicate_start"), timeout = 60000L); .uxd_set(app, "replicate_start", 9L); .uxd_select(app, "factor1_select", to); .uxd_click(app, "assign_metadata") }
+aux_import <- function(app, lane, when) { d <- app$driver; o <- app$omic; e2e_switch_workflow_tab(d, o, if (o == "proteomics") "setup_import" else "import", timeout = 120000L); e2e_wait_for_idle(d, timeout = 120000L); Sys.sleep(5); e2e_upload_lane_inputs(d, lane)
+  if (o == "metabolomics") e2e_set_input_and_idle(d, e2e_input_id(o, "import", "annotation_col_custom"), "Adduct"); if (o == "proteomics" && identical(app$lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(d, e2e_input_id(o, "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+  e2e_wait_for_idle(d, timeout = 120000L); e2e_click_process_import(d, o); aua(when, "import said:", aua_watch(app, 20L), "| window:", tryCatch(.uxd_text(app, ".modal-body"), error = function(e) "none")); e2e_wait_for_idle(d, timeout = 300000L) }
+aux_main <- function(omic, lane_id, kind) test_that(paste("AUX", lane_id, kind), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; w <- paste("AUX", lane_id, kind); prot <- omic == "proteomics"
+  step <- function(what, expr) tryCatch(expr, error = function(e) aua(w, "ERROR in", what, ":", substr(conditionMessage(e), 1L, 500L)))
+  b <- aua_start(paste0("AUX", kind), omic, lane); if (lane_id == "prot_dia_limpa") { e2e_stop_driver(b$driver); b <- aua_start(paste0("AUXl", kind), omic, lane, import = FALSE); b$lane_id <- lane_id; Sys.sleep(10); aux_import(b, lane, w) }
+  g <- aua_design(b, lane); aua_kind(b, g, kind); last <- utils::tail(g[[1L]], 1L); .uxd_set(b, "main_tabs", "Remove Samples"); .uxd_select(b, "samples_to_remove", last, TRUE); .uxd_click(b, "remove_samples")
+  aua_save(b, w); s <- aux_read(b); aua(w, "SAVED:", s$design); aua(w, "comparisons:", s$contrasts, "| manifest:", s$manifest); if (prot) aud_qc(b, lane_id) else aua_norm(b); e2e_stop_driver(b$driver)
+  mover <- g[[1L]][[2L]]; to <- names(g)[[2L]]; flipped <- sub(paste0("^", mover, ":", names(g)[[1L]], ":"), paste0(mover, ":", to, ":"), s$design); aua(w, "mover", mover, "to", to, "changes lines:", sum(flipped != s$design))
+  r <- aua_start("", omic, lane, root = b$root, import = FALSE); r$lane_id <- lane_id
+  step("load", { aux_load(r, w); aua_tab(r); aua_list(r, paste(w, "reopened")) })
+  step("save unchanged", { aua_resave(r, paste(w, "UNCHANGED")); aux_check(r, s$design, s$contrasts, paste(w, "UNCHANGED")) })
+  if (prot) {
+    step("save one group changed", { aux_flip(r, mover, to); aua_list(r, paste(w, "flipped")); aua_resave(r, paste(w, "FLIPPED")); aux_check(r, flipped, s$contrasts, paste(w, "FLIPPED")) })
+    e2e_stop_driver(r$driver); r <- aua_start("", omic, lane, root = b$root, import = FALSE); r$lane_id <- lane_id
+    step("import then load", { aux_import(r, lane, paste(w, "IMPORT FIRST")); aux_load(r, paste(w, "IMPORT FIRST")); aua_tab(r); aua_list(r, paste(w, "IMPORT FIRST")) })
+    step("import again then load again", { aux_import(r, lane, paste(w, "AGAIN")); aux_load(r, paste(w, "AGAIN")); aua_tab(r); aua_list(r, paste(w, "AGAIN")) })
+  } else {
+    step("edits without data", { aux_flip(r, mover, to); aua_list(r, paste(w, "NO DATA flipped")); aua_rename(r, list(c(mover, "edited"))); aua(w, "NO DATA rename:", .uxd_notes(r, "rename")); aua_list(r, paste(w, "NO DATA renamed")); for (sc in c("sample_names", "last_save", "all")) { aua(w, "NO DATA reset", sc, ":", .uxd_reset(r, sc)); aua_list(r, paste(w, "NO DATA after", sc)) } })
+    e2e_stop_driver(r$driver); r <- aua_start("", omic, lane, root = b$root, import = FALSE)
+    step("as told", { aux_load(r, w); aua_tab(r); aux_flip(r, mover, to); aua_resave(r, paste(w, "AS TOLD refused")); aux_import(r, lane, paste(w, "AS TOLD")); aua_tab(r); aua_list(r, paste(w, "AS TOLD imported")); aua_resave(r, paste(w, "AS TOLD")); aux_check(r, s$design, s$contrasts, paste(w, "AS TOLD")) })
+    writeLines("", con = nullfile()); e2e_stop_driver(r$driver)
+  }
+  if (prot) e2e_stop_driver(r$driver); expect_true(TRUE)
+})
+# lipid and metabolite: the other way out, the project's own folder opened without the data
+aux_folder <- function(omic, lane_id, kind) test_that(paste("AUXF", lane_id, kind), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; w <- paste("AUXF", lane_id, kind); step <- function(what, expr) tryCatch(expr, error = function(e) aua(w, "ERROR in", what, ":", substr(conditionMessage(e), 1L, 500L)))
+  b <- aua_start(paste0("AUXF", kind), omic, lane); g <- aua_design(b, lane); aua_kind(b, g, kind); aua_save(b, w); s <- aux_read(b); aua_norm(b); e2e_stop_driver(b$driver); mover <- g[[1L]][[2L]]; to <- names(g)[[2L]]; flipped <- sub(paste0("^", mover, ":", names(g)[[1L]], ":"), paste0(mover, ":", to, ":"), s$design)
+  r <- aua_start("", omic, lane, root = b$root, import = FALSE)
+  step("load, own folder", { aux_load(r, w); aua_open(r, r$paths$source_dir, w); aua_list(r, w); aua_resave(r, paste(w, "UNCHANGED")); aux_check(r, s$design, s$contrasts, paste(w, "UNCHANGED")); aux_flip(r, mover, to); aua_resave(r, paste(w, "FLIPPED")); aux_check(r, flipped, s$contrasts, paste(w, "FLIPPED")) })
+  e2e_stop_driver(r$driver); r <- aua_start("", omic, lane, root = b$root, import = FALSE)
+  step("import, then load", { aux_import(r, lane, paste(w, "IMPORT FIRST")); aux_load(r, paste(w, "IMPORT FIRST")); aua_tab(r); aua_list(r, paste(w, "IMPORT FIRST")); aua_resave(r, paste(w, "IMPORT FIRST")); aux_check(r, flipped, s$contrasts, paste(w, "IMPORT FIRST")) })
+  e2e_stop_driver(r$driver); expect_true(TRUE)
+})
+for (one in strsplit(Sys.getenv("MULTISCHOLAR_AUC", ""), ",")[[1L]]) { v <- strsplit(one, ":")[[1L]]; switch(v[[1L]], proteomics = aua_c(v[[2L]], v[[3L]], identical(v[4L], "old")), empty = aua_empty(v[[2L]], v[[3L]]), older = aua_old(v[[2L]], v[[3L]]), reopen = aux_main(v[[2L]], v[[3L]], v[[4L]]), folder = aux_folder(v[[2L]], v[[3L]], v[[4L]]), aua_w(v[[1L]], v[[2L]], v[[3L]])) }
