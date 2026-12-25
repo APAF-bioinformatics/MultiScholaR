@@ -1,0 +1,170 @@
+Study Parameters
+================
+Basic Information:
+-----------------
+Workflow Name: <project>
+Description: audit
+Timestamp: <date>
+Version Information:
+--------------------
+Repository: MultiScholaR
+Branch: N/A
+Commit: 0da1488
+Commit Timestamp: <date>+11:00
+Source: Local Git Repository
+Assay Information:
+-------------------
+* Number of Assays: 2
+* Assay Names: LCMS_Pos, LCMS_Neg
+* Total Lipids: 110
+* Lipids per Assay:
+    - LCMS_Pos: 60
+    - LCMS_Neg: 50
+ITSD Normalization:
+-------------------
+* Applied: Yes
+* Method Type: average_centered
+* Aggregation: median
+* Pattern Columns: NA
+* ITSD Removed After Normalization: Yes
+* Timestamp: <date>
+* ITSD Features Per Assay:
+    - LCMS_Pos (3 features): ITSD_P1, ITSD_P2, ITSD_P3
+    - LCMS_Neg (3 features): ITSD_N1, ITSD_N2, ITSD_N3
+Log Transformation:
+------------------
+* Applied: Yes
+* Transform: log2
+Between-Sample Normalization:
+-----------------------------
+* Method: cyclicloess
+Lipidomics Metadata:
+----------------------
+* Lipid ID Column: LipidName
+* Annotation ID Column: LipidClass
+* Database Identifier Type: Unknown
+* Sample ID Column: Run
+* Group ID Column: group
+* Number of Samples: 12
+* Number of Groups: 3
+* Group Names: DR, KO, WT
+* Internal Standard Regex: ^IS_|ISTD|Internal|_IS
+RUV-III Batch Correction:
+-------------------------
+* Status: Applied
+* Grouping Variable: group
+* Per-Assay Parameters:
+    - LCMS_Pos: k=1, controls=3
+    - LCMS_Neg: k=1, controls=2
+Workflow Parameters:
+-------------------
+  Parameters from Final S4 Object:
+  --------------------------------
+[deAnalysisParameters]
+  formula_string = ~ 0 + group
+[ITSDNormalization]
+  applied = TRUE
+  applied_per_assay = {"LCMS_Pos":true,"LCMS_Neg":true}
+  not_applied_reason_per_assay = []
+  samples_without_standard_per_assay = []
+  method_type = average_centered
+  itsd_aggregation = median
+  removed_itsd = TRUE
+  timestamp = <date>.861431
+  itsd_features_per_assay = {"LCMS_Pos":["ITSD_P1","ITSD_P2","ITSD_P3"],"LCMS_Neg":["ITSD_N1","ITSD_N2","ITSD_N3"]}
+  itsd_counts_per_assay = {"LCMS_Pos":3,"LCMS_Neg":3}
+[ruv_number_k]
+  LCMS_Pos = 1
+  LCMS_Neg = 1
+[ctrl]
+  LCMS_Pos = P001=FALSE, P002=FALSE, P003=FALSE, P004=FALSE, P005=FALSE, P006=FALSE, P007=FALSE, P008=FALSE, P009=FALSE, P010=FALSE, P011=FALSE, P012=FALSE, P013=FALSE, P014=FALSE, P015=FALSE, P016=FALSE, P017=TRUE, P018=FALSE, P019=FALSE, P020=FALSE, P021=FALSE, P022=FALSE, P023=FALSE, P024=FALSE, P025=FALSE, P026=FALSE, P027=FALSE, P028=FALSE, P029=FALSE, P030=FALSE, P031=FALSE, P032=FALSE, P033=FALSE, P034=FALSE, P035=FALSE, P036=FALSE, P037=FALSE, P038=FALSE, P039=FALSE, P040=FALSE, P041=FALSE, P042=FALSE, P043=FALSE, P044=FALSE, P045=FALSE, P046=FALSE, P047=FALSE, P048=FALSE, P049=FALSE, P050=FALSE, P051=FALSE, P052=FALSE, P053=FALSE, P054=FALSE, P055=TRUE, P056=FALSE, P057=FALSE, P058=FALSE, P059=TRUE, P060=FALSE
+  LCMS_Neg = N001=FALSE, N002=FALSE, N003=FALSE, N004=FALSE, N005=FALSE, N006=FALSE, N007=TRUE, N008=FALSE, N009=FALSE, N010=FALSE, N011=FALSE, N012=FALSE, N013=FALSE, N014=FALSE, N015=FALSE, N016=FALSE, N017=FALSE, N018=FALSE, N019=FALSE, N020=FALSE, N021=FALSE, N022=FALSE, N023=FALSE, N024=FALSE, N025=FALSE, N026=FALSE, N027=FALSE, N028=FALSE, N029=FALSE, N030=FALSE, N031=FALSE, N032=FALSE, N033=FALSE, N034=FALSE, N035=FALSE, N036=FALSE, N037=FALSE, N038=FALSE, N039=FALSE, N040=FALSE, N041=FALSE, N042=FALSE, N043=FALSE, N044=FALSE, N045=FALSE, N046=FALSE, N047=TRUE, N048=FALSE, N049=FALSE, N050=FALSE
+[ruv_correction_applied]
+  k = {"LCMS_Pos":1,"LCMS_Neg":1}
+  grouping = group
+  replicate_structure = NA
+  uncorrected_features = {"LCMS_Pos":[],"LCMS_Neg":[]}
+Additional Configuration Parameters:
+-----------------------------------
+deAnalysisParameters:
+  Formula String: ~ 0 + group
+ITSDNormalization:
+  Applied: TRUE
+  Applied per Assay:
+    LCMS Pos: TRUE
+    LCMS Neg: TRUE
+  Not Applied Reason per Assay: []
+  Samples without Standard per Assay: []
+  Method Type: average_centered
+  Itsd Aggregation: median
+  Removed Itsd: TRUE
+  Timestamp: <date>.861431
+  Itsd Features per Assay:
+    LCMS Pos: ITSD_P1, ITSD_P2, ITSD_P3
+    LCMS Neg: ITSD_N1, ITSD_N2, ITSD_N3
+  Itsd Counts per Assay:
+    LCMS Pos: 3
+    LCMS Neg: 3
+Ruv Number k:
+  LCMS Pos: 1
+  LCMS Neg: 1
+Ctrl:
+  LCMS Pos: P001=FALSE, P002=FALSE, P003=FALSE, P004=FALSE, P005=FALSE, P006=FALSE, P007=FALSE, P008=FALSE, P009=FALSE, P010=FALSE, P011=FALSE, P012=FALSE, P013=FALSE, P014=FALSE, P015=FALSE, P016=FALSE, P017=TRUE, P018=FALSE, P019=FALSE, P020=FALSE, P021=FALSE, P022=FALSE, P023=FALSE, P024=FALSE, P025=FALSE, P026=FALSE, P027=FALSE, P028=FALSE, P029=FALSE, P030=FALSE, P031=FALSE, P032=FALSE, P033=FALSE, P034=FALSE, P035=FALSE, P036=FALSE, P037=FALSE, P038=FALSE, P039=FALSE, P040=FALSE, P041=FALSE, P042=FALSE, P043=FALSE, P044=FALSE, P045=FALSE, P046=FALSE, P047=FALSE, P048=FALSE, P049=FALSE, P050=FALSE, P051=FALSE, P052=FALSE, P053=FALSE, P054=FALSE, P055=TRUE, P056=FALSE, P057=FALSE, P058=FALSE, P059=TRUE, P060=FALSE
+  LCMS Neg: N001=FALSE, N002=FALSE, N003=FALSE, N004=FALSE, N005=FALSE, N006=FALSE, N007=TRUE, N008=FALSE, N009=FALSE, N010=FALSE, N011=FALSE, N012=FALSE, N013=FALSE, N014=FALSE, N015=FALSE, N016=FALSE, N017=FALSE, N018=FALSE, N019=FALSE, N020=FALSE, N021=FALSE, N022=FALSE, N023=FALSE, N024=FALSE, N025=FALSE, N026=FALSE, N027=FALSE, N028=FALSE, N029=FALSE, N030=FALSE, N031=FALSE, N032=FALSE, N033=FALSE, N034=FALSE, N035=FALSE, N036=FALSE, N037=FALSE, N038=FALSE, N039=FALSE, N040=FALSE, N041=FALSE, N042=FALSE, N043=FALSE, N044=FALSE, N045=FALSE, N046=FALSE, N047=TRUE, N048=FALSE, N049=FALSE, N050=FALSE
+Ruv Correction Applied:
+  k:
+    LCMS Pos: 1
+    LCMS Neg: 1
+  Grouping: group
+  Replicate Structure: NA
+  Uncorrected Features:
+    LCMS Pos: 
+    LCMS Neg: 
+Analysis Record:
+----------------
+[2. lipid_raw_data_s4: design_builder]
+  sample_id [unknown] = Run
+  group_id [unknown] = group
+  technical_replicate_id [unknown] = tech_rep_group
+  negative_handling [unknown] = missing
+[4. lipid_itsd_norm: lipid_itsd_normalisation]
+  itsd_aggregation [no_shipped_default] = median
+  itsd_feature_ids [input] = {"LCMS_Neg":["ITSD_N1","ITSD_N2","ITSD_N3"],"LCMS_Pos":["ITSD_P2","ITSD_P1","ITSD_P3"]}
+  method [fixed] = ITSD
+  itsd_outcome [fixed] = per_assay
+[5. lipid_log2: lipid_log2]
+  offset [no_shipped_default] = 0
+[6. lipid_normalized: lipid_between_sample_normalisation]
+  normalisation_method [default] = cyclicloess
+  normalisation_fallback [fixed] = exclude
+[7. lipid_ruv_corrected: lipid_ruv]
+  ruv_mode [no_shipped_default] = manual
+  ruv_grouping_variable [default] = group
+  percentage_min [no_shipped_default] = 1
+  percentage_max [no_shipped_default] = 20
+  separation_metric [no_shipped_default] = max_difference
+  k_penalty_weight [no_shipped_default] = 0.5
+  adaptive_k_penalty [no_shipped_default] = TRUE
+  manual_k [user_set] = 1
+  manual_percentage [no_shipped_default] = 5
+  ruv_feature_levels [fixed] = restored
+  ruv_control_grouping [fixed] = kept
+  ruv_k_bound [fixed] = sample_size
+  ruv_fallback [fixed] = by_cause
+  ruv_supplied_controls [fixed] = removed
+  ruv_first_pass_controls [fixed] = least_changed_share
+  ruv_batch_se [fixed] = exact_per_comparison
+[8. lipid_correlation_filtered: lipid_pearson_selection]
+  lipid_pearson_pairs.correlation_group [no_shipped_default] = group
+  pairs [input] = the sample-pair correlations computed in step 8 of this analysis
+  min_pearson_correlation_threshold [no_shipped_default] = 0.40000000000000002
+  correlation_exclusion [fixed] = within_assay
+[differential_abundance: lipid_da_contrast]
+  formula [default] = ~ 0 + group
+  qvalue [user_set] = 0.10000000000000001
+  lfc [user_set] = 0.29999999999999999
+  significance_method [default] = bh
+Contrasts:
+----------
+   KO_vs_WT=groupKO-groupWT
+   DR_vs_WT=groupDR-groupWT
