@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: identifier commit with the differential analysis replay shim 896941c39 cherry-picked, KIT-202 and identifier files",
+ "label": "fix2-io-datrial-7c05f28f",
+ "package_commit": "7c05f28ffb98e2bea5bf55d765a07ca494561b3b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit202-intensity-filter-samples.R",
+  "test-ux-fix2-import-omics-ids.R",
+  "test-kit258-duplicate-completeness.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
