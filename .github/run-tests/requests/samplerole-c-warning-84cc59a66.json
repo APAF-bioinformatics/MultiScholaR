@@ -1,0 +1,29 @@
+{
+  "requested_by": "qcrules agent: re-audit fail-first",
+  "label": "samplerole-c warning 84cc59a66",
+  "package_commit": "84cc59a66aca5cc93d86e35a3f78ab79cb3c5415",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R",
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-kit313-replay-091-records.R",
+    "test-ux-g130-left-out.R",
+    "test-ux-g130-sample-role.R",
+    "test-ux-g130-special-samples-text.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
