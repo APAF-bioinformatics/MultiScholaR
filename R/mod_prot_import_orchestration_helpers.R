@@ -173,6 +173,8 @@ loadProtImportConfigurationResources <- function(
     , downloadFile = downloadFile
     , systemFileFn = systemFileFn
   )
+  # A new data file has had no sample removed: the record an earlier design left in config.ini does not apply to it.
+  config_list$sampleRoles <- NULL
 
   storeConfiguration(
     workflowData = workflowData

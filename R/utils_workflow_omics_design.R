@@ -1298,6 +1298,8 @@ runOmicsDesignUnchangedSave <- function(workflowData, results, config, formula =
 writeOmicConfigIni <- function(config, path) {
     if (file.exists(path)) {
         saved <- tryCatch(ini::read.ini(path), error = function(e) list())
+        # The removed blank and empty samples are the session's own record: the file never brings them back.
+        saved$sampleRoles <- NULL
         # A section or a single setting the session does not hold is kept as the file has it.
         for (section in intersect(names(saved), names(config))) {
             if (is.list(config[[section]])) {
