@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent re-check of the design folder and session side: the same cases on staging",
+ "label": "audit-designio-1225-d8",
+ "package_commit": "da589f0f1f37301fd115c08b885bf8f25bb069e8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr4-i-lfq.R",
+  "test-e2e-apr4-v3-lfq.R",
+  "test-e2e-apr4-u3-lfq.R",
+  "test-e2e-apr3-old-stag-prot-lfq.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

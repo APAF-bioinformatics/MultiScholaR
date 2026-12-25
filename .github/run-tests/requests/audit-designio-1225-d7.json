@@ -1,0 +1,28 @@
+{
+ "requested_by": "Independent re-check of the design folder and session side at 392756fb: own folder unchanged, changed data and covariates in a project without annotations, other quality control limits",
+ "label": "audit-designio-1225-d7",
+ "package_commit": "bbad30e843b99f716ff89376345dcba02895fe39",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr4-i-lfq.R",
+  "test-e2e-apr4-i-dia.R",
+  "test-e2e-apr4-v3-lfq.R",
+  "test-e2e-apr4-u3-lfq.R",
+  "test-e2e-apr4-c2-lfq.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
