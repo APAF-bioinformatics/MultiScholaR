@@ -2,8 +2,9 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
- * Design page: "Undo changes since the last save" gives each saved name back to the sample that had it, also after the project is reopened or the data are imported again; it no longer puts names on samples by name alone. A project saved before this change does not hold that record: proteomics then says that the last save was not restored and to open the saved design folder.
+ * Design page: "Undo changes since the last save" gives each saved name back to the sample that had it, also after the project is reopened or the data are imported again; it no longer puts names on samples by name alone. Where the samples cannot be matched for certain, proteomics says that the last save was not restored and to open the saved design folder.
  * Design page (lipidomics, metabolomics, transcriptomics): after the data are imported again, the saved design is filled in on the samples it was made with, also when samples had been renamed or swapped; if that cannot be told for certain, it is not filled in and the page says so.
+ * Design page (proteomics): opening a saved design folder now takes the folder's table with its design, so a folder in which names were swapped keeps every sample's values and group, and a new project opened from a folder lists its samples and saves. Older projects get their saved names back with "Undo changes since the last save" when each sample can be told apart by its values.
  * Design page: a new sample name that is a column of the data is refused at the rename, in proteomics too and in any letter case.
  * Differential analysis (transcriptomics): comparisons of groups such as `group1` and `group2` in older projects no longer stop as "not estimable"; the study parameters file no longer prints a typed formula before an analysis has run.
  * Design page: a design saved without comparisons no longer brings the deleted comparisons back when it is opened again.

@@ -199,7 +199,7 @@ registerOmicsDesignControlList <- function(input, output, session, workflow_data
 omicsDesignSavedState <- function(workflow_data) {
     shiny::isolate(list(design_matrix = workflow_data$design_matrix, contrasts_tbl = workflow_data$contrasts_tbl,
         config_list = workflow_data$config_list, record = workflow_data$design_renames,
-        mapping = workflow_data$column_mapping))
+        mapping = workflow_data$column_mapping, data = workflow_data$data_cln))
 }
 
 #' The saved design the builder starts from: its runs as the current data names them (M3). NULL, and said, when the
@@ -209,8 +209,10 @@ omicsDesignPrefillDesign <- function(workflow_data, notify = shiny::showNotifica
     design <- workflow_data$design_matrix
     shown <- omicsDesignSavedOnTables(design, workflow_data$design_renames, workflow_data$column_mapping)
     if (is.null(shown) && !is.null(design)) {
-        notify(paste("The saved design was not filled in: this project does not record which sample each saved name",
-            "belongs to. Open the saved design folder with Import Existing Design, or assign the groups again."),
+        notify(paste("The saved design was not filled in:",
+            omicsDesignNoRecordText(isTRUE(workflow_data$design_renames$unreadable)),
+            "Open the saved design folder with Import Existing Design (this replaces the data in this project with",
+            "the data saved in that folder), or assign the groups again."),
             id = "design_not_filled", type = "warning", duration = NULL)
     }
     shown

@@ -69,10 +69,45 @@ omicsDesignRestoreRenames <- function(record, mapping) {
 }
 
 #' What "Undo changes since the last save" says when the saved names cannot be matched to the samples.
+#' @param record The rename record; NULL when there is none.
+#' @param unreadable TRUE when there is a record and it cannot be used.
 #' @noRd
-omicsDesignRestoreRefusal <- function() {
-    paste("The last save was not restored: this project does not record which sample each saved name belongs to.",
-        "Open the saved design folder with Import Existing Design.")
+omicsDesignRestoreRefusal <- function(record = NULL, unreadable = isTRUE(record$unreadable)) {
+    paste("The last save was not restored:", omicsDesignNoRecordText(unreadable),
+        "Open the saved design folder with Import Existing Design; this replaces the data in this project with the",
+        "data saved in that folder.")
+}
+
+#' @noRd
+omicsDesignNoRecordText <- function(unreadable) {
+    if (unreadable) return("the record of which sample each saved name belongs to cannot be read.")
+    "this project does not record which sample each saved name belongs to."
+}
+
+#' The record of a long-table project that saved none (an earlier version), from the values: each saved name is the
+#' imported sample that holds the same quantities. NULL unless every saved name matches exactly one sample.
+#' @param imported,saved The imported and the saved long tables (or their references).
+#' @param mapping The column mapping.
+#' @noRd
+omicsDesignRecordByValues <- function(imported, saved, mapping) {
+    run <- mapping$run_col
+    if (is.null(run) || is.null(imported) || is.null(saved)) return(NULL)
+    imported <- as.data.frame(resolveDIAOwnedValue(imported))
+    saved <- as.data.frame(resolveDIAOwnedValue(saved))
+    quantity <- intersect(c(mapping$quantity_col, mapping$raw_quantity_col, "Precursor.Quantity",
+        "Precursor.Normalised", "Abundance", "Intensity"), intersect(names(imported), names(saved)))
+    if (!length(quantity) || !run %in% names(imported) || !run %in% names(saved)) return(NULL)
+    # One digest per sample of its quantities above zero (zeros and missing values are not told apart).
+    keys <- function(table) vapply(split(as.numeric(table[[quantity[[1L]]]]), as.character(table[[run]])), function(x) {
+        x <- sort(x[is.finite(x) & x > 0])
+        if (length(x)) digest::digest(x) else NA_character_
+    }, "")
+    before <- keys(imported)
+    after <- keys(saved)
+    hits <- lapply(after, function(key) names(before)[which(before == key)])
+    if (!length(hits) || any(lengths(hits) != 1L) || anyDuplicated(unlist(hits))) return(NULL)
+    renames <- stats::setNames(names(after), unlist(hits, use.names = FALSE))
+    list(renames = renames[names(renames) != renames], from_original = !isTRUE(mapping$folder_unknown))
 }
 
 #' The `manifest.json` entry of a design folder: the record, when the imported names are known.
@@ -82,16 +117,39 @@ omicsDesignManifestRenames <- function(record) {
     list(sample_renames = as.list(record$renames))
 }
 
-#' The record a design folder holds, or NULL.
+#' The record a design folder holds: NULL for none; with `unreadable` for one that cannot be used (it counts as none).
 #' @noRd
 omicsDesignFolderRenames <- function(importPath) {
     if (!length(importPath)) return(NULL)
     path <- file.path(importPath, "manifest.json")
     if (!file.exists(path)) return(NULL)
+    none <- stats::setNames(character(0), character(0))
+    unreadable <- list(renames = none, from_original = FALSE, unreadable = TRUE)
     manifest <- tryCatch(jsonlite::read_json(path), error = function(e) NULL)
+    if (is.null(manifest)) return(unreadable)
     if (!"sample_renames" %in% names(manifest)) return(NULL)
-    renames <- unlist(manifest$sample_renames)
-    list(renames = stats::setNames(as.character(renames), as.character(names(renames))), from_original = TRUE)
+    renames <- manifest$sample_renames
+    if (is.list(renames) && !length(renames)) return(list(renames = none, from_original = TRUE))
+    one_name <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
+    if (!is.list(renames) || is.null(names(renames)) || !all(nzchar(names(renames))) ||
+            !all(vapply(renames, one_name, NA)) || anyDuplicated(names(renames)) || anyDuplicated(unlist(renames))) {
+        return(unreadable)
+    }
+    list(renames = stats::setNames(as.character(unlist(renames)), names(renames)), from_original = TRUE)
+}
+
+#' The mapping and record of tables read from a design folder: they carry the saved names, and the record says which
+#' imported sample each of those is.
+#' @return A list: `mapping`, `record`.
+#' @noRd
+omicsDesignFolderMapping <- function(mapping, importPath) {
+    mapping[c("sample_renames", "folder_renames", "folder_unknown")] <- NULL
+    record <- omicsDesignFolderRenames(importPath)
+    if (is.null(record) || isTRUE(record$unreadable)) {
+        mapping$folder_unknown <- TRUE
+        record <- record %||% list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
+    } else if (length(record$renames)) mapping$folder_renames <- as.list(record$renames)
+    list(mapping = mapping, record = record)
 }
 
 #' Take the rename record out of a design folder's `manifest.json`, leaving its other entries.
@@ -211,12 +269,14 @@ resetOmicsDesignBuilder <- function(scope, imported, saved, state, adapter, upda
     # themselves. A reader without a `record` entry is a builder used without the design tab.
     if (is.null(snapshot) && "record" %in% names(saved)) {
         runs <- as.character(initial$design_matrix$Run)
-        if (!omicsDesignRecordKnown(saved$record, saved$mapping)) return(omicsDesignRestoreRefusal())
-        renames <- omicsDesignRestoreRenames(saved$record, saved$mapping)
+        record <- saved$record %||%
+            omicsDesignRecordByValues(initial$data_reference %||% initial$data_cln, saved$data, saved$mapping)
+        if (!omicsDesignRecordKnown(record, saved$mapping)) return(omicsDesignRestoreRefusal(record))
+        renames <- omicsDesignRestoreRenames(record, saved$mapping)
         renames <- renames[names(renames) %in% runs]
         after <- runs
         after[match(names(renames), runs)] <- unname(renames)
-        if (anyDuplicated(after)) return(omicsDesignRestoreRefusal())
+        if (anyDuplicated(after)) return(omicsDesignRestoreRefusal(unreadable = TRUE))
     }
     # The tables: the imported ones under the names the save used.
     state$data_cln(initial$data_reference %||% initial$data_cln)

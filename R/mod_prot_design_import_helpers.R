@@ -386,6 +386,16 @@ initializeProtDesignImportedWorkflowState <- function(
     taxonId,
     organismName
 ) {
+  # A project started from "Import Existing Design" has imported no data: its session owner is bound here, to the
+  # folder's type, before anything is saved (without that no session file can be made). A design the save refuses
+  # is left to the checkpoint's refusal, with the owner unbound.
+  savedType <- workflowData$config_list$globalParameters$workflow_type
+  keyed <- as.data.frame(importedDesign)
+  if (all(c("group", "replicates") %in% names(keyed))) keyed$tech_rep_group <- paste(keyed$group, keyed$replicates, sep = "_")
+  if (!is.null(savedType) && nzchar(as.character(savedType)[1L]) &&
+      is.null(omicsDesignSaveRefusal(keyed, unmarkedWithoutColumn = FALSE))) {
+    bindWorkflowOmicsOwnerAtImport(workflowData, savedType, NULL)
+  }
   workflowData$design_matrix <- importedDesign
   workflowData <- setDIAOwnedPayload(workflowData, "data_cln", importedDataCln)
   workflowData$contrasts_tbl <- importedContrasts
@@ -498,6 +508,8 @@ runProtDesignImportConfirmationFlow <- function(
       # AUDIT I01 (b): the working notice is closed before the question (Cancel then leaves nothing behind).
       if (identical(verdict, "changed") || length(asking)) shiny::removeNotification(successNotificationId)
       return(invisible(runOmicsDesignResaveGate(session, verdict, later, commit = flow, unchanged = function() {
+        on.exit(adoptProtDesignUnchangedFolder(workflowData, importArtifacts$importPath,
+          importedArtifacts$importedGroupOrder, designImported), add = TRUE)
         shiny::removeNotification(successNotificationId)
         workflowData$config_list <- importedConfig
         applyOmicsDesignUnchanged(workflowData, list(contrasts_tbl = importedArtifacts$importedContrasts,
@@ -513,6 +525,40 @@ runProtDesignImportConfirmationFlow <- function(
     organismName, session, qcTrigger, successMessage, successNotificationId, hydrateFastaSidecar,
     hydrateUniprotSidecar, initializeWorkflowState, buildStateCheckpointFn, completePostCheckpointFn,
     designImported = designImported)
+}
+
+#' The committed folder's table becomes the session's imported table (`data_tbl`), as after an import of a search
+#' result, where `data_cln` is that table too: without it a project opened from a saved folder had an empty Design page.
+#' The same stored copy is used; a session owner also gets the sample summary the Design page is built from.
+#' @noRd
+adoptProtDesignImportedTable <- function(workflowData) {
+  table <- shiny::isolate(workflowData$data_cln)
+  manager <- shiny::isolate(workflowData$state_manager)
+  shiny::isolate(setDIAOwnedPayload(workflowData, "data_tbl", table))
+  if (!inherits(manager, "DIAStateAdapter")) return(invisible(NULL))
+  type <- shiny::isolate(workflowData$config_list)$globalParameters$workflow_type
+  values <- resolveDIAOwnedValue(table, manager)
+  recordDIAImportMetadata(manager, values, list(data = values,
+    data_type = if (isTRUE(type %in% c("DIA", "DIA_LIMPA"))) "peptide" else "protein",
+    column_mapping = shiny::isolate(workflowData$column_mapping)), shiny::isolate(workflowData$data_tbl))
+  invisible(NULL)
+}
+
+#' The folder's names in the mapping and its record on the bus, as `readOmicsDesignImport()` gives the wide omics.
+#' @noRd
+adoptProtDesignFolderRecord <- function(workflowData, importPath) {
+  folder <- omicsDesignFolderMapping(shiny::isolate(workflowData$column_mapping), importPath)
+  workflowData$column_mapping <- folder$mapping
+  workflowData$design_renames <- folder$record
+  invisible(NULL)
+}
+
+#' A folder whose design and data are the ones held: the Design page still takes the folder's names, table and design.
+#' @noRd
+adoptProtDesignUnchangedFolder <- function(workflowData, importPath, groupOrder, designImported) {
+  adoptProtDesignFolderRecord(workflowData, importPath)
+  adoptProtDesignImportedTable(workflowData)
+  signalOmicsDesignImported(designImported, workflowData, groupOrder)
 }
 
 #' The import's commit (KIT-247: `runProtDesignImportConfirmationFlow` decides first); `cut` sets the previous design's
@@ -550,8 +596,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     taxonId = taxonId,
     organismName = organismName
   )
-  # The folder's record of which imported sample each name is (NULL for a folder without one).
-  workflowData$design_renames <- omicsDesignFolderRenames(importArtifacts$importPath)
+  adoptProtDesignFolderRecord(workflowData, importArtifacts$importPath)
 
   # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
   if (!is.null(importedArtifacts$importedControlList)) workflowData$ruv_control_list <- importedArtifacts$importedControlList
@@ -592,6 +637,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   )
   # The project's config.ini holds the imported formula, so a reopened project finds it.
   writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list), create = TRUE)
+  # The Design page lists the samples of `data_tbl`. Last: an import refused above leaves the session's table as it was.
+  adoptProtDesignImportedTable(workflowData)
   # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
   afterProtDesignPostCheckpoint(pending, function() {
     if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)

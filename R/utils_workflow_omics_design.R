@@ -607,12 +607,9 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         inferOmicsDesignImportMapping(assayList, designMatrix, config)
     }
     # A folder's tables already carry the names its design was saved with: a rename record in it is not applied again.
-    columnMapping[c("sample_renames", "folder_renames", "folder_unknown")] <- NULL
-    record <- omicsDesignFolderRenames(importPath)
-    if (is.null(record)) {
-        columnMapping$folder_unknown <- TRUE
-        record <- list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
-    } else if (length(record$renames)) columnMapping$folder_renames <- as.list(record$renames)
+    folder <- omicsDesignFolderMapping(columnMapping, importPath)
+    columnMapping <- folder$mapping
+    record <- folder$record
     list(design_renames = record, config_list = configList, design_matrix = designMatrix, assay_names = assayNames, assay_list = assayList,
         column_mapping = columnMapping, contrasts_tbl = readOmicsDesignImportContrasts(files$contrasts),
         design_file = files$design, ruv_control_list = readOmicsDesignControlList(importPath),
