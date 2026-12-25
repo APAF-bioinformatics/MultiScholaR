@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audd-data-prot_dia",
+  "label": "audd-data-prot_dia",
+  "package_commit": "4042ba385046e516ee86bd2baecc35e82895dcd8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 180,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "prot_dia",
+    "MULTISCHOLAR_AUD_ONLY": "T,U,Y,R"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
