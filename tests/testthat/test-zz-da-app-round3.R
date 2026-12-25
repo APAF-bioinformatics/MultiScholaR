@@ -1,5 +1,8 @@
 # Temporary app probe (not for merge): the statuses, refusals and per-sample columns of the third round, in the real app.
 r3_button <- function(driver, id) da_js(driver, sprintf("(function(){var b=document.getElementById('%s'); return b ? 'disabled='+(b.disabled||b.classList.contains('disabled')) : 'absent';})()", id))
+# every notice with how long it stayed (seconds)
+r3_watch <- function(driver) da_js(driver, "(function(){window.r3={}; if(window.r3t) clearInterval(window.r3t); window.r3t=setInterval(function(){[].slice.call(document.querySelectorAll('.shiny-notification')).forEach(function(e){var k=e.innerText.replace(/\\n+/g,' '); window.r3[k]=(window.r3[k]||0)+0.25;});},250); return 1;})()")
+r3_seen <- function(driver, label) da_obs(paste(label, "notices and seconds on screen"), da_js(driver, "JSON.stringify(window.r3)"))
 r3_start <- function(omic, case_id, root) {
     driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
     e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L); e2e_select_omics(driver, omic, timeout = 60000L)
@@ -19,6 +22,7 @@ test_that("app probe round 3 proteomics", {
     look <- function(label) { e2e_switch_workflow_tab(driver, "proteomics", "differential_expression"); Sys.sleep(12)
         da_obs(paste(label, "status"), da_text(driver, paste0("#", da("da_status")))); da_obs(paste(label, "run button"), r3_button(driver, da("run_da_analysis"))); da_notices(driver, label) }
     r3_guard(driver, {
+        e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L); Sys.sleep(5)
         guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, case))
         e2e_upload_lane_inputs(driver, lane); e2e_click_process_import(driver, "proteomics")
         e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
@@ -55,12 +59,12 @@ test_that(paste("app probe round 3", omic), {
         e2e_switch_workflow_tab(driver, omic, "norm", timeout = 120000L)
         e2e_set_input_and_idle(driver, norm("apply_itsd"), FALSE); e2e_set_input_and_idle(driver, norm("norm_method"), "none"); e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip")
         e2e_click_testid(driver, paste0(short, "-norm-run"), timeout = 240000L); Sys.sleep(30)
-        tryCatch({ e2e_switch_workflow_tab(driver, omic, "de", timeout = 60000L); Sys.sleep(5); e2e_click_da_run(driver, omic); Sys.sleep(8); look("press before the filter") }, error = function(e) da_obs("press before the filter", conditionMessage(e)))
+        tryCatch({ e2e_switch_workflow_tab(driver, omic, "de", timeout = 60000L); Sys.sleep(5); r3_watch(driver); e2e_click_da_run(driver, omic); Sys.sleep(12); r3_seen(driver, "press before the filter"); look("press before the filter") }, error = function(e) da_obs("press before the filter", conditionMessage(e)))
         if (short == "lipid") e2e_run_lipid_normalization_export(driver, timeout = 240000L) else e2e_run_metab_normalization_export(driver, timeout = 240000L)
         e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 240000L); e2e_switch_workflow_tab(driver, omic, "de", timeout = 120000L); Sys.sleep(8); look("ready")
         file <- list.files(root, "filtered_session_data_latest[.]rds$", recursive = TRUE, full.names = TRUE)[[1L]]; v <- readRDS(file); da_obs("session assays", v$assay_names); v$assay_names[[1L]] <- "Another"; v$contrasts_tbl <- v$contrasts_tbl[0, , drop = FALSE]; saveRDS(v, file)
-        e2e_click_da_load_session(driver, omic); Sys.sleep(8); if (nzchar(da_text(driver, "#shiny-modal .modal-content")) && da_text(driver, "#shiny-modal .modal-content") != "<absent>") e2e_click_input_id(driver, de("confirm_load_session"), timeout = 30000L)
-        Sys.sleep(8); look("mismatched session"); e2e_click_da_run(driver, omic); Sys.sleep(45); look("run after refusal")
+        r3_watch(driver); e2e_click_da_load_session(driver, omic); Sys.sleep(8); if (nzchar(da_text(driver, "#shiny-modal .modal-content")) && da_text(driver, "#shiny-modal .modal-content") != "<absent>") e2e_click_input_id(driver, de("confirm_load_session"), timeout = 30000L)
+        Sys.sleep(8); r3_seen(driver, "mismatched session"); look("mismatched session"); e2e_click_da_run(driver, omic); Sys.sleep(45); look("run after refusal")
     })
     da_logs(driver); expect_true(TRUE)
 }) })
