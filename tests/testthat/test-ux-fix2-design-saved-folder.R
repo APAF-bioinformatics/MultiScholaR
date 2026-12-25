@@ -199,3 +199,32 @@ test_that("after the real commit the record is on the bus and in manifest.json, 
     })
   }
 })
+
+# Trial merge: an import copies the folder's files into the project (lane designio); the project's earlier record
+# must not stay beside them when the folder brings none, or names would be paired with the wrong samples.
+test_that("an imported folder without manifest.json leaves no earlier rename record in the project", {
+  for (wide in c(FALSE, TRUE)) {
+    project <- withr::local_tempdir()
+    folder <- withr::local_tempdir()
+    design <- data.frame(Run = c("s1", "s2"), group = c("a", "b"))
+    jsonlite::write_json(list(sample_renames = list(s1 = "s2", s2 = "s1")), file.path(project, "manifest.json"),
+      auto_unbox = TRUE)
+    writeLines("earlier", file.path(project, "design_matrix.tab"))
+    utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+    if (wide) {
+      writeLines("assay1", file.path(folder, "assay_manifest.txt"))
+      writeLines("s1\ts2\n1\t2", file.path(folder, "data_cln_assay1.tab"))
+    } else {
+      writeLines("Run\tx\ns1\t1\ns2\t2", file.path(folder, "data_cln.tab"))
+    }
+    expect_false(is.null(omicsDesignFolderRenames(project)), info = wide)
+    expect_true(writeOmicsImportedDesignFiles(project, file.path(folder, "design_matrix.tab"), design,
+      data.frame(contrasts = "a.vs.b=groupa-groupb")), info = wide)
+    expect_false(file.exists(file.path(project, "manifest.json")), info = wide)
+    expect_null(omicsDesignFolderRenames(project), info = wide)
+    # The earlier record is kept with the earlier design it belongs to.
+    aside <- list.files(project, pattern = "^earlier_design_", full.names = TRUE)
+    expect_length(aside, 1L)
+    expect_identical(omicsDesignFolderRenames(aside)$renames, c(s1 = "s2", s2 = "s1"), info = wide)
+  }
+})
