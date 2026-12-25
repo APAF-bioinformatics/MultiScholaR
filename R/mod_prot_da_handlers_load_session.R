@@ -33,7 +33,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           selected_session <- input$session_archive_standard$datapath
         }
         native_pointer <- file.path(source_dir, "filtered_session_latest.json")
-        native_requested <- !is.null(selected_session) && grepl("[.]tar$", selected_session) ||
+        native_requested <- !is.null(selected_session) && grepl("[.]msdia[.]tar$", selected_session) ||
           is.null(selected_session) && file.exists(native_pointer)
         latest_session_file <- if (!is.null(selected_session)) selected_session else if (native_requested)
           native_pointer else file.path(source_dir, "filtered_session_data_latest.rds")
