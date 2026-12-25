@@ -220,16 +220,29 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         shiny::observeEvent(input$save_heatmap, saveOmicDaHeatmap(input, tab, experimentPaths, da))
     }
     registerOmicDaTableOutputs(output, input, tab, da, binding)
-    shiny::observeEvent(workflowData$new_data_at, {
-        resetSessionFilledInputs(input, tab$session_filled)
-        tab$session_filled <- NULL
-        tab$formula_from_s4 <- NULL
-    })
+    registerOmicDaSessionReset(input, session, workflowData, tab)
     # KIT-212 (VAL-172 (4); E-8): the tab follows the head, as proteomics' does.
     shiny::observeEvent(workflowData$state_update_trigger, omicDaFollowHead(workflowData, tab, da))
     # KIT-277 (R01): a formula-only design Save sets the box of a tab whose box is its own.
     if (isTRUE(da$model$editable)) registerOmicDaDesignFormula(session, workflowData)
     invisible(tab)
+}
+
+#' At new data, what a session load filled into the tab's boxes goes back to the page's defaults. A formula the
+#' configuration holds (a design folder's own) is put in the box instead: the reset answers last and would replace it.
+#' @noRd
+registerOmicDaSessionReset <- function(input, session, workflowData, tab) {
+    shiny::observeEvent(workflowData$new_data_at, {
+        filled <- tab$session_filled
+        configured <- shiny::isolate(workflowData$config_list)[["deAnalysisParameters"]][["formula_string"]]
+        if (!is.null(filled$formula_string) && omicsDesignScalarString(configured)) {
+            shiny::updateTextAreaInput(session, "formula_string", value = configured)
+            filled$formula_string <- NULL
+        }
+        resetSessionFilledInputs(input, filled)
+        tab$session_filled <- NULL
+        tab$formula_from_s4 <- NULL
+    })
 }
 
 #' KIT-426 (VAL-958): pre-selects the test the design recommends, until the user chooses one. On every trigger of the head or the
@@ -1242,6 +1255,7 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
     registerOmicDaPluginRunGate(session, tab, workflowData)
     registerOmicDaPreRunWarnings(output, workflowData, omicType, input, omicDaNotTested(session))
+    registerOmicDaSessionReset(input, session, workflowData, tab)
     # the box holds the design's formula before there is anything to run, as it does for lipidomics and metabolomics
     registerOmicDaDesignFormula(session, workflowData, shown = function() input$formula_string %||% da$model$default)
     registerOmicDaRouteWording(session, workflowData)

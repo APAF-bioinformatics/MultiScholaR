@@ -25,7 +25,7 @@
 #' @noRd
 trxSessionBusFields <- function(omic_type = "transcriptomics") {
     c("contrasts_tbl", "contrasts", "design_matrix", "config_list", "column_mapping", "data_format", "data_type",
-        "ruv_control_list", "design_formula_saved", "da_ui_params", "processing_log", "organism_name", "taxon_id",
+        "ruv_control_list", "design_renames", "design_formula_saved", "da_ui_params", "processing_log", "organism_name", "taxon_id",
         switch(omic_type, lipidomics = c("qc_params", "lipid_counts"), metabolomics = c("qc_params", "metabolite_counts")))
 }
 
@@ -874,7 +874,7 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     manager$.context$experiment_paths <- paths
     previous <- shiny::isolate(workflowData$state_manager)
     fields <- unique(c("state_manager", "data_tbl", "data_cln", "ruv_normalised_for_da_analysis_obj", "config_list",
-        names(metadata$bus), names(imported$extra_references)))
+        "design_renames", names(metadata$bus), names(imported$extra_references)))
     held <- stats::setNames(lapply(fields, function(field) shiny::isolate(workflowData[[field]])), fields)
     replaced_root <- if (inherits(previous, "DIAStateAdapter")) dirname(previous$.context$store$directory)
     # G2-06: tables the replaced owner held would point into a closed store; they are released with it.
@@ -883,6 +883,10 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     }
     workflowData$state_manager <- attachDIAStateSession(manager, session, workflowData, omic_type = omic_type)
     for (field in names(metadata$bus)) workflowData[[field]] <- metadata$bus[[field]]
+    # A session that records no renames is unknown: its design is then not laid on other data by name.
+    if (!is.null(metadata$bus$design_matrix) && is.null(metadata$bus$design_renames)) {
+        workflowData$design_renames <- list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
+    }
     workflowData$config_list <- metadata$config_list
     norm <- grepl("^norm_", names(imported$extra_references))
     for (field in names(imported$extra_references)[!norm]) workflowData[[field]] <- imported$extra_references[[field]]
@@ -990,6 +994,7 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             collapse = " ")
         markTrxSessionExported(workflowData, session) # the loaded work is the file's
         out <- list(status = "success", message = trimws(gsub(" +", " ", message)),
+            design_renames = loaded$metadata$bus$design_renames,
             contrast_choices = if (!is.null(contrasts) && nrow(contrasts)) contrasts$friendly_names %||% contrasts$contrasts)
         # Lipidomics and metabolomics: the tab's state name, assays and formula, as their `.rds` load sets them.
         if (!identical(omic_type, "transcriptomics")) {
