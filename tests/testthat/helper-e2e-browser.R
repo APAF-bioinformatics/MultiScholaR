@@ -227,6 +227,9 @@ e2e_click_testid <- function(
   if (grepl("-import-process$", test_id)) {
     e2e_wait_for_js(driver, script = sprintf("document.querySelector(%s + '.shiny-bound-input') !== null",
       jsonlite::toJSON(e2e_selector(test_id), auto_unbox = TRUE)), timeout = timeout)
+    # The button is off until a file is read; a click on it then is lost.
+    e2e_wait_for_js(driver, script = sprintf("!document.querySelector(%s).disabled",
+      jsonlite::toJSON(e2e_selector(test_id), auto_unbox = TRUE)), timeout = timeout)
   }
   e2e_call_driver_method(driver, "click", selector = e2e_selector(test_id))
   e2e_wait_for_idle(driver, timeout = timeout)

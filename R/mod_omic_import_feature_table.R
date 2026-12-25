@@ -127,8 +127,9 @@ omicImportFeatureTableUi <- function(ns, config) {
         shiny::fluidRow(shiny::column(
             12,
             omicImportTestid(
+                # Off from the start: the page is inserted after the server starts, so a message could not turn it off.
                 shiny::actionButton(ns("process_import"), "Process Imported Data", class = "btn-success",
-                    width = "100%", icon = shiny::icon("check")),
+                    width = "100%", icon = shiny::icon("check"), disabled = TRUE),
                 import, "process"
             ),
             shiny::br(),
