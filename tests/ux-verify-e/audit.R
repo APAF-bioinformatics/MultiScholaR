@@ -372,7 +372,7 @@ run_case <- function() {
       first_run(x, "first", "skip", FALSE); state_check(x, "first")
       step("changed fasta", {
         own <- dirname(list.files(x$project_root, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE)[[1L]])
-        folder <- file.path(x$project_root, "own-design-copy"); dir.create(folder)
+        folder <- file.path(dirname(dirname(own)), "own-design-copy"); dir.create(folder)
         file.copy(list.files(own, "^(design_matrix|data_cln.*|contrast_strings|column_mapping|config)\\.(tab|txt|json|ini)$", full.names = TRUE), folder)
         lines <- readLines(file.path(h$.e2e_fixture_root(), lane$fixture_dir, lane$fasta_file), warn = FALSE)
         at <- grep("GN=", lines, fixed = TRUE)[[1L]]; lines[[at]] <- sub("GN=[A-Za-z0-9_.-]+", "GN=GENEX1", lines[[at]])
