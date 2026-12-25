@@ -194,6 +194,30 @@ e2e_wait_for_js <- function(
   )
 }
 
+# What the page shows about an element (a CSS selector) and its notices, for the message of a wait that timed out.
+e2e_page_state <- function(driver, selector) {
+  script <- sprintf(paste0(
+    "(function(){var el=document.querySelector(%s);",
+    "return JSON.stringify({element: !el ? 'absent' : {bound: el.classList.contains('shiny-bound-input'),",
+    " disabled: !!el.disabled, visible: !!(el.offsetParent || el.getClientRects().length), value: String(el.value)},",
+    " notices: Array.from(document.querySelectorAll('.shiny-notification, .alert, .modal-title'))",
+    ".filter(e => e.offsetParent || e.getClientRects().length).map(e => e.innerText.replace(/\\s+/g, ' ').slice(0, 300))});})()"),
+    jsonlite::toJSON(selector, auto_unbox = TRUE))
+  state <- tryCatch(e2e_call_driver_method(driver, "get_js", script = script, required = FALSE),
+    error = function(e) conditionMessage(e))
+  paste(as.character(state), collapse = " ")
+}
+
+# A wait for a condition of one element that says, when it times out, what the page showed.
+e2e_wait_for_element <- function(driver, selector, condition, what, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  script <- sprintf("(function(){var el=document.querySelector(%s); return !!(el && (%s));})()",
+    jsonlite::toJSON(selector, auto_unbox = TRUE), condition)
+  tryCatch(e2e_wait_for_js(driver, script = script, timeout = timeout), error = function(e) {
+    stop(sprintf("Timed out waiting for %s to be %s. Page: %s", selector, what, e2e_page_state(driver, selector)),
+      call. = FALSE)
+  })
+}
+
 e2e_wait_for_selector <- function(
     driver,
     test_id,
@@ -225,8 +249,9 @@ e2e_click_testid <- function(
     timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
 ) {
   if (grepl("-import-process$", test_id)) {
-    e2e_wait_for_js(driver, script = sprintf("document.querySelector(%s + '.shiny-bound-input') !== null",
-      jsonlite::toJSON(e2e_selector(test_id), auto_unbox = TRUE)), timeout = timeout)
+    # The button is off until a file is read; a click on it then is lost.
+    e2e_wait_for_element(driver, e2e_selector(test_id), "el.classList.contains('shiny-bound-input') && !el.disabled",
+      "bound and enabled", timeout)
   }
   e2e_call_driver_method(driver, "click", selector = e2e_selector(test_id))
   e2e_wait_for_idle(driver, timeout = timeout)
@@ -239,6 +264,10 @@ e2e_click_input_id <- function(
     timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
 ) {
   e2e_wait_for_input_id(driver, input_id, timeout = timeout)
+  if (grepl("-process_(import|data)$", input_id)) {
+    e2e_wait_for_element(driver, e2e_input_selector(input_id), "el.classList.contains('shiny-bound-input') && !el.disabled",
+      "bound and enabled", timeout)
+  }
   e2e_call_driver_method(driver, "click", selector = e2e_input_selector(input_id))
   e2e_wait_for_idle(driver, timeout = timeout)
   invisible(driver)
@@ -322,6 +351,12 @@ e2e_set_input <- function(
     priority = c("input", "event")
 ) {
   priority <- match.arg(priority)
+  # An input of a window or page drawn a moment ago is not bound yet, and a value set then is lost. An idle server does
+  # not mean the browser has bound it.
+  if (!allow_no_input_binding) {
+    e2e_wait_for_element(driver, e2e_input_selector(input_id), "el.classList.contains('shiny-bound-input')", "bound",
+      timeout)
+  }
   args <- list(value)
   names(args) <- input_id
   args$wait_ <- wait
@@ -2066,11 +2101,12 @@ e2e_wait_for_step_status <- function(
   }
 
   testthat::fail(sprintf(
-    "Timed out waiting for %s/%s to become %s; last status was %s",
+    "Timed out waiting for %s/%s to become %s; last status was %s. Page: %s",
     omic,
     step,
     status,
-    last_status %||% "<NULL>"
+    last_status %||% "<NULL>",
+    e2e_page_state(driver, "body")
   ))
 }
 
