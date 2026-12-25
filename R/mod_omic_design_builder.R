@@ -43,7 +43,8 @@ mod_omic_design_builder_ui <- function(id, config) {
     ns <- shiny::NS(id)
     design <- config$design
     shiny::fluidPage(
-        shiny::titlePanel("Design Matrix Builder"),
+        shiny::h2("Design Matrix Builder"), # G6-08: titlePanel also renamed the page, and every table export with it
+        shiny::p(integrationGuiTexts()[["design_pairing_note"]]),
         shiny::fluidRow(
             shiny::column(4,
                 shiny::wellPanel(omicsDesignBuilderTabs(ns, design$tech_rep_note)),

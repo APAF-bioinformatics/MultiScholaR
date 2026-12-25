@@ -89,21 +89,14 @@ omicsImportReader <- function(readers, format) {
 # I1 to I4: headers, preview, sample and column resolution.
 # ------------------------------------------------------------------------------------------------
 
-#' I1. A delimited file's header names: the first line split on commas (when it has one) or tabs,
-#' with surrounding quotes removed. `character(0)` when the file cannot be read.
+#' I1. A delimited file's header names: the line of column names split on its separator
+#' (`omicsImportTextLayout()`), with surrounding quotes removed. `character(0)` when the file cannot be read.
 #' @param path The file.
 #' @noRd
 readOmicsImportHeaders <- function(path) {
     tryCatch({
-        con <- file(path, "r")
-        on.exit(close(con), add = TRUE)
-        first_line <- readLines(con, n = 1)
-        raw_headers <- if (grepl(",", first_line)) {
-            strsplit(first_line, ",")[[1]]
-        } else {
-            strsplit(first_line, "\t")[[1]]
-        }
-        gsub('^"|"$', "", raw_headers)
+        layout <- omicsImportTextLayout(path)
+        gsub('^"|"$', "", strsplit(layout$header, layout$delim %||% "\t", fixed = TRUE)[[1]])
     }, error = \(e) character(0))
 }
 
@@ -115,11 +108,20 @@ readOmicsImportHeaders <- function(path) {
 #'   reader's), `assay_data`, and `updates` with the `id` and `annotation` choices and
 #'   selections and the proposed `is_pattern` (NULL when none).
 #' @noRd
-previewOmicsImport <- function(path, import) {
+previewOmicsImport <- function(path, import, format = NULL) {
+    omicsImportCheckTextFile(path)
     headers <- readOmicsImportHeaders(path)
     if (length(headers) == 0L) omicsImportAbort("Could not read headers from file")
     format_info <- import$detect(headers = headers, filename = basename(path))
-    result <- omicsImportReader(import$readers, format_info$format)(path)
+    # A format that was not recognised is read by the chosen format's reader (G1-03).
+    reader_format <- if (identical(format_info$format, "unknown")) format else format_info$format
+    result <- omicsImportReader(import$readers, reader_format)(path)
+    # The preview's table is the table as read: a proposed ID column that the user does not choose stays what it was.
+    as_read <- attr(result, "ids_as_read")
+    if (length(as_read)) {
+        result$data[names(as_read)] <- as_read
+        attr(result, "ids_as_read") <- NULL
+    }
     # KIT-417: a column left out of the samples, or cells read as missing, are logged once here (the readers do not log).
     logOmicsImportTextColumns(result, path)
     # The readers propose the id column as `lipid_id` or `metabolite_id`: the mapping key's stem.
@@ -143,7 +145,9 @@ previewOmicsImport <- function(path, import) {
 resolveOmicsImportSampleColumns <- function(assay_data, vendor_format, pattern = NULL,
                                             import_result = NULL, exclude_pattern = NULL) {
     if (identical(vendor_format, "custom") && !is.null(pattern) && nzchar(pattern)) {
-        matched <- names(assay_data)[grepl(pattern, names(assay_data), ignore.case = TRUE)]
+        # A pattern that is not a valid expression matches nothing (G1-28).
+        matched <- tryCatch(names(assay_data)[grepl(pattern, names(assay_data), ignore.case = TRUE)],
+            error = \(e) character(0), warning = \(w) character(0))
         if (length(matched) > 0) return(matched)
     }
     sample_columns <- if (!is.null(import_result)) {
@@ -178,6 +182,11 @@ omicsImportSecondAssayCounts <- function(assay2_file, assay2_name) {
     !is.null(assay2_file) && omicsImportScalarString(assay2_name)
 }
 
+#' The refusal of a second file without a name (draft wording for the owner).
+#' @noRd
+OMICS_IMPORT_SECOND_UNNAMED <- paste("You chose a second file but gave it no name. Type a name for it, for example",
+    "LCMS_Neg, or remove the file.")
+
 #' I5. The assay-name rule (decision D3, from `config$import$assay_names`). `require_pair` (lipid,
 #' trx): a primary name, no path separator, a second name exactly when a second file, two distinct
 #' names. `skip_incomplete` (metab): a second assay counts only with a file and a name; the names
@@ -188,7 +197,11 @@ validateOmicsImportAssayNames <- function(assay1_name, assay2_name, assay2_file,
     messages <- rules$messages
     assay1_name <- omicsImportScalarValue(assay1_name)
     assay2_name <- omicsImportScalarValue(assay2_name)
+    # G1-11: a chosen second file is never left out without a word, in any omic.
+    has_file2 <- omicsImportScalarString(omicsImportScalarValue(assay2_file))
+    if (has_file2 && !nzchar(assay2_name)) omicsImportAbort(OMICS_IMPORT_SECOND_UNNAMED)
     if (identical(rules$rule, "skip_incomplete")) {
+        if (!has_file2 && nzchar(assay2_name)) omicsImportAbort(messages[["pair"]])
         counted <- c(assay1_name,
             if (omicsImportSecondAssayCounts(assay2_file, assay2_name)) assay2_name)
         if (any(!nzchar(counted))) omicsImportAbort(messages[["required"]])
@@ -217,10 +230,15 @@ validateOmicsImportAssayNames <- function(assay1_name, assay2_name, assay2_file,
 #' @param format The format the second assay's reader is chosen by.
 #' @noRd
 assembleOmicsImportAssays <- function(assay1_name, assay1_data, assay2_file, assay2_name, import,
-                                      format, id_col = NULL, annotation_col = NULL) {
+                                      format, id_col = NULL, annotation_col = NULL, assay2_data = NULL) {
     assays <- list()
     assays[[assay1_name]] <- assay1_data
     if (!isTRUE(import$second_assay) || !omicsImportSecondAssayCounts(assay2_file, assay2_name)) {
+        return(assays)
+    }
+    # The page's own check passes the table it has already read.
+    if (!is.null(assay2_data)) {
+        assays[[assay2_name]] <- assay2_data
         return(assays)
     }
     reader <- omicsImportReader(import$readers, format)
@@ -289,12 +307,12 @@ omicsImportNumberCells <- function(values) {
 #' @return A data frame, one row per reported column: `column`, `first_value` (the first non-empty cell that is not a
 #'   number), `n_numbers` and `n_text`; zero rows when none.
 #' @noRd
-omicsImportTextSampleColumns <- function(data, candidate_columns) {
+omicsImportTextSampleColumns <- function(data, candidate_columns, decimal = ".") {
     rows <- lapply(intersect(candidate_columns, names(data)), function(column) {
         values <- data[[column]]
         if (!is.character(values)) return(NULL)
         trimmed <- trimws(values)
-        numbers <- omicsImportNumberCells(trimmed)
+        numbers <- omicsImportNumberCells(if (identical(decimal, ",")) sub(",", ".", trimmed, fixed = TRUE) else trimmed)
         text <- !is.na(trimmed) & nzchar(trimmed) & !numbers
         if (!any(numbers) || !any(text)) return(NULL)
         data.frame(column = column, first_value = trimmed[text][[1L]], n_numbers = sum(numbers), n_text = sum(text),
@@ -392,16 +410,18 @@ logOmicsImportTextColumns <- function(result, path) {
 #' @param path The file it was read from.
 #' @param skip The lines the first read skipped.
 #' @param what The word for a column in the processing-log line.
+#' @param decimal The file's decimal mark.
 #' @return `data`, with the recovered columns as doubles (every cell blank, NA or a number, at least one a number) or,
 #'   where numbers and other text are mixed, as the text read; all-empty and TRUE/FALSE columns stay as read.
 #' @noRd
-recoverSparseNumericColumns <- function(data, path, skip = 0L, what = "sample column") {
+recoverSparseNumericColumns <- function(data, path, skip = 0L, what = "sample column", decimal = ".") {
     spec <- attr(data, "spec")
     logical_columns <- names(data)[vapply(data, is.logical, logical(1))]
     if (!length(logical_columns) || is.null(spec)) return(data)
     text <- readImportColumnsAsText(path, match(logical_columns, names(data)), spec$delim, nrow(data), skip)
     for (i in seq_along(logical_columns)) {
         trimmed <- trimws(text[[i]])
+        if (identical(decimal, ",")) trimmed <- sub(",", ".", trimmed, fixed = TRUE)
         numbers <- !is.na(trimmed) & nzchar(trimmed)
         if (!any(numbers)) next
         if (!omicsImportValuesAreNumericLike(trimmed)) {
@@ -713,15 +733,40 @@ importOmicsTables <- function(request, config) {
     custom <- identical(request$vendor_format, "custom")
     reader_format <- if (custom) {
         request$detected_format
+    } else if (identical(request$detected_format, "unknown")) {
+        request$vendor_format
     } else {
         request$detected_format %||% request$vendor_format
     }
     assays <- assembleOmicsImportAssays(request$assay1_name, request$assay1_data, assay2_file,
-        assay2_name, import, reader_format, id_col, annotation_col)
-    sample_columns <- if (identical(rules$samples, "all_but_id")) {
-        setdiff(names(request$assay1_data), c(id_col, annotation_col))
+        assay2_name, import, reader_format, id_col, annotation_col, request$assay2_data)
+    # The chosen identifier and annotation columns keep the text of their file, whatever the choice was at the read,
+    # and they are never samples.
+    for (i in seq_along(assays)) {
+        assays[[i]] <- omicsImportIdsAsWritten(assays[[i]], list(request$assay1_file, assay2_file)[[i]],
+            c(id_col, annotation_col))
+    }
+    if (!is.null(request$sample_columns)) {
+        request$sample_columns <- setdiff(request$sample_columns, c(id_col, annotation_col))
+    }
+    if (identical(rules$samples, "all_but_id")) {
+        table <- assays[[1L]]
+        # G1-10: without a gene-name column the gene IDs are the names.
+        if (!omicsImportScalarString(annotation_col) && omicsImportScalarString(id_col) && id_col %in% names(table)) {
+            annotation_col <- make.unique(c(names(table), "GeneName"))[[ncol(table) + 1L]]
+            table[[annotation_col]] <- table[[id_col]]
+        }
+        # The known non-sample columns and the columns unticked on the page are left out of the counts (G1-03).
+        others <- setdiff(names(table), c(id_col, annotation_col))
+        # A column left out by its name and ticked on the page is a sample after all.
+        left_out <- setdiff(union(others[omicsCountNonSample(table, others)],
+            intersect(others, request$excluded_columns)), request$included_columns)
+        # A table nothing is added to or left out of is passed on as read.
+        if (length(left_out)) table <- table[setdiff(names(table), left_out)]
+        assays[[1L]] <- table
+        sample_columns <- setdiff(others, left_out)
     } else {
-        request$sample_columns
+        sample_columns <- request$sample_columns
     }
     sanitized <- sanitizeOmicsImportSampleNames(assays, sample_columns, request$sanitize_names)
     sample_columns <- sanitized$sample_columns

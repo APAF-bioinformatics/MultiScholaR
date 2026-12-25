@@ -18,8 +18,9 @@
 #' the final wording).
 #' @noRd
 disconnectNoticeText <- function() {
-  paste("The connection to the analysis engine was lost. Any work up to the last completed step is saved in your",
-    "project folder. Close MultiScholaR and start it again.")
+  paste("The connection to the analysis engine was lost. Result files already written are in your project folder,",
+    "but the open analysis cannot be continued. Close MultiScholaR and start it again. If you exported a session on the",
+    "Normalization tab, you can load it on the differential analysis tab.")
 }
 
 #' Plain JavaScript (no dependency). A button that changes a table, saves a state or writes results is held from its click:
@@ -31,7 +32,7 @@ pressGuardScript <- function() {
   paste(
     "(function() {",
     "  if (window.msrPressGuard) return;",
-    "  var step = /(^|-)((apply|revert)(_[a-z0-9_]+)?|resolve_duplicates|remove_samples|finalize_qc|run_normalization|reset_normalization|skip_correlation_filter|export_session(_state)?|export_filtered_session|save_results|confirm_design_resave|confirm_design_file|confirm_import|confirm_load_session|confirm_reset|confirm_organism|psm_confirm|process_import|process_data|run_da_analysis|run_enrichment_analysis|run_ruviii_export|save_heatmap|save_workflow_args|copy_to_publication|generate_report|push_to_github|refmap_run|save_peptide_checkpoint|open_peptide_checkpoint|load_filtered_session|[a-z0-9_]+_confirm)$/;",
+    "  var step = /(^|-)((apply|revert)(_[a-z0-9_]+)?|resolve_duplicates|remove_samples|finalize_qc|run_normalization|reset_normalization|skip_correlation_filter|export_session(_state)?|export_filtered_session|save_results|confirm_design_resave|confirm_design_file|confirm_import|confirm_load_session|confirm_reset|confirm_organism|psm_confirm|process_import|process_data|import_again|tmt_(keep|drop)_channels|tmt_repeats_(different|same)|run_da_analysis|run_enrichment_analysis|run_ruviii_export|save_heatmap|save_workflow_args|copy_to_publication|generate_report|push_to_github|refmap_run|save_peptide_checkpoint|open_peptide_checkpoint|load_filtered_session|[a-z0-9_]+_confirm)$/;",
     "  var held = [];",
     "  var release = function(entry) {",
     "    clearInterval(entry.timer);",
@@ -74,8 +75,9 @@ disconnectNoticeScript <- function() {
   paste0(
     "(function() {\n",
     "  function arm() {\n",
+    "    window.Shiny.addCustomMessageHandler('msr-fresh-start', function(message) { window.msrFreshStart = true; });\n",
     "    window.jQuery(document).on('shiny:disconnected', function() {\n",
-    "      if (document.getElementById('msr-disconnect-box')) return;\n",
+    "      if (window.msrFreshStart || document.getElementById('msr-disconnect-box')) return;\n",
     "      var box = document.createElement('div');\n",
     "      box.id = 'msr-disconnect-box';\n",
     "      box.setAttribute('role', 'alert');\n",
@@ -86,7 +88,7 @@ disconnectNoticeScript <- function() {
     "      document.body.appendChild(box);\n",
     "    });\n",
     "  }\n",
-    "  if (window.jQuery) { arm(); } else { document.addEventListener('DOMContentLoaded', arm); }\n",
+    "  if (window.jQuery && window.Shiny) { arm(); } else { document.addEventListener('DOMContentLoaded', arm); }\n",
     "})();\n"
   )
 }
@@ -100,7 +102,7 @@ disconnectNoticeScript <- function() {
 #' @rawNamespace import(shinyjs, except = runExample)
 #' @noRd
 app_ui <- function(request) {
-  dashboardPage(
+  page <- dashboardPage(
     dashboardHeader(
       title = "MultiScholaR",
       # Dark mode toggle in header
@@ -119,7 +121,7 @@ app_ui <- function(request) {
     dashboardSidebar(
       shiny::div(
         style = "text-align: center; padding: 10px;",
-        shiny::tags$img(src = "www/MultiScholaR_v2.png", style = "width: 80%; height: auto;")
+        shiny::tags$img(src = "www/MultiScholaR_v2.png", alt = "MultiScholaR", style = "width: 80%; height: auto;")
       ),
       testid(
         sidebarMenu(
@@ -144,6 +146,8 @@ app_ui <- function(request) {
         shiny::tags$script(shiny::HTML(workflowPeptideSampleAckScript())),
         # KIT-351: a visible notice above Shiny's grey overlay when the connection is lost.
         shiny::tags$script(shiny::HTML(disconnectNoticeScript())),
+        # G1-36: what the desktop window asks about before it closes.
+        shiny::tags$script(shiny::HTML(desktopShellScript())),
         # KIT-382: Browse opens the system's own file or folder window in the desktop app (window.msrShell).
         shiny::tags$script(shiny::HTML(chooserShellScript())),
         # A step button is held from its click until the application is idle, so that a second click does not run it twice.
@@ -782,6 +786,7 @@ app_ui <- function(request) {
         }
       "))
       ),
+      appAccessibilityHead(),
       shinydashboard::tabItems(
         # Home tab with omics selection
         shinydashboard::tabItem(
@@ -790,7 +795,7 @@ app_ui <- function(request) {
             column(
               12,
               h2("Welcome to MultiScholaR Interactive Workflow"),
-              p("Select the type(s) of omics data you want to analyze:"),
+              p("Choose what you want to analyse, then press Start Analysis. You will give the analysis a name and choose a folder."),
               br()
             )
           ),
@@ -803,7 +808,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('proteomics')",
                   h3(shiny::icon("dna"), "Proteomics"),
-                  p("Analyze protein abundance data from DIA-NN or similar tools")
+                  p("The main report of DIA-NN or Spectronaut (DIA), or the protein table of FragPipe or MaxQuant (label-free) or Proteome Discoverer (TMT). You also need the FASTA file of your search.")
                 ),
                 "tile-proteomics"
               )
@@ -816,7 +821,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('metabolomics')",
                   h3(shiny::icon("flask"), "Metabolomics"),
-                  p("Process and analyze metabolite profiling data")
+                  p("Peak tables from MS-DIAL, or another table with one row per metabolite and one column per sample.")
                 ),
                 "tile-metabolomics"
               )
@@ -829,7 +834,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('transcriptomics')",
                   h3(shiny::icon("chart-line"), "Transcriptomics"),
-                  p("Analyze gene expression data from RNA-seq")
+                  p("One table of RNA-seq read counts: gene ID, gene name and one column per sample.")
                 ),
                 "tile-transcriptomics"
               )
@@ -844,7 +849,7 @@ app_ui <- function(request) {
                   class = "omic-selection-box",
                   onclick = "toggleOmicSelection('lipidomics')",
                   h3(shiny::icon("oil-can"), "Lipidomics"),
-                  p("Comprehensive lipid profiling and analysis")
+                  p("Peak tables from MS-DIAL or LipidSearch, or another table with one row per lipid and one column per sample.")
                 ),
                 "tile-lipidomics"
               )
@@ -877,7 +882,13 @@ app_ui <- function(request) {
                   icon = shiny::icon("play")
                 ),
                 "btn-start-analysis"
-              )
+              ),
+              testid(
+                actionButton("use_earlier_project", "Use the folder of an earlier project", width = "100%",
+                  icon = shiny::icon("folder-open"), style = "margin-top: 8px;"),
+                "btn-use-earlier-project"
+              ),
+              shiny::uiOutput("home_project")
             )
           ),
 
@@ -895,7 +906,7 @@ app_ui <- function(request) {
         ),
 
         # Dynamic tab items will be added here
-        testid(uiOutput("dynamic_tabs"), "dynamic-tabs-container")
+        testid(uiOutput("dynamic_tabs", class = "tab-content", `aria-live` = "off"), "dynamic-tabs-container")
       ),
 
       # Log Terminal UI
@@ -927,7 +938,7 @@ app_ui <- function(request) {
       function toggleDarkMode() {
         document.body.classList.toggle('dark-mode');
         var isDark = document.body.classList.contains('dark-mode');
-        localStorage.setItem('darkMode', isDark ? 'true' : 'false');
+        saveDarkMode(isDark);
         // Update icon
         var icon = document.querySelector('#dark_mode_toggle i');
         if (icon) {
@@ -935,15 +946,23 @@ app_ui <- function(request) {
         }
       }
 
+      // G6-07: a cookie, because the desktop app's address (the port) changes at each start and localStorage
+      // belongs to one address. Cookies are shared by every port of one host.
+      function saveDarkMode(isDark) {
+        localStorage.setItem('darkMode', isDark ? 'true' : 'false');
+        document.cookie = 'msrDarkMode=' + (isDark ? 'true' : 'false') + '; max-age=31536000; path=/; SameSite=Strict';
+      }
+
       // Apply saved preference on page load
       document.addEventListener('DOMContentLoaded', function() {
-        var savedMode = localStorage.getItem('darkMode');
+        var cookie = document.cookie.match(/(?:^|; )msrDarkMode=(true|false)/);
+        var savedMode = cookie ? cookie[1] : localStorage.getItem('darkMode');
         // Default to dark mode if no preference saved (user prefers dark)
         if (savedMode === 'true' || savedMode === null) {
           document.body.classList.add('dark-mode');
           var icon = document.querySelector('#dark_mode_toggle i');
           if (icon) icon.className = 'fa fa-sun';
-          if (savedMode === null) localStorage.setItem('darkMode', 'true');
+          if (savedMode === null) saveDarkMode(true);
         }
       });
 
@@ -987,4 +1006,6 @@ app_ui <- function(request) {
     ")))
     )
   )
+  attr(page, "lang") <- "en"
+  page
 }

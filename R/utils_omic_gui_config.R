@@ -942,7 +942,7 @@ validateOmicGuiSummary <- function(summary, shell, schema) {
     checkOmicGuiFields(copy, schema$summary_copy, "summary$copy")
     checkOmicGuiFields(copy, schema$summary_copy_optional, "summary$copy", required = FALSE)
     if (!"required" %in% names(copy)) omicGuiConfigAbort("summary$copy$required", "is missing")
-    if (!is.null(copy$required) && !omicGuiFieldHasType(copy$required, "chr")) {
+    if (!is.null(copy$required) && !omicGuiFieldHasType(copy$required, "chr0")) {
         omicGuiConfigAbort("summary$copy$required", "must be NULL or the required artifacts' names")
     }
     integration <- summary$integration
@@ -2698,7 +2698,8 @@ omicGuiProteomicsNorm <- function() {
             export = list(button = "export_filtered_session", label = "Export Filtered Data Session",
                 help = "Save filtered data and contrasts for later DE analysis"),
             s4_download = list(button = "export_s4_compatibility", label = "Export S4 compatibility RDS",
-                help = "Optional export for older tools; requires a guarded session.")),
+                help = paste("Optional: downloads the current protein table as an R object (.RDS) for older tools. Apply or",
+                    "skip the correlation filter first."))),
         plot_tabs = c("ruv", "pca", "density", "rle", "correlation", "post_norm_qc", "correlation_filter"),
         stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 1L,
         # With the RUV design section off, the earlier tab's search is what chooses k and the controls (Automatic mode), so its wording stays.
@@ -2754,7 +2755,8 @@ omicGuiProteomicsSummary <- function() {
         # (KIT-061: "Saved Integration input", the contract's folder `integration/proteomics/`).
         final_state = list(context = resolveProtSummaryFinalS4State),
         record_class = "DIAStateAdapter",
-        copy = list(gate = protSummaryCopyGate, required = NULL, inherits = FALSE),
+        # no required artifact: every file that could not be copied is named on the page
+        copy = list(gate = protSummaryCopyGate, required = character(), inherits = FALSE),
         integration = list(filename = protSummaryIntegrationFilename, operation = NULL, write = protSummaryIntegrationWrite,
             requires = NULL),
         report = list(dir = "proteomics", template = resolveProtSummaryReportTemplate, label = NULL,
@@ -3133,7 +3135,8 @@ omicGuiLipidDa <- function() {
             no_data = "No lipidomics data loaded. Please load a filtered session first."),
         session_load = list(file = "lipid_filtered_session_data_latest.rds", assay_rule = "setequal",
             assay_omic_type = "lipidomics",
-            assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]"),
+            assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
+            assay_check_first = TRUE),
         preflight_first = FALSE,
         download = "lipidomics_da_results_"))
     # KIT-106 W2 moved the preflight to the core (func_omics_design_shared.R); wired at the W2 merge.
@@ -3351,7 +3354,7 @@ omicGuiMetabDa <- function() {
             no_data = "No metabolomics data loaded. Please load a filtered session first."),
         session_load = list(file = "metab_filtered_session_data_latest.rds", assay_rule = "identical",
             assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
-            # KIT-106 W2 (D7, from W1's captures): metab checks the assays before the session is adopted; lipid after.
+            # KIT-106 W2 (D7, from W1's captures): the assays are checked before the session is adopted (lipid too).
             assay_check_first = TRUE),
         preflight_first = TRUE,
         download = "metabolomics_da_results_"))
@@ -3501,6 +3504,7 @@ omicGuiMetabImport <- function() {
         # runs in the validation (:137-138) and the duplicate message lists the names (:29).
         assay_names = list(rule = "skip_incomplete", path_pattern = "[/\\\\\r\n\t]",
             messages = c(required = "Metabolomics import requires non-empty assay names.",
+                pair = "Second metabolomics assay requires both a file and an assay name",
                 path = "Assay names must not contain path separators or control characters.",
                 duplicate = "Duplicate metabolomics assay names are not allowed: ")),
         # processing:557, :588, :270, :79, :435

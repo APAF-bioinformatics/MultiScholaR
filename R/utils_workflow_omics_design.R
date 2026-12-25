@@ -577,6 +577,12 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         logger::log_warn("column_mapping.json not found. Inferring from data structure.")
         inferOmicsDesignImportMapping(assayList, designMatrix, config)
     }
+    # The saved tables hold identifiers as written; reading them must not turn them into numbers again.
+    for (assayName in assayNames) {
+        assayList[[assayName]] <- omicsImportIdsAsWritten(assayList[[assayName]],
+            file.path(importPath, paste0("data_cln_", assayName, ".tab")),
+            c(columnMapping[[config$import$id_mapping_key]], columnMapping$annotation_col))
+    }
     list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames, assay_list = assayList,
         column_mapping = columnMapping, contrasts_tbl = readOmicsDesignImportContrasts(files$contrasts),
         design_file = files$design, ruv_control_list = readOmicsDesignControlList(importPath),

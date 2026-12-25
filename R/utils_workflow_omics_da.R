@@ -35,9 +35,22 @@ workflowOmicsInProcessVolcanoPageFactory <- function(binding, manager, experimen
             list(contrast = selected_contrast, assay = selected_assay, qvalue = as.numeric(da_q_val_thresh)), experiment_paths)
         if (!is.null(display$message)) stop(display$message, call. = FALSE)
         if (is.null(display$page)) return(NULL)
-        htmltools::tags$iframe(srcdoc = rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, display$page)$bytes),
+        htmltools::tags$iframe(srcdoc = daVolcanoPageDocument(rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, display$page)$bytes)),
             style = "width:100%;height:820px;border:0;", title = paste("Interactive volcano", selected_contrast))
     }
+}
+
+#' Read a saved session file; a file R cannot read is refused in plain words instead of `readRDS`'s "unknown input
+#' format".
+#' @param path The file.
+#' @param refusal The sentence shown.
+#' @return The file's object.
+#' @noRd
+readSavedSessionFile <- function(path, refusal) {
+    tryCatch(readRDS(path), error = function(e) {
+        logger::log_warn(logger::skip_formatter(paste("Session file not readable:", path, conditionMessage(e))))
+        rlang::abort(refusal, class = "saved_session_unreadable")
+    })
 }
 
 #' The folder the DA tab's session file is read from, or NULL.
@@ -111,8 +124,8 @@ sessionOriginQuestion <- function(path, open_project, source_dir) {
 #' @param experiment_paths The experiment's directories (`source_dir`, `export_dir`).
 #' @param session_load The configuration's `da$session_load`: `file`; `assay_rule`, `setequal` or `identical`;
 #'   `assay_message`, a format of the session's and the object's assay names; `assay_omic_type`, when the check applies
-#'   only to a session of that omic; `assay_check_first`, TRUE to check before the adoption (metab's order), else after
-#'   the contrasts (lipid's).
+#'   only to a session of that omic; `assay_check_first`, TRUE to check before the adoption (lipid and metab), so that a
+#'   refused session changes nothing, else after the contrasts.
 #' @param reading `function()` called once the file is found, before it is read (the tab's loading notification).
 #' @return `status`: "missing" (no file or directory; `message` is the tab's text), "error" (the read, the adoption or the
 #'   check failed: `message`; what was restored before it is set and its choices returned) or "success". With the
@@ -131,7 +144,8 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
     tryCatch({
         # KIT-071: the owner's own export reopens the owner (the head's state, no file read); any other file is read.
         session_data <- resolveWorkflowOmicsOwnedSession(workflow_data$state_manager, path)
-        if (is.null(session_data)) session_data <- readRDS(path)
+        if (is.null(session_data)) session_data <- readSavedSessionFile(path, paste("the saved session file could not be",
+            "read. On the Normalization tab, press 'Export Normalized Data' again, then load it."))
         logger::log_info(sprintf("   Loaded session from: %s", path))
         object <- session_data$current_s4_object
         assay_names <- session_data$assay_names

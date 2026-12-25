@@ -61,7 +61,7 @@ metabolomicsDeclarationBinding <- list(
     resolve_duplicates = function(object) {
         resolved <- resolveMetabDuplicateAssayData(assayList = object@metabolite_data,
             metaboliteIdCol = object@metabolite_id_column, logWarnFn = function(...) NULL,
-            designSamples = object@design_matrix[[object@sample_id]])
+            designSamples = object@design_matrix[[object@sample_id]], annotationCol = object@annotation_id_column)
         object@metabolite_data <- resolved$resolvedAssayList
         list(object = object, value = list(stats = resolved$statsList))
     },

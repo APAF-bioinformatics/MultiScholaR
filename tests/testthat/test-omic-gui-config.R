@@ -1341,7 +1341,8 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(lipid$preflight, validateLipidDaAnalysisPreflight)
     expect_identical(lipid$session_load, list(file = "lipid_filtered_session_data_latest.rds", assay_rule = "setequal",
         assay_omic_type = "lipidomics",
-        assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]"))
+        assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
+        assay_check_first = TRUE))
     expect_identical(metab$session_load, list(file = "metab_filtered_session_data_latest.rds", assay_rule = "identical",
         assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
         assay_check_first = TRUE))
@@ -1694,7 +1695,7 @@ test_that("KIT-108 W1 (D1, D4): the summary group holds each omic's Summary & Ex
         expect_identical(summaries[[omic]]$copy, list(gate = NULL,
             required = c("Contrasts Table", "Design Matrix", "Study Parameters"), inherits = TRUE), info = omic)
     }
-    expect_identical(summaries$proteomics$copy, list(gate = protSummaryCopyGate, required = NULL, inherits = FALSE))
+    expect_identical(summaries$proteomics$copy, list(gate = protSummaryCopyGate, required = character(), inherits = FALSE))
     # The integration export (KIT-108 W4: proteomics' file name and writer, utils_workflow_dia_summary.R).
     expect_identical(summaries$proteomics$integration, list(filename = protSummaryIntegrationFilename, operation = NULL,
         write = protSummaryIntegrationWrite, requires = NULL))
@@ -1982,7 +1983,8 @@ guiConfigKit120Norm <- function() {
             export = list(button = "export_filtered_session", label = "Export Filtered Data Session",
                 help = "Save filtered data and contrasts for later DE analysis"),
             s4_download = list(button = "export_s4_compatibility", label = "Export S4 compatibility RDS",
-                help = "Optional export for older tools; requires a guarded session.")),
+                help = paste("Optional: downloads the current protein table as an R object (.RDS) for older tools. Apply or",
+                    "skip the correlation filter first."))),
         plot_tabs = c("ruv", "pca", "density", "rle", "correlation", "post_norm_qc", "correlation_filter"),
         stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 1L,
         ruv_heading = "RUV Parameter Optimization Results", ruv_help = "Canonical correlation plot and optimization summary.",

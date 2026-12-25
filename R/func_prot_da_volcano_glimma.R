@@ -40,7 +40,7 @@ generateProtDAVolcanoPlotGlimma <- function(
     # the widget and without loading Glimma in the application process (the fallback below rebuilds it for a
     # result published before the asset existed or at another threshold).
     page <- resolveDIAInteractiveVolcanoAsset(da_results_list, selected_contrast, da_q_val_thresh)
-    if (!is.null(page)) return(shiny::tags$iframe(srcdoc = page, style = "width:100%;height:820px;border:0;",
+    if (!is.null(page)) return(shiny::tags$iframe(srcdoc = daVolcanoPageDocument(page), style = "width:100%;height:820px;border:0;",
       title = paste("Interactive volcano", selected_contrast)))
   }
   requireOptionalPackage("Glimma", "interactive volcano plots")

@@ -293,7 +293,12 @@ omicDaVolcanoPageFactory <- function(workflowData, experimentPaths, da, binding)
     }
     function(da_results_list, selected_contrast, selected_assay, da_q_val_thresh) {
         if (!is.null(da$contrast_entry)) selected_contrast <- da$contrast_entry(workflowData, selected_contrast)
-        omicDaVolcanoPageFrame(factory(da_results_list, selected_contrast, selected_assay, da_q_val_thresh))
+        frame <- omicDaVolcanoPageFrame(factory(da_results_list, selected_contrast, selected_assay, da_q_val_thresh))
+        # G6-08: lipids and metabolites have one volcano per assay; the saved figures' names say which.
+        if (inherits(frame, "shiny.tag") && isTRUE(binding$omic_type %in% c("lipidomics", "metabolomics"))) {
+            frame <- htmltools::tagAppendAttributes(frame, `data-assay` = selected_assay)
+        }
+        frame
     }
 }
 
@@ -306,6 +311,57 @@ omicDaVolcanoPageFactory <- function(workflowData, experimentPaths, da, binding)
 omicDaVolcanoPageFrame <- function(page) {
     if (!inherits(page, "shiny.tag") || !identical(page$name, "iframe")) return(page)
     htmltools::tagAppendAttributes(page, sandbox = "allow-scripts allow-same-origin allow-downloads")
+}
+
+#' G6-15. Glimma's "Save Plot" entries are `<a href="#">` without `preventDefault`. In a frame made from `srcdoc` the
+#' address `#` is the application's own page, so a press also loaded the application inside the volcano's place. This
+#' script, added to the frame's page, keeps such a link from being followed; its own click handler still runs.
+#'
+#' G6-08. Glimma names every saved plot "vega-export" and the table "glimmaTable.csv". The same script renames them after
+#' what they show: omic, plot, comparison (from the frame's title) and date.
+#'
+#' Glimma's "Save All" first asks with `confirm()`. A frame without `allow-modals` (`omicDaVolcanoPageFrame`) shows no
+#' question and answers "no", so nothing was saved. In such a frame the script answers that one question "yes"; the
+#' frame's sandbox stays as it is. A frame without a sandbox asks as before.
+#' @param page The page's HTML.
+#' @return The HTML with the script before `</body>`, or at the end when there is none.
+#' @noRd
+daVolcanoPageDocument <- function(page) {
+    guard <- paste0("<script>(function() { var plot = 'volcano_plot';",
+        " function clean(text) { return Array.from(text.replace(/[^\\p{L}\\p{M}\\p{N}.+-]+/gu, '_')).slice(0, 80).join(''); }",
+        " function name(kind, type) { var frame = window.frameElement, comparison = '', omic = '';",
+        " if (frame) { comparison = (frame.getAttribute('title') || '').replace(/^Interactive volcano */, '').split('=')[0];",
+        " for (var at = frame; at; at = at.parentElement) { var found = /^([a-z]+)_workflow/.exec(at.id || '');",
+        " if (found) { omic = found[1]; break; } } }",
+        " var now = new Date(), two = function(n) { return (n < 10 ? '0' : '') + n; };",
+        " var day = now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate());",
+        " return [omic, kind, clean((frame && frame.getAttribute('data-assay')) || ''), clean(comparison), day].filter(Boolean).join('_') +",
+        " '.' + type; }",
+        " document.addEventListener('click', function(event) {",
+        " var link = event.target && event.target.closest && event.target.closest('a[href=\"#\"]');",
+        " if (!link) return; event.preventDefault();",
+        " plot = /^\\s*Expression/i.test(link.textContent || '') ? 'expression_plot' : 'volcano_plot'; }, true);",
+        " var set = HTMLAnchorElement.prototype.setAttribute;",
+        " HTMLAnchorElement.prototype.setAttribute = function(key, value) {",
+        " var saved = key === 'download' && /^vega-export[.]([a-z]+)$/.exec(value);",
+        " return set.call(this, key, saved ? name(plot, saved[1]) : value); };",
+        " var saveAs = window.saveAs;",
+        " if (saveAs) window.saveAs = function(blob, file) {",
+        " return saveAs.call(this, blob, file === 'glimmaTable.csv' ? name('volcano_table', 'csv') : file); };",
+        " var sandbox = window.frameElement && window.frameElement.getAttribute('sandbox');",
+        " if (sandbox && sandbox.indexOf('modals') < 0) { var ask = window.confirm;",
+        " window.confirm = function(text) {",
+        " return /^This will save the table/.test(String(text)) || ask.call(window, text); }; }",
+        " })();</script>")
+    found <- gregexpr("</body>", page, fixed = TRUE, useBytes = TRUE)[[1L]]
+    at <- found[[length(found)]]
+    if (at < 0L) return(paste0(page, guard))
+    bytes <- charToRaw(page)
+    head <- rawToChar(bytes[seq_len(at - 1L)])
+    tail <- rawToChar(bytes[at:length(bytes)])
+    result <- paste0(head, guard, tail)
+    Encoding(result) <- "UTF-8"
+    result
 }
 
 #' The static volcano.
@@ -490,14 +546,30 @@ omicDaRunData <- function(tab, workflowData, da, binding) {
     list(loaded = loaded, current = current, refusal = refusal)
 }
 
-#' Whether the data the tab would test has no sample left (its design has no row), from a state's object or its metadata.
-#' Such an object cannot be rebuilt, so nothing may read it.
+#' Whether the data the tab would test has no sample left, from a state's object or its metadata: its design has no row,
+#' or (a protein table, whose design the correlation filter can leave as it was) none of the design's samples is a column
+#' of the table. Such an object may not be rebuilt, so nothing may read it.
 #' @noRd
 omicDaNoSamples <- function(current) {
     design <- if (isS4(current)) {
         if (methods::.hasSlot(current, "design_matrix")) current@design_matrix
     } else if (is.list(current)) current$design_matrix
-    is.data.frame(design) && nrow(design) == 0L
+    is.data.frame(design) && (nrow(design) == 0L || protDaNoSampleColumns(current, design))
+}
+
+#' Whether a protein table holds no column of any sample of its design. FALSE for every other kind of data: a peptide
+#' table is long (its samples are values, not columns), and the other omics have no protein identifier column.
+#' @noRd
+protDaNoSampleColumns <- function(current, design) {
+    field <- function(name) {
+        if (!isS4(current)) current[[name]] else if (methods::.hasSlot(current, name)) methods::slot(current, name)
+    }
+    columns <- (if (!isS4(current)) current$dimensions$columns) %||% names(field("protein_quant_table"))
+    id <- field("protein_id_column")
+    sample_id <- field("sample_id")
+    if (length(id) != 1L || length(sample_id) != 1L || !id %in% columns || sample_id %in% columns) return(FALSE)
+    if (!is.null(field("peptide_sequence_column")) || !sample_id %in% names(design)) return(FALSE)
+    !any(as.character(design[[sample_id]]) %in% columns)
 }
 
 #' The sentence for a press on data without samples, naming the step that removed them.
@@ -515,6 +587,40 @@ omicDaNoSamplesText <- function(state) {
 #' @noRd
 omicDaTestedStateName <- function(tab, workflowData, data) {
     if (is.null(data$loaded)) workflowData$state_manager$current_state else shiny::isolate(tab$current_state_name)
+}
+
+#' The DA's model-matrix errors in plain words where the cause is the groups: one group left, or a comparison naming a
+#' group no sample is in. Any other error (a formula of its own) is returned as it was.
+#' @param errors The contrast validation's messages.
+#' @noRd
+omicsDaPlainGroupErrors <- function(errors, design, group_col, contrasts) {
+    model <- grepl("model matrix", errors, fixed = TRUE)
+    if (!any(model) || length(group_col) != 1L || !group_col %in% names(design)) return(errors)
+    groups <- sort(unique(as.character(design[[group_col]][!is.na(design[[group_col]])])))
+    groups <- groups[nzchar(groups)]
+    listed <- function(x) {
+        x <- paste0("'", x, "'")
+        if (length(x) < 2L) x else paste(paste(x[-length(x)], collapse = ", "), "and", x[[length(x)]])
+    }
+    if (length(groups) == 1L) {
+        return(c(errors[!model], sprintf(paste("Only one group has samples (%s), and a comparison needs two. Keep samples of",
+            "another group in the earlier steps, or give samples to another group on the Design tab."), listed(groups))))
+    }
+    contrast_column <- intersect(c("contrasts", "contrast_string"), names(contrasts))
+    model <- grepl("absent from the model matrix", errors, fixed = TRUE)
+    if (!any(model) || !length(contrast_column)) return(errors)
+    plain <- character()
+    for (contrast in as.character(contrasts[[contrast_column[[1L]]]])) {
+        expression <- omicsDesignContrastExpression(contrast)
+        terms <- omicsDesignContrastTerms(expression)
+        missing <- setdiff(substring(terms[startsWith(terms, group_col)], nchar(group_col) + 1L), groups)
+        if (length(missing)) {
+            plain <- c(plain, sprintf(paste("The comparison '%s' needs group %s, which has no sample. Groups with samples: %s.",
+                "Change the comparison on the Design tab, or keep samples of that group in the earlier steps."),
+                expression, listed(missing), listed(groups)))
+        }
+    }
+    if (length(plain)) c(errors[!model], plain) else errors
 }
 
 #' What the status says before a run: ready, naming what Run would test, or not ready and what to do (G3-06).
@@ -558,7 +664,8 @@ omicDaRunCheck <- function(workflowData, da, binding, current, contrasts, input)
             object <- if (inherits(manager, "DIAStateAdapter")) readWorkflowOmicsShell(binding, manager, current$reference) else
                 readWorkflowOmicsState(binding, manager, current$reference)
             preflight <- da$preflight(currentS4 = object, contrastsTbl = contrasts, formulaString = formula)
-            if (!isTRUE(preflight$valid)) refusal <- paste(preflight$errors, collapse = "; ")
+            if (!isTRUE(preflight$valid)) refusal <- paste(omicsDaPlainGroupErrors(preflight$errors,
+                methods::slot(object, "design_matrix"), methods::slot(object, "group_id"), contrasts), collapse = "; ")
         }
         if (is.null(refusal) && isTRUE(da$test_choice) && is.function(binding$da_test_refusal)) {
             entries <- if (is.null(da$contrast_entries)) contrasts else da$contrast_entries(contrasts)
@@ -597,7 +704,11 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     data <- omicDaRunData(tab, workflowData, da, binding)
     if (identical(data$refusal, "no_data")) {
-        shiny::showNotification(da$source$no_data, type = "error", duration = 5)
+        # Lipids and metabolites before the correlation filter step: the press names that step, as the status does.
+        # the step still to do stays until it is closed
+        pending <- omicDaFilterPending(workflowData, binding)
+        shiny::showNotification(if (pending) da$texts[["status_waiting"]] else da$source$no_data, type = "error",
+            duration = if (pending) NULL else 5)
         return(invisible(NULL))
     }
     if (identical(data$refusal, "filter_pending")) {
@@ -881,6 +992,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     if (!is.null(res$formula)) shiny::updateTextAreaInput(session, "formula_string", value = res$formula)
     shiny::removeNotification("loading_session")
     if (identical(res$status, "success")) {
+        markSessionExported(workflowData) # the loaded work is the file's
         shiny::showNotification("Session loaded successfully!", type = "message", duration = 3)
     } else {
         shiny::showNotification(if (isTRUE(res$unchanged)) paste("The saved session could not be loaded. Your open analysis is unchanged.",
@@ -972,6 +1084,17 @@ registerOmicDaRouteWording <- function(session, workflowData) {
     invisible(NULL)
 }
 
+#' Whether the session holds no normalised proteomics table (before the normalisation, or after it was undone).
+#' @noRd
+protDaNotNormalised <- function(manager) {
+    inherits(manager, "DIAStateAdapter") &&
+        !isTRUE(manager$current_state %in% c("normalized", "ruv_corrected", "ruv_covariates", "correlation_filtered"))
+}
+
+#' What a press says then; the status says the same.
+#' @noRd
+protDaNotNormalisedText <- function() "No data is loaded yet. Finish the Normalization tab, then come back here."
+
 #' Whether the proteomics table is still the one before the correlation filter was applied or skipped. A normalised table
 #' is, on every route; a RUV-corrected one too, except on DIA with limpa, where RUV follows the filter.
 #' @noRd
@@ -988,6 +1111,19 @@ protDaCorrelationPendingText <- function() {
     "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
 }
 
+#' The sentence when the proteomics table the tab would test has no sample left (a correlation filter that removed all
+#' of them, saved so), else NULL. Only the state's design and column names are read.
+#' @noRd
+protDaNoSamplesText <- function(manager) {
+    if (!is.environment(manager) || is.null(manager$current_state)) return(NULL)
+    state <- manager$current_state
+    data <- tryCatch(readDIAStateGuiMetadata(manager, state), error = function(error) {
+        logger::log_debug(paste("The samples of the current state could not be read:", conditionMessage(error)))
+        NULL
+    })
+    if (omicDaNoSamples(data)) omicDaNoSamplesText(state)
+}
+
 #' What keeps the Run button from working: a step holding the application, the correlation filter not yet applied or
 #' skipped, and, on DIA with limpa, a RUV-III covariates request that failed or was chosen and not computed yet (A26).
 #' NULL when nothing does.
@@ -1000,6 +1136,8 @@ omicDaPluginRunBlocker <- function(workflowData) {
     workflowData$ruv_run_failed
     busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
     if (!is.null(busy)) return(busy)
+    empty <- protDaNoSamplesText(workflowData$state_manager)
+    if (!is.null(empty)) return(empty)
     if (protDaCorrelationPending(workflowData$state_manager)) return(protDaCorrelationPendingText())
     if (protNormRuvFailed(workflowData)) return(protNormRuvFailedTexts()$da)
     if (protNormRuvPendingForDa(workflowData)) return(protNormRuvPendingText())
@@ -1138,6 +1276,9 @@ registerOmicDaPluginTableOutputs <- function(output, input, tab, da) {
     # The tab's results are read at each click, as the feature omics' download reads them.
     output$download_da_results <- shiny::downloadHandler(
         filename = function() paste0(da$download$stem, Sys.Date(), ".", da$download$extension),
-        content = function(file) diaDaDownloadContent(tab$da_results_list, file))
+        content = function(file) {
+            if (is.null(tab$da_results_list)) omicDaNothingToDownload()
+            diaDaDownloadContent(tab$da_results_list, file)
+        })
     invisible(output)
 }

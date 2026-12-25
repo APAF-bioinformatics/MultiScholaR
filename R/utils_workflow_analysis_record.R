@@ -2007,6 +2007,15 @@ workflowRecordReportSources <- list(
     # record whose filter step lacks it was made with such a value counted as missing.
     threshold_values_rule = list(record = c("protein_intensity_filter", "threshold_values_in_filter")))
 
+#' What a report says when a design holds technical replicates and the results do not record how they were modelled.
+#' @param ids The design's technical replicate id of each run, NULL when it records none.
+#' @noRd
+reportTechRepUnrecordedText <- function(ids) {
+    ids <- ids[!is.na(ids) & nzchar(ids)]
+    if (!anyDuplicated(ids)) return("")
+    " How technical replicates were modelled was not recorded for these results."
+}
+
 #' Overlay a report's parameters with the analysis record (KIT-033). Without a record the parameters are
 #' returned unchanged. With one, every report variable the record carries takes the record's value, and the
 #' variables neither the record nor `study_parameters.txt` carries are named in `record_defaults_note`: the

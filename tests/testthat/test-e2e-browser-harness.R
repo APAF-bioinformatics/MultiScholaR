@@ -631,3 +631,16 @@ test_that("run_app shinytest2 smoke reaches the home selector when browser depen
   e2e_wait_for_selector(driver, "tile-proteomics")
   e2e_assert_no_console_errors(driver)
 })
+
+test_that("an import upload and its process button wait until the import page is connected", {
+  driver <- new_fake_e2e_driver()
+  upload <- tempfile(fileext = ".tsv")
+  writeLines("a\tb", upload)
+  e2e_upload_file(driver, "transcriptomics_workflow-import-assay1_file_std", upload)
+  e2e_click_testid(driver, "trx-import-process")
+  methods <- vapply(driver$.state$calls, `[[`, character(1), "method")
+  waits <- which(methods == "wait_for_js")
+  expect_true(length(waits) >= 2L)
+  expect_lt(waits[1L], match("upload_file", methods))
+  expect_lt(waits[2L], match("click", methods))
+})

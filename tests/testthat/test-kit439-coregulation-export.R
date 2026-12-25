@@ -617,7 +617,7 @@ test_that("KIT-439 P5 and P6: the save publishes the figure, the three tables an
     expect_true(nzchar(value("font_family")))
     if (isTRUE(capabilities("cairo"))) expect_identical(value("figure_device"), "grDevices::png (type = cairo, 600 dpi)")
     legend <- readLines(file.path(plots, "coregulation_legend_double_gene_png.txt"), warn = FALSE)
-    expect_true(any(grepl("DRAFT", legend[[1L]], fixed = TRUE)))
+    expect_identical(legend[[1L]], "Legend for the figure of co- and anti-regulation of transcripts and proteins.")
     expect_true(any(grepl(integrationCoregulationSentences(result, texts)[["caption"]], legend, fixed = TRUE)))
     expect_true(any(grepl(texts[["cor_caveat_fdr"]], legend, fixed = TRUE)))
     expect_true(any(grepl(texts[["cor_caveat_mechanism"]], legend, fixed = TRUE)))

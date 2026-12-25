@@ -1136,6 +1136,7 @@ omicDaW1Frozen[["lipid_refusals"]] <- list(
         operations = NULL,
         errors = character(0)))
 
+# Re-recorded for the lipid assay check before the load (UX audit re-audit S3): a refused session changes nothing.
 omicDaW1Frozen[["lipid_mismatch"]] <- list(
     load_mismatch = list(
         outputs = c(
@@ -1152,11 +1153,8 @@ omicDaW1Frozen[["lipid_mismatch"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[error 10 -] Error loading session: Loaded lipid session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"),
-        updates = c(
-            "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
-            "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
-            "de-table_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT"),
+            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Loaded lipid session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"),
+        updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
             normalization = "complete", differential_analysis = "pending"),
@@ -1164,16 +1162,14 @@ omicDaW1Frozen[["lipid_mismatch"]] <- list(
         states = "9e234f5c19e68c52cd7e23174fd5610877747d4c7139c973cdfd63148df840f4",
         tab = c(
             analysis_complete = "FALSE", assays_available = "<NULL>",
-            contrasts_available = "<data.frame 2x3>", current_col_clusters = "<NULL>",
+            contrasts_available = "<NULL>", current_col_clusters = "<NULL>",
             current_heatmap_plot = "<NULL>", current_row_clusters = "<NULL>",
-            current_state_name = "lipid_correlation_filtered", da_results_list = "<NULL>",
+            current_state_name = "<NULL>", da_results_list = "<NULL>",
             formula_from_s4 = "<NULL>"),
         rows = "<NULL>",
         files = c(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "5",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "7",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
             `source/lipid_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)))
@@ -1265,7 +1261,7 @@ omicDaW1Frozen[["lipid_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "Missing_vs_WT", da_residual_df_lines = "<NULL>",
             da_results_table = "<req>",
-            da_status = "Not ready: Lipidomics DA contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING",
+            da_status = "Not ready: The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2139,7 +2135,7 @@ omicDaW1Frozen[["metab_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "Missing_vs_WT", da_residual_df_lines = "<NULL>",
             da_results_table = "<req>",
-            da_status = "Not ready: Metabolomics DA contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING",
+            da_status = "Not ready: The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -3399,7 +3395,7 @@ omicDaW1Frozen[["prot_load"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-volcano_contrast: B_vs_A -> <none>",
@@ -3525,7 +3521,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-volcano_contrast: B_vs_A -> <none>",
@@ -4100,7 +4096,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = character(0),
-        notes = "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+        notes = "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
         updates = character(0),
         tab_status = "<unchanged>",
         history = "<unchanged>",
@@ -4222,7 +4218,7 @@ omicDaW1Frozen[["prot_no_contrasts"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-volcano_contrast: A_vs_B -> <none>",
@@ -4869,8 +4865,7 @@ test_that("(c) the assay check: lipid compares the session's assay names as a se
     expect_identical(omicDaW1Notes("lipid_reordered", "load_reordered"), loaded)
     expect_identical(omicDaW1Notes("lipid_main", "load"), loaded)
     expect_identical(omicDaW1Notes("metab_main", "load"), loaded)
-    # Lipid compares the assay names after the session was adopted, so the open analysis has changed and the text does not say it has not.
-    expect_identical(omicDaW1Notes("lipid_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] Error loading session: Loaded lipid",
+    expect_identical(omicDaW1Notes("lipid_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Loaded lipid",
         "session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"))
     expect_identical(omicDaW1Notes("metab_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Session",
         "assay_names do not match current_s4_object assays: session=LCMS_Pos, LCMS_Neg; object=LCMS_Pos, GCMS"))
@@ -5358,7 +5353,7 @@ omicDaK112RunnerNotes <- c("[default NULL proteomics_action_working] Applying pr
 omicDaK112PublicationStart <- "[default NULL da_publication] Applying DA publication ..."
 omicDaK112PublicationDone <- c("remove da_publication", "[message 5 -] DA publication applied successfully")
 # G1-14: this fixture holds no state before normalisation, so writing the results files says why the columns are absent.
-omicDaK112NoBefore <- paste("[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before",
+omicDaK112NoBefore <- paste("[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before",
     "normalisation are not available for these results. To include them, run the analysis again from the imported data.")
 # GUI audit A112-05 (b): what a retry of a pending publication (or of a pending contrast) says.
 omicDaK112RetryNote <- paste("[warning 10 -] Retrying the earlier differential abundance run, whose files could not be written, with",
@@ -5468,7 +5463,7 @@ test_that("KIT-112 W3 (F112-02): a click while the runner's action runs is refus
     expect_identical(captures$held$notes, c(omicDaK112Working, omicDaK112RunnerNotes[[1L]]))
     click <- captures$click
     expect_identical(click$operations, character(0))
-    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL -] The differential analysis is already running. Its result will appear on this page.",
+    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL da_refused] The differential analysis is already running. Its result will appear on this page.",
         "remove da_working"))
     expect_identical(click$requests, 1L)
     expect_identical(click$history, "<unchanged>")
@@ -5494,7 +5489,7 @@ test_that("KIT-112 W3 (F112-02): a click while the publication runs is refused b
     expect_identical(captures$run$operations, c("DA-contrast-output", "da_publication"))
     click <- captures$click
     expect_identical(click$operations, character(0))
-    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL -] The differential analysis is already running. Its result will appear on this page.",
+    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL da_refused] The differential analysis is already running. Its result will appear on this page.",
         "remove da_working"))
     # Nothing committed: the changed q-value's arguments are not on the head.
     expect_identical(click$requests, 1L)

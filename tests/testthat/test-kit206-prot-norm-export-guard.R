@@ -586,9 +586,7 @@ test_that("KIT-206 E13: the export takes its results file and RUV statement from
         paste(log$notes, collapse = " | "), if (length(log$errors)) class(log$errors[[1L]])[[1L]] else "none", pending,
         if (is.null(applied)) "ran" else conditionMessage(applied)))
     expect_length(log$notes, 1L)
-    expect_match(log$notes, paste("[error 10] Error exporting session: the file normalised_results_cln_with_replicates.tsv",
-        "that this export needs is missing from"), fixed = TRUE)
-    expect_match(log$notes, "; run the step that writes it, then export again.", fixed = TRUE)
+    expect_identical(log$notes, paste("[error 10] Error exporting session:", protNormCorrelationStepText()))
     expect_length(log$errors, 1L)
     if (length(log$errors) == 1L) expect_s3_class(log$errors[[1L]], "workflow_export_dependency_missing")
     expect_false(pending)

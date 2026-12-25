@@ -235,6 +235,10 @@ protNormFrameServer <- function(input, output, session, context) {
   shiny::observeEvent(workflowData$native_session_restored, {
     restoreProtNormTabState(session, workflowData, normData)
   }, ignoreInit = TRUE)
+  # The Summary's copy makes the session file through this tab's own export when the project has none.
+  workflowData$export_session_for_copy <- function() {
+    protNormExportSessionForCopy(input, workflowData, normData, experimentPaths)
+  }
   getPlotAesthetics <- context$plot_aesthetics
   getRuvGroupingVariable <- \() getProtNormRuvGroupingVariable(input$ruv_grouping_variable)
   generators <- protNormQcGenerators(workflowData, normData, experimentPaths, getPlotAesthetics)
@@ -260,18 +264,29 @@ protNormS4DownloadHandler <- function(workflowData, normData, experimentPaths, o
   shiny::downloadHandler(
     filename = function() paste0(omicType, "_", experimentLabel, "_final_s4.RDS"),
     content = function(file) {
-      # KIT-206: refused, and shown, when the current table is not the tab's last result.
-      tryCatch(assertProtNormExportHeadCurrent(workflowData$state_manager, normData$correlation_filtered_obj),
-        prot_norm_correlation_input_stale = function(e) {
-          shiny::showNotification(paste("Error exporting session:", conditionMessage(e)), type = "error", duration = 10)
-          stop(e)
-        })
-      names <- resolveProtNormCorrelationTableNames(workflowData$state_manager, normData$ruv_optimization_result,
-        workflowData$ruv_optimization_result)
-      canonical <- file.path(experimentPaths$protein_qc_dir, names$rdsFilename)
-      exportDIAS4Compatibility(workflowData$state_manager, canonical)
-      if (!file.copy(canonical, file, overwrite = TRUE)) stop("Could not deliver compatibility export")
-      # KIT-061 (D2): no copy to the integration folder, which holds only the integration input.
+      # A failed download is always explained on the page.
+      tryCatch({
+        ready <- canProtNormExportFilteredSession(normData$correlation_filtering_complete,
+          normData$correlation_filtered_obj)
+        if (!ready) rlang::abort(protNormCorrelationStepText(), class = "prot_norm_export_too_early")
+        # KIT-206: refused when the current table is not the tab's last result.
+        assertProtNormExportHeadCurrent(workflowData$state_manager, normData$correlation_filtered_obj)
+        names <- resolveProtNormCorrelationTableNames(workflowData$state_manager, normData$ruv_optimization_result,
+          workflowData$ruv_optimization_result)
+        # A new normalisation run removes the filter's table and leaves the tab's flag set.
+        if (!file.exists(file.path(experimentPaths$protein_qc_dir, names$tsvFilename))) {
+          rlang::abort(protNormCorrelationStepText(), class = "prot_norm_export_too_early")
+        }
+        canonical <- file.path(experimentPaths$protein_qc_dir, names$rdsFilename)
+        exportDIAS4Compatibility(workflowData$state_manager, canonical)
+        if (!file.copy(canonical, file, overwrite = TRUE)) rlang::abort("the RDS file could not be copied to the download")
+        # KIT-061 (D2): no copy to the integration folder, which holds only the integration input.
+      }, error = function(e) {
+        message <- paste("Error exporting session:", cli::ansi_strip(conditionMessage(e)))
+        logger::log_error(logger::skip_formatter(message))
+        shiny::showNotification(message, type = "error", duration = 10)
+        stop(e)
+      })
     }
   )
 }

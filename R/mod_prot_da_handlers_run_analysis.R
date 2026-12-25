@@ -49,21 +49,35 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     withDIAStateScope(getDIAActiveManager(), function() {
     cat("=== STARTING DIFFERENTIAL EXPRESSION ANALYSIS ===\n")
 
+    empty <- protDaNoSamplesText(workflow_data$state_manager)
+    if (!is.null(empty)) {
+      logger::log_warn(paste("A differential analysis was refused:", empty))
+      shiny::showNotification(empty, id = "da_refused", type = "error", duration = NULL)
+      return(invisible(NULL))
+    }
+
+    # After an Undo there is no normalised table: the press says what the status says, not the RUV step.
+    if ((protNormRuvFailed(workflow_data) || protNormRuvPendingForDa(workflow_data)) &&
+        protDaNotNormalised(workflow_data$state_manager)) {
+      shiny::showNotification(protDaNotNormalisedText(), id = "da_refused", type = "error", duration = NULL)
+      return(invisible(NULL))
+    }
+
     # KIT-306 (VAL-498): a failed RUV covariates request (DIA with limpa) closes the analysis until RUV is computed or skipped.
     if (protNormRuvFailed(workflow_data)) {
-      shiny::showNotification(protNormRuvFailedTexts()$da, type = "error", duration = NULL)
+      shiny::showNotification(protNormRuvFailedTexts()$da, id = "da_refused", type = "error", duration = NULL)
       return(invisible(NULL))
     }
 
     # KIT-345 (P02, VAL-832): a RUV design is selected and the current data has no RUV-III result.
     if (protNormRuvPendingForDa(workflow_data)) {
-      shiny::showNotification(protNormRuvPendingText(), type = "error", duration = NULL)
+      shiny::showNotification(protNormRuvPendingText(), id = "da_refused", type = "error", duration = NULL)
       return(invisible(NULL))
     }
 
     if (protDaCorrelationPending(workflow_data$state_manager)) {
       logger::log_warn("A differential analysis was refused: the correlation filter was neither applied nor skipped")
-      shiny::showNotification(protDaCorrelationPendingText(), type = "error", duration = NULL)
+      shiny::showNotification(protDaCorrelationPendingText(), id = "da_refused", type = "error", duration = NULL)
       return(invisible(NULL))
     }
 
@@ -107,7 +121,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
               if (!is.null(shiny::isolate(runner$step$active()))) texts$step
           if (!is.null(busy)) {
             logger::log_warn(paste("A differential analysis was refused while a step was running:", busy))
-            shiny::showNotification(busy, type = "warning", duration = NULL)
+            shiny::showNotification(busy, id = "da_refused", type = "warning", duration = NULL)
             shiny::removeNotification("da_working")
             return(invisible(NULL))
           }
@@ -143,7 +157,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
           deliver <- function(name) function(result) {
             results[[name]] <<- result$value
             # R1: the controller holds the base fit an in-process run would, for the manifest's model.
-            if (!is.null(result$display$base_fit)) manager$.context$da_base_fit_reference <- result$display$base_fit
+            noteDIADaContrastFit(manager$.context, result$value, result$display$base_fit)
           }
           runner$run(lapply(request$steps, function(step) protNormManagedAction(entry$operation, c(step, route = route),
             request$source, NULL, deliver(step$name))),

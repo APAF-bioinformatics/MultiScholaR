@@ -217,6 +217,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         copied_result <- omicSummaryCopy(output, values, input$experiment_label, input$description, projectDirs, omicType,
             workflowData, config)
         if (is.null(copied_result$error)) copied$da <- omicSummaryDaReference(workflowData)
+        copied$error <- copied_result$error
     }, ignoreInit = TRUE)
 
     shiny::observeEvent(input$generate_report, {
@@ -226,6 +227,11 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         # KIT-101 F-11: a refused report says why before the gate stops it.
         if (!shiny::isTruthy(input$experiment_label)) {
             shiny::showNotification("Please enter an experiment label before generating the report.", type = "warning")
+        } else if (!isTRUE(values$files_copied) && !is.null(copied$error)) {
+            shiny::showNotification(paste("The report was not made: the last copy to the publication directory stopped.",
+                "Reason:", sub("([^.!?])$", "\\1.", trimws(copied$error)),
+                "Then press 'Copy to Publication Directory' again before generating the report."), type = "warning",
+                duration = 10)
         } else if (!isTRUE(values$files_copied)) {
             shiny::showNotification(paste("Please copy the results to the publication directory before generating the report",
                 "(Copy to Publication Directory)."), type = "warning")
@@ -243,7 +249,8 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         shiny::req(input$enable_github, input$github_org, input$github_email, input$github_username, input$project_id)
         shiny::req(values$report_generated)
         omicSummaryGithub(output, input$experiment_label, input$description, input$github_org, input$github_email,
-            input$github_username, input$project_id, projectDirs, omicType)
+            input$github_username, input$project_id, projectDirs, omicType,
+            saved = omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]]))
     })
 
     shiny::observeEvent(input$export_session_state, {
@@ -293,6 +300,23 @@ omicSummaryNotify <- function(message, type, duration) {
 #' @noRd
 omicSummaryProgress <- function(value, detail) shiny::incProgress(value, detail = detail)
 
+#' Whether the workflow arguments are saved: a Save of this session, or a saved analysis record that describes the
+#' current analysis (a session opened again).
+#' @noRd
+omicSummaryArgsSaved <- function(values, workflowData, paths) {
+    shiny::isolate({
+        status <- workflowSummarySaveStatus(workflowData$state_manager, paths$source_dir)
+        # a Save of this session does not stand once the analysis has changed
+        identical(status, "current") || isTRUE(values$workflow_args_saved) && !identical(status, "changed")
+    })
+}
+
+#' The session summary's first line and status words on the saved arguments.
+#' @noRd
+omicSummaryArgsHeading <- function(saved) if (saved) "Workflow args created for:" else "Experiment:"
+omicSummaryArgsWord <- function(saved) if (saved) "Arguments saved [OK]" else
+    "Arguments not saved (press 'Save Workflow Arguments')"
+
 #' The save: the core's `saveWorkflowSummaryParameters`, then the session summary.
 #' @noRd
 omicSummarySave <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
@@ -312,7 +336,7 @@ omicSummarySave <- function(output, values, label, description, projectDirs, omi
                 )
             })
         },
-        failed = function(error) values$workflow_args_saved <- TRUE)
+        failed = function(error) values$workflow_args_saved <- FALSE)
 }
 
 #' The copy: the core's `copyWorkflowSummaryResults` under the progress display, then the copy status and the session
@@ -322,20 +346,25 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     copied <- shiny::withProgress(message = "Copying files to publication directory...",
         copyWorkflowSummaryResults(config, workflowData, projectDirs, omicType, label, description,
             argsSaved = values$workflow_args_saved, notify = omicSummaryNotify))
-    if (isTRUE(copied$fallbackWritten)) values$workflow_args_saved <- TRUE
     if (!is.null(copied$error)) {
+        # An earlier copy of this session does not stand for this one: the report is asked for after a copy that works.
+        values$files_copied <- FALSE
         output$copy_status <- shiny::renderText(paste("Error:", copied$error))
         return(invisible(copied))
     }
     values$files_copied <- TRUE
     values$files_copied_status <- omicSummaryCopyStatusWord(copied)
-    output$copy_status <- shiny::renderText(omicSummaryCopyStatusText(copied))
+    # What the copy lacks because it was never made, which is not a failed file.
+    status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType)),
+        collapse = "\n")
+    output$copy_status <- shiny::renderText(status)
+    saved <- omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]])
     output$session_summary <- shiny::renderText({
         paste(
-            "Workflow args created for:", label,
+            omicSummaryArgsHeading(saved), label,
             "\nDescription:", description,
             "\nTimestamp:", Sys.time(),
-            paste0("\nStatus: Arguments saved [OK], ", omicSummaryCopyStatusWord(copied))
+            paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", omicSummaryCopyStatusWord(copied))
         )
     })
     invisible(copied)
@@ -350,7 +379,11 @@ omicSummaryNotCopiedText <- function(optional) {
     names <- vapply(optional, function(failure) {
         label <- failure$display_name %||% basename(as.character(failure$source %||% failure$path %||% "")[1L])
         if (!nzchar(label)) label <- as.character(failure$type %||% "a file")[1L]
-        as.character(label)[1L]
+        written <- as.character(failure$files %||% character())
+        if (!length(written)) return(as.character(label)[1L])
+        sprintf("%s (%s)", as.character(label)[1L], paste(vapply(unique(dirname(written)), function(folder)
+            paste(paste(basename(written[dirname(written) == folder]), collapse = ", "), "in", folder), character(1)),
+            collapse = "; "))
     }, character(1))
     sprintf("%d %s could not be copied: %s.", length(names), if (length(names) == 1L) "file" else "files",
         paste(names, collapse = "; "))
@@ -380,8 +413,9 @@ omicSummaryWrappedText <- function(output) {
 #' @noRd
 omicSummaryCopyStatusText <- function(copied) {
     if (length(copied$failed) > 0L) {
-        return(paste("Files copied to publication directory, but the combined results workbook failed:",
-            workflowSummaryWorkbookFailureText(copied$failed), "[FAIL]"))
+        return(paste0("The copy is incomplete: the combined results workbook failed: ",
+            workflowSummaryWorkbookFailureText(copied$failed),
+            if (length(copied$optional) > 0L) paste0(". ", omicSummaryNotCopiedText(copied$optional)), " [FAIL]"))
     }
     if (length(copied$optional) > 0L) {
         # KIT-339 (T05): the count and the names of the files that were not copied (DRAFT wording).
@@ -398,8 +432,11 @@ omicSummaryCopyStatusText <- function(copied) {
 #' @noRd
 omicSummarySessionStateNote <- function(omicType = "proteomics") {
     button <- switch(omicType, proteomics = "Export Filtered Data Session", lipidomics = , metabolomics = "Export Normalized Data", NULL)
+    tab <- if (identical(omicType, "proteomics")) "Differential Expression" else "Differential Analysis"
     reopen <- if (is.null(button)) "" else
-        sprintf(" To reopen this analysis later, use the session file written by '%s' on the Normalization tab.", button)
+        sprintf(paste(" To continue from the normalised data later, press '%s' on the Normalization tab; then open this",
+            "project, go to '%s' and press 'Load Filtered Session'. The differential analysis must then be run again."),
+            button, tab)
     paste0("\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it.", reopen)
 }
 
@@ -408,10 +445,15 @@ omicSummarySessionStateNote <- function(omicType = "proteomics") {
 #' @noRd
 omicSummaryReport <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
     report <- renderWorkflowSummaryReport(config, workflowData, projectDirs, omicType, label, notify = omicSummaryNotify,
-        progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code))
+        progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code),
+        description = description)
     if (is.null(report$path)) return(invisible(report))
     values$report_generated <- TRUE
     values$report_path <- report$path
+    if (!workflowSummaryHasDaResults(projectDirs[[omicType]], omicType)) {
+        shiny::showNotification(paste("The report was made without differential results: no differential analysis has",
+            "been run."), type = "warning", duration = 10)
+    }
     # A33: the step bar marks the Summary done once the report is made.
     status <- workflowData$tab_status
     if (!is.null(status) && "session_summary" %in% names(status)) {
@@ -424,12 +466,14 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
         filename = function() basename(report$path),
         content = function(file) file.copy(report$path, file)
     )
+    saved <- omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]])
     output$session_summary <- shiny::renderText({
         paste(
-            "Workflow args created for:", label,
+            omicSummaryArgsHeading(saved), label,
             "\nDescription:", description,
             "\nTimestamp:", Sys.time(),
-            paste0("\nStatus: Arguments saved [OK], ", values$files_copied_status %||% "Files copied [OK]", ", Report generated [OK]"),
+            paste0("\nStatus: ", omicSummaryArgsWord(saved), ", ", values$files_copied_status %||% "Files copied [OK]",
+                ", Report generated [OK]"),
             "\nReport location:", report$path
         )
     })
@@ -438,7 +482,8 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
 
 #' The GitHub push (`pushProjectToGithubFromDirs`), then the session summary.
 #' @noRd
-omicSummaryGithub <- function(output, label, description, org, email, username, projectId, projectDirs, omicType) {
+omicSummaryGithub <- function(output, label, description, org, email, username, projectId, projectDirs, omicType,
+    saved = FALSE) {
     shiny::withProgress(message = "Pushing to GitHub...", tryCatch({
         options(github_org = org, github_user_email = email, github_user_name = username)
         pushProjectToGithubFromDirs(project_dirs = projectDirs, omic_type = omicType, experiment_label = label,
@@ -446,10 +491,11 @@ omicSummaryGithub <- function(output, label, description, org, email, username, 
         shiny::showNotification("Successfully pushed to GitHub", type = "message")
         output$session_summary <- shiny::renderText({
             paste(
-                "Workflow args created for:", label,
+                omicSummaryArgsHeading(saved), label,
                 "\nDescription:", description,
                 "\nTimestamp:", Sys.time(),
-                "\nStatus: Arguments saved [OK], Files copied [OK], Report generated [OK], GitHub pushed [OK]"
+                paste0("\nStatus: ", omicSummaryArgsWord(saved),
+                    ", Files copied [OK], Report generated [OK], GitHub pushed [OK]")
             )
         })
         invisible(TRUE)

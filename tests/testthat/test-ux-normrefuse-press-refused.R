@@ -155,9 +155,25 @@ test_that("the proteomics design import is not run while a step runs", {
     refused(pressed(handler()))
 })
 
+test_that("the answers about TMT channels and repeated names are not taken while a step runs", {
+    handlers <- list()
+    registerProtImportObservers(input = list(), output = list(), session = list(ns = identity),
+        workflowData = bus(), localData = new.env(), experimentPaths = list(), useShinyFiles = FALSE,
+        searchResultsPathReactive = function() "x", fastaPathReactive = function() "x",
+        activeFormatReactive = function() "pd_tmt", reqFn = touch,
+        observeEventFn = function(eventExpr, handlerExpr, ...) {
+            code <- substitute(handlerExpr)
+            env <- parent.frame()
+            handlers[[deparse(substitute(eventExpr))[[1L]]]] <<- function() eval(code, env)
+        })
+    for (button in c("tmt_keep_channels", "tmt_drop_channels", "tmt_repeats_different", "tmt_repeats_same")) {
+        refused(pressed(handlers[[paste0("input$", button)]]()))
+    }
+})
+
 test_that("each import handler starts with the running-step check", {
     first <- function(f) paste(deparse(body(f)), collapse = "\n")
-    expect_match(first(registerProtImportObservers), "runImport <- function\\(psmRollup = NULL\\) \\{\\s*if \\(workflowPressRefused\\(\\)\\)")
+    expect_match(first(registerProtImportObservers), "runImport <- function\\(psmRollup = NULL, unreadChannels = NULL, repeatedPlexes = NULL\\) \\{\\s*if \\(workflowPressRefused\\(\\)\\)")
     expect_match(first(registerProtDesignImportConfirmationObserver), "workflowPressRefused\\(\\)")
     expect_match(first(mod_integration_import_server), "workflowPressRefused\\(session\\)")
     expect_match(first(registerOmicsDesignFeatureImport), "workflowPressRefused\\(session\\)")
@@ -317,6 +333,15 @@ test_that("an omics design import and the omics and integration data imports cha
     })
     expect_identical(touched$count, 0L)
     expect_identical(notices, stepText())
+
+    # The "Import again" answer of the integration's question is refused too.
+    notices <- character()
+    shiny::testServer(server, {
+        session$flushReact()
+        session$setInputs(`import-import_again` = 1)
+    })
+    expect_identical(touched$count, 0L)
+    expect_identical(notices, stepText())
 })
 
 # ------------------------------------------------------------------------------------------------
@@ -466,7 +491,7 @@ test_that("the page holds every step button from its click", {
         "x-run_normalization", "x-reset_normalization", "x-skip_correlation_filter", "x-apply_correlation_filter",
         "x-apply_ruv_covariates", "x-export_session", "x-export_filtered_session", "x-export_session_state", "x-save_results",
         "x-confirm_design_resave", "x-process_import", "x-process_data", "x-run_da_analysis", "x-run_enrichment_analysis",
-        "x-run_ruviii_export", "x-copy_to_publication", "x-generate_report", "x-save_workflow_args", "x-apply_log2_matrix",
+        "x-run_ruviii_export", "x-import_again", "x-tmt_keep_channels", "x-tmt_repeats_same", "x-copy_to_publication", "x-generate_report", "x-save_workflow_args", "x-apply_log2_matrix",
         "x-revert_log2_matrix", "x-apply_iq_rollup", "x-revert_iq_rollup_confirm", "x-refmap_run", "x-open_peptide_checkpoint")
     expect_identical(held[!grepl(pattern, held)], character())
     free <- c("x-add_contrast", "x-add_factor", "x-rename_sample", "toggle_log", "x-browse_dir", "x-show_import_modal")

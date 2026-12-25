@@ -180,7 +180,7 @@ workflowOmicsVolcanoPageFactory <- function(binding, runner, manager) {
         if (is.null(entry)) return(shiny::div(class = "alert alert-info", style = "margin: 20px;", "Preparing the interactive plot..."))
         if (!is.null(entry$message)) stop(entry$message, call. = FALSE)
         if (isTRUE(entry$unavailable)) return(NULL)
-        shiny::tags$iframe(srcdoc = rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, entry$page)$bytes),
+        shiny::tags$iframe(srcdoc = daVolcanoPageDocument(rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, entry$page)$bytes)),
             style = "width:100%;height:820px;border:0;", title = paste("Interactive volcano", selected_contrast))
     }
 }

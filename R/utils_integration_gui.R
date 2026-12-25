@@ -56,12 +56,13 @@ integrationGuiTexts <- function() {
     c(
         # The home page (gate on).
         home_tile_title = "Integration",
-        home_tile_text = "Combine two or more omics already processed in this project",
+        home_tile_text = "Combine two or more omics that you have finished and saved in one project.",
         # The tabs and the stepper.
         tab_import = " Import",
         step_import = "Import",
         tab_alignment = " Sample Matching",
-        step_alignment = "Samples",
+        # UX review G3-33: the step bar names the tabs as they are named.
+        step_alignment = "Sample Matching",
         workflow_label = "Integration",
         # The Import tab.
         import_heading = "Import processed omics",
@@ -70,6 +71,8 @@ integrationGuiTexts <- function() {
         # %s: the folder.
         import_folder = "Folder searched: %s",
         import_rescan = "Search again",
+        # UX review G3-32. %s: the time of day.
+        import_searched = "Last searched at %s.",
         # %d: ready, then not ready.
         import_found = "Omics ready to combine: %d. Not ready: %d.",
         import_none = paste("No omic saved for integration was found in this folder. Open each omic's Summary tab, save",
@@ -125,6 +128,14 @@ integrationGuiTexts <- function() {
         # %s: the data set, the omic; %d: features, biological samples.
         view_choice_item = "%s (%s; %d features, %d biological samples)",
         import_button = "Import selected data",
+        # UX review G1-37: a second import over a confirmed table or a trained model.
+        import_again_title = "Import again?",
+        import_again_text = paste("This starts a new integration. The confirmed sample table and the trained model are",
+            "removed from the app. Files you saved to the project stay."),
+        import_again_text_table = paste("This starts a new integration. The confirmed sample table is removed from the app.",
+            "Files you saved to the project stay."),
+        import_again_yes = "Import again",
+        import_again_no = "Keep the current integration",
         # %d: the omics selected.
         import_need_two_omics = "Select data sets from two or more omics; %d selected.",
         # %d: the data sets selected.
@@ -146,6 +157,30 @@ integrationGuiTexts <- function() {
         align_key = "%s: by the column %s",
         align_caution = paste("Samples are matched by name: a sample must carry the same name in every omic. A sample",
             "named differently in two omics appears as two rows."),
+        # UX review G1-12: what a name is, and where the pairing can be wrong. Above the sample table.
+        align_pairing = paste("Samples are paired by their name. Unless you marked technical replicates another way, the name",
+            "is the group and the replicate number you gave in each omic's Design Matrix tab (KO_1 is KO sample number 1).",
+            "The numbers were given separately in each omic, so the same name can still mean two different samples. Compare",
+            "the run names in each row before you confirm. The warnings below find only some mistakes: the app cannot detect",
+            "every wrong pairing."),
+        # %d: samples missing in at least one omic, samples in all.
+        pairing_missing = paste("%d of %d biological samples are missing in at least one omic. If an omic numbered its",
+            "remaining runs in order after a sample was lost, its later samples are paired with the wrong ones. Check the",
+            "run names of that group, row by row."),
+        # %s: the omic, then the biological samples.
+        pairing_missing_omic = "%s has no run for: %s.",
+        pairing_run_name = paste("The same run name stands in different rows in two omics, so these names and the pairing",
+            "disagree. Correct the pairing with the match table below, or in the omic's Design Matrix tab."),
+        # %s: the run, the omic, its row, the other omic, its row.
+        pairing_run_name_item = "Run %s: %s has it as %s, %s has it as %s.",
+        # %s: the spellings of one group.
+        pairing_group_spelling = paste("Is this one group spelled two ways? These names differ only in capitals, spaces or",
+            "punctuation, and at least one of them has no run in some omic. They are counted as different groups. If they",
+            "are one group, give it one spelling in every omic:"),
+        pairing_more = "and %d more (see the table).",
+        # UX review G1-12: on every omic's Design Matrix tab.
+        design_pairing_note = paste("If you will combine this omic with others, give the same biological sample the same",
+            "group and replicate number in every omic."),
         align_rules_heading = "What happens before the model",
         # KIT-240 (VAL-221 (4)): the matching rules' decisions, named (draft wording, docs/qa/.../kit-240/wording.md).
         # KIT-445 item 2 (DRAFT, the owner sets the final wording): no internal ids on screen.
@@ -323,7 +358,7 @@ integrationGuiTexts <- function() {
         choice_min_expression_none = "all genes",
         help_min_expression = paste("Genes with very few reads are noisy, and choosing the genes that vary most favours them.",
             "This rule leaves out the genes with too few reads before the genes are chosen. The cut-off was calibrated on",
-            "bacterial RNA data (DRAFT)."),
+            "bacterial RNA data and is used for every organism."),
         # KIT-349 (VAL-855, S6; DRAFT).
         param_remove_before_training = "Remove before training",
         choice_remove_before_training_none = "nothing",
@@ -385,7 +420,7 @@ integrationGuiTexts <- function() {
         run_reused = "These data and settings were trained before; the saved model is shown.",
         run_settings_changed = "The settings have changed since this model was trained. Train again to apply them.",
         # %d: models trained since the import.
-        run_count = "Models trained since the import: %d. Each one is kept in the project; the latest is shown.",
+        run_count = "Models trained since the import: %d. The latest is shown.",
         result_heading = "The trained model",
         # %d: rounds, then the limit. KIT-151 (INT-15): said only when training stopped by its convergence rule.
         result_converged = "Training settled after %d rounds: it stopped by its convergence rule (the limit was %d rounds).",
@@ -401,7 +436,7 @@ integrationGuiTexts <- function() {
         col_variance = "Variance explained in the selected features (%)",
         col_model_features = "Features in the model",
         # %s: the checksum.
-        result_saved = "The model file is saved in the project; its SHA-256 checksum is %s.",
+        result_saved = "The model file's SHA-256 checksum is %s.",
         # KIT-063 item A: correcting the sample match with an edited table (Sample Matching tab).
         match_heading = "Correct the match (optional)",
         match_intro = paste("If two omics name the same biological sample differently, download the sample table, change",
@@ -421,6 +456,17 @@ integrationGuiTexts <- function() {
         match_rows_empty = "%d rows name neither a run nor a sample name; they are ignored.",
         # %s: the reason.
         match_refused = "The uploaded table cannot be used. %s",
+        # Audit M2. %s: the names.
+        match_guessed = paste("The file is not Unicode, so it was read as Windows text. Check that these names are spelled",
+            "correctly before you confirm: %s."),
+        # Audit M3. %s: the button's label.
+        match_unconfirmed = "This table is not confirmed yet. Press '%s' to use it.",
+        # UX review G2-11.
+        match_not_text = paste("This is not a plain text table. In Excel choose Save As, then 'Text (Tab delimited) (*.txt)',",
+            "and upload that file."),
+        # %s: the file, then the button's label.
+        design_not_saved = paste("The sample table could not be saved. Close %s if it is open in another program, then press",
+            "'%s' again."),
         refusal_sample_match_invalid = paste("Check that the table has the columns omic, run and biological_sample, that",
             "every run listed has a biological sample, and that each run appears only once."),
         # %d: runs (Model tab, the settings the confirmed table fixed).
@@ -585,6 +631,10 @@ integrationGuiTexts <- function() {
         # The report, when the record's integration block cannot be read.
         limits_not_computed = "This analysis's own numbers could not be read from its record.",
         # The Model tab, after training.
+        # UX review G1-23. %s: the button's label.
+        enrich_saved_stale = "These files are for the earlier sample table.",
+        model_stale = paste("The sample table has changed since this model was trained. These results are for the earlier",
+            "table. Press '%s' again."),
         model_limits_pointer = "Read the limitations of this model on the Results tab before drawing conclusions from it.",
         col_samples_tested = "Samples",
         # KIT-348 (E5); DRAFT wording for the owner.
@@ -609,26 +659,26 @@ integrationGuiTexts <- function() {
         col_permutations = "Arrangements compared",
         col_p_floor = "Smallest possible p-value",
         # KIT-443 (PRE-2, VAL-1076, VAL-1085; DRAFT: the owner sets the wording). %s in the intro: the adjustment's name.
-        pairing_heading = "Factors and the pairing (DRAFT)",
-        pairing_intro = paste("DRAFT. Where the samples were declared in pairs (a batch column), each factor against the pairs. The p-value",
+        pairing_heading = "Factors and the pairing",
+        pairing_intro = paste("Where the samples were declared in pairs (a batch column), each factor against the pairs. The p-value",
             "comes from comparing the factor's share of variation between the pairs with the same share for every way of re-pairing the",
-            "samples inside each medium (a sample always stays in its own medium); all the arrangements are compared, never a random",
+            "samples inside each group (a sample always stays in its own group); all the arrangements are compared, never a random",
             "sample of them. The p-value is adjusted for all the factors of the model (%s). The first share is the part of all the",
             "factor's variation that lies between the pairs; the second is the part of the variation left after the differences between the",
-            "media that lies between the pairs, and the third is that second share adjusted for the numbers of samples, pairs and media.",
+            "groups that lies between the pairs, and the third is that second share adjusted for the numbers of samples, pairs and groups.",
             "'Arrangements compared' and 'Smallest possible p-value' say how many arrangements were compared and the smallest p-value",
             "this comparison can give. The factor with the smallest adjusted p-value is named as the pairing factor only if that value is",
             "0.05 or less (a tie goes to the larger second share)."),
         col_batches_n = "Pairs",
         col_pair_r2 = "Variation between pairs, of all variation (%)",
-        col_pair_within = "Variation between pairs, of the variation within media (%)",
-        col_pair_within_adjusted = "Within-media share, adjusted (%)",
+        col_pair_within = "Variation between pairs, of the variation within groups (%)",
+        col_pair_within_adjusted = "Within-group share, adjusted (%)",
         col_pairing_named = "Named as pairing factor",
         cell_pairing_named = "yes",
         cell_pairing_cannot_test = "not tested (see the reason above)",
-        pairing_batch_not_alike = paste("DRAFT. Pairing was not tested: the batch is missing for some runs, has only one value, or gives",
-            "one sample two different batches."),
-        pairing_removed_before_training = paste("DRAFT. The declared batch was removed before training, so the factors cannot show it;",
+        pairing_batch_not_alike = paste("Pairing was not tested, because the batch is missing for some runs, has only one value,",
+            "or differs between the runs of one sample."),
+        pairing_removed_before_training = paste("The declared batch was removed before training, so the factors cannot show it;",
             "no p-value is given."),
         # %s: the adjustment's name.
         association_intro_permutation = paste("For each factor: the share of its variation that lies between the groups (R-squared),",
@@ -1366,7 +1416,7 @@ integrationGuiTexts <- function() {
         # KIT-438 (DRAFT WORDING FOR THE OWNER; WORDING-093 rows K438-*): the co- and anti-regulation tab's own strings (the cell
         # headers, class words, summary sentences, caveats, notices and refusals are KIT-436's, below).
         tab_coregulation = " Co- and anti-regulation",
-        step_coregulation = "Co-regulation",
+        step_coregulation = "Co- and anti-regulation",
         cor_view_intro_glyph = paste("Each gene is drawn as a pair of markers: the upper marker is its RNA, the lower marker its",
             "protein. The fill is the log2 fold change on one colour scale for both; a circle means the change was called in that",
             "data set, a square means it was not."),
@@ -1513,7 +1563,9 @@ integrationHomeTile <- function(texts = integrationGuiTexts()) {
             class = "omic-selection-box",
             onclick = "toggleOmicSelection('integration')",
             shiny::h3(shiny::icon("project-diagram"), texts[["home_tile_title"]]),
-            shiny::p(texts[["home_tile_text"]])
+            shiny::p(texts[["home_tile_text"]]),
+            shiny::p(class = "integration-auto-note", paste("Added because you chose two or more omics. Use it after",
+                "the analyses are finished."), shiny::span(class = "msr-before-project", "Click it to leave it out."))
         ),
         "tile-integration"
     )
@@ -1538,11 +1590,13 @@ integrationHomeScript <- function(script) {
             "var integrationOn = selectedOmics.includes('integration');",
             "if (omic === 'integration') {",
             "  integrationAuto = false;",
+            "  document.getElementById('integration_box').classList.remove('auto');",
             "  integrationDeclined = !integrationOn && omicCount >= 2;",
             "} else if (omicCount >= 2) {",
             "  if (!integrationOn && !integrationDeclined) {",
             "    selectedOmics.push('integration');",
             "    integrationAuto = true;",
+            "    document.getElementById('integration_box').classList.add('auto');",
             "    document.getElementById('integration_box').classList.add('selected');",
             "    document.getElementById('integration_selected').checked = true;",
             "    document.getElementById('integration_selected').dispatchEvent(new Event('change'));",
@@ -1850,10 +1904,51 @@ integrationAlignmentPreview <- function(object, views, match = NULL, manager = N
 #' @return A data frame.
 #' @noRd
 integrationReadSampleMatch <- function(path) {
-    tryCatch(utils::read.delim(path, colClasses = "character", check.names = FALSE, na.strings = character(),
-        stringsAsFactors = FALSE, quote = "", comment.char = ""),
-        error = function(error) integrationRefuse(sprintf("the sample match file cannot be read as a tab-separated table: %s",
-            conditionMessage(error)), "integration_sample_match_invalid"))
+    unreadable <- function(error) integrationRefuse(sprintf("the sample match file cannot be read as a tab-separated table: %s",
+        conditionMessage(error)), "integration_sample_match_invalid")
+    # UX review G2-11: UTF-8, UTF-16 (Excel's "Unicode Text") and Windows-1252 (Excel's "Text (Tab delimited)" on
+    # Windows) are read; anything else is not a plain text table. That refusal is raised outside tryCatch, which would
+    # otherwise catch it as an unreadable file.
+    utf8 <- tryCatch(integrationUploadedText(readBin(path, "raw", n = file.size(path))), error = unreadable)
+    if (is.na(utf8)) integrationGuiRefuse(integrationGuiTexts()[["match_not_text"]], "integration_sample_match_invalid")
+    tryCatch({
+        plain <- tempfile(fileext = ".tsv")
+        on.exit(unlink(plain), add = TRUE)
+        writeBin(charToRaw(utf8), plain)
+        utils::read.delim(plain, colClasses = "character", check.names = FALSE, na.strings = character(),
+            stringsAsFactors = FALSE, quote = "", comment.char = "",
+            # Marked as UTF-8: the matching sorts by the radix method, which stops on unmarked accented text.
+            encoding = "UTF-8")
+    }, error = unreadable)
+}
+
+#' The names with non-ASCII characters in an uploaded table that was read as Windows-1252 only because it is not Unicode
+#' (audit M2): a guess, so the user is shown what was read. None for a Unicode or plain ASCII file.
+#' @param path The uploaded file. @param table `integrationReadSampleMatch(path)`.
+#' @noRd
+integrationGuessedNames <- function(path, table) {
+    bytes <- readBin(path, "raw", n = file.size(path))
+    mark <- as.integer(utils::head(bytes, 2L))
+    if (identical(mark, c(255L, 254L)) || identical(mark, c(254L, 255L)) || validUTF8(rawToChar(bytes))) return(character())
+    names <- unique(as.character(unlist(table, use.names = FALSE)))
+    names[grepl("[^\\x01-\\x7f]", names, perl = TRUE)]
+}
+
+#' The uploaded file's bytes as UTF-8 text without a byte-order mark (UX review G2-11): UTF-16 by its byte-order mark,
+#' else UTF-8 when valid, else Windows-1252.
+#' @return One string, or NA when the bytes are not text.
+#' @noRd
+integrationUploadedText <- function(bytes) {
+    mark <- as.integer(utils::head(bytes, 2L))
+    text <- if (identical(mark, c(255L, 254L)) || identical(mark, c(254L, 255L))) {
+        iconv(list(bytes[-(1:2)]), if (mark[[1L]] == 255L) "UTF-16LE" else "UTF-16BE", "UTF-8")
+    } else if (!any(bytes == as.raw(0L))) {
+        plain <- rawToChar(bytes)
+        if (validUTF8(plain)) plain else iconv(plain, "windows-1252", "UTF-8")
+    } else {
+        NA_character_
+    }
+    if (is.na(text)) NA_character_ else sub("^\xef\xbb\xbf", "", text, useBytes = TRUE)
 }
 
 #' What an uploaded sample match does, in words (KIT-063 item A): runs given another biological sample, and the rows
@@ -1967,6 +2062,81 @@ integrationAlignmentSampleTable <- function(preview, texts = integrationGuiTexts
     table
 }
 
+# How many entries a pairing warning lists before it says how many more there are (UX review G1-12; the table holds all).
+INTEGRATION_PAIRING_LISTED <- 12L
+
+#' What can be seen to be doubtful in the pairing of samples across omics (UX review G1-12). Display only: the pairing
+#' itself is the preview's. Three checks on the preview's sample table: a sample with no run in an omic; one run name in
+#' different rows of two omics; group names that differ only in capitals, spaces or punctuation where at least one of
+#' them has no run in some omic (groups that are each measured in every omic are taken as two real groups, such as
+#' doses 1.5 and 15).
+#' @param preview `integrationAlignmentPreview()`'s value.
+#' @return `list(missing, run_names, spelled, missing_samples, samples)`: the sentences of each check's entries
+#'   (character, empty when none), the number of samples missing in at least one omic and the number of samples.
+#' @noRd
+integrationPairingChecks <- function(preview, texts = integrationGuiTexts()) {
+    samples <- preview$aligned$samples
+    view_omic <- stats::setNames(preview$replicates$omic, preview$replicates$view)
+    omics <- unique(unname(view_omic[preview$views]))
+    ids <- as.character(samples$biological_sample)
+    runs <- stats::setNames(lapply(omics, function(omic) {
+        views <- preview$views[view_omic[preview$views] == omic]
+        lapply(seq_along(ids), function(i) {
+            found <- unlist(lapply(views, function(view) {
+                value <- as.character(samples[[paste0(view, "_runs")]][[i]])
+                if (!is.na(value) && nzchar(value)) strsplit(value, ";", fixed = TRUE)[[1L]]
+            }))
+            unique(as.character(found))
+        })
+    }), omics)
+    title <- tools::toTitleCase(omics)
+    lacking <- lapply(omics, function(omic) ids[lengths(runs[[omic]]) == 0L])
+    missing <- unlist(lapply(seq_along(omics), function(k) if (length(lacking[[k]])) {
+        sprintf(texts[["pairing_missing_omic"]], title[[k]], paste(lacking[[k]], collapse = ", "))
+    }))
+    long <- do.call(rbind, lapply(seq_along(omics), function(k) data.frame(omic = rep(title[[k]], sum(lengths(runs[[k]]))),
+        run = as.character(unlist(runs[[k]])), sample = rep(ids, lengths(runs[[k]])), stringsAsFactors = FALSE)))
+    run_names <- character()
+    for (run in unique(long$run[duplicated(long$run)])) {
+        at <- long[long$run == run, ]
+        other <- which(at$sample != at$sample[[1L]] & at$omic != at$omic[[1L]])
+        if (length(other)) {
+            run_names <- c(run_names, sprintf(texts[["pairing_run_name_item"]], run, at$omic[[1L]], at$sample[[1L]],
+                at$omic[[other[[1L]]]], at$sample[[other[[1L]]]]))
+        }
+    }
+    # Audit N4: group names that differ only in capitals, spaces or punctuation are two groups to the pairing. Asked only
+    # when one of them is absent from an omic.
+    group <- as.character(samples$group)
+    groups <- unique(group)
+    groups <- groups[!is.na(groups) & nzchar(groups)]
+    plain <- tolower(gsub("[^[:alnum:]]+", "", groups))
+    absent <- vapply(groups, function(name) {
+        any(vapply(lacking, function(without) all(ids[group %in% name] %in% without), logical(1)))
+    }, logical(1))
+    doubtful <- Filter(function(key) any(absent[plain == key]), unique(plain[duplicated(plain)]))
+    spelled <- vapply(doubtful, function(key) paste(groups[plain == key], collapse = ", "), character(1))
+    list(missing = as.character(missing), run_names = run_names, spelled = unname(spelled),
+        missing_samples = length(unique(unlist(lacking))), samples = length(ids))
+}
+
+#' The pairing warnings on screen (UX review G1-12), or NULL when the checks find nothing.
+#' @noRd
+integrationPairingWarningsUi <- function(preview, texts = integrationGuiTexts()) {
+    checks <- integrationPairingChecks(preview, texts)
+    box <- function(sentence, items) {
+        if (!length(items)) return(NULL)
+        if (length(items) > INTEGRATION_PAIRING_LISTED) {
+            items <- c(items[seq_len(INTEGRATION_PAIRING_LISTED)],
+                sprintf(texts[["pairing_more"]], length(items) - INTEGRATION_PAIRING_LISTED))
+        }
+        shiny::div(class = "alert alert-warning", role = "status", shiny::p(sentence),
+            do.call(shiny::tags$ul, lapply(items, shiny::tags$li)))
+    }
+    shiny::tagList(box(sprintf(texts[["pairing_missing"]], checks$missing_samples, checks$samples), checks$missing),
+        box(texts[["pairing_run_name"]], checks$run_names), box(texts[["pairing_group_spelling"]], checks$spelled))
+}
+
 #' A refusal of the sample matching in words: the tab's own sentence for the refusals it names (KIT-139: no shared
 #' sample, fewer than two data sets, a changed input), the plain sentence of the refusal's class for the others
 #' (KIT-140, `integrationRefusalText`). The check's own message is the refusal's detail, shown apart.
@@ -2017,6 +2187,13 @@ INTEGRATION_GUI_REFUSALS <- c(
 #' @noRd
 integrationRefusalText <- function(condition, texts = integrationGuiTexts()) {
     if (inherits(condition, "integration_gui_refusal")) return(list(sentence = conditionMessage(condition), detail = NULL))
+    # UX review G2-28: an enrichment refusal carries its own plain sentence; its message (the sentence and a short detail)
+    # stays the technical detail when it says more.
+    own <- condition[["sentence"]]
+    if (inherits(condition, "integration_enrichment_refused") && is.character(own) && length(own) == 1L && nzchar(own)) {
+        message <- conditionMessage(condition)
+        return(list(sentence = own, detail = if (!identical(message, own)) message))
+    }
     known <- names(INTEGRATION_GUI_REFUSALS)[vapply(names(INTEGRATION_GUI_REFUSALS), function(class) inherits(condition, class),
         logical(1))]
     key <- if (length(known)) INTEGRATION_GUI_REFUSALS[[known[[1L]]]] else "refusal_other"
@@ -2039,10 +2216,61 @@ integrationGuiRefuse <- function(sentence, class) {
 #' @param class The box's class.
 #' @noRd
 integrationRefusalUi <- function(sentence, detail = NULL, class = "alert alert-danger", texts = integrationGuiTexts()) {
-    shiny::div(class = class, shiny::p(sentence),
+    # UX review G5-20: a refusal is announced as an alert, any other box as a status.
+    shiny::div(class = class, role = if (grepl("alert-danger", class, fixed = TRUE)) "alert" else "status", shiny::p(sentence),
         if (!is.null(detail) && length(detail) && nzchar(detail)) {
             shiny::tags$details(shiny::tags$summary(texts[["technical_detail"]]), shiny::tags$code(detail))
         })
+}
+
+#' Save a confirmed table: the design and, with an uploaded match, the match, both or neither (audit N1). Each is written
+#' beside its place first; when one cannot be moved into place, the other goes back to what it was. A table confirmed
+#' without a match keeps an earlier match file under another name (`integration_sample_match_earlier.tsv`), so that the
+#' folder does not show a match that is not in use.
+#' @param samples The aligned sample table. @param match The canonical match, or NULL. @param dir The folder.
+#' @return `list(design, sample_match)`; a failure is signalled as `integration_file_not_saved` with the file's name.
+#' @noRd
+integrationSaveConfirmed <- function(samples, match, dir) {
+    failed <- function(file, message) {
+        stop(structure(class = c("integration_file_not_saved", "error", "condition"),
+            list(message = message, call = NULL, file = file)))
+    }
+    writing <- "integration_design.tsv"
+    dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    staging <- tempfile(".writing-", tmpdir = dir)
+    on.exit(unlink(staging, recursive = TRUE), add = TRUE)
+    written <- tryCatch({
+        written <- integrationSaveDesign(samples, staging)
+        if (!is.null(match)) {
+            writing <- "integration_sample_match.tsv"
+            written <- c(written, integrationSaveSampleMatch(match, staging))
+        }
+        written
+    }, error = function(error) failed(writing, conditionMessage(error)))
+    targets <- file.path(dir, basename(written))
+    for (target in targets) if (dir.exists(target)) failed(basename(target), "a folder stands where the file goes")
+    old <- paste0(written, ".old")
+    had <- file.exists(targets)
+    for (i in which(had)) {
+        if (!file.copy(targets[[i]], old[[i]])) failed(basename(targets[[i]]), "the earlier file cannot be read")
+    }
+    for (i in seq_along(written)) {
+        if (!suppressWarnings(file.rename(written[[i]], targets[[i]]))) {
+            for (j in seq_len(i - 1L)) {
+                if (had[[j]]) file.copy(old[[j]], targets[[j]], overwrite = TRUE) else unlink(targets[[j]])
+            }
+            failed(basename(targets[[i]]), "the file cannot be replaced")
+        }
+    }
+    stale <- file.path(dir, "integration_sample_match.tsv")
+    if (is.null(match) && file.exists(stale) &&
+        !suppressWarnings(file.rename(stale, file.path(dir, "integration_sample_match_earlier.tsv")))) {
+        for (j in seq_along(targets)) {
+            if (had[[j]]) file.copy(old[[j]], targets[[j]], overwrite = TRUE) else unlink(targets[[j]])
+        }
+        failed(basename(stale), "the earlier file cannot be set aside")
+    }
+    list(design = targets[[1L]], sample_match = if (length(targets) > 1L) targets[[2L]])
 }
 
 #' Save the confirmed sample table as the integration design (KIT-139): the aligned sample table, tab-separated, in the
@@ -2056,6 +2284,45 @@ integrationSaveDesign <- function(samples, dir) {
     path <- file.path(dir, "integration_design.tsv")
     vroom::vroom_write(samples, path, delim = "\t", na = "NA", progress = FALSE)
     path
+}
+
+#' Whether the model shown was trained on another sample table than the one confirmed now (UX review G1-23), and the
+#' step bar with it: the Model and Results steps open again and Enrichment and Record close; a table confirmed as the model
+#' has it (or a model trained on the confirmed table) gives the steps back. Called where the confirmed table or the model
+#' changes.
+#' @param workflow_data The integration bus.
+#' @return Nothing; sets `workflow_data$integration_model_stale`.
+#' @noRd
+integrationMarkStaleModel <- function(workflow_data) {
+    shiny::isolate({
+        trained <- workflow_data$integration_model$samples
+        confirmed <- workflow_data$integration_alignment$samples
+        stale <- !is.null(trained) && !is.null(confirmed) && !identical(trained, confirmed)
+        before <- workflow_data$integration_steps_before_stale
+        status <- workflow_data$tab_status
+        steps <- c("integration_model", "integration_results", "integration_enrichment", "integration_record")
+        if (stale && is.null(before)) {
+            workflow_data$integration_steps_before_stale <- status[intersect(steps, names(status))]
+            status[["integration_model"]] <- "pending"
+            status[["integration_results"]] <- "pending"
+            status[["integration_enrichment"]] <- "disabled"
+            status[["integration_record"]] <- "disabled"
+            workflow_data$tab_status <- status
+        } else if (!stale && !is.null(before)) {
+            workflow_data$integration_steps_before_stale <- NULL
+            status[names(before)] <- before
+            workflow_data$tab_status <- status
+        }
+        workflow_data$integration_model_stale <- stale
+    })
+    invisible(NULL)
+}
+
+#' The box that says the model shown is of an earlier sample table (UX review G1-23), or NULL.
+#' @noRd
+integrationStaleModelUi <- function(workflow_data, texts = integrationGuiTexts()) {
+    if (!isTRUE(workflow_data$integration_model_stale)) return(NULL)
+    shiny::div(class = "alert alert-warning", role = "alert", sprintf(texts[["model_stale"]], texts[["run_button"]]))
 }
 
 # ------------------------------------------------------------------------------------------------

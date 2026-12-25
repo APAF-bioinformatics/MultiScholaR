@@ -194,6 +194,12 @@ omicsImportFrozen_i2_trx <- list(
     counts_negative = "cc331cc3dac4fc7778710164b15c939c16b77262db33356a416a4a415b2c839b")
 
 test_that("I2 the feature-table preview is today's lipid and metab preview (frozen from d469cea3, KIT-116)", {
+    # The number notes are newer than the frozen record: they are left out of it, and here name no sample column.
+    without_notes <- function(result) {
+        expect_length(intersect(result$number_notes$column, result$sample_columns), 0L)
+        result$number_notes <- NULL
+        result
+    }
     paths <- module_ci_lipid_import_paths()
     lipid_files <- c(
         lipidsearch = module_ci_lipid_write_table(module_ci_lipid_lipidsearch_assay(),
@@ -210,7 +216,7 @@ test_that("I2 the feature-table preview is today's lipid and metab preview (froz
     for (name in names(lipid_files)) {
         new <- suppressWarnings(previewOmicsImport(lipid_files[[name]], lipid))
         expect_identical(omicsImportDigest(omicsImportPreviewRecord(new$headers, new$detected_format,
-            new$format_confidence, new$import_result, new$updates$id, new$updates$annotation,
+            new$format_confidence, without_notes(new$import_result), new$updates$id, new$updates$annotation,
             new$updates$is_pattern, new$assay_data, paths$base_dir)), omicsImportFrozen_i2_lipid[[name]],
             info = name)
     }
@@ -225,7 +231,7 @@ test_that("I2 the feature-table preview is today's lipid and metab preview (froz
         new <- suppressWarnings(previewOmicsImport(metab_files[[name]], metab))
         # The metab comparison did not include the assay data.
         expect_identical(omicsImportDigest(omicsImportPreviewRecord(new$headers, new$detected_format,
-            new$format_confidence, new$import_result, new$updates$id, new$updates$annotation,
+            new$format_confidence, without_notes(new$import_result), new$updates$id, new$updates$annotation,
             new$updates$is_pattern, NULL, metab_paths$base_dir)), omicsImportFrozen_i2_metab[[name]],
             info = name)
     }
@@ -357,11 +363,11 @@ omicsImportFrozen_i5_lipid <- list(
     pair = list(digest = "26eb547810b2707b61f3252059f56ca13583284ff1012d320980e5aaac787d96"),
     pair_unusual = list(digest = "86efcb2344d992fa01ffd582d33c699ce60e2a771371175f1bd7cb6a0233e19c"),
     pair_duplicate = list(message = "Duplicate lipidomics assay names are not allowed"),
-    pair_no_name = list(message = "Second lipidomics assay requires both a file and an assay name"),
+    pair_no_name = list(message = paste("You chose a second file but gave it no name. Type a name for it, for example",
+        "LCMS_Neg, or remove the file.")),
     pair_no_file = list(message = "Second lipidomics assay requires both a file and an assay name"),
     pair_path = list(message = "Assay names must not contain path separators"),
-    pair_empty_file = list(message = paste("Invalid lipidomics import: Assay 'LCMS_Neg': Lipid ID column not found:",
-        "LipidName; Sample columns not found: WT_1, WT_2, KO_1, KO_2")),
+    pair_empty_file = list(message = "This file is empty."),
     pair_msdial_reader = list(
         message = "Invalid lipidomics import: Assay 'LCMS_Neg': Lipid ID column not found: LipidName"))
 # sanitizeLipidImportSampleNames: the sha256 of its assay list, and its sample columns.
@@ -461,7 +467,8 @@ omicsImportFrozen_i5_metab <- list(
     pair = list(digest = "83c534c6ad93db05247d3620c66a6fe479eab059d12c10ce6e88522846536215"),
     pair_unusual = list(digest = "9a2e963b7abcd989dfa3dd947e8e64aee8667eb811f4c85144929e016d40fb9e"),
     pair_duplicate = list(message = "Duplicate metabolomics assay names are not allowed: LCMS_Pos"),
-    pair_no_name = list(digest = "331658c189fa97ae57cf3f41fb2047f83aa1f266490f154cfb8a35de478ed5b6"),
+    pair_no_name = list(message = paste("You chose a second file but gave it no name. Type a name for it, for example",
+        "LCMS_Neg, or remove the file.")),
     pair_path = list(message = paste("Invalid metabolomics import: Assay names must not contain path separators",
         "or control characters.")))
 

@@ -197,8 +197,7 @@ integrationCoregulationTexts <- function() {
         cor_fig_refusal_result = "There is no co- and anti-regulation result to save.",
         cor_fig_refusal_model = paste("The figure shows the subset chosen by a trained model, so it cannot be saved without saying which",
             "model that is."),
-        cor_fig_legend_title = paste("DRAFT legend for the figure of co- and anti-regulation of transcripts and proteins. Rewrite",
-            "it in your own words."),
+        cor_fig_legend_title = "Legend for the figure of co- and anti-regulation of transcripts and proteins.",
         # %s: the adjusted p-value threshold, the words for no evidence of change.
         cor_fig_legend_glyph = paste("Each gene is two stacked symbols: the upper one is the transcript (RNA) and the lower one the",
             "protein. A circle means the adjusted p-value of that layer is below %s; a square means %s. The fill is the log2 fold",
