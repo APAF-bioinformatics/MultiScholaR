@@ -489,6 +489,18 @@ test_that("B6: the load takes the record with the design only when it puts the d
   expect_identical(workflow$design_renames, held)
 })
 
+test_that("B6: a design the load left on the bus without its record gets the project's record", {
+  design <- uxB6Design(c("KO_1", "WT_2", "WT_1", "KO_2"), c("WT", "WT", "KO", "KO"))
+  testthat::local_mocked_bindings(readWorkflowHeadDesignForKeyCheck = function(manager) stop("not read"))
+  workflow <- new.env()
+  workflow$state_manager <- structure(list(), class = "DIAStateAdapter")
+  workflow$design_matrix <- design
+  showOmicDaLoadedDesign(workflow, NULL, uxB6Project(design, c(WT_1 = "KO_1", KO_1 = "WT_1")))
+  expect_identical(workflow$design_renames$renames, c(WT_1 = "KO_1", KO_1 = "WT_1"))
+  expect_true(workflow$design_renames$from_original)
+  expect_identical(workflow$design_matrix, design)
+})
+
 # Data imported before "Load Filtered Session" are replaced by the loaded session; the builder's reference to them can no
 # longer be read. The saved design is listed, and the page then holds no data (as when nothing was imported).
 test_that("a loaded design is shown when the data imported before the load can no longer be read", {
