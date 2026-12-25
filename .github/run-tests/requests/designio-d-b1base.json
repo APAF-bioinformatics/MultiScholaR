@@ -1,0 +1,24 @@
+{
+  "requested_by": "designio-d: B1 app table before the repair (LFQ)",
+  "label": "designio-d-b1base",
+  "package_commit": "465f83ef2fbf486ab4cb51d8b43d9218fe92f456",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-d-b1-lfq.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 180,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
