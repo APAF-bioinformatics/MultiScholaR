@@ -1,0 +1,34 @@
+{
+  "requested_by": "Re-audit of the .rds session route: earlier probes again, second import, archive route, failures; synthetic data",
+  "label": "auc2-reg",
+  "package_commit": "8ae286da043b25317926a6c69debd7bf47f528e1",
+  "base_commit": "none",
+  "tests": [
+    "test-zz2-other-lipid.R",
+    "test-zz2-other-metab.R",
+    "test-zz2-own-lipid-ruv.R",
+    "test-zz2-own-lipid-plain.R",
+    "test-zz2-own-metab-plain.R",
+    "test-zz2-trx.R",
+    "test-omic-da-module.R",
+    "test-zz3-faults.R",
+    "test-zz2-faults.R",
+    "test-zz2-faults-rds.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 120,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/audit/zz2-old-sessions.R",
+      "args": [],
+      "out": "audit-old",
+      "out_pattern": "[.](txt)$",
+      "timeout_minutes": 150
+    }
+  ]
+}
