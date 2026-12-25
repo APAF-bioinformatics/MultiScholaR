@@ -242,8 +242,9 @@ test_that("W4 the shared commit: a failure after the bus write is today's text, 
         paste0("note[error|NULL|design_save_refused]: ", omicsDesignSaveFailureText())))
     expect_null(qc)
     expect_identical(workflow$tab_status$design_matrix, "pending")
-    # The bus was written before the failure, as today.
-    expect_identical(workflow$design_matrix, payload$design_matrix)
+    # A save that fails leaves the bus and the folder as before.
+    expect_null(workflow$design_matrix)
+    expect_length(list.files(paths$source_dir), 0L)
 })
 
 test_that("W4 the import plugin: test mode reads the typed path; the confirmation runs the shared import", {

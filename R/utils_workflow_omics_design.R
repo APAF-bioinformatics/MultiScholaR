@@ -138,6 +138,49 @@ writeOmicsDesignContrastsFile <- function(sourceDir, contrasts_tbl) {
     path
 }
 
+#' VAL-1259: only true quantities are numbers. A column vroom typed as a date, a time or both is a label: it is read
+#' again as the file writes it (the session store does not hold date and time columns).
+#' @param table The table as read from `path`.
+#' @noRd
+omicsTemporalColumnsAsText <- function(table, path) {
+    temporal <- names(table)[vapply(table, inherits, logical(1), what = c("Date", "POSIXt", "difftime"))]
+    if (!length(temporal)) return(table)
+    text <- vroom::vroom(path, col_select = dplyr::all_of(temporal), col_types = vroom::cols(.default = "c"),
+        altrep = FALSE, show_col_types = FALSE, progress = FALSE)
+    table[temporal] <- text[temporal]
+    table
+}
+
+#' What a Save writes, kept before its first write: the bus fields and the project's design files (copied, not read
+#' into memory). A Save that fails before the session holds the design puts both back.
+#' @return A list of two functions: `restore()` and `drop()` (removes the copies).
+#' @noRd
+keepOmicsDesignSave <- function(workflowData, sourceDir) {
+    fields <- c("design_matrix", "data_cln", "contrasts_tbl", "config_list", "column_mapping", "design_renames",
+        "ruv_control_list")
+    read <- function(field) shiny::withReactiveDomain(NULL, shiny::isolate(workflowData[[field]]))
+    values <- lapply(stats::setNames(nm = fields), read)
+    folder <- length(sourceDir) == 1L && is.character(sourceDir) && dir.exists(sourceDir)
+    written <- function() {
+        if (!folder) return(character(0))
+        files <- list.files(sourceDir, pattern = "^(design_matrix[.]tab|contrast_strings[.]tab|data_cln.*[.]tab)$")
+        union(files, Filter(function(name) file.exists(file.path(sourceDir, name)), c("assay_manifest.txt",
+            "column_mapping.json", "manifest.json", "config.ini", OMICS_DESIGN_CONTROL_LIST_FILE)))
+    }
+    copies <- tempfile("kept-design-")
+    dir.create(copies)
+    before <- written()
+    if (length(before) && !all(file.copy(file.path(sourceDir, before), file.path(copies, before)))) rlang::abort("The earlier design files could not be set aside; nothing was saved.")
+    list(restore = function() {
+        for (field in fields) if (!identical(read(field), values[[field]])) {
+            workflowData[[field]] <- values[[field]]
+        }
+        if (folder) unlink(file.path(sourceDir, setdiff(written(), before)))
+        if (length(before)) file.copy(file.path(copies, before), file.path(sourceDir, before), overwrite = TRUE)
+        invisible(NULL)
+    }, drop = function() unlink(copies, recursive = TRUE))
+}
+
 #' C8. The design's artifacts in the source directory, in today's order: `design_matrix.tab`,
 #' `contrast_strings.tab` (with contrasts), one `data_cln_<assay>.tab` per assay,
 #' `assay_manifest.txt`, `column_mapping.json` (with a mapping), `manifest.json` and `config.ini`
@@ -484,17 +527,20 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         omicsDesignRefuse(paste(sprintf("Invalid %s design:", design$label_lower),
             paste(preflight$errors, collapse = "; ")))
     }
-    workflowData$design_renames <- omicsDesignRenameRecord(columnMapping)
-    workflowData$design_matrix <- results$design_matrix
-    if (!is.null(results$sample_renames)) workflowData$column_mapping <- columnMapping
-    # KIT-312 (section C): the supplied RUV control list is a design-tab field (a result without one leaves the bus's).
-    if ("ruv_control_list" %in% names(results)) workflowData$ruv_control_list <- omicsDesignControlIds(results$ruv_control_list)
-    bindWorkflowOmicsOwnerAtImport(workflowData, route, workflowData$data_format)
-    setWorkflowOmicsBusTables(workflowData, "data_cln", held)
-    workflowData$contrasts_tbl <- results$contrasts_tbl
-    # KIT-030: contrasts_tbl and config_list live on workflow_data only (no global copies).
-    workflowData$config_list <- results$config_list
+    # A failure from here on puts the bus and the files back as they were: the earlier design stays in use.
+    kept <- keepOmicsDesignSave(workflowData, sourceDir)
+    on.exit(kept$drop(), add = TRUE)
     tryCatch({
+        workflowData$design_renames <- omicsDesignRenameRecord(columnMapping)
+        workflowData$design_matrix <- results$design_matrix
+        if (!is.null(results$sample_renames)) workflowData$column_mapping <- columnMapping
+        # KIT-312 (section C): the supplied RUV control list is a design-tab field (a result without one leaves the bus's).
+        if ("ruv_control_list" %in% names(results)) workflowData$ruv_control_list <- omicsDesignControlIds(results$ruv_control_list)
+        bindWorkflowOmicsOwnerAtImport(workflowData, route, workflowData$data_format)
+        setWorkflowOmicsBusTables(workflowData, "data_cln", held)
+        workflowData$contrasts_tbl <- results$contrasts_tbl
+        # KIT-030: contrasts_tbl and config_list live on workflow_data only (no global copies).
+        workflowData$config_list <- results$config_list
         paths <- writeOmicsDesignArtifacts(sourceDir, results, columnMapping, workflowData$config_list)
         object <- design$build_object(results, columnMapping)
         # KIT-070: the session owner is bound to the omic's route here (the import wrote files only).
@@ -511,6 +557,7 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         logger::log_info(sprintf("Design save complete. Files saved to: %s", sourceDir))
         invisible(list(object = object, paths = paths))
     }, error = function(error) {
+        kept$restore()
         rlang::abort(conditionMessage(error), class = "omics_design_save_failed", original = error)
     })
 }
@@ -826,6 +873,7 @@ readOmicsDesignTable <- function(path, labels = FALSE) {
     )
     # KIT-410: a saved column that is NA in the rows first sampled is read again, so its later values are kept.
     table <- recoverSparseNumericColumns(table, path, what = "Column")
+    table <- omicsTemporalColumnsAsText(table, path)
     attr(table, "problems") <- NULL
     table
 }

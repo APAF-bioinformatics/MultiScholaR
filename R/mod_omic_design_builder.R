@@ -569,8 +569,15 @@ omicsDesignSaveFailureText <- function(cond = NULL) {
     for (at in list(cond, cond$original)) {
         if (inherits(at, "omics_design_set_not_written")) return(conditionMessage(at))
     }
-    paste("Error saving design matrix results. The details are in the log. Try saving again; if it fails again,",
-        "restart the app.")
+    paste("Error saving design matrix results: the design was not saved, and any design saved before is still in use.",
+        "The details are in the log. Try saving again; if it fails again, restart the app.")
+}
+
+#' A step after a stored design failed: the design is saved. DRAFT wording for the owner.
+#' @noRd
+omicsDesignAfterSaveFailureText <- function() {
+    paste("The design was saved, but a step after saving failed. The details are in the log. If the next step does",
+        "not work, restart the app.")
 }
 
 #' KIT-351. The technical detail of a failed design save, for the R log only: the message, the condition's class and
