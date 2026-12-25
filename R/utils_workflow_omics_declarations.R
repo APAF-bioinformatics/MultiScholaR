@@ -2770,6 +2770,31 @@ omicsItsdNoneFigure <- function() {
         ggplot2::labs(title = "Internal Standards CV") + ggplot2::theme_void()
 }
 
+#' New IDs for repeated internal standards: each name numbered _1, _2 in the order given, skipping an ID already in use.
+#' @param names The repeated names, those of one group in order of intensity.
+#' @param taken The IDs other rows of the assay have.
+#' @noRd
+omicsNumberRepeatedIds <- function(names, taken) {
+    taken <- as.character(taken)
+    ids <- character(length(names))
+    for (i in seq_along(names)) {
+        number <- 1L
+        while (paste0(names[[i]], "_", number) %in% taken) number <- number + 1L
+        ids[[i]] <- paste0(names[[i]], "_", number)
+        taken <- c(taken, ids[[i]])
+    }
+    ids
+}
+
+#' Where the ID column is the searched one: warn about numbered IDs the internal-standard pattern no longer matches.
+#' @noRd
+omicsWarnNumberedIdsUnmatched <- function(ids, pattern) {
+    lost <- ids[!stringr::str_detect(ids, pattern) %in% TRUE]
+    if (length(lost)) warning(sprintf(paste("Numbered internal-standard IDs no longer match the pattern '%s', so later steps",
+        "treat these rows as ordinary features: %s"), pattern, paste(lost, collapse = ", ")), call. = FALSE)
+    invisible(lost)
+}
+
 #' The rows the run would take as internal standards by the import's pattern, or by the ids of a flag column.
 #' @noRd
 omicsItsdRunRows <- function(table, pattern, id_column, annotation_column, flagged = NULL) {
@@ -3803,7 +3828,7 @@ omicsIntegrationInputStandards <- function(binding, manager, lineage, object) {
         omicsItsdRunRows(table, regex, id_column, annotation, flagged[[assay]])
     }
     rule <- list(regex = regex, columns = I(columns), selected_by_hand = by_hand,
-        selected_count = length(unlist(selected)))
+        selected_count = if (by_hand && is.null(selected)) NA_integer_ else length(unlist(selected)))
     # The assays whose standards the import's flag column decided.
     if (length(flagged)) rule <- c(rule, list(flag_column = as.character(object@args$internal_standard_flag_column %||%
         NA_character_)[[1L]], flagged_assays = I(names(flagged))))

@@ -258,19 +258,20 @@ resolveDuplicateFeaturesForLipidObject <- function(theObject, itsd_pattern_colum
                     dplyr::filter(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names) %>%
                     dplyr::group_by(!!rlang::sym(itsd_name_col)) %>%
                     dplyr::arrange(dplyr::desc(.data$avg_intensity), .by_group = TRUE) %>%
-                    dplyr::mutate(
-                        rank_suffix = paste0("_", dplyr::row_number()),
-                        .new_itsd_id = paste0(!!rlang::sym(itsd_name_col), .data$rank_suffix)
-                    ) %>%
                     dplyr::ungroup()
 
                 non_duplicates_itsd <- itsd_rows_intensity %>%
                     dplyr::filter(!(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names)) %>%
                     dplyr::mutate(.new_itsd_id = !!rlang::sym(itsd_name_col))
 
+                # Numbers already in use, by another standard or an ordinary feature, are skipped.
+                duplicates_to_rename$.new_itsd_id <- omicsNumberRepeatedIds(duplicates_to_rename[[itsd_name_col]],
+                    c(non_duplicates_itsd$.new_itsd_id, non_itsd_rows[[id_col]]))
+                if (identical(itsd_name_col, id_col)) omicsWarnNumberedIdsUnmatched(duplicates_to_rename$.new_itsd_id, itsd_regex)
+
                 processed_itsd_rows_temp <- dplyr::bind_rows(non_duplicates_itsd, duplicates_to_rename) %>%
                     dplyr::mutate(!!rlang::sym(id_col) := .data$.new_itsd_id) %>%
-                    dplyr::select(-.new_itsd_id, -rank_suffix, -avg_intensity)
+                    dplyr::select(-.new_itsd_id, -avg_intensity)
             } else {
                 message("No duplicate descriptive ITSD names found.")
                 processed_itsd_rows_temp <- itsd_rows_intensity %>%

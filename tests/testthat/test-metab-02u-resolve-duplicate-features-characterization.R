@@ -169,7 +169,7 @@ test_that("metabolomics S4 duplicate-resolution source retains ITSD separation a
   expect_match(target_text, "stringr::str_detect\\(values, itsd_regex\\)")
   expect_match(
     target_text,
-    "\\.new_itsd_id = paste0\\(!!rlang::sym\\(itsd_name_col\\)"
+    "omicsNumberRepeatedIds\\(duplicates_to_rename\\[\\[itsd_name_col\\]\\]"
   )
   # KIT-258 (VAL-254): the non-ITSD row is kept by the shared rule (keepDuplicateResolutionRow).
   expect_match(target_text, "keepDuplicateResolutionRow\\(\\)")

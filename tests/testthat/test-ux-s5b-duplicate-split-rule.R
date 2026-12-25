@@ -49,3 +49,35 @@ test_that("where the identifier is searched, a standard keeps it and the pattern
         expect_identical(sum(grepl("^ISTD", resolved$id)), 2L, info = omic)
     }
 })
+
+test_that("numbering skips an ID in use (fails before)", {
+    for (omic in c("lipid", "metab")) {
+        table <- s5bTable(omic)[c(1, 2, 3), ]
+        table$id <- c("ISTD_1", "ISTD_1", "ISTD_1_1")
+        ids <- s5bResolve(omic, NA_character_, table)$id
+        expect_identical(sort(ids), c("ISTD_1_1", "ISTD_1_2", "ISTD_1_3"), info = omic)
+        # An ordinary feature holds the number.
+        table <- s5bTable(omic)[c(1, 2, 3), ]
+        table$id <- c("x", "y", "Mix_1")
+        table$annotation <- c("ISTD", "ISTD", "other")
+        ids <- s5bResolve(omic, "annotation", table)$id
+        expect_identical(sort(ids), c("Mix_1", "Mix_2", "Mix_3"), info = omic)
+    }
+})
+
+test_that("a numbered ID the pattern no longer matches is named in a warning (fails before)", {
+    for (omic in c("lipid", "metab")) {
+        table <- s5bTable(omic)
+        table$id <- c("X_d3", "X_d3", "Y", "Y")
+        fields <- list(design_matrix = data.frame(Run = c("S1", "S2")), sample_id = "Run",
+            annotation_id_column = NA_character_, internal_standard_regex = "_d[0-9]+$")
+        object <- if (omic == "lipid") {
+            do.call(methods::new, c(list("LipidomicsAssayData", lipid_data = list(A = table), lipid_id_column = "id"), fields))
+        } else {
+            do.call(methods::new, c(list("MetaboliteAssayData", metabolite_data = list(A = table),
+                metabolite_id_column = "id"), fields))
+        }
+        seen <- testthat::capture_warnings(suppressMessages(resolveDuplicateFeatures(object)))
+        expect_true(any(grepl("no longer match.*X_d3_1, X_d3_2", seen)), info = paste(omic, paste(seen, collapse = " | ")))
+    }
+})

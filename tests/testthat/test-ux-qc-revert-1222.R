@@ -28,7 +28,7 @@ test_that("A1: the confirmation names and counts every state the undo discards",
     expect_identical(qcUndoConfirmText(manager), paste0("Undo Sample Quality? The table goes back to how it was after ",
         "Intensity Filter."))
     qvalue <- qcUndoConfirmText(manager, function(history) "raw_data_s4")
-    expect_identical(qvalue, paste0("This undoes 4 steps (Q-value Filter, Precursor Rollup, Intensity Filter, ",
+    expect_identical(qvalue, paste0("This undoes 4 steps (Q-Value Filter, Precursor Rollup, Intensity Filter, ",
         "Sample Quality). The table goes back to the imported data."))
     expect_null(qcUndoConfirmText(uxFakeManager("raw_data_s4")))
     # S-2: after normalisation the question counts the normalisation-tab states too
@@ -81,8 +81,8 @@ test_that("A12: the already-done refusal names the current step and the undo pre
         "The table is now at: Sample Quality. To redo it, press \"Undo last step\" 2 times, then apply it and the ",
         "later steps again."))
     expect_match(conditionMessage(uxApplied(uxHistory, "sample_filtered")), "press \"Undo last step\" 1 time,", fixed = TRUE)
-    # N-5: Q-value Filter undoes everything in one press on its own tab
-    expect_identical(conditionMessage(uxApplied(uxHistory, "qvalue_filtered")), paste0("Q-value Filter is already done; ",
+    # N-5: Q-Value Filter undoes everything in one press on its own tab
+    expect_identical(conditionMessage(uxApplied(uxHistory, "qvalue_filtered")), paste0("Q-Value Filter is already done; ",
         "its result is on its tab. The table is now at: Sample Quality. To redo it, press \"Undo\" on its own tab ",
         "(one press undoes it and everything after it), then apply it and the later steps again."))
 })

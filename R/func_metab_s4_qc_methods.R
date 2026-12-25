@@ -345,11 +345,6 @@ setMethod("resolveDuplicateFeatures",
                         dplyr::filter(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names) %>%
                         dplyr::group_by(!!rlang::sym(itsd_name_col)) %>%
                         dplyr::arrange(dplyr::desc(.data$avg_intensity), .by_group = TRUE) %>%
-                        dplyr::mutate(
-                            rank_suffix = paste0("_", dplyr::row_number()),
-                            # Create the new, unique ID based on the specific name + suffix
-                            .new_itsd_id = paste0(!!rlang::sym(itsd_name_col), .data$rank_suffix)
-                        ) %>%
                         dplyr::ungroup()
 
                     # Get non-duplicates
@@ -357,10 +352,15 @@ setMethod("resolveDuplicateFeatures",
                         dplyr::filter(!(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names)) %>% # Should not have .new_itsd_id yet
                         dplyr::mutate(.new_itsd_id = !!rlang::sym(itsd_name_col)) # Use specific name directly as new ID
 
+                    # Numbers already in use, by another standard or an ordinary feature, are skipped.
+                    duplicates_to_rename$.new_itsd_id <- omicsNumberRepeatedIds(duplicates_to_rename[[itsd_name_col]],
+                        c(non_duplicates_itsd$.new_itsd_id, non_itsd_rows[[id_col]]))
+                    if (identical(itsd_name_col, id_col)) omicsWarnNumberedIdsUnmatched(duplicates_to_rename$.new_itsd_id, itsd_regex)
+
                     # Combine and overwrite the main ID column (id_col)
                     processed_itsd_rows_temp <- dplyr::bind_rows(non_duplicates_itsd, duplicates_to_rename) %>%
                         dplyr::mutate(!!rlang::sym(id_col) := .data$.new_itsd_id) %>% # Overwrite id_col (e.g. database_identifier)
-                        dplyr::select(-.data$.new_itsd_id, -.data$rank_suffix, -.data$avg_intensity) # Clean up temp columns
+                        dplyr::select(-.data$.new_itsd_id, -.data$avg_intensity) # Clean up temp columns
                 } else {
                     message("No duplicate descriptive ITSD names found.")
                     # Just overwrite id_col with the specific name if no duplicates

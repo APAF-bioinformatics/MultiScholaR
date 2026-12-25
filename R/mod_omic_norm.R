@@ -1229,7 +1229,9 @@ omicNormStepName <- function(binding, state) {
     own <- paste0(binding$prefix, "_")
     suffix <- if (startsWith(state, own)) substring(state, nchar(own) + 1L) else ""
     if (!suffix %in% names(titles)) return(sprintf("\"%s\"", state))
-    sprintf("\"%s\" (shown as %s)", titles[[suffix]], state)
+    # Lipidomics and metabolomics show the history in plain words; name the step as it is shown there.
+    shown <- if (binding$prefix %in% c("lipid", "metab")) omicQcStepLabel(state) else state
+    sprintf("\"%s\" (shown as %s)", titles[[suffix]], shown)
 }
 
 #' A refusal's text: its first sentence, then where to Revert to (or, with no step left, the A07 text).

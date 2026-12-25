@@ -399,7 +399,7 @@ test_that("runPeptideIntensityRevertStep reverts to the previous state in histor
 
   expect_equal(result$previousState, "qvalue_filtered")
   expect_equal(result$revertedS4, "reverted_object")
-  expect_equal(result$resultText, "Undone. The table is now at: Q-value Filter.")
+  expect_equal(result$resultText, "Undone. The table is now at: Q-Value Filter.")
   expect_equal(reverted_to, "qvalue_filtered")
 })
 
@@ -2537,7 +2537,7 @@ test_that("runProteinPeptideRevertStep reverts to the previous state in history"
 
   expect_identical(result$previousState, "qvalue_filtered")
   expect_identical(result$revertedS4, "reverted_object")
-  expect_identical(result$resultText, "Undone. The table is now at: Q-value Filter.")
+  expect_identical(result$resultText, "Undone. The table is now at: Q-Value Filter.")
   expect_identical(reverted_to, "qvalue_filtered")
 })
 
@@ -3231,7 +3231,7 @@ test_that("runPeptideRollupRevertStep reverts to the previous state in history",
 
   expect_identical(result$previousState, "qvalue_filtered")
   expect_identical(result$revertedS4, "reverted_object")
-  expect_identical(result$resultText, "Undone. The table is now at: Q-value Filter.")
+  expect_identical(result$resultText, "Undone. The table is now at: Q-Value Filter.")
   expect_identical(reverted_to, "qvalue_filtered")
   expect_identical(captured$info, "Reverted precursor rollup to qvalue_filtered")
 })

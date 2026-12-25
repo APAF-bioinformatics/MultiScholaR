@@ -3457,7 +3457,7 @@ test_that("runProteinIqRollupRevertStep reverts to the latest peptide state in h
 
   expect_identical(result$previousState, "qvalue_filtered")
   expect_identical(result$revertedS4, "reverted_s4")
-  expect_identical(result$resultText, "Undone. The table is now at: Q-value Filter.")
+  expect_identical(result$resultText, "Undone. The table is now at: Q-Value Filter.")
 })
 
 test_that("runProteinIqRollupRevertStep errors when there is no peptide state to revert to", {
