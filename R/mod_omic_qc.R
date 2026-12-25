@@ -80,23 +80,25 @@ omicQcFilterAlreadyDone <- function(binding, manager, state_name) {
 #' @param results_output The output id of the sub-tab's results text.
 #' @param clear Function of no arguments clearing the sub-tab's display.
 #' @param log_label The log line's start ("Reverted lipid intensity filter to").
+#' @param button_text The button's label while there is something to undo.
 #' @return `input`, invisibly.
 #' @noRd
-registerOmicQcRevertObserver <- function(input, output, button, workflow_data, results_output, clear, log_label) {
-    click_after_start <- qcClickAfterStart(input, button)
-    shiny::observeEvent(input[[button]], {
-        if (!click_after_start()) return(invisible(NULL))
-        if (workflowPressRefused()) return(invisible(NULL))
+registerOmicQcRevertObserver <- function(input, output, button, workflow_data, results_output, clear, log_label,
+                                       button_text = "Revert") {
+    # G1-34: the proteomics Undo (question, floor at the saved design, off with nothing to undo).
+    installQcUndoGuard(input, button, workflow_data, label_button = button_text, accept = qcClickAfterStart(input, button), undo = function() {
         tryCatch({
             history <- workflow_data$state_manager$getHistory()
             if (length(history) <= 1) stop("No previous state to revert to.")
             previous <- history[[length(history) - 1]]
             selectWorkflowStateReference(workflow_data$state_manager, previous)
             shiny::removeNotification("qc_filter_done")
-            output[[results_output]] <- shiny::renderText(paste("Reverted to previous state:", previous))
+            title <- qcUndoStepTitle(previous)
+            output[[results_output]] <- shiny::renderText(paste("Undone. The table is now at:",
+                if (is.na(title)) previous else title))
             clear()
             logger::log_info(paste(log_label, previous))
-            shiny::showNotification("Reverted successfully", type = "message")
+            shiny::showNotification("Undone.", type = "message")
         }, error = function(e) {
             message <- paste("Error reverting:", e$message)
             logger::log_error(message)

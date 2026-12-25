@@ -1019,6 +1019,130 @@ guardDIANormalizationSource <- function(manager, source) {
     source
 }
 
+#' The states the normalisation tab (and what follows it) adds after the Quality Control tab's table (G1-06).
+#' @noRd
+DIA_AFTER_QC_STATES <- c(DIA_NORMALISATION_TAB_STATES, "ruv_covariates", "enrichment_completed")
+
+#' The state holding the Quality Control tab's current table (G1-06): the last state of the active history before any
+#' normalisation-tab state. "initial" means every step, and the saved design, was undone.
+#' @param manager Session owner.
+#' @return A state name.
+#' @noRd
+diaQcTableState <- function(manager) {
+    history <- diaStateHistory(manager)
+    after <- which(history %in% DIA_AFTER_QC_STATES)
+    if (length(after) && after[[1L]] == 1L) return("initial")
+    history[[if (length(after)) after[[1L]] - 1L else length(history)]]
+}
+
+#' Whether the normalised table in the history was made from a table that is not the Quality Control tab's: every step
+#' undone before the normalisation ("initial"), or another recorded input (a project of an earlier version, G1-06). An
+#' old session adopted without any Quality Control state is as it was.
+#' @param manager Session owner.
+#' @param input The recorded normalisation input, or NULL (then only the first case can be told).
+#' @return TRUE or FALSE.
+#' @noRd
+diaNormalisationStale <- function(manager, input = NULL) {
+    if (!usesDIAReferenceStates(manager)) return(FALSE)
+    after <- intersect(diaStateHistory(manager), DIA_AFTER_QC_STATES)
+    if (!length(after)) return(FALSE)
+    if (identical(diaQcTableState(manager), "initial")) return(!all(vapply(after, function(state)
+        isTRUE(manager$.context$snapshot$step_provenance[[state]]$adopted), logical(1))))
+    diaNormalisedAnotherTable(manager, input)
+}
+
+#' Set a stale normalisation (`diaNormalisationStale`) aside when its project is loaded: the history goes back to the
+#' Quality Control tab's table and the results made from the other table are dropped, so that nothing can report them
+#' and "Run Normalization & RUV" takes the current table. Saved files stay.
+#' @param manager Session owner.
+#' @param input The recorded normalisation input, or NULL.
+#' @return NULL, or the notice to show.
+#' @noRd
+discardDIAStaleNormalisation <- function(manager, input) {
+    if (!diaNormalisationStale(manager, input)) return(invisible(NULL))
+    floor <- diaQcTableState(manager)
+    selectDIAStateReference(manager, floor)
+    context <- manager$.context
+    snapshot <- context$snapshot
+    snapshot$da_results <- snapshot$enrichment_results <- NULL
+    snapshot$qc_sources$pre_normalization <- NULL
+    publishDIAStateHead(context, snapshot)
+    context$normalisation_undone <- TRUE
+    context$native_extra_references[c("normalization_input_reference", "normalized_protein_obj", "ruv_normalized_obj",
+        "correlation_filtered")] <- NULL
+    lead <- paste("The normalised table saved in this project was made from a table that had since been undone in Quality",
+        "Control, so it and the results made from it have been set aside. The saved files are still in the project folder.")
+    covariates <- if (identical(manager$workflow_type, "DIA_LIMPA"))
+        " press 'Compute RUV-III Covariates' if you use RUV-III," else ""
+    paste(lead, if (identical(floor, "initial")) paste0("All Quality Control steps had been undone: ", DIA_SAVE_DESIGN_AGAIN,
+        ", do the Quality Control steps, run the normalisation, apply or skip the correlation filter,", covariates,
+        " then run the differential analysis again.") else paste0("Open the Normalization tab and press 'Run Normalization",
+        " & RUV', apply or skip the correlation filter,", covariates, " then run the differential analysis again."))
+}
+
+#' Whether the table a normalisation recorded as its input is another table than the Quality Control tab's (G1-06).
+#' FALSE when either record cannot be read.
+#' @param manager Session owner.
+#' @param input The recorded input reference, or NULL.
+#' @return TRUE or FALSE.
+#' @noRd
+diaNormalisedAnotherTable <- function(manager, input) {
+    if (!isSavedWorkflowReference(input)) return(FALSE)
+    recorded <- readDIALineageRecord(manager, input)
+    current <- readDIALineageRecord(manager, getDIAStateReference(manager, diaQcTableState(manager)))
+    !is.null(recorded) && !is.null(current) && !identical(recorded$components, current$components)
+}
+
+#' How a design is saved again, also in a reopened project, whose builder is empty.
+#' @noRd
+DIA_SAVE_DESIGN_AGAIN <- paste("press 'Save Design' on the Design Matrix tab (in a reopened project press 'Import",
+    "Existing Design' there instead and choose the project's own scripts/proteomics folder)")
+
+#' The refusal of a normalisation when no table is left (G1-06): only a project saved after every step was undone.
+#' @noRd
+abortDIANoQcTable <- function() {
+    rlang::abort(paste0("There is no table to normalise yet: ", DIA_SAVE_DESIGN_AGAIN,
+        ", do the Quality Control steps, then come back here."),
+        class = "prot_norm_no_qc_table")
+}
+
+#' DIA with limpa: a table recorded by an earlier normalisation, and the results made from it, leave the history when
+#' the Quality Control tab's table is another one (G1-06: a project in which the undone table was already used), so
+#' that "Run Normalization & RUV" starts from the current table.
+#' @param manager,norm_data Session owner and the tab's state.
+#' @return TRUE when the history was cut back, invisibly.
+#' @noRd
+returnDIALimpaToQcTable <- function(manager, norm_data) {
+    if (!usesDIAReferenceStates(manager) || !manager$current_state %in% DIA_AFTER_QC_STATES ||
+        !diaNormalisedAnotherTable(manager, norm_data$normalization_input_reference)) return(invisible(FALSE))
+    selectDIAStateReference(manager, diaQcTableState(manager))
+    norm_data$normalization_input_reference <- NULL
+    invisible(TRUE)
+}
+
+#' The DIA_LIMPA covariates step's refusal of a table that is not the Quality Control tab's (G1-06), for the Apply and
+#' the Skip, before anything is stored: the step was taking the correlation result remembered from before an Undo.
+#' A no-op on any other route or owner.
+#' @param manager,norm_data Session owner and the tab's state.
+#' @return TRUE invisibly, or an error of class `prot_norm_no_qc_table` or `prot_ruv_covariates_input_stale`.
+#' @noRd
+assertDIARuvCovariatesCurrent <- function(manager, norm_data) {
+    if (!usesDIAReferenceStates(manager) || !identical(manager$workflow_type, "DIA_LIMPA")) return(invisible(TRUE))
+    refuse <- function(text) rlang::abort(text, class = "prot_ruv_covariates_input_stale")
+    state <- diaQcTableState(manager)
+    if (identical(state, "initial")) abortDIANoQcTable()
+    spec <- readDIALineageRecord(manager, getDIAStateReference(manager, state))
+    if (identical(spec$class, "PeptideQuantitativeData")) refuse(paste0("The Quality Control tab has no protein table ",
+        "at the moment. Finish the Quality Control steps, press 'Run Normalization & RUV', apply or skip the ",
+        "correlation filter, then press this button again."))
+    # The correlation result belongs to this history only while its state is in it.
+    if (!"correlation_filtered" %in% diaStateHistory(manager) ||
+        diaNormalisedAnotherTable(manager, norm_data$normalization_input_reference))
+        refuse(paste0("The table in the Quality Control tab has changed since normalisation was last run. Press ",
+            "'Run Normalization & RUV', then apply or skip the correlation filter, then press this button again."))
+    invisible(TRUE)
+}
+
 #' The normalisation's source (KIT-182, VAL-48; the ticket's 7.1). At the tab's own state (`normalized`,
 #' `ruv_corrected`, `correlation_filtered`; checked first) the table the previous run read, as before (R3), so a
 #' settings change never normalises a normalised table. Otherwise the head when it is a protein or peptide state with no
@@ -1034,9 +1158,15 @@ diaNormalizationSource <- function(manager, norm_data) {
         manager$.context$snapshot$qc_sources$pre_normalization %||%
         getDIAStateReference(manager, "protein_replicate_filtered") %||% getDIAStateReference(manager)
     if (!usesDIAReferenceStates(manager)) return(today())
+    # G1-06: with every step undone, the remembered table is not the user's table any more.
+    if (identical(diaQcTableState(manager), "initial") && (identical(manager$current_state, "initial") ||
+        diaNormalisationStale(manager))) abortDIANoQcTable()
     if (manager$current_state %in% DIA_NORMALISATION_TAB_STATES) return(guardDIANormalizationSource(manager, today()))
     head <- getDIAStateReference(manager)
     spec <- readDIALineageRecord(manager, head)
+    if (identical(spec$class, "PeptideQuantitativeData") && !diaNormalisedLineage(manager, spec, head = TRUE))
+        rlang::abort(paste0("Normalisation needs the protein table from Quality Control. Finish the Quality Control ",
+            "steps, then press \"Run Normalization & RUV\" again."), class = "prot_norm_peptide_input")
     if (!is.null(spec) && isTRUE(spec$class %in% c("ProteinQuantitativeData", "PeptideQuantitativeData"))) {
         if (!diaNormalisedLineage(manager, spec, head = TRUE)) return(head)
         abortDIANormalisedInput(manager)
@@ -1104,7 +1234,16 @@ qcUndoStepTitle <- function(state) {
     titles <- c(DIA_QC_STEP_TITLES, DIA_QC_PEPTIDE_STEP_TITLES, raw_data_s4 = "the imported data",
         normalized = "Normalisation", ruv_corrected = "RUV correction", ruv_covariates = "RUV covariates",
         correlation_filtered = "Correlation Filter", enrichment_completed = "Enrichment")
-    if (length(state) == 1L && !is.na(state) && state %in% names(titles)) titles[[state]] else NA_character_
+    if (length(state) != 1L || is.na(state)) return(NA_character_)
+    if (state %in% names(titles)) return(titles[[state]])
+    # G1-34: the lipidomics, metabolomics and transcriptomics states, named by what follows the omic's prefix.
+    shared <- c(raw_data_s4 = "the saved design", intensity_filtered = "Intensity Filter",
+        expression_filtered = "Expression Filter", duplicates_resolved = "Duplicate Resolution",
+        samples_removed = "Sample Removal", qc_complete = "Finalize QC", itsd_norm = "Internal Standards", log2 = "Log2",
+        normalized = "Normalisation", ruv_corrected = "RUV correction", ruvs = "Normalisation",
+        correlation_filtered = "Correlation Filter", norm_complete = "Correlation Filter", reset = "Reset to Pre-Normalization")
+    own <- regmatches(state, regexec("^(lipid|metab|trx)_(.+)$", state))[[1L]]
+    if (length(own) && own[[3L]] %in% names(shared)) shared[[own[[3L]]]] else NA_character_
 }
 
 #' What a tab's Undo discards (A1, S-1, S-2): the state it goes back to and every state it removes.
@@ -1117,7 +1256,8 @@ qcUndoPlan <- function(manager, target = NULL) {
     if (length(history) < 2L) return(NULL)
     back <- if (is.null(target)) history[[length(history) - 1L]] else target(history)
     position <- match(back, history)
-    if (length(back) != 1L || is.na(position) || position >= length(history)) return(NULL)
+    # G1-06, G1-34: the saved design's table is the floor; "initial" below it holds no table.
+    if (length(back) != 1L || is.na(position) || position >= length(history) || identical(back, "initial")) return(NULL)
     list(back = back, undone = history[(position + 1L):length(history)])
 }
 
@@ -1153,6 +1293,7 @@ qcUndoConfirmText <- function(manager, target = NULL, running = FALSE, elsewhere
     plan <- qcUndoPlan(manager, target)
     if (is.null(plan)) return(NULL)
     where <- if (identical(plan$back, "raw_data_s4")) "the imported data" else
+        if (grepl("_raw_data_s4$|^protein_s4_initial$", plan$back)) "how it was when you saved the design" else
         paste0("how it was after ", qcUndoWhere(plan$back))
     titles <- vapply(plan$undone, qcUndoStepTitle, character(1))
     named <- unname(titles[!is.na(titles) & plan$undone != "protein_s4_initial"])
@@ -1171,8 +1312,91 @@ qcUndoConfirmText <- function(manager, target = NULL, running = FALSE, elsewhere
 #' @noRd
 qcUndoDoneText <- function(state) {
     title <- qcUndoStepTitle(state)
-    if (is.na(title) || identical(state, "protein_s4_initial")) "Undone. The table is back at the previous step." else
+    if (identical(state, "protein_s4_initial")) "Undone. The table is back to how it was when you saved the design." else
+        if (is.na(title)) "Undone. The table is back at the previous step." else
         paste0("Undone. The table is now at: ", title, ".")
+}
+
+#' G3-01: after an undo, the steps that used the undone table are to do again. A Quality Control result at the head sets
+#' Quality Control pending and every later tab disabled, as a saved design does; a normalisation result keeps Quality
+#' Control. One notice names the finished steps whose results no longer match.
+#' @param workflowData The workflow bus.
+#' @param history The active history after the undo.
+#' @param notify `shiny::showNotification`'s contract.
+#' @noRd
+markStepsUndone <- function(workflowData, history, notify = shiny::showNotification, undone = character(),
+                            session = shiny::getDefaultReactiveDomain()) {
+    status <- shiny::isolate(workflowData$tab_status)
+    head <- history[[length(history)]]
+    normalising <- grepl("(^|_)(itsd_norm|log2|normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|norm_complete|enrichment_completed)$", head)
+    first <- if (normalising) "normalization" else "quality_control"
+    at <- match(first, names(status))
+    if (is.na(at)) return(invisible(status))
+    after <- names(status)[-seq_len(at)]
+    names_shown <- c(normalization = "Normalisation", differential_expression = "Differential abundance",
+        differential_analysis = "Differential abundance", enrichment_analysis = "Enrichment", session_summary = "Summary")
+    if (!is.null(shiny::isolate(workflowData$state_manager)) &&
+        any(grepl("^trx_", history))) names_shown[c("differential_expression", "differential_analysis")] <- "Differential expression"
+    lost <- Filter(function(key) identical(status[[key]], "complete") && key %in% names(names_shown),
+        c(if (normalising) character() else "normalization", setdiff(after, "normalization")))
+    status[[first]] <- "pending"
+    for (key in after) status[[key]] <- "disabled"
+    workflowData$tab_status <- status
+    clearUndoneStepResults(workflowData, head, undone, after, pressed = if (!is.null(session)) session$ns(""))
+    if (length(lost)) notify(paste0("Run ", paste(unique(unname(names_shown[lost])), collapse = ", "),
+        " again: the earlier results no longer match your table."), type = "warning", duration = 15)
+    invisible(status)
+}
+
+#' The state names a normalisation, or a step after it that keeps its table, leaves.
+#' @noRd
+OMIC_NORMALISED_STATE <- "(^|_)(itsd_norm|log2|normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|norm_complete)$"
+
+#' Whether the project holds a normalised table; TRUE where it cannot be told.
+#' @noRd
+omicHoldsNormalisedState <- function(manager) {
+    history <- if (is.null(manager)) NULL else tryCatch(diaStateHistory(manager), error = function(e) NULL)
+    is.null(history) || any(grepl(OMIC_NORMALISED_STATE, history))
+}
+
+#' G3-01: nothing of an undone step stays on a page. The modules of the undone Quality Control states
+#' (`dropOmicQcOnRestart`) and of every step after (`onOmicAnalysisRestart`) drop what they hold.
+#' @param head The state the table is now at.
+#' @param undone The states that left the history.
+#' @param after The steps after the one the head is in (tab status keys).
+#' @param pressed The namespace of the tab whose Undo was pressed, or NULL.
+#' @param qc The Quality Control sub-tabs to empty, where they are not those of `undone`.
+#' @noRd
+clearUndoneStepResults <- function(workflowData, head, undone, after, pressed = NULL, qc = NULL) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    if (any(grepl(OMIC_NORMALISED_STATE, undone)) && !is.null(manager$.context)) manager$.context$normalisation_undone <- TRUE
+    steps <- after
+    # A head part of the way through normalisation leaves nothing of the normalisation to show.
+    if (grepl("(^|_)(itsd_norm|log2)$", head)) steps <- c("normalization", steps)
+    qc <- qc %||% omicQcStateTabs(undone, if (any(grepl("^(lipid|metab|trx)_", undone))) "" else "proteomics")
+    dropUndoneQcSettings(workflowData, qc)
+    workflowData$analysis_undone <- list(count = (shiny::isolate(workflowData$analysis_undone)$count %||% 0L) + 1L,
+        steps = steps, pressed = pressed, qc = qc)
+    invisible(steps)
+}
+
+#' The settings and accession counts the proteomics steps of these sub-tabs recorded for the report leave with them.
+#' @param tabs Sub-tabs as `omicQcStateTabs()` names them.
+#' @noRd
+dropUndoneQcSettings <- function(workflowData, tabs) {
+    if (any(c("protein_qc-cleanup", "peptide_qc-accession_cleanup") %in% tabs) &&
+        !is.null(shiny::isolate(workflowData$accession_cleanup_results))) workflowData$accession_cleanup_results <- NULL
+    params <- shiny::isolate(workflowData$qc_params)
+    if (is.null(params)) return(invisible(NULL))
+    other <- c(cleanup = "accession_cleanup", normalisation = "protein_normalisation", peptide_count = "peptide_count_filter",
+        rollup = "precursor_rollup", accession_cleanup = "peptide_accession_cleanup")
+    for (tab in grep("_qc-", tabs, value = TRUE)) {
+        level <- sub("-.*$", "", tab)
+        step <- sub("^[^-]*-", "", tab)
+        if (!is.null(params[[level]])) params[[level]][stats::na.omit(c(step, other[step]))] <- NULL
+    }
+    workflowData$qc_params <- params
+    invisible(NULL)
 }
 
 #' Wire one Quality Control Undo button (A1): its label names what it undoes, it says so when there is nothing to
@@ -1185,7 +1409,9 @@ qcUndoDoneText <- function(state) {
 #' @param undo Function() that runs the tab's undo.
 #' @param observeEventFn `shiny::observeEvent`, injectable for the wiring tests.
 #' @noRd
-installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, undo, observeEventFn = shiny::observeEvent) {
+installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, undo, observeEventFn = shiny::observeEvent,
+    label_button = TRUE, accept = function() TRUE) {
+    force(accept) # read the button's starting value now, not at the first press
     session <- shiny::getDefaultReactiveDomain()
     confirmed_head <- NULL
     head_state <- function() {
@@ -1199,14 +1425,28 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
         shiny::observe({
             state()
             label <- qcUndoLabel(shiny::isolate(workflowData$state_manager), target)
-            if (can_disable) shiny::updateActionButton(session, button_id, label = label,
-                disabled = identical(label, "Nothing to undo on this tab")) else
+            none <- identical(label, "Nothing to undo on this tab")
+            # The shared pages keep their own names, which their other texts use.
+            if (is.character(label_button) && !none) label <- label_button
+            if (can_disable) shiny::updateActionButton(session, button_id, label = label, disabled = none) else
                 shiny::updateActionButton(session, button_id, label = label)
         })
     }
     confirm_id <- paste0(button_id, "_confirm")
+    # G3-01: what was done with the undone table is marked as to do again.
+    run_undo <- function() {
+        history <- function() tryCatch(diaStateHistory(workflowData$state_manager), error = function(e) character())
+        before <- history()
+        value <- undo()
+        after <- history()
+        if (length(after) && length(after) < length(before)) markStepsUndone(workflowData, after, undone = setdiff(before, after))
+        invisible(value)
+    }
     observeEventFn(input[[button_id]], {
-        if (is.null(session)) return(undo())
+        if (!accept()) return(invisible(NULL))
+        if (is.null(session)) return(run_undo())
+        # A press while a step runs is refused before anything is asked.
+        if (workflowPressRefused(session)) return(invisible(NULL))
         # R-1, W-2: every managed step of this project that is starting or running (`installWorkflowManagedStep` registers
         # each by namespace). The tab's own is stopped by its undo; one on another tab is not, and ends as stale.
         busy <- Filter(function(step) {
@@ -1225,24 +1465,35 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
         if (is.null(text)) {
             # With a readable history, nothing to undo is said plainly; otherwise the tab's own undo reports it.
             if (!length(tryCatch(diaStateHistory(workflowData$state_manager), error = function(e) character())))
-                return(undo())
+                return(run_undo())
             shiny::showNotification("There is nothing to undo on this tab.", type = "message")
             return(invisible(NULL))
         }
         confirmed_head <<- head_state()
-        shiny::showModal(shiny::modalDialog(title = "Undo last step?", text, easyClose = TRUE,
+        steps <- length(qcUndoPlan(workflowData$state_manager, target)$undone)
+        title <- if (steps > 1L) paste0("Undo ", steps, " steps?") else "Undo last step?" # G3-01
+        shiny::showModal(shiny::modalDialog(title = title, text, easyClose = TRUE,
             footer = shiny::tagList(shiny::modalButton("Keep it"),
                 shiny::actionButton(session$ns(confirm_id), "Undo", class = "btn-warning"))))
     })
     observeEventFn(input[[confirm_id]], {
         shiny::removeModal()
+        if (!is.null(session) && workflowPressRefused(session)) return(invisible(NULL)) # started while the question was open
         if (!is.null(session) && !identical(confirmed_head, head_state())) {
             shiny::showNotification("The table changed while the question was open. Press Undo again.", type = "warning")
             return(invisible(NULL))
         }
-        undo()
+        run_undo()
     })
     invisible(NULL)
+}
+
+#' G3-20: a Quality Control Apply that failed, shown the same way in process as under a managed session: a step that is
+#' already done is a plain notice, anything else the error.
+#' @noRd
+showQcApplyFailure <- function(e, errorMessage, showNotificationFn = shiny::showNotification) {
+    if (inherits(e, "prot_qc_step_applied")) showNotificationFn(conditionMessage(e), type = "warning", duration = 15)
+    else showNotificationFn(errorMessage, type = "error", duration = 15)
 }
 
 #' The managed Quality Control sub-tab's check before `apply` (KIT-182, VAL-91 D1; KIT-279): the normalised-head refusal
@@ -2162,6 +2413,7 @@ runDIAReferenceRuvCovariates <- function(settings, workflow, norm_data, paths, o
 #' @return The source reference.
 #' @noRd
 diaRuvCovariatesSource <- function(manager, norm_data) {
+    assertDIARuvCovariatesCurrent(manager, norm_data)
     source <- norm_data$ruv_covariates_input_reference %||% norm_data$correlation_filtered_obj %||% getDIAStateReference(manager)
     if (!isSavedWorkflowReference(source)) cli::cli_abort("the correlation step must complete before the RUV covariates")
     norm_data$ruv_covariates_input_reference <- source

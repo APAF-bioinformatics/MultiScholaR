@@ -1074,6 +1074,23 @@ carryReferenceMappingToBoundOwner <- function(pending, bound) {
     invisible(NULL)
 }
 
+#' Whether an import of `format` as `workflow_type` can go into this session's owner. TRUE without an owner, or while
+#' the owner waits for its first import.
+#' @noRd
+diaImportRouteFits <- function(manager, format, workflow_type) {
+    if (!inherits(manager, "DIAStateAdapter") || isDIASessionOwnerPending(manager)) return(TRUE)
+    # KIT-020: an owner serves one route, fixed by its store's identity (the manager's own type is the fresh
+    # default until the import sets it): the type must match, and an owner the import attached (a `-native`
+    # label) accepts only its own format (audit F-09); for DIA-NN only the IQ method.
+    identity <- manager$.context$store$identity
+    # An owner adopted from a session that recorded no format is labelled by its type (`<TYPE>-native`, KIT-042)
+    # and accepts any format of that type (audit F-04).
+    typed_label <- identical(identity$project_id, paste0(workflow_type, "-native"))
+    !(is.na(workflow_type) || !identical(identity$workflow_id, workflow_type) ||
+        (endsWith(identity$project_id, "-native") && !typed_label &&
+            !identical(identity$project_id, workflowNativeStoreLabel(format, workflow_type))))
+}
+
 initializeDIANativeImport <- function(workflow_data, paths, session, format, method = "iq", data_type = NULL) {
     manager <- workflow_data$state_manager
     route <- workflowDiaRouteType(method)
@@ -1091,16 +1108,7 @@ initializeDIANativeImport <- function(workflow_data, paths, session, format, met
     if (identical(format, "diann") && !is.na(workflow_type) && !inherits(manager, "DIAStateAdapter"))
         manager$setWorkflowType(workflow_type)
     if (inherits(manager, "DIAStateAdapter")) {
-        # KIT-020: an owner serves one route, fixed by its store's identity (the manager's own type is the fresh
-        # default until the import sets it): the type must match, and an owner the import attached (a `-native`
-        # label) accepts only its own format (audit F-09); for DIA-NN only the IQ method.
-        identity <- manager$.context$store$identity
-        # An owner adopted from a session that recorded no format is labelled by its type (`<TYPE>-native`, KIT-042)
-        # and accepts any format of that type (audit F-04).
-        typed_label <- identical(identity$project_id, paste0(workflow_type, "-native"))
-        if (is.na(workflow_type) || !identical(identity$workflow_id, workflow_type) ||
-            (endsWith(identity$project_id, "-native") && !typed_label &&
-                !identical(identity$project_id, workflowNativeStoreLabel(format, workflow_type)))) {
+        if (!diaImportRouteFits(manager, format, workflow_type)) {
             cli::cli_abort("reset the project before changing the route of an on-disk session", class = c("workflow_route_fixed", "saved_entity_scope"))
         }
         return(invisible(manager))

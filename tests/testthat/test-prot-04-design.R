@@ -5392,6 +5392,8 @@ test_that("registerProtDesignImportConfirmationObserver registers the import han
     observeEventFn = function(eventExpr, handlerExpr) {
       event_sub <- substitute(eventExpr)
       handler_sub <- substitute(handlerExpr)
+      # G1-07: the import of another project's saved folder has its own confirm observer, registered first.
+      if (identical(event_sub, quote(input$foreign_design_confirm))) return("observer-registered")
       event_value <- eval(event_sub, parent.frame())
 
       expect_identical(event_value, 1)
