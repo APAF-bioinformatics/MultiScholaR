@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-d: B1 with a session made by v0.9.2",
+  "label": "designio-e-v092-base",
+  "package_commit": "59dd42cd99425925c7609db82c7d0fb1fafd8e50",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/uxb1/v092.R",
+      "timeout_minutes": 200
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
