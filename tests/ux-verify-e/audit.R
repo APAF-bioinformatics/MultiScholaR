@@ -144,6 +144,7 @@ other_seed <- function(kind) {
   keep <- seq_along(lines) %% 5L != 0L; keep[[1L]] <- TRUE; keep[[length(keep)]] <- FALSE
   folder <- file.path(tempdir(), paste0("seed-", kind)); dir.create(folder, showWarnings = FALSE)
   other <- file.path(folder, basename(path))
+  if (kind == "binary") { set.seed(1224); writeBin(as.raw(sample(1:255, 4000, replace = TRUE)), other); return(other) }
   writeLines(if (kind == "broken") c(sub("\t[^\t]+", "\tNothing", lines[[1L]]), "a\tb") else lines[keep], other)
   other
 }
@@ -318,7 +319,7 @@ run_case <- function() {
           shot(x, "broken-fasta", "a file that is not a FASTA")
         }); state_check(x, "broken-fasta")
       }
-      step("broken report", with_seed(other_seed("broken"), {
+      step("broken report", with_seed(other_seed(if (argument == "binary") "binary" else "broken"), {
         go(x, import_tab); try(h$e2e_upload_lane_inputs(x$driver, lane)); settle(x, 120)
         press(x, import_button(x), "broken file: import button", 300); press(x, id("import", "reimport_confirm"), "broken file: start again", 600)
         shot(x, "broken-file", "a file that cannot be read")
@@ -335,6 +336,28 @@ run_case <- function() {
       step("undo", { for (i in 1:3) { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), paste("undo", i)) } }); probe(x, "undone")
       boxes(x, "after-import"); pca("undone")
       step("second import", second_import(x, "other")); probe(x, "imported"); boxes(x, "redo"); pca("imported")
+    },
+    # a second proteomics import that is refused after the earlier analysis was set aside, then one whose organism window
+    # is cancelled, then one that is completed
+    "audit-late" = {
+      first_run(x, "first"); state_check(x, "first")
+      late <- function(label, fasta) {
+        go(x, import_tab); with_seed(other_seed("other"), try(h$e2e_upload_lane_inputs(x$driver, lane))); settle(x, 120)
+        if (!is.null(fasta)) { h$e2e_upload_file(x$driver, id("import", "fasta_file_standard"), fasta); settle(x, 60) }
+        set(x, id("import", "mixed_species_fasta"), TRUE); settle(x, 60)
+        press(x, import_button(x), paste0(label, ": import button"), 300); press(x, id("import", "reimport_confirm"), paste0(label, ": start again"), 600)
+        shot(x, label, label)
+      }
+      bad <- file.path(tempdir(), "broken.fasta"); writeLines(c("this is not a FASTA file", "1,2,3"), bad)
+      step("late refusal", late("late-refused", bad)); state_check(x, "late-refused")
+      step("late refusal save", summarise(x, "late", FALSE)); da_tables(x, "late")
+      step("organism cancel", { late("organism-window", NULL); press(x, id("import", "cancel_organism"), "organism: Cancel", 300) }); state_check(x, "organism-cancelled")
+      step("still design", save_design(x, "still")); state_check(x, "still-design")
+      step("still save", summarise(x, "still", TRUE)); step("still da", analyse(x, "still")); da_tables(x, "still")
+      step("undo", { for (i in 1:3) { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), paste("undo", i)) } }); probe(x, "undone")
+      step("again", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); press(x, id("qc", last_qc[[5L]]), "apply again", 600); probe(x, "again-qc"); normalise(x, "skip", "again"); analyse(x, "again") }); da_tables(x, "again"); probe(x, "again")
+      step("organism confirm", { late("organism-window2", NULL); press(x, id("import", "confirm_organism"), "organism: Confirm", 600) }); state_check(x, "confirmed")
+      later_buttons(x, "early")
     },
     "audit-load" = {
       first_run(x, "first", "skip", FALSE)
