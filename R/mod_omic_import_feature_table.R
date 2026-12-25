@@ -473,8 +473,7 @@ commitOmicImportFeatureTable <- function(workflow_data, payload, config, logInfo
     shell <- config$shell
     workflow_type <- shell$routes[[1L]]
     bindWorkflowOmicsOwnerAtImport(workflow_data, workflow_type, payload$data_format)
-    # What a loaded session recorded of its run belongs to the data it came with.
-    workflow_data$session_norm_tab <- NULL
+    endSessionFilledOptions(workflow_data)
     setWorkflowOmicsBusTables(workflow_data, "data_tbl", payload$assays)
     workflow_data$data_format <- payload$data_format
     workflow_data$data_type <- shell$bus$data_type

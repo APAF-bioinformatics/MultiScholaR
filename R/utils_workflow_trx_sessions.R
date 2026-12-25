@@ -414,6 +414,30 @@ exportTrxNormSession <- function(input, workflowData, experimentPaths, experimen
     })
 }
 
+#' At a new import, what a session load filled in belongs to other data: the supplied control list the load put on the
+#' bus goes, and `new_data_at` tells each tab to put its filled options back to the page's defaults.
+#' @noRd
+endSessionFilledOptions <- function(workflowData) {
+    listed <- shiny::isolate(workflowData$session_control_list)
+    if (length(listed) && identical(shiny::isolate(workflowData$ruv_control_list), listed)) workflowData$ruv_control_list <- NULL
+    workflowData$session_control_list <- NULL
+    workflowData$session_norm_tab <- NULL
+    workflowData$session_da_test <- NULL
+    workflowData$new_data_at <- Sys.time()
+    invisible(workflowData)
+}
+
+#' Put each input a session load filled back to the page's default, unless it has since been changed by hand.
+#' @param input The module's.
+#' @param filled The values the load sent, named by input id.
+#' @noRd
+resetSessionFilledInputs <- function(input, filled) {
+    for (id in names(filled)) {
+        if (identical(as.character(shiny::isolate(input[[id]])), as.character(filled[[id]]))) shinyjs::reset(id)
+    }
+    invisible(NULL)
+}
+
 #' Put the Normalization tab back as the run left it (`norm$export$restore`, on a loaded session): it can be exported
 #' again, and Reset returns to the table the run started from.
 #' @noRd
@@ -953,6 +977,7 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
         contrasts <- loaded$metadata$bus$contrasts_tbl
         tab$contrasts_available <- contrasts
         for (id in names(loaded$settings)) session$sendInputMessage(id, list(value = loaded$settings[[id]]))
+        tab$session_filled <- loaded$settings[setdiff(names(loaded$settings), "da_test")]
         message <- paste(c(omicsSessionLoadedText(omic_type, loaded$metadata$export_timestamp,
                 identical(omic_type, "transcriptomics") || !identical(loaded$metadata$tab_status$normalization, "pending"),
                 if (loaded$other_project) loaded$metadata$project_name %||% ""),
