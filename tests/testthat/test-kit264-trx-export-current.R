@@ -119,6 +119,7 @@ k264Env <- function(record, results_dir) {
     env <- new.env(parent = globalenv())
     env$report_results_summary_dir <- results_dir
     env$record <- record
+    env$no_record <- FALSE # declared edit: the template now notes whether the record could not be made
     for (e in k264Exprs("Project Setup")) {
         if (is.call(e) && identical(e[[1L]], as.name("<-")) && is.call(e[[3L]]) &&
             identical(e[[3L]][[1L]], as.name("function"))) eval(e, env)
