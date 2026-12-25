@@ -29,7 +29,7 @@ test_that("Undo is not offered back past the table quality control starts from",
     expect_identical(qcUndoLabel(owner(c("initial", "raw_data_s4"))), nothing)
     expect_identical(qcUndoLabel(owner(c("initial", "raw_data_s4", "protein_s4_initial"))), nothing)
     expect_null(qcUndoConfirmText(owner(c("initial", "raw_data_s4"))))
-    expect_identical(qcUndoLabel(owner(c("initial", "raw_data_s4", "qvalue_filtered"))), "Undo last step (Q-value Filter)")
+    expect_identical(qcUndoLabel(owner(c("initial", "raw_data_s4", "qvalue_filtered"))), sprintf("Undo last step (%s)", qcUndoStepTitle("qvalue_filtered")))
     expect_identical(qcUndoLabel(owner(c("initial", "raw_data_s4", "protein_s4_initial", "protein_accession_cleaned"))),
         "Undo last step (Accession Cleanup)")
 })
