@@ -295,6 +295,14 @@ run_case <- function() {
       donor <- make_donor()
       step("prepare", prepare(x))
       first_run(x, "first"); state_check(x, "first")
+      if (argument == "groups") {
+        file <- file.path(donor, "design_matrix.tab"); design <- utils::read.delim(file, check.names = FALSE, stringsAsFactors = FALSE)
+        for (one in setdiff(names(design), "Run")) if (is.character(design[[one]])) design[[one]] <- gsub("KO", "MUT", design[[one]], fixed = TRUE)
+        design <- design[-nrow(design), ]
+        utils::write.table(design, file, sep = "\t", row.names = FALSE, quote = FALSE)
+        file <- file.path(donor, "contrast_strings.tab"); writeLines(gsub("KO", "MUT", readLines(file), fixed = TRUE), file)
+        note("donor design", table(design$group)); note("donor contrasts", readLines(file))
+      }
       step("import", foreign_import(x, donor, "foreign")); state_check(x, "after-import")
       later_buttons(x, "early")
       first_run(x, "redo"); state_check(x, "redo"); da_tables(x, "redo")
