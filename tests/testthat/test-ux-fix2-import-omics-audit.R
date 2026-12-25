@@ -560,6 +560,129 @@ test_that("G1 on the page: the warning with Version ticked and unticked", {
   }
 })
 
+# A table whose samples hold points between thousands, beside one other column.
+audit_beside <- function(name, neighbour, ko_1, sep = "\t") {
+  x <- data.frame(`Alignment ID` = c("F1", "F2", "F3"), Name = c("a", "b", "c"), check.names = FALSE)
+  x[[name]] <- neighbour
+  x$KO_1 <- ko_1
+  x$KO_2 <- c("5", "6", "7")
+  audit_write(x, if (sep == ";") "beside.csv" else "beside.txt", sep)
+}
+
+test_that("G1: no other column takes the warning off a column", {
+  neighbours <- list(VIP = c("0.87", "0.5", "1.2"), ExactMass = c("180.0634", "1200.5", "99.1"),
+    `m/z` = c("1200.5", "300.1", "87.05"), Version = c("0.9", "0.9", "1.0"), Height_x = c("15000.5", "2.5", "3"))
+  # Decimals of its own, and whole numbers once read (25.000 and 3.000).
+  for (values in list(c("18.234", "19.101", "712"), c("25.000", "3.000", "14.000"))) {
+    for (name in names(neighbours)) {
+      for (sep in c("\t", ",")) {
+        preview <- audit_preview("metabolomics", audit_beside(name, neighbours[[name]], values, sep))
+        notes <- preview$import_result$number_notes
+        expect_true("KO_1" %in% notes$column, info = paste(name, values[[1L]], sep))
+      }
+    }
+  }
+})
+
+test_that("G1: only the columns that could hold thousands are read a second time", {
+  path <- audit_beside("VIP", c("0.87", "0.5", "1.2"), c("18.234", "19.101", "712"))
+  layout <- omicsImportTextLayout(path)
+  data <- as.data.frame(vroom::vroom(path, delim = "\t", show_col_types = FALSE))
+  read <- list()
+  testthat::local_mocked_bindings(vroom = function(file, ..., col_types = NULL) {
+    read[[length(read) + 1L]] <<- col_types
+    utils::read.delim(file, colClasses = "character", check.names = FALSE)[strsplit(col_types, "")[[1L]] == "c"]
+  }, .package = "vroom")
+  notes <- omicsImportPointNotes(data, path, "\t", layout, "msdial")
+  # VIP holds 0.87 and Alignment ID and Name are text already: KO_1 and KO_2 alone are read.
+  expect_identical(read, list("---cc"))
+  expect_identical(notes$column, "KO_1")
+})
+
+# Made-up tables with known values: every way of writing a sample beside every kind of other column. A sample whose
+# values differ from what is read must be refused, stopped or named.
+audit_property <- function(tables) {
+  set.seed(20261226)
+  import <- omicGuiConfig("metabolomics")$import
+  samples <- c("KO_1", "KO_2", "WT_1")
+  rows <- 4L
+  pick <- function(x) sample(x, rows, replace = TRUE)
+  neighbours <- list(VIP = function() sprintf("%.2f", stats::runif(rows, 0.05, 0.99)),
+    ExactMass = function() pick(c("180.0634", "1200.5", "99.1234", "455.29")),
+    `m/z` = function() pick(c("1200.5", "300.125", "87.05")), RT = function() sprintf("%.3f", stats::runif(rows, 0.5, 30)),
+    Version = function() pick(c("0.9", "0.8")), Release = function() pick(c("1.5", "2.0")),
+    charge = function() pick(c("1", "2", "3")), Count = function() pick(as.character(0:12)),
+    Fragments = function() pick(c("184,104,125", "99,100,101")), Position = function() pick(c("9,12", "11", "7")))
+  writing <- function() {
+    kind <- sample(c("thousands", "zero endings", "decimals", "whole"), 1)
+    digits <- if (kind == "decimals") sample(0:4, 1) else 0L
+    top <- sample(c(30, 999, 9999, 30000, 2e6), 1)
+    if (kind == "thousands") {
+      truth <- round(stats::runif(rows, 1, top))
+    } else if (kind == "zero endings") {
+      truth <- 1000 * round(stats::runif(rows, 1, sample(c(30, 999, 2000), 1)))
+    } else {
+      truth <- round(stats::runif(rows, 1, top), digits)
+    }
+    written <- if (kind %in% c("thousands", "zero endings")) {
+      formatC(truth, format = "f", digits = 0, big.mark = ".", decimal.mark = ",")
+    } else {
+      formatC(truth, format = "f", digits = digits)
+    }
+    list(truth = truth, written = written)
+  }
+  silent <- character()
+  right <- lined <- refused <- 0L
+  dir <- tempfile()
+  for (i in seq_len(tables)) {
+    x <- data.frame(id = sprintf("F%d", seq_len(rows)), Name = letters[seq_len(rows)])
+    names(x)[1] <- "Alignment ID"
+    for (name in sample(names(neighbours), sample(0:3, 1))) x[[name]] <- neighbours[[name]]()
+    truth <- list()
+    for (s in samples) {
+      one <- writing()
+      truth[[s]] <- one$truth
+      x[[s]] <- one$written
+    }
+    sep <- sample(c("\t", ",", ";"), 1)
+    # A cell that holds the separator needs quotes.
+    path <- audit_write(x, "p.txt", sep, sep == "," && any(grepl(",", unlist(x), fixed = TRUE)), dir)
+    preview <- tryCatch(suppressWarnings(import$preview(path, import = import, format = "msdial")),
+      omics_import_unreadable = function(e) NULL)
+    if (is.null(preview)) {
+      refused <- refused + 1L
+      next
+    }
+    result <- preview$import_result
+    data <- preview$assay_data
+    # What is ticked at first, and a choice of the user's among the columns that can be ticked.
+    offered <- union(result$sample_columns, names(data)[vapply(data, is.numeric, logical(1))])
+    chosen <- offered[stats::runif(length(offered)) < 0.6]
+    differs <- samples[!vapply(samples, function(s) {
+      read <- suppressWarnings(as.numeric(data[[s]]))
+      isTRUE(all.equal(read, truth[[s]]))
+    }, logical(1))]
+    for (ticked in list(result$sample_columns, chosen)) {
+      stopped <- length(omicImportMarkRefusal(result$number_marks, ticked)) > 0L
+      named <- c(result$number_notes$column[result$number_notes$column %in% ticked],
+        result$text_sample_columns$column)
+      unsaid <- setdiff(intersect(differs, ticked), named)
+      if (length(unsaid) && !stopped) silent <- c(silent, sprintf("table %d: %s", i, paste(unsaid, collapse = " ")))
+    }
+    if (!length(differs)) {
+      right <- right + 1L
+      if (any(samples %in% result$number_notes$column)) lined <- lined + 1L
+    }
+  }
+  list(silent = silent, tables = tables, refused = refused, right = right, lined = lined)
+}
+
+test_that("G1: whatever stands beside a sample, a column read wrongly is refused, stopped or named", {
+  found <- audit_property(as.integer(Sys.getenv("MULTISCHOLAR_PROPERTY_TABLES", "600")))
+  expect_identical(found$silent, character())
+  expect_gt(found$right, 0L)
+})
+
 test_that("F1: random tables with known values are never read wrongly without a message", {
   set.seed(20261225)
   import <- omicGuiConfig("metabolomics")$import
