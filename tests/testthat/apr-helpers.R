@@ -903,3 +903,23 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
   e2e_set_input_and_idle(app$driver, e2e_input_id(app$omic, "design", if (identical(app$omic, "proteomics")) "import_dir_text" else "import_dir"), folder, timeout = 60000L)
   e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_import"), timeout = 120000L); Sys.sleep(3); e2e_wait_for_idle(app$driver, timeout = 180000L); .apr_said(app, "after pressing Import (nothing confirmed)")
 }
+# ---- third round: a proteomics folder of another type into a project whose design was saved ----
+.apr_tabs_now <- function(a, when) { d <- e2e_state_digest(a$driver); s <- vapply(c("design_matrix", "quality_control", "normalization", "differential_expression", "session_summary"), function(k) as.character(e2e_digest_step_status(d, "proteomics", k) %||% "none"), ""); cat("APR", a$label, when, "steps:", paste(names(s), s, collapse = "; "), "\n") }
+.apr_qc_page <- function(a, when) { e2e_switch_workflow_tab(a$driver, "proteomics", "quality_control"); Sys.sleep(2); e2e_wait_for_idle(a$driver, timeout = 120000L); cat("APR", a$label, when, "QC page:", substr(gsub("[[:space:]]+", " ", a$driver$get_js("(document.querySelector('[id$=dynamic_qc_tabs]')||{}).innerText||'none'")), 1, 500), "\n") }
+.apr_type_change <- function(from, to, finished = FALSE) test_that(paste("APR", to, "folder into a", from, "project"), {
+  skip_if_no_e2e_browser(); m <- read_e2e_manifest(); a <- .apr_start(paste0("APRY-", from, "-", to, if (finished) "-finished"), "proteomics", from); F <- file.path(.apr_fixture("head", to), "folder"); old <- .apr_old_da(.apr_fixture("head", to))
+  e2e_with_failure_artifacts(a$driver, a$label, {
+    .apr_data(a, m[[from]]); .uxd_design(a, m[[from]]); if (finished) .apr_run_all(a, from); .apr_tabs_now(a, "before"); .apr_qc_page(a, "before")
+    .apr_try_import_keep(a, F); .apr_confirm(a); Sys.sleep(5); .apr_said(a, "after confirming"); .apr_tabs_now(a, "after the import"); .apr_qc_page(a, "after the import")
+    if (finished) .apr_step(a, "summary page", { r <- try(e2e_run_prot_summary_report(a$driver, m[[from]], a$base, basename(a$base), case_id = a$label), silent = TRUE); cat("APR", a$label, "summary run:", if (inherits(r, "try-error")) substr(gsub("[[:space:]]+", " ", r), 1, 400) else paste("report made:", r), "\n"); .apr_said(a, "after the summary steps")
+      f <- list.files(a$base, recursive = TRUE); cat("APR", a$label, "summary files:", paste(utils::head(grep("results_summary|study_param|report", f, value = TRUE), 40), collapse = ", "), "\n")
+      s <- grep("study_parameters", list.files(a$base, recursive = TRUE, full.names = TRUE), value = TRUE); for (x in utils::head(s, 1)) cat("APR", a$label, "study parameters:", paste(utils::head(grep("workflow|type|sample|group|formula", readLines(x, warn = FALSE), ignore.case = TRUE, value = TRUE), 25), collapse = " / "), "\n")
+      d <- grep("results_summary.*design_matrix", list.files(a$base, recursive = TRUE, full.names = TRUE), value = TRUE); for (x in d) cat("APR", a$label, "published design has", nrow(utils::read.delim(x)), "samples\n") })
+    b <- a; b$lane_id <- to; .apr_step(a, paste(to, "QC and analysis in the same session"), { got <- .apr_run_all(b, "same session"); if (!is.null(old)) .apr_compare(old, got, paste(a$label, "same session against a", to, "project")) }); .apr_tabs_now(a, "at the end")
+  })
+  e2e_stop_driver(a$driver); driver <- e2e_new_app_driver(case_id = paste0(a$label, "-again"), launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L); withr::defer(e2e_stop_driver(driver))
+  e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L); e2e_select_omics(driver, "proteomics", assert_digest = TRUE, timeout = 60000L); e2e_complete_project_setup(driver, basename(a$base), dirname(a$base), timeout = 60000L); e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+  b <- a; b$driver <- driver; b$lane_id <- to; b$label <- paste0(a$label, "-again")
+  e2e_with_failure_artifacts(driver, b$label, { .apr_step(b, "own folder", { .apr_try_import(b, b$source_dir); .apr_tabs_now(b, "after its own folder") }); .apr_step(b, "run", { got <- .apr_run_all(b, "new session"); if (!is.null(old)) .apr_compare(old, got, paste(b$label, "against a", to, "project")) }) })
+  expect_true(TRUE)
+})
