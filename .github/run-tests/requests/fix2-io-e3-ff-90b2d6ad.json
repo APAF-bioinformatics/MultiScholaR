@@ -1,0 +1,24 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: fail-first: Process button on de0ea411",
+ "label": "fix2-io-e3-ff-90b2d6ad",
+ "package_commit": "90b2d6ad4b7241068713392d23655462eba2dda4",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-app.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
