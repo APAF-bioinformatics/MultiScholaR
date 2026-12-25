@@ -1,0 +1,31 @@
+{
+  "requested_by": "designio-b: the failing files on head and base",
+  "label": "designio-m6-base-e66c1bc7",
+  "package_commit": "e66c1bc74227ef54776085517861079ca9466931",
+  "base_commit": "9cdc1ed5a669bc22a2ca3bf07fc420bb682726d8",
+  "tools_ref": "",
+  "tests": [
+    "test-kit410-parity.R",
+    "test-omic-da-module.R",
+    "test-omic-design-module.R",
+    "test-omic-summary-module.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-tech-reps-limma.R",
+    "test-ux-fix2-design-folder.R",
+    "test-workflow-gui-diagnostic.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
