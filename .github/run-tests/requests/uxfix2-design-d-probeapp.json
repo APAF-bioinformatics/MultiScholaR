@@ -1,0 +1,28 @@
+{
+ "requested_by": "ux-fix2 design lane: the audit's older-project restart lane on the repaired head (probe branch)",
+ "label": "uxfix2-design-d-probeapp",
+ "package_commit": "2b1f93cd5e09f6e8878be29e0213d6423ca35c7a",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-design-app-c-1225.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-audit-design-app-c-1225.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {
+  "MULTISCHOLAR_AUC": "proteomics:prot_lfq:swap:old"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
