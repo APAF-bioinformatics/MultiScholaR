@@ -407,6 +407,11 @@ workflowRuvDesignSummary <- function(record) {
 workflowRuvDesignStudyLines <- function(record) {
     summary <- if (!is.null(record)) workflowRuvDesignSummary(record)
     if (is.null(summary)) return(character())
+    # The report's rule: with no differential analysis yet, nothing is said of a differential model.
+    if (is.null(record$analyses$differential_abundance)) {
+        at <- summary$rows$field == omicGuiRuvRecordTexts()[["methods"]]
+        summary$rows$value[at] <- reportRuvDesignWithoutDa(summary$rows$value[at])
+    }
     heading <- paste0(omicGuiRuvRecordTexts()[["section"]], ":")
     c(heading, strrep("-", nchar(heading)), sprintf("* %s: %s", summary$rows$field, summary$rows$value), "")
 }
