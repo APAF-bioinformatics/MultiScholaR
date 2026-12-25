@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the quality-control and normalisation lane: synthetic app runs",
+  "label": "UX qcnorm audit: b4-refuse-limpa-managed",
+  "package_commit": "42cd887a5675c337083cc14922b448ece95a5675",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-refuse",
+        "prot_dia_limpa",
+        "managed-panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-refuse-prot_dia_limpa-managed-panel"
+      },
+      "out": "ux-out/audit-refuse-prot_dia_limpa-managed-panel",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
