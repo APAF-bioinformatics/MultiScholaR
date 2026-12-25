@@ -165,7 +165,7 @@ audRecords <- function(api, probe, label) {
   nt <- audTry(substr(jsonlite::toJSON(jsonlite::read_json(file.path(src, "analysis_record.json"))$analyses$differential_abundance$model[c("not_estimable")], auto_unbox = TRUE), 1, 500)); aud(lane$lane_id, "|", label, "| record not_estimable:", nt)
   for (x in docx) { txt <- audTry({ if (grepl("docx$", x)) { u <- tempfile(); utils::unzip(x, files = "word/document.xml", exdir = u); y <- paste(readLines(file.path(u, "word/document.xml"), warn = FALSE), collapse = "") } else y <- paste(readLines(x, warn = FALSE), collapse = " ")
     y <- strsplit(y, "</w:p>|</p>|</tr>")[[1L]]; y <- gsub("<[^>]+>", " ", y); grep("~ *0|not tested:|used as|left out", y, value = TRUE) })
-    full <- gsub("\\s+", " ", paste(txt, collapse = " ")); for (z in unique(regmatches(full, gregexpr("'[^']{1,40}' (is used as|holds numbers)[^.]*[.]|[^.]{0,160}not tested[^.]*[.]|Differential abundance [^.]{0,300}[.]", full))[[1L]])) aud(lane$lane_id, "|", label, "| REPORT SENTENCE:", z)
+    full <- gsub("\\s+", " ", paste(txt, collapse = " ")); for (z in unique(regmatches(full, gregexpr("'[^']{1,40}' (is used as|holds numbers)[^.]*[.]|[^.]{0,160}not tested[^.]*[.]|Differential abundance [^.]{0,600}[.]|The residual degrees of freedom could not.{0,200}", full, perl = TRUE))[[1L]])) aud(lane$lane_id, "|", label, "| REPORT SENTENCE:", z)
     aud(lane$lane_id, "|", label, "| report", basename(x), ":", substr(paste(gsub("\\s+", " ", txt), collapse = " ; "), 1, 1500)) }
 }
 audFolder <- function(probe, edit = identity, formula = NULL, name = "saved") {
