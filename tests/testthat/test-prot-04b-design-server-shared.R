@@ -223,7 +223,8 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 w6ProtDesignFrozen <- list(
   # KIT-389 (DRAFT line in the control-features box): re-frozen once; digest from run-tests 49196506392 (was b41bce0ea349...).
   # UX review A7/A19/A38 (design package): help and label wording, reset text; digests from run-tests 50937314277.
-  frame = "0d5208577a8739d60b3fa90392d687084077f78fc3f4d75e273eb0f0518b4866",
+  # UX re-audit L5 (the .rds note and its flag): re-frozen once (runner actual, run 51721272495).
+  frame = "b406ce1e6a451896f2eeadabc64b979991d5e93929f4ffa941193b4f0b828b32",
   builder = "fdbe1dca424853095faf951a8f1d866122ccc4fdfaecfd88d23a78833ec641c6",
   reset_modal = "b3228fd656ec6e71fa3017e1d6051e1648eb0c2b133108a3db16cf6bf7cedca0",
   # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.
@@ -238,7 +239,7 @@ w6ProtDesignFrozen <- list(
     "builder-defined_contrasts_display", "builder-range_preview", "builder-removed_samples_display",
     "builder-replicate_inputs", "builder-residual_df_line", "builder-session_info", "builder-tech_rep_summary", "contrasts_preview", "data_available",
     "design_matrix_exists", "design_matrix_preview", "fasta_detection_status", "import_dir_path",
-    "ruv_control_list_count"))
+    "rds_loaded", "ruv_control_list_count"))
 
 w6ProtDesignTableDigest <- function(x) {
   digest::digest(list(names = names(x), class = class(x), cols = lapply(as.list(as.data.frame(x)), identity)),
