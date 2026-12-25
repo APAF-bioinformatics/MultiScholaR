@@ -34,7 +34,7 @@ g116cRun <- function(omic, object, root) {
         runMetabReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE))
     after <- readWorkflowOmicsState(binding, owner, owner$current_state)
     closeDIAStateAdapter(owner)
-    list(count = unname(count),
+    list(count = unname(count), rule = marks$rule,
         # The standards the run used are the rows it removed from the data.
         run = Map(function(had, has) sort(setdiff(had, has)), ids(before), ids(after)),
         figure = lapply(figure$metrics_list_this_step, function(assay) sort(as.character(assay$is_metrics$is_id))),
@@ -84,5 +84,35 @@ for (omic in c("lipidomics", "metabolomics")) local({
         expect_identical(plots$is_cv$labels$title, "Internal Standards CV")
         expect_match(gsub("\n", " ", plots$is_cv$layers[[1L]]$aes_params$label %||% ""),
             "^No internal standards were found, so there is nothing")
+    })
+})
+
+for (case in c("both assays flagged", "one of two assays flagged")) local({
+    case <- case
+    test_that(sprintf("metabolomics, %s: the flagged rows are the standards everywhere (fails before)", case), {
+        both <- identical(case, "both assays flagged")
+        object <- metabDeclarationsObject()
+        tables <- object@metabolite_data
+        rows <- function(assay, numbers) sort(grep(sprintf("^IS_.*_[%s]$", numbers), tables[[assay]]$Metabolite, value = TRUE))
+        assays <- names(tables)
+        flags <- stats::setNames(lapply(assays, rows, numbers = "34"), assays)
+        expected <- flags
+        if (both) {
+            object@internal_standard_regex <- "^SPLASH" # matches nothing
+        } else {
+            # The assay without flags uses the pattern, on the annotation.
+            flags <- flags[1L]
+            expected[[2L]] <- rows(assays[[2L]], "12")
+            for (assay in assays) tables[[assay]]$Ontology[tables[[assay]]$Metabolite %in% rows(assay, "12")] <- "IS_class"
+            object@metabolite_data <- tables
+        }
+        object@args$internal_standard_flag_column <- "is_internal_standard"
+        object@args$internal_standard_ids <- flags
+        seen <- g116cRun("metabolomics", object, file.path(withr::local_tempdir(), "owner"))
+        expect_identical(seen$count, c(2L, 2L))
+        for (place in c("run", "figure", "integration")) expect_identical(seen[[place]], expected, info = place)
+        expect_identical(seen$rule$flag_column, "is_internal_standard")
+        expect_identical(as.character(seen$rule$flagged_assays), names(flags))
+        expect_identical(as.character(seen$rule$columns), if (both) "Metabolite" else c("Metabolite", "Ontology"))
     })
 })
