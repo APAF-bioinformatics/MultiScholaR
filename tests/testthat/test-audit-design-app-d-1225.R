@@ -221,4 +221,28 @@ aux_told <- function(omic, lane_id, kind) test_that(paste("AUXT", lane_id, kind)
   r <- again(); run(r, "reset all", { aux_load(r, w); aua_tab(r); aua(w, "reset all:", .uxd_reset(r, "all")); aua_list(r, paste(w, "after reset all")) }); e2e_stop_driver(r$driver)
   expect_true(TRUE)
 })
-for (one in strsplit(Sys.getenv("MULTISCHOLAR_AUC", ""), ",")[[1L]]) { v <- strsplit(one, ":")[[1L]]; switch(v[[1L]], proteomics = aua_c(v[[2L]], v[[3L]], identical(v[4L], "old")), empty = aua_empty(v[[2L]], v[[3L]]), older = aua_old(v[[2L]], v[[3L]]), reopen = aux_main(v[[2L]], v[[3L]], v[[4L]]), told = aux_told(v[[2L]], v[[3L]], v[[4L]]), folder = aux_folder(v[[2L]], v[[3L]], v[[4L]]), aua_w(v[[1L]], v[[2L]], v[[3L]])) }
+# B6 again: swap or plain rename, with or without a removed sample, the same or changed data; `old`: a project without the record.
+# Every saved name's values are traced to the imported sample they belong to, and that sample's group compared with the one first given.
+aub_fixture <- function(lane, change) { home <- environment(e2e_lane_seed_path); while (!exists(".e2e_fixture_root", envir = home, inherits = FALSE)) home <- parent.env(home); root <- get(".e2e_fixture_root", envir = home)()
+  if (!change) return(function() NULL); new <- tempfile("aub-fixture-"); dir.create(file.path(new, lane$fixture_dir), recursive = TRUE); file.copy(list.files(file.path(root, lane$fixture_dir), full.names = TRUE), file.path(new, lane$fixture_dir))
+  for (f in Filter(Negate(is.null), list(lane$seed_file, lane$assay2_file))) { f <- file.path(new, lane$fixture_dir, f); l <- readLines(f); writeLines(l[-length(l)], f) }
+  old <- get(".e2e_fixture_root", envir = home); locked <- bindingIsLocked(".e2e_fixture_root", home); if (locked) unlockBinding(".e2e_fixture_root", home); assign(".e2e_fixture_root", function() new, envir = home); function() assign(".e2e_fixture_root", old, envir = home) }
+aub_sums <- function(app) { f <- sort(list.files(app$paths$source_dir, "^data_cln.*tab$", full.names = TRUE))[[1L]]; t <- utils::read.delim(f, check.names = FALSE); v <- vapply(t[vapply(t, is.numeric, NA)], sum, 0, na.rm = TRUE); v }
+aub_check <- function(app, ref, given, when) { d <- .uxd_design_file(app); v <- aub_sums(app); who <- vapply(d$Run, function(r) { if (is.na(v[r])) return("NO-VALUES"); k <- names(ref)[abs(ref - v[[r]]) < 1e-9 * abs(v[[r]])]; paste(k, collapse = "/") }, "")
+  aua(when, "design file name<-imported sample:group :", paste0(d$Run, "<-", who, ":", d$group)); aua(when, "CHECK every sample in the group it was given:", all(who %in% names(given)) && identical(unname(given[who]), d$group), "| samples:", nrow(d), "| comparisons:", readLines(.uxd_file(app, "contrast_strings.tab"), warn = FALSE), "| manifest:", gsub("[[:space:]]+", " ", paste(readLines(.uxd_file(app, "manifest.json"), warn = FALSE), collapse = " "))) }
+aub_main <- function(omic, lane_id, kind, remove, change, old) test_that(paste("AUB", lane_id, kind, remove, change, old), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; w <- paste("AUB", lane_id, kind, if (remove) "removed" else "all", if (change) "changed" else "same", if (old) "OLD" else "new")
+  run <- function(app, what, expr) tryCatch(expr, error = function(e) aua(w, "ERROR in", what, ":", substr(conditionMessage(e), 1L, 300L)))
+  if (old) Sys.setenv(MULTISCHOLAR_AUD_OLD = "1"); b <- aua_start(paste0("AUB", kind), omic, lane); ref <- aub_sums(b); g <- aua_design(b, lane); aua_kind(b, g, kind); given <- stats::setNames(rep(names(g), lengths(g)), unlist(g))
+  last <- utils::tail(g[[1L]], 1L); if (remove) { .uxd_set(b, "main_tabs", "Remove Samples"); .uxd_select(b, "samples_to_remove", last, TRUE); .uxd_click(b, "remove_samples") }
+  aua_save(b, w); aub_check(b, ref, given, paste(w, "FIRST SAVE")); aua_norm(b); e2e_stop_driver(b$driver); Sys.unsetenv("MULTISCHOLAR_AUD_OLD"); keep <- tempfile("keep-"); dir.create(keep); file.copy(b$root, keep, recursive = TRUE)
+  r <- aua_start("", omic, lane, root = b$root, import = FALSE); back <- aub_fixture(lane, change)
+  run(r, "sequence", { aux_load(r, w); aua_tab(r); aua_list(r, paste(w, "reopened")); aua_resave(r, paste(w, "BEFORE THE DATA")); aua(w, "reset all:", .uxd_reset(r, "all")); aux_import(r, lane, w); ref <- aub_sums(r); aua_tab(r); aua_list(r, paste(w, "after the import")); aua(w, "still on screen:", .uxd_text(r, ".shiny-notification-content-text"))
+    .uxd_notes(r, "clear"); aua(w, "UNDO:", .uxd_reset(r, "last_save")); aua_list(r, paste(w, "after Undo"))
+    e2e_click_input_id(r$driver, .uxd_id(r, "save_results"), timeout = 120000L); aua(w, "SAVE says:", aua_watch(r, 12L)) 
+    if (remove) { runs <- .uxd_runs(r); .uxd_set(r, "main_tabs", "Remove Samples"); .uxd_select(r, "samples_to_remove", last, TRUE); .uxd_click(r, "remove_samples") }
+    aua_resave(r, paste(w, "AFTER THE DATA")); aub_check(r, ref, given, paste(w, "AFTER THE DATA")) })
+  if (old) run(r, "assign again", { aua_design(r, lane); if (remove) { .uxd_set(r, "main_tabs", "Remove Samples"); .uxd_select(r, "samples_to_remove", last, TRUE); .uxd_click(r, "remove_samples") }; aua_resave(r, paste(w, "ASSIGNED AGAIN")); aub_check(r, ref, given, paste(w, "ASSIGNED AGAIN")) })
+  e2e_stop_driver(r$driver); back(); expect_true(TRUE)
+})
+for (one in strsplit(Sys.getenv("MULTISCHOLAR_AUC", ""), ",")[[1L]]) { v <- strsplit(one, ":")[[1L]]; switch(v[[1L]], proteomics = aua_c(v[[2L]], v[[3L]], identical(v[4L], "old")), empty = aua_empty(v[[2L]], v[[3L]]), older = aua_old(v[[2L]], v[[3L]]), reopen = aux_main(v[[2L]], v[[3L]], v[[4L]]), b6 = aub_main(v[[2L]], v[[3L]], v[[4L]], v[[5L]] == "removed", v[[6L]] == "changed", identical(v[7L], "old")), told = aux_told(v[[2L]], v[[3L]], v[[4L]]), folder = aux_folder(v[[2L]], v[[3L]], v[[4L]]), aua_w(v[[1L]], v[[2L]], v[[3L]])) }
