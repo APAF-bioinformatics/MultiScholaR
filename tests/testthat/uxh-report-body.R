@@ -47,6 +47,9 @@ plr_journey <- function(lane_id) {
     found <- list.files(file.path(e2e_project_base_dir(root, label), "results_summary"), "[.]docx$",
       full.names = TRUE, recursive = TRUE)
     if (!length(found)) stop("no report .docx in ", label)
+    # an earlier run of the same project keeps its own copy: the newest of each name is read
+    found <- found[order(file.mtime(found), decreasing = TRUE)]
+    found <- found[!duplicated(basename(found))]
     found <- found[order(gsub(label, "", basename(found)))]
     cat("\n---- report files, ", label, " ----", basename(found), sep = "\n  ")
     lines <- unlist(lapply(found, function(file) {

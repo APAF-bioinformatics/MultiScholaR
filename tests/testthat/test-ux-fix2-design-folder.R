@@ -884,3 +884,16 @@ test_that("an earlier session into an empty project writes its design with the o
   expect_length(said, 1L)
   expect_true(all(file.exists(file.path(folder, c("design_matrix.tab", "contrast_strings.tab")))))
 })
+
+test_that("a project holding the session's own design opens whatever its digest, and a differing one is refused", {
+  folder <- withr::local_tempdir()
+  design <- data.frame(Run = c("01", "02"), group = c("KO", "WT"), replicates = 1:2, tech_rep_group = c("KO_1", "WT_2"))
+  view <- list(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"),
+    project_inputs = list(design = "a digest of the source project's file", contrasts = "another"))
+  file <- file.path(folder, "design_matrix.tab")
+  utils::write.table(design, file, sep = "\t", row.names = FALSE, quote = FALSE)
+  writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+  expect_true(assertDIASessionDesignCurrent(view, folder))
+  utils::write.table(transform(design, group = c("WT", "KO")), file, sep = "\t", row.names = FALSE, quote = FALSE)
+  expect_error(assertDIASessionDesignCurrent(view, folder), "design in this project", class = "saved_entity_conflict")
+})
