@@ -1,0 +1,26 @@
+{
+ "requested_by": "qcnorm",
+ "label": "qcnorm round 7 fail-first",
+ "package_commit": "993c2e0d130920c33d8d29ce08e523fab4fec798",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-s5b-duplicate-split-rule.R",
+  "test-ux-g116b-integration-standards.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
