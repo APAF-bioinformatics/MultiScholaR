@@ -338,7 +338,6 @@ doublePress <- function(server, button, operation, args = NULL, set = list()) {
         session$flushReact()
         runningStep(session, operation)
         if (length(set)) do.call(session$setInputs, set)
-        do.call(session$setInputs, stats::setNames(list(0L), button))
         do.call(session$setInputs, stats::setNames(list(1L), button))
     })))
     if (!is.null(args)) body$args <- args
