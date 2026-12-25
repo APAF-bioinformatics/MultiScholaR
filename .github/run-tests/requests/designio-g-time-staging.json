@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-g: Save at 1 million rows",
+  "label": "designio-g-time-staging",
+  "package_commit": "00d28bbc7aedc48dd79840f258a20d136df6e5b7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/uxb1/time-save.R",
+      "timeout_minutes": 100
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
