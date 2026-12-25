@@ -142,6 +142,8 @@ k274Env <- function(record, results_dir) {
     env <- new.env(parent = globalenv())
     env$report_results_summary_dir <- results_dir
     env$record <- record
+    # Declared edit: the template now also notes whether the record could not be made (it could, here).
+    env$no_record <- FALSE
     # Declared edit: the template now also notes whether the RUV step is in the record.
     keep <- c("ruv", "ruv_recorded", "no_ruv", "export")
     for (e in k274Exprs("Project Setup")) {
