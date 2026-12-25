@@ -1154,3 +1154,12 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
     s$nosave <- .apr_snapshot(a, "nosave"); .apr_plain_save(a, "Save Design after the other limits"); s$save <- .apr_snapshot(a, "save") }); e2e_stop_driver(d)
   for (n in names(s)) .apr_open(s[[n]]); expect_true(TRUE)
 })
+# W: a session refused because the groups were exchanged, in a reopened project: can the user do what the message says?
+.apr_case_then <- function(lane_id) test_that(paste("APRW", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin("APRW", lane_id, environment()); s <- NULL
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .uxd_save(a); .apr_qc_norm(a); .uxd_tab(a); .apr_swap_groups(a); .apr_plain_save(a, "groups exchanged"); s <- .apr_snapshot(a, "swapped") }); e2e_stop_driver(a$driver)
+  .apr_open(s, function(b) { .apr_tabs_now(b, "after the refusal"); .apr_step(b, "Normalization tab", { b$driver$get_js("(function(){var l=Array.from(document.querySelectorAll('a[data-value=normalization]')); l.forEach(function(x){x.click()}); return l.length;})()"); Sys.sleep(4); e2e_wait_for_idle(b$driver, timeout = 60000L)
+      cat("APR", b$label, "Normalization tab link:", b$driver$get_js("(function(){var l=document.querySelector('a[data-value=normalization]'); return l? l.outerHTML+' | parent: '+l.parentElement.className : 'none'})()"), "\n")
+      cat("APR", b$label, "active page text:", substr(gsub("[[:space:]]+", " ", b$driver$get_js("(function(){var p=Array.from(document.querySelectorAll('.tab-pane.active')).filter(function(e){return e.offsetParent!==null}); return p.length? p[p.length-1].innerText : ''})()")), 1, 1200), "\n"); .apr_heard(b, "Normalization tab pressed") })
+    .apr_step(b, "Export pressed", { .apr_heard(b, "(earlier)"); e2e_click_testid(b$driver, "prot-norm-export-session", timeout = 30000L); Sys.sleep(8); .apr_heard(b, "Export pressed") }); cat("APR", b$label, "Design page:", .apr_page(b), "\n") }); expect_true(TRUE)
+})
