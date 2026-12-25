@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux-fix2 enrich lane: final head with the newest DA branch commit",
+  "label": "ux-fix2 enrich tests after da 39cf8df0",
+  "package_commit": "76db6bd565b3b6dd7f0e8bb6f1ba0bece2e0f9d8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-omic-enrich-module.R",
+    "test-ux-fix2-enrich.R",
+    "test-module-ci-prot-enrich.R",
+    "test-omic-da-module.R",
+    "test-kit345-prot-fixes.R",
+    "test-kit216-prot-session-after-enrichment.R",
+    "test-e2e-proteomics-enrichment.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
