@@ -1,0 +1,16 @@
+{
+  "requested_by": "Re-check of the session repairs: the new-import test on the code before the repair; synthetic data",
+  "label": "auc4-c-oldr",
+  "package_commit": "5b225682780f17ba6d007df87772f1070fc78fd3",
+  "base_commit": "none",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 170,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}

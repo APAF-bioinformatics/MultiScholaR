@@ -1,0 +1,16 @@
+{
+  "requested_by": "Re-check of the session repairs: the proteomics identity test on the code before the repair; synthetic data",
+  "label": "auc4-prot-oldr",
+  "package_commit": "9da7b694509d05d25df1684ba9fcfc0ac1251fc5",
+  "base_commit": "none",
+  "tests": [
+    "test-ux-fix2-session-prot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}

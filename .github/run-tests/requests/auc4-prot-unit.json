@@ -1,0 +1,27 @@
+{
+  "requested_by": "Re-check of the session repairs: the affected files on the proteomics head; synthetic data",
+  "label": "auc4-prot-unit",
+  "package_commit": "2c6a62df456736fbd2f6d6eb628712a2a51eb720",
+  "base_commit": "none",
+  "tests": [
+    "test-ux-fix2-session-prot.R",
+    "test-prot-norm-core.R",
+    "test-prot-04-design.R",
+    "test-omic-norm-module.R",
+    "test-e2e-browser-harness.R",
+    "test-ux-fix2-session-rds.R",
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix2-session-h2.R",
+    "test-workflow-native-session.R",
+    "test-ux-fix2-session-c.R",
+    "test-omic-design-module.R",
+    "test-workflow-omics-sessions.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 120,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
