@@ -3741,7 +3741,8 @@ omicsIntegrationInputNormMethod <- function(manager, lineage, normalised) {
 }
 
 #' Which features of a lipidomics or metabolomics input are internal standards (KIT-135; INT-3: the writer marks them,
-#' the model drops them): a feature whose id or annotation matches the object's `internal_standard_regex`, or one the
+#' the model drops them): a feature that matches the object's `internal_standard_regex` in the column of the one rule
+#' (VAL-1252, `omicsItsdSearchColumn`: the annotation column, or the ID column when there is none), or one the
 #' lineage's internal-standard step was given by hand (`itsd_feature_ids`, per assay, as its provenance recorded it).
 #' @param lineage The head's lineage (`protIntegrationInputLineage`).
 #' @param object The final state's object.
@@ -3755,15 +3756,13 @@ omicsIntegrationInputStandards <- function(binding, manager, lineage, object) {
     selected <- if (step %in% names(lineage)) manager$.context$snapshot$step_provenance[[step]]$values$itsd_feature_ids
     # A selection too large for the provenance is recorded by class and size only; it is not read back.
     if (!is.list(selected) || identical(names(selected), c("omitted", "bytes"))) selected <- NULL
-    columns <- unique(c(methods::slot(object, binding$id_slot), object@annotation_id_column))
+    id_column <- methods::slot(object, binding$id_slot)
+    annotation <- object@annotation_id_column
+    columns <- unique(unname(vapply(methods::slot(object, binding$data_slot), function(table) {
+        omicsItsdSearchColumn(names(table), id_column, annotation)
+    }, character(1))))
     mark <- function(assay, table, ids) {
-        marked <- ids %in% as.character(unlist(selected[[assay]]))
-        if (!is.na(regex)) {
-            for (column in intersect(columns, names(table))) {
-                marked <- marked | stringr::str_detect(as.character(table[[column]]), regex) %in% TRUE
-            }
-        }
-        marked
+        ids %in% as.character(unlist(selected[[assay]])) | omicsItsdRunRows(table, regex, id_column, annotation)
     }
     list(mark = mark, rule = list(regex = regex, columns = I(columns), selected_by_hand = !is.null(selected),
         selected_count = length(unlist(selected))))
