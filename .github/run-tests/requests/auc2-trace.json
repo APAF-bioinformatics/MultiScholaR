@@ -1,0 +1,16 @@
+{
+  "requested_by": "Re-audit of the .rds session route: record traceback; synthetic data",
+  "label": "auc2-trace",
+  "package_commit": "f9267505fc81fc274827cda04bcaebf126136d74",
+  "base_commit": "none",
+  "tests": [
+    "test-zz3-trace.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
