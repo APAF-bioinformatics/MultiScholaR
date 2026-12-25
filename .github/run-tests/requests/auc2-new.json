@@ -1,0 +1,21 @@
+{
+  "requested_by": "Re-audit of the .rds session route: app journeys with the shipped report template; synthetic data",
+  "label": "auc2-new",
+  "package_commit": "8ae286da043b25317926a6c69debd7bf47f528e1",
+  "base_commit": "none",
+  "tests": [
+    "test-zz3-new-lipid-D.R",
+    "test-zz3-new-metab-D.R",
+    "test-zz3-new-lipid-L.R",
+    "test-zz3-new-metab-L.R",
+    "test-zz3-new-lipid-N.R",
+    "test-zz3-new-metab-N.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 120,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
