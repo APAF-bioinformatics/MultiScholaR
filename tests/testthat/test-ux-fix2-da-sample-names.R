@@ -27,7 +27,7 @@ expectOwnValues <- function(table, matrix, prefix, design, groups = c("A", "B"))
     testthat::expect_setequal(grep(paste0("^", prefix, "[.]"), colnames(table), value = TRUE)[
         !vapply(table[grep(paste0("^", prefix, "[.]"), colnames(table))], function(x) all(is.na(x)), logical(1L))], names)
     for (i in seq_along(samples)) {
-        testthat::expect_identical(table[[names[[i]]]], unname(matrix[table$Protein.Ids, samples[[i]]]), info = names[[i]])
+        testthat::expect_identical(table[[names[[i]]]], unname(matrix[table[[1L]], samples[[i]]]), info = names[[i]])
     }
 }
 
