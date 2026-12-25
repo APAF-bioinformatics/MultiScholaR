@@ -1,0 +1,29 @@
+{
+ "requested_by": "UX fix round two, import-omics fourth round G1: record the entry lanes on the trial merge",
+ "label": "fix2-io-freeze-merge-d8a9564f",
+ "package_commit": "d8a9564f4844ee9ad892ca9afe5c543ac498b1b8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "tests/ux-fix2-import/freeze.R",
+   "out": "tests/testdata/gui-entry",
+   "out_pattern": "json$",
+   "timeout_minutes": 60
+  }
+ ]
+}
