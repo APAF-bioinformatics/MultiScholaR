@@ -820,3 +820,106 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
     .uxd_tab(a); .uxd_set(a, "main_tabs", "Formula"); .uxd_set(a, "formula_string", "~ 0 + group + batch"); .apr_save_any(a, "after returning to batch"); .apr_step(a, "with batch", { .uxm_tab(a, "da"); cat("APR", a$label, "box:", .apr_box(a), "\n"); with <- .apr_da(a, "with batch"); .apr_compare(got, with, paste(a$label, "after normalising again (design ~ 0 + group) against ~ 0 + group + batch")); .uxd_tab(a); .uxd_set(a, "main_tabs", "Formula"); .uxd_set(a, "formula_string", "~ 0 + group"); .apr_save_any(a, "back to group only"); .uxm_tab(a, "da"); cat("APR", a$label, "box:", .apr_box(a), "\n"); .apr_compare(got, .apr_da(a, "group only"), paste(a$label, "after normalising again (design ~ 0 + group) against ~ 0 + group")) })
   })
 })
+# ---- second round: projects and folders of earlier versions, folders of another omic ----
+.apr_branch <- c(v090 = "audit-designio-1225-o90", v091 = "audit-designio-1225-o91", v092 = "audit-designio-1225-o92", stag = "audit-designio-1225-ost")
+# the made-up project of `lane_id` as `version` writes it: folder/, project/<label>/, da.tsv. "head": the design folder only, from the
+# files beside this test. An earlier version is fetched (public repository) and its own app makes the project in its own process.
+.apr_fixture <- function(version, lane_id) {
+  to <- file.path(tempdir(), paste0("fx-", version, "-", lane_id)); if (dir.exists(to)) return(to)
+  if (identical(version, "head")) { dir.create(to); utils::untar(testthat::test_path("apr-fixtures", paste0(version, "-", lane_id, ".tar.gz")), exdir = to, tar = "internal"); return(to) }
+  pkg <- file.path(tempdir(), paste0("src-", version)); out <- file.path(tempdir(), paste0("made-", version, "-", lane_id)); dir.create(out)
+  if (!dir.exists(pkg)) withr::with_envvar(c(GIT_LFS_SKIP_SMUDGE = "1"), system2("git", c("clone", "-q", "--depth", "1", "--branch", .apr_branch[[version]], "https://github.com/APAF-bioinformatics/MultiScholaR.git", pkg)))
+  script <- tempfile(fileext = ".R"); writeLines(c("a <- commandArgs(trailingOnly = TRUE)", "suppressMessages(pkgload::load_all(a[[1L]], quiet = TRUE, export_all = TRUE, helpers = TRUE))", "testthat::test_file(a[[2L]], reporter = 'summary', stop_on_failure = FALSE)"), script)
+  said <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", script, pkg, file.path(pkg, "tests", "testthat", paste0("test-e2e-apr-proj-", gsub("_", "-", lane_id), ".R")), out), stdout = TRUE, stderr = TRUE))
+  cat("APR made by", version, ":", "\n"); cat(paste0("   ", substr(grep("APR", said, value = TRUE), 1, 330)), sep = "\n"); if (!any(grepl("project holds", said))) cat(utils::tail(said, 30), sep = "\n")
+  made <- file.path(out, "apr", lane_id); for (hidden in rev(list.files(made, pattern = "^DOT[.]", recursive = TRUE, include.dirs = TRUE))) file.rename(file.path(made, hidden), file.path(made, dirname(hidden), sub("^DOT", "", basename(hidden))))
+  file.rename(made, to); to
+}
+.apr_old_da <- function(fx) { f <- file.path(fx, "da.tsv"); if (file.exists(f)) utils::read.delim(f, check.names = FALSE) }
+.apr_old_values <- function(app, fx) { run <- as.character(.uxd_read(file.path(fx, "folder"), "design_matrix.tab")$Run); .apr_check_values(app$label, .apr_values(app$source_dir), .apr_values(file.path(fx, "folder")), stats::setNames(run, run)) }
+.apr_old_folder <- function(version, lane_id) test_that(paste("APRF", version, lane_id), {
+  skip_if_no_e2e_browser(); fx <- .apr_fixture(version, lane_id); omic <- .apr_omic(lane_id)
+  a <- .apr_start(paste0("APRF-", gsub("[.]", "", version), "-", lane_id), omic, lane_id)
+  e2e_with_failure_artifacts(a$driver, a$label, {
+    said <- .apr_try_import(a, file.path(fx, "folder")); expect_false(grepl("Error during import", said)); e2e_wait_for_step_status(a$driver, omic, "design_matrix", "complete", timeout = 60000L)
+    .uxd_check_page(a, file.path(fx, "folder"), "old folder"); .apr_old_values(a, fx); cat("APR", a$label, "config.ini:", .apr_ini(a), "\n")
+    if (omic != "transcriptomics") { got <- .apr_run_all(a, "old folder"); old <- .apr_old_da(fx); if (!is.null(old)) .apr_compare(old, got, paste(a$label, "old version against the head, folder")) }
+  })
+})
+.apr_old_project <- function(version, lane_id) test_that(paste("APRP", version, lane_id), {
+  skip_if_no_e2e_browser(); fx <- .apr_fixture(version, lane_id); omic <- .apr_omic(lane_id); label <- list.files(file.path(fx, "project"))[[1L]]
+  root <- file.path(tempdir(), paste0("open-", version, "-", lane_id)); dir.create(root); file.copy(file.path(fx, "project", label), root, recursive = TRUE)
+  driver <- e2e_new_app_driver(case_id = paste0("APRP-", version, "-", lane_id), launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L); withr::defer(e2e_stop_driver(driver))
+  e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L); e2e_select_omics(driver, omic, assert_digest = TRUE, timeout = 60000L); e2e_complete_project_setup(driver, label, root, timeout = 60000L)
+  e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+  a <- list(driver = driver, omic = omic, lane_id = lane_id, label = paste0("APRP-", version, "-", lane_id), base = file.path(root, label), source_dir = file.path(root, label, "scripts", omic))
+  if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, label))
+  e2e_with_failure_artifacts(driver, a$label, {
+    m <- .apr_md5(a$source_dir)
+    if (omic != "transcriptomics") { .apr_step(a, "load the old session", .apr_load(a, "old project")); .apr_said(a, "after loading the old session")
+      got <- NULL; .apr_step(a, "run", got <- .apr_da(a, "old project")); old <- .apr_old_da(fx); if (!is.null(old) && !is.null(got)) .apr_compare(old, got, paste(a$label, "old version against the head, session")) }
+    .apr_step(a, "import the project's own folder", { .apr_try_import(a, a$source_dir); .uxd_check_page(a, file.path(fx, "folder"), "own folder"); .apr_old_values(a, fx) })
+    cat("APR", a$label, "design files changed by all this:", paste(.apr_differs(m, .apr_md5(a$source_dir)), collapse = ", "), "| config.ini:", .apr_ini(a), "| kept:", paste(list.files(a$source_dir, "^earlier"), collapse = ", "), "\n")
+    .apr_step(a, "change the design and save", { .uxd_tab(a); run <- as.character(.uxd_read(a$source_dir, "design_matrix.tab")$Run); map <- stats::setNames(run, run)
+      if (omic == "proteomics") { map <- .uxd_rename_and_swap(a); .apr_save_any(a, "after rename and swap in the old project") }; want <- .apr_swap_groups(a); .apr_save_any(a, "after the exchange of groups in the old project")
+      .apr_check_values(paste(a$label, "after the changes:"), .apr_values(a$source_dir), .apr_values(file.path(fx, "folder")), map); .apr_check_groups(paste(a$label, "after the changes:"), a$source_dir, want) })
+  }); expect_true(TRUE)
+})
+.apr_page <- function(app) { .uxd_tab(app); t <- .uxd_table(app); if (is.null(t)) "empty" else paste(t$Run, t$group, collapse = "; ") }
+# folders of other omics into a project with a saved design
+.apr_other <- function(target) test_that(paste("APRO", target), {
+  skip_if_no_e2e_browser(); omic <- .apr_omic(target); lane <- read_e2e_manifest()[[target]]; a <- .apr_start(paste0("APRO-", target), omic, target)
+  e2e_with_failure_artifacts(a$driver, a$label, {
+    .apr_data(a, lane); .uxd_design(a, lane); m <- .apr_files(a); page <- .apr_page(a)
+    for (from in c("trx_screen", "lipid_canonical", "metab_lc", "prot_tmt", "prot_lfq", "prot_dia")) for (mapping in c(TRUE, FALSE)) {
+      if (identical(from, target) || (identical(.apr_omic(from), omic) && omic != "proteomics") || (!mapping && .apr_omic(from) == "proteomics") || (from == "prot_tmt" && omic != "proteomics")) next
+      f <- file.path(tempdir(), paste0("of-", target, "-", from, "-", mapping)); dir.create(f); file.copy(list.files(file.path(.apr_fixture("head", from), "folder"), full.names = TRUE), f); if (!mapping) unlink(file.path(f, "column_mapping.json"))
+      cat("\nAPR", a$label, "<-", from, if (mapping) "" else "(no column_mapping.json)", "\n"); .apr_step(a, "import", .apr_try_import(a, f)); Sys.sleep(1); now <- .apr_files(a); p2 <- .apr_page(a)
+      cat("APR", a$label, "<-", from, if (mapping) "" else "(no mapping)", ": files changed:", paste(.apr_differs(m, now), collapse = ", "), "| page", if (identical(page, p2)) "as before" else paste("CHANGED:", substr(p2, 1, 200)), "\n")
+      m <- now; page <- p2
+    }
+  }); expect_true(TRUE)
+})
+# a DIA folder into an LFQ project with finished results
+.apr_dia_into_lfq <- function() test_that("APR DIA folder into a finished LFQ project", {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[["prot_lfq"]]; a <- .apr_start("APRX", "proteomics", "prot_lfq"); F <- file.path(.apr_fixture("head", "prot_dia"), "folder")
+  tree <- function(when) { f <- .apr_files(a); cat("APR", a$label, when, "results:", length(grep("^results/", names(f))), "files;", paste(utils::head(grep("^results/.*(DA|de_|da_|volcano|differential)", names(f), value = TRUE), 6), collapse = ", "), "| scripts:", paste(basename(grep("^scripts/proteomics/[^/]*$", names(f), value = TRUE)), collapse = ", "), "\n"); f }
+  tabs <- function(when) { d <- e2e_state_digest(a$driver); s <- vapply(c("setup_import", "design_matrix", "quality_control", "normalization", "differential_expression", "enrichment_analysis", "session_summary"), function(k) as.character(e2e_digest_step_status(d, "proteomics", k) %||% "none"), ""); cat("APR", a$label, when, "tabs:", paste(names(s), s, collapse = "; "), "| type", .apr_digest_type(d), "\n") }
+  e2e_with_failure_artifacts(a$driver, a$label, {
+    .apr_data(a, lane); .uxd_design(a, lane); first <- .apr_run_all(a, "LFQ"); m <- tree("before"); tabs("before")
+    said <- .apr_try_import_keep(a, F); tabs("after pressing Import"); m2 <- tree("after pressing Import"); cat("APR", a$label, "changed so far:", paste(.apr_differs(m, m2), collapse = ", "), "\n")
+    .apr_confirm(a); Sys.sleep(3); .apr_said(a, "after confirming"); tabs("after confirming"); m3 <- tree("after confirming"); cat("APR", a$label, "changed after confirming:", paste(.apr_differs(m2, m3), collapse = ", "), "\n")
+    cat("APR", a$label, "page:", .apr_page(a), "| box:", .apr_box(a), "\n"); print(utils::head(.uxd_read(a$source_dir, "data_cln.tab"), 2)); cat(grep("workflow_type", readLines(file.path(a$source_dir, "config.ini")), value = TRUE), "\n")
+    .apr_step(a, "analysis page", { .uxm_tab(a, "da"); cat("APR", a$label, "analysis page text:", substr(gsub("[[:space:]]+", " ", a$driver$get_js("(document.querySelector('.tab-pane.active [id*=-da-], .tab-pane.active')||{}).innerText")), 1, 900), "\n") })
+    .apr_step(a, "load the filtered session after the import", { .apr_load(a, "after the DIA folder"); .apr_said(a, "after loading the session") })
+    .apr_step(a, "summary", { .uxm_tab(a, "summary"); cat("APR", a$label, "summary text:", substr(gsub("[[:space:]]+", " ", a$driver$get_js("document.body.innerText")), 1, 1500), "\n") })
+    a$lane_id <- "prot_dia"; .apr_step(a, "DIA steps in the same project", { second <- .apr_run_all(a, "DIA"); old <- .apr_old_da(.apr_fixture("head", "prot_dia")); if (!is.null(old)) .apr_compare(old, second, "DIA in the former LFQ project against a DIA project") }); m4 <- tree("after the DIA analysis"); tabs("after the DIA analysis")
+    cat("APR", a$label, "result files of the LFQ analysis unchanged after the DIA analysis:", paste(utils::head(grep("^results", names(m)[m == m4[names(m)] & !is.na(m4[names(m)])], value = TRUE), 25), collapse = ", "), "\n")
+  }); expect_true(TRUE)
+})
+.apr_digest_type <- function(d) paste(unlist(d$workflow_types), collapse = ",")
+.apr_try_import_keep <- function(app, folder) {
+  .uxd_tab(app); e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "show_import_modal"), timeout = 120000L)
+  e2e_set_input_and_idle(app$driver, e2e_input_id(app$omic, "design", if (identical(app$omic, "proteomics")) "import_dir_text" else "import_dir"), folder, timeout = 60000L)
+  e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_import"), timeout = 120000L); Sys.sleep(3); e2e_wait_for_idle(app$driver, timeout = 180000L); .apr_said(app, "after pressing Import (nothing confirmed)")
+}
+# ---- third round: a proteomics folder of another type into a project whose design was saved ----
+.apr_tabs_now <- function(a, when) { d <- e2e_state_digest(a$driver); s <- vapply(c("design_matrix", "quality_control", "normalization", "differential_expression", "session_summary"), function(k) as.character(e2e_digest_step_status(d, "proteomics", k) %||% "none"), ""); cat("APR", a$label, when, "steps:", paste(names(s), s, collapse = "; "), "\n") }
+.apr_qc_page <- function(a, when) { e2e_switch_workflow_tab(a$driver, "proteomics", "quality_control"); Sys.sleep(2); e2e_wait_for_idle(a$driver, timeout = 120000L); cat("APR", a$label, when, "QC page:", substr(gsub("[[:space:]]+", " ", a$driver$get_js("(document.querySelector('[id$=dynamic_qc_tabs]')||{}).innerText||'none'")), 1, 500), "\n") }
+.apr_type_change <- function(from, to, finished = FALSE) test_that(paste("APR", to, "folder into a", from, "project"), {
+  skip_if_no_e2e_browser(); m <- read_e2e_manifest(); a <- .apr_start(paste0("APRY-", from, "-", to, if (finished) "-finished"), "proteomics", from); F <- file.path(.apr_fixture("head", to), "folder"); old <- .apr_old_da(.apr_fixture("head", to))
+  e2e_with_failure_artifacts(a$driver, a$label, {
+    .apr_data(a, m[[from]]); .uxd_design(a, m[[from]]); if (finished) .apr_run_all(a, from); .apr_tabs_now(a, "before"); .apr_qc_page(a, "before")
+    .apr_try_import_keep(a, F); .apr_confirm(a); Sys.sleep(5); .apr_said(a, "after confirming"); .apr_tabs_now(a, "after the import"); .apr_qc_page(a, "after the import")
+    if (finished) .apr_step(a, "summary page", { r <- try(e2e_run_prot_summary_report(a$driver, m[[from]], a$base, basename(a$base), case_id = a$label), silent = TRUE); cat("APR", a$label, "summary run:", if (inherits(r, "try-error")) substr(gsub("[[:space:]]+", " ", r), 1, 400) else paste("report made:", r), "\n"); .apr_said(a, "after the summary steps")
+      f <- list.files(a$base, recursive = TRUE); cat("APR", a$label, "summary files:", paste(utils::head(grep("results_summary|study_param|report", f, value = TRUE), 40), collapse = ", "), "\n")
+      s <- grep("study_parameters", list.files(a$base, recursive = TRUE, full.names = TRUE), value = TRUE); for (x in utils::head(s, 1)) cat("APR", a$label, "study parameters:", paste(utils::head(grep("workflow|type|sample|group|formula", readLines(x, warn = FALSE), ignore.case = TRUE, value = TRUE), 25), collapse = " / "), "\n")
+      d <- grep("results_summary.*design_matrix", list.files(a$base, recursive = TRUE, full.names = TRUE), value = TRUE); for (x in d) cat("APR", a$label, "published design has", nrow(utils::read.delim(x)), "samples\n") })
+    b <- a; b$lane_id <- to; .apr_step(a, paste(to, "QC and analysis in the same session"), { got <- .apr_run_all(b, "same session"); if (!is.null(old)) .apr_compare(old, got, paste(a$label, "same session against a", to, "project")) }); .apr_tabs_now(a, "at the end")
+  })
+  e2e_stop_driver(a$driver); driver <- e2e_new_app_driver(case_id = paste0(a$label, "-again"), launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L); withr::defer(e2e_stop_driver(driver))
+  e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L); e2e_select_omics(driver, "proteomics", assert_digest = TRUE, timeout = 60000L); e2e_complete_project_setup(driver, basename(a$base), dirname(a$base), timeout = 60000L); e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+  b <- a; b$driver <- driver; b$lane_id <- to; b$label <- paste0(a$label, "-again")
+  e2e_with_failure_artifacts(driver, b$label, { .apr_step(b, "own folder", { .apr_try_import(b, b$source_dir); .apr_tabs_now(b, "after its own folder") }); .apr_step(b, "run", { got <- .apr_run_all(b, "new session"); if (!is.null(old)) .apr_compare(old, got, paste(b$label, "against a", to, "project")) }) })
+  expect_true(TRUE)
+})
