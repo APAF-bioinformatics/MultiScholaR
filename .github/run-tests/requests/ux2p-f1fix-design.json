@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session lane: design tab files on the session-prot head against staging 6fec0c6c",
+  "label": "ux2p-f1fix-design",
+  "package_commit": "e33fc75b28686f352c160f0ac523c65242996d23",
+  "base_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-04-design.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
