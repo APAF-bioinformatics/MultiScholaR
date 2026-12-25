@@ -515,9 +515,49 @@ test_that("F1 on the page: without the list column ticked the table is not impor
     session$setInputs(sample_tick = c("KO_1", "KO_2"))
     expect_match(text("validation_summary"), "only columns that are not ticked as samples", fixed = TRUE)
     expect_match(text("validation_summary"), "alert-danger", fixed = TRUE)
+    expect_no_match(text("validation_summary"), "Check that this is right", fixed = TRUE)
     session$setInputs(process_import = 1L)
     expect_null(mapping())
   })
+})
+
+# Whole numbers with a point between thousands, beside an ordinary point number.
+audit_points <- function(sep) {
+  x <- data.frame(`Alignment ID` = c("F1", "F2", "F3"), Name = c("a", "b", "c"), Version = c("1.5", "1.5", "2.0"),
+    KO_1 = c("18.234", "19.101", "712"), KO_2 = c("17.120", "20.300", "21.001"), check.names = FALSE)
+  audit_write(x, if (sep == ";") "points.csv" else "points.txt", sep)
+}
+audit_points_line <- paste("Numbers are read with a decimal point: 18.234 in column KO_1 is read as 18.234. Check that",
+  "this is right. The same applies to: KO_2.")
+
+test_that("G1: an ordinary point number elsewhere does not take the warning off the other columns", {
+  for (sep in c("\t", ",", ";")) {
+    notes <- audit_notes(audit_preview("metabolomics", audit_points(sep)))
+    expect_true(audit_points_line %in% notes, info = sep)
+  }
+})
+
+test_that("G1 on the page: the warning with Version ticked and unticked", {
+  skip_if_not(workflowOwnerCapable())
+  for (sep in c("\t", ";")) {
+    path <- audit_points(sep)
+    audit_server("metabolomics", function(session, choose, columns, mapping, text) {
+      columns()
+      choose(path)
+      session$setInputs(sample_tick = c("Version", "KO_1", "KO_2"))
+      expect_match(text("validation_summary"), audit_points_line, fixed = TRUE)
+      expect_match(text("validation_summary"), "alert-success", fixed = TRUE)
+      session$setInputs(sample_tick = c("KO_1", "KO_2"))
+      if (sep == ";") {
+        # Only the unticked column showed what the point means: stopped, and nothing is said to be read.
+        expect_match(text("validation_summary"), "only columns that are not ticked as samples", fixed = TRUE)
+        expect_no_match(text("validation_summary"), "Check that this is right", fixed = TRUE)
+      } else {
+        expect_match(text("validation_summary"), audit_points_line, fixed = TRUE)
+        expect_match(text("validation_summary"), "alert-success", fixed = TRUE)
+      }
+    })
+  }
 })
 
 test_that("F1: random tables with known values are never read wrongly without a message", {
@@ -528,19 +568,24 @@ test_that("F1: random tables with known values are never read wrongly without a 
     Position = c("9,12", "9", "11", "7"), Version = c("1.5", "1.5", "2.0", "1.5"), Codes = c("5,7", "6", "8", "9"))
   silent <- character()
   dir <- tempfile()
-  for (i in seq_len(300)) {
-    mark <- sample(c(".", ","), 1)
-    grouped <- mark == "." && stats::runif(1) < 0.5
+  for (i in seq_len(600)) {
+    mark <- sample(c(".", ",", "points"), 1)
+    # "points": a point between thousands, and a comma for the decimals where there are any.
+    points <- mark == "points"
+    if (points) mark <- ","
+    grouped <- points || (mark == "." && stats::runif(1) < 0.5)
     sep <- sample(c("\t", ",", ";"), 1)
     digits <- sample(0:3, 1)
-    top <- sample(c(999, 2e6, 30), 1)
+    if (points && stats::runif(1) < 0.75) digits <- 0L
+    top <- sample(c(999, 9999, 30000, 2e6, 30), 1)
     truth <- lapply(stats::setNames(samples, samples), function(s) round(stats::runif(4, 1, top), digits))
     x <- data.frame(id = sprintf("F%d", 1:4), Name = c("a", "b", "c", "d"))
     names(x)[1] <- "Alignment ID"
     for (name in names(lists)) if (stats::runif(1) < 0.25) x[[name]] <- lists[[name]]
     for (s in samples) {
-      written <- formatC(truth[[s]], format = "f", digits = digits, big.mark = if (grouped) "," else "")
-      x[[s]] <- if (mark == ",") sub(".", ",", written, fixed = TRUE) else written
+      written <- formatC(truth[[s]], format = "f", digits = digits, decimal.mark = mark,
+        big.mark = if (points) "." else if (grouped) "," else "")
+      x[[s]] <- written
     }
     path <- audit_write(x, "r.txt", sep, sep == ",", dir)
     preview <- tryCatch(suppressWarnings(import$preview(path, import = import, format = "msdial")),
