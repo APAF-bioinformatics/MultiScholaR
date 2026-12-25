@@ -572,7 +572,9 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         assayList[[assayName]] <- readOmicsDesignTable(assayFile)
     }
     columnMapping <- if (file.exists(files$column_mapping)) {
-        jsonlite::read_json(files$column_mapping, simplifyVector = TRUE)
+        # A column the import did not name is written `{}` (or `null`), which reads back as an empty list: no value.
+        saved <- jsonlite::read_json(files$column_mapping, simplifyVector = TRUE)
+        saved[lengths(saved) > 0L]
     } else {
         logger::log_warn("column_mapping.json not found. Inferring from data structure.")
         inferOmicsDesignImportMapping(assayList, designMatrix, config)
