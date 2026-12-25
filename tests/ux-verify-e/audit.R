@@ -170,6 +170,7 @@ make_old <- function(ref, how) {
   if (ref != "head") {
     unlink(file.path(old, "tests", c("ux-verify-e", "ux-capture")), recursive = TRUE)
     file.copy(file.path(package, "tests", c("ux-capture", "ux-verify-e")), file.path(old, "tests"), recursive = TRUE)
+    file.copy(file.path(package, "tests/testthat/helper-e2e-browser.R"), file.path(old, "tests/ux-verify-e/newer-helper.R"))
     dir.create(library_dir); paths <- paste(c(library_dir, .libPaths()), collapse = .Platform$path.sep)
     system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-test-load", "--no-docs", paste0("--library=", library_dir), old), env = paste0("R_LIBS=", paths), stdout = FALSE, stderr = FALSE)
     env <- paste0("R_LIBS=", paths)
