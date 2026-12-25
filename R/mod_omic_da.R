@@ -67,16 +67,25 @@ omicDaTabState <- function() {
 #' session (not among the tab's returned values).
 #' @noRd
 omicDaNotTested <- function(session) {
-    slot <- session$ns("daNotTested")
-    if (is.null(session$userData[[slot]])) session$userData[[slot]] <- shiny::reactiveVal(character())
-    session$userData[[slot]]
+    held <- omicDaNotTestedHeld(session)
+    if (!is.null(held)) return(held)
+    held <- shiny::reactiveVal(character())
+    # a stand-in session without a namespace holds nothing: the reason is then said in the notice only
+    if (is.function(tryCatch(session$ns, error = function(e) NULL))) session$userData[[session$ns("daNotTested")]] <- held
+    held
+}
+
+#' The value `omicDaNotTested` made for this session, or NULL.
+#' @noRd
+omicDaNotTestedHeld <- function(session) {
+    tryCatch(session$userData[[session$ns("daNotTested")]], error = function(e) NULL)
 }
 
 #' Forget the last run's reasons, on the page and in the notice.
 #' @noRd
 omicDaForgetNotTested <- function(session) {
-    held <- omicDaNotTested(session)
-    if (!length(shiny::isolate(held()))) return(invisible(NULL))
+    held <- omicDaNotTestedHeld(session)
+    if (is.null(held) || !length(shiny::isolate(held()))) return(invisible(NULL))
     shiny::removeNotification("da_not_tested")
     held(character())
 }
