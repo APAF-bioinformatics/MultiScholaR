@@ -334,6 +334,8 @@ workflowRuvDesignSummary <- function(record) {
     } else association(o)
     reasons <- unique(stats::na.omit(unlist(c(o$ruv_not_applied_reason_per_assay, o$ruv_not_applied_reason))))
     none <- identical(design, "none")
+    batch_only <- identical(design, "batch_in_model")
+    batch <- design %in% RUV_BATCH_DESIGNS
     rows <- list(
         list(t[["approach"]], word("design_", if (identical(design, "first_pass_nulls") &&
             identical(one(o$ruv_control_rule), "first_pass_drop_top_25")) "first_pass_nulls_earlier" else design)),
@@ -358,13 +360,15 @@ workflowRuvDesignSummary <- function(record) {
                 paste(unique(unlist(o$ruv_design_correlation_outcome_per_assay)), collapse = ", "))),
         list(t[["se"]], word("se_", o$ruv_se_method)),
         list(t[["test"]], word("test_", o$ruv_test_method)),
-        list(t[["not_applied"]], if (length(reasons)) paste(reasons, collapse = "; ")),
+        list(t[["not_applied"]], if (!batch_only && length(reasons)) paste(reasons, collapse = "; ")),
         list(t[["association"]], association_text))
     rows <- Filter(function(row) !is.null(row[[2L]]) && length(row[[2L]]), rows)
     method <- if (identical(record$omic_type, "transcriptomics")) word("method_", tolower(one(o$ruv_method) %||% "ruvs")) else t[["method_ruviii"]]
     k_values <- suppressWarnings(as.numeric(unlist(o$ruv_k_per_assay %||% o$ruv_k)))
     methods <- if (none) {
         t[["methods_none"]]
+    } else if (batch_only) {
+        t[["methods_batch_only"]]
     } else if (!length(k_values) || all(is.na(k_values) | k_values == 0)) {
         sprintf(t[["methods_not_applied"]], method, if (length(reasons)) paste(reasons, collapse = "; ") else "no factor was estimated")
     } else {
@@ -389,6 +393,7 @@ workflowRuvDesignSummary <- function(record) {
             if (!is.null(detected)) sprintf(t[["methods_association"]], sprintf("%.3f", detected$value),
             sprintf("%.3f", detected$limit))), collapse = " ")
     }
+    if (batch) methods <- paste(methods, t[["methods_batch_term"]])
     rows[[length(rows) + 1L]] <- list(t[["methods"]], methods)
     no_equals <- function(x) gsub("\\s*=\\s*", " is ", as.character(x))
     list(rows = data.frame(field = vapply(rows, function(row) row[[1L]], ""), value = vapply(rows, function(row) no_equals(row[[2L]]), ""),

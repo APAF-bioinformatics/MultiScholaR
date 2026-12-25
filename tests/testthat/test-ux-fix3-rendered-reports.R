@@ -665,26 +665,31 @@ for (kind in c("dia", "limpa", "lfq", "tmt")) local({
 
 # A RUV design that ran: the last RUV step and the model of the differential analysis, as the record holds them, beside
 # a study_parameters.txt that still holds an earlier run's sentence.
-ux3_design_run <- function(kind, k) {
+ux3_design_run <- function(kind, k, design = "groups_all_features", rule = "num_sv_be", da = TRUE, count = FALSE) {
+    batch <- design %in% c("batch_in_model", "groups_all_features_batch")
+    trx <- identical(kind, "trx")
     lipid <- kind %in% c("lipid", "metab")
-    operation <- switch(kind, limpa = "protein_ruv_covariates", lipid = "lipid_ruv", metab = "metab_ruv", "normalization-ruv")
+    operation <- switch(kind, limpa = "protein_ruv_covariates", lipid = "lipid_ruv", metab = "metab_ruv", trx = "trx_ruvs", "normalization-ruv")
     per_assay <- list(LCMS_Pos = k, LCMS_Neg = 0L)
-    outcomes <- c(list(ruv_design = "groups_all_features", ruv_k_rule = "num_sv_be", ruv_applied = k > 0L,
+    outcomes <- c(list(ruv_design = design, ruv_k_rule = if (design != "batch_in_model") rule, ruv_applied = k > 0L,
         ruv_replicate_structure = "group", ruv_grouping_variable = "group",
         ruv_not_applied_reason = if (k == 0L) "the rule found no factor"),
+        if (batch) list(ruv_batch_column = "batch"), if (trx) list(ruv_method = "RUVs", ruv_control_rule = "all_features"),
         if (lipid) list(ruv_k_per_assay = per_assay) else list(ruv_k = k, k = if (k > 0L) k))
     steps <- ux3_steps(kind)
-    steps$ruv <- ux3_step("ruv_step", outcomes)
-    steps$ruv$operation <- operation
-    factors <- paste0("W", seq_len(k))
-    formula <- if (lipid) "~ 0 + group" else paste(c("~ 0 + group", factors), collapse = " + ")
-    model <- list(model = if (kind == "limpa") "dpcDE" else "limma", formula_used = formula, eBayes_trend = TRUE,
+    slot <- if (trx) "trx_ruvs" else "ruv"
+    steps[[slot]] <- ux3_step(if (trx) steps$trx_ruvs$state else "ruv_step", outcomes)
+    steps[[slot]]$operation <- operation
+    factors <- paste0(if (trx) "W_" else "W", seq_len(k), recycle0 = TRUE)
+    formula <- if (lipid) "~ 0 + group" else paste(c("~ 0 + group", if (batch) "batch", factors), collapse = " + ")
+    model <- list(model = if (kind == "limpa") "dpcDE" else if (trx) "edgeR_QL" else "limma", formula_used = formula, eBayes_trend = TRUE,
         eBayes_robust = TRUE, treat_applied = FALSE)
-    if (!lipid) model <- c(model, list(w_terms = as.list(factors), k = k, ruv_mode = if (k > 0L) "covariates" else "none",
+    if (!lipid && !trx) model <- c(model, list(w_terms = as.list(factors), k = k, ruv_mode = if (k > 0L) "covariates" else "none",
         tested_matrix = if (k > 0L) "uncorrected" else "normalised"))
     study <- function(...) c(ux3_study(...), "", "Unwanted variation (RUV):", "-------------------------",
-        "* Methods text: Stale sentence of an earlier run.")
-    paste(ux3_render(kind, "all", steps = steps, model = model, study = study, rich = lipid), collapse = " ")
+        "* Methods text: Stale sentence of an earlier run.",
+        if (count) c("", "Protein Filtering Summary:", "--------------------------", "* Proteins after RUV filtering: 321"))
+    paste(ux3_render(kind, "all", steps = steps, model = model, study = study, rich = lipid, da = da), collapse = " ")
 }
 
 test_that("each report tells a RUV design that found no factor from one that was applied and from no RUV", {
@@ -715,5 +720,56 @@ test_that("each report tells a RUV design that found no factor from one that was
             expect_match(two, "uncorrected abundance matrix", fixed = TRUE, info = kind)
             expect_match(two, "group + W1 + W2", fixed = TRUE, info = kind)
         }
+    }
+})
+
+# The grid search of earlier versions, which no new design ran.
+ux3_grid_words <- "preliminary group-only|composite score|grid tested|no grid of percentages|percentages was searched"
+
+test_that("the RNA report of a new RUV design that ran describes that design, not the earlier grid search", {
+    for (rule in c("num_sv_be", "user")) for (k in 1:2) {
+        text <- ux3_design_run("trx", k, rule = rule)
+        info <- paste(rule, k)
+        expect_match(text, "Unwanted variation was estimated with RUVs (Risso et al., 2014), using", fixed = TRUE, info = info)
+        expect_match(text, paste(k, "factor(s) were used"), fixed = TRUE, info = info)
+        expect_match(text, "included as covariates in the differential model", fixed = TRUE, info = info)
+        expect_match(text, paste0("group + W_1", if (k == 2L) " + W_2"), fixed = TRUE, info = info)
+        expect_no_match(text, ux3_grid_words, info = info)
+        expect_no_match(text, "Stale sentence|inferred empirical", info = info)
+        alone <- ux3_design_run("trx", k, rule = rule, da = FALSE)
+        expect_match(alone, "Unwanted variation was estimated with", fixed = TRUE, info = info)
+        expect_match(alone, "used for display only", fixed = TRUE, info = info)
+        expect_no_match(alone, paste0(ux3_grid_words, "|included as covariates"), info = info)
+    }
+})
+
+test_that("a batch design prints the batch that was fitted, and the batch alone does not read as a failure", {
+    term <- "The batch entered in the design is a term of the differential model."
+    failed <- "could not be applied|no correction was made|none was estimated|found no unwanted factor|batch_in_model"
+    for (kind in names(ux3_templates)) {
+        lipid <- kind %in% c("lipid", "metab")
+        alone <- ux3_design_run(kind, 0L, design = "batch_in_model")
+        expect_match(alone, "group + batch", fixed = TRUE, info = kind)
+        expect_match(alone, "No removal of unwanted variation was asked for", fixed = TRUE, info = kind)
+        expect_match(alone, term, fixed = TRUE, info = kind)
+        expect_no_match(alone, failed, info = kind)
+        if (kind != "trx" && kind != "limpa") expect_match(alone, "none were asked for; the batch entered in the design is in the model", fixed = TRUE, info = kind)
+        both <- ux3_design_run(kind, 2L, design = "groups_all_features_batch")
+        expect_match(both, "group + batch", fixed = TRUE, info = kind)
+        expect_match(both, term, fixed = TRUE, info = kind)
+        expect_no_match(both, ux3_grid_words, info = kind)
+        if (lipid) expect_match(both, "group \\+ batch. plus each assay", info = kind)
+        without <- ux3_design_run(kind, 0L, design = "batch_in_model", da = FALSE)
+        expect_match(without, "No removal of unwanted variation was asked for", fixed = TRUE, info = kind)
+        expect_no_match(without, "is a term of the differential model|no correction was made", info = kind)
+    }
+})
+
+test_that("the protein count after RUV does not call factors in the model a batch correction", {
+    for (kind in c("dia", "lfq", "tmt")) {
+        in_model <- ux3_design_run(kind, 2L, count = TRUE)
+        expect_match(in_model, "321 proteins remained", fixed = TRUE, info = kind)
+        expect_match(in_model, "Their uncorrected values were tested, with the factors in the model.", fixed = TRUE, info = kind)
+        expect_no_match(in_model, "Following RUV-III batch correction", info = kind)
     }
 })
