@@ -13,6 +13,7 @@ pr_import <- function(app) {
   e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
   guiEntryInstallUniprotCache(e2e_proteomics_project_paths(app$root, app$tag))
   e2e_upload_lane_inputs(driver, app$lane)
+  if (isTRUE(app$lane$use_limpa)) e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = T_)
   e2e_click_process_import(driver, "proteomics")
   e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = T_)
   e2e_complete_prot_design_from_manifest(driver, app$lane, timeout = T_)
@@ -127,6 +128,7 @@ test_that("DIA", {
     pr_step(app$tag, "leftover: new normalisation, no new DA", pr_report(app, "leftover-new-normalisation"))
     pr_da(app)
     pr_finish(app, "B-factors-without-new-save", save = FALSE)
+    pr_finish(app, "B2-factors-saved", save = TRUE)
   })
   expect_true(TRUE)
 })
@@ -178,6 +180,7 @@ test_that("DIA with limpa", {
     pr_step(app$tag, "leftover: new normalisation, no new DA", pr_report(app, "leftover-new-normalisation"))
     pr_da(app)
     pr_finish(app, "B-factors-without-new-save", save = FALSE)
+    pr_finish(app, "B2-factors-saved", save = TRUE)
     pr_reset(app)
     pr_limpa_norm(app, "groups_all_features")
     pr_da(app)
@@ -240,9 +243,13 @@ test_that("label-free with a hidden factor, leftovers and the two page messages"
     pr_step(app$tag, "leftover: new normalisation", pr_report(app, "leftover-new-normalisation"))
     pr_da(app)
     pr_finish(app, "B-none-without-new-save", save = FALSE)
+    pr_finish(app, "B2-none-saved", save = TRUE)
     pr_step(app$tag, "locked settings file", {
       settings <- file.path(app$source, "study_parameters.txt")
       Sys.chmod(settings, "0444"); pr_report(app, "locked-settings", record = FALSE); Sys.chmod(settings, "0644")
+    })
+    pr_step(app$tag, "read-only scripts folder", {
+      Sys.chmod(app$source, "0555"); pr_report(app, "read-only-folder", record = FALSE); Sys.chmod(app$source, "0755")
     })
     pr_step(app$tag, "locked publication copy", {
       settings <- list.files(app$summary, pattern = "^study_parameters[.]txt$", recursive = TRUE, full.names = TRUE)
@@ -250,9 +257,6 @@ test_that("label-free with a hidden factor, leftovers and the two page messages"
       for (file in settings) { Sys.chmod(file, "0444"); Sys.chmod(dirname(file), "0555") }
       pr_report(app, "locked-publication-copy", record = FALSE)
       for (file in settings) { Sys.chmod(dirname(file), "0755"); Sys.chmod(file, "0644") }
-    })
-    pr_step(app$tag, "read-only scripts folder", {
-      Sys.chmod(app$source, "0555"); pr_report(app, "read-only-folder", record = FALSE); Sys.chmod(app$source, "0755")
     })
     pr_step(app$tag, "re-import", {
       e2e_switch_workflow_tab(app$driver, "proteomics", "setup_import")

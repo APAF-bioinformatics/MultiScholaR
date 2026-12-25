@@ -53,9 +53,9 @@ pr_button <- function(app, action) {
   pr_clear(app$driver)
   e2e_click_testid(app$driver, id, timeout = 60000L)
   Sys.sleep(4); e2e_wait_for_idle(app$driver, timeout = T_); Sys.sleep(4)
-  pr_say(app$tag, "NOTES after ", action, ": ", substr(pr_notes(app$driver), 1, 900))
+  pr_say(app$tag, "NOTES after ", action, ": ", substr(pr_notes(app$driver), 1, 1600))
 }
-pr_docx <- function(app) list.files(app$summary, pattern = "[.]docx$", recursive = TRUE, full.names = TRUE)
+pr_docx <- function(app) grep("analysis_record", list.files(app$summary, pattern = "[.]docx$", recursive = TRUE, full.names = TRUE), value = TRUE, invert = TRUE)
 # Press Generate Report; print the page's notices, whether a new Word file appeared and, if so, its text.
 pr_report <- function(app, label, record = TRUE) {
   before <- if (length(pr_docx(app))) file.mtime(pr_docx(app)) else NULL
