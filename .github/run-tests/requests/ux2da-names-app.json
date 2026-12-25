@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX audit fix lane da: app journey with sample names without digits, fix against da-b",
+  "label": "ux2da-names-app",
+  "package_commit": "a4ca41fba1be18a70dc9e99d82f1bee3d82f443e",
+  "base_commit": "479151958e31f3b2999db201feb07d9c4b433c42",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-da-app-prot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
