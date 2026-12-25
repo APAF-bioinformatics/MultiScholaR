@@ -400,7 +400,8 @@ kit277State <- function(api, probe) {
 #' design_matrix.tab (as test-kit247-design-resave.R's `kit247ExportedDesign`).
 kit277ExportedDesign <- function(probe, edit) {
     source <- probe$paths$source_dir
-    target <- file.path(tempfile("k277-export-"))
+    # Inside the project: a folder outside it is asked about first (G1-07), which these scenarios are not about.
+    target <- tempfile("k277-export-", tmpdir = if (identical(basename(dirname(source)), "scripts")) dirname(dirname(source)) else source)
     dir.create(target)
     files <- list.files(source, pattern = "^(design_matrix|data_cln.*|contrast_strings|assay_manifest|column_mapping|config)\\.(tab|txt|json|ini)$")
     file.copy(file.path(source, files), target)
@@ -416,11 +417,9 @@ kit277Import <- function(api, lane, folder, taxon = 9606L, organism = "Homo sapi
         api$set(list(`design_matrix-import_dir_text` = folder, `design_matrix-import_taxon_id` = taxon,
             `design_matrix-import_organism_name` = organism))
         kit277Click(api, "design_matrix-confirm_import")
-        kit277Click(api, "design_matrix-foreign_design_confirm") # G1-07: the folder lies outside the project
     } else {
         api$set(list(`design-import_dir` = folder))
         kit277Click(api, "design-confirm_import")
-        kit277Click(api, "design-foreign_design_confirm") # G1-07: the folder lies outside the project
     }
 }
 
