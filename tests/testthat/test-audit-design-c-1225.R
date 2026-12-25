@@ -10,7 +10,7 @@ aud_new <- function(lane_id, until, actions) {
   kit247Lane(lane_id, until, function(api, probe) {
     prot <- identical(probe$lane$omic_type, "proteomics")
     tab <- if (prot) "design_matrix-" else "design-"
-    a <- list(api = api, probe = probe, prot = prot, tab = tab)
+    a <- list2env(list(api = api, probe = probe, prot = prot, tab = tab)) # shared by the helpers
     a$b <- function(name) paste0(tab, "builder-", name)
     a$set <- function(...) { v <- list(...); names(v) <- a$b(names(v)); api$set(v) }
     a$click <- function(name) kit247Click(api, a$b(name))
@@ -95,8 +95,8 @@ aud_new <- function(lane_id, until, actions) {
       if (kind == "swap") a$swap(x, y); if (kind == "plain") a$rename(x, "plain name")
       if (kind == "rotation") { a$rename(x, "tmprot"); a$rename(y, x); a$rename(z, y); a$rename("tmprot", z) } }
     a$again <- function(when) { api$set(stats::setNames(list(if (prot) "setup" else "import"), api$tabs)); probe$clear_notes(); probe$steps$import$run(api); kit247Click(api, if (prot) "setup_import-process_data" else "import-process_import"); probe$flush()
-      api$set(stats::setNames(list("design"), api$tabs)); a$notes(paste(when, "data imported")); a$reference <- a$print_of(a$bus_table("data_tbl")); a$set(formula_string = "~ 0 + group"); aud_say(when, "listed:", a$runs(), "| comparisons:", a$lines()) }
-    a$undo <- function(when) { probe$clear_notes(); a$reset("last_save"); a$notes(paste(when, "UNDO")); aud_say(when, "after Undo listed:", a$runs(), "| comparisons:", a$lines()) }
+      api$set(stats::setNames(list("design"), api$tabs)); a$notes(paste(when, "data imported")); a$reference <- a$print_of(a$bus_table("data_tbl")); a$set(formula_string = "~ 0 + group"); aud_say(when, "listed:", paste(a$runs(), collapse = " "), "| comparisons:", a$lines()) }
+    a$undo <- function(when) { probe$clear_notes(); a$reset("last_save"); a$notes(paste(when, "UNDO")); aud_say(when, "after Undo listed:", paste(a$runs(), collapse = " "), "| comparisons:", a$lines()) }
     a$more <- function() a$contrast(names(a$groups0)[[2L]], names(a$groups0)[[1L]])
     api$set(stats::setNames(list("design"), api$tabs))
     aud_try("scenario", actions(a))
@@ -360,12 +360,14 @@ aud_test("P-case-variants", {
 
 
 aud_kinds <- c("swap", "rotation", "plain")
+# proteomics: the folder is opened in a project that has its data (the harness builds no builder without)
+aud_open_at <- if (startsWith(aud_lane, "prot")) "import" else "import_refusal"
 aud_dir <- function(code) { home <- environment(kit247Lane); original <- get("guiEntryFixtureDir", home); on.exit(assign("guiEntryFixtureDir", original, home))
   dir <- tempfile("aud-new-"); dir.create(dir); file.copy(list.files(original(guiEntryLane(aud_lane)), full.names = TRUE), dir); assign("guiEntryFixtureDir", function(lane) dir, home)
   seed <- file.path(dir, guiEntryLane(aud_lane)$seed_file); code(function(edit) writeLines(edit(readLines(seed)), seed)) }
 
 # S: saved in the project, the data imported again (same or changed file), then Undo or the list as shown, then Save
-aud_test("S-imported-again", for (kind in aud_kinds) for (what in c("same", "changed")) for (way in c("undo", "listed")) aud_dir(function(change) {
+aud_test("S-imported-again", for (kind in aud_kinds) for (what in strsplit(Sys.getenv("MULTISCHOLAR_AUD_WHAT", "same,changed"), ",")[[1L]]) for (way in c("undo", "listed")) aud_dir(function(change) {
   w <- paste(kind, what, way)
   aud_new(aud_lane, "import", function(a) { a$fill(); a$kind(kind); a$save(w); a$truth(paste(w, "first save"), a$reference); a$record(paste(w, "first save"))
     if (what == "changed") change(function(l) l[-length(l)])
@@ -375,7 +377,7 @@ aud_test("S-imported-again", for (kind in aud_kinds) for (what in c("same", "cha
 # T: the saved folder opened in a new project: Undo at once; or saved, data imported, Undo; or renamed again first
 aud_test("T-folder", for (kind in aud_kinds) { kept <- new.env()
   aud_new(aud_lane, "import", function(a) { a$fill(); a$kind(kind); a$save(kind); kept$folder <- a$folder(); kept$reference <- a$reference; kept$groups <- a$groups0 })
-  for (way in c("undo at once", "saved then data", "renamed then data")) { w <- paste(kind, way); aud_new(aud_lane, "import_refusal", function(a) {
+  for (way in c("undo at once", "saved then data", "renamed then data")) { w <- paste(kind, way); aud_new(aud_lane, aud_open_at, function(a) {
     a$groups0 <- kept$groups; a$import(kept$folder, w); a$truth(paste(w, "opened"), kept$reference); a$record(paste(w, "opened")); a$set(formula_string = "~ 0 + group")
     if (way == "undo at once") { a$undo(w); a$more(); a$save(w); a$truth(paste(w, "saved"), kept$reference); a$record(w) } else {
       if (way == "renamed then data") a$rename(kept$groups[[2L]][[3L]], "later name")
@@ -386,7 +388,7 @@ aud_test("T-folder", for (kind in aud_kinds) { kept <- new.env()
 aud_test("U-old-folder", for (kind in c("none", "swap")) { kept <- new.env()
   aud_new(aud_lane, "import", function(a) { a$fill(); a$kind(kind); a$save(kind); kept$reference <- a$reference; kept$groups <- a$groups0
     kept$folder <- a$folder(function(d) { f <- file.path(d, "manifest.json"); m <- jsonlite::read_json(f); m$sample_renames <- NULL; jsonlite::write_json(m, f, auto_unbox = TRUE, pretty = TRUE) }) })
-  aud_new(aud_lane, "import_refusal", function(a) { a$groups0 <- kept$groups; w <- paste("old", kind); a$import(kept$folder, w); a$truth(paste(w, "opened"), kept$reference); a$record(paste(w, "opened")); a$set(formula_string = "~ 0 + group")
+  aud_new(aud_lane, aud_open_at, function(a) { a$groups0 <- kept$groups; w <- paste("old", kind); a$import(kept$folder, w); a$truth(paste(w, "opened"), kept$reference); a$record(paste(w, "opened")); a$set(formula_string = "~ 0 + group")
     a$undo(paste(w, "right after opening")); a$more(); a$save(w); a$truth(paste(w, "saved"), kept$reference); a$record(paste(w, "saved"))
     a$again(w); a$undo(paste(w, "after data")); a$save(paste(w, "after data")); a$truth(paste(w, "after data"), a$reference); a$record(paste(w, "after data"))
     a$import(kept$folder, paste(w, "WAY OUT")); aud_say(w, "WAY OUT listed:", a$runs(), "| comparisons:", a$lines()); a$truth(paste(w, "WAY OUT"), kept$reference); a$undo(paste(w, "WAY OUT")); a$more(); a$save(paste(w, "WAY OUT")); a$truth(paste(w, "WAY OUT saved"), kept$reference) }) })
@@ -409,7 +411,7 @@ aud_test("W-damaged", { kept <- new.env()
       f <- file.path(d, "manifest.json"); m <- jsonlite::read_json(f); r <- m$sample_renames
       m$sample_renames <- switch(n, r[1L], stats::setNames(rep(r[1L], 2L), names(r)), unname(r), list(nobody = "somebody"), "text", r, list(a = "", b = NULL))
       jsonlite::write_json(m, f, auto_unbox = TRUE, pretty = TRUE); if (n == 6) writeLines(utils::head(readLines(f), -2L), f) })) })
-  for (n in names(kept$make)) aud_new(aud_lane, "import_refusal", function(a) { a$groups0 <- kept$groups; a$import(kept$make[[n]], n); a$record(paste(n, "opened")); a$truth(paste(n, "opened"), kept$reference); a$set(formula_string = "~ 0 + group")
+  for (n in names(kept$make)) aud_new(aud_lane, aud_open_at, function(a) { a$groups0 <- kept$groups; a$import(kept$make[[n]], n); a$record(paste(n, "opened")); a$truth(paste(n, "opened"), kept$reference); a$set(formula_string = "~ 0 + group")
     a$more(); a$save(n); a$record(paste(n, "saved")); a$again(n); a$undo(n); a$save(paste(n, "end")); a$truth(paste(n, "END"), a$reference) }) })
 
 # X: ordinary journeys, no renames: the files on disk, to be compared with staging's
