@@ -1412,3 +1412,12 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
   a <- .apr_project6(fx, version, lane_id, "exch", "same"); point(a); b <- .apr_reopen(a, "-1"); .apr_watch(b); .apr_step(b, "session loaded", .apr_load_now(b, known, "earlier session")); own(b, "same window"); e2e_stop_driver(b$driver)
   expect_true(TRUE)
 })
+# ---- seventh round, fifth part: a sample removed (gone) or two renamed (late) in the earlier version after the session; the folder analysed again without and with the session loaded before ----
+.apr_case_again12 <- function(version, lane_id, kind) test_that(paste("APRV12", version, lane_id, kind), {
+  skip_if_no_e2e_browser(); fx <- .apr_fixture2(version, lane_id, kind); known <- list(old = .apr_old_da(fx)); point <- function(s) file.copy(file.path(fx, "first.json"), file.path(s$source_dir, "filtered_session_latest.json"), overwrite = TRUE); right <- NULL
+  own <- function(b, when) .apr_step(b, paste(when, "own folder, analysis"), { .apr_imp(b, b$source_dir, when); .apr_confirm(b); Sys.sleep(5); e2e_wait_for_idle(b$driver, timeout = 240000L); .apr_heard(b, paste(when, "import settled")); cat("APR", b$label, when, "page:", .apr_page(b), "\n"); .apr_truth(b, paste(when, "after the import"), fx); .apr_qc_norm(b); .uxm_tab(b, "da"); got <- .apr_run(b, when); .apr_who(b, got, known, when); if (is.null(right)) right <<- got })
+  a <- .apr_project6(fx, version, lane_id, kind, "fresh"); b <- .apr_reopen(a, "-1"); .apr_watch(b); .apr_truth(b, "as the earlier version left it", fx); own(b, "no session loaded"); e2e_stop_driver(b$driver); known$folder <- right
+  a <- .apr_project6(fx, version, lane_id, kind, "loaded"); point(a); b <- .apr_reopen(a, "-1"); .apr_watch(b); .apr_step(b, "session loaded", { .apr_load_now(b, known, "earlier session"); .apr_truth(b, "after loading the session", fx) }); e2e_stop_driver(b$driver)
+  b <- .apr_reopen(a, "-2"); .apr_watch(b); own(b, "next window"); e2e_stop_driver(b$driver)
+  expect_true(TRUE)
+})
