@@ -986,6 +986,8 @@ FormatDEDetails <- function(numbers) {
   declared <- numbers$report_facts$ruv_declared
   matrix_text <- MultiScholaR:::reportDaMatrixText(declared, numbers$ruv_applied, numbers$normalisation_method,
     per_assay = TRUE)
+  if (MultiScholaR:::reportRecorded(formula_string_val)) formula_string_val <-
+    MultiScholaR:::reportBatchFormula(formula_string_val, declared)
   formula_text <- if (!MultiScholaR:::reportRecorded(formula_string_val)) "that is not recorded" else
     if (!MultiScholaR:::reportRuvFactorsInModel(declared)) paste0("'", formula_string_val, "'") else
       paste0("'", formula_string_val, "' plus each assay's RUV factors")

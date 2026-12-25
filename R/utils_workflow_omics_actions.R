@@ -33,6 +33,8 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
     delivered <- function() {
         run$index <- run$index + 1L
         if (run$index <= length(run$actions)) return(start())
+        # A step that saved has run since one was dropped, so that notice is no longer true.
+        if (!is_picture(list(actions = run$actions))) shiny::removeNotification("workflow_step_dropped")
         done <- run$done
         run$actions <- NULL
         if (is.function(done)) done()

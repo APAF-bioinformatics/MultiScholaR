@@ -343,7 +343,7 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
         workflow_data$state_update_trigger
         workflow_data$tab_status
         if (is.function(qc_trigger)) qc_trigger()
-        if (has_data() && isTRUE(waiting$for_data)) {
+        if (isTRUE(waiting$for_data) && has_data()) {
             waiting$for_data <- FALSE
             appeared(shiny::isolate(appeared()) + 1L)
         }
