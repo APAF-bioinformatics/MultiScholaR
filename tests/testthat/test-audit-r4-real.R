@@ -76,10 +76,11 @@ r4_omics <- function(omic, tag, parameters, zero = FALSE, batch = FALSE, da = TR
     owner_fn <- r4$kit129OmicsOwner; environment(owner_fn) <- list2env(list(kit129OmicsObject = maker), parent = r4)
     fx <- owner_fn(omic, env = environment())
     binding <- omicsDeclarationBindings()[[omic]]
+    begun <- fx$owner$current_state
     first <- withWorkflowStateScope(fx$owner, function() getWorkflowStateReference(fx$owner))
     if (is.null(parameters)) source <- withWorkflowStateScope(fx$owner, function() getWorkflowStateReference(fx$owner)) else {
         ruv <- r4$kit129Quiet(runWorkflowOmicsReferenceRuv(binding, fx$owner, parameters, list())); source <- ruv$reference }
-    if (undone) { withWorkflowStateScope(fx$owner, function() selectDIAStateReference(fx$owner, first)); source <- first }
+    if (undone) { withWorkflowStateScope(fx$owner, function() selectWorkflowStateReference(fx$owner, begun)); source <- first }
     if (da) r4$kit129Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, fx$owner, source, list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), fx$contrasts))
     r4_report(fx$owner, omic, tag, paste0(omic, "_report.rmd"))
 }
