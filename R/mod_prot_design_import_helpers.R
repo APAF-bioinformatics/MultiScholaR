@@ -544,23 +544,6 @@ adoptProtDesignImportedTable <- function(workflowData) {
   invisible(NULL)
 }
 
-#' The folder's names in the mapping and its record on the bus, as `readOmicsDesignImport()` gives the wide omics.
-#' @noRd
-adoptProtDesignFolderRecord <- function(workflowData, importPath) {
-  folder <- omicsDesignFolderMapping(shiny::isolate(workflowData$column_mapping), importPath)
-  workflowData$column_mapping <- folder$mapping
-  workflowData$design_renames <- folder$record
-  invisible(NULL)
-}
-
-#' A folder whose design and data are the ones held: the Design page still takes the folder's names, table and design.
-#' @noRd
-adoptProtDesignUnchangedFolder <- function(workflowData, importPath, groupOrder, designImported) {
-  adoptProtDesignFolderRecord(workflowData, importPath)
-  adoptProtDesignImportedTable(workflowData)
-  signalOmicsDesignImported(designImported, workflowData, groupOrder)
-}
-
 #' The import's commit (KIT-247: `runProtDesignImportConfirmationFlow` decides first); `cut` sets the previous design's
 #' later states aside after the commit. KIT-368: `designImported` is the design tab's import signal, set once the
 #' import is committed so that the builder adopts the imported design (NULL signals nothing).

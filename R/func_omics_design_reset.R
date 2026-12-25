@@ -152,6 +152,23 @@ omicsDesignFolderMapping <- function(mapping, importPath) {
     list(mapping = mapping, record = record)
 }
 
+#' The folder's names in the mapping and its record on the bus, as `readOmicsDesignImport()` gives the wide omics.
+#' @noRd
+adoptProtDesignFolderRecord <- function(workflowData, importPath) {
+  folder <- omicsDesignFolderMapping(shiny::isolate(workflowData$column_mapping), importPath)
+  workflowData$column_mapping <- folder$mapping
+  workflowData$design_renames <- folder$record
+  invisible(NULL)
+}
+
+#' A folder whose design and data are the ones held: the Design page still takes the folder's names, table and design.
+#' @noRd
+adoptProtDesignUnchangedFolder <- function(workflowData, importPath, groupOrder, designImported) {
+  adoptProtDesignFolderRecord(workflowData, importPath)
+  adoptProtDesignImportedTable(workflowData)
+  signalOmicsDesignImported(designImported, workflowData, groupOrder)
+}
+
 #' Take the rename record out of a design folder's `manifest.json`, leaving its other entries.
 #' @noRd
 dropOmicsDesignFolderRenames <- function(folder) {
