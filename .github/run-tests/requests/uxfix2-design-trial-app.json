@@ -1,0 +1,28 @@
+{
+ "requested_by": "ux-fix2 design lane: trial merge, Design app lanes and designio reload app file",
+ "label": "uxfix2-design-trial-app",
+ "package_commit": "4a4f553330064427ee7e278840b812175dfe82db",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-design.R",
+  "test-e2e-ux-fix2-designio-b-reload.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-e2e-ux-fix2-design.R": 120,
+  "test-e2e-ux-fix2-designio-b-reload.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
