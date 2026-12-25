@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audi-stg-f-lipid",
+  "label": "audi-stg-f-lipid",
+  "package_commit": "3d363ecb0ebf10a8e5588bf58de1644bf0057b4b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-g-1226.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "lipid_canonical",
+    "MULTISCHOLAR_AUD_ONLY": "F,N"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
