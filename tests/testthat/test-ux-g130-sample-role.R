@@ -593,3 +593,27 @@ test_that("(fourth audit) the import note asks about a solvent name without a ty
         "for them. The imported design does not mark them, so they are analysed as before. To give one a type, open the",
         "Design page, set it and press Save Design."))
 })
+
+# The fifth audit.
+test_that("(fifth audit) an import forgets the names it does not hold", {
+    kept <- new.env()
+    kept$runs <- c("renamed", "A1")
+    omicsRememberImported(list(kept_ordinary = kept), data.frame(Run = c("Pool_1", "A1"), group = c("A", "A")))
+    expect_identical(kept$runs, "A1")
+})
+
+test_that("(fifth audit) the summaries say how many groups are not compared", {
+    design <- g130Pooled()
+    expect_identical(omicsGroupCountText(design, "group"), "3, of which 1 pooled or QC (not compared)")
+    expect_identical(omicsGroupCountText(design[1:12, ], "group"), 2L)
+    design$sample_role <- NULL
+    expect_identical(omicsGroupCountText(design, "group"), 3L)
+    # a pooled sample inside a compared group takes nothing from the count
+    design <- g130Pooled()
+    design$group[13:15] <- "A"
+    expect_identical(omicsGroupCountText(design, "group"), 2L)
+    meta <- list(class = "LipidomicsAssayData", design_matrix = g130Pooled(), assay_rows = 3L,
+        slots = list(group_id = "group", sample_id = "Run", lipid_id_column = "id"))
+    shown <- as.character(omicQcMetadataSummaryUi(meta, omicGuiConfig("lipidomics")))
+    expect_match(paste(shown, collapse = " "), "3, of which 1 pooled or QC (not compared)", fixed = TRUE)
+})

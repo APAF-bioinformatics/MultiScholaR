@@ -704,3 +704,48 @@ test_that("KIT-368 (I368-04): in the proteomics frame an imported design reaches
         expect_identical(as.character(design$group[match(imported$Run, design$Run)]), imported$group)
     })
 })
+
+# VAL-1253 (fifth audit): in proteomics too, an "ordinary" answer does not reach other data with the same sample names,
+# nor survive Reset all.
+test_that("(fifth audit) proteomics: after new data or Reset all, samples moved to a Pool group are asked about again", {
+    for (way in c("new data", "reset all")) {
+        kit368Events()
+        runs <- paste0("S", 1:8)
+        first <- kit368ProtOwner("kit368-kept-first", runs)
+        second <- kit368ProtOwner("kit368-kept-second", runs)
+        reference <- shiny::reactiveVal(first$reference)
+        provider <- function() resolveDIAOwnedValue(reference())
+        attr(provider, "dia_reference") <- reference
+        signal <- shiny::reactiveVal(NULL)
+        imported <- kit368Design(runs, rep(c("Ctrl", "Trt"), each = 4L))
+        imported$sample_role <- "sample"
+        suppressMessages(shiny::testServer(mod_omic_design_builder_server, args = list(data_tbl = provider,
+            config_list = shiny::reactiveVal(first$settings), column_mapping = shiny::reactiveVal(first$mapping),
+            config = omicGuiConfig("proteomics"), design_imported = signal), {
+            session$userData$dia_capacity_manager <- first$manager
+            session$flushReact()
+            session$setInputs(sample_role_runs = "S1", sample_role_type = "sample", set_sample_role = 1L)
+            if (way == "new data") {
+                session$userData$dia_capacity_manager <- second$manager
+                reference(second$reference)
+            } else {
+                session$setInputs(reset_scope = "all", reset_changes = 1L)
+                session$setInputs(confirm_reset = 1L)
+            }
+            session$flushReact()
+            expect_null(shiny::isolate(design_matrix())$sample_role, info = way)
+            kit368Import(signal, imported, c("Ctrl", "Trt"))
+            session$flushReact()
+            session$setInputs(new_factor = "Pool")
+            session$setInputs(add_factor = 1L)
+            session$setInputs(selected_runs = c("S1", "S2"), factor1_select = "Pool", factor2_select = "",
+                factor3_select = "", replicate_start = 1L)
+            session$setInputs(assign_metadata = 1L)
+            session$flushReact()
+            design <- shiny::isolate(design_matrix())
+            moved <- design[match(c("S1", "S2"), design$Run), ]
+            expect_identical(as.character(moved$group), c("Pool", "Pool"), info = way)
+            expect_identical(as.character(moved$sample_role), c(NA_character_, NA_character_), info = way)
+        }))
+    }
+})
