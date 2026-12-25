@@ -1,0 +1,61 @@
+name: Audit desktop b shell only
+# The desktop window's own code with a stub in place of R; nothing is built or uploaded but logs and pictures.
+on:
+  push:
+    branches: [audit-desktop-b-merged-1224]
+    paths: [.github/ux-desktop/shell-plan.txt]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          sudo apt-get update -qq; sudo apt-get install -y -qq --no-install-recommends xvfb xauth openbox xdotool wmctrl imagemagick x11-utils dbus dbus-x11 libgtk-3-0 libnss3 libgbm1 libasound2 fonts-dejavu-core > /dev/null
+          git worktree add -q "$RUNNER_TEMP/base" 47ae2d9bb
+          for d in "$PWD" "$RUNNER_TEMP/base"; do
+            cd "$d/packaging/electron"; npm ci --no-audit --no-fund > /dev/null; node node_modules/electron/install.js || true
+            mkdir -p runtime/bin; printf '#!/bin/sh\nexec "%s" "%s" "$@"\n' "$(command -v node)" "$GITHUB_WORKSPACE/.github/ux-desktop/stub-r.js" > runtime/bin/Rscript; chmod +x runtime/bin/Rscript
+          done
+      - run: |
+          set +e
+          export UX_OUT="$GITHUB_WORKSPACE/ux-out"; mkdir -p "$UX_OUT"
+          run() { source .github/ux-desktop/display.sh 1920 1080; timeout -k 5 450 dbus-run-session -- node .github/ux-desktop/shell.js "$1/packaging/electron" "$2" "$3"; }
+          for s in waiting; do run "$PWD" head $s; done
+          python3 .github/ux-desktop/guard.py ux-out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shell-linux, path: ux-out, retention-days: 7 }
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 45
+    defaults: { run: { shell: pwsh } }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          git worktree add -q "$env:RUNNER_TEMP\base" 47ae2d9bb
+          $node = (Get-Command node).Source
+          $src = 'using System;using System.Diagnostics;using System.Text;public static class P{public static int Main(string[] a){var b=new StringBuilder("\"STUB\"");foreach(var x in a)b.Append(" \"").Append(x).Append("\"");var i=new ProcessStartInfo("NODE",b.ToString());i.UseShellExecute=false;var p=Process.Start(i);p.WaitForExit();return p.ExitCode;}}'
+          $src = $src.Replace('STUB', "$env:GITHUB_WORKSPACE\.github\ux-desktop\stub-r.js".Replace('\','\\')).Replace('NODE', $node.Replace('\','\\'))
+          Set-Content "$env:RUNNER_TEMP\p.cs" $src
+          foreach ($d in $env:GITHUB_WORKSPACE, "$env:RUNNER_TEMP\base") {
+            Set-Location "$d\packaging\electron"; npm ci --no-audit --no-fund | Out-Null; node node_modules\electron\install.js
+            New-Item -ItemType Directory -Force runtime\R\bin | Out-Null
+            & "$env:SystemRoot\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo "/out:$d\packaging\electron\runtime\R\bin\Rscript.exe" "$env:RUNNER_TEMP\p.cs"
+          }
+      - run: |
+          $env:UX_OUT = "$env:GITHUB_WORKSPACE\ux-out"; New-Item -ItemType Directory -Force $env:UX_OUT | Out-Null
+          foreach ($s in 'waiting') { node .github\ux-desktop\shell.js "$env:GITHUB_WORKSPACE\packaging\electron" head $s }
+          python .github/ux-desktop/guard.py ux-out
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shell-windows, path: ux-out, retention-days: 7 }

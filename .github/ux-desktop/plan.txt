@@ -1,0 +1,3 @@
+linux: n-marks n-omics n-save
+windows: n-share
+# last check, first attempt
