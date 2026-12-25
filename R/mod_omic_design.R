@@ -147,10 +147,11 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     design_imported <- shiny::reactiveVal(NULL)
     # A design save that the closing of the app cut off is undone when the project is next opened.
     shiny::observe({
-        if (isTRUE(recoverOmicsDesignSet(experiment_paths$source_dir))) {
+        recovered <- recoverOmicsDesignSet(experiment_paths$source_dir)
+        if (isTRUE(recovered) || !is.null(attr(recovered, "unfinished"))) {
             shiny::showNotification(paste("The last save of the design did not finish (the app was closed while it was",
-                "writing). The earlier design files have been put back: save the design again."), type = "warning",
-                duration = NULL)
+                "writing).", attr(recovered, "unfinished") %||% "The earlier design files have been put back.",
+                "Save the design again."), type = "warning", duration = NULL)
         }
     })
     plugins$import(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger, config, design_imported)

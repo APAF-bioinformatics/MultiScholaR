@@ -302,18 +302,30 @@ omicsDesignSameFile <- function(a, b) {
 }
 
 #' A design save that was cut off while its files were being moved (the app was closed) is undone: the earlier files
-#' are put back. Returns TRUE when something was put back.
+#' are put back. Returns TRUE when the earlier files were put back; FALSE otherwise, with the attribute `unfinished`
+#' (the sentence to show) when a cut-off save was found and there were none, or not all could be put back.
 #' @noRd
 recoverOmicsDesignSet <- function(sourceDir) {
     if (length(sourceDir) != 1L || !dir.exists(sourceDir)) return(invisible(FALSE))
     works <- list.files(sourceDir, pattern = "^design-write-", full.names = TRUE)
     works <- works[file.exists(file.path(works, "moving"))]
+    restored <- FALSE
+    unfinished <- NULL
     for (work in works) {
         unlink(file.path(sourceDir, readLines(file.path(work, "moving"), warn = FALSE)))
         earlier <- list.files(file.path(work, "before"), full.names = TRUE)
-        if (all(file.copy(earlier, sourceDir, overwrite = TRUE))) unlink(work, recursive = TRUE)
+        copied <- file.copy(earlier, sourceDir, overwrite = TRUE)
+        if (!all(copied)) {
+            unfinished <- sprintf(paste("Not all earlier design files could be put back (%s). They are kept in the",
+                "project folder's '%s'."), paste(basename(earlier)[!copied], collapse = ", "),
+                file.path(basename(work), "before"))
+            next
+        }
+        unlink(work, recursive = TRUE)
+        if (length(earlier)) restored <- TRUE else unfinished <- "There were no earlier design files to put back."
     }
-    invisible(length(works) > 0L)
+    if (!is.null(unfinished)) return(invisible(structure(FALSE, unfinished = unfinished)))
+    invisible(restored)
 }
 
 #' The earlier design set, kept in the project folder; a failure to copy is said.

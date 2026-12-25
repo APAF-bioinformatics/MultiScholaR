@@ -314,7 +314,10 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             tested_components <- readDIAStateMetadata(manager, results$source)$data$components
             matching <- identical(current_components[c("protein_quant_table", "design_matrix", "protein_id_table")],
               tested_components[c("protein_quant_table", "design_matrix", "protein_id_table")])
-            if (matching) {
+            # Old results are shown only beside what they were fitted with, and only while the project's result files
+            # are theirs.
+            if (matching && !isTRUE(manager$.context$session_results_differ) &&
+                diaSessionResultsBelong(results, session_data, reopened$formula)) {
             da_data$da_results_list <- results
             da_data$analysis_complete <- TRUE
             workflow_data$da_analysis_results_list <- results
@@ -326,9 +329,20 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             shiny::updateSelectInput(session, "da_significance_method", selected = daResultsSignificanceMethod(results))
             shiny::updateNumericInput(session, "treat_lfc_cutoff", value = results$parameters$lfc)
             } else {
+              dropDIAStoredDaResults(manager)
               da_data$da_results_list <- NULL
               da_data$analysis_complete <- FALSE
               workflow_data$da_analysis_results_list <- NULL
+              shiny::showNotification(diaSessionResultsNotShownText(), type = "warning", duration = NULL)
+            }
+          } else {
+            # a session saved before any analysis: results already on the page are not this session's
+            da_data$da_results_list <- NULL
+            da_data$analysis_complete <- FALSE
+            workflow_data$da_analysis_results_list <- NULL
+            if (isTRUE(manager$.context$session_results_differ) || (!is.null(experiment_paths$da_output_dir) &&
+                length(list.files(experiment_paths$da_output_dir, recursive = TRUE)))) {
+              shiny::showNotification(diaSessionResultsNotShownText(), type = "warning", duration = NULL)
             }
           }
           # The state update below refills the box with the loaded configuration's formula.
