@@ -12,7 +12,15 @@ last_qc <- if (limpa) list("protein", "Peptide Count Filter", "protein_qc-peptid
 
 # what every text, plot and table box holds, after every tab was opened once
 boxes <- function(x, label) {
-  try(uxWalk(x$driver, function(driver, state) NULL))
+  # what a person can see on each page: the output is on the shown tab, not hidden by Shiny, and holds text or a drawing
+  seen <- list()
+  look <- function(driver, state) {
+    Sys.sleep(1.5)
+    now <- tryCatch(jsonlite::fromJSON(js(x, "JSON.stringify(Array.from(document.querySelectorAll('.shiny-bound-output')).filter(function(e){return e.checkVisibility({visibilityProperty:true,opacityProperty:true})&&e.getBoundingClientRect().height>4&&!/shiny-output-error/.test(e.className);}).map(function(e){var i=e.querySelector('img');return [e.id,(e.innerText||'').replace(/\\s+/g,' ').trim().slice(0,200),i&&i.complete&&i.naturalWidth>4?String(i.naturalWidth)+'x'+i.naturalHeight+':'+i.src.length+':'+i.src.slice(-24):'',String(e.querySelectorAll('svg').length)];}))"), simplifyVector = FALSE), error = function(e) list())
+    for (one in now) if (nzchar(one[[2L]]) || nzchar(one[[3L]]) || one[[4L]] != "0") seen[[one[[1L]]]] <<- unlist(one[-1L])
+  }
+  try(uxWalk(x$driver, look))
+  jsonlite::write_json(seen, file.path(out, paste0("visible-", label, ".json")), auto_unbox = TRUE, pretty = TRUE)
   settle(x, 60)
   value <- js(x, "JSON.stringify(Array.from(document.querySelectorAll('.shiny-bound-output')).map(function(e){var t=(e.textContent||'').replace(/\\s+/g,' ').trim();return [e.id,(e.className.match(/shiny-(text|html|plot|image)-output|datatables|html-widget/)||[''])[0],t.length,t.slice(0,160),e.querySelectorAll('img,svg,canvas,table').length];}))")
   writeLines(as.character(value), file.path(out, paste0("boxes-", label, ".json")))
