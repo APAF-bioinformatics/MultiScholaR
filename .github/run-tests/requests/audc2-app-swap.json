@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audc2-app-swap",
+  "label": "audc2-app-swap",
+  "package_commit": "b1eaa98fa77dc29df7991b1376bd87a045ce5b43",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-c-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUC": "proteomics:prot_lfq:swap",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
