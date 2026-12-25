@@ -492,3 +492,30 @@ adRadio <- function() c(adBase(h$read_e2e_manifest()[["prot_dia_limpa"]]), uxGoO
   c1 = function(x) { adRunNorm(x); adLook(x, "c1_after_norm"); adNorm(x); adPress(x, "Skip the correlation filter (keep all samples)", "correlation_filtered"); adLook(x, "c2_skipped_ruv_pending") },
   c3 = function(x) { adNorm(x, NULL); adSet(x, "ruv_mode", "skip"); adLook(x, "c3_skip_ruv"); adDa(x); adEnrich(x, "c4_enriched") },
   c5 = function(x) { adNorm(x, NULL); h$e2e_click_norm_export(x$driver, "proteomics"); Sys.sleep(10); auNote("export: ", paste(uxNotes(x$driver), collapse = " || ")); adRunNorm(x); adLook(x, "c5_norm_again_after_export", notice = FALSE) })))
+
+# second round: the shipped RUV choices by their real names, the empty filter followed by the DA press, and a changed QC step
+adSum <- function(x) auNote("FILTER RESULTS: ", adText(x, adN("correlation_filter_summary")))
+adTryDa <- function(x) { auDaTab(x); x$driver$run_js("document.querySelectorAll('.shiny-notification-close').forEach(function(b){b.click();});")
+  r <- x$driver$get_js(sprintf("(function(){var e=document.getElementById(%s);if(!e||e.disabled){return 'disabled';}e.click();return 'pressed';})()", uxJ(adDaId("run_da_analysis")))); seen <- character()
+  for (i in 1:40) { Sys.sleep(1); seen <- unique(c(seen, uxNotes(x$driver))) }
+  auNote("\n>> Run DA Analysis: ", r, " | state ", adState(x), " | notices in 40 s: ", paste(seen, collapse = " || "), "\nDA STATUS: ", adText(x, adDaId("da_status"))); uxView(x$driver, paste0("tryda_", as.integer(Sys.time()))) }
+adFilter <- function(x, at) { adNorm(x); adSet(x, "min_pearson_correlation_threshold", at); adPress(x, "Apply Correlation Filter", "correlation_filtered", wait = 15); adSum(x) }
+adDia2 <- function() c(adBase(h$read_e2e_manifest()[["prot_dia"]]), uxGoOn(list(
+  a1 = function(x) adRunNorm(x),
+  a3 = function(x) { adFilter(x, 1); adLook(x, "e1_filter_at_1", notice = FALSE); adTryDa(x); uxEnrTab(x); adLook(x, "e1b_after_da_press", notice = FALSE) },
+  a4 = function(x) { adFilter(x, 0.5); adLook(x, "e2_filter_at_05") },
+  a5 = function(x) { adNorm(x, NULL); adSet(x, "ruv_design", "groups_all_features"); adRunNorm(x); adLook(x, "e3_ruv_corrected"); adNorm(x); adPress(x, "Skip the correlation filter (keep all samples)", "correlation_filtered"); adLook(x, "e4_skipped"); adDa(x); adEnrich(x, "e5_enriched") })))
+adLimpa2 <- function() c(adBase(h$read_e2e_manifest()[["prot_dia_limpa"]]), uxGoOn(list(
+  b1 = function(x) { adRunNorm(x); adOptions(x); adLook(x, "f1_after_norm"); adFilter(x, 0.5); adLook(x, "f2_filtered_default_ruv_pending") },
+  b2 = function(x) { adNorm(x, NULL); adSet(x, "ruv_design", "none"); adLook(x, "f3_none_chosen"); adNorm(x, NULL); adSet(x, "ruv_design", "groups_all_features"); adLook(x, "f4_pending_again"); adNorm(x); adPress(x, "Compute RUV-III Covariates", "ruv_covariates"); adLook(x, "f5_covariates") },
+  b3 = function(x) { adDa(x); adEnrich(x, "f6_enriched") },
+  b4 = function(x) { adNorm(x, NULL); h$e2e_click_norm_export(x$driver, "proteomics"); Sys.sleep(10); uxIdle(x$driver, duration = 5000, timeout = 300000L); uxEnrReopen(x); auNote("reopened"); adPress(x, "Load Filtered Session"); auDaTab(x); adPress(x, "Load Filtered Session"); uxAsShipped(FALSE); adLook(x, "f7_loaded", notice = FALSE) })))
+adRadio2 <- function() c(adBase(h$read_e2e_manifest()[["prot_dia_limpa"]]), uxGoOn(list(
+  c1 = function(x) { adNorm(x, NULL); adSet(x, "ruv_mode", "skip"); adRunNorm(x); adFilter(x, 1); adLook(x, "g1_filter_at_1", notice = FALSE); adTryDa(x) },
+  c2 = function(x) { adFilter(x, 0.5); adLook(x, "g2_filter_at_05", notice = FALSE); adNorm(x, NULL); h$e2e_click_norm_export(x$driver, "proteomics"); Sys.sleep(12); uxIdle(x$driver, duration = 5000, timeout = 300000L) },
+  c3 = function(x) { qc <- function(i) h$e2e_input_id("proteomics", "qc", i); h$e2e_switch_workflow_tab(x$driver, "proteomics", "quality_control", timeout = uxTimeout)
+    h$e2e_set_input_and_idle(x$driver, qc("qc_tabs_lfq"), "Protein QC", timeout = uxTimeout); h$e2e_set_input_and_idle(x$driver, qc("protein_qc-protein_filter_tabs"), "Between-Sample Normalisation", timeout = uxTimeout)
+    h$e2e_click_input_id(x$driver, qc("protein_qc-normalisation-apply_protein_normalisation"), timeout = uxTimeout); Sys.sleep(20); uxIdle(x$driver, duration = 5000, timeout = 300000L); auNote("\n>> Between-sample normalisation again | state ", adState(x), " | ", paste(uxNotes(x$driver), collapse = " || "))
+    h$e2e_set_input_and_idle(x$driver, qc("protein_qc-protein_filter_tabs"), "Peptide Count Filter", timeout = uxTimeout); h$e2e_click_input_id(x$driver, qc("protein_qc-peptide_count-apply_peptide_count"), timeout = uxTimeout); Sys.sleep(20); uxIdle(x$driver, duration = 5000, timeout = 300000L); auNote("\n>> Peptide count again | state ", adState(x), " | ", paste(uxNotes(x$driver), collapse = " || "))
+    adRunNorm(x); adLook(x, "g3_qc_changed_norm_run_session_saved", notice = FALSE); adPress(x, "Load Filtered Session"); adLook(x, "g4_after_load", notice = FALSE) },
+  c4 = function(x) { adDa(x); adEnrich(x, "g5_enriched") })))

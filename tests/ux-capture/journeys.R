@@ -574,9 +574,9 @@ uxRoute <- function(route) {
     shell = list(stages = uxShellStages(), extra = uxShellExtraStages(manifest[["prot_lfq"]])),
     chooser = list(stages = uxChooserStages(manifest[["prot_dia"]]), real = uxChooserRealStages(manifest[["prot_dia"]]), env = list(UX_TEST_MODE_OFF = "1", UX_SHIPPED_RUV = "1")),
     applet = list(stages = uxAppletStages(), applet = TRUE),
-    real_dia = list(stages = adDia(), env = list(UX_SHIPPED_RUV = "1", UX_GOST_DOUBLE = "1")),
-    real_limpa = list(stages = adLimpa(), env = list(UX_SHIPPED_RUV = "1", UX_GOST_DOUBLE = "1")),
-    real_limparadio = list(stages = adRadio(), env = list(UX_GOST_DOUBLE = "1")),
+    real_dia = list(stages = adDia2(), env = list(UX_SHIPPED_RUV = "1", UX_GOST_DOUBLE = "1")),
+    real_limpa = list(stages = adLimpa2(), env = list(UX_SHIPPED_RUV = "1", UX_GOST_DOUBLE = "1")),
+    real_limparadio = list(stages = adRadio2(), env = list(UX_GOST_DOUBLE = "1")),
     real_human = list(stages = uxRealHumanStages()),
     real_yeast = list(stages = uxRealYeastStages()),
     stop("unknown route: ", route)
