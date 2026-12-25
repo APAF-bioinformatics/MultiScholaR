@@ -55,6 +55,23 @@ uxpHeld <- function(fixture) {
     copy
 }
 
+# A real project's session archive carries no design file, and its analysis holds the id of its design table.
+uxpDesigned <- function(envir = parent.frame(), design = "A", identity = NULL) {
+    fixture <- uxfOwner(envir)
+    if (!is.null(identity)) writeLines(identity, file.path(fixture$paths$source_dir, "session_project_id.txt"))
+    withDIAStateScope(fixture$manager, function() {
+        reference <- saveDIAOwnedValue(data.frame(Run = "s1", group = design), "design-cleaned-data", fixture$manager)
+        snapshot <- fixture$manager$.context$snapshot
+        snapshot$design_current <- reference
+        publishDIAStateHead(fixture$manager$.context, snapshot)
+    })
+    norm <- new.env(parent = emptyenv())
+    uxaNormaliseWith(fixture, norm, "quantile")
+    uxaExport(fixture, norm)
+    fixture$archive <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
+    fixture
+}
+
 test_that("a project reopens its own session after it has normalised again, asking first", {
     uxfShiny()
     fixture <- uxpExported()
@@ -140,23 +157,6 @@ test_that("a project with another analysis and an extra figure refuses the sessi
     expect_identical(uxpOpen(paths, archive, replace = TRUE)$status, "refused")
     expect_identical(uxpTree(paths), before)
 })
-
-# A real project's session archive carries no design file, and its analysis holds the id of its design table.
-uxpDesigned <- function(envir = parent.frame(), design = "A", identity = NULL) {
-    fixture <- uxfOwner(envir)
-    if (!is.null(identity)) writeLines(identity, file.path(fixture$paths$source_dir, "session_project_id.txt"))
-    withDIAStateScope(fixture$manager, function() {
-        reference <- saveDIAOwnedValue(data.frame(Run = "s1", group = design), "design-cleaned-data", fixture$manager)
-        snapshot <- fixture$manager$.context$snapshot
-        snapshot$design_current <- reference
-        publishDIAStateHead(fixture$manager$.context, snapshot)
-    })
-    norm <- new.env(parent = emptyenv())
-    uxaNormaliseWith(fixture, norm, "quantile")
-    uxaExport(fixture, norm)
-    fixture$archive <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
-    fixture
-}
 
 test_that("an empty project takes the same archive again without a design file, and no other analysis", {
     uxfShiny()

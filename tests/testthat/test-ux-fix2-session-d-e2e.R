@@ -7,14 +7,14 @@ library(testthat)
 .uxd_values <- function(driver, ids) lapply(stats::setNames(nm = ids), function(id) driver$get_value(input = id))
 
 # The options of both pages, each read with its tab shown.
-.uxd_pages <- function(driver, omic, norm_ids, da_tab, da_ids) {
+.uxd_pages <- function(driver, omic, norm_ids, da_tab, da_ids, norm_tab = "norm") {
   read <- function(tab, ids) {
     e2e_switch_workflow_tab(driver, omic, tab, timeout = 240000L)
     Sys.sleep(5)
     e2e_wait_for_idle(driver, timeout = 240000L)
     .uxd_values(driver, ids)
   }
-  c(read("norm", norm_ids), read(da_tab, da_ids))
+  c(read(norm_tab, norm_ids), read(da_tab, da_ids))
 }
 
 .uxd_wait_for_file <- function(path) {
@@ -235,12 +235,12 @@ test_that("E2E-UXD proteomics: a new import after a load shows the page defaults
   on.exit(e2e_stop_driver(first), add = TRUE)
   e2e_with_failure_artifacts(first, label, {
     to_quality_control(first)
-    e2e_switch_workflow_tab(first, omic, "norm", timeout = 240000L)
+    e2e_switch_workflow_tab(first, omic, "normalization", timeout = 240000L)
     e2e_set_input_and_idle(first, input("norm", "norm_method"), "quantile", timeout = 240000L)
     e2e_run_prot_normalization_export(first, timeout = 900000L)
     e2e_wait_for_step_status(first, omic, "normalization", "complete", timeout = 900000L)
     differential(first)
-    e2e_switch_workflow_tab(first, omic, "norm", timeout = 240000L)
+    e2e_switch_workflow_tab(first, omic, "normalization", timeout = 240000L)
     .uxd_wait_for_file(file.path(paths$source_dir, "filtered_session_latest.json"))
   })
   e2e_stop_driver(first)
@@ -251,7 +251,7 @@ test_that("E2E-UXD proteomics: a new import after a load shows the page defaults
   e2e_with_failure_artifacts(second, paste0(label, "-again"), {
     e2e_click_testid(second, "btn-reuse-project", timeout = 60000L)
     e2e_wait_for_idle(second, timeout = 240000L)
-    fresh <- .uxd_pages(second, omic, norm_ids, "differential_expression", da_ids)
+    fresh <- .uxd_pages(second, omic, norm_ids, "differential_expression", da_ids, "normalization")
     e2e_switch_workflow_tab(second, omic, "differential_expression", timeout = 240000L)
     .uxd_press_load_prot <- function() {
       e2e_click_da_load_session(second, omic)
@@ -269,9 +269,9 @@ test_that("E2E-UXD proteomics: a new import after a load shows the page defaults
       e2e_wait_for_idle(second, timeout = 600000L)
     }
     .uxd_press_load_prot()
-    loaded <- .uxd_pages(second, omic, norm_ids, "differential_expression", da_ids)
+    loaded <- .uxd_pages(second, omic, norm_ids, "differential_expression", da_ids, "normalization")
     to_quality_control(second)
-    after <- .uxd_pages(second, omic, norm_ids, "differential_expression", da_ids)
+    after <- .uxd_pages(second, omic, norm_ids, "differential_expression", da_ids, "normalization")
     .uxd_report(omic, fresh, loaded, after)
     e2e_run_prot_normalization_export(second, timeout = 900000L)
     e2e_wait_for_step_status(second, omic, "normalization", "complete", timeout = 900000L)

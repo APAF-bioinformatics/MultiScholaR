@@ -1,0 +1,75 @@
+library(testthat)
+
+# A figure listed by two of the set-aside's sources moves once, in each family; a refused correlation filter says why.
+for (file in c("test-ux-fix-export.R", "test-ux-fix-export-audit.R", "test-ux-fix2-session-prot.R")) {
+  for (e in parse(testthat::test_path(file))) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
+  }
+}
+
+test_that("a file listed twice is set aside once", {
+  root <- normalizePath(withr::local_tempdir(), winslash = "/")
+  figure <- file.path(root, "step_combined_plots.png")
+  writeLines("figure", figure)
+  aside <- setAsideOmicsSessionFiles(stats::setNames(c("lipid_qc/step_combined_plots.png", "run/step_combined_plots.png"),
+    c(figure, figure)), root)
+  expect_false(file.exists(figure))
+  expect_identical(list.files(aside$folder, recursive = TRUE), "lipid_qc/step_combined_plots.png")
+  aside$rollback()
+  expect_identical(readLines(figure), "figure")
+})
+
+for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
+  omic <- omic
+  area <- c(lipidomics = "lipid_qc", metabolomics = "metabolite_qc", transcriptomics = "gene_qc")[[omic]]
+
+  test_that(paste(omic, "- Load and replace moves a combined-plots figure of the run folder once"), {
+    root <- normalizePath(withr::local_tempdir(), winslash = "/")
+    paths <- list(source_dir = file.path(root, "scripts"), da_output_dir = file.path(root, "da"))
+    paths[[paste0(area, "_dir")]] <- file.path(root, area)
+    paths$time_dir <- file.path(root, area, "20261226_000000")
+    for (directory in paths) dir.create(directory, recursive = TRUE, showWarnings = FALSE)
+    writeLines("figure", file.path(paths$time_dir, "step_combined_plots.png"))
+    store <- normalizePath(withr::local_tempdir(), winslash = "/")
+    archived <- file.path(store, "archived-config.ini")
+    writeLines("[a]", archived)
+    imported <- list(manager = list(.context = list(store = list(directory = store))),
+      dependencies = list(list(destination = "source/config.ini", path = archived)))
+    restored <- restoreTrxSessionFiles(imported, paths, replace = TRUE, omic_type = omic, saved = Sys.time() - 3600)
+    expect_false(file.exists(file.path(paths$time_dir, "step_combined_plots.png")))
+    expect_length(list.files(restored$folder, "combined_plots", recursive = TRUE), 1L)
+  })
+})
+
+test_that("proteomics - an earlier session loads with Load and replace, and again in a new window, past such a figure", {
+  uxfShiny()
+  fixture <- uxpExported()
+  paths <- fixture$paths
+  paths$time_dir <- file.path(paths$protein_qc_dir, "20261226_000000")
+  dir.create(paths$time_dir)
+  archive <- uxpHeld(fixture)
+  for (window in c("first", "new window")) {
+    figure <- file.path(paths$time_dir, "step_combined_plots.png")
+    writeLines(paste("a figure made after the export,", window), figure)
+    Sys.setFileTime(figure, Sys.time() + 3600)
+    asked <- uxpOpen(paths, archive)
+    expect_identical(asked$status, "asked", info = asked$message)
+    loaded <- uxpOpen(paths, archive, replace = TRUE)
+    expect_identical(loaded$status, "loaded", info = loaded$message)
+    expect_false(file.exists(figure))
+  }
+})
+
+test_that("a correlation filter with no normalised data says why", {
+  testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL),
+    removeNotification = function(...) invisible(NULL), .package = "shiny")
+  said <- character()
+  result <- applyOmicNormCorrelation(list(min_pearson_correlation_threshold = 0.5),
+    list(state_manager = WorkflowState$new(audit_enabled = FALSE)),
+    list2env(list(ruv_complete = FALSE, normalization_complete = TRUE, ruv_run_inputs = list())),
+    function(line) said <<- c(said, line), list(binding = list(binding = list(omic_type = "lipidomics", prefix = "lipid"))))
+  expect_false(result)
+  errors <- grep("^ERROR in correlation filtering:", said, value = TRUE)
+  expect_length(errors, 1L)
+  expect_match(errors, "holds no normalised data", fixed = TRUE)
+})

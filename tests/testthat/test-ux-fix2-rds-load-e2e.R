@@ -90,8 +90,9 @@ library(testthat)
     parameters <- readLines(file.path(p$source_dir, "study_parameters.txt"), warn = FALSE)
     list(lines = gsub("/[^ ]*/", "<dir>/", lines), tables = stats::setNames(unname(tools::md5sum(file.path(p$da_output_dir, files))), files),
       ruv = grep("RUV|nwanted", parameters, value = TRUE),
-      parameters = gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>",
-        gsub("/[^ ]*/", "<dir>/", gsub(paste(labels, collapse = "|"), "<project>", parameters))))
+      # Without the step numbers ("[2. ...]"), which count the steps recorded by the session that wrote the file.
+      parameters = gsub("^\\[[0-9]+[.] ", "[", gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>",
+        gsub("/[^ ]*/", "<dir>/", gsub(paste(labels, collapse = "|"), "<project>", parameters)))))
   }
   # Choose a file, press Load and answer the question.
   load_rds <- function(driver, file) {
