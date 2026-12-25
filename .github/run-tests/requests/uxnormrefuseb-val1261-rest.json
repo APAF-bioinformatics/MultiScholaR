@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX normrefuse-b VAL-1261: updated guard tests and the two QC module files not in the affected list; against staging",
+  "label": "uxnormrefuseb-val1261-rest",
+  "package_commit": "877e25215838cf680d7569f1c30ef0fdcedc4d79",
+  "base_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+  "tools_ref": "877e25215838cf680d7569f1c30ef0fdcedc4d79",
+  "tests": [
+    "test-omics-norm-state-guards.R",
+    "test-module-ci-metab-qc.R",
+    "test-module-ci-trx-app.R",
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
