@@ -5,7 +5,7 @@ name: Audit norm refusal
 
 on:
   push:
-    branches: [audit-normrefuse-c-1225]
+    branches: [ux-fix2-normrefuse-b-1224-app-dbl]
     paths: [.github/workflows/audit-normrefuse.yml, .github/ux-desktop/routes.js]
 
 permissions:
