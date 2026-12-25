@@ -319,6 +319,9 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
         # A filter pressed while Finalize QC draws its figure would change the table its summary counts.
         if (omicQcFinalising(session, binding$prefix)) return(workflowShowRefusal(workflowPressRefusalText("Finalize QC step")))
         if (workflowPressRefused(session, own = "intensity_filter")) return(invisible(NULL))
+        if (omicQcFilterAlreadyDone(binding, workflow_data$state_manager, paste0(binding$prefix, "_intensity_filtered"))) {
+            return(invisible(NULL))
+        }
         shiny::showNotification(texts[["intensity_working"]], id = working, duration = NULL)
         tryCatch({
             # KIT-075: the counts come from the declaration's result and the figure from the committed state read for
