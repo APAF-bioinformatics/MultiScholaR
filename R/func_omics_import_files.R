@@ -240,12 +240,12 @@ omicsImportDecimalMark <- function(path, delim, layout, columns, force = FALSE) 
         note("comma", "comma", which(vapply(found, function(x) {
             has(x, "comma") && !has(x, "plain_comma")
         }, logical(1))))
-    } else {
-        measure <- other & omicsImportMeasureNames(headers)
-        note("point", "dot", setdiff(which(!measure & vapply(found, function(x) {
-            has(x, "dot") && !has(x, "plain_dot")
-        }, logical(1))), result$unread))
     }
+    # A point that could separate thousands was read as a decimal. Beside decimal commas only a left-out column can hold
+    # one, and it can still be ticked or picked by a name pattern. The page shows the line for ticked columns only.
+    points <- which(vapply(found, function(x) has(x, "dot") && !has(x, "plain_dot"), logical(1)))
+    note("point", "dot", setdiff(if (identical(result$mark, ",")) intersect(points, which(other)) else points,
+        result$unread))
     result
 }
 
@@ -318,13 +318,6 @@ omicsImportUngroup <- function(data, positions) {
     data
 }
 
-#' Names of masses, retention times and scores. They are written with three decimals, so a left-out one of these is
-#' not asked about.
-#' @noRd
-omicsImportMeasureNames <- function(headers) {
-    grepl("m/z|m\\.z|mz|mass|mw|rt|retention|score|similarity|s/n|product", tolower(headers))
-}
-
 #' Whether every number of a column could be a number with a point between thousands, read as a decimal: below 1000,
 #' and either whole (25.000 is read as 25) or from 1 up with at most three decimals. One other number settles it.
 #' @noRd
@@ -339,14 +332,12 @@ omicsImportCouldBeThousands <- function(values) {
 #' only a column's own numbers say whether it is looked at, and only its own cells whether it is named. Number columns
 #' that could hold thousands are read again as text; columns read as text are looked at as they are.
 #' @noRd
-omicsImportPointNotes <- function(data, path, delim, layout, columns) {
+omicsImportPointNotes <- function(data, path, delim, layout) {
     headers <- names(data)
-    left_out <- omicsNonSampleColumns(headers, columns) | omicsStatisticColumns(layout$preamble, length(headers))
-    asked <- !(left_out & omicsImportMeasureNames(headers))
     cells <- vector("list", length(headers))
-    text <- which(asked & vapply(data, is.character, logical(1)))
+    text <- which(vapply(data, is.character, logical(1)))
     cells[text] <- lapply(text, function(i) data[[i]])
-    again <- which(asked & vapply(data, function(x) is.numeric(x) && omicsImportCouldBeThousands(x), logical(1)))
+    again <- which(vapply(data, function(x) is.numeric(x) && omicsImportCouldBeThousands(x), logical(1)))
     # 25.000 and 3.000 are whole numbers once read, so the bytes are asked whether any number was written so.
     if (length(again) && omicsImportHasThreeDecimals(path)) {
         types <- rep("-", length(headers))
@@ -378,7 +369,7 @@ omicsImportCheckNumbers <- function(data, path, delim, layout, columns, decimal)
     } else if (decimal$looked) {
         decimal$notes
     } else {
-        omicsImportPointNotes(data, path, delim, layout, columns)
+        omicsImportPointNotes(data, path, delim, layout)
     }
     rbind(notes, omicsImportSpacedNumbers(data, columns))
 }

@@ -593,10 +593,44 @@ test_that("G1: only the columns that could hold thousands are read a second time
     read[[length(read) + 1L]] <<- col_types
     utils::read.delim(file, colClasses = "character", check.names = FALSE)[strsplit(col_types, "")[[1L]] == "c"]
   }, .package = "vroom")
-  notes <- omicsImportPointNotes(data, path, "\t", layout, "msdial")
+  notes <- omicsImportPointNotes(data, path, "\t", layout)
   # VIP holds 0.87 and Alignment ID and Name are text already: KO_1 and KO_2 alone are read.
   expect_identical(read, list("---cc"))
   expect_identical(notes$column, "KO_1")
+})
+
+# A table whose left-out columns hold numbers that could be thousands.
+audit_hand <- function() {
+  x <- data.frame(`Alignment ID` = c("F1", "F2"), Name = c("a", "b"), RT = c("25.000", "3.000"),
+    KO_1 = c("5", "7"), check.names = FALSE)
+  audit_write(x, "hand.txt")
+}
+audit_pattern <- function() {
+  x <- data.frame(`Alignment ID` = c("F1", "F2"), Name = c("a", "b"), Reference_1 = c("1.100", "2.200"),
+    KO_1 = c("5,25", "7,5"), check.names = FALSE)
+  audit_write(x, "pattern.txt")
+}
+audit_hand_line <- "Numbers are read with a decimal point: 25.000 in column RT is read as 25. Check that this is right."
+audit_pattern_line <- paste("Numbers are read with a decimal point: 1.100 in column Reference_1 is read as 1.1. Check",
+  "that this is right.")
+
+test_that("N1: a left-out mass, score or time column that is ticked by hand is named", {
+  result <- audit_preview("metabolomics", audit_hand())$import_result
+  expect_identical(result$sample_columns, "KO_1")
+  expect_identical(omicImportNumberNoteLines(result$number_notes, c("RT", "KO_1")), audit_hand_line)
+  expect_identical(omicImportNumberNoteLines(result$number_notes, "KO_1"), character())
+  # The same when the cells were looked through because of a comma elsewhere.
+  path <- audit_lines("Alignment ID\tName\tScore\tKO_1", "F1\ta, b\t1.100\t5,5", "F2\tc\t2.200\t7", name = "s.txt")
+  notes <- audit_preview("metabolomics", path)$import_result$number_notes
+  expect_true("Score" %in% notes$column[notes$kind == "point"])
+})
+
+test_that("N2: beside decimal commas, a left-out column with points that a pattern picks is named", {
+  preview <- audit_preview("metabolomics", audit_pattern())
+  picked <- resolveOmicsImportSampleColumns(preview$assay_data, "custom", "Ref|KO", preview$import_result)
+  expect_identical(picked, c("Reference_1", "KO_1"))
+  expect_identical(omicImportNumberNoteLines(preview$import_result$number_notes, picked), audit_pattern_line)
+  expect_identical(omicImportNumberNoteLines(preview$import_result$number_notes, "KO_1"), character())
 })
 
 # Made-up tables with known values: every way of writing a sample beside every kind of other column. A sample whose
@@ -614,8 +648,9 @@ audit_property <- function(tables) {
     charge = function() pick(c("1", "2", "3")), Count = function() pick(as.character(0:12)),
     Fragments = function() pick(c("184,104,125", "99,100,101")), Position = function() pick(c("9,12", "11", "7")))
   writing <- function() {
-    kind <- sample(c("thousands", "zero endings", "decimals", "whole"), 1)
-    digits <- if (kind == "decimals") sample(0:4, 1) else 0L
+    kind <- sample(c("thousands", "zero endings", "decimals", "whole", "comma decimals"), 1,
+      prob = c(0.23, 0.23, 0.22, 0.22, 0.1))
+    digits <- if (kind == "decimals") sample(0:4, 1) else if (kind == "comma decimals") sample(1:2, 1) else 0L
     top <- sample(c(30, 999, 9999, 30000, 2e6), 1)
     if (kind == "thousands") {
       truth <- round(stats::runif(rows, 1, top))
@@ -627,7 +662,7 @@ audit_property <- function(tables) {
     written <- if (kind %in% c("thousands", "zero endings")) {
       formatC(truth, format = "f", digits = 0, big.mark = ".", decimal.mark = ",")
     } else {
-      formatC(truth, format = "f", digits = digits)
+      formatC(truth, format = "f", digits = digits, decimal.mark = if (kind == "comma decimals") "," else ".")
     }
     list(truth = truth, written = written)
   }
@@ -639,7 +674,10 @@ audit_property <- function(tables) {
     names(x)[1] <- "Alignment ID"
     for (name in sample(names(neighbours), sample(0:3, 1))) x[[name]] <- neighbours[[name]]()
     truth <- list()
-    for (s in samples) {
+    # Columns the app leaves out by their names, which the user can tick or pick with a name pattern.
+    left_out <- setdiff(c("RT", "Score", "mz", "Reference_1"), names(x))
+    left_out <- left_out[stats::runif(length(left_out)) < 0.3]
+    for (s in c(samples, left_out)) {
       one <- writing()
       truth[[s]] <- one$truth
       x[[s]] <- one$written
@@ -658,18 +696,21 @@ audit_property <- function(tables) {
     # What is ticked at first, and a choice of the user's among the columns that can be ticked.
     offered <- union(result$sample_columns, names(data)[vapply(data, is.numeric, logical(1))])
     chosen <- offered[stats::runif(length(offered)) < 0.6]
-    differs <- samples[!vapply(samples, function(s) {
+    picked <- resolveOmicsImportSampleColumns(data, "custom", "KO|WT|Ref|RT|Score|mz", result)
+    differs <- Filter(function(s) {
       read <- suppressWarnings(as.numeric(data[[s]]))
-      isTRUE(all.equal(read, truth[[s]]))
-    }, logical(1))]
-    for (ticked in list(result$sample_columns, chosen)) {
+      # A left-out column kept as text that holds no number is refused at Process, not read wrongly.
+      !isTRUE(all.equal(read, truth[[s]])) && (s %in% samples || !all(is.na(read)))
+    }, c(samples, left_out))
+    by_hand <- union(result$sample_columns, intersect(left_out, offered))
+    for (ticked in list(result$sample_columns, chosen, by_hand, picked)) {
       stopped <- length(omicImportMarkRefusal(result$number_marks, ticked)) > 0L
       named <- c(result$number_notes$column[result$number_notes$column %in% ticked],
         result$text_sample_columns$column)
       unsaid <- setdiff(intersect(differs, ticked), named)
       if (length(unsaid) && !stopped) silent <- c(silent, sprintf("table %d: %s", i, paste(unsaid, collapse = " ")))
     }
-    if (!length(differs)) {
+    if (!length(intersect(differs, samples))) {
       right <- right + 1L
       if (any(samples %in% result$number_notes$column)) lined <- lined + 1L
     }
