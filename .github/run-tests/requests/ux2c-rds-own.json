@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 diagnostic: the reopened project loading its own .rds, one journey",
+  "label": "ux2c-rds-own",
+  "package_commit": "5c9c119921c6f738ba8ae38d8c74dd08bf7e8379",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
