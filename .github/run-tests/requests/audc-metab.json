@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audc-metab",
+  "label": "audc-metab",
+  "package_commit": "6adf78ce1b7da2fcd2195b89d119329e4b006bf1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-c-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "metab_lc",
+    "MULTISCHOLAR_AUD_ONLY": "S,T,X"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
