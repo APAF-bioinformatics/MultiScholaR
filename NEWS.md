@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Lipidomics, metabolomics and transcriptomics: a saved design folder made from data without an annotation column can be imported again. Before, the import stopped with "missing value where TRUE/FALSE needed".
  * A refused import into a project that already holds one now keeps every field and result and says so; Save Design no longer drops sections of the project's config.ini.
  * In lipidomics, metabolomics and RNA import, an unreadable file no longer leaves the previously chosen file to be imported in its place; Import now says that the file could not be read.
 
