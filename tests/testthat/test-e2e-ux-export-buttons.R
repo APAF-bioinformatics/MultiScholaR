@@ -215,7 +215,10 @@ library(testthat)
     guiEntryInstallUniprotCache(paths)
     e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
     e2e_wait_for_selector(driver, "prot-tab-design", timeout = 120000L)
+    # Nothing is uploaded here, so wait for the page's server part as an upload does; pressed once.
+    e2e_wait_for_import_ready(driver, e2e_input_id("proteomics", "design", "show_import_modal"))
     e2e_click_testid(driver, "prot-design-import-existing", timeout = 120000L)
+    expect_no_error(e2e_wait_for_selector(driver, "prot-design-import-confirm", timeout = 30000L))
     e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "design", "import_dir_text"), first_paths$source_dir,
       timeout = 60000L)
     e2e_click_testid(driver, "prot-design-import-confirm", timeout = 120000L)

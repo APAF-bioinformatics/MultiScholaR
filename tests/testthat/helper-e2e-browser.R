@@ -224,7 +224,7 @@ e2e_click_testid <- function(
     test_id,
     timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
 ) {
-  if (grepl("-import-(process|existing)$", test_id)) {
+  if (grepl("-import-process$", test_id)) {
     e2e_wait_for_js(driver, script = sprintf("document.querySelector(%s + '.shiny-bound-input') !== null",
       jsonlite::toJSON(e2e_selector(test_id), auto_unbox = TRUE)), timeout = timeout)
   }
