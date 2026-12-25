@@ -339,3 +339,18 @@ aud_test("P-case-variants", {
       if (!is.null(r)) aud_say(kind, f, "rows", nrow(t), "/", nrow(r), "| largest difference:", if (nrow(t) == nrow(r)) { k <- names(t)[[1L]]; r <- r[match(t[[k]], r[[k]]), ]; signif(max(0, unlist(lapply(num, function(n) abs(t[[n]] - r[[n]]))), na.rm = TRUE), 3) }, "| columns only here:", setdiff(names(t), names(r)), "| only in the reference:", setdiff(names(r), names(t))) }
   }))
 })
+
+aud_test("S-swap-saved-then-data-imported-again", {
+  home <- environment(kit247Lane); original <- get("guiEntryFixtureDir", home); on.exit(assign("guiEntryFixtureDir", original, home))
+  for (what in c("the same file", "a changed file")) {
+    dir <- tempfile("aud-new-"); dir.create(dir); file.copy(list.files(original(guiEntryLane(aud_lane)), full.names = TRUE), dir); assign("guiEntryFixtureDir", function(lane) dir, home)
+    aud_new(aud_lane, "import", function(a) {
+      a$fill(); x <- a$groups[[1L]][[1L]]; y <- a$groups[[2L]][[1L]]; a$swap(x, y); a$save("swap"); a$truth("swap saved", a$reference)
+      if (what == "a changed file") { seed <- file.path(dir, guiEntryLane(aud_lane)$seed_file); l <- readLines(seed); writeLines(l[-length(l)], seed) }
+      a$api$set(stats::setNames(list(if (a$prot) "setup" else "import"), a$api$tabs)); a$probe$clear_notes(); a$probe$steps$import$run(a$api); kit247Click(a$api, if (a$prot) "setup_import-process_data" else "import-process_import"); a$notes(what)
+      a$api$set(stats::setNames(list("design"), a$api$tabs)); a$reference <- a$print_of(a$bus_table("data_tbl")); aud_say(what, "comparisons shown:", a$lines()); a$set(formula_string = "~ 0 + group")
+      a$save(paste(what, "imported, saved as listed")); a$truth(paste(what, "saved as listed"), a$reference)
+      if (exists("resetOmicsDesignBuilder", asNamespace("MultiScholaR"))) { a$reset("last_save"); a$notes("undo"); a$save(paste(what, "undo, saved")); a$truth(paste(what, "after undo"), a$reference) }
+    })
+  }
+})

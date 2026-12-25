@@ -85,4 +85,18 @@ aua_main <- function(omic, lane_id) test_that(paste("AUA", omic, lane_id), {
     d <- .uxd_design_file(o); aua(omic, "design:", paste(d$Run, d$group, sep = ":")); aua_norm(o); aua_compare(omic, "opened in a new project, saved again", aua_da(o, "opened"), truth, now) })
   e2e_stop_driver(o$driver); expect_true(TRUE)
 })
-aua_lane <- strsplit(Sys.getenv("MULTISCHOLAR_AUA", "lipidomics:lipid_canonical"), ":")[[1L]]; aua_main(aua_lane[[1L]], aua_lane[[2L]])
+# a swap saved, analysed and exported; the app started again on the project; the session loaded; the Design page then used
+aua_sums <- function(app) { t <- utils::read.delim(.uxd_file(app, "data_cln.tab")); q <- intersect(c("Abundance", "Precursor.Normalised", "Intensity"), names(t)); q <- if (length(q)) q[[1L]] else utils::tail(names(t)[vapply(t, is.numeric, NA)], 1L)
+  v <- tapply(t[[q]], t$Run, sum, na.rm = TRUE); stats::setNames(signif(as.numeric(v), 8), names(v)) }
+aua_restart <- function(omic, lane_id) test_that(paste("AUA restart", omic), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]
+  b <- aua_start("AUArestart", omic, lane); g <- aua_design(b, lane); x <- g[[1L]][[1L]]; y <- g[[2L]][[1L]]
+  aua_rename(b, list(c(x, "t1"), c(y, x), c("t1", y))); aua_save(b, "swap saved"); aua("swapped", x, "and", y); v <- aua_sums(b); d <- .uxd_design_file(b); aua("saved by the user:", paste(d$Run, d$group, v[d$Run], sep = ":"))
+  aua_norm(b); e2e_stop_driver(b$driver)
+  r <- aua_start("", omic, lane, root = b$root, import = FALSE); e2e_run_prot_da(r$driver, timeout = 300000L); try(e2e_wait_for_step_status(r$driver, omic, "differential_analysis", "complete", timeout = 300000L)); aua("restored:", .uxd_notes(r, "restored"))
+  aua_tab(r); aua("design page lists:", .uxd_runs(r), "| comparisons:", .uxd_comparisons(r)); try(aua("reset:", .uxd_reset(r, "last_save"))); .uxd_set(r, "main_tabs", "Contrasts"); aua("after Undo lists:", .uxd_runs(r), "| comparisons:", .uxd_comparisons(r))
+  before <- file.mtime(.uxd_file(r, "design_matrix.tab")); .uxd_click(r, "save_results"); Sys.sleep(8); e2e_wait_for_idle(r$driver, timeout = 180000L); aua("save after Undo:", .uxd_notes(r, "save"), "| window:", .uxd_text(r, ".modal-body"))
+  try(e2e_click_input_id(r$driver, e2e_input_id(omic, "design", "confirm_design_resave"), timeout = 10000L)); Sys.sleep(8); e2e_wait_for_idle(r$driver, timeout = 180000L); aua("confirmed:", .uxd_notes(r, "confirmed"), "| written again:", file.mtime(.uxd_file(r, "design_matrix.tab")) > before)
+  v <- aua_sums(r); d <- .uxd_design_file(r); aua("after the restart:", paste(d$Run, d$group, v[d$Run], sep = ":")); e2e_stop_driver(r$driver); expect_true(TRUE)
+})
+aua_lane <- strsplit(Sys.getenv("MULTISCHOLAR_AUA", "lipidomics:lipid_canonical"), ":")[[1L]]; if (identical(Sys.getenv("MULTISCHOLAR_AUA_RESTART"), "1")) aua_restart(aua_lane[[1L]], aua_lane[[2L]]) else aua_main(aua_lane[[1L]], aua_lane[[2L]])
