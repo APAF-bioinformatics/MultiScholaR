@@ -44,6 +44,7 @@ mod_omic_design_builder_ui <- function(id, config) {
     design <- config$design
     shiny::fluidPage(
         shiny::titlePanel("Design Matrix Builder"),
+        shiny::p(integrationGuiTexts()[["design_pairing_note"]]),
         shiny::fluidRow(
             shiny::column(4,
                 shiny::wellPanel(omicsDesignBuilderTabs(ns, design$tech_rep_note)),

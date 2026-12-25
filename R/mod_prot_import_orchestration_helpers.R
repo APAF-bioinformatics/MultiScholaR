@@ -253,6 +253,8 @@ readProtImportDataWithStatus <- function(
     , messageFn = message
     , showNotification = shiny::showNotification
     , psmRollup = NULL
+    , unreadChannels = NULL
+    , repeatedPlexes = NULL
 ) {
   updateStatus(sprintf("Reading %s data...", toupper(format)))
   logInfo(sprintf("Reading %s data from %s", format, searchResultsPath))
@@ -271,6 +273,8 @@ readProtImportDataWithStatus <- function(
   )
   # KIT-302: the roll-up options of a confirmed PSM import reach the reader only when there are some.
   if (!is.null(psmRollup)) import_arguments$psmRollup <- psmRollup
+  if (!is.null(unreadChannels)) import_arguments$unreadChannels <- unreadChannels
+  if (!is.null(repeatedPlexes)) import_arguments$repeatedPlexes <- repeatedPlexes
   data_import_result <- withCallingHandlers(do.call(importDataByFormat, import_arguments), prot_import_missing_tokens = function(notice) {
     logInfo(conditionMessage(notice))
     showNotification(conditionMessage(notice), type = "warning", duration = 15) # KIT-345 (P16): closes itself

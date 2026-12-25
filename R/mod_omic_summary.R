@@ -415,8 +415,11 @@ omicSummaryCopyStatusText <- function(copied) {
 #' @noRd
 omicSummarySessionStateNote <- function(omicType = "proteomics") {
     button <- switch(omicType, proteomics = "Export Filtered Data Session", lipidomics = , metabolomics = "Export Normalized Data", NULL)
+    tab <- if (identical(omicType, "proteomics")) "Differential Expression" else "Differential Analysis"
     reopen <- if (is.null(button)) "" else
-        sprintf(" To reopen this analysis later, use the session file written by '%s' on the Normalization tab.", button)
+        sprintf(paste(" To continue from the normalised data later, press '%s' on the Normalization tab; then open this",
+            "project, go to '%s' and press 'Load Filtered Session'. The differential analysis must then be run again."),
+            button, tab)
     paste0("\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it.", reopen)
 }
 

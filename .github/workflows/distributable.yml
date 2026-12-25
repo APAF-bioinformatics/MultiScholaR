@@ -698,6 +698,8 @@ jobs:
           status=0
           # KIT-382: the unit tests of the dialog request checks (built-in runner); a failure does not stop the passes.
           node --test packaging/electron/choose-path.test.js || status=1
+          # N1: run by the application's Electron, whose fs.rmSync differs from Node's.
+          (cd packaging/electron && ELECTRON_RUN_AS_NODE=1 npx --no-install electron temp-folder.test.js) || status=1
           lifecycle_pass "test setting off" "" off "" --expect-package-commit "${MSR_PACKAGE_COMMIT:-}" --fault-cases --dialog-cases || status=1
           lifecycle_pass "test setting on" 1 on "" || status=1
           lifecycle_pass "test setting off, ELECTRON_RUN_AS_NODE=1" "" off 1 --expect-run-as-node-variable 1 || status=1
@@ -1345,6 +1347,20 @@ jobs:
           # KIT-382: the unit tests of the dialog request checks (built-in runner); a failure does not stop the passes.
           node --test packaging\electron\choose-path.test.js
           $status0 = $LASTEXITCODE
+          # N1: run by the application's Electron, whose fs.rmSync follows junctions on Windows.
+          Push-Location packaging\electron
+          $env:ELECTRON_RUN_AS_NODE = '1'
+          # Re-audit L2: the installed application's R is started in a temporary folder with spaces, on a volume that
+          # makes no short names (put back after), so that the tests that need both really run.
+          fsutil 8dot3name set $env:SystemDrive 1
+          $env:MSR_TEMP_TEST_NO_SHORT_NAMES = '1'
+          $env:MSR_TEMP_TEST_RSCRIPT = "$env:APP_FOLDER\resources\runtime\R\bin\Rscript.exe"
+          if (-not (Test-Path -LiteralPath $env:MSR_TEMP_TEST_RSCRIPT)) { "no Rscript at $env:MSR_TEMP_TEST_RSCRIPT"; $status0 = 1 }
+          npx --no-install electron temp-folder.test.js
+          if ($LASTEXITCODE -ne 0) { $status0 = $LASTEXITCODE }
+          fsutil 8dot3name set $env:SystemDrive 0
+          Remove-Item Env:ELECTRON_RUN_AS_NODE, Env:MSR_TEMP_TEST_NO_SHORT_NAMES, Env:MSR_TEMP_TEST_RSCRIPT
+          Pop-Location
           node packaging\electron\lifecycle-test.js "Windows, installed per user in the job that built it, windows-2025, test setting off" $env:APP $env:APP_FOLDER --expect-launcher process --expect-test-features off --expect-package-commit "$env:MSR_PACKAGE_COMMIT" --fault-cases --dialog-cases
           $status1 = $LASTEXITCODE
           # KIT-156: again with the test setting (MULTISCHOLAR_TEST_FEATURES=1, packaging/electron/entry.R).

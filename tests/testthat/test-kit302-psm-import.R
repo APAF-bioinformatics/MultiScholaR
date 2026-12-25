@@ -394,7 +394,7 @@ test_that("KIT-302 GUI: the box's options are read from its inputs; the box show
   expect_null(options$mapping)
   expect_null(readProtImportPsmRollupOptions(list(psm_interference = "none"))$interference_cut)
   without <- buildProtImportFormatSpecificOptionsUi("pd_tmt", shiny::NS("m"))
-  expect_match(as.character(without), "Format-specific options not available", fixed = TRUE)
+  expect_match(as.character(without), "Proteome Discoverer protein table: no options to set.", fixed = TRUE)
   box <- as.character(buildProtImportFormatSpecificOptionsUi("pd_tmt", shiny::NS("m"),
     psmInfo = list(kind = "psm", n_matches = 412330, n_plexes = 3)))
   expect_match(box, "412,330 matches from 3 TMT experiments", fixed = TRUE)

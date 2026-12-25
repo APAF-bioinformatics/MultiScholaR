@@ -273,25 +273,45 @@ omicImportMappingSection <- function(ns, import) {
 # The displays.
 # ------------------------------------------------------------------------------------------------
 
-#' The detected format and its confidence, as an alert coloured by the confidence.
+#' The format card: green when the reader found what it needs, red otherwise. No score is shown.
 #' @param labels `config$import$format_labels`; a format without one is "Unknown".
+#' @param sample_columns The sample columns the reader found.
 #' @noRd
-omicImportFormatStatus <- function(detected_format, format_confidence, labels) {
+omicImportFormatStatus <- function(detected_format, labels, sample_columns) {
     # KIT-342 (M10): an unrecognised file is a notice, not a red failure beside "Validation Passed"; DRAFT wording.
     if (!(detected_format %in% names(labels))) {
         return(shiny::tags$div(class = "alert alert-warning",
             "File format not recognised automatically; columns are matched using the format you selected."))
     }
-    confidence_pct <- round(format_confidence * 100)
-    color_class <- if (confidence_pct >= 70) "success" else if (confidence_pct >= 40) "warning" else "danger"
     label <- labels[[detected_format]]
-    shiny::tags$div(
-        class = paste("alert", paste0("alert-", color_class)),
-        shiny::tags$strong("Detected format: "),
-        label,
-        shiny::tags$br(),
-        shiny::tags$small(sprintf("Confidence: %d%%", confidence_pct))
-    )
+    if (!length(sample_columns)) {
+        return(shiny::tags$div(class = "alert alert-danger", sprintf(
+            "This file looks like a %s table, but no sample columns were found. Check that it holds one column of numbers per sample.",
+            label)))
+    }
+    shiny::tags$div(class = "alert alert-success",
+        sprintf("This file looks like a %s table (its column names match).", label))
+}
+
+#' The count table's card: what will be read with the chosen columns.
+#' @param data The count table.
+#' @param id_col,name_col The chosen gene ID and gene name columns.
+#' @noRd
+omicImportCountsStatus <- function(data, id_col, name_col) {
+    samples <- setdiff(names(data), c(id_col, name_col))
+    text <- samples[!vapply(data[samples], is.numeric, logical(1))]
+    if (!length(samples)) {
+        return(shiny::tags$div(class = "alert alert-danger",
+            "No sample columns are left. A count table needs a gene ID column, a gene name column and one column of counts per sample."))
+    }
+    if (length(text)) {
+        return(shiny::tags$div(class = "alert alert-danger", sprintf(
+            "These sample columns hold text, so they cannot be read as counts: %s. Check the gene ID and gene name columns below, or choose another file.",
+            paste(text, collapse = ", "))))
+    }
+    shiny::tags$div(class = "alert alert-success", sprintf(
+        "Read as: %s genes, %s samples. Gene ID column: %s. Gene name column: %s. Check that these are right.",
+        format(nrow(data), big.mark = ","), format(length(samples), big.mark = ","), id_col, name_col))
 }
 
 #' A column choice's status: empty (optional, or a prompt), not found, or found with its message.
@@ -612,7 +632,12 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     shiny::outputOptions(output, "file_loaded", suspendWhenHidden = FALSE)
     output$format_detection_status <- shiny::renderUI({
         shiny::req(local_data$detected_format)
-        omicImportFormatStatus(local_data$detected_format, local_data$format_confidence, import$format_labels)
+        if (identical(local_data$detected_format, "trx_counts")) {
+            shiny::req(local_data$assay1_data, input[[ids[["id_col"]]]])
+            return(omicImportCountsStatus(local_data$assay1_data, input[[ids[["id_col"]]]], input$annotation_col))
+        }
+        omicImportFormatStatus(local_data$detected_format, import$format_labels,
+            local_data$assay1_import_result$sample_columns)
     })
     output[[outputs[["id_status"]]]] <- shiny::renderUI({
         shiny::req(local_data$assay1_data)

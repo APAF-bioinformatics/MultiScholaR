@@ -50,7 +50,7 @@ integrationResultsParameterSpec <- function() {
         # permutation p (complete enumeration where feasible, else a declared number of permutations); the analysis of
         # variance and the Kruskal-Wallis test stay selectable.
         association_test = list(default = "permutation", choices = c("permutation", "anova", "kruskal_wallis"),
-            settled_by = "Added in this version: R-squared with a permutation p replaces the analysis of variance p; DRAFT"),
+            settled_by = "Added in this version: R-squared with a permutation p replaces the analysis of variance p"),
         # The p-values' adjustment across the factors tested.
         p_adjust_method = list(default = "BH", choices = c("BH", "holm", "bonferroni", "none"), settled_by = kept),
         figure_format = list(default = "png", choices = c("png", "pdf"), settled_by = kept),
@@ -395,15 +395,15 @@ integrationOrderings <- function(m) {
 integrationWithinMediumPermutation <- function(y, batch, group) {
     refuse <- function(text) integrationRefuse(text, "integration_pairing_refused")
     if (anyNA(y) || anyNA(batch) || anyNA(group) || length(batch) != length(y) || length(group) != length(y)) {
-        refuse("Pairing was not tested: a sample has no value, batch or medium.")
+        refuse("Pairing was not tested: a sample has no value, batch or group.")
     }
     batch <- as.character(batch)
     group <- as.character(group)
     batches <- sort(unique(batch), method = "radix")
     media <- sort(unique(group), method = "radix")
-    if (length(media) < 2L || length(batches) < 2L) refuse("Pairing was not tested: it needs two or more media and two or more batches.")
+    if (length(media) < 2L || length(batches) < 2L) refuse("Pairing was not tested: it needs two or more groups and two or more batches.")
     if (!all(table(batch, group) == 1L)) {
-        refuse("Pairing was not tested: it needs exactly one sample of each medium in each batch.")
+        refuse("Pairing was not tested: it needs exactly one sample of each group in each batch.")
     }
     m <- length(batches)
     count <- exp((length(media) - 1L) * lgamma(m + 1))
@@ -466,7 +466,7 @@ integrationPairingAssociation <- function(values, factors, batch, tested = TRUE,
     k <- if (is.null(batch)) NA_integer_ else length(unique(sample_batch))
     row <- function(name, perm = NULL, reason = NA_character_) {
         r2 <- perm$r2 %||% NA_real_
-        data.frame(factor = name, samples = n, groups = length(unique(group)), batches = k, test = "within_medium_repairing",
+        data.frame(factor = name, samples = n, groups = length(unique(group)), batches = k, test = "within_group_repairing",
             r2_percent = 100 * r2, within_share_percent = 100 * (perm$within_share %||% NA_real_),
             within_share_adjusted_percent = 100 * (perm$within_adjusted %||% NA_real_),
             p_value = if (!is.null(perm) && isTRUE(tested)) perm$p else NA_real_, p_adjusted = NA_real_, adjusted_over = NA_integer_,
@@ -479,7 +479,9 @@ integrationPairingAssociation <- function(values, factors, batch, tested = TRUE,
         lapply(factors, row, perm = NULL, reason = batch_reason)
     } else {
         tryCatch(lapply(factors, function(name) row(name, integrationWithinMediumPermutation(values[[name]], sample_batch, group))),
-            integration_pairing_refused = function(condition) lapply(factors, row, perm = NULL, reason = conditionMessage(condition)))
+            integration_pairing_refused = function(condition) lapply(factors, row, perm = NULL,
+                # One line: the condition's message is wrapped, and a break would split the saved table's row.
+                reason = gsub("[[:space:]]+", " ", conditionMessage(condition))))
     }
     out <- do.call(rbind, rows)
     done <- out$status == "tested" & !is.na(out$p_value)
@@ -709,8 +711,10 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
     input_matrix <- model_parameters$input_matrix
     corrected <- integrationGroupCorrectedViews(object, views, input_matrix)
     # KIT-151 (INT-20): every factor tested and adjusted together; the factors shown kept.
-    association <- integrationFactorAssociation(factor_values, factors, tested = !any(corrected), adjust = p$p_adjust_method,
-        shown = shown, test = p$association_test)
+    # UX review G1-24: MOFA2's warnings are worded from every factor's relation to the group, not only the shown ones'.
+    association_all <- integrationFactorAssociation(factor_values, factors, tested = !any(corrected), adjust = p$p_adjust_method,
+        test = p$association_test)
+    association <- association_all[association_all$factor %in% shown, , drop = FALSE]
     # KIT-348 (E5): per factor, the samples lacking a data set and how much of the factor rests on what they lack.
     lacking <- integrationLackingShares(missing_views, value$variance_explained, factors)
     association <- cbind(association, lacking[match(association$factor, lacking$factor), c("samples_lacking", "share_lacking_percent")])
@@ -773,7 +777,9 @@ integrationResults <- function(value, object, parameters = list(), texts = integ
     }
     list(parameters = p, factors = factors, shown = shown, views = views, variance = variance, variance_total = total,
         factor_values = factor_values, association = association, pairing_association = pairing, weights = weights, top_weights = top,
-        correlation = correlation, advisories = integrationModelAdvisories(value, texts, association), notes = value$notes,
+        correlation = correlation, advisories = integrationModelAdvisories(value, texts, association_all), notes = value$notes,
+        # For the record, which holds the shown factors only (NULL when every factor is shown).
+        advisory_association = if (!all(factors %in% shown)) association_all,
         shared_samples = value$shared_samples,
         claim = list(group_corrected = names(corrected)[corrected], corrections = corrections,
             uncorrected = identical(input_matrix, "uncorrected")),
@@ -1623,7 +1629,7 @@ integrationWriteResults <- function(results, staged, texts = integrationGuiTexts
     safe <- function(text) gsub("[^A-Za-z0-9_-]", "_", text)
     save <- function(plot, name) {
         path <- file.path(staged$mofa_plots_dir, paste0(safe(name), ".", p$figure_format))
-        ggplot2::ggsave(path, plot, width = p$figure_width, height = p$figure_height, units = "in", dpi = p$figure_dpi)
+        saveFigureFile(path, plot, width = p$figure_width, height = p$figure_height, units = "in", dpi = p$figure_dpi)
         path
     }
     figures <- c(save(integrationPlotVariance(results, texts), "variance_explained"),

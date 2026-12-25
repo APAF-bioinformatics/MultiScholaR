@@ -12,7 +12,7 @@ buildProtImportProcessingModal <- function(ns, initialStatus = "Initializing..."
           )
         , shiny::tags$div(
             id = ns("processing_status_text")
-            , style = "font-size: 16px; color: #333;"
+            , role = "status", style = "font-size: 16px;"
             , initialStatus
           )
         , shiny::tags$div(
@@ -46,6 +46,8 @@ importProtImportDataByFormat <- function(
     , importPdTmt = importProteomeDiscovererTMTData
     , logError = logger::log_error
     , psmRollup = NULL
+    , unreadChannels = NULL
+    , repeatedPlexes = NULL
 ) {
   # KIT-102 P2: the reading is the core's importProteomicsData; this GUI-side name maps the inputs to its options.
   importProteomicsData(
@@ -57,6 +59,8 @@ importProtImportDataByFormat <- function(
         , use_lfq = input$maxquant_use_lfq
         , filter_contaminants = input$maxquant_filter_contaminants
         , psm_rollup = psmRollup
+        , unread_channels = unreadChannels
+        , repeated_plexes = repeatedPlexes
       )
     , readers = list(
         diann = importDiann
@@ -197,6 +201,10 @@ finalizeProtImportSetupState <- function(
     n_proteins = summary$n_proteins,
     n_peptides = summary$n_peptides
   )
+  # For the Data Summary: the quantity read (FragPipe, MaxQuant) and the TMT plexes.
+  workflowData$processing_log$setup_import$import_options <- summary$import_options
+  workflowData$processing_log$setup_import$tmt_plexes <- summary$tmt_plexes
+  workflowData$processing_log$setup_import$tmt_unused_plexes <- summary$tmt_unused_plexes
 
   invisible(workflowData$processing_log$setup_import)
 }
@@ -303,6 +311,16 @@ protImportEarlierKeptText <- function(errorMessage) {
 #' @noRd
 PROT_IMPORT_EARLIER_KEPT_ORGANISM_TEXT <- paste(
   "The new file was not imported: no organism was chosen. Your earlier import is unchanged.")
+
+#' Why an organism's taxonomy number cannot be used, or NULL. An empty box is allowed; with 'Mixed species FASTA'
+#' the organism is chosen in the window that follows.
+#' @noRd
+protImportTaxonProblem <- function(taxonId, mixedSpeciesFasta) {
+  if (isTRUE(mixedSpeciesFasta) || length(taxonId) != 1L || is.na(taxonId)) return(NULL)
+  if (taxonId >= 1 && taxonId == round(taxonId)) return(NULL)
+  sprintf("Taxonomy ID %s is not an NCBI taxonomy number. Enter the NCBI taxonomy number, for example 9606 for human.",
+    format(taxonId, scientific = FALSE))
+}
 
 #' Whether the project already holds an import (from a search file or a saved design folder).
 #' @noRd
