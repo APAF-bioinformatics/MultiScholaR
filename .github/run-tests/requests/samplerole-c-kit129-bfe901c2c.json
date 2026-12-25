@@ -1,0 +1,24 @@
+{
+ "requested_by": "qcrules agent: re-audit fail-first",
+ "label": "samplerole-c trx diagnostics test rerun",
+ "package_commit": "bfe901c2c416398e1dc5b700a6f8d421173b5a8f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit129-run-path.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
