@@ -557,7 +557,7 @@ FormatMethodDetails <- function(numbers) {
       "{itsd_method} method with {itsd_agg} aggregation across ITSD features. ",
       "{removal_text}{itsd_feature_details}{itsd_note_text}"
     )
-  } else if (is.na(numbers$itsd_applied) && !isTRUE(numbers$report_facts$record_present)) {
+  } else if (isTRUE(is.na(numbers$itsd_applied)) && !isTRUE(numbers$report_facts$record_present)) {
     "Whether internal standard normalisation was applied is not recorded for this analysis."
   } else {
     "Internal standard normalisation was not applied."

@@ -1648,14 +1648,14 @@ if(file.exists(composite_qc_fig_path)) {
 # not draw). The run writes their letters and figures beside the combined QC figure when it builds it
 # (`<omic>_composite_QC_figure.placeholders`), and Copy carries the file beside the figure this report shows. No such
 # file, or no combined figure: nothing is printed and the report is as before.
-FormatPlaceholderPanels <- function(qc_figures_dir, omic_type) {
+FormatPlaceholderPanels <- function(qc_figures_dir, omic_type, norm_method = NA) {
   figure_path <- file.path(qc_figures_dir, paste0(omic_type, "_composite_QC_figure.png"))
   list_path <- file.path(qc_figures_dir, paste0(omic_type, "_composite_QC_figure.placeholders"))
   if (!file.exists(figure_path) || !file.exists(list_path)) return("")
   rows <- strsplit(readLines(list_path, warn = FALSE), "\t", fixed = TRUE)
   rows <- Filter(function(row) length(row) == 2L && nzchar(row[[1L]]), rows)
   if (!length(rows)) return("")
-  stages <- c(pre_norm = "after log2 transformation", post_norm = "after the between-sample normalisation step",
+  stages <- c(pre_norm = "after log2 transformation", post_norm = MultiScholaR:::reportNormalisedStageText(norm_method),
     ruv_corrected = "after RUVIII-C correction")
   kinds <- c(pca = "principal component analysis", density = "principal component scores by group", rle = "relative log expression",
     correlation = "Pearson correlation")
@@ -1674,7 +1674,8 @@ FormatPlaceholderPanels <- function(qc_figures_dir, omic_type) {
     " could not be drawn by the application; ", if (length(items) == 1L) "it shows" else "each shows",
     " a note giving the reason instead of the plot.")
 }
-qc_placeholder_text <- FormatPlaceholderPanels(report_qc_figures_dir, params$omic_type)
+qc_placeholder_text <- FormatPlaceholderPanels(report_qc_figures_dir, params$omic_type,
+    results_data$numbers$normalisation_method %||% NA)
 if (nzchar(qc_placeholder_text)) cat("\n\n", qc_placeholder_text, "\n\n", sep = "")
 ```
 
