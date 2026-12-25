@@ -178,7 +178,7 @@ test_that("the answers about TMT channels and repeated names are not taken while
 
 test_that("each import handler starts with the running-step check", {
     first <- function(f) paste(deparse(body(f)), collapse = "\n")
-    expect_match(first(registerProtImportObservers), "runImport <- function\\(psmRollup = NULL,\\s+unreadChannels = NULL,\\s+repeatedPlexes = NULL\\) \\s*\\{\\s*if \\(workflowPressRefused\\(\\)\\)")
+    expect_match(first(registerProtImportObservers), "runImport <- function\\(psmRollup = NULL,\\s+unreadChannels = NULL,\\s+repeatedPlexes = NULL(,\\s+restart = function\\(\\) invisible\\(NULL\\))?\\) \\s*\\{\\s*if \\(workflowPressRefused\\(\\)\\)")
     expect_match(first(registerProtDesignImportConfirmationObserver), "workflowPressRefused\\(\\)")
     expect_match(first(mod_integration_import_server), "workflowPressRefused\\(session\\)")
     expect_match(first(registerOmicsDesignFeatureImport), "workflowPressRefused\\(session\\)")
