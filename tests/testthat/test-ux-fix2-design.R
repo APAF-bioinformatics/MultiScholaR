@@ -836,3 +836,15 @@ test_that("a transcriptomics study_parameters.txt with no analysis prints no typ
     workflow_data = workflow_data, omic_type = "transcriptomics")))
   expect_false(any(grepl("~ 0 + replicates", readLines(path), fixed = TRUE)))
 })
+
+test_that("the standalone design applet leaves no rename record of an earlier save in the folder", {
+  folder <- withr::local_tempdir()
+  jsonlite::write_json(list(data_path = "data_cln.tab", sample_renames = list(a = "b")),
+    file.path(folder, "manifest.json"), auto_unbox = TRUE)
+  testthat::local_mocked_bindings(writeDIADesignTable = function(...) invisible(NULL),
+    resolveDIAOwnedValue = function(value, owner) value)
+  suppressMessages(writeDesignAppletResult(list(design_matrix = data.frame(Run = "a", group = "A")), NULL, folder,
+    file.path(folder, "result.rds")))
+  expect_null(omicsDesignFolderRenames(folder))
+  expect_identical(jsonlite::read_json(file.path(folder, "manifest.json"))$data_path, "data_cln.tab")
+})

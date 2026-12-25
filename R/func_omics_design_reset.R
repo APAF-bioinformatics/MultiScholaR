@@ -94,6 +94,18 @@ omicsDesignFolderRenames <- function(importPath) {
     list(renames = stats::setNames(as.character(renames), as.character(names(renames))), from_original = TRUE)
 }
 
+#' Take the rename record out of a design folder's `manifest.json`, leaving its other entries.
+#' @noRd
+dropOmicsDesignFolderRenames <- function(folder) {
+    path <- file.path(folder, "manifest.json")
+    if (!file.exists(path)) return(invisible(NULL))
+    manifest <- jsonlite::read_json(path)
+    if (!"sample_renames" %in% names(manifest)) return(invisible(NULL))
+    manifest$sample_renames <- NULL
+    jsonlite::write_json(manifest, path, auto_unbox = TRUE, pretty = TRUE)
+    invisible(NULL)
+}
+
 #' Why a rename cannot use these new names: a column of the data that is not a sample already has one. NULL when fine.
 #' @noRd
 omicsDesignColumnNameRefusal <- function(designMatrix, renameMap, columns) {

@@ -402,6 +402,8 @@ writeDesignAppletResult <- function(saved, owner, source_dir, output_file) {
   )
   writeDIADesignTable(owner, saved$data_reference, file.path(source_dir, "data_cln.tab"))
   writeOmicsDesignContrastsFile(source_dir, result$contrasts_tbl)
+  # A rename record left by an earlier save would not describe these tables.
+  dropOmicsDesignFolderRenames(source_dir)
   saveRDS(result, output_file)
   message("Design matrix saved to: ", source_dir)
   result
