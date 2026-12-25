@@ -462,6 +462,17 @@ reportProteinReplicateText <- function(facts) {
         "The protein replicate filter")
 }
 
+#' Whether the record says the proteomics sample-correlation filter was skipped.
+#' @noRd
+reportFilterSkipped <- function(source_dir) isFALSE(reportStep(reportStepFacts(source_dir), "correlation_filtered")$applied)
+
+#' A limpa figure text without the words that place a stage before or after a filter that was skipped.
+#' @noRd
+reportSkippedFilterText <- function(text, source_dir) {
+    if (!reportFilterSkipped(source_dir)) return(text)
+    gsub("(, before|, applied after| after) the sample-correlation filter", "", text)
+}
+
 #' The sample-correlation filter, with the samples it removed where the sizes of the steps give them.
 #' @noRd
 reportCorrelationText <- function(facts) {
@@ -709,7 +720,7 @@ reportDaMatrixText <- function(declared, ruv_applied, norm_method, per_assay = F
             if (identical(declared$design, "batch_in_model")) "none were asked for" else "none was estimated under the chosen RUV design",
             if (isTRUE(declared$batch)) "; the batch entered in the design is in the model", ")"))
         k <- declared$k
-        k_text <- if (!is.null(names(k)) && !all(is.na(k))) paste0(" (", paste0(names(k), ": ", k, " factors", collapse = "; "), ")") else ""
+        k_text <- if (!is.null(names(k)) && !all(is.na(k))) paste0(" (", paste0(names(k), ": ", k, ifelse(k %in% 1, " factor", " factors"), collapse = "; "), ")") else ""
         return(paste0("on the uncorrected abundance matrix, with ", if (per_assay) "each assay's" else "the",
             " RUV factors as covariates in the model", k_text))
     }
