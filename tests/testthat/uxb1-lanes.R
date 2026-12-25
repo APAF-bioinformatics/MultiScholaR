@@ -130,6 +130,11 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   now <- .uxm_results(app, paste0("reload", project$sessions))
   seen <- project$results[[expected]]
   if (!is.null(seen)) {
+    # a column an earlier version did not download is named; every column it did download must be there and equal
+    cat("UXB1", app$label, "columns added:", paste(setdiff(names(now), names(seen)), collapse = ", "), "| missing:",
+      paste(setdiff(names(seen), names(now)), collapse = ", "), "\n")
+    expect_identical(setdiff(names(seen), names(now)), character(0), info = app$label)
+    now <- now[, names(seen), drop = FALSE]
     expect_equal(now, seen, tolerance = 1e-6, ignore_attr = TRUE, info = app$label)
     cat("UXB1", app$label, "values equal to the last results of", expected, ":",
       isTRUE(all.equal(now, seen, tolerance = 1e-6, check.attributes = FALSE)), "; rows", nrow(now), "\n")
@@ -226,7 +231,8 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   }
   e2e_wait_for_idle(app$driver, timeout = 240000L)
   Sys.sleep(3)
-  said <- .uxr_said(app)
+  # the success message goes away by itself; the lasting notices stay
+  said <- paste(said, .uxr_said(app))
   cat("UXB1", app$label, "load says:", substr(said, 1L, 900L), "\n")
   said
 }
