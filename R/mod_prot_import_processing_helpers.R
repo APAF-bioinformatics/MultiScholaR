@@ -341,7 +341,7 @@ snapshotProtImportState <- function(workflowData, localData, experimentPaths = N
     if (file.copy(path, copy)) copy else NA_character_
   }, character(1))
   # Whether each file was there is kept apart from its copy: a file that could not be copied is left as it is.
-  existed <- file.exists(files)
+  existed <- vapply(files, file.exists, logical(1))
   list(
     fields = lapply(stats::setNames(nm = fields),
       function(field) shiny::isolate(workflowData[[field]])),

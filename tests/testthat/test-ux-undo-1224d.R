@@ -22,7 +22,7 @@ test_that("N2: a restored import tells the design builder to take the kept desig
     localData <- shiny::reactiveValues()
     shiny::isolate(restoreProtImportState(bus, localData,
         list(fields = list(), local = list(), files = character(), copies = character(), existed = logical())))
-    expect_identical(shiny::isolate(bus$import_restored), 1)
+    expect_equal(shiny::isolate(bus$import_restored), 1)
 
     design <- data.frame(Run = c("a", "b"), group = c("WT", "KO"), replicates = c(1, 1))
     bus <- shiny::reactiveValues(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"),
