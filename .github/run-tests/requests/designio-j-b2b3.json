@@ -1,0 +1,33 @@
+{
+  "requested_by": "designio-j",
+  "label": "designio-j-b2b3",
+  "package_commit": "2761d118a8fa720e009ac46975fc528aeec0855c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-d-b2-lfq.R",
+    "test-e2e-ux-fix2-designio-d-b3-lfq.R",
+    "test-e2e-ux-fix2-designio-d-b2-dia.R",
+    "test-e2e-ux-fix2-designio-d-b3-dia.R",
+    "test-e2e-ux-fix2-designio-d-b2-tmt.R",
+    "test-e2e-ux-fix2-designio-d-b3-tmt.R",
+    "test-e2e-ux-fix2-designio-d-b2-fragpipe.R",
+    "test-e2e-ux-fix2-designio-d-b3-fragpipe.R",
+    "test-e2e-ux-fix2-designio-d-b2-limpa.R",
+    "test-e2e-ux-fix2-designio-d-b3-limpa.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 170,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
