@@ -1,0 +1,26 @@
+{
+ "requested_by": "qcrules agent: trace of stored value differences",
+ "label": "samplerole-b mingroups-qcrules",
+ "package_commit": "dd155d19941073e5a4112ea83ac08d00b975aec7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-mingroups.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-gui-entry-proteomics.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
