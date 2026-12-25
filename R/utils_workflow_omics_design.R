@@ -820,7 +820,8 @@ readOmicsDesignTable <- function(path, labels = FALSE) {
     types <- if (labels) omicsDesignColTypes() else
         vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess())
     table <- suppressWarnings(
-        vroom::vroom(path, col_types = types, show_col_types = FALSE),
+        # altrep = FALSE: Save writes over this file, and a lazy read would then read the new bytes.
+        vroom::vroom(path, col_types = types, show_col_types = FALSE, altrep = FALSE),
         classes = "vroom_mismatched_column_name"
     )
     # KIT-410: a saved column that is NA in the rows first sampled is read again, so its later values are kept.

@@ -224,7 +224,7 @@ loadProtDesignImportedConfigAndTables <- function(
     readConfig = readProtGuiConfig,
     # VAL-1184 D1: the run names ("Run") are read as text, never as numbers; so are the batch, group and factor columns.
     readTabular = function(path) omicsIdColumnsAsText(recoverSparseNumericColumns(suppressWarnings(
-        vroom::vroom(path, col_types = omicsDesignColTypes(), show_col_types = FALSE), classes = "vroom_mismatched_column_name"), path, what = "Column"), PROT_ID_COLUMNS),
+        vroom::vroom(path, col_types = omicsDesignColTypes(), show_col_types = FALSE, altrep = FALSE), classes = "vroom_mismatched_column_name"), path, what = "Column"), PROT_ID_COLUMNS),
     systemFileFn = system.file,
     fileExists = file.exists,
     fileCopy = file.copy,
