@@ -610,7 +610,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         shiny::showNotification(msg, type = "error", duration = 15)
         shiny::removeNotification("importing_design")
     }
-    commit <- function(cut) tryCatch({
+    commit <- function(cut) tryCatch(withCallingHandlers({
         committed <- commitOmicsDesignImport(workflowData, imported, experimentPaths$source_dir, config)
         rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
             workflowData$config_list, workflowData$ruv_control_list)
@@ -628,7 +628,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         # KIT-359 (D11): which group order the import used.
         shiny::showNotification(committed$group_order_note, type = "message", duration = 15)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
-    }, error = failed)
+    }, error = function(e) message(paste("PROBETRACE", seq_along(sys.calls()), vapply(sys.calls(), function(k) substr(paste(deparse(k, nlines = 2L), collapse = " "), 1L, 220L), ""), collapse = "\n"))), error = failed)
     imported <- NULL
     tryCatch({
         imported <- importConfig$reader(importPath, config, experimentPaths$source_dir)
