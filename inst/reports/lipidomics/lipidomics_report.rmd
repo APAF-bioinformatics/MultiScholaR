@@ -71,6 +71,8 @@ report_results_summary_dir <- current_project_paths$results_summary_dir
 report_qc_figures_dir <- current_project_paths$qc_figures_dir
 report_publication_figures_dir <- current_project_paths$publication_figures_dir
 report_publication_tables_dir <- current_project_paths$publication_tables_dir
+# Whether this project holds a differential analysis result: without one, nothing is said about a test or a result.
+da_present <- MultiScholaR:::reportHasDa(current_project_paths$source_dir, current_project_paths, params$omic_type)
 
 # Basic validation
 if (!dir.exists(report_source_dir)) stop(glue::glue("Report source directory not found: {report_source_dir}"))
@@ -1623,6 +1625,12 @@ Main <- function() {
     table = analysis_results$table,
     numbers = analysis_results$numbers
   )
+  # No differential analysis result (refused, never run, or removed by a new import, an undo or a new normalisation).
+  if (!get0("da_present", ifnotfound = TRUE)) {
+    report_content$content$de_details <- MultiScholaR:::reportNoDaText()
+    report_content$content$de_summary <- ""
+    report_content$content$pathway_enrichment <- ""
+  }
   return(report_content)
 }
 
@@ -1675,7 +1683,7 @@ knitr::include_graphics(file.path(report_qc_figures_dir, paste0(params$omic_type
 
 `r results_data$content$de_summary`
 
-```{r NumSigDE_Plot, echo=FALSE, eval=length(ReportImages("report_publication_figures_dir", "NumSigDeMolecules")) > 0, out.width="100%", fig.align='center'}
+```{r NumSigDE_Plot, echo=FALSE, eval=get0("da_present", ifnotfound = TRUE) && length(ReportImages("report_publication_figures_dir", "NumSigDeMolecules")) > 0, out.width="100%", fig.align='center'}
 # KIT-236 (F4, D16): drawn only when the folder holds an image; no warning line is printed in the report.
 all_sig_files <- file.path(report_publication_figures_dir, "NumSigDeMolecules",
   ReportImages("report_publication_figures_dir", "NumSigDeMolecules"))
@@ -1684,17 +1692,17 @@ if (length(sig_plot_file) == 0) sig_plot_file <- all_sig_files
 knitr::include_graphics(sig_plot_file[1])
 ```
 
-```{r NumSigDE Caption, echo=FALSE, eval=length(ReportImages("report_publication_figures_dir", "NumSigDeMolecules")) > 0, results='asis'}
+```{r NumSigDE Caption, echo=FALSE, eval=get0("da_present", ifnotfound = TRUE) && length(ReportImages("report_publication_figures_dir", "NumSigDeMolecules")) > 0, results='asis'}
 cat("*Figure 2: Number of significant differentially abundant lipids for each comparison.*\n\n")
 ```
 
-```{r grid_layout, echo=FALSE, eval=length(ReportImages("report_publication_figures_dir", "Volcano_Plots")) > 0, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
+```{r grid_layout, echo=FALSE, eval=get0("da_present", ifnotfound = TRUE) && length(ReportImages("report_publication_figures_dir", "Volcano_Plots")) > 0, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
 # KIT-236 (F2, D16): drawn only when the folder holds an image; no warning line is printed in the report.
 knitr::include_graphics(sort(file.path(report_publication_figures_dir, "Volcano_Plots",
   ReportImages("report_publication_figures_dir", "Volcano_Plots"))))
 ```
 
-```{r Volcano Plot Caption, echo=FALSE, eval=length(ReportImages("report_publication_figures_dir", "Volcano_Plots")) > 0, results='asis'}
+```{r Volcano Plot Caption, echo=FALSE, eval=get0("da_present", ifnotfound = TRUE) && length(ReportImages("report_publication_figures_dir", "Volcano_Plots")) > 0, results='asis'}
 cat("*Figure 3: Volcano plots of differentially abundant lipids in alphabetical order.*\n\n")
 ```
 
@@ -1710,9 +1718,11 @@ cat("*Figure 3: Volcano plots of differentially abundant lipids in alphabetical 
 # KIT-219 (VAL-187; the proteomics reports' rule, KIT-055): this application has no enrichment analysis for this omic, so
 # the section is printed only when the publication folder holds an enrichment file.
 enrichment_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots")
-enrichment_ran <- dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
+enrichment_ran <- get0("da_present", ifnotfound = TRUE) && dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
+if (get0("da_present", ifnotfound = TRUE)) {
 cat("# Pathway Enrichment Analysis\n\n")
 if (enrichment_ran) cat(results_data$content$pathway_enrichment, "\n\n") else cat("No enrichment analysis was run for this project.\n\n")
+}
 ```
 
 ```{r Enrichment Plots, echo=FALSE, eval=enrichment_ran, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}

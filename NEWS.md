@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * A report of a project without a differential analysis result now says so, and no longer describes a test, a model, thresholds or enrichment.
  * A report no longer prints a default number of RUV-III components, or another default value, for a step that was not run, and says that the batch-effect checks are not recorded when they are not.
  * Reports state the accession cleanup's delimiter, method and protein-group counts from the analysis record, and a settings group with the same title as a section no longer empties that section.
  * Reports say a zero was read as missing only for the import that did that; an older log2(x + 1) import is described as such, and RUVs genes are called filtered only when the expression filter ran.

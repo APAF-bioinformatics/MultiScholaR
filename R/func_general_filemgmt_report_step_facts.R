@@ -210,6 +210,29 @@ reportNormalisedStageText <- function(method) {
     "after between-sample normalisation"
 }
 
+#' Whether the project holds a differential analysis result: the record's differential analysis block, or a result table
+#' of the analysis in its folder (an older project has tables and no record).
+#' @param source_dir The omic's source directory. @param paths The omic's project folders. @param omic_type The omic.
+#' @return TRUE or FALSE; TRUE when the folders are not known.
+#' @noRd
+reportHasDa <- function(source_dir, paths, omic_type) {
+    if (is.null(source_dir) || is.null(paths$da_output_dir)) return(TRUE)
+    record <- file.path(source_dir, "analysis_record.json")
+    block <- if (file.exists(record)) tryCatch(
+        jsonlite::read_json(record, simplifyVector = FALSE)$analyses$differential_abundance,
+        error = function(e) {
+            logger::log_warn(logger::skip_formatter(paste("The analysis record could not be read:", conditionMessage(e))))
+            NULL
+        })
+    !is.null(block) || workflowSummaryHasDaResults(paths, omic_type)
+}
+
+#' What a report says in place of its differential analysis when the project holds none.
+#' @return One paragraph.
+#' @noRd
+reportNoDaText <- function() paste("No differential analysis result is in this project. To include one, run the",
+    "differential analysis, copy the results to the publication directory and generate the report again.")
+
 #' What is said of the batch-effect checks when the record does not show which were run.
 #' @noRd
 reportBatchChecksUnknownText <- function() paste("Which batch-effect checks were run is not recorded for this analysis.",

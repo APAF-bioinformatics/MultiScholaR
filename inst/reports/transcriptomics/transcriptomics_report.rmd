@@ -35,6 +35,8 @@ record_path <- file.path(report_source_dir, "analysis_record.json")
 no_record <- !file.exists(record_path) && MultiScholaR:::reportMadeWithoutRecord(report_source_dir)
 if (!no_record && !file.exists(record_path)) stop("The analysis record (analysis_record.json) is not beside study_parameters.txt: save the workflow arguments first.")
 record <- if (no_record) list() else jsonlite::read_json(record_path, simplifyVector = FALSE)
+# Whether this project holds a differential analysis result: without one, nothing is said about a test or a result.
+da_present <- MultiScholaR:::reportHasDa(report_source_dir, current_project_paths, params$omic_type)
 # The record overlay the lipidomics template applies (KIT-031), with no study-parameter values of its own.
 overlay <- MultiScholaR:::workflowRecordReportParameters(record_path, list(), list())
 step_outcomes <- function(operation) {
@@ -104,9 +106,9 @@ if (!ruv_recorded) {
     value(overlay$best_percentage %||% ruv$negative_control_percentage), " % of the genes, giving ",
     value(overlay$num_neg_ctrl %||% ruv$negative_control_count),
     " inferred empirical negative controls; no grid of percentages was searched.\n\n"))
-  cat(paste0("The RUVs factors W_1..W_k were added to the design and used as model covariates in the differential ",
-    "expression model; the counts themselves were not corrected. The RUVs-corrected logCPM was used for display only ",
-    "(PCA and RLE figures).\n\n"))
+  cat(paste0(if (get0("da_present", ifnotfound = TRUE)) paste("The RUVs factors W_1..W_k were added to the design and used as model covariates",
+    "in the differential expression model; the counts") else "The counts", " themselves were not corrected. ",
+    "The RUVs-corrected logCPM was used for display only (PCA and RLE figures).\n\n"))
 } else if (!no_ruv) {
   cat(paste0("Unwanted variation was estimated with RUVs (RUVSeq) on inferred empirical negative control genes: ",
     "the least significant genes of a preliminary group-only quasi-likelihood GLM, taken at a chosen percentage of the ",
@@ -119,12 +121,12 @@ if (!ruv_recorded) {
     value(overlay$num_neg_ctrl %||% ruv$negative_control_count),
     " inferred empirical negative controls, with a separation score of ", value(ruv$separation_score),
     " and a composite score of ", value(ruv$composite_score), ".\n\n"))
-  cat(paste0("The RUVs factors W_1..W_k were added to the design and used as model covariates in the differential ",
-    "expression model; the counts themselves were not corrected. The RUVs-corrected logCPM was used for display only ",
-    "(PCA and RLE figures).\n\n"))
+  cat(paste0(if (get0("da_present", ifnotfound = TRUE)) paste("The RUVs factors W_1..W_k were added to the design and used as model covariates",
+    "in the differential expression model; the counts") else "The counts", " themselves were not corrected. ",
+    "The RUVs-corrected logCPM was used for display only (PCA and RLE figures).\n\n"))
 } else if (identical(ruv$ruv_design, "none")) {
   cat(paste0("No correction for unwanted variation was applied: the analysis was run without RUV, as chosen on the ",
-    "normalisation tab. The differential expression model held the experimental groups alone (~ 0 + group).\n\n"))
+    "normalisation tab.", if (get0("da_present", ifnotfound = TRUE)) " The differential expression model held the experimental groups alone (~ 0 + group).", "\n\n"))
 } else {
   # The labels the normalisation tab shows for the design and the k rule.
   design_option <- Filter(function(option) identical(option$id, ruv$ruv_design), MultiScholaR:::omicGuiRuvTableTrx()$options)
@@ -134,16 +136,16 @@ if (!ruv_recorded) {
     value(if (length(design_option)) design_option[[1L]]$label), "', with the number of unwanted factors set by the rule '",
     value(rule$label), "'", seed, ". The rule found no unwanted factor (k = 0; recorded reason: ",
     value(ruv$ruv_not_applied_reason), "). This means the rule found no factor it could separate from noise, not that ",
-    "no unwanted variation is present. The differential expression model held the experimental groups alone ",
-    "(~ 0 + group).\n\n"))
+    "no unwanted variation is present.", if (get0("da_present", ifnotfound = TRUE)) " The differential expression model held the experimental groups alone (~ 0 + group).",
+    "\n\n"))
 }
 ```
 
 ## Differential expression
 
-`r if (no_record) "Which test was used for differential expression is not recorded." else MultiScholaR:::trxDaReportMethodSentence(model)` The realised model formula was `r value(model$formula_used %||% overlay$s4_formula_string)`. P-values were adjusted with the Benjamini-Hochberg method, `r if (no_record) "and the false discovery rate threshold for calling genes significant is not recorded." else paste0("and genes with a false discovery rate (FDR, BH) below ", value(fdr_threshold), " were called significant.")` No fold-change threshold was tested; fold-change lines in the figures are visual guides.
+`r if (!get0("da_present", ifnotfound = TRUE)) "No differential analysis result is in this project." else paste0(if (no_record) "Which test was used for differential expression is not recorded." else MultiScholaR:::trxDaReportMethodSentence(model), " The realised model formula was ", value(model$formula_used %||% overlay$s4_formula_string), ". P-values were adjusted with the Benjamini-Hochberg method, ", if (no_record) "and the false discovery rate threshold for calling genes significant is not recorded." else paste0("and genes with a false discovery rate (FDR, BH) below ", value(fdr_threshold), " were called significant."), " No fold-change threshold was tested; fold-change lines in the figures are visual guides.")`
 
-```{r residual-df-text, results = "asis"}
+```{r residual-df-text, results = "asis", eval = get0("da_present", ifnotfound = TRUE)}
 # KIT-331 (VAL-810): the residual degrees of freedom of the differential model, from the analysis record.
 cat(MultiScholaR:::daResidualDfReportParagraph(report_source_dir, "genes"), "\n")
 ```
@@ -157,8 +159,9 @@ if (no_record) {
   cat("No RUVIII integration export was recorded for this analysis.\n")
 } else {
   cat(sprintf(paste("RUVIII (ruv::RUVIII) was applied to the TMM logCPM, with the RUVs inferred negative controls and k = %s, for the",
-    "integration export only, with the replicate structure M taken from the %s. The differential expression results do not use it.\n"),
-    value(export$outcomes$k), if (identical(export$outcomes$ruviii_m_source, "technical_replicate")) "technical replicates" else "group"))
+    "integration export only, with the replicate structure M taken from the %s.%s\n"),
+    value(export$outcomes$k), if (identical(export$outcomes$ruviii_m_source, "technical_replicate")) "technical replicates" else "group",
+    if (get0("da_present", ifnotfound = TRUE)) " The differential expression results do not use it." else ""))
 }
 ```
 
@@ -189,7 +192,8 @@ cat(paste0("Below the PCA and RLE plots, the figure above shows the unwanted fac
 ## Differential expression
 
 ```{r de-counts, results = "asis"}
-tables <- list.files(summary_file("Publication_tables"), pattern = "^de_results_.+\\.csv$", full.names = TRUE)
+if (!get0("da_present", ifnotfound = TRUE)) cat(MultiScholaR:::reportNoDaText(), "\n\n")
+tables <- if (get0("da_present", ifnotfound = TRUE)) list.files(summary_file("Publication_tables"), pattern = "^de_results_.+\\.csv$", full.names = TRUE)
 for (path in tables) {
   de <- utils::read.csv(path, check.names = FALSE)
   contrast <- sub("^de_results_(.*)\\.csv$", "\\1", basename(path))
@@ -204,7 +208,7 @@ for (path in tables) {
 }
 ```
 
-```{r volcanoes, results = "asis"}
+```{r volcanoes, results = "asis", eval = get0("da_present", ifnotfound = TRUE)}
 # DRAFT WORDING FOR THE OWNER (KIT-333): the caption names the raw p-value axis
 for (path in list.files(summary_file("Publication_figures", "Volcano_Plots"), pattern = "\\.png$", full.names = TRUE)) {
   cat(sprintf("![Volcano plot (-log10 p-value; colours and dashed line at FDR (BH) below the threshold): %s](%s)\n\n", sub("^volcano_plot_(.*)\\.png$", "\\1", basename(path)), path))
@@ -214,7 +218,7 @@ for (path in list.files(summary_file("Publication_figures", "NumSigDeMolecules")
 }
 ```
 
-```{r top-genes}
+```{r top-genes, eval = get0("da_present", ifnotfound = TRUE)}
 top_path <- summary_file("Publication_tables", "top_de_genes.tsv")
 if (file.exists(top_path)) {
   top <- utils::read.delim(top_path, check.names = FALSE)
