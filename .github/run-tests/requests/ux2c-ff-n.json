@@ -1,0 +1,22 @@
+{
+  "requested_by": "ux fix2 fail-first: the new .rds tests on the code before the second repairs",
+  "label": "ux2c-ff-n",
+  "package_commit": "09785f0eb170ecb3908e92faf4632b82156bcb21",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-rds.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lobstr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
