@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: reopened-session app lanes after the test tab name and the restore-after-import fix",
+  "label": "uxfix2-design-d-reopen8",
+  "package_commit": "52abea920506c48ddf5a2b36ae2625483de77999",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
