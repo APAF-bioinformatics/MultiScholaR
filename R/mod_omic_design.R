@@ -151,8 +151,10 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
         signalOmicsDesignRestored(design_imported, workflow_data, workflow_data$design_session_loaded$formula)
     })
 
+    # A loaded session's design is shown even where the imported data are not in this session.
     output$data_available <- shiny::reactive({
-        !is.null(workflow_data$data_tbl) && !is.null(workflow_data$config_list)
+        (!is.null(workflow_data$data_tbl) && !is.null(workflow_data$config_list)) ||
+            (!is.null(workflow_data$design_session_loaded) && !is.null(workflow_data$design_matrix))
     })
     shiny::outputOptions(output, "data_available", suspendWhenHidden = FALSE)
     output$design_matrix_exists <- shiny::reactive({

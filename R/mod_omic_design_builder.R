@@ -957,9 +957,7 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
     activeTable <- function(designMatrix) designMatrix |> dplyr::filter(!Run %in% state$removed_samples())
     output$data_table <- DT::renderDT({
         currentDesignMatrix <- state$design_matrix()
-        # DRAFT wording for the owner.
-        shiny::validate(shiny::need(!is.null(currentDesignMatrix),
-            "This session holds no imported data. Import the data on the Setup & Import tab."))
+        shiny::req(currentDesignMatrix)
         activeTable(currentDesignMatrix)
     }, selection = "none", options = list(pageLength = 10, scrollX = TRUE, server = FALSE))
     shiny::observe({

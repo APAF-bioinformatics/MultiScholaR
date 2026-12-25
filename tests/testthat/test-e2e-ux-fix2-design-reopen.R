@@ -141,8 +141,10 @@ library(testthat)
   second <- .uxp_start(lane_id, omic, root, TRUE)
   e2e_with_failure_artifacts(second$driver, second$label, {
     cache()
-    empty <- .uxp_page(second, "before the session is loaded")
-    expect_match(empty$table, "Import the data on the Setup & Import tab", fixed = TRUE)
+    .uxp_page(second, "before the session is loaded")
+    said <- second$driver$get_js(
+      "Array.from(document.querySelectorAll('.tab-pane.active')).map(function(e){return e.innerText;}).join(' ')")
+    expect_match(said, "step first", fixed = TRUE)
     .uxp_tab(second, if (prot) "differential_expression" else "de")
     e2e_click_da_load_session(second$driver, omic, timeout = 120000L)
     said <- ""
