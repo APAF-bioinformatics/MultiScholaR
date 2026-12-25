@@ -194,7 +194,7 @@ library(testthat)
       # a reset that needs the data is refused and the page goes on
       .uxp_set(second, "reset_scope", "all")
       .uxp_click(second, "reset_changes")
-      e2e_wait_for_selector(second$driver, paste0("#", .uxp_id(second, "confirm_reset")), timeout = 60000L)
+      e2e_wait_for_input_id(second$driver, .uxp_id(second, "confirm_reset"), timeout = 60000L)
       .uxp_click(second, "confirm_reset")
       e2e_wait_for_idle(second$driver, timeout = 120000L)
       expect_match(.uxp_said(second), "Nothing was reset", fixed = TRUE)
