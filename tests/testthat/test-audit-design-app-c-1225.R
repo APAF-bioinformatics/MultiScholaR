@@ -100,15 +100,17 @@ aua_restart <- function(omic, lane_id) test_that(paste("AUA restart", omic), {
   v <- aua_sums(r); d <- .uxd_design_file(r); aua("after the restart:", paste(d$Run, d$group, v[d$Run], sep = ":")); e2e_stop_driver(r$driver); expect_true(TRUE)
 })
 
+# every message shown during `secs` seconds
+aua_watch <- function(app, secs) { all <- character(); for (k in seq_len(secs)) { n <- .uxd_text(app, ".shiny-notification-content-text"); if (nzchar(n)) all <- unique(c(all, strsplit(n, " | ", fixed = TRUE)[[1L]])); Sys.sleep(1) }; .uxd_notes(app, "watched"); paste(all, collapse = " || ") }
 aua_kind <- function(app, g, kind) { x <- g[[1L]][[1L]]; y <- g[[2L]][[1L]]; z <- g[[2L]][[2L]]; if (kind == "swap") aua_rename(app, list(c(x, "t1"), c(y, x), c("t1", y)))
   if (kind == "rotation") aua_rename(app, list(c(x, "t1"), c(y, x), c(z, y), c("t1", z))); if (kind == "plain") aua_rename(app, list(c(x, "plain"))) }
 aua_disk <- function(app) { d <- .uxd_design_file(app); if (app$omic == "proteomics") v <- aua_sums(app) else { f <- list.files(app$paths$source_dir, "^data_cln.*tab$", full.names = TRUE)[[1L]]; t <- utils::read.delim(f, check.names = FALSE); v <- vapply(t[intersect(names(t), d$Run)], function(x) signif(sum(as.numeric(x), na.rm = TRUE), 8), 0) }
   sort(paste(d$Run, d$group, v[d$Run], sep = ":")) }
-aua_resave <- function(app, when) { f <- .uxd_file(app, "design_matrix.tab"); before <- file.mtime(f); .uxd_click(app, "save_results"); Sys.sleep(8); e2e_wait_for_idle(app$driver, timeout = 180000L); aua(when, "save:", .uxd_notes(app, "save"), "| window:", tryCatch(.uxd_text(app, ".modal-body"), error = function(e) "none"))
-  try(e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_design_resave"), timeout = 10000L), silent = TRUE); Sys.sleep(8); e2e_wait_for_idle(app$driver, timeout = 180000L); aua(when, "confirmed:", .uxd_notes(app, "confirmed"), "| written again:", file.mtime(f) > before) }
+aua_resave <- function(app, when) { f <- .uxd_file(app, "design_matrix.tab"); before <- file.mtime(f); e2e_click_input_id(app$driver, .uxd_id(app, "save_results"), timeout = 120000L); aua(when, "save:", aua_watch(app, 12L), "| window:", tryCatch(.uxd_text(app, ".modal-body"), error = function(e) "none"))
+  try(e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_design_resave"), timeout = 10000L), silent = TRUE); w <- aua_watch(app, 15L); e2e_wait_for_idle(app$driver, timeout = 180000L); aua(when, "confirmed:", w, "| written again:", file.mtime(f) > before) }
 aua_open <- function(app, folder, when) { prot <- app$omic == "proteomics"; aua_tab(app); e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "show_import_modal"), timeout = 120000L); f <- e2e_input_id(app$omic, "design", if (prot) "import_dir_text" else "import_dir")
-  e2e_wait_for_input_id(app$driver, f, timeout = 60000L); e2e_set_input_and_idle(app$driver, f, folder, timeout = 60000L); e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_import"), timeout = 120000L); Sys.sleep(15); e2e_wait_for_idle(app$driver, timeout = 300000L)
-  aua(when, "opened:", .uxd_notes(app, "opened"), "| window:", tryCatch(.uxd_text(app, ".modal-body"), error = function(e) "none")) }
+  e2e_wait_for_input_id(app$driver, f, timeout = 60000L); e2e_set_input_and_idle(app$driver, f, folder, timeout = 60000L); e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_import"), timeout = 120000L); w <- aua_watch(app, 25L); e2e_wait_for_idle(app$driver, timeout = 300000L)
+  aua(when, "opened:", w, "| window:", tryCatch(.uxd_text(app, ".modal-body"), error = function(e) "none")) }
 aua_list <- function(app, when) { .uxd_set(app, "main_tabs", "Contrasts"); aua(when, "lists:", .uxd_runs(app), "| comparisons:", .uxd_comparisons(app), "| table:", tryCatch(substr(.uxd_text(app, paste0("#", .uxd_id(app, "data_table"))), 1L, 900L), error = function(e) "?")) }
 # old = TRUE: the session and the folder are written as before the record existed
 aua_c <- function(lane_id, kind, old) test_that(paste("AUC", lane_id, kind, old), {
@@ -121,7 +123,7 @@ aua_c <- function(lane_id, kind, old) test_that(paste("AUC", lane_id, kind, old)
   if (old) step("way out", { aua_open(r, folder, paste(w, "WAY OUT")); aua_list(r, paste(w, "WAY OUT")); aua(w, "WAY OUT UNDO:", .uxd_reset(r, "last_save")); aua_list(r, paste(w, "WAY OUT after Undo")); aua_resave(r, paste(w, "WAY OUT")); after <- aua_disk(r); aua(w, "WAY OUT AFTER:", after); aua(w, "WAY OUT CHECK same as saved:", identical(after, saved)) })
   e2e_stop_driver(r$driver)
   o <- aua_start(paste0("AUCopen", kind), "proteomics", lane, import = FALSE)
-  step("new project", { aua_open(o, folder, paste(w, "NEW PROJECT")); aua(w, "NEW PROJECT opened as saved:", identical(aua_disk(o), saved)); aua_list(o, paste(w, "NEW PROJECT")); aua(w, "NEW PROJECT UNDO:", .uxd_reset(o, "last_save")); aua_list(o, paste(w, "NEW PROJECT after Undo"))
+  step("new project", { aua_open(o, folder, paste(w, "NEW PROJECT")); aua_list(o, paste(w, "NEW PROJECT")); aua(w, "NEW PROJECT UNDO:", .uxd_reset(o, "last_save")); aua_list(o, paste(w, "NEW PROJECT after Undo"))
     aua_resave(o, paste(w, "NEW PROJECT")); after <- aua_disk(o); aua(w, "NEW PROJECT AFTER:", after); aua(w, "NEW PROJECT CHECK same as saved:", identical(after, saved)) })
   e2e_stop_driver(o$driver); expect_true(TRUE)
 })
@@ -129,10 +131,10 @@ aua_c <- function(lane_id, kind, old) test_that(paste("AUC", lane_id, kind, old)
 aua_w <- function(omic, lane_id, kind) test_that(paste("AUW", lane_id, kind), {
   skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; b <- aua_start(paste0("AUW", kind), omic, lane); g <- aua_design(b, lane); aua_kind(b, g, kind); aua_save(b, kind); saved <- aua_disk(b); aua(kind, "SAVED:", saved)
   step <- function(what, expr) tryCatch(expr, error = function(e) aua(kind, "ERROR in", what, ":", substr(conditionMessage(e), 1L, 500L)))
-  seed <- e2e_lane_seed_path(lane); other <- file.path(tempdir(), paste0("changed-", basename(seed))); l <- readLines(seed); writeLines(l[-length(l)], other)
+  seed <- e2e_lane_seed_path(lane); other <- file.path(tempdir(), paste0("changed-", basename(seed))); l <- readLines(seed); k <- length(l); l[[k]] <- gsub("([0-9])(,|\\t|$)", "\\15\\2", l[[k]], perl = TRUE); writeLines(l, other)
   for (what in c("same", "changed")) step(what, { d <- b$driver; w <- paste(kind, what); e2e_switch_workflow_tab(d, omic, "import", timeout = 120000L); e2e_wait_for_idle(d, timeout = 120000L)
-    if (what == "same") e2e_upload_lane_inputs(d, lane) else e2e_upload_file(d, e2e_input_id(omic, "import", "assay1_file_std"), other)
-    e2e_wait_for_idle(d, timeout = 120000L); Sys.sleep(5); e2e_click_process_import(d, omic); Sys.sleep(15); e2e_wait_for_idle(d, timeout = 300000L); aua(w, "imported:", .uxd_notes(b, "again"), "| window:", tryCatch(.uxd_text(b, ".modal-body"), error = function(e) "none"))
+    if (what == "same" && omic != "transcriptomics") e2e_upload_lane_inputs(d, lane) else e2e_upload_file(d, e2e_input_id(omic, "import", "assay1_file_std"), if (what == "same") seed else other)
+    e2e_wait_for_idle(d, timeout = 120000L); Sys.sleep(5); if (omic == "transcriptomics") e2e_click_testid(d, "trx-import-process", timeout = 120000L) else e2e_click_process_import(d, omic); said <- aua_watch(b, 12L); e2e_wait_for_idle(d, timeout = 300000L); aua(w, "imported:", said, "| window:", tryCatch(.uxd_text(b, ".modal-body"), error = function(e) "none"))
     aua_tab(b); aua_list(b, paste(w, "imported")); aua(w, "UNDO:", .uxd_reset(b, "last_save")); aua_list(b, paste(w, "after Undo")); aua_resave(b, w); after <- aua_disk(b); aua(w, "AFTER:", after); aua(w, "CHECK same names and groups:", identical(sub(":[^:]*$", "", after), sub(":[^:]*$", "", saved)), "| same values:", identical(after, saved)) })
   e2e_stop_driver(b$driver); expect_true(TRUE)
 })
