@@ -255,3 +255,25 @@ for (one in strsplit(Sys.getenv("MULTISCHOLAR_AUG", ""), ",")[[1L]]) local({ v <
     run("sequence", { aux_import(r, lane, w); aux_load(r, w); aua_tab(r); aua_list(r, paste(w, "import then load")); aua_resave(r, paste(w, "WITHOUT DATA")); aua(w, "UNDO:", .uxd_reset(r, "last_save")); aua_list(r, paste(w, "after Undo"))
       aux_import(r, lane, w); aua_tab(r); aua_list(r, paste(w, "imported again")); aua_resave(r, paste(w, "SAVED")); aub_check(r, aub_sums(r), given, paste(w, "SAVED")) })
     e2e_stop_driver(r$driver); expect_true(TRUE) }) })
+
+# H: whose rename record a loaded session's design gets. omic:lane:how ; S1 is the saved session; `given` are S1's groups by imported sample
+auh_flip <- function(app, run, to, rep) { .uxd_set(app, "main_tabs", "Assign Metadata"); .uxd_select(app, "selected_runs", run, TRUE); e2e_wait_for_input_id(app$driver, .uxd_id(app, "replicate_start"), timeout = 60000L); .uxd_set(app, "replicate_start", rep); .uxd_select(app, "factor1_select", to); .uxd_click(app, "assign_metadata") }
+auh_load <- function(app, w) { d <- app$driver; o <- app$omic; e2e_switch_workflow_tab(d, o, "de", timeout = 120000L); e2e_wait_for_idle(d, timeout = 120000L); e2e_click_da_load_session(d, o, timeout = 120000L); Sys.sleep(6)
+  q <- tryCatch(.uxd_text(app, ".modal-body"), error = function(e) ""); if (nzchar(q)) { aua(w, "asked:", substr(q, 1L, 250L)); try(e2e_click_input_id(d, e2e_input_id(o, "da", "confirm_load_session"), timeout = 20000L)) }
+  aua(w, "load said:", aua_watch(app, 20L)); e2e_wait_for_idle(d, timeout = 300000L) }
+auh_save <- function(app, w) { e2e_click_input_id(app$driver, .uxd_id(app, "save_results"), timeout = 120000L); s <- aua_watch(app, 6L); try(e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_design_resave"), timeout = 10000L), silent = TRUE); aua(w, "saved:", s, "||", aua_watch(app, 15L)); e2e_wait_for_idle(app$driver, timeout = 300000L)
+  aua(w, "file:", tryCatch({ x <- .uxd_design_file(app); paste0(x$Run, ":", x$group, x$replicates) }, error = function(e) conditionMessage(e)), "| manifest:", gsub("[[:space:]]+", " ", paste(readLines(.uxd_file(app, "manifest.json"), warn = FALSE), collapse = " "))) }
+for (one in strsplit(Sys.getenv("MULTISCHOLAR_AUH", ""), ",")[[1L]]) local({ v <- strsplit(one, ":")[[1L]]; omic <- v[[1L]]; lane_id <- v[[2L]]; how <- v[[3L]]
+  test_that(paste("AUH", one), { skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; w <- paste("AUH", lane_id, how); run <- function(what, expr) tryCatch(expr, error = function(e) aua(w, "ERROR in", what, substr(conditionMessage(e), 1L, 300L)))
+    b <- aua_start(paste0("AUH", how), omic, lane); g <- aua_design(b, lane); x <- g[[1L]][[1L]]; y <- g[[2L]][[1L]]; given <- stats::setNames(rep(names(g), lengths(g)), unlist(g)); aua(w, "S1 groups by imported sample:", paste0(names(given), ":", given)); keep <- tempfile("auh-"); dir.create(keep)
+    run("first", { if (how == "second") aua_kind(b, g, "swap"); auh_save(b, paste(w, "S1"))
+      if (how == "otherfolder") { file.copy(list.files(b$paths$source_dir, "^(design_matrix|data_cln.*|contrast_strings|assay_manifest|column_mapping|manifest|config)[.](tab|txt|json|ini)$", full.names = TRUE), keep); aua_kind(b, g, "swap"); auh_save(b, paste(w, "S1 swapped")) }
+      aua_norm(b); aua_tab(b)
+      if (how == "relabel") { aua_kind(b, g, "swap"); auh_flip(b, y, names(g)[[2L]], 1L); auh_flip(b, x, names(g)[[1L]], 1L); auh_save(b, paste(w, "D2")) }
+      if (how == "swaplater") { aua_kind(b, g, "swap"); auh_save(b, paste(w, "D2")) } })
+    e2e_stop_driver(b$driver); r <- aua_start("", omic, lane, root = b$root, import = FALSE)
+    run("sequence", { auh_load(r, w); aua_tab(r); aua_list(r, paste(w, "loaded"))
+      if (how == "otherfolder") { aua_open(r, keep, w); aua_list(r, paste(w, "other folder open")); auh_load(r, paste(w, "again")); aua_tab(r); aua_list(r, paste(w, "loaded again")) }
+      if (how == "second") { auh_load(r, paste(w, "again")); aua_tab(r); aua_list(r, paste(w, "loaded again")) }
+      aux_import(r, lane, w); aua_tab(r); aua_list(r, paste(w, "IMPORTED AGAIN")); aua(w, "UNDO:", .uxd_reset(r, "last_save")); aua_list(r, paste(w, "AFTER UNDO")); auh_save(r, paste(w, "END")); aub_check(r, aub_sums(b), given, paste(w, "END")) })
+    e2e_stop_driver(r$driver); expect_true(TRUE) }) })
