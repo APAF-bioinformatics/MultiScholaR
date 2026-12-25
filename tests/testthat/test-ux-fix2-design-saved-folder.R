@@ -367,3 +367,39 @@ test_that("data imported while a design is held are said to be not in use; a fir
   expect_true(showOmicsDesignDataPending(shiny::reactiveValues(design_matrix = data.frame(Run = "a")), notify))
   expect_match(said, "not in use yet", fixed = TRUE)
 })
+
+test_that("no omic says the design was saved when the save is refused (formula without a batch; read-only folder)", {
+  success <- "saved successfully|Design saved|Comparisons saved"
+  for (lane_id in c("prot_lfq", "lipid_canonical", "metab_lc", "trx_screen")) {
+    for (case in c("formula", "read-only")) {
+      info <- paste(lane_id, case)
+      uxFix2Lane(lane_id, "import", function(a) {
+        design <- guiEntryReadDesign(a$api)
+        if (identical(a$probe$lane$omic_type, "proteomics")) {
+          design$sample <- e2e_match_available_values(design$sample, a$runs())
+        }
+        groups <- split(design$sample, design$group)
+        for (name in names(groups)) {
+          a$set(new_factor = name)
+          a$click("add_factor")
+        }
+        for (name in names(groups)) {
+          a$set(selected_runs = groups[[name]], factor1_select = name, factor2_select = "", factor3_select = "",
+            replicate_start = 1L)
+          a$click("assign_metadata")
+        }
+        a$contrast(names(groups)[[1L]], names(groups)[[2L]])
+        a$set(formula_string = if (case == "formula") "~ 0 + batch" else "~ 0 + group")
+        if (case == "read-only") {
+          folder <- a$probe$paths$source_dir
+          mode <- file.mode(folder)
+          on.exit(Sys.chmod(folder, mode))
+          Sys.chmod(folder, "0500")
+        }
+        notes <- a$save()
+        expect_false(any(grepl(success, notes)), info = paste(info, paste(notes, collapse = " | ")))
+        expect_true(any(a$probe$note_types() %in% c("error", "warning")), info = paste(info, paste(notes, collapse = " | ")))
+      })
+    }
+  }
+})
