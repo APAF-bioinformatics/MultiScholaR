@@ -1,0 +1,40 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: Windows-1252 pattern and warning text; affected files beside 0c51510e",
+ "label": "fix2-io-e-4f291588",
+ "package_commit": "4f2915888b5f7af5a897d72728750e05a4d2dd80",
+ "base_commit": "0c51510e02be0ffc08d10d4e5fdfc3b3050d0839",
+ "tools_ref": "",
+ "tests": [
+  "test-kit260-itsd-default-pattern.R",
+  "test-kit380-chooser-paths.R",
+  "test-kit410-parity.R",
+  "test-kit417-text-sample-columns.R",
+  "test-kit420-maf-sample-columns.R",
+  "test-module-ci-lipid-import.R",
+  "test-module-ci-metab-import.R",
+  "test-module-ci-trx-app.R",
+  "test-module-ci-trx-import.R",
+  "test-ux-fix2-import-1224.R",
+  "test-ux-fix2-import-omics-app.R",
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-fix2-import-omics-ids.R",
+  "test-ux-fix2-import-omics.R",
+  "test-ux-fix2-import-omics-tables.R",
+  "test-workflow-omics-import.R",
+  "test-workflow-server-shared.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
