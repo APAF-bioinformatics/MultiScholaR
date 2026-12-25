@@ -116,6 +116,11 @@ previewOmicsImport <- function(path, import, format = NULL) {
     # A format that was not recognised is read by the chosen format's reader (G1-03).
     reader_format <- if (identical(format_info$format, "unknown")) format else format_info$format
     result <- omicsImportReader(import$readers, reader_format)(path)
+    # The preview's table is the table as read: a proposed ID column that the user does not choose stays what it was.
+    if (length(result$ids_as_read)) {
+        result$data[names(result$ids_as_read)] <- result$ids_as_read
+        result$ids_as_read <- NULL
+    }
     # KIT-417: a column left out of the samples, or cells read as missing, are logged once here (the readers do not log).
     logOmicsImportTextColumns(result, path)
     # The readers propose the id column as `lipid_id` or `metabolite_id`: the mapping key's stem.
@@ -734,15 +739,14 @@ importOmicsTables <- function(request, config) {
     }
     assays <- assembleOmicsImportAssays(request$assay1_name, request$assay1_data, assay2_file,
         assay2_name, import, reader_format, id_col, annotation_col, request$assay2_data)
-    # The chosen identifier and annotation columns keep the text of their file, whatever the choice was at the read.
+    # The chosen identifier and annotation columns keep the text of their file, whatever the choice was at the read,
+    # and they are never samples.
     for (i in seq_along(assays)) {
-        typed <- assays[[i]][[id_col %||% ""]]
         assays[[i]] <- omicsImportIdsAsWritten(assays[[i]], list(request$assay1_file, assay2_file)[[i]],
             c(id_col, annotation_col))
-        # An ID column that was also counted as a sample, and whose numbers would merge two IDs, is not a sample.
-        if (is.numeric(typed) && anyDuplicated(typed) && length(unique(assays[[i]][[id_col]])) > length(unique(typed))) {
-            request$sample_columns <- setdiff(request$sample_columns, id_col)
-        }
+    }
+    if (!is.null(request$sample_columns)) {
+        request$sample_columns <- setdiff(request$sample_columns, c(id_col, annotation_col))
     }
     if (identical(rules$samples, "all_but_id")) {
         table <- assays[[1L]]

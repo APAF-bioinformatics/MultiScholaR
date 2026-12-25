@@ -25,7 +25,7 @@ ids_request <- function(preview, path, id, name, source_dir, second = NULL) {
 ids_omics <- list(metabolomics = c("Alignment ID", "Metabolite name"), lipidomics = c("Alignment ID", "Metabolite name"),
   transcriptomics = c("GeneID", "GeneName"))
 
-test_that("ID and name columns keep the text of the file, from the preview to the saved table", {
+test_that("ID and name columns keep the text of the file in the imported and saved table", {
   for (omic in names(ids_omics)) for (case in names(ids_pairs)) for (sep in c("\t", ",")) {
     info <- paste(omic, case, sep)
     id <- ids_omics[[omic]][[1L]]
@@ -33,7 +33,6 @@ test_that("ID and name columns keep the text of the file, from the preview to th
     path <- ids_write(id, ids_pairs[[case]], name, sep)
     config <- omicGuiConfig(omic)
     preview <- omicImportFeatureTablePreview(path, config)
-    expect_identical(as.character(preview$assay_data[[id]]), ids_pairs[[case]], info = info)
     source_dir <- tempfile("src")
     dir.create(source_dir)
     result <- suppressWarnings(importOmicsTables(ids_request(preview, path, id, name, source_dir), config))
@@ -43,6 +42,86 @@ test_that("ID and name columns keep the text of the file, from the preview to th
     saved <- utils::read.delim(file.path(source_dir, "data_cln_A.tab"), check.names = FALSE, colClasses = "character")
     expect_identical(saved[[id]], ids_pairs[[case]], info = info)
   }
+})
+
+test_that("times and dates used as identifiers keep their text, in all four readers", {
+  times <- list(clock = c("10:00", "10:00:00"), late = c("18:10", "18:11"), date = c("2024-01-05", "2024-01-06"))
+  readers <- list(metabolomics = importMetabMSDIALData, lipidomics = importLipidMSDIALData,
+    search = importLipidSearchData, rna = previewTrxCountsImport)
+  omics <- c(metabolomics = "metabolomics", lipidomics = "lipidomics", search = "lipidomics", rna = "transcriptomics")
+  for (reader in names(readers)) for (case in names(times)) for (sep in c("\t", ",")) {
+    info <- paste(reader, case, sep)
+    id <- ids_omics[[omics[[reader]]]][[1L]]
+    name <- ids_omics[[omics[[reader]]]][[2L]]
+    path <- ids_write(id, times[[case]], name, sep)
+    read <- readers[[reader]](path)
+    preview <- list(assay_data = if (reader == "rna") read$assay_data else read$data,
+      detected_format = if (reader == "search") "lipidsearch" else if (reader == "rna") "trx_counts" else "msdial",
+      import_result = if (reader == "rna") read$import_result else read)
+    source_dir <- tempfile("src")
+    dir.create(source_dir)
+    result <- suppressWarnings(importOmicsTables(ids_request(preview, path, id, name, source_dir),
+      omicGuiConfig(omics[[reader]])))
+    expect_identical(as.character(result$assays$A[[id]]), times[[case]], info = info)
+    saved <- utils::read.delim(file.path(source_dir, "data_cln_A.tab"), check.names = FALSE, colClasses = "character")
+    expect_identical(saved[[id]], times[[case]], info = info)
+  }
+})
+
+ids_table <- function(table) {
+  path <- tempfile(fileext = ".tsv")
+  utils::write.table(table, path, sep = "\t", row.names = FALSE, quote = FALSE)
+  path
+}
+
+test_that("a proposed ID column that is not chosen stays what it was read as", {
+  config <- omicGuiConfig("transcriptomics")
+  cases <- list(
+    row_numbers = data.frame(n = 1:4, gene_id = c("g1", "g2", "g3", "g4"), KO_1 = c(5, 7, 9, 2), WT_1 = c(3, 4, 6, 8)),
+    sample_first = data.frame(KO_1 = c(5, 7, 9, 2), gene_id = c("g1", "g2", "g3", "g4"), WT_1 = c(3, 4, 6, 8)))
+  for (case in names(cases)) {
+    path <- ids_table(cases[[case]])
+    preview <- omicImportFeatureTablePreview(path, config)
+    expect_true(is.numeric(preview$assay_data[[1L]]), info = case)
+    source_dir <- tempfile("src")
+    dir.create(source_dir)
+    result <- suppressWarnings(importOmicsTables(ids_request(preview, path, "gene_id", "", source_dir), config))
+    expect_identical(sort(result$sample_columns), c("KO_1", "WT_1"), info = case)
+    expect_true(is.numeric(result$assays$A$KO_1), info = case)
+  }
+  for (omic in c("metabolomics", "lipidomics")) {
+    path <- ids_table(data.frame(`Alignment ID` = 1:4, Other = c("a", "b", "c", "d"), KO_1 = c(5, 7, 9, 2),
+      check.names = FALSE))
+    preview <- omicImportFeatureTablePreview(path, omicGuiConfig(omic))
+    expect_true(is.numeric(preview$assay_data[["Alignment ID"]]), info = omic)
+    expect_false("ids_as_read" %in% names(preview$import_result), info = omic)
+  }
+})
+
+test_that("the chosen ID and name columns are never samples, and the ID keeps its text", {
+  path <- ids_table(data.frame(Feature = c("1.10", "2.5"), Other = c("a", "b"), KO_1 = c(5, 7)))
+  config <- omicGuiConfig("metabolomics")
+  preview <- omicImportFeatureTablePreview(path, config, "custom")
+  source_dir <- tempfile("src")
+  dir.create(source_dir)
+  result <- suppressWarnings(importOmicsTables(ids_request(preview, path, "Feature", "Other", source_dir), config))
+  expect_identical(result$sample_columns, "KO_1")
+  expect_identical(result$assays$A$Feature, c("1.10", "2.5"))
+})
+
+test_that("the result workbooks read identifiers as text", {
+  csv <- tempfile(fileext = ".csv")
+  utils::write.csv(data.frame(GeneID = c("1.10", "1.1"), GeneName = c("007", "10"), logFC = c(1.5, -2)), csv,
+    row.names = FALSE)
+  read <- resultsSummaryReadCsv(csv)
+  expect_identical(read$GeneID, c("1.10", "1.1"))
+  expect_identical(read$GeneName, c("007", "10"))
+  expect_identical(read$logFC, c(1.5, -2))
+  tsv <- tempfile(fileext = ".tsv")
+  writeLines(c("term_id\tintersection\tp_value", "GO:1\t1.10\t0.01", "GO:2\t100000\t0.5"), tsv)
+  read <- resultsSummaryReadTsv(tsv)
+  expect_identical(read$intersection, c("1.10", "100000"))
+  expect_identical(read$p_value, c(0.01, 0.5))
 })
 
 test_that("beside decimal commas the identifiers stay as written and the values are numbers", {

@@ -413,8 +413,8 @@ omicsImportOneColumnAbort <- function() {
         "omics_import_unreadable")
 }
 
-#' Identifiers and names are labels. Where the read made numbers (or TRUE/FALSE) of such a column, it is read again as
-#' the text written in the file, so that 1.10 and 1.1, or two long identifiers, stay two features. Cells read as missing
+#' Identifiers and names are labels. Where the read made anything but text (numbers, TRUE/FALSE, dates, times) of such
+#' a column, it is read again as the text written in the file, so that 1.10 and 1.1, or two long identifiers, stay two features. Cells read as missing
 #' stay missing.
 #' @param data The table read from `path`, or one that may no longer match it (then it is returned as it is).
 #' @param columns The identifier and annotation columns; absent ones are ignored.
@@ -422,7 +422,7 @@ omicsImportOneColumnAbort <- function() {
 #' @noRd
 omicsImportIdsAsWritten <- function(data, path, columns, skip_rows = 0L) {
     columns <- intersect(as.character(unlist(columns)), names(data))
-    typed <- columns[vapply(columns, function(x) is.numeric(data[[x]]) || is.logical(data[[x]]), logical(1))]
+    typed <- columns[vapply(columns, function(x) !is.character(data[[x]]) && !is.factor(data[[x]]), logical(1))]
     if (!length(typed) || !omicsImportScalarString(path) || !file.exists(path)) return(data)
     layout <- omicsImportTextLayout(path)
     delim <- attr(data, "spec")$delim %||% layout$delim %||% "\t"
@@ -441,6 +441,15 @@ omicsImportIdsAsWritten <- function(data, path, columns, skip_rows = 0L) {
         data[[typed[[i]]]] <- written
     }
     data
+}
+
+#' A reader's result with the columns it gave as text also kept as they were read: the page's preview works on the
+#' table as read, and the columns finally chosen are converted when the table is checked and imported.
+#' @noRd
+omicsImportKeepAsRead <- function(result, read) {
+    changed <- names(read)[!vapply(names(read), function(x) identical(read[[x]], result$data[[x]]), logical(1))]
+    if (length(changed)) result$ids_as_read <- read[changed]
+    result
 }
 
 #' Read a lipid or metabolite feature table: the file check, the layout, then `vroom`, the cells read as missing
