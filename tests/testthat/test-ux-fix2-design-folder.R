@@ -1,0 +1,356 @@
+library(testthat)
+
+# A saved proteomics design folder opened in a new project: the Design page's builder lists the folder's samples with
+# their groups and comparisons, on all four routes, each value with its own sample name. Made-up data only.
+
+.uxdf_folder <- function(type, env = parent.frame()) {
+  runs <- c("s_ko2", "s_wt1", "s_ko1", "s_wt2")
+  folder <- withr::local_tempdir(.local_envir = env)
+  design <- data.frame(Run = runs, group = c("KO", "WT", "KO", "WT"), factor1 = c("KO", "WT", "KO", "WT"),
+    replicates = c(2L, 1L, 1L, 2L), stringsAsFactors = FALSE)
+  data <- data.frame(Protein.Ids = rep(c("P1", "P2"), each = 4L), Run = rep(runs, 2L), stringsAsFactors = FALSE)
+  value <- c(10, 11, 20, 21, 30, 31, 40, 41)
+  if (type %in% c("DIA", "DIA_LIMPA")) {
+    data$Precursor.Id <- paste0(data$Protein.Ids, "AAK2")
+    data$Precursor.Charge <- 2L
+    data$Stripped.Sequence <- paste0(data$Protein.Ids, "AAK")
+    data$Precursor.Quantity <- value
+    data$Q.Value <- data$PG.Q.Value <- data$Global.Q.Value <- data$Global.PG.Q.Value <- data$Lib.Q.Value <- 0.001
+  } else data[[if (identical(type, "TMT")) "Abundance" else "Intensity"]] <- value
+  utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+  utils::write.table(data, file.path(folder, "data_cln.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+  writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+  ini::write.ini(list(globalParameters = list(workflow_type = type),
+    deAnalysisParameters = list(formula_string = "~ 0 + group")), file.path(folder, "config.ini"))
+  list(folder = folder, design = design, data = data)
+}
+
+for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT")) local({
+  type <- type
+  test_that(sprintf("the Design page of a new project lists a saved folder's samples (%s)", type), {
+    saved <- .uxdf_folder(type)
+    source_dir <- withr::local_tempdir()
+    file.copy(system.file("config", "config.ini", package = "MultiScholaR"), file.path(source_dir, "config.ini"))
+    paths <- list(source_dir = source_dir, results_dir = withr::local_tempdir())
+    workflow <- shiny::reactiveValues()
+    signal <- shiny::reactiveVal(NULL)
+    reference <- shiny::reactive(workflow$data_tbl)
+    provider <- function() resolveDIAOwnedValue(reference())
+    attr(provider, "dia_reference") <- reference
+    args <- list(data_tbl = provider, config_list = shiny::reactive(workflow$config_list),
+      column_mapping = shiny::reactive(workflow$column_mapping), design_imported = signal)
+    testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL),
+      removeNotification = function(...) invisible(NULL), removeModal = function(...) invisible(NULL), .package = "shiny")
+
+    shiny::testServer(mod_prot_design_builder_server, args = args, {
+      suppressMessages(shiny::isolate({
+        workflow$state_manager <- createDIASessionOwner(workflow, paths, session)
+        session$flushReact()
+        artifacts <- loadProtDesignImportedConfigAndTables(workflow, paths,
+          file.path(saved$folder, "design_matrix.tab"), file.path(saved$folder, "data_cln.tab"),
+          file.path(saved$folder, "contrast_strings.tab"),
+          readConfig = function(file) readConfigFile(file, create_workers = FALSE), showNotification = function(...) NULL)
+        runProtDesignImportConfirmationFlowNow(workflow, paths, list(importPath = saved$folder,
+          designFile = file.path(saved$folder, "design_matrix.tab"), fastaPath = NULL), artifacts, 9606L,
+          "Homo sapiens", session, NULL, "", "importing_design",
+          hydrateFastaSidecar = function(...) NULL, hydrateUniprotSidecar = function(...) NULL,
+          initializeWorkflowState = initializeProtDesignImportedWorkflowState,
+          buildStateCheckpointFn = buildProtDesignStateCheckpoint, completePostCheckpointFn = function(...) NULL,
+          designImported = signal)
+      }))
+      session$flushReact()
+
+      shown <- shiny::isolate(design_matrix())
+      expect_false(is.null(shown))
+      expect_setequal(shown$Run, saved$design$Run)
+      at <- match(saved$design$Run, shown$Run)
+      expect_identical(as.character(shown$group[at]), saved$design$group)
+      expect_identical(as.integer(shown$replicates[at]), saved$design$replicates)
+      expect_setequal(shiny::isolate(groups()), c("KO", "WT"))
+      expect_identical(nrow(shiny::isolate(contrasts())), 1L)
+      # The values are the folder's, each with its own sample name.
+      quantity <- shiny::isolate(workflow$column_mapping)$quantity_col
+      held <- as.data.frame(shiny::isolate(resolveDIAOwnedValue(workflow$data_tbl)))
+      key <- function(data) paste(data$Protein.Ids, data$Run)
+      expect_equal(held[[quantity]][match(key(saved$data), key(held))], saved$data[[quantity]])
+    })
+  })
+})
+
+test_that("a DIA folder imported into an LFQ project with a saved design replaces the whole set", {
+  earlier <- .uxdf_folder("LFQ")
+  saved <- .uxdf_folder("DIA")
+  source_dir <- withr::local_tempdir()
+  file.copy(list.files(earlier$folder, full.names = TRUE), source_dir)
+  writeLines('{"data_path":"data_cln.tab"}', file.path(source_dir, "manifest.json"))
+  files <- c("data_cln.tab", "design_matrix.tab", "contrast_strings.tab")
+  old <- unname(tools::md5sum(file.path(source_dir, files)))
+  paths <- list(source_dir = source_dir, results_dir = withr::local_tempdir())
+  workflow <- shiny::reactiveValues()
+  testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL),
+    removeNotification = function(...) invisible(NULL), removeModal = function(...) invisible(NULL), .package = "shiny")
+  shiny::testServer(function(input, output, session) NULL, {
+    suppressMessages(shiny::isolate({
+      workflow$state_manager <- createDIASessionOwner(workflow, paths, session)
+      workflow$state_manager$setWorkflowType("LFQ")
+      artifacts <- loadProtDesignImportedConfigAndTables(workflow, paths,
+        file.path(saved$folder, "design_matrix.tab"), file.path(saved$folder, "data_cln.tab"),
+        file.path(saved$folder, "contrast_strings.tab"),
+        readConfig = function(file) readConfigFile(file, create_workers = FALSE), showNotification = function(...) NULL)
+      runProtDesignImportConfirmationFlowNow(workflow, paths, list(importPath = saved$folder,
+        designFile = file.path(saved$folder, "design_matrix.tab"), fastaPath = NULL), artifacts, 9606L,
+        "Homo sapiens", session, NULL, "", "importing_design",
+        hydrateFastaSidecar = function(...) NULL, hydrateUniprotSidecar = function(...) NULL,
+        initializeWorkflowState = initializeProtDesignImportedWorkflowState,
+        buildStateCheckpointFn = buildProtDesignStateCheckpoint, completePostCheckpointFn = function(...) NULL)
+    }))
+  })
+  expect_identical(shiny::isolate(workflow$state_manager$workflow_type), "DIA")
+  written <- utils::read.delim(file.path(source_dir, "data_cln.tab"), check.names = FALSE)
+  expect_true("Precursor.Quantity" %in% names(written))
+  expect_false("Intensity" %in% names(written))
+  expect_identical(ini::read.ini(file.path(source_dir, "config.ini"))$globalParameters$workflow_type, "DIA")
+  aside <- list.files(source_dir, pattern = "^earlier_design_", full.names = TRUE)
+  expect_length(aside, 1L)
+  expect_identical(unname(tools::md5sum(file.path(aside, files))), old)
+})
+
+test_that("a refused import of a saved folder leaves the session's imported table as it was", {
+  workflow <- new.env(parent = emptyenv())
+  workflow$data_tbl <- "the session's table"
+  expect_error(suppressMessages(runProtDesignImportConfirmationFlowNow(workflow, list(source_dir = tempdir()),
+    list(importPath = tempdir(), designFile = "design_matrix.tab", fastaPath = NULL), list(), 9606L, "Homo sapiens",
+    NULL, NULL, "", "importing_design", hydrateFastaSidecar = function(...) NULL,
+    hydrateUniprotSidecar = function(...) NULL, initializeWorkflowState = function(...) stop("refused"),
+    buildStateCheckpointFn = function(...) NULL, completePostCheckpointFn = function(...) NULL)), "refused")
+  expect_identical(workflow$data_tbl, "the session's table")
+})
+
+test_that("the Import tab says nothing about a table that came from a saved design folder", {
+  expect_null(buildProtImportStatusUi(FALSE, data.frame(Run = "S1"), NULL, NULL))
+  expect_match(as.character(buildProtImportStatusUi(FALSE, data.frame(Run = "S1"), "diann", "peptide")),
+    "Data imported successfully", fixed = TRUE)
+})
+
+# The saved design is one set of files. An import writes all of it, from the imported folder, or leaves the old set whole.
+
+.uxds_events <- function(env = parent.frame()) {
+  seen <- new.env(parent = emptyenv())
+  seen$events <- character()
+  testthat::local_mocked_bindings(
+    showNotification = function(ui, ..., type = "default") {
+      seen$events <- c(seen$events, sprintf("%s: %s", type, paste(as.character(ui), collapse = " ")))
+      invisible(NULL)
+    },
+    removeNotification = function(...) invisible(NULL), showModal = function(...) invisible(NULL),
+    removeModal = function(...) invisible(NULL), .package = "shiny", .env = env)
+  seen
+}
+
+.uxds_md5 <- function(folder, names) stats::setNames(unname(tools::md5sum(file.path(folder, names))), names)
+
+.uxds_table <- function(file) utils::read.delim(file, check.names = FALSE, colClasses = "character")
+.uxds_write <- function(table, file) utils::write.table(table, file, sep = "\t", row.names = FALSE, quote = FALSE)
+
+# A copy of a saved folder in which the names of one sample of each of two groups are exchanged, values and groups
+# together (a corrected sample sheet).
+.uxds_corrected <- function(folder, env = parent.frame()) {
+  copy <- withr::local_tempdir(.local_envir = env)
+  file.copy(list.files(folder, full.names = TRUE), copy)
+  design <- .uxds_table(file.path(copy, "design_matrix.tab"))
+  pair <- c(design$Run[[1L]], design$Run[design$group != design$group[[1L]]][[1L]])
+  at <- match(pair, design$Run)
+  for (column in setdiff(names(design), "Run")) design[[column]][at] <- design[[column]][rev(at)]
+  .uxds_write(design, file.path(copy, "design_matrix.tab"))
+  for (file in list.files(copy, pattern = "^data_cln", full.names = TRUE)) {
+    data <- .uxds_table(file)
+    if (all(pair %in% names(data))) names(data)[match(pair, names(data))] <- rev(pair) else {
+      old <- data$Run
+      data$Run[old == pair[[1L]]] <- pair[[2L]]
+      data$Run[old == pair[[2L]]] <- pair[[1L]]
+    }
+    .uxds_write(data, file)
+  }
+  list(folder = copy, pair = pair)
+}
+
+# A project of an omic with a saved design (the builder's save), ready to import into.
+.uxds_project <- function(omic, env = parent.frame()) {
+  source_dir <- withr::local_tempdir(.local_envir = env)
+  config <- omicGuiConfig(omic)
+  if (identical(omic, "transcriptomics")) {
+    corpus <- module_ci_trx_corpus()
+    fixture <- module_ci_trx_fixture_owner(env)
+    module_ci_trx_import(fixture, file.path(corpus, "counts.tsv"))
+    workflow <- fixture$workflow
+    session <- fixture$session
+    paths <- fixture$paths
+    source_dir <- paths$source_dir
+    design <- utils::read.delim(file.path(corpus, "design_matrix.tab"), stringsAsFactors = FALSE)
+    results <- buildOmicsDesignSavePayload(design, character(0),
+      shiny::isolate(getWorkflowOmicsBusTables(workflow, "data_tbl")), shiny::isolate(workflow$column_mapping), NULL,
+      shiny::isolate(workflow$config_list), "~ 0 + group", idKey = config$design$id_mapping_key,
+      unmarkedWithoutColumn = FALSE)
+    results$group_levels <- config$design$group_levels(results$design_matrix, character())
+  } else {
+    config$design$design_import$qc_baseline <- function(...) invisible(NULL)
+    prefix <- if (identical(omic, "lipidomics")) "lipid" else "metab"
+    helper <- function(name, ...) get(sprintf("module_ci_%s_design_%s", prefix, name))(...)
+    samples <- c("WT_1", "WT_2", "WT_3", "KO_1", "KO_2", "KO_3")
+    payload <- list(design_matrix = helper("matrix", samples = samples),
+      data_cln = helper("assays", layout = "lc_pair", samples = samples), config_list = helper("config"),
+      column_mapping = helper("column_mapping", samples))
+    workflow <- helper("workflow", payload)
+    session <- omicsOwnerSession()
+    paths <- list(source_dir = source_dir)
+    results <- buildOmicsDesignSavePayload(payload$design_matrix, character(0), payload$data_cln,
+      payload$column_mapping, NULL, payload$config_list, "~ 0 + group", idKey = config$design$id_mapping_key)
+  }
+  # the stand-in session takes shiny's graph log, which `isolate()` writes to inside a domain
+  session$reactlog <- function(...) invisible(NULL)
+  results$contrasts_tbl <- data.frame(contrasts = "groupKO-groupWT", stringsAsFactors = FALSE)
+  if (identical(omic, "transcriptomics")) {
+    groups <- unique(results$design_matrix$group)
+    results$contrasts_tbl$contrasts <- sprintf("group%s-group%s", groups[[2L]], groups[[1L]])
+  }
+  shiny::withReactiveDomain(session, suppressMessages(commitOmicsDesign(workflow, results, source_dir, config)))
+  list(workflow = workflow, session = session, paths = paths, folder = source_dir, config = config,
+    contrast = results$contrasts_tbl$contrasts)
+}
+
+.uxds_import <- function(project, folder) {
+  shiny::withReactiveDomain(project$session, suppressMessages(runOmicsDesignImport(project$workflow, project$paths,
+    folder, NULL, project$config, project$session)))
+}
+
+for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
+  omic <- omic
+  test_that(sprintf("an import into a project with a saved design writes the whole set (%s)", omic), {
+    skip_if_not(workflowOwnerCapable())
+    seen <- .uxds_events()
+    project <- .uxds_project(omic)
+    corrected <- .uxds_corrected(project$folder)
+    data_files <- list.files(project$folder, pattern = "^data_cln")
+    old <- .uxds_md5(project$folder, data_files)
+    .uxds_import(project, corrected$folder)
+    expect_false(any(grepl("^error", seen$events)), info = paste(seen$events, collapse = " | "))
+    kept <- c(data_files, "assay_manifest.txt", "column_mapping.json", "manifest.json")
+    expect_identical(.uxds_md5(project$folder, kept), .uxds_md5(corrected$folder, kept))
+    here <- .uxds_table(file.path(project$folder, "design_matrix.tab"))
+    there <- .uxds_table(file.path(corrected$folder, "design_matrix.tab"))
+    expect_identical(here$group[match(there$Run, here$Run)], there$group)
+    aside <- list.files(project$folder, pattern = "^earlier_design_", full.names = TRUE)
+    expect_length(aside, 1L)
+    expect_identical(.uxds_md5(aside, data_files), old)
+    expect_true(any(grepl("are kept in its folder 'earlier_design_", seen$events, fixed = TRUE)))
+    expect_length(list.files(project$folder, pattern = "^design-write-"), 0L)
+  })
+
+  test_that(sprintf("other comparisons with the same design and data replace the comparisons file (%s)", omic), {
+    skip_if_not(workflowOwnerCapable())
+    seen <- .uxds_events()
+    project <- .uxds_project(omic)
+    manager <- project$workflow$state_manager
+    state <- project$config$design$state_name
+    shiny::withReactiveDomain(project$session, withWorkflowStateScope(manager, function() manager$saveState("later_step",
+      manager$getState(state), shiny::isolate(project$workflow$config_list), "a later step")))
+    folder <- withr::local_tempdir()
+    file.copy(list.files(project$folder, full.names = TRUE), folder)
+    reversed <- sub("^(group[^-]+)-(group.+)$", "\\2-\\1", project$contrast)
+    writeLines(reversed, file.path(folder, "contrast_strings.tab"))
+    .uxds_import(project, folder)
+    expect_false(any(grepl("^error", seen$events)), info = paste(seen$events, collapse = " | "))
+    expect_identical(readLines(file.path(project$folder, "contrast_strings.tab")), reversed)
+    expect_true("later_step" %in% unlist(manager$getHistory()))
+    # none at all: the file goes
+    unlink(file.path(folder, "contrast_strings.tab"))
+    .uxds_import(project, folder)
+    expect_false(file.exists(file.path(project$folder, "contrast_strings.tab")))
+  })
+})
+
+test_that("a folder of another omic leaves the project's saved design whole", {
+  skip_if_not(workflowOwnerCapable())
+  seen <- .uxds_events()
+  lipid <- .uxds_project("lipidomics")
+  metab <- .uxds_project("metabolomics")
+  names <- omicsDesignSetNames(lipid$folder)
+  before <- .uxds_md5(lipid$folder, names)
+  .uxds_import(lipid, metab$folder)
+  expect_true(any(grepl("^error", seen$events)), info = paste(seen$events, collapse = " | "))
+  expect_identical(.uxds_md5(lipid$folder, omicsDesignSetNames(lipid$folder)), before)
+})
+
+test_that("a design saved without comparisons leaves no earlier comparisons file", {
+  folder <- withr::local_tempdir()
+  results <- list(design_matrix = data.frame(Run = "S1", group = "A"), data_cln = list(A = data.frame(id = "a", S1 = 1)),
+    contrasts_tbl = data.frame(contrasts = "groupA-groupB"))
+  suppressMessages(writeOmicsDesignArtifacts(folder, results, NULL, NULL))
+  expect_true(file.exists(file.path(folder, "contrast_strings.tab")))
+  results$contrasts_tbl <- NULL
+  paths <- suppressMessages(writeOmicsDesignArtifacts(folder, results, NULL, NULL))
+  expect_false(file.exists(file.path(folder, "contrast_strings.tab")))
+  expect_identical(paths$design_matrix, file.path(folder, "design_matrix.tab"))
+})
+
+test_that("a set that cannot be written whole leaves every earlier file as it was, and says which file", {
+  folder <- withr::local_tempdir()
+  writeLines("old design", file.path(folder, "design_matrix.tab"))
+  writeLines("old data", file.path(folder, "data_cln_A.tab"))
+  writeLines("old comparisons", file.path(folder, "contrast_strings.tab"))
+  error <- tryCatch(replaceOmicsDesignSet(folder, function(staged) {
+    for (name in c("data_cln_A.tab", "design_matrix.tab", "manifest.json")) writeLines("new", file.path(staged, name))
+    # the last file cannot be replaced: something else holds its place
+    dir.create(file.path(folder, "manifest.json", "held"), recursive = TRUE)
+  }), error = identity)
+  expect_s3_class(error, "omics_design_set_not_written")
+  expect_match(conditionMessage(error), "manifest.json could not be written", fixed = TRUE)
+  expect_match(conditionMessage(error), "Excel", fixed = TRUE)
+  expect_identical(omicsDesignSaveFailureText(error), conditionMessage(error))
+  expect_identical(readLines(file.path(folder, "design_matrix.tab")), "old design")
+  expect_identical(readLines(file.path(folder, "data_cln_A.tab")), "old data")
+  expect_identical(readLines(file.path(folder, "contrast_strings.tab")), "old comparisons")
+  expect_length(list.files(folder, pattern = "^design-write-"), 0L)
+})
+
+test_that("a reloaded lipid or metabolite session takes the formula its own configuration records", {
+  skip_if_not(workflowOwnerCapable())
+  project <- withr::local_tempdir()
+  writeLines(c("[deAnalysisParameters]", "formula_string = ~ 0 + group"), file.path(project, "config.ini"))
+  stampOmicsDaFormulaTime(file.path(project, "config.ini"))
+  Sys.sleep(1.1)
+  saveRDS(list(current_s4_object = NULL, state_metadata = list(args = list(deAnalysisParameters =
+    list(formula_string = "~ 0 + group + batch"))), config_list = list(deAnalysisParameters =
+    list(formula_string = "~ 0 + group")), export_timestamp = Sys.time()), file.path(project, "session.rds"))
+  workflow <- omicsTestOwner(omic_type = "lipidomics", bind = FALSE)
+  restored <- suppressMessages(loadWorkflowOmicsDaSession(omicsDeclarationBindings()$lipidomics, workflow,
+    new.env(parent = emptyenv()), list(source_dir = project), list(file = "session.rds")))
+  expect_identical(restored$status, "success", info = restored$message)
+  expect_identical(restored$formula, "~ 0 + group")
+  expect_null(restored$ask_formula)
+})
+
+test_that("a replay names the samples with no batch once, and says nothing about numbers for RNA", {
+  design <- data.frame(Run = c("S1", "S2", "S3"), group = c("A", "A", "B"), batch = c(1, NA, 2))
+  testthat::local_mocked_bindings(withWorkflowStateScope = function(manager, operation) operation(),
+    getWorkflowStateReference = function(...) NULL, readWorkflowOmicsMetadata = function(...) list(design_matrix = design))
+  said <- function(omic) {
+    withr::local_options(MultiScholaR.replay_said = new.env())
+    seen <- character()
+    withCallingHandlers({
+      sayWorkflowReplayDesignColumns(NULL, list(omic_type = omic), "~ 0 + group + batch")
+      sayWorkflowReplayDesignColumns(NULL, list(omic_type = omic), "~ 0 + group + batch")
+    }, message = function(m) {
+      seen <<- c(seen, gsub("\\s+", " ", conditionMessage(m)))
+      invokeRestart("muffleMessage")
+    })
+    seen
+  }
+  lipid <- said("lipidomics")
+  expect_length(lipid, 2L)
+  expect_match(lipid[[1L]], "entered the model as numbers", fixed = TRUE)
+  expect_match(lipid[[2L]], "S2", fixed = TRUE)
+  rna <- said("transcriptomics")
+  expect_length(rna, 1L)
+  expect_match(rna[[1L]], "no value in", fixed = TRUE)
+})

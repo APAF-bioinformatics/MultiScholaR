@@ -20,7 +20,7 @@ registerProtDesignInitialStateSyncObserver <- function(
     mergeBatchAssignmentsFn = function(currentDesignMatrix, batchAssignments) {
         currentDesignMatrix |>
             dplyr::left_join(batchAssignments, by = "Run") |>
-            dplyr::mutate(batch = dplyr::coalesce(batch, Batch)) |>
+            dplyr::mutate(batch = dplyr::coalesce(as.character(batch), as.character(Batch))) |>
             dplyr::select(-Batch)
     },
     updateSelectizeInputFn = shiny::updateSelectizeInput,

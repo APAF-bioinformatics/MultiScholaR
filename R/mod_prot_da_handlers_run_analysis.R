@@ -48,6 +48,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
   shiny::observeEvent(input$run_da_analysis, {
     withDIAStateScope(getDIAActiveManager(), function() {
     cat("=== STARTING DIFFERENTIAL EXPRESSION ANALYSIS ===\n")
+    omicDaForgetNotTested(session)
 
     # KIT-306 (VAL-498): a failed RUV covariates request (DIA with limpa) closes the analysis until RUV is computed or skipped.
     if (protNormRuvFailed(workflow_data)) {
@@ -70,10 +71,16 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       return(invisible(NULL))
     }
 
+    if (omicDaFormulaUnreadable(input$formula_string)) return(invisible(NULL))
+
     shiny::showNotification("Running differential abundance analysis...", id = "da_working", duration = NULL)
 
     report_error <- function(e) {
       cat(paste("*** ERROR in DA analysis:", e$message, "\n"))
+      # VAL-1258: why no comparison was tested stays on the page until the next run
+      if (grepl("The comparison .* was not tested", e$message)) {
+        omicDaNotTested(session)(regmatches(e$message, regexpr("The comparison .*", e$message)))
+      }
       shiny::showNotification(
         paste("Error in DA analysis:", e$message),
         type = "error",
@@ -141,6 +148,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
             # The runner calls `done` outside the owner's scope.
             done = function() withDIAStateScope(manager, function() {
               entry$accept(manager, request$manifest, results)
+              recordFittedDaFormula(workflow_data, experiment_paths$source_dir, settings$formula_string)
               shiny::removeNotification("da_working")
               # KIT-243 (S2 (b)): the earlier files under this DA's names removed at the accept, so a worker-side
               # publication failure (which never reaches `publishWorkflowDaResult`) leaves none; the marker refuses Copy.
@@ -161,6 +169,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
         }
         manifest <- runDIAReferenceDaAnalysis(settings, da_data, workflow_data, experiment_paths,
           contrasts, annotations, publish = !managed)
+        recordFittedDaFormula(workflow_data, experiment_paths$source_dir, settings$formula_string)
         if (managed) {
           shiny::removeNotification("da_working")
           publication()

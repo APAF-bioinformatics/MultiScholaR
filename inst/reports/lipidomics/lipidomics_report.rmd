@@ -1165,6 +1165,12 @@ ReportRecordFacts <- function(design_matrix, study_params) {
       contrast = vapply(failed, function(x) as.character(x$contrast %||% NA_character_), ""),
       assay = vapply(failed, function(x) as.character(x$assay %||% NA_character_), ""),
       error = vapply(failed, function(x) as.character(x$error %||% ""), ""), stringsAsFactors = FALSE)
+    # one row for a comparison refused alike in several assays
+    refused <- startsWith(facts$failures$error, "The comparison ")
+    if (any(refused)) {
+      once <- stats::aggregate(assay ~ contrast + error, facts$failures[refused, ], paste, collapse = ", ")
+      facts$failures <- rbind(once[names(facts$failures)], facts$failures[!refused, ])
+    }
   }
   # KIT-236 (I01): the declared RUV design (KIT-129) tests the uncorrected values with each assay's factors in the model;
   # the RUV step's record names the design and the factors per assay.

@@ -123,6 +123,11 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             tab$current_state_name <- state_name
         }
         restoreWorkflowOmicsControlList(workflow_data, session_data)
+        # The design table too, so the page can say before Run how its number columns will be used.
+        design <- tryCatch(session_data$design_matrix %||% if (isS4(object)) object@design_matrix else
+            readWorkflowOmicsMetadata(binding, workflow_data$state_manager,
+                getWorkflowStateReference(workflow_data$state_manager))$design_matrix, error = function(error) NULL)
+        if (is.data.frame(design)) workflow_data$design_matrix <- design
         contrasts <- session_data$contrasts_tbl
         if (!is.null(contrasts) && nrow(contrasts) > 0) {
             workflow_data$contrasts_tbl <- contrasts
@@ -140,7 +145,14 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             # KIT-075: the owner's own export carries the state's reference and its slots (`state_metadata`); a session
             # file from an older build carries the object.
             args <- if (!isS4(object) && !is.null(session_data$state_metadata)) session_data$state_metadata$args else object@args
-            formula <- args$daAnalysisParameters$formula_string
+            # The design saves the formula under `deAnalysisParameters`; `daAnalysisParameters` is kept for older files.
+            # The session file's configuration holds the formula in force when it was exported; the object may still hold
+            # the first design save's.
+            saved <- session_data$config_list$deAnalysisParameters$formula_string %||% args$daAnalysisUI$formula_string %||%
+                args$deAnalysisParameters$formula_string %||% args$daAnalysisParameters$formula_string
+            reopened <- reopenedDaFormula(saved, session_data$export_timestamp, source_dir)
+            out$ask_formula <- reopened$choice
+            formula <- reopened$formula
             if (!is.null(formula) && nzchar(formula)) {
                 tab$formula_from_s4 <- formula
                 out$formula <- formula

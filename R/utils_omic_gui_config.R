@@ -3618,7 +3618,7 @@ omicGuiTrxDa <- function() {
                 "false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the",
                 "unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.",
                 "No test is applied to the size of the fold change."),
-            formula = trxRealisedFormula, text = trxDaModelText),
+            formula = trxRealisedFormula, fitted = trxDaFittedFormula, text = trxDaModelText),
         threshold = list(label = "FDR (BH) threshold:", value = 0.05, min = 0.001, max = 0.2, step = 0.005),
         lfc = list(label = "Fold-change line (display only; no test):", value = 0, min = 0, max = 2, step = 0.1,
             tested = FALSE),

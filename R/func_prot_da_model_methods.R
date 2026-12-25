@@ -305,6 +305,7 @@ setMethod(
         x = "it is {.obj_type_friendly {contrasts_tbl}}"), class = "prot_da_contrasts_invalid", call = NULL)
     }
     contrast_strings_to_use <- as.character(contrasts_tbl[[1]])
+    not_estimable <- list() # VAL-1258: comparisons the fitted model cannot estimate are not tested; named with the reason
     message(paste("   differentialAbundanceAnalysisHelper: About to call runTestsContrasts with", length(contrast_strings_to_use), "contrasts"))
     message(paste("   differentialAbundanceAnalysisHelper: protein_quant_matrix dims =", nrow(protein_quant_matrix), "x", ncol(protein_quant_matrix)))
 
@@ -334,11 +335,18 @@ setMethod(
       # KIT-314: a state that declares a batch carries it in the model as a fixed term (the named column, never a W).
       batch_column <- theObject@args$ruvCovariates$ruv_batch_column
       if (!is.null(batch_column)) formula_used <- protRuvBatchModel(theObject, formula_used, batch_column)
-      design_for_dpcde <- model.matrix(as.formula(formula_used), ruvBatchFactorDesign(theObject@design_matrix, batch_column))
+      assertOmicsDaDesignValues(theObject@design_matrix, formula_used, colnames(limpa_results$quantified_elist$E),
+        theObject@sample_id)
+      design_for_dpcde <- model.matrix(as.formula(formula_used),
+        ruvBatchFactorDesign(asOmicsDesignLabels(theObject@design_matrix), batch_column))
       samples_in_model <- rownames(design_for_dpcde)
       elist <- limpa_results$quantified_elist
       if (!all(samples_in_model %in% colnames(elist$E))) stop("The quantified EList does not carry every sample of the design.", call. = FALSE)
       elist <- elist[, samples_in_model]
+      split <- daSplitEstimableContrasts(design_for_dpcde, contrast_strings_to_use, theObject@design_matrix, formula_used)
+      daAbortWhenNoneEstimable(split)
+      contrast_strings_to_use <- split$contrasts
+      not_estimable <- split$not_estimable
       # KIT-314: a feature whose observed samples lose estimability under the batch is not tested (KIT-314.md 3.3, Missing
       # values): observed is where the DPC quantification counted an observation; it leaves the fit and is listed below.
       batch_lost <- character()
@@ -487,6 +495,7 @@ setMethod(
       da_model$da_residual_df <- daModelResidualDf(theObject@design_matrix, formula_used, theObject@group_id, batch_column,
         removed_k = limpa_adjustment$k_apply, technical_replicate_id = theObject@technical_replicate_id,
         samples = samples_in_model, replicates_averaged = isTRUE(replicate_record$replicates_averaged))
+      da_model <- c(da_model, omicsDesignLabelsRecord(theObject@design_matrix, formula_used))
       # what this route did: no test where the samples (or, with factors and the declared rule, the units) have no df
       if (identical(da_model$da_residual_df$status, "ok")) da_model$da_residual_df$no_test <- no_df ||
         isTRUE(da_model$da_residual_df$residual_df <= 0L)
@@ -512,6 +521,11 @@ setMethod(
         tested_proteins = nrow(protein_quant_matrix), no_corrected_intensity = ruv_model$no_corrected_intensity,
         ruv_design = ruv_model$declaration$ruv_design, exact_standard_errors = !isFALSE(ruv_model$exact)))
     }
+    split <- daSplitEstimableDesign(theObject@design_matrix, formula_string, contrast_strings_to_use,
+      ruv_model$declaration$ruv_batch_column)
+    daAbortWhenNoneEstimable(split)
+    contrast_strings_to_use <- split$contrasts
+    not_estimable <- split$not_estimable
     # KIT-303: the legacy route (RUV-III-C corrected values, no W in the model) takes the removed factors from the test's
     # degrees of freedom; refused when the formula has terms outside RUV's replicate sets (VAL-492), not adjusted for
     # technical-replicate designs (VAL-500)
@@ -554,6 +568,7 @@ setMethod(
       ruv_model$declaration$ruv_batch_column, removed_k = ruv_adjustment$k_apply,
       technical_replicate_id = theObject@technical_replicate_id, samples = colnames(protein_quant_matrix),
       replicates_averaged = isTRUE(contrasts_results$replicate_averaging$replicates_averaged))
+    da_model <- c(da_model, omicsDesignLabelsRecord(theObject@design_matrix, formula_string))
     # KIT-434 (B1): the replicate decision of this fit (fields of the record); averaged fits are tested on the units
     if (!is.null(contrasts_results$replicate_averaging)) {
       da_model$replicate_averaging <- contrasts_results$replicate_averaging
@@ -575,6 +590,10 @@ setMethod(
     }
     }
 
+    if (length(not_estimable)) {
+        da_model$not_estimable <- lapply(not_estimable, `[`, c("comparison", "reason"))
+        da_model$estimability <- workflowReplayRuleMarkers$estimability$current
+    }
 
     # The result from runTestsContrasts is a LIST with a 'results'
     # element, which ITSELF is a list of tables, one per comparison (KIT-221: every comparison is kept).

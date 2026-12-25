@@ -23,7 +23,15 @@ omicsDesignRelative <- function(x, root) {
 # The files under a directory, as relative path -> md5.
 omicsDesignArtifactBytes <- function(dir) {
     files <- sort(list.files(dir, recursive = TRUE))
-    stats::setNames(unname(tools::md5sum(file.path(dir, files))), files)
+    # config.ini records when its formula was saved: that line is a time, left out of the comparison.
+    bytes <- vapply(file.path(dir, files), function(file) {
+        if (basename(file) != "config.ini") return(unname(tools::md5sum(file)))
+        text <- tempfile()
+        on.exit(unlink(text))
+        writeLines(grep("^; formula saved:", readLines(file), value = TRUE, invert = TRUE), text)
+        unname(tools::md5sum(text))
+    }, character(1))
+    stats::setNames(unname(bytes), files)
 }
 
 # A record without its commit times.

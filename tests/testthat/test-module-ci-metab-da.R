@@ -142,7 +142,7 @@ test_that("MCI-016.2 formula and contrast preflight rejects invalid DA inputs be
     groupCol = object@group_id
   )
   expect_false(invalid_formula$valid)
-  expect_true(any(grepl("cannot produce a model matrix", invalid_formula$errors, fixed = TRUE)))
+  expect_true(any(grepl("cannot be used", invalid_formula$errors, fixed = TRUE)))
 
   # KIT-106 W4: the run button's refusals and preflight are the shared frame's (`runOmicDaAnalysis`), under metab's
   # configuration (the preflight before the running notice); the run itself (`executeOmicDaRun`) must not be reached.

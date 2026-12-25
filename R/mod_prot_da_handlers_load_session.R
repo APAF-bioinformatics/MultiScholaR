@@ -140,19 +140,39 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           loaded_args <- if (isSavedWorkflowReference(session_data$current_s4_object))
             readDIAStateMetadata(workflow_data$state_manager, session_data$current_s4_object)$data$slots$args else
             session_data$current_s4_object@args
-          # Extract formula from S4 object
-          if (!is.null(session_data$current_s4_object) && "deAnalysisParameters" %in% names(loaded_args)) {
-            if ("formula_string" %in% names(loaded_args$deAnalysisParameters)) {
-              formula_from_s4 <- loaded_args$deAnalysisParameters$formula_string
-              da_data$formula_from_s4 <- formula_from_s4
+          # The session's configuration holds the formula in force when it was saved; the object may still hold the
+          # first design save's (a formula-only save, then a new normalisation).
+          object_formula <- loaded_args$daAnalysisUI$formula_string %||% loaded_args$deAnalysisParameters$formula_string
+          saved_formula <- session_data$config_list$deAnalysisParameters$formula_string %||% object_formula
+          if (!is.null(saved_formula)) {
+              use_formula <- function(formula_from_s4) {
+                workflow_data$config_list <- setOmicsDesignFormula(shiny::isolate(workflow_data$config_list), formula_from_s4)
+                da_data$formula_from_s4 <- formula_from_s4
 
-              # Update UI with formula from S4
-              shiny::updateTextAreaInput(
-                session,
-                "formula_string",
-                value = formula_from_s4
-              )
-            }
+                # Update UI with formula from S4
+                shiny::updateTextAreaInput(
+                  session,
+                  "formula_string",
+                  value = formula_from_s4
+                )
+                if (!is.null(object_formula) && !identical(gsub("\\s", "", formula_from_s4), gsub("\\s", "", object_formula))) {
+                  # DRAFT wording
+                  taken_from <- if (identical(formula_from_s4, saved_formula)) "the saved session" else
+                    "the project's config.ini, saved later than the session"
+                  shiny::showNotification(sprintf("Model formula restored from %s: %s (the session's data also holds %s, which is not used).",
+                    taken_from, formula_from_s4, object_formula),
+                    type = "message", duration = 15)
+                }
+              }
+              reopened <- reopenedDaFormula(saved_formula, session_data$export_timestamp, source_dir)
+              if (is.null(reopened$choice)) {
+                use_formula(reopened$formula)
+              } else {
+                askOmicsDaFormula(input, session, reopened$choice, function(formula) {
+                  use_formula(formula)
+                  writeOmicsDaFormulaIni(source_dir, shiny::isolate(workflow_data$config_list))
+                })
+              }
           }
 
           # [OK] NEW: Load UniProt annotations if available
@@ -319,6 +339,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               workflow_data$da_analysis_results_list <- NULL
             }
           }
+          # The state update below refills the box with the loaded configuration's formula.
+          session$userData[[session$ns("daFormulaRefill")]] <- NULL
           workflow_data$state_update_trigger <- Sys.time()
         })
 

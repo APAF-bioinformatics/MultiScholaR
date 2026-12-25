@@ -665,6 +665,12 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
     spec <- readDIAStateMetadata(manager, source)$data
     prototype <- readDIAExecutionComponents(manager, source, fields = "design_matrix")
     validateProtDaModelAndContrasts(prototype, settings$formula_string, contrasts)
+    # VAL-1258: a comparison the model cannot estimate takes no step; it is named in the manifest with its reason, and
+    # the run stops with those sentences when none is left.
+    split <- daSplitEstimableDesign(prototype@design_matrix, settings$formula_string, contrasts$full_format,
+        spec$slots$args$ruvCovariates$ruv_batch_column, contrasts$friendly_names)
+    daAbortWhenNoneEstimable(split)
+    contrasts <- contrasts[contrasts$full_format %in% split$contrasts, , drop = FALSE]
     prototype <- NULL
     manifest <- list(schema = "dia.da_results.v1", source = source,
         protein_id_column = spec$slots$protein_id_column, sample_id = spec$slots$sample_id,
@@ -672,6 +678,7 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
             qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff, weights = NA,
             significance_method = daSignificanceMethod(settings$da_significance_method)))
     committed <- commitDIADaArguments(manager, settings, workflow, contrasts, manifest$protein_id_column)
+    if (length(split$not_estimable)) manifest$not_estimable <- lapply(split$not_estimable, `[`, c("comparison", "reason"))
     if (!is.null(committed)) {
         source <- committed
         manifest$source <- source
@@ -803,6 +810,11 @@ acceptDIADaManifest <- function(manager, manifest, results) {
                 variant = fit_factors$replicate_variant, consensus_correlation = fit_factors$consensus_correlation,
                 threshold = fit_factors$replicate_threshold, rule = fit_factors$replicate_rule,
                 n_units = fit_factors$replicate_units, n_measurements = fit_factors$replicate_measurements)))
+    if (!is.null(manifest$not_estimable)) {
+        manifest$model$not_estimable <- manifest$not_estimable
+        manifest$model$estimability <- workflowReplayRuleMarkers$estimability$current
+        manifest$not_estimable <- NULL
+    }
     manifest_reference <- saveDIAStateValue(context, manifest, "da-result-references", codec = "rds")
     snapshot$da_results <- manifest_reference
     snapshot$da_dependencies[[manifest_reference$entity_id]] <- collectDIANativeReferences(
