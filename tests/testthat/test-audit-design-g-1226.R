@@ -128,7 +128,7 @@ aug_kit <- function(a) {
   a$same <- function() { h <- a$head(); b <- a$bus(); d <- a$disk(); paste0("bus=file ", identical(b, d), ", fit=bus ", if (identical(names(h), names(b))) identical(h, b) else paste("by units", paste(names(table(h)), table(h), collapse = "/"))) }
   a$savec <- function(when) { a$save(when); try(a$click_tab("confirm_design_resave"), silent = TRUE); a$probe$flush(); substr(paste(a$probe$notes(), collapse = " || "), 1L, 330L) }
   g <- a$groups; a$x <- g[[1L]][[1L]]; a$y <- g[[2L]][[1L]]; a$flip <- 0L
-  a$exchange <- function() { a$flip <- a$flip + 1L; n <- names(a$groups); to <- if (a$flip %% 2L) rev(n[1:2]) else n[1:2]; a$assign(a$x, to[[1L]]); a$assign(a$y, to[[2L]]) }
+  a$exchange <- function() { a$flip <- a$flip + 1L; n <- names(a$groups); to <- if (a$flip %% 2L) rev(n[1:2]) else n[1:2]; a$assign(a$x, to[[1L]], start = 50L + a$flip); a$assign(a$y, to[[2L]], start = 50L + a$flip) }
   a
 }
 aug_fail <- function(fn, k) { real <- get(fn, envir = asNamespace("MultiScholaR")); n <- 0L; hit <- FALSE
@@ -174,4 +174,16 @@ aud_test("D-dates", for (how in c("design only", "whole folder", "own folder", "
   for (id in go) { s <- a$probe$steps[[id]]; if (is.null(s)) next; if (!is.null(s$tab)) a$api$set(stats::setNames(list(s$tab), a$probe$tabs)); a$probe$clear_notes(); aud_try(paste("step", id), { s$run(a$api); a$probe$flush() }); aud_say("DATES", how, id, "|", substr(paste(a$probe$notes(), collapse = " || "), 1L, 160L)) }
   h <- tryCatch({ m <- shiny::isolate(a$api$workflow_data$state_manager); o <- withDIAStateScope(m, function() m$getState()); d <- as.data.frame(o@design_matrix); z <- stats::setNames(as.character(d$group), as.character(d$Run)); z[order(names(z))] }, error = function(e) conditionMessage(e))
   aud_say("DATES", how, "END last state's design | n", length(h), "| as asked:", identical(h, want[names(want) %in% names(h)]), "|", a$same())
+}))
+
+# P: the save fails after the design file was written, and that file can no longer be written over; then a file that cannot be set aside
+aud_test("P-cannot-put-back", aud_new(aud_lane, "import", function(a) { a$fill(); a$save("first"); aug_kit(a); p <- file.path(a$probe$paths$source_dir, "design_matrix.tab")
+  a$exchange(); before <- a$snap(); testthat::with_mocked_bindings(a$savec("P"), writeOmicsDesignContrastsFile = function(...) { Sys.chmod(p, "0444"); stop("AUDIT forced failure") }, .package = "MultiScholaR")
+  aud_say("PUT BACK FAILS | changed:", a$differs(before, a$snap()), "|", a$same()); Sys.chmod(p, "0644"); a$savec("P2"); aud_say("PUT BACK FAILS, saved again |", a$same())
+  a$exchange(); before <- a$snap(); m <- file.path(a$probe$paths$source_dir, "manifest.json"); Sys.chmod(m, "0000"); a$savec("P3"); Sys.chmod(m, "0644"); aud_say("NOT SET ASIDE | changed:", a$differs(before, a$snap()), "|", a$same()) }))
+
+# W: the whole folder (groups exchanged) opened over a saved design, then Save pressed with nothing else changed
+aud_test("W-folder-then-plain-save", for (dates in c(FALSE, TRUE)) aud_new(aud_lane, "import", function(a) { a$fill(); a$save("first"); aug_kit(a); f <- a$folder(); p <- file.path(f, "design_matrix.tab"); d <- utils::read.delim(p, colClasses = "character", check.names = FALSE); d$tech_rep_group <- NULL
+  i <- match(c(a$x, a$y), d$Run); cols <- intersect(c("group", "factor1", "replicates"), names(d)); d[i, cols] <- d[rev(i), cols]; if (dates) d$visit <- sprintf("2026-03-%02d", seq_len(nrow(d))); utils::write.table(d, p, sep = "\t", row.names = FALSE, quote = FALSE); want <- stats::setNames(d$group, d$Run)[order(d$Run)]
+  a$import(f, "W"); aud_say("PLAIN SAVE dates", dates, "after the import |", a$same(), "| bus as asked:", identical(a$bus(), want)); a$save("W"); aud_say("PLAIN SAVE dates", dates, "after Save |", a$same(), "| bus as asked:", identical(a$bus(), want), "| file as asked:", identical(a$disk(), want), "| comparisons:", a$lines())
 }))
