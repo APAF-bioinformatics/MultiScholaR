@@ -1038,6 +1038,9 @@ registerOmicDaPluginTableOutputs <- function(output, input, tab, da) {
     # The tab's results are read at each click, as the feature omics' download reads them.
     output$download_da_results <- shiny::downloadHandler(
         filename = function() paste0(da$download$stem, Sys.Date(), ".", da$download$extension),
-        content = function(file) diaDaDownloadContent(tab$da_results_list, file))
+        content = function(file) {
+            if (is.null(tab$da_results_list)) omicDaNothingToDownload()
+            diaDaDownloadContent(tab$da_results_list, file)
+        })
     invisible(output)
 }

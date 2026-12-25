@@ -1771,11 +1771,18 @@ trxRunRuvDesign <- function(manager, source, logcpm, design_parameters) {
     run
 }
 
+#' What the RUVs step added to the design, for its description and the log.
+#' @noRd
+trxRuvsAddedText <- function(k) {
+    if (isTRUE(k == 0)) return("RUVs: no factor added to the design (k = 0)")
+    sprintf("RUVs: W_1..W_%d added to the design", k)
+}
+
 #' The RUVs state's description: today's words for today's grid; the design and what it did for a declared one.
 #' @noRd
 trxRuvsDescription <- function(choice) {
     declared <- choice[["ruv_design", exact = TRUE]]
-    if (is.null(declared)) return(sprintf("RUVs: W_1..W_%d added to the design", choice$chosen$k))
+    if (is.null(declared)) return(trxRuvsAddedText(choice$chosen$k))
     if (!declared$applied) return(sprintf("RUV design %s: no factor added to the design (%s)", declared$id, declared$reason))
     sprintf("RUV design %s (%s): W_1..W_%d added to the design", declared$id, declared$method, declared$k)
 }

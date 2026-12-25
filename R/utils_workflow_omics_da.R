@@ -127,6 +127,19 @@ omicsRdsNormTab <- function(session_data) {
         references = list()), stats::setNames(lapply(fields, function(field) session_data[[field]]), fields))
 }
 
+#' Read a saved session file; a file R cannot read is refused in plain words instead of `readRDS`'s "unknown input
+#' format".
+#' @param path The file.
+#' @param refusal The sentence shown.
+#' @return The file's object.
+#' @noRd
+readSavedSessionFile <- function(path, refusal) {
+    tryCatch(readRDS(path), error = function(e) {
+        logger::log_warn(logger::skip_formatter(paste("Session file not readable:", path, conditionMessage(e))))
+        rlang::abort(refusal, class = "saved_session_unreadable")
+    })
+}
+
 #' The DA tab's session load (lipid's mod_lipid_da_session_helpers.R:1-690 and metab's mod_metab_da_observer_helpers.R
 #' :446-639, :760-930 at 2269a45f): the session file in the experiment's source directory (else its export directory),
 #' the owner's own export reopened or the file read, the assay check (the configuration's rule and text), a legacy session

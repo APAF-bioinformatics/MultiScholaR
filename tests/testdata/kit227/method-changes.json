@@ -1,0 +1,266 @@
+{
+ "LFQ-file_only": [
+  {
+   "old": "Protein-group quantification was imported from the MaxQuant proteinGroups export. The LFQ intensity columns were used: MaxQuant's label-free quantification normalises peptide intensities across samples and reports one LFQ intensity per protein group and sample; a zero LFQ intensity denotes a missing value. Rows flagged as potential contaminants or reverse (decoy) hits were removed at import.",
+   "new": "Protein-level label-free quantification was imported from the search engine's protein export, one quantity per protein and sample, with missing values kept as missing. The search engine is not recorded for this analysis. Whether the protein intensities were log2-transformed is not recorded for this analysis."
+  },
+  {
+   "old": "Protein identifications were filtered to ensure high-confidence quantification \nand reliable downstream statistical analysis. \n\n",
+   "new": "The protein quality-control steps applied are not recorded for this analysis.\n\n"
+  },
+  {
+   "old": "Protein identifications were validated against the provided FASTA reference database to ensure accurate annotation.",
+   "new": "The sequence database (FASTA) used for this analysis is not recorded."
+  },
+  {
+   "old": "Protein accessions were cleaned and validated to ensure accurate annotation and to select the best representative protein ID when multiple accessions were present. Duplicate protein entries were removed to prevent redundancy in quantification.",
+   "new": "Whether protein accession cleanup changed the protein identifiers is not recorded for this analysis. Whether Duplicate Removal was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Proteins were then filtered on missing values within experimental groups. Intensities below the \n1st percentile of all intensities in the table were treated as missing. \nWithin each group a protein failed if the share of its values that were missing exceeded the allowed share, 60% (shown rounded to three decimals); a protein was retained if the share of experimental groups in which it failed did not exceed the allowed share, 60% (shown rounded to three decimals).",
+   "new": "Whether the protein missing-value filter was applied is not recorded for this analysis. The rule of that filter is as follows. Within each experimental group a protein failed if the share of its values that were missing exceeded the allowed share, and it was retained if the share of groups in which it failed did not exceed a second allowed share. The two shares, and how low intensities were counted, are not recorded."
+  },
+  {
+   "old": "Proteins appearing in only one replicate across all groups were also excluded \nto ensure measurement reproducibility and reliable quantification across biological \nreplicates.",
+   "new": "Whether the protein replicate filter was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Using the protein intensity matrix, zero values were replaced with NA to denote \nmissing values. The data matrix was log (base 2) transformed and between-sample \nnormalisation was performed using the 'cyclicloess' method from the 'limma' \nR package (Ritchie et al., 2015). This normalisation approach adjusts for \nsystematic technical variation while preserving biological differences.\n\n",
+   "new": "The between-sample normalisation method is not recorded for this analysis. \n\n"
+  },
+  {
+   "old": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins were retained for differential abundance analysis.",
+   "new": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins remained for differential abundance analysis."
+  },
+  {
+   "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, density boxplots, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups.",
+   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, box plots of the principal component scores, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+  }
+ ],
+ "LFQ-default_record": [
+  {
+   "old": "Protein-group quantification was imported from the MaxQuant proteinGroups export. The LFQ intensity columns were used: MaxQuant's label-free quantification normalises peptide intensities across samples and reports one LFQ intensity per protein group and sample; a zero LFQ intensity denotes a missing value. Rows flagged as potential contaminants or reverse (decoy) hits were removed at import.",
+   "new": "Protein-level label-free quantification was imported from the search engine's protein export, one quantity per protein and sample, with missing values kept as missing. The search engine is not recorded for this analysis. Whether the protein intensities were log2-transformed is not recorded for this analysis."
+  },
+  {
+   "old": "Protein identifications were filtered to ensure high-confidence quantification \nand reliable downstream statistical analysis. \n\n",
+   "new": "The protein quality-control steps applied are not recorded for this analysis.\n\n"
+  },
+  {
+   "old": "Protein identifications were validated against the provided FASTA reference database to ensure accurate annotation.",
+   "new": "The sequence database (FASTA) used for this analysis is not recorded."
+  },
+  {
+   "old": "Protein accessions were cleaned and validated to ensure accurate annotation and to select the best representative protein ID when multiple accessions were present. Duplicate protein entries were removed to prevent redundancy in quantification.",
+   "new": "Whether protein accession cleanup changed the protein identifiers is not recorded for this analysis. Whether Duplicate Removal was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Proteins were then filtered on missing values within experimental groups. Intensities below the \n1st percentile of all intensities in the table were treated as missing. \nWithin each group a protein failed if the share of its values that were missing exceeded the allowed share, 60% (shown rounded to three decimals); a protein was retained if the share of experimental groups in which it failed did not exceed the allowed share, 60% (shown rounded to three decimals).",
+   "new": "Whether the protein missing-value filter was applied is not recorded for this analysis. The rule of that filter is as follows. Within each experimental group a protein failed if the share of its values that were missing exceeded the allowed share, and it was retained if the share of groups in which it failed did not exceed a second allowed share. The two shares, and how low intensities were counted, are not recorded."
+  },
+  {
+   "old": "Proteins appearing in only one replicate across all groups were also excluded \nto ensure measurement reproducibility and reliable quantification across biological \nreplicates.",
+   "new": "Whether the protein replicate filter was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Using the protein intensity matrix, zero values were replaced with NA to denote \nmissing values. The data matrix was log (base 2) transformed and between-sample \nnormalisation was performed using the 'cyclicloess' method from the 'limma' \nR package (Ritchie et al., 2015). This normalisation approach adjusts for \nsystematic technical variation while preserving biological differences.\n\n",
+   "new": "The between-sample normalisation method is not recorded for this analysis. \n\n"
+  },
+  {
+   "old": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins were retained for differential abundance analysis.",
+   "new": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins remained for differential abundance analysis."
+  },
+  {
+   "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, density boxplots, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups.",
+   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, box plots of the principal component scores, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+  }
+ ],
+ "TMT-file_only": [
+  {
+   "old": "Protein-level quantification data was imported from Proteome Discoverer TMT \nworkflow output. The data contains isobaric tag-based (TMT) quantification \nvalues for identified proteins across all samples. TMT-based quantification \nprovides relative abundance measurements through reporter ion intensities in \nMS/MS spectra, with proteins already quantified at the protein level by the \nupstream Proteome Discoverer workflow.",
+   "new": "Quantification data was imported from Proteome Discoverer TMT output; the data contains isobaric tag-based (TMT) reporter-ion abundances for identified proteins across all samples. Whether the protein values came from the Proteome Discoverer protein table or were rolled up from peptide-spectrum matches by MultiScholaR is not recorded for this analysis. Whether the protein intensities were log2-transformed is not recorded for this analysis."
+  },
+  {
+   "old": "Protein identifications were filtered to ensure high-confidence quantification \nand reliable downstream statistical analysis. \n\n",
+   "new": "The protein quality-control steps applied are not recorded for this analysis.\n\n"
+  },
+  {
+   "old": "Protein identifications were validated against the provided FASTA reference database to ensure accurate annotation.",
+   "new": "The sequence database (FASTA) used for this analysis is not recorded."
+  },
+  {
+   "old": "Protein accessions were cleaned and validated to ensure accurate annotation and to select the best representative protein ID when multiple accessions were present. Duplicate protein entries were removed to prevent redundancy in quantification.",
+   "new": "Whether protein accession cleanup changed the protein identifiers is not recorded for this analysis. Whether Duplicate Removal was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Proteins were then filtered on missing values within experimental groups. Intensities below the \n1st percentile of all intensities in the table were treated as missing. \nWithin each group a protein failed if the share of its values that were missing exceeded the allowed share, 60% (shown rounded to three decimals); a protein was retained if the share of experimental groups in which it failed did not exceed the allowed share, 60% (shown rounded to three decimals).",
+   "new": "Whether the protein missing-value filter was applied is not recorded for this analysis. The rule of that filter is as follows. Within each experimental group a protein failed if the share of its values that were missing exceeded the allowed share, and it was retained if the share of groups in which it failed did not exceed a second allowed share. The two shares, and how low intensities were counted, are not recorded."
+  },
+  {
+   "old": "Proteins appearing in only one replicate across all groups were also excluded \nto ensure measurement reproducibility and reliable quantification across biological \nreplicates.",
+   "new": "Whether the protein replicate filter was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Using the protein intensity matrix, zero values were replaced with NA to denote \nmissing values. The data matrix was log (base 2) transformed and between-sample \nnormalisation was performed using the 'cyclicloess' method from the 'limma' \nR package (Ritchie et al., 2015). This normalisation approach adjusts for \nsystematic technical variation while preserving biological differences.\n\n",
+   "new": "The between-sample normalisation method is not recorded for this analysis. \n\n"
+  },
+  {
+   "old": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins were retained for differential abundance analysis.",
+   "new": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins remained for differential abundance analysis."
+  },
+  {
+   "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, density boxplots, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups.",
+   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, box plots of the principal component scores, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+  }
+ ],
+ "TMT-default_record": [
+  {
+   "old": "Protein-level quantification data was imported from Proteome Discoverer TMT \nworkflow output. The data contains isobaric tag-based (TMT) quantification \nvalues for identified proteins across all samples. TMT-based quantification \nprovides relative abundance measurements through reporter ion intensities in \nMS/MS spectra, with proteins already quantified at the protein level by the \nupstream Proteome Discoverer workflow.",
+   "new": "Quantification data was imported from Proteome Discoverer TMT output; the data contains isobaric tag-based (TMT) reporter-ion abundances for identified proteins across all samples. Whether the protein values came from the Proteome Discoverer protein table or were rolled up from peptide-spectrum matches by MultiScholaR is not recorded for this analysis. Whether the protein intensities were log2-transformed is not recorded for this analysis."
+  },
+  {
+   "old": "Protein identifications were filtered to ensure high-confidence quantification \nand reliable downstream statistical analysis. \n\n",
+   "new": "The protein quality-control steps applied are not recorded for this analysis.\n\n"
+  },
+  {
+   "old": "Protein identifications were validated against the provided FASTA reference database to ensure accurate annotation.",
+   "new": "The sequence database (FASTA) used for this analysis is not recorded."
+  },
+  {
+   "old": "Protein accessions were cleaned and validated to ensure accurate annotation and to select the best representative protein ID when multiple accessions were present. Duplicate protein entries were removed to prevent redundancy in quantification.",
+   "new": "Whether protein accession cleanup changed the protein identifiers is not recorded for this analysis. Whether Duplicate Removal was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Proteins were then filtered on missing values within experimental groups. Intensities below the \n1st percentile of all intensities in the table were treated as missing. \nWithin each group a protein failed if the share of its values that were missing exceeded the allowed share, 60% (shown rounded to three decimals); a protein was retained if the share of experimental groups in which it failed did not exceed the allowed share, 60% (shown rounded to three decimals).",
+   "new": "Whether the protein missing-value filter was applied is not recorded for this analysis. The rule of that filter is as follows. Within each experimental group a protein failed if the share of its values that were missing exceeded the allowed share, and it was retained if the share of groups in which it failed did not exceed a second allowed share. The two shares, and how low intensities were counted, are not recorded."
+  },
+  {
+   "old": "Proteins appearing in only one replicate across all groups were also excluded \nto ensure measurement reproducibility and reliable quantification across biological \nreplicates.",
+   "new": "Whether the protein replicate filter was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Using the protein intensity matrix, zero values were replaced with NA to denote \nmissing values. The data matrix was log (base 2) transformed and between-sample \nnormalisation was performed using the 'cyclicloess' method from the 'limma' \nR package (Ritchie et al., 2015). This normalisation approach adjusts for \nsystematic technical variation while preserving biological differences.\n\n",
+   "new": "The between-sample normalisation method is not recorded for this analysis. \n\n"
+  },
+  {
+   "old": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins were retained for differential abundance analysis.",
+   "new": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins remained for differential abundance analysis."
+  },
+  {
+   "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, density boxplots, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups.",
+   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, box plots of the principal component scores, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+  }
+ ],
+ "DIANN-file_only": [
+  {
+   "old": " Initially, low-confidence peptide identifications were removed \nusing q-value and proteotypic peptide filtering, retaining only peptides with a \nq-value threshold of 0.01 and \nonly those that are proteotypic. Precursor ion intensities were then \naggregated into peptide-level quantification values, combining all charge states \nof the same peptide sequence while keeping different modified peptides \n(peptidoforms) as separate entries.",
+   "new": " Whether the q-value and proteotypic peptide filter was applied is not recorded for this analysis. How precursor quantities were combined into peptide quantities is not recorded for this analysis."
+  },
+  {
+   "old": "Intensity threshold filtering was applied to remove peptides where a significant \nproportion of samples fell below a specified log-intensity threshold. By default, \npeptides were excluded if 50% or more \nof the samples were below the lowest 1st \npercentile of intensity values. Proteins were required to have a minimum of \n2 peptides, which could include different \nmodifications of the same sequence, to be considered for further analysis.",
+   "new": "Whether the peptide intensity filter was applied is not recorded for this analysis. Whether the minimum-peptide filter on proteins was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Samples with poor performance, indicated by an unusually low number of identified \npeptides, were identified and removed to ensure data quality and reliable downstream \nanalysis. Such samples may be compromised due to issues in sample preparation, \ninstrument performance, or other technical factors. Including these low-quality samples \nin downstream analysis could introduce bias and reduce the statistical power to detect \ntrue biological differences. Samples with fewer than 500 peptides \nwere excluded from further analysis. This minimum peptide threshold ensures that all \nretained samples have sufficient protein coverage for reliable quantification and \nstatistical testing.",
+   "new": "Samples with an unusually low number of identified peptides may be compromised due to \nissues in sample preparation, instrument performance, or other technical factors. \nIncluding such samples in downstream analysis could introduce bias and reduce the \nstatistical power to detect true biological differences. Whether the sample quality filter was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Peptides appearing in only one replicate across all groups were also excluded to \nmaintain measurement reproducibility. Protein-level quantification was performed using \nthe IQ algorithm, implementing the maxLFQ algorithm to generate protein abundance \nvalues. Peptide intensities were aggregated into protein-level quantification without \nnormalisation at this stage, resulting in a protein quantification matrix with \nlog2-transformed intensity values for each protein across all samples.",
+   "new": "Whether the peptide replicate filter was applied is not recorded for this analysis. Whether imputation of missing peptide values from technical replicates was applied is not recorded for this analysis. How protein quantities were calculated is not recorded for this analysis. This workflow calculates them with the IQ algorithm (maxLFQ), without normalisation, as log2 values. \n\n**FASTA reference and protein accession cleanup**\n\nThe sequence database (FASTA) used for this analysis is not recorded."
+  },
+  {
+   "old": "**FASTA reference and protein accession cleanup**\n\nProtein identifications were validated against the provided FASTA reference database.\n\n",
+   "new": "Whether protein accession cleanup changed the protein identifiers is not recorded for this analysis. Whether Duplicate Removal was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Using the protein intensity matrix, zero values were replaced with NA denoting \nthese are missing values. Protein filtering was then applied based on missing \nvalue patterns and intensity thresholds to ensure robust statistical analysis. \nIntensities below the 1st percentile of all \nintensities in the table were treated as missing. Within each experimental group a protein \nfailed if the share of its values that were missing exceeded the allowed share, 33.333% (shown rounded to three decimals); a protein was retained only if it passed in every experimental group. \nThe data matrix was then log (base 2) transformed and between-sample normalisation \nwere performed using the 'cyclicloess' method from the 'limma' R package \n(Ritchie et al., 2015).\n\n",
+   "new": "Whether the protein missing-value filter was applied is not recorded for this analysis. The rule of that filter is as follows. Within each experimental group a protein failed if the share of its values that were missing exceeded the allowed share, and it was retained if the share of groups in which it failed did not exceed a second allowed share. The two shares, and how low intensities were counted, are not recorded. Whether the protein replicate filter was applied is not recorded for this analysis.\n\nThe between-sample normalisation method is not recorded for this analysis. \n\n"
+  },
+  {
+   "old": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins were retained for differential abundance analysis.",
+   "new": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins remained for differential abundance analysis."
+  },
+  {
+   "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, density boxplots, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups.",
+   "new": "Which batch-effect checks were run is not recorded for this analysis. This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+  }
+ ],
+ "DIANN-default_record": [
+  {
+   "old": " Initially, low-confidence peptide identifications were removed \nusing q-value and proteotypic peptide filtering, retaining only peptides with a \nq-value threshold of 0.01 and \nonly those that are proteotypic. Precursor ion intensities were then \naggregated into peptide-level quantification values, combining all charge states \nof the same peptide sequence while keeping different modified peptides \n(peptidoforms) as separate entries.",
+   "new": " Whether the q-value and proteotypic peptide filter was applied is not recorded for this analysis. How precursor quantities were combined into peptide quantities is not recorded for this analysis."
+  },
+  {
+   "old": "Intensity threshold filtering was applied to remove peptides where a significant \nproportion of samples fell below a specified log-intensity threshold. By default, \npeptides were excluded if 50% or more \nof the samples were below the lowest 1st \npercentile of intensity values. Proteins were required to have a minimum of \n2 peptides, which could include different \nmodifications of the same sequence, to be considered for further analysis.",
+   "new": "Whether the peptide intensity filter was applied is not recorded for this analysis. Whether the minimum-peptide filter on proteins was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Samples with poor performance, indicated by an unusually low number of identified \npeptides, were identified and removed to ensure data quality and reliable downstream \nanalysis. Such samples may be compromised due to issues in sample preparation, \ninstrument performance, or other technical factors. Including these low-quality samples \nin downstream analysis could introduce bias and reduce the statistical power to detect \ntrue biological differences. Samples with fewer than 500 peptides \nwere excluded from further analysis. This minimum peptide threshold ensures that all \nretained samples have sufficient protein coverage for reliable quantification and \nstatistical testing.",
+   "new": "Samples with an unusually low number of identified peptides may be compromised due to \nissues in sample preparation, instrument performance, or other technical factors. \nIncluding such samples in downstream analysis could introduce bias and reduce the \nstatistical power to detect true biological differences. Whether the sample quality filter was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Peptides appearing in only one replicate across all groups were also excluded to \nmaintain measurement reproducibility. Protein-level quantification was performed using \nthe IQ algorithm, implementing the maxLFQ algorithm to generate protein abundance \nvalues. Peptide intensities were aggregated into protein-level quantification without \nnormalisation at this stage, resulting in a protein quantification matrix with \nlog2-transformed intensity values for each protein across all samples.",
+   "new": "Whether the peptide replicate filter was applied is not recorded for this analysis. Whether imputation of missing peptide values from technical replicates was applied is not recorded for this analysis. How protein quantities were calculated is not recorded for this analysis. This workflow calculates them with the IQ algorithm (maxLFQ), without normalisation, as log2 values. \n\n**FASTA reference and protein accession cleanup**\n\nThe sequence database (FASTA) used for this analysis is not recorded."
+  },
+  {
+   "old": "**FASTA reference and protein accession cleanup**\n\nProtein identifications were validated against the provided FASTA reference database.\n\n",
+   "new": "Whether protein accession cleanup changed the protein identifiers is not recorded for this analysis. Whether Duplicate Removal was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Using the protein intensity matrix, zero values were replaced with NA denoting \nthese are missing values. Protein filtering was then applied based on missing \nvalue patterns and intensity thresholds to ensure robust statistical analysis. \nIntensities below the 1st percentile of all \nintensities in the table were treated as missing. Within each experimental group a protein \nfailed if the share of its values that were missing exceeded the allowed share, 33.333% (shown rounded to three decimals); a protein was retained only if it passed in every experimental group. \nThe data matrix was then log (base 2) transformed and between-sample normalisation \nwere performed using the 'cyclicloess' method from the 'limma' R package \n(Ritchie et al., 2015).\n\n",
+   "new": "Whether the protein missing-value filter was applied is not recorded for this analysis. The rule of that filter is as follows. Within each experimental group a protein failed if the share of its values that were missing exceeded the allowed share, and it was retained if the share of groups in which it failed did not exceed a second allowed share. The two shares, and how low intensities were counted, are not recorded. Whether the protein replicate filter was applied is not recorded for this analysis.\n\nThe between-sample normalisation method is not recorded for this analysis. \n\n"
+  },
+  {
+   "old": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins were retained for differential abundance analysis.",
+   "new": " Following RUV-III batch correction and subsequent missing value cleanup, 950 proteins remained for differential abundance analysis."
+  },
+  {
+   "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, density boxplots, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups.",
+   "new": "Which batch-effect checks were run is not recorded for this analysis. This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+  }
+ ],
+ "DIANN_limpa-file_only": [
+  {
+   "old": " Initially, low-confidence peptide identifications were removed \nusing q-value and proteotypic peptide filtering, retaining only peptides with a \nq-value threshold of 0.01 and \nonly those that are proteotypic. Precursor ion intensities were then \naggregated into peptide-level quantification values, combining all charge states \nof the same peptide sequence while keeping different modified peptides \n(peptidoforms) as separate entries.",
+   "new": " Whether the q-value and proteotypic peptide filter was applied is not recorded for this analysis. How precursor quantities were combined into peptide quantities is not recorded for this analysis."
+  },
+  {
+   "old": "Intensity threshold filtering was applied to remove peptides where a significant \nproportion of samples fell below a specified log-intensity threshold. By default, \npeptides were excluded if 50% or more \nof the samples were below the lowest 1st \npercentile of intensity values. Proteins were required to have a minimum of \n2 peptides, which could include different \nmodifications of the same sequence, to be considered for further analysis.",
+   "new": "Whether the peptide intensity filter was applied is not recorded for this analysis. Whether the minimum-peptide filter on proteins was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Samples with fewer than 500 peptides were removed to \nensure data quality. Peptides appearing in only one replicate across all groups \nwere also excluded to maintain measurement reproducibility.",
+   "new": "Whether the sample quality filter was applied is not recorded for this analysis. Whether the peptide replicate filter was applied is not recorded for this analysis. Whether imputation of missing peptide values from technical replicates was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Using the protein intensity matrix, zero values were replaced with NA denoting \nthese are missing values. Proteins with 33.333 percent or \nmore of the samples with missing values or values below the \n1st percentile of intensity values were \ndiscarded from the analysis. The data matrix was then log (base 2) transformed and \nbetween-sample normalisation were performed using the \n'cyclicloess' method from the 'limma' R package \n(Ritchie et al., 2015).\n\n",
+   "new": "Whether Duplicate Removal was applied is not recorded for this analysis. Whether the protein missing-value filter was applied is not recorded for this analysis. The rule of that filter is as follows. Within each experimental group a protein failed if the share of its values that were missing exceeded the allowed share, and it was retained if the share of groups in which it failed did not exceed a second allowed share. The two shares, and how low intensities were counted, are not recorded. Whether the protein replicate filter was applied is not recorded for this analysis.\n\nThe between-sample normalisation method is not recorded for this analysis. \n\n"
+  },
+  {
+   "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, density boxplots, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups.",
+   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, box plots of the principal component scores, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+  }
+ ],
+ "DIANN_limpa-default_record": [
+  {
+   "old": " Initially, low-confidence peptide identifications were removed \nusing q-value and proteotypic peptide filtering, retaining only peptides with a \nq-value threshold of 0.01 and \nonly those that are proteotypic. Precursor ion intensities were then \naggregated into peptide-level quantification values, combining all charge states \nof the same peptide sequence while keeping different modified peptides \n(peptidoforms) as separate entries.",
+   "new": " Whether the q-value and proteotypic peptide filter was applied is not recorded for this analysis. How precursor quantities were combined into peptide quantities is not recorded for this analysis."
+  },
+  {
+   "old": "Intensity threshold filtering was applied to remove peptides where a significant \nproportion of samples fell below a specified log-intensity threshold. By default, \npeptides were excluded if 50% or more \nof the samples were below the lowest 1st \npercentile of intensity values. Proteins were required to have a minimum of \n2 peptides, which could include different \nmodifications of the same sequence, to be considered for further analysis.",
+   "new": "Whether the peptide intensity filter was applied is not recorded for this analysis. Whether the minimum-peptide filter on proteins was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Samples with fewer than 500 peptides were removed to \nensure data quality. Peptides appearing in only one replicate across all groups \nwere also excluded to maintain measurement reproducibility.",
+   "new": "Whether the sample quality filter was applied is not recorded for this analysis. Whether the peptide replicate filter was applied is not recorded for this analysis. Whether imputation of missing peptide values from technical replicates was applied is not recorded for this analysis."
+  },
+  {
+   "old": "Using the protein intensity matrix, zero values were replaced with NA denoting \nthese are missing values. Proteins with 33.333 percent or \nmore of the samples with missing values or values below the \n1st percentile of intensity values were \ndiscarded from the analysis. The data matrix was then log (base 2) transformed and \nbetween-sample normalisation were performed using the \n'cyclicloess' method from the 'limma' R package \n(Ritchie et al., 2015).\n\n",
+   "new": "Whether Duplicate Removal was applied is not recorded for this analysis. Whether the protein missing-value filter was applied is not recorded for this analysis. The rule of that filter is as follows. Within each experimental group a protein failed if the share of its values that were missing exceeded the allowed share, and it was retained if the share of groups in which it failed did not exceed a second allowed share. The two shares, and how low intensities were counted, are not recorded. Whether the protein replicate filter was applied is not recorded for this analysis.\n\nThe between-sample normalisation method is not recorded for this analysis. \n\n"
+  },
+  {
+   "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, density boxplots, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups.",
+   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, box plots of the principal component scores, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+  }
+ ]
+}

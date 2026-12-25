@@ -55,12 +55,15 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               # KIT-216 (item 6, T1): an archive whose current state was the enrichment opened at its table.
               if (!is.null(session_data$enrichment_conversion)) shiny::showNotification(session_data$enrichment_conversion,
                 type = "message", duration = NULL)
+              if (!is.null(session_data$kept_files_note)) shiny::showNotification(session_data$kept_files_note,
+                type = "warning", duration = NULL)
             }
             owned_generation <- TRUE
           } else {
             session_data <- resolveDIAOwnedExport(workflow_data$state_manager, latest_session_file)
             owned_generation <- !is.null(session_data)
-            if (!owned_generation) session_data <- readRDS(latest_session_file)
+            if (!owned_generation) session_data <- readSavedSessionFile(latest_session_file, paste("this file is not a saved",
+              "MultiScholaR session. Choose a file whose name ends in .msdia.tar or .rds."))
           }
           validateProtDaFilteredSession(session_data, source_dir = source_dir, manager = workflow_data$state_manager)
           if (!owned_generation && ingestDIANativeLegacySession(session_data,

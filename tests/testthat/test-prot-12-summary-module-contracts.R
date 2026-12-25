@@ -1324,7 +1324,7 @@ test_that("bootstrapProtSummaryCopyFallbackStudyParams creates a basic study-par
       "Workflow Name: summary-demo",
       "Description: demo run",
       paste("Timestamp:", fixedTimestamp),
-      "Note: Some parameters could not be saved due to serialization issues"
+      "Note: the settings are not listed here because 'Save Workflow Arguments' was not pressed."
     )
   )
   expect_true(any(grepl(
