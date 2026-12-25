@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audh-stg-v-dia",
+  "label": "audh-stg-v-dia",
+  "package_commit": "eadf40cf2657fb44778b48342cf6e0b180f076f6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "prot_dia",
+    "MULTISCHOLAR_AUD_ONLY": "V"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
