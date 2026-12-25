@@ -1,0 +1,21 @@
+{
+  "requested_by": "UX normrefuse-b: the double-press tests on the repaired code",
+  "label": "uxnormrefuseb-dbl2-failfirst",
+  "package_commit": "cd69097a4830db757f82ec28a9bbaab86fcd8c5a",
+  "base_commit": "none",
+  "tools_ref": "cd69097a4830db757f82ec28a9bbaab86fcd8c5a",
+  "tests": [
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
