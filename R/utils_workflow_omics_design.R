@@ -1501,8 +1501,9 @@ omicDaDesignFormula <- function(workflowData) {
 #' before the DA was run); never as a standing rule, so a formula typed on the tab is not overwritten by a later head change.
 #' @param session The DA tab's session.
 #' @param workflowData The bus.
+#' @param shown Optional function giving what the box holds: a formula it already holds is not written again.
 #' @noRd
-registerOmicDaDesignFormula <- function(session, workflowData) {
+registerOmicDaDesignFormula <- function(session, workflowData, shown = NULL) {
     applied <- shiny::reactiveVal(NULL)
     shiny::observe({
         counter <- workflowData$design_formula_saved$counter
@@ -1511,6 +1512,7 @@ registerOmicDaDesignFormula <- function(session, workflowData) {
         key <- paste(counter %||% 0L, formula)
         if (is.null(formula) || identical(shiny::isolate(applied()), key)) return(invisible(NULL))
         applied(key)
+        if (!is.null(shown) && identical(shiny::isolate(shown()), formula)) return(invisible(NULL))
         shiny::updateTextAreaInput(session, "formula_string", value = formula)
     })
     invisible(NULL)

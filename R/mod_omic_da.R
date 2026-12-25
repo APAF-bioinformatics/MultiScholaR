@@ -792,7 +792,7 @@ runOmicDaPluginServer <- function(input, output, session, workflowData, experime
     registerOmicDaPluginRunGate(session, tab, workflowData)
     registerOmicDaPreRunWarnings(output, workflowData, omicType, input, omicDaNotTested(session))
     # the box holds the design's formula before there is anything to run, as it does for lipidomics and metabolomics
-    registerOmicDaDesignFormula(session, workflowData)
+    registerOmicDaDesignFormula(session, workflowData, shown = function() input$formula_string %||% da$model$default)
     registerOmicDaRouteWording(session, workflowData)
     omicGuiFunction(da$plugins[["load"]])(input, output, session, tab, workflowData, experimentPaths)
     omicGuiFunction(da$plugins[["run"]])(input, output, session, session$ns, tab, workflowData, experimentPaths,
