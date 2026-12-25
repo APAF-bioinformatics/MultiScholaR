@@ -531,21 +531,80 @@ test_that("N2: a result that is not a list or a table is no answer", {
   expect_true(failed)
 })
 
-test_that("N1: a session that holds the normalised table is sent to 'Run DA Analysis', not to the saved session", {
-  dir <- withr::local_tempdir()
+# One case per state the normalised table is held in, asked the way the Run asks.
+heldNotice <- function(state, type = "DIA", bus = list(), design = data.frame(Run = "s1"), env = parent.frame()) {
+  dir <- withr::local_tempdir(.local_envir = env)
   writeLines("x", file.path(dir, "filtered_session_data_latest.rds"))
   shown <- character()
   testthat::local_mocked_bindings(showNotification = function(ui, ...) {
     shown <<- c(shown, as.character(ui))
     "id"
   }, .package = "shiny")
-  ask <- function(state) utils::capture.output(runOmicEnrichAnalysis(list(), list(da_results_data = NULL),
-    list(state_manager = list(current_state = state)), list(source_dir = dir), list()))
-  ask("correlation_filtered")
-  ask("initial")
-  for (state in c("ruv_covariates", "normalized", "ruv_corrected")) ask(state)
-  expect_match(shown[3:5], "press 'Run DA Analysis'.", fixed = TRUE)
-  expect_match(shown[[1L]], "press 'Run DA Analysis'.", fixed = TRUE)
-  expect_no_match(shown[[1L]], "Load Filtered Session", fixed = TRUE)
-  expect_match(shown[[2L]], "press 'Load Filtered Session'", fixed = TRUE)
+  testthat::local_mocked_bindings(readDIAStateGuiMetadata = function(...) list(design_matrix = design))
+  manager <- list2env(list(current_state = state, workflow_type = type))
+  utils::capture.output(runOmicEnrichAnalysis(list(), list(da_results_data = NULL),
+    c(list(state_manager = manager), bus), list(source_dir = dir), list()))
+  shown
+}
+filter_step <- "press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)'"
+ruv_step <- "press 'Compute RUV-III Covariates', or choose 'No removal of unwanted variation'"
+run_step <- "press 'Run DA Analysis'"
+
+expectWay <- function(text, filter, ruv) {
+  expect_match(text, run_step, fixed = TRUE)
+  expect_no_match(text, "Load Filtered Session", fixed = TRUE)
+  expect_identical(grepl(filter_step, text, fixed = TRUE), filter)
+  expect_identical(grepl("Compute RUV-III Covariates", text, fixed = TRUE), ruv)
+  if (filter || ruv) expect_lt(regexpr("Normalization tab", text), regexpr(run_step, text, fixed = TRUE))
+}
+
+test_that("N1, normalized (DIA): the correlation filter is named before 'Run DA Analysis'", {
+  expectWay(heldNotice("normalized"), filter = TRUE, ruv = FALSE)
+})
+
+test_that("N1, ruv_corrected (DIA): the correlation filter is named before 'Run DA Analysis'", {
+  expectWay(heldNotice("ruv_corrected"), filter = TRUE, ruv = FALSE)
+})
+
+test_that("N1, ruv_covariates: 'Run DA Analysis' alone", {
+  expectWay(heldNotice("ruv_covariates", "DIA_LIMPA", list(ruv_correction_selected = TRUE)),
+    filter = FALSE, ruv = FALSE)
+})
+
+test_that("N1, correlation_filtered: 'Run DA Analysis' alone", {
+  expectWay(heldNotice("correlation_filtered"), filter = FALSE, ruv = FALSE)
+})
+
+test_that("N1, ruv_corrected on DIA with limpa: nothing is missing", {
+  expectWay(heldNotice("ruv_corrected", "DIA_LIMPA", list(ruv_correction_selected = TRUE)),
+    filter = FALSE, ruv = FALSE)
+})
+
+test_that("N1, normalized on DIA with limpa and a RUV choice: the filter, then the covariates", {
+  text <- heldNotice("normalized", "DIA_LIMPA", list(ruv_correction_selected = TRUE))
+  expectWay(text, filter = TRUE, ruv = TRUE)
+  expect_match(text, paste0(filter_step, "; then ", ruv_step), fixed = TRUE)
+})
+
+test_that("N1, correlation_filtered on DIA with limpa and a RUV choice: the RUV-III covariates are named", {
+  text <- heldNotice("correlation_filtered", "DIA_LIMPA", list(ruv_correction_selected = TRUE))
+  expectWay(text, filter = FALSE, ruv = TRUE)
+  expect_match(text, ruv_step, fixed = TRUE)
+})
+
+test_that("N1, a RUV-III request that failed is said so, with the confirming press", {
+  text <- heldNotice("correlation_filtered", "DIA_LIMPA", list(ruv_run_failed = TRUE))
+  expectWay(text, filter = FALSE, ruv = TRUE)
+  expect_match(text, "The RUV-III step did not run.", fixed = TRUE)
+  expect_match(text, "to confirm that you go on without the correction", fixed = TRUE)
+})
+
+test_that("N1, a table with no sample left: the differential analysis' own sentence comes first", {
+  text <- heldNotice("correlation_filtered", design = data.frame(Run = character()))
+  expect_match(text, "No samples are left: the correlation filter removed all of them.", fixed = TRUE)
+  expect_match(text, run_step, fixed = TRUE)
+})
+
+test_that("N1, a session without a normalised table is still sent to the saved session", {
+  expect_match(heldNotice("initial"), "press 'Load Filtered Session'", fixed = TRUE)
 })
