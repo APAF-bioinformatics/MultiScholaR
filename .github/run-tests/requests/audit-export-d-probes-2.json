@@ -1,0 +1,23 @@
+{
+  "requested_by": "Last check of ux-fix-export-1224: probe file 7 after a mechanics failure of its loader (no result)",
+  "label": "audit-export-d-probes-2",
+  "package_commit": "e42f111306dc750c00fe4ef84fe1950cd4c5345a",
+  "base_commit": "d130a2b589077db64baa908073d0cb977e54fef0",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export7-probes.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
