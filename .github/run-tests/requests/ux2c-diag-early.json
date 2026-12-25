@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 session-c: diagnose the early Load step",
+  "label": "ux2c-diag-early",
+  "package_commit": "d9ad66cb186ffa099a1cc8335b74591faa211ead",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-omics-session-e2e.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
