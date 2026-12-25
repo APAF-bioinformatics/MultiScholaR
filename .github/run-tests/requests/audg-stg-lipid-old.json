@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audg-stg-lipid-old",
+  "label": "audg-stg-lipid-old",
+  "package_commit": "a4334bed671817d066345fbe2bbcae5da31f1224",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUC": "b6:lipidomics:lipid_canonical:none:all:same:old",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
