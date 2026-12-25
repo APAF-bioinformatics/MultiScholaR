@@ -16,6 +16,8 @@ qcStuckAppDir <- function(omic, prefix, object) {
     "config <- omicGuiConfig(omic)",
     "ui <- shiny::fluidPage(shiny::actionButton('design', 'Save Design'), mod_omic_qc_ui('qc', config))",
     "server <- function(input, output, session) {",
+    "  # The owner is built with a stand-in session, which the test mode's reactive log cannot record.",
+    "  options(shiny.reactlog = FALSE)",
     "  bus <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(config$shell))",
     "  shiny::isolate(omicsTestOwner(workflow = bus, omic_type = omic, env = globalenv()))",
     "  trigger <- shiny::reactiveVal(NULL)",
