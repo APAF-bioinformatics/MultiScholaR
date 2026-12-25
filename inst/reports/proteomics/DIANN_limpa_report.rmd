@@ -71,6 +71,8 @@ report_results_summary_dir    <- current_project_paths$results_summary_dir
 report_qc_figures_dir         <- current_project_paths$qc_figures_dir
 report_publication_figures_dir<- current_project_paths$publication_figures_dir
 report_publication_tables_dir <- current_project_paths$publication_tables_dir
+# Whether this project holds a differential analysis result: without one, nothing is said about a test or a result.
+da_present <- MultiScholaR:::reportHasDa(current_project_paths$source_dir, current_project_paths, params$omic_type)
 
 # Basic validation (more can be added if needed)
 if (!dir.exists(report_source_dir)) stop(glue::glue("Report source directory not found: {report_source_dir}"))
@@ -373,7 +375,8 @@ FormatMethodDetails <- function(numbers) {
   } else if (identical(as.character(norm_method), "none")) "No between-sample normalisation was applied." else
     glue::glue("Between-sample normalisation was performed using the '{norm_method}' method from the 'limma' R package (Ritchie et al., 2015).")
   # KIT-236 (B6), KIT-434: when the record holds the block or the averaging, it is stated.
-  replicate_text <- if (nzchar(ReportBlockClause(numbers, per_assay = FALSE))) {
+  # KIT-434 text describes the differential analysis' model: nothing without a result
+  replicate_text <- if (get0("da_present", ifnotfound = TRUE) && nzchar(ReportBlockClause(numbers, per_assay = FALSE))) {
     paste0("**Technical replicates**\n\n", trimws(ReportBlockClause(numbers, per_assay = FALSE)), "\n\n") # KIT-434: block or averaged
   } else ""
   
@@ -421,10 +424,13 @@ FormatMethodDetails <- function(numbers) {
       "To account for unwanted variation, RUV-III (Molania et al., 2019) was fitted on the quantified protein matrix ",
       "using a set of endogenous negative control proteins chosen by a negative-control sweep ({numbers$ruvcov_percentage}% of ",
       "proteins, {numbers$ruvcov_control_count} controls; replicate structure: {numbers$ruvcov_replicate_structure}). ",
-      if (identical(numbers$ruvcov_mode, "correction"))
-        "The quantified log2 matrix was corrected by RUV-III with the {numbers$ruvcov_k} estimated factor(s) of unwanted variation (Y - W alpha) and the corrected matrix was carried into the differential abundance model; the DPC standard errors and observation counts were kept as quantified; no W terms entered the model." else
-        "The {numbers$ruvcov_k} estimated factor(s) of unwanted variation (W) were appended to the design as covariates of the differential abundance model; the protein matrix itself was not corrected (the RUV-adjusted matrix is used for quality-control plots only).") else
-      "RUV-III was not run on this dataset (no covariates of unwanted variation were added to the model)."
+      if (identical(numbers$ruvcov_mode, "correction")) {
+        if (get0("da_present", ifnotfound = TRUE)) "The quantified log2 matrix was corrected by RUV-III with the {numbers$ruvcov_k} estimated factor(s) of unwanted variation (Y - W alpha) and the corrected matrix was carried into the differential abundance model; the DPC standard errors and observation counts were kept as quantified; no W terms entered the model." else
+          "The quantified log2 matrix was corrected by RUV-III with the {numbers$ruvcov_k} estimated factor(s) of unwanted variation (Y - W alpha); the DPC standard errors and observation counts were kept as quantified."
+      } else if (get0("da_present", ifnotfound = TRUE)) "The {numbers$ruvcov_k} estimated factor(s) of unwanted variation (W) were appended to the design as covariates of the differential abundance model; the protein matrix itself was not corrected (the RUV-adjusted matrix is used for quality-control plots only)." else
+        "{numbers$ruvcov_k} factor(s) of unwanted variation (W) were estimated; the protein matrix itself was not corrected (the RUV-adjusted matrix is used for quality-control plots only).") else
+      if (get0("da_present", ifnotfound = TRUE)) "RUV-III was not run on this dataset (no covariates of unwanted variation were added to the model)." else
+        "RUV-III was not run on this dataset."
   } else {
   # KIT-227: the RUV sentence states what was run, by the recorded state: applied, not applied or not recorded (the
   # record's outcome, else the file's sections); the mode (the record's ruv_mode, else the file's separation metric),
@@ -1503,7 +1509,8 @@ AnalyzeSamples <- function(design_matrix, study_params) {
     # KIT-129 sixth pass item 6: a new RUV design's methods sentence, from the study parameters' section
     # "Unwanted variation (RUV)" (absent for today's design, whose text is unchanged)
     ruv_design_methods <- safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL)
-    if (!(isTRUE(params_extracted$record_complete) && isFALSE(params_extracted$ruv_applied)) && is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- ruv_design_methods
+    if (!(isTRUE(params_extracted$record_complete) && isFALSE(params_extracted$ruv_applied)) && is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- if (get0("da_present", ifnotfound = TRUE)) ruv_design_methods else
+      MultiScholaR:::reportRuvDesignWithoutDa(ruv_design_methods)
     
     list( numbers = final_numbers, table = group_summary )
   }, error = function(e) {
@@ -1570,8 +1577,10 @@ Main <- function() {
             identical(analysis_results$numbers$ruvcov_mode, "none") || isTRUE(suppressWarnings(as.numeric(ruvcov_k[[1L]])) == 0))
           FormatResults(correlation_data, ruv_applied = FALSE, limpa_norm = limpa_norm) else
           FormatResults(correlation_data, limpa_norm = limpa_norm, ruv_column = if (identical(analysis_results$numbers$ruvcov_mode, "correction"))
-            "after RUV-III correction (the corrected matrix entered the differential abundance model), applied after the sample-correlation filter" else
-            "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only; the differential abundance model carried the RUV-III factors as covariates)")
+            (if (get0("da_present", ifnotfound = TRUE)) "after RUV-III correction (the corrected matrix entered the differential abundance model), applied after the sample-correlation filter" else
+              "after RUV-III correction, applied after the sample-correlation filter") else
+            (if (get0("da_present", ifnotfound = TRUE)) "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only; the differential abundance model carried the RUV-III factors as covariates)" else
+              "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only)"))
       } else FormatResults(correlation_data, ruv_applied = analysis_results$numbers$ruv_applied %||% NA,
         ruv_column = "after RUVIII-C correction",
         norm_method = analysis_results$numbers$normalisation_method %||% NA),
@@ -1584,6 +1593,12 @@ Main <- function() {
     table = analysis_results$table,
     numbers = analysis_results$numbers
   )
+  # No differential analysis result (refused, never run, or removed by a new import, an undo or a new normalisation).
+  if (!get0("da_present", ifnotfound = TRUE)) {
+    report_content$content$de_details <- MultiScholaR:::reportNoDaText(current_project_paths$source_dir)
+    report_content$content$go_enrichment <- ""
+    report_content$content$stringdb_enrichment <- ""
+  }
   return(report_content)
 }
 
@@ -1672,7 +1687,7 @@ if (nzchar(qc_placeholder_text)) cat("\n\n", qc_placeholder_text, "\n\n", sep = 
 
 `r results_data$content$de_details`
 
-```{r grid_layout, echo=FALSE, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
+```{r grid_layout, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
 # Use NEW path variable and grep method
 volcano_plots_dir <- file.path(report_publication_figures_dir, "Volcano_Plots")
 if(dir.exists(volcano_plots_dir)) {
@@ -1688,7 +1703,7 @@ if(dir.exists(volcano_plots_dir)) {
 }
 ```
 
-```{r Volcano Plot Caption, echo=FALSE, results='asis'}
+```{r Volcano Plot Caption, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, results='asis'}
 if (length(list.files(file.path(report_publication_figures_dir, "Volcano_Plots"),
     pattern = "[.](png|jpg|jpeg)$", ignore.case = TRUE))) cat("*Figure 2: Volcano plots of differentially expressed proteins one per comparison.*\n\n")
 ```
@@ -1702,9 +1717,10 @@ if (length(list.files(file.path(report_publication_figures_dir, "Volcano_Plots")
 # KIT-219: the flag reads the publication folder only: Copy puts there the files of the current enrichment, and the
 # Report refuses a folder that holds others.
 enrichment_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots")
-enrichment_ran <- dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
+enrichment_ran <- get0("da_present", ifnotfound = TRUE) && dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
 # A run that saved no plot (no significant term) is still a run: the record's enrichment step says so.
 enrichment_recorded <- MultiScholaR:::reportEnrichmentRecorded(get0("report_source_dir", ifnotfound = NULL))
+if (get0("da_present", ifnotfound = TRUE)) {
 cat("# GO Enrichment Analysis
 
 ")
@@ -1713,6 +1729,7 @@ if (enrichment_ran || enrichment_recorded) cat(results_data$content$go_enrichmen
 ") else cat("No enrichment result of the current differential analysis is included.
 
 ")
+}
 ```
 
 ```{r GO Enrichment Plots, echo=FALSE, eval=enrichment_ran, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
@@ -1740,7 +1757,7 @@ if (length(list.files(file.path(report_publication_figures_dir, "Enrichment_Plot
 # KIT-053: the STRING section renders only when a STRING enrichment produced outputs for this project (KIT-055's
 # rule for the GO section; this template's extra STRING section was not covered and stated a query that never ran).
 stringdb_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots", "string_db")
-stringdb_ran <- dir.exists(stringdb_plots_dir) && length(list.files(stringdb_plots_dir, recursive = TRUE)) > 0
+stringdb_ran <- get0("da_present", ifnotfound = TRUE) && dir.exists(stringdb_plots_dir) && length(list.files(stringdb_plots_dir, recursive = TRUE)) > 0
 if (stringdb_ran) cat("# STRING DB Functional Enrichment Analysis\n\n", results_data$content$stringdb_enrichment, "\n\n")
 ```
 

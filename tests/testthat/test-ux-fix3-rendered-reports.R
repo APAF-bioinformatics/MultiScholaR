@@ -65,7 +65,8 @@ ux3_study <- function(kind, ruv, itsd, method, settings = character(), itsd_remo
     "  Delimiter: ;", "", "Contrasts:", "----------", "  KO_vs_WT=groupKO-groupWT")
 
 ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cyclicloess", steps = NULL,
-                       record = !scenario %in% c("norecord", "failedrecord", "readonly"), settings = character(), itsd_removed = "Yes", rich = FALSE, study = ux3_study) {
+                       record = !scenario %in% c("norecord", "failedrecord", "readonly"), settings = character(), da = TRUE,
+                       itsd_removed = "Yes", rich = FALSE, study = ux3_study) {
     spec <- ux3_templates[[kind]]
     omic <- spec[[1L]]
     root <- tempfile("ux3-")
@@ -78,6 +79,9 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
     paths$publication_tables_dir <- file.path(paths$results_summary_dir, "Publication_tables")
     for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
     writeLines(study(kind, ruv, itsd, method, settings, itsd_removed), file.path(paths$source_dir, "study_parameters.txt"))
+    # the result table a differential analysis writes (a project without a record is an older one that has results)
+    if (da) file.create(file.path(paths$da_output_dir,
+        if (identical(kind, "trx")) "de_results_KO_vs_WT.csv" else "da_proteins_long_annot.xlsx"))
     runs <- paste0(rep(c("KO_", "WT_"), each = 3L), 1:3)
     # a design with two assays, technical replicates and an enrichment result folder
     if (rich) {
@@ -103,7 +107,16 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
         if (scenario == "undone") steps <- steps[!grepl(ux3_optional, names(steps))]
         analyses <- list(differential_abundance = list(model = list(model = if (kind == "trx") "edgeR_QL" else "limma", eBayes_trend = TRUE,
             eBayes_robust = TRUE, treat_applied = FALSE)))
-        jsonlite::write_json(list(omic_type = omic, steps = unname(steps), analyses = analyses),
+        if (!da) analyses <- NULL
+        if (scenario == "refused") {
+            reason <- "the difference between KO and WT cannot be separated from the batch"
+            line <- paste0("The comparison KO_vs_WT was not tested: ", reason, ".")
+            analyses <- list(differential_abundance = list(operation = paste0(omic, "_da_contrast"),
+                model = list(model = "limma", not_estimable = list(list(comparison = "KO_vs_WT", reason = reason))),
+                results = list(), failures = list(list(contrast = "KO_vs_WT", assay = "LCMS_Pos", error = line),
+                    list(contrast = "Other", assay = "LCMS_Pos", error = "no residual degrees of freedom"))))
+        }
+        jsonlite::write_json(Filter(length, list(omic_type = omic, steps = unname(steps), analyses = analyses)),
             file.path(paths$source_dir, "analysis_record.json"), auto_unbox = TRUE, null = "null", digits = NA)
     }
     if (scenario == "failedrecord") file.create(file.path(paths$source_dir, ".report_without_record"))
@@ -317,6 +330,36 @@ test_that("a run without RUV-III, normalisation, imputation or filters prints no
     }
 })
 
+# A project without a differential analysis (every comparison refused, never run, or removed by a new import, an undo or a
+# new normalisation): no result table and no DA block in the record.
+ux3_da_claims <- c("Differential (abundance|expression)[^.]*(was|were) (tested|performed)", "lmFit", "edgeR quasi",
+    "adjusted p-value", "[Vv]olcano", "[Ee]nrichment", "[Ss]ignificant(ly)? (differentially|terms|proteins|lipids|metabolites)", "called significant",
+    "empirical Bayes", "fold-change threshold",
+    "contrast table", "differential expression model", "differential expression results")
+
+for (kind in names(ux3_templates)) for (record in c(TRUE, FALSE)) {
+    if (kind == "trx" && !record) next
+    local({
+        kind <- kind
+        record <- record
+        label <- paste(kind, if (record) "with a record" else "without a record")
+        test_that(paste("a project without a differential analysis claims none:", label), {
+            lines <- ux3_render(kind, "all", record = record, da = FALSE)
+            expect_true(length(lines) > 0L, info = paste(c(label, attr(lines, "log")), collapse = "\n"))
+            text <- paste(lines, collapse = " ")
+            expect_true(grepl("No differential analysis result is in this project", text, fixed = TRUE), info = label)
+            for (claim in ux3_da_claims) {
+                expect_false(grepl(claim, text, perl = TRUE), info = paste(label, "has", claim, ":",
+                    paste(grep(claim, lines, value = TRUE, perl = TRUE), collapse = " / ")))
+            }
+        })
+        test_that(paste("a project with result tables keeps the differential analysis text:", label), {
+            text <- paste(ux3_render(kind, "all", record = record), collapse = " ")
+            expect_false(grepl("No differential analysis result is in this project", text, fixed = TRUE), info = label)
+        })
+    })
+}
+
 test_that("a report made because the record could not be made states no setting it does not know", {
     skip_if_not(rmarkdown::pandoc_available())
     definite <- c("RUV-III (batch )?correction was not applied", "with no RUV-III correction",
@@ -355,6 +398,15 @@ test_that("the settings writer does not turn an unknown ITSD removal into No", {
     expect_true(is.na(params$itsd_normalization$removed_after_norm))
 })
 
+test_that("a report made without the record of a project with no differential analysis claims none", {
+    skip_if_not(rmarkdown::pandoc_available())
+    for (kind in names(ux3_templates)) {
+        text <- paste(ux3_render(kind, "failedrecord", da = FALSE), collapse = " ")
+        expect_match(text, "No differential analysis result is in this project", info = kind)
+        expect_false(grepl("residual degrees of freedom|technical replicates were modelled", text), info = kind)
+    }
+})
+
 test_that("without the record, two assays, technical replicates and RUV: no rule, test or check is stated as known", {
     skip_if_not(rmarkdown::pandoc_available())
     claims <- c("q-value \\(Storey, 2002\\) was below", "clusterProfiler R package", "simulat", "dpcDE", "samples were checked for batch effects using", "correction was not applied", "covariates of the differential")
@@ -380,6 +432,61 @@ test_that("a marker left beside a record does not speak for the report", {
     writeLines("{}", file.path(folder, "analysis_record.json"))
     expect_false(MultiScholaR:::reportMadeWithoutRecord(folder))
     expect_identical(MultiScholaR:::daResidualDfReportParagraph(folder, "proteins"), "")
+})
+
+# DIA with limpa: the record names the quantification engine and the RUV step in one of its two modes.
+ux3_limpa_steps <- function(mode) c(ux3_steps("limpa"), list(ux3_step("protein_dpc_quant", list(engine = "limpa")),
+    ux3_step("protein_ruv_covariates", list(k = 2L, percentage_as_neg_ctrl = 10, control_count = 30L,
+        replicate_structure = "group", ruv_mode = mode))))
+
+ux3_no_da_claims <- c("processed and tested for differential", "differential abundance model", "differential expression model",
+    "differential model", "modelled as a block", "replicates were averaged", "lmFit", "dpcDE")
+
+test_that("without a differential analysis, two assays, technical replicates and RUV claim none", {
+    skip_if_not(rmarkdown::pandoc_available())
+    methods <- paste("Unwanted variation was estimated with RUV-III, using group as replicate sets and all features as",
+        "negative controls. 2 factor(s) were used (rule) and included as covariates in the differential model fitted to",
+        "the uncorrected values; the corrected matrix was used for figures and export only. Standard errors: s. Test: t.")
+    design_section <- c("", "Unwanted variation (RUV):", "-------------------------", paste("* Methods text:", methods))
+    check <- function(lines, label) {
+        text <- paste(lines, collapse = " ")
+        expect_true(grepl("No differential analysis result is in this project", text, fixed = TRUE), info = label)
+        for (claim in c(ux3_da_claims, ux3_no_da_claims)) expect_false(grepl(claim, text, perl = TRUE),
+            info = paste(label, "has", claim, ":", paste(grep(claim, lines, value = TRUE, perl = TRUE), collapse = " / ")))
+    }
+    for (kind in names(ux3_templates)) for (ruv in c(FALSE, TRUE)) {
+        check(ux3_render(kind, "failedrecord", ruv = ruv, rich = TRUE, da = FALSE), paste(kind, ruv, "without the record"))
+        check(ux3_render(kind, "all", ruv = ruv, rich = TRUE, da = FALSE), paste(kind, ruv, "with a record"))
+        # the transcriptomics report is not made for a project without any record
+        if (kind != "trx") check(ux3_render(kind, "norecord", ruv = ruv, rich = TRUE, da = FALSE), paste(kind, ruv, "older project"))
+    }
+    for (mode in c("covariates", "correction")) check(ux3_render("limpa", "all", rich = TRUE, da = FALSE,
+        steps = ux3_limpa_steps(mode)), paste("limpa", mode))
+    expect_identical(MultiScholaR:::reportRuvDesignWithoutDa(methods), paste("Unwanted variation was estimated with RUV-III,",
+        "using group as replicate sets and all features as negative controls. 2 factor(s) were used (rule)."))
+})
+
+test_that("a readable record without a differential analysis decides, whatever files are left in the folder", {
+    root <- withr::local_tempdir()
+    paths <- list(da_output_dir = root)
+    file.create(file.path(root, "da_proteins_long_annot.xlsx"))
+    expect_true(MultiScholaR:::reportHasDa(root, paths, "proteomics"))
+    writeLines('{"analyses": {}}', file.path(root, "analysis_record.json"))
+    expect_false(MultiScholaR:::reportHasDa(root, paths, "proteomics"))
+})
+
+for (kind in names(ux3_templates)) local({
+    kind <- kind
+    test_that(paste("a run in which every comparison was refused is no result and names each with its reason:", kind), {
+        skip_if_not(rmarkdown::pandoc_available())
+        lines <- ux3_render(kind, "refused", da = FALSE)
+        expect_true(length(lines) > 0L, info = paste(c(kind, attr(lines, "log")), collapse = "\n"))
+        text <- paste(lines, collapse = " ")
+        expect_true(grepl("No differential analysis result is in this project", text, fixed = TRUE), info = kind)
+        expect_match(text, "comparison KO_vs_WT was not tested: the difference between KO and WT cannot be separated", info = kind)
+        expect_match(text, "comparison Other (assay LCMS_Pos) was not tested: no residual degrees of freedom", fixed = TRUE, info = kind)
+        for (claim in ux3_da_claims) expect_false(grepl(claim, text, perl = TRUE), info = paste(kind, "has", claim))
+    })
 })
 
 # Every optional or undoable step, in its three cases. Applied: the record lists the step. Never applied, and applied
@@ -480,4 +587,65 @@ test_that("without a marker file, the option alone tells a package template that
         expect_false(grepl("trended and robust empirical Bayes analysis was performed", paste(lines, collapse = " ")),
             info = kind)
     }
+})
+
+# A proteomics report: what is in force after RUV was left out, reverted and normalised again without it, normalised
+# with "none", or left without the correlation filter. The settings file may still hold the earlier choices.
+ux3_in_force <- function(kind, ruv = FALSE, method = "cyclicloess", correlation = TRUE) {
+    steps <- ux3_steps(kind)
+    steps$correlation_filtered <- if (correlation) ux3_step("correlation_filtered", threshold = 0.5)
+    if (kind == "limpa") {
+        steps$normalized <- NULL
+        steps$protein_dpc_quant <- ux3_step("protein_dpc_quant", list(engine = "limpa"))
+        steps$protein_normalised <- list(state = "protein_normalised", operation = "protein_between_sample_normalisation",
+            description = "Normalised", outcomes = list(norm_method = method), parameters = list())
+        steps$ruv_covariates <- list(state = "ruv_covariates", operation = "protein_ruv_covariates",
+            description = "Covariates", outcomes = if (ruv) list(ruv_applied = TRUE, ruv_mode = "covariates", k = 2L,
+                percentage_as_neg_ctrl = 10, control_count = 30L) else list(ruv_applied = FALSE, ruv_mode = "none"),
+            parameters = list())
+        return(steps[!vapply(steps, is.null, logical(1))])
+    }
+    steps$normalized <- NULL
+    state <- if (ruv) "ruv_corrected" else "normalized"
+    final <- list(state = state, operation = "normalization-ruv", description = "Normalised",
+        outcomes = if (ruv) list(ruv_applied = TRUE, k = 2L, negative_control_percentage = 10, negative_control_count = 30L) else
+            list(ruv_applied = FALSE), parameters = unname(Map(ux3_param, c("norm_method", "ruv_mode"),
+            list(method, if (ruv) "manual" else "skip"))))
+    at <- match("correlation_filtered", names(steps), nomatch = length(steps) + 1L)
+    steps <- append(steps, stats::setNames(list(final), state), at - 1L)
+    steps[!vapply(steps, is.null, logical(1))]
+}
+# the settings file as a first run with quantile normalisation, RUV and the correlation filter left it
+ux3_earlier_study <- function(kind, ...) c(ux3_stale_study(kind, FALSE, FALSE), "RUV-III Batch Correction:",
+    "-------------------------", "* Status: Applied", "* Grouping Variable: group", "* k value: 2",
+    "* Control features: 30", "")
+
+for (kind in c("dia", "limpa", "lfq", "tmt")) local({
+    kind <- kind
+    test_that(paste("a proteomics report describes only the normalisation, RUV and correlation filter in force:", kind), {
+        skip_if_not(rmarkdown::pandoc_available())
+        render <- function(label, steps) {
+            lines <- ux3_render(kind, "all", steps = steps, study = ux3_earlier_study)
+            expect_true(length(lines) > 0L, info = paste(c(kind, label, attr(lines, "log")), collapse = "\n"))
+            text <- paste(lines, collapse = " ")
+            if (nzchar(Sys.getenv("UX3_PRINT"))) cat(paste0("IN|", kind, "|", label, "| ", lines[nzchar(trimws(lines))]), sep = "\n")
+            text
+        }
+        ruv_claims <- c("RUVIII-C\\) method was used", "Stale RUV methods text", "40\\.0%", "unwanted components? w(ere|as) removed",
+            "after RUVIII-C correction", "after RUV-III correction", "RUV-III corrected abundance matrix", "appended to the design")
+        for (label in c("no RUV", "none", "no correlation filter")) {
+            text <- render(label, ux3_in_force(kind, method = if (label == "none") "none" else "cyclicloess",
+                correlation = label != "no correlation filter"))
+            for (claim in ruv_claims) expect_false(grepl(claim, text), info = paste(kind, label, "states:", claim))
+            expect_false(grepl(".quantile. method", text), info = paste(kind, label, "names the earlier method"))
+            if (label == "none") {
+                expect_match(text, "No between-sample normalisation was applied", info = kind)
+                expect_false(grepl("Between-sample normalisation was performed|cyclicloess|after between-sample normalisation",
+                    text), info = paste(kind, "none"))
+            }
+            if (label == "no correlation filter") expect_match(text, "sample-correlation filter was not applied", info = kind)
+        }
+        text <- render("RUV", ux3_in_force(kind, ruv = TRUE))
+        expect_false(grepl("RUV-III batch correction was not applied|RUV-III was not run", text), info = kind)
+    })
 })
