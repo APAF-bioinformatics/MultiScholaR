@@ -75,7 +75,6 @@ library(testthat)
       itsd = .omics_session_text(driver, paste0("#", input("norm", "itsd_selection_ui"), " tbody")))
   }
   # A file is chosen and Load is pressed before it has arrived (in one step of the page, so the upload cannot win).
-  # A local upload ends before the click is handled, so the browser's upload is slowed to about 20 seconds.
   load_early <- function(driver, file) {
     e2e_upload_file(driver, input("da", "session_archive_standard"), file)
     until <- Sys.time() + 120
@@ -84,12 +83,12 @@ library(testthat)
       Sys.sleep(0.5)
     }
     e2e_wait_for_idle(driver, timeout = 240000L)
-    chrome <- driver$get_chromote_session()
-    throttle <- function(bytes) chrome$Network$emulateNetworkConditions(offline = FALSE, latency = 0,
-      downloadThroughput = -1, uploadThroughput = bytes)
-    chrome$Network$enable()
-    throttle(max(500, file.size(file) / 20))
-    on.exit(throttle(-1))
+    # The page holds back the request that carries the file for 20 seconds (the browser's own network throttle does
+    # not slow a local upload).
+    driver$get_js(paste0("window.msrSend = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function(body) {",
+      " var request = this; if (body instanceof Blob) { setTimeout(function() { window.msrSend.call(request, body); }, 20000); }",
+      " else { window.msrSend.apply(request, arguments); } }; true"))
+    on.exit(driver$get_js("XMLHttpRequest.prototype.send = window.msrSend; true"))
     driver$get_js(sprintf("$(document.getElementById(%s)).trigger('change'); document.querySelector('[data-testid=%s]').click(); true",
       jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE), paste0(prefix, "-da-load-session")))
     said <- ""
@@ -106,7 +105,6 @@ library(testthat)
     expect_match(said, "The file is still being uploaded", fixed = TRUE)
     expect_no_match(said, "loaded. Next", fixed = TRUE)
     expect_false(grepl("[[:alpha:]]", .omics_session_text(driver, ".modal-body")))
-    throttle(-1)
     Sys.sleep(30)
     e2e_wait_for_idle(driver, timeout = 240000L)
   }
