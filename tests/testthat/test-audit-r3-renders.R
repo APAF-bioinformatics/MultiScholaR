@@ -157,6 +157,13 @@ ux3_clean <- function(lines, label) {
     expect_identical(unique(sentences[duplicated(sentences)]), character(), info = label)
 }
 
+ux3_steps_base <- ux3_steps
+# DIA with limpa as the application records it: its own normalisation step, no normalization-ruv
+ux3_steps <- function(kind) { steps <- ux3_steps_base(kind)
+    if (kind == "limpa") { steps$normalized$state <- "protein_normalised"; steps$normalized$operation <- "protein_between_sample_normalisation"
+        steps$normalized$outcomes <- list(norm_method = "quantile"); steps$normalized$parameters <- list(ux3_param("norm_method", "quantile"))
+        steps$protein_dpc_quant$outcomes <- list(engine = "fastlimpadpc", dpc_engine = "fastlimpadpc", dpc_intercept = -4, dpc_slope = 0.8) }
+    steps }
 ux3_default_settings <- function() {
     ini <- system.file("config", "config.ini", package = "MultiScholaR")
     if (!nzchar(ini)) ini <- testthat::test_path("..", "..", "inst", "config", "config.ini")
@@ -301,6 +308,7 @@ r3_ruv <- function(kind) {
     state <- switch(kind, lipid = "lipid_ruv_corrected", metab = "metab_ruv_corrected", "ruv_corrected")
     step <- ux3_step(state, list(ruv_applied = TRUE, k = 2L, negative_control_percentage = 10, negative_control_count = 30L))
     step$operation <- switch(kind, lipid = "lipid_ruv", metab = "metab_ruv", limpa = "protein_ruv_covariates", "normalization-ruv")
+    if (kind == "limpa") { step$state <- "ruv_covariates"; step$outcomes <- list(k = 2L, percentage_as_neg_ctrl = 27, control_count = 106L, replicate_structure = "group", ruv_mode = "covariates") }
     step
 }
 for (kind in names(ux3_templates)) local({

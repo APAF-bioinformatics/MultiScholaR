@@ -30,6 +30,9 @@ aud_app <- function(case_id, omic, env = parent.frame()) {
 }
 # renders a project of the application with the first analysis' settings file put back
 r3_stale <- function(paths, tag, template, omic) {
+  for (d in c(qc_figures_dir = "QC_figures", publication_figures_dir = "Publication_figures", publication_tables_dir = "Publication_tables"))
+    if (is.null(paths[[names(which(c(qc_figures_dir = "QC_figures", publication_figures_dir = "Publication_figures", publication_tables_dir = "Publication_tables") == d))]]))
+      paths[[names(which(c(qc_figures_dir = "QC_figures", publication_figures_dir = "Publication_figures", publication_tables_dir = "Publication_tables") == d))]] <- file.path(paths$results_summary_dir, d)
   stopifnot(file.copy(system.file("reports", omic, template, package = "MultiScholaR"), file.path(paths$source_dir, template), overwrite = TRUE))
   had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE); old <- if (had) get("project_dirs", envir = .GlobalEnv)
   on.exit(if (had) assign("project_dirs", old, envir = .GlobalEnv) else rm("project_dirs", envir = .GlobalEnv))
