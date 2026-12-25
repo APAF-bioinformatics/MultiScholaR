@@ -92,13 +92,38 @@ omicsAssayPartition <- function(scope, context, component, label, assay, worker_
     list(columns = columns, prototype = prototype,
         numeric_columns = function() names(prototype)[vapply(prototype, is.numeric, logical(1))],
         # Every value of the columns, for a pre-pass that needs them all.
-        all_values = function(selected) {
+        all_values = function(selected, convert = identity) {
             values <- list()
             streamWorkflowTableRows(scope, selected, function(page, offset, row_names) {
-                values[[length(values) + 1L]] <<- unlist(page, use.names = FALSE)
+                values[[length(values) + 1L]] <<- unlist(convert(page), use.names = FALSE)
                 invisible(NULL)
             })
             unlist(values, use.names = FALSE)
+        },
+        # Under the earlier rule of `rule`, the given columns that hold numbers as text, and what turns a page's back.
+        numbers_again = function(candidates, rule) {
+            marker <- workflowReplayRuleMarkers[[rule]]
+            found <- character()
+            types <- list()
+            if (identical(getOption(marker$option), marker$earlier)) for (column in intersect(candidates, columns)) {
+                values <- list()
+                streamWorkflowTableRows(scope, column, function(page, offset, row_names) {
+                    values[[length(values) + 1L]] <<- page[[1L]]
+                    invisible(NULL)
+                })
+                values <- unlist(values, use.names = FALSE)
+                if (!omicsHoldsNumbers(values)) next
+                found <- c(found, column)
+                types[[column]] <- storage.mode(omicsTextAsNumbers(values))
+            }
+            # one type for the whole column, so that no page's type differs from another's
+            list(columns = found, convert = function(page) {
+                for (column in intersect(found, names(page))) {
+                    page[[column]] <- as.numeric(page[[column]])
+                    storage.mode(page[[column]]) <- types[[column]]
+                }
+                page
+            })
         },
         has_duplicates = function(id_column) {
             if (!scope$metadata$rows) return(FALSE)
@@ -146,6 +171,40 @@ omicsIntensityFilterRefuse <- function(assay, invalid) {
             "design."), assay, length(invalid), shown)
     }
     rlang::abort(message, class = "omics_intensity_filter_samples_invalid", assay = assay, columns = invalid)
+}
+
+#' Whether the text of a column is numbers written out, as `omicsIdsAsText` writes them: no leading zero ("007" was
+#' read as text before as well).
+#' @noRd
+omicsHoldsNumbers <- function(values) {
+    if (!is.character(values)) return(FALSE)
+    present <- values[!is.na(values)]
+    length(present) > 0L && all(grepl("^-?(0|[1-9][0-9]*)([.][0-9]+)?$", present))
+}
+
+#' Numbers written as text, as the numbers they were: integer where every one is, else double.
+#' @noRd
+omicsTextAsNumbers <- function(values) {
+    numbers <- as.numeric(values)
+    present <- numbers[!is.na(numbers)]
+    if (all(present == trunc(present) & abs(present) <= .Machine$integer.max)) as.integer(numbers) else numbers
+}
+
+#' One table with the named identifier and annotation columns that hold numbers as numbers again. Identifiers are now
+#' read as text; a record made before counted them under its earlier rule of "every numeric column".
+#' @noRd
+omicsNumbersAgain <- function(table, columns) {
+    for (column in intersect(columns, names(table))) {
+        if (omicsHoldsNumbers(table[[column]])) table[[column]] <- omicsTextAsNumbers(table[[column]])
+    }
+    table
+}
+
+#' `omicsNumbersAgain` while a record is replayed under the earlier rule of `rule`; otherwise the table as it is.
+#' @noRd
+omicsEarlierRuleTable <- function(table, columns, rule) {
+    marker <- workflowReplayRuleMarkers[[rule]]
+    if (identical(getOption(marker$option), marker$earlier)) omicsNumbersAgain(table, columns) else table
 }
 
 #' The columns the lipid and metabolite intensity filter counts as samples in one assay (KIT-202, VAL-118 (1)): the
@@ -256,9 +315,13 @@ omicsDuplicateResolutionSampleColumns <- function(table_columns, numeric_columns
 #' @param assay_name The assay's name (for the refusal).
 #' @return `list(table, columns)`.
 #' @noRd
-omicsDuplicateResolutionInput <- function(assay, numeric_columns, design_samples, id_column, assay_name) {
+omicsDuplicateResolutionInput <- function(assay, numeric_columns, design_samples, id_column, assay_name,
+                                          annotation_column = NULL) {
     marker <- workflowReplayRuleMarkers$duplicate_resolution_samples
-    if (identical(getOption(marker$option), marker$earlier)) return(list(table = assay, columns = numeric_columns))
+    if (identical(getOption(marker$option), marker$earlier)) {
+        assay <- omicsNumbersAgain(assay, c(id_column, annotation_column))
+        return(list(table = assay, columns = names(assay)[vapply(assay, is.numeric, logical(1))]))
+    }
     duplicated_id <- id_column %in% names(assay) && any(dplyr::count(assay, .data[[id_column]])$n > 1)
     if (!duplicated_id) {
         samples <- omicsDesignSampleColumnsOf(names(assay), design_samples, id_column)
@@ -509,17 +572,24 @@ omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
                 id_column <- methods::slot(template, binding$id_slot)
                 design <- methods::slot(template, "design_matrix")
                 design_samples <- as.character(design[[methods::slot(template, "sample_id")]])
-                # KIT-202: the design's samples of this assay (every numeric column under a record's earlier rule).
+                # KIT-202: the design's samples of this assay (every numeric column under a record's earlier rule, the
+                # identifier and annotation columns of numbers among them).
+                numbers <- partition$numbers_again(c(id_column, methods::slot(template, "annotation_id_column")),
+                    "intensity_filter_samples")
                 sample_columns <- if (id_column %in% partition$columns) omicsIntensityFilterSampleColumns(
-                    names(partition$prototype), partition$numeric_columns(), design_samples, id_column, assay)
-                intensities <- if (length(sample_columns)) partition$all_values(sample_columns)
-                if (!length(intensities) || all(is.na(intensities))) return(partition$write_rows(partition$prototype, identity))
+                    names(partition$prototype), union(partition$numeric_columns(), numbers$columns), design_samples,
+                    id_column, assay)
+                intensities <- if (length(sample_columns)) partition$all_values(sample_columns, numbers$convert)
+                if (!length(intensities) || all(is.na(intensities))) {
+                    return(partition$write_rows(numbers$convert(partition$prototype), numbers$convert))
+                }
                 threshold <- stats::quantile(intensities, na.rm = TRUE, probs = c(percentile / 100))[1]
                 intensities <- NULL
                 # KIT-217: the design's group of each sample column (the S4 method on the template checked the design).
                 group_id <- methods::slot(template, "group_id")
                 group_labels <- if (group_id %in% names(design)) as.character(design[[group_id]])[match(sample_columns, design_samples)]
                 page_filter <- function(page) {
+                    page <- numbers$convert(page)
                     kept <- binding$filter_intensity_page(page, threshold, proportion, id_column, sample_columns, group_labels,
                         min_values_per_group, min_groups, protected_ids = listed)
                     missing <- omicsIntensityFilterRemovedMissing(as.data.frame(page)[, sample_columns, drop = FALSE],
@@ -595,7 +665,9 @@ omicsDuplicateResolutionOperation <- function(binding) {
             paste0(binding$prefix, "-duplicates-resolved"),
             write_assay = function(assay, component, prototype, template, partition) {
                 id_column <- methods::slot(template, binding$id_slot)
-                numeric_columns <- partition$numeric_columns()
+                numbers <- partition$numbers_again(c(id_column, methods::slot(template, "annotation_id_column")),
+                    "duplicate_resolution_samples")
+                numeric_columns <- union(partition$numeric_columns(), numbers$columns)
                 without_samples[[assay]] <<- !length(numeric_columns)
                 if (!id_column %in% partition$columns || !length(numeric_columns) || !partition$has_duplicates(id_column)) {
                     return(partition$write_rows(partition$prototype, identity))
