@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX audit fix lane da: app journey again, now with a digest per sample column (first probe found no reference table)",
+  "label": "ux2da-names-app2",
+  "package_commit": "ed7b46b20bf02587dca6d9a2bc2fcd71daae0aa4",
+  "base_commit": "19b37f203347a408d5f87494824771417979e54a",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-da-app-prot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

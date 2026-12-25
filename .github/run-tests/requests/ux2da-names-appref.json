@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX audit fix lane da: the same journey with the original sample names, as the reference values",
+  "label": "ux2da-names-appref",
+  "package_commit": "e62c993897b51314026421b426e64971e246582f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-da-app-prot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
