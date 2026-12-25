@@ -1,0 +1,30 @@
+{
+  "requested_by": "GUI entry journeys on the merged reports head",
+  "label": "uxfix9-guientry",
+  "package_commit": "5b52158c284f6695bbf8927d7e7d0f5e5ac5c63b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-summary-module.R",
+    "test-omics-summary-core.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 180,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote",
+    "lobstr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
