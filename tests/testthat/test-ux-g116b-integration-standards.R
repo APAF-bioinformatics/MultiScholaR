@@ -78,6 +78,8 @@ for (omic in c("lipidomics", "metabolomics")) local({
         seen <- g116bMarks(matching, binding, given(list(omitted = "character", bytes = 1e6)), stats::setNames(list(list()), step))
         expect_identical(sum(lengths(seen$ids)), 0L)
         expect_true(seen$rule$selected_by_hand)
+        # Its size is unknown, not zero.
+        expect_identical(seen$rule$selected_count, NA_integer_)
         # Without a selection the pattern decides.
         expect_identical(sum(lengths(g116bMarks(matching, binding)$ids)), sum(vapply(tables, nrow, integer(1))))
     })
