@@ -11,6 +11,9 @@ fakeSession <- function(operation = "lipid_log2") {
 }
 touched <- new.env(parent = emptyenv())
 touch <- function(...) {
+    calls <- vapply(sys.calls(), function(call) substr(deparse(call[[1L]])[[1L]], 1L, 60L), character(1))
+    own <- grep("omic|Omic|qc|Qc|workflow|Workflow|integration|Workflow|render|observe|press|register|run|prot|Prot", calls, value = TRUE)
+    cat("TOUCH", touched$count, "|", paste(utils::tail(own[!grepl("testServer|testthat|withReactiveDomain|promise|captureStack|stacktrace|domain", own)], 10L), collapse = " < "), "\n")
     touched$count <- touched$count + 1L
     stop("touched")
 }
@@ -368,7 +371,7 @@ doublePress <- function(server, button, operation, args = NULL, set = list()) {
         session$flushReact()
         runningStep(session, operation)
         if (length(set)) do.call(session$setInputs, set)
-        touched$count <- 0L # what the server reads as it starts is not the press's
+        cat("PRESS", button, "\n"); touched$count <- 0L # what the server reads as it starts is not the press's
         do.call(session$setInputs, stats::setNames(list(1L), button))
     })))
     if (!is.null(args)) body$args <- args
