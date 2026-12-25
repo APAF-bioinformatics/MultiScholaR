@@ -219,9 +219,10 @@ replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarl
     before <- file.path(work, "before")
     on.exit(unlink(work, recursive = TRUE))
     failed <- function(name) {
+        advice <- if (file.access(sourceDir, 2L) != 0L) "The project folder is read-only: allow writing to it, then try again." else
+            "Close it if it is open in another program (for example Excel), then try again."
         rlang::abort(sprintf(paste("The design files in the project folder could not be updated: %s could not be written.",
-            "Close it if it is open in another program (for example Excel), then try again.",
-            "The earlier design files were left as they were."), name), class = "omics_design_set_not_written")
+            "%s The earlier design files were left as they were."), name, advice), class = "omics_design_set_not_written")
     }
     if (!dir.create(staged, recursive = TRUE, showWarnings = FALSE) || !dir.create(before)) failed("the folder")
     config <- if (file.exists(file.path(sourceDir, "config.ini"))) "config.ini"

@@ -275,6 +275,10 @@ loadProtDesignImportedConfigAndTables <- function(
       !identical(as.character(sessionType)[1L], savedType)) {
     logger::log_warn(sprintf("The session's configuration has workflow type %s; the saved folder's is %s. Using %s.",
       as.character(sessionType)[1L], savedType, savedType))
+    # The page's steps were started for the earlier type and are not started again (DRAFT wording).
+    if (!is.null(shiny::isolate(workflowData$data_tbl))) showNotification(sprintf(paste("The imported folder is a %s",
+      "project and this project was %s. Close the project and open it again before you continue."), savedType,
+      as.character(sessionType)[1L]), type = "warning", duration = NULL)
   }
   workflowData$config_list$globalParameters$workflow_type <- savedType
   # The saved folder's formula is the design's; the project's config.ini (a new project's default) does not replace it.

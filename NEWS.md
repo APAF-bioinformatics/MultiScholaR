@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Proteomics: Load Filtered Session restores the model formula in force when the session was saved, not one the data still holds from the first design save, and says so when the two differ.
  * Proteomics: a saved session opens again after a differential analysis was run. A run with an unchanged formula no longer rewrites `config.ini`, and a changed formula line there no longer counts as a conflict.
  * Transcriptomics: the analysis page describes the model that is fitted, and names columns of an imported formula that it does not use.
  * A reopened lipidomics or metabolomics session says before Run how number columns are used. A column inside a function such as `log2(age)` is described by what the model makes of it. `batch` and `replicate` columns, plurals and number endings are taken as labels. The page separates what the next run will do from what the last run did.

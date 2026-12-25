@@ -141,6 +141,82 @@ for (.uxr_call in parse(testthat::test_path("test-e2e-ux-fix2-designio-b.R"))) {
   })
 }
 
+# A formula-only save, then the normalisation again: the session exported afterwards restores the saved formula, not the
+# one the normalised data still holds from the first design save.
+.uxr_saved_formula <- function(lane_id) {
+  skip_if_no_e2e_browser()
+  if (identical(lane_id, "prot_dia_limpa")) skip_if_not_installed("limpa")
+  lane <- read_e2e_manifest()[[lane_id]]
+  root <- file.path(tempdir(), paste0("uxrf-", lane_id, "-", Sys.getpid()))
+  dir.create(root)
+  driver <- e2e_new_app_driver(case_id = paste0("UXRF-", lane_id), launch_surface = "run_app", timeout = 90000L,
+    load_timeout = 180000L)
+  withr::defer(e2e_stop_driver(driver))
+  e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+  e2e_select_omics(driver, "proteomics", assert_digest = TRUE, timeout = 60000L)
+  e2e_complete_project_setup(driver, "uxrf", root, timeout = 60000L)
+  app <- list(driver = driver, omic = "proteomics", label = paste(lane_id, "saved formula"),
+    source_dir = file.path(e2e_project_base_dir(root, "uxrf"), "scripts", "proteomics"))
+  first <- "~ 0 + group + replicates"
+  e2e_with_failure_artifacts(driver, app$label, {
+    guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, "uxrf"))
+    e2e_wait_for_selector(driver, "prot-import-process", timeout = 180000L)
+    e2e_wait_for_idle(driver, timeout = 180000L)
+    e2e_upload_lane_inputs(driver, lane)
+    if (identical(lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(driver,
+      e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+    e2e_click_process_import(driver, "proteomics")
+    e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 180000L)
+    .uxd_design(app, lane)
+    .uxd_set(app, "main_tabs", "Formula")
+    .uxd_set(app, "formula_string", first)
+    .uxd_save(app)
+    .uxr_qc_norm(app, lane_id)
+    # only the formula changes
+    .uxd_tab(app)
+    .uxd_set(app, "main_tabs", "Formula")
+    .uxd_set(app, "formula_string", "~ 0 + group")
+    .uxd_click(app, "save_results")
+    e2e_wait_for_idle(driver, timeout = 120000L)
+    e2e_click_optional_input_id(driver, e2e_input_id("proteomics", "design", "confirm_design_resave"), timeout = 20000L)
+    e2e_wait_for_idle(driver, timeout = 180000L)
+    expect_identical(.uxr_recorded(app), "~ 0 + group")
+    norm <- function(input) e2e_input_id("proteomics", "norm", input)
+    e2e_switch_workflow_tab(driver, "proteomics", "normalization", timeout = 120000L)
+    e2e_click_testid(driver, "prot-norm-run", timeout = 240000L)
+    Sys.sleep(20)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
+    e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 240000L)
+    e2e_wait_for_r6_state(driver, "proteomics", "correlation_filtered", timeout = 240000L)
+    Sys.sleep(5)
+    e2e_click_testid(driver, "prot-norm-export-session", timeout = 60000L)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    .uxr_go_da(app)
+    e2e_click_da_load_session(driver, "proteomics", timeout = 120000L)
+    said <- ""
+    for (attempt in 1:90) {
+      said <- .uxr_said(app)
+      if (grepl("Session loaded successfully|Error loading session", said)) break
+      Sys.sleep(2)
+    }
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    Sys.sleep(3)
+    cat("UXR", app$label, "load says:", substr(said, 1L, 900L), "| box:", .uxr_box(app), "\n")
+    expect_match(said, "Session loaded successfully", fixed = TRUE)
+    expect_identical(.uxr_box(app), "~ 0 + group")
+    .uxr_run(app, "~ 0 + group")
+    expect_identical(.uxr_recorded(app), "~ 0 + group")
+  })
+}
+
+for (lane_id in c("prot_dia", "prot_dia_limpa", "prot_tmt", "prot_lfq")) local({
+  lane_id <- lane_id
+  test_that(sprintf("UXR %s: a formula saved before normalising again is the one the loaded session holds", lane_id), {
+    .uxr_saved_formula(lane_id)
+  })
+})
+
 test_that("UXR DIA: the session loads after an analysis with an edited formula", {
   .uxr_lane("prot_dia", "proteomics")
 })
