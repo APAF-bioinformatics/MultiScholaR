@@ -98,6 +98,11 @@ test_that("a session loads into an empty project, which then holds its identity"
         paths[[field]] <- file.path(root, field)
         dir.create(paths[[field]])
     }
+    # Every folder of the new project is its own, the figures' too.
+    for (field in setdiff(grep("_dir$", names(paths), value = TRUE), c("source_dir", "protein_qc_dir"))) {
+        paths[[field]] <- file.path(root, field)
+        dir.create(paths[[field]])
+    }
     loaded <- uxpOpen(paths, uxpHeld(fixture))
     expect_identical(loaded$status, "loaded", info = loaded$message)
     expect_identical(list.files(paths$source_dir, "^replaced_by_session_load_"), character())
