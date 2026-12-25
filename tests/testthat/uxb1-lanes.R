@@ -66,6 +66,12 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   if (identical(project$lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(app$driver,
     e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
   e2e_click_process_import(app$driver, "proteomics")
+  # an uploaded file of the test's own can still be arriving at the first press: press once more
+  if (!is.null(project$upload) && inherits(try(e2e_wait_for_step_status(app$driver, "proteomics", "setup_import",
+      "complete", timeout = 90000L), silent = TRUE), "try-error")) {
+    cat("UXB1", app$label, "after the first press the page says:", substr(.uxr_said(app), 1L, 600L), "\n")
+    e2e_click_process_import(app$driver, "proteomics")
+  }
   e2e_wait_for_step_status(app$driver, "proteomics", "setup_import", "complete", timeout = 180000L)
   .uxd_design(app, lane)
   .uxd_set(app, "main_tabs", "Formula")
