@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: session-d tests against the code before; synthetic data",
+  "label": "ux2d-unit",
+  "package_commit": "a4454ed11cd5f55986beafbf9f9eaa43e7e587ce",
+  "base_commit": "e33fc75b28686f352c160f0ac523c65242996d23",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-d.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
