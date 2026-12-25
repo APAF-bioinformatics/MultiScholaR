@@ -59,11 +59,14 @@ test_that("P10 which field of the RUV result differs from base when nothing is m
     x <- case(5, pools = 0L); x$d$sample_role <- NULL; y <- case(6); y$d$sample_role <- NULL
     leaf <- function(v, path) {
         if (inherits(v, "ggplot")) return(leaf(list(data = as.data.frame(v$data), built = lapply(ggplot2::ggplot_build(v)$data, as.data.frame), labels = lapply(v$labels, function(l) paste(deparse(l), collapse = ""))), paste0(path, "<ggplot>")))
+        if (inherits(v, "unit")) return(say("P10 FIELD ", path, " ", dig(as.character(v))))
+        if (is.call(v) || is.name(v)) return(say("P10 FIELD ", path, " ", dig(deparse(v))))
+        if (is.object(v) && is.list(v) && !is.data.frame(v)) v <- unclass(v)
         if (is.function(v) || is.environment(v)) return(say("P10 FIELD ", path, " ", class(v)[1], " not hashed"))
         if (is.list(v) && !is.data.frame(v) && length(v)) { n <- names(v); if (is.null(n)) n <- seq_along(v); for (i in seq_along(v)) leaf(v[[i]], paste0(path, "/", n[i])); return(invisible()) }
         say("P10 FIELD ", path, " ", dig(v))
     }
     for (nm in c("plain", "Pool_group_unmarked")) for (rule in c("user", "num_sv_be")) try_say("P10", { z <- if (nm == "plain") x else y
-        out <- protRun(prot(z), protParam("groups_all_features", 1, rule, if (rule == "user") "manual" else "automatic")); leaf(out$value$ruv_result, paste(nm, rule)) })
+        out <- protRun(prot(z), protParam("groups_all_features", 1, rule, if (rule == "user") "manual" else "automatic")); r <- out$value$ruv_result; plots <- grep("plot", names(r)); say("P10 fields of ", nm, " ", rule, ": ", paste(names(r), collapse = ",")); leaf(r[-plots], paste(nm, rule)); leaf(r[plots], paste(nm, rule)); say("P10 walk complete ", nm, " ", rule) })
     expect_true(TRUE)
 })
