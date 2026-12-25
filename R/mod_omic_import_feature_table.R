@@ -358,9 +358,17 @@ omicImportCountsStatus <- function(data, id_col, name_col) {
             "These sample columns hold text, so they cannot be read as counts: %s. Check the gene ID and gene name columns below, or choose another file.",
             paste(text, collapse = ", "))))
     }
-    shiny::tags$div(class = "alert alert-success", sprintf(
-        "Read as: %s genes, %s samples. Gene ID column: %s. Gene name column: %s. Check that these are right.",
-        format(nrow(data), big.mark = ","), format(length(samples), big.mark = ","), id_col, name_col))
+    read <- sprintf("Read as: %s genes, %s samples. Gene ID column: %s.", format(nrow(data), big.mark = ","),
+        format(length(samples), big.mark = ","), id_col)
+    names_line <- if (!identical(name_col, OMICS_IMPORT_NO_COLUMN) && isTRUE(nzchar(name_col))) {
+        sprintf("Gene name column: %s. Check that these are right.", name_col)
+    } else if (!nzchar(proposeTrxGeneNameColumn(data, id_col))) {
+        paste("No gene name column was found, so the gene IDs are used as names. If the table has one, choose it",
+            "below.")
+    } else {
+        "No gene name column is chosen, so the gene IDs are used as names."
+    }
+    shiny::tags$div(class = "alert alert-success", paste(read, names_line))
 }
 
 #' A column choice's status: empty (optional, or a prompt), not found, or found with its message.
