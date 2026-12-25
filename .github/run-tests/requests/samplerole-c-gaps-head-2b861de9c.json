@@ -1,0 +1,32 @@
+{
+ "requested_by": "qcrules agent: re-audit gaps",
+ "label": "samplerole-c gaps head",
+ "package_commit": "2b861de9c55953ca32783c25a5211346afe2e516",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit129-run-path.R",
+  "test-kit280-prot-threshold-values.R",
+  "test-kit314-batch-limpa.R",
+  "test-ux-g130-sample-role.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-kit129-run-path.R": 150,
+  "test-kit280-prot-threshold-values.R": 150,
+  "test-kit314-batch-limpa.R": 150,
+  "test-ux-g130-sample-role.R": 150
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

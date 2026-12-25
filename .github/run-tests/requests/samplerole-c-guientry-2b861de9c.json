@@ -1,0 +1,32 @@
+{
+ "requested_by": "qcrules agent: re-audit gaps",
+ "label": "samplerole-c guientry head",
+ "package_commit": "2b861de9c55953ca32783c25a5211346afe2e516",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-gui-entry-proteomics.R",
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R",
+  "test-gui-entry-transcriptomics.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-gui-entry-proteomics.R": 150,
+  "test-gui-entry-lipidomics.R": 150,
+  "test-gui-entry-metabolomics.R": 150,
+  "test-gui-entry-transcriptomics.R": 150
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

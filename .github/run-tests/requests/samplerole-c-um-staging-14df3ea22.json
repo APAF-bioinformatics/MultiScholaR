@@ -1,0 +1,34 @@
+{
+ "requested_by": "qcrules agent: re-audit gaps",
+ "label": "samplerole-c unmarked staging",
+ "package_commit": "14df3ea2201ec5383631898ba9ca052f896e5939",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-unmarked-prot.R",
+  "test-zz-unmarked-lipid.R",
+  "test-zz-unmarked-metab.R",
+  "test-zz-unmarked-trx.R",
+  "test-zz-unmarked-kernels.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-zz-unmarked-prot.R": 150,
+  "test-zz-unmarked-lipid.R": 150,
+  "test-zz-unmarked-metab.R": 150,
+  "test-zz-unmarked-trx.R": 150,
+  "test-zz-unmarked-kernels.R": 150
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
