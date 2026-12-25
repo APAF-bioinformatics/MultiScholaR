@@ -91,7 +91,7 @@ test_that("a session file without an identity is its project's own by its result
 
 test_that("a session loads into an empty project, which then holds its identity", {
     uxfShiny()
-    fixture <- uxpExported()
+    fixture <- uxpDesigned()
     paths <- fixture$paths
     root <- withr::local_tempdir()
     for (field in c("source_dir", "protein_qc_dir")) {
@@ -139,6 +139,56 @@ test_that("a project with another analysis and an extra figure refuses the sessi
     expect_identical(uxpTree(paths), before)
     expect_identical(uxpOpen(paths, archive, replace = TRUE)$status, "refused")
     expect_identical(uxpTree(paths), before)
+})
+
+# A real project's session archive carries no design file, and its analysis holds the id of its design table.
+uxpDesigned <- function(envir = parent.frame(), design = "A", identity = NULL) {
+    fixture <- uxfOwner(envir)
+    if (!is.null(identity)) writeLines(identity, file.path(fixture$paths$source_dir, "session_project_id.txt"))
+    withDIAStateScope(fixture$manager, function() {
+        reference <- saveDIAOwnedValue(data.frame(Run = "s1", group = design), "design-cleaned-data", fixture$manager)
+        snapshot <- fixture$manager$.context$snapshot
+        snapshot$design_current <- reference
+        publishDIAStateHead(fixture$manager$.context, snapshot)
+    })
+    norm <- new.env(parent = emptyenv())
+    uxaNormaliseWith(fixture, norm, "quantile")
+    uxaExport(fixture, norm)
+    fixture$archive <- list.files(fixture$paths$source_dir, pattern = "[.]msdia[.]tar$", full.names = TRUE)
+    fixture
+}
+
+test_that("an empty project takes the same archive again without a design file, and no other analysis", {
+    uxfShiny()
+    fixture <- uxpDesigned()
+    other <- uxpDesigned()
+    identity <- readLines(file.path(fixture$paths$source_dir, "session_project_id.txt"), n = 1L)
+    changed <- uxpDesigned(design = "B", identity = identity)
+    paths <- fixture$paths
+    root <- withr::local_tempdir()
+    for (field in grep("_dir$", names(paths), value = TRUE)) {
+        paths[[field]] <- file.path(root, field)
+        dir.create(paths[[field]])
+    }
+    loaded <- uxpOpen(paths, uxpHeld(fixture))
+    expect_identical(loaded$status, "loaded", info = loaded$message)
+    expect_identical(list.files(paths$source_dir, "^(design_matrix|data_cln).*[.]tab$"), character())
+    # As a new normalisation does: no result table is left that is byte-identical to the session's.
+    for (table in list.files(c(paths$protein_qc_dir, paths$peptide_qc_dir, paths$da_output_dir), "[.]tsv$",
+        full.names = TRUE, recursive = TRUE)) write("another run", table, append = TRUE)
+    before <- uxpTree(paths)
+    # Another project's session, and this project's identity with another design, are other analyses.
+    for (archive in list(uxpHeld(other), uxpHeld(changed))) {
+        refused <- uxpOpen(paths, archive)
+        expect_identical(refused$status, "refused", info = refused$message)
+        expect_identical(uxpTree(paths), before)
+    }
+    again <- uxpOpen(paths, uxpHeld(fixture))
+    expect_identical(again$status, "asked", info = again$message)
+    expect_identical(uxpTree(paths), before)
+    # A design saved in this project since writes its own tables: the archive no longer matches.
+    writeLines(c("Run\tgroup", "s1\tC"), file.path(paths$source_dir, "design_matrix.tab"))
+    expect_identical(uxpOpen(paths, uxpHeld(fixture))$status, "refused")
 })
 
 # The `.rds` route (sessions written before the session archive): parity with lipidomics and metabolomics.

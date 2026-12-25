@@ -1407,7 +1407,7 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
         files <- protRestoreSessionFiles(imported, stored, workflow_data$state_manager, experiment_paths, replace)
         restored <- files$created
         view$moved_aside_note <- protSessionAsideText(files$aside)
-        recordProtSessionLoaded(experiment_paths$source_dir, stored$project_identity)
+        recordProtSessionLoaded(experiment_paths$source_dir, stored$project_identity, manager)
         view$kept_files_note <- diaNativeKeptFilesText(attr(restored, "kept"), experiment_paths$source_dir,
             attr(restored, "left_out"), attr(restored, "project_only"))
     }
@@ -1778,7 +1778,7 @@ restoreDIANativeLegacyArtifacts <- function(value, manager, paths, root, previou
     }
     files <- protRestoreSessionFiles(list(manager = manager, dependencies = dependencies), value, previous, paths,
         replace, own, rds = TRUE)
-    if (!is.null(paths$source_dir)) recordProtSessionLoaded(paths$source_dir, value$project_identity)
+    if (!is.null(paths$source_dir)) recordProtSessionLoaded(paths$source_dir, value$project_identity, manager)
     invisible(protSessionAsideText(files$aside))
 }
 
@@ -2055,7 +2055,8 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     }, logical(1)) & !differs
     # The project's own identity, the project this analysis was taken from (the second line), or the same result tables.
     own <- own || !is.null(identity) && identical(readTrxSessionProject(paths$source_dir), identity) ||
-        omicsSessionLoadedFrom(paths$source_dir, identity, targets) || any(evidence)
+        omicsSessionLoadedFrom(paths$source_dir, identity, targets, protSessionDesignRecord(imported$manager)) ||
+        any(evidence)
     if (!empty && !own) {
         # An `.rds` records no project identity, so only that much can be said of it.
         if (rds && is.null(identity)) {
@@ -2103,9 +2104,18 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
 
 #' The project's identity after a load: a session that carries one records it as `recordOmicsSessionLoaded` does.
 #' @noRd
-recordProtSessionLoaded <- function(source_dir, identity) {
+recordProtSessionLoaded <- function(source_dir, identity, manager = NULL) {
     if (is.null(identity)) return(invisible(ensureTrxSessionProject(source_dir)))
-    invisible(recordOmicsSessionLoaded(source_dir, identity))
+    invisible(recordOmicsSessionLoaded(source_dir, identity, protSessionDesignRecord(manager)))
+}
+
+#' The id of the design table the analysis holds: a design save replaces it, normalisation and differential analysis do
+#' not. A proteomics session archive carries no design file, so this is what tells its analysis from another one of the
+#' same project.
+#' @noRd
+protSessionDesignRecord <- function(manager) {
+    snapshot <- manager$.context$snapshot
+    (snapshot$design_current %||% snapshot$gui_references$data_cln)$entity_id
 }
 
 #' What a load says about the files it set aside, or NULL.
@@ -2675,7 +2685,7 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
     restoreDIANativeOrganism(workflow_data, manager)
     workflow_data$native_session_restored <- Sys.time()
     workflow_data$state_update_trigger <- Sys.time()
-    recordProtSessionLoaded(paths$source_dir, metadata$project_identity)
+    recordProtSessionLoaded(paths$source_dir, metadata$project_identity, imported$manager)
     manager$.context$trx_saved_generation <- manager$.context$head$entity_id
     adopted <- TRUE
     if (!is.null(aside)) shiny::showNotification(protSessionAsideText(aside), type = "message", duration = NULL)

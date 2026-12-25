@@ -159,8 +159,10 @@ omicsSessionAnalysisKey <- function(files) {
 
 #' Whether the second line of the project file (the project another analysis was loaded from, and that analysis) covers
 #' this session: the same project, and the same analysis both in the session and still in this project.
+#' @param design For a session that carries no design or data table (proteomics): the session's design record
+#'   (`protSessionDesignRecord`). It stands in for the tables only while the project folder holds none either.
 #' @noRd
-omicsSessionLoadedFrom <- function(source_dir, identity, targets) {
+omicsSessionLoadedFrom <- function(source_dir, identity, targets, design = NULL) {
     path <- file.path(source_dir, TRX_SESSION_PROJECT_FILE)
     if (!file.exists(path) || is.null(identity)) return(FALSE)
     lines <- readLines(path, n = 2L, warn = FALSE)
@@ -170,16 +172,18 @@ omicsSessionLoadedFrom <- function(source_dir, identity, targets) {
     in_source <- Filter(function(entry) identical(entry$area, "source"), targets)
     held <- vapply(in_source, function(entry) entry$source, "")
     held <- omicsSessionAnalysisKey(stats::setNames(held, basename(vapply(in_source, function(entry) entry$target, ""))))
+    if (is.null(here) && is.null(held) && !is.null(design)) here <- held <- paste0("design:", design)
     !is.null(here) && identical(here, held) && identical(lines[[2L]], paste(identity, here))
 }
 
 #' Record what a load brought: the project keeps its own identity; a session of another project adds that project's and
 #' the analysis on a second line.
 #' @noRd
-recordOmicsSessionLoaded <- function(source_dir, identity) {
+recordOmicsSessionLoaded <- function(source_dir, identity, design = NULL) {
     own <- ensureTrxSessionProject(source_dir)
     here <- list.files(source_dir, full.names = TRUE)
     key <- omicsSessionAnalysisKey(stats::setNames(here, basename(here)))
+    if (is.null(key) && !is.null(design)) key <- paste0("design:", design)
     writeLines(c(own, if (!identical(own, identity) && !is.null(key)) paste(identity, key)),
         file.path(source_dir, TRX_SESSION_PROJECT_FILE))
 }
