@@ -99,6 +99,7 @@ test_that("Revert, the design's imports and Save Design change nothing while a s
     }
     shiny::testServer(server, {
         session$setInputs(revert_filter = 0)
+        touched$count <- 0L # what the server reads as it starts is not the press's
         session$setInputs(revert_filter = 1)
     })
     expect_identical(touched$count, 0L)
@@ -108,7 +109,8 @@ test_that("Revert, the design's imports and Save Design change nothing while a s
     # The builder's other registrations need the whole design state, and an observer that errors ends the test session.
     testthat::local_mocked_bindings(runOmicsDesignOnlyImport = touch, registerOmicsDesignImportAdoption = function(...) NULL,
         registerOmicsDesignSelectionInputs = function(...) NULL, registerOmicsDesignOutputs = function(...) NULL,
-        registerOmicsDesignEdits = function(...) NULL, runOmicsDesignGuardedSave = touch)
+        registerOmicsDesignEdits = function(...) NULL, registerOmicsSampleRoleObservers = function(...) NULL,
+        runOmicsDesignGuardedSave = touch)
     notices <- character()
     server <- function(input, output, session) {
         runningStep(session)
@@ -366,6 +368,7 @@ doublePress <- function(server, button, operation, args = NULL, set = list()) {
         session$flushReact()
         runningStep(session, operation)
         if (length(set)) do.call(session$setInputs, set)
+        touched$count <- 0L # what the server reads as it starts is not the press's
         do.call(session$setInputs, stats::setNames(list(1L), button))
     })))
     if (!is.null(args)) body$args <- args
@@ -496,7 +499,7 @@ test_that("double press: Finalize QC and its question, and the runs that ask fir
         expect_length(result$notices, 1L)
     }
     norm <- list(workflow_data = bus(), experiment_paths = list(), omic_type = "lipidomics", experiment_label = "x",
-        config = omicGuiConfig("lipidomics"))
+        config = omicGuiConfig("lipidomics")$norm)
     for (button in c("run_normalization", "run_without_standards")) {
         result <- doublePress(mod_omic_norm_server, button, "lipid_log2", norm)
         expect_identical(result$touched, 0L, label = button)
