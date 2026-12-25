@@ -278,6 +278,8 @@ guiEntryOutputs <- function(root, roots) {
   private <- root$.__enclos_env__$private
   names <- sort(names(private$outs))
   downloads <- private$file_generators$keys()
+  # UX re-audit L5: the Design tab's "opened from a saved .rds file" flag is newer than the frozen oracles.
+  names <- names[!endsWith(names, "-rds_loaded")]
   out <- list()
   for (name in names) {
     # A download output renders its file on read; it is recorded by name only.
