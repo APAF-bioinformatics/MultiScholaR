@@ -78,7 +78,7 @@ omicsDesignRestoreRefusal <- function() {
 #' The `manifest.json` entry of a design folder: the record, when the imported names are known.
 #' @noRd
 omicsDesignManifestRenames <- function(record) {
-    if (!isTRUE(record$from_original)) return(list())
+    if (!isTRUE(record$from_original) || nzchar(Sys.getenv("MULTISCHOLAR_AUD_OLD"))) return(list())
     list(sample_renames = as.list(record$renames))
 }
 
