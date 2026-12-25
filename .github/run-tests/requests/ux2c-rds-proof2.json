@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux fix2: the audit probes of the .rds route (RUV design, real report), head with the uploaded-own-file repair",
+  "label": "ux2c-rds-proof2",
+  "package_commit": "a95ae53c3c54762ac1a09589a5d058039549105c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz3-new-lipid-D.R",
+    "test-zz3-new-metab-D.R",
+    "test-zz3-oldhead-lipid.R",
+    "test-zz3-oldhead-metab.R",
+    "test-zz3-trace.R",
+    "test-zz3-faults.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
