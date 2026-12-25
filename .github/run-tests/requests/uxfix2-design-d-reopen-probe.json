@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux-fix2 design lane: probe, Save Design on a reopened project after Load Filtered Session, staging 6fec0c6c",
+ "label": "uxfix2-design-d-reopen-probe",
+ "package_commit": "70dff82dd61d3af861e2cd66104fd5b0fb70c1c8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-design-d-probe.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {
+  "test-e2e-ux-fix2-design-d-probe.R": 150
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
