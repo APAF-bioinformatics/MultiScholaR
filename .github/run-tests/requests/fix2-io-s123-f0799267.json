@@ -1,0 +1,37 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: S1 S2 import faults, affected files beside previous head",
+ "label": "fix2-io-s123-f0799267",
+ "package_commit": "f0799267570c96ddb1f5dea9a21a36af89eed473",
+ "base_commit": "8fa719a5f66ced4d899273b5008bca9959078b48",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-app.R",
+  "test-ux-fix2-import-omics.R",
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-fix2-import-omics-ids.R",
+  "test-ux-fix2-import-1224.R",
+  "test-kit302-psm-import.R",
+  "test-lipid-00b-import-module-seams.R",
+  "test-lipid-00c-import-module-characterization.R",
+  "test-metab-00b-import-module-helper-characterization.R",
+  "test-metab-00c-import-module-seams.R",
+  "test-prot-01c-import-module-contracts.R",
+  "test-prot-01d-import-module-characterization.R",
+  "test-prot-import-core.R",
+  "test-workflow-server-shared.R",
+  "test-e2e-browser-harness.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
