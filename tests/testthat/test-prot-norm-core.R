@@ -1745,7 +1745,7 @@ protNormAuditManaged <- function(fixture, probe, drive) {
     invisible(log)
 }
 
-test_that("GUI audit A111-01: a correlation click queued behind a normalisation re-run runs on that re-run's final", {
+test_that("GUI audit A111-01: a correlation click made during a normalisation re-run is refused, then runs on its final", {
     skip_if_not(workflowOwnerCapable())
     fixture <- protNormCoreOwner()
     probe <- new.env()
@@ -1766,13 +1766,19 @@ test_that("GUI audit A111-01: a correlation click queued behind a normalisation 
         probe$hold <- TRUE
         session$setInputs(ruv_mode = "manual")
         session$setInputs(run_normalization = 2)
+        # A press that saves is refused while a saving step runs: it is not queued behind the re-run.
+        log$notes <- character()
         session$setInputs(apply_correlation_filter = 2)
         expect_length(probe$actions, 7L)
+        expect_true(any(grepl("is still running, so nothing was done", log$notes, fixed = TRUE)))
         probe$hold <- FALSE
         for (i in 1:3) {
             session$elapse(100)
             session$flushReact()
         }
+        expect_length(probe$actions, 10L)
+        session$setInputs(apply_correlation_filter = 3)
+        session$flushReact()
         final <- shiny::isolate(norm$ruv_normalized_obj)$entity_id
         expect_false(identical(final, previous))
         expect_identical(vapply(probe$actions, `[[`, "", "operation"), c("normalization-ruv", figures, figures, "pearson-pairs",
