@@ -317,7 +317,7 @@ ExtractStudyParametersNew <- function(study_params) {
     normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% NA_character_,
     
     # RUV parameters (FIXED: explicit NULL check)
-    ruv_number_k = if(is.null(s4_ruv$ruv_number_k) || is.na(s4_ruv$ruv_number_k)) 2 else as.numeric(s4_ruv$ruv_number_k),
+    ruv_number_k = suppressWarnings(as.numeric(s4_ruv$ruv_number_k %||% NA)), # NA = not recorded
     
     # DE Analysis S4 parameters (FIXED: explicit NULL checks)
     s4_de_q_val_thresh = suppressWarnings(as.numeric(s4_de$de_q_val_thresh %||% NA)),

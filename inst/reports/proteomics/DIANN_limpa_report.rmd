@@ -303,12 +303,12 @@ ExtractStudyParametersNew <- function(study_params) {
     normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% NA_character_,
     
     # RUV parameters
-    ruv_number_k = as.numeric(s4_ruv$ruv_number_k %||% 2),
+    ruv_number_k = suppressWarnings(as.numeric(s4_ruv$ruv_number_k %||% NA)), # NA = not recorded
     
     # LIMPA parameters
-    limpa_dpc_slope = as.numeric(s4_limpa$dpc_slope %||% 0.8),
-    limpa_verbose = as.logical(s4_limpa$verbose %||% TRUE),
-    limpa_quantification_method = s4_limpa$quantified_protein_column %||% "Protein.Quantified.Limpa",
+    limpa_dpc_slope = suppressWarnings(as.numeric(s4_limpa$dpc_slope %||% NA)),
+    limpa_verbose = as.logical(s4_limpa$verbose %||% NA),
+    limpa_quantification_method = s4_limpa$quantified_protein_column %||% NA_character_,
     
     # DE Analysis S4 parameters
     s4_de_q_val_thresh = suppressWarnings(as.numeric(s4_de$de_q_val_thresh %||% NA)),
@@ -392,6 +392,12 @@ FormatMethodDetails <- function(numbers) {
   # filter on the quantified proteins, no protein missing-value filter, the between-sample normalisation as run
   # (none by default) and RUV-III factors as covariates of the model, not a correction of the matrix.
   qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
+  batch_check_text <- if (isTRUE(qc$complete)) paste(
+    "At each stage, the samples were checked for batch effects using principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the distribution of the Pearson correlation between replicate samples within groups.") else
+    MultiScholaR:::reportBatchChecksUnknownText()
+  batch_check_text_2 <- if (isTRUE(qc$complete)) paste(
+    "At each stage of the data normalisation, the samples were checked for batch effects using principal component analysis (PCA) plot, box plots of the principal component scores, relative log-expression (RLE) plots and the distribution of the Pearson correlation between replicate samples within groups.") else
+    MultiScholaR:::reportBatchChecksUnknownText()
   qvalue_text <- MultiScholaR:::reportStepText(qc, "qvalue_filtered", glue::glue(
     "Low-confidence peptide identifications were removed using q-value and proteotypic peptide filtering, retaining ",
     "only peptides with a q-value threshold of {qvalue_thresh} and {proteotypic_text}."),
@@ -518,9 +524,7 @@ filter applies: the quantified matrix is complete. {limpa_norm_text} {normalisat
 
 {numbers$ruv_design_methods %||% ruv_text}
 
-At each stage, the samples were checked for batch effects using principal component 
-analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the 
-distribution of the Pearson correlation between replicate samples within groups. {correlation_text}
+{batch_check_text} {correlation_text}
 
 Test conditions, deviations from the method and critical reagent details: [to be completed by the analyst].  ",
 .trim = FALSE))
@@ -589,10 +593,7 @@ log2-transformed intensity values for each protein across all samples.
 
 {numbers$ruv_design_methods %||% ruv_text}
 
-{replicate_text}At each stage of the data normalisation, the samples were checked for batch effects 
-using principal component analysis (PCA) plot, box plots of the principal component scores, relative 
-log-expression (RLE) plots and the distribution of the Pearson correlation between 
-replicate samples within groups. {correlation_text}
+{replicate_text}{batch_check_text_2} {correlation_text}
 
 Test conditions, deviations from the method and critical reagent details: [to be completed by the analyst].  ",
 .trim = FALSE)

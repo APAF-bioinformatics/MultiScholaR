@@ -34,7 +34,7 @@
   },
   {
    "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, density boxplots, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups.",
-   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, box plots of the principal component scores, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+   "new": "Which batch-effect checks were run is not recorded for this analysis. This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
   }
  ],
  "LFQ-default_record": [
@@ -72,7 +72,7 @@
   },
   {
    "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, density boxplots, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups.",
-   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, box plots of the principal component scores, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+   "new": "Which batch-effect checks were run is not recorded for this analysis. This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
   }
  ],
  "TMT-file_only": [
@@ -110,7 +110,7 @@
   },
   {
    "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, density boxplots, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups.",
-   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, box plots of the principal component scores, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+   "new": "Which batch-effect checks were run is not recorded for this analysis. This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
   }
  ],
  "TMT-default_record": [
@@ -148,7 +148,7 @@
   },
   {
    "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, density boxplots, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups.",
-   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plots, box plots of the principal component scores, relative \nlog-expression (RLE) plots, and the distribution of Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+   "new": "Which batch-effect checks were run is not recorded for this analysis. This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
   }
  ],
  "DIANN-file_only": [
@@ -238,7 +238,7 @@
   },
   {
    "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, density boxplots, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups.",
-   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, box plots of the principal component scores, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+   "new": "Which batch-effect checks were run is not recorded for this analysis. This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
   }
  ],
  "DIANN_limpa-default_record": [
@@ -260,7 +260,7 @@
   },
   {
    "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, density boxplots, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups.",
-   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, box plots of the principal component scores, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+   "new": "Which batch-effect checks were run is not recorded for this analysis. This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
   }
  ]
 }

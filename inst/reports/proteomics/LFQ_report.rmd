@@ -295,7 +295,7 @@ ExtractStudyParametersLFQ <- function(study_params) {
     groupwise_percentage_cutoff = suppressWarnings(as.numeric(s4_prot_filt$groupwise_percentage_cutoff %||% NA)),
     max_groups_percentage_cutoff = suppressWarnings(as.numeric(s4_prot_filt$max_groups_percentage_cutoff %||% NA)),
     proteins_intensity_cutoff_percentile = suppressWarnings(as.numeric(s4_prot_filt$proteins_intensity_cutoff_percentile %||% NA)),
-    protein_grouping_variable = s4_prot_rep_filt$grouping_variable %||% "group",
+    protein_grouping_variable = s4_prot_rep_filt$grouping_variable %||% NA_character_,
     
     # Protein accession cleanup parameters
     accession_delimiter = s4_accession$delim %||% accession_cleanup$"Delimiter Used" %||% NA,
@@ -304,7 +304,7 @@ ExtractStudyParametersLFQ <- function(study_params) {
     normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% NA_character_,
     
     # RUV parameters (FIXED: explicit NULL check)
-    ruv_number_k = if(is.null(s4_ruv$ruv_number_k) || is.na(s4_ruv$ruv_number_k)) 2 else as.numeric(s4_ruv$ruv_number_k),
+    ruv_number_k = suppressWarnings(as.numeric(s4_ruv$ruv_number_k %||% NA)), # NA = not recorded
     
     # DE Analysis S4 parameters (FIXED: explicit NULL checks)
     s4_de_q_val_thresh = suppressWarnings(as.numeric(s4_de$de_q_val_thresh %||% NA)),
@@ -405,6 +405,9 @@ FormatMethodDetailsLFQ <- function(numbers) {
   
   # Generate FASTA text BEFORE glue block (with robust NULL checks)
   qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
+  batch_check_text <- if (isTRUE(qc$complete)) paste(
+    "At each stage of the data normalisation, the samples were checked for batch effects using principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots, and the distribution of Pearson correlation between replicate samples within groups.") else
+    MultiScholaR:::reportBatchChecksUnknownText()
   fasta_text <- MultiScholaR:::reportFastaText(qc, numbers$fasta_format, numbers$fasta_num_sequences,
     numbers$accession_cleanup_applied)
   
@@ -671,10 +674,7 @@ SOP reference: [to be completed by the analyst].
 
 {numbers$ruv_design_methods %||% ruv_text}{ruv_count_text}
 
-At each stage of the data normalisation, the samples were checked for batch effects 
-using principal component analysis (PCA) plots, box plots of the principal component scores, relative 
-log-expression (RLE) plots, and the distribution of Pearson correlation between 
-replicate samples within groups. {correlation_text} These quality control visualisations allow 
+{batch_check_text} {correlation_text} These quality control visualisations allow 
 assessment of technical variation removal while ensuring biological signal is 
 retained.
 

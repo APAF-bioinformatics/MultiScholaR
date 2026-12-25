@@ -414,6 +414,9 @@ test_that("KIT-227 G1: Automatic on the group column prints the base text byte f
             expect_identical(as.character(head$method), as.character(base_method), info = info)
             base_results <- k272Substitute(base$results, k272OldBullet, k272NewBullet)
             base_results <- k272Substitute(base_results, k272OldPca, k272NewPca)
+            # Declared edit: these records carry no normalisation method, so Figure 1 names the step and says so.
+            base_results <- k272Substitute(base_results, "after between-sample normalisation",
+                "after the between-sample normalisation step (its method is not recorded)")
             expect_identical(head$results, base_results, info = info)
         }
     }
