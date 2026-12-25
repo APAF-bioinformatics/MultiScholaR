@@ -1,0 +1,25 @@
+{
+ "requested_by": "Independent seventh check: staging, for comparison: own folder imported, session loaded, folder imported again",
+ "label": "audit-designio-1225-g4",
+ "package_commit": "97df1c3c3b0fa391c0dfe90b7db842cf435a06cc",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr8-save-dia-parquet-a.R",
+  "test-e2e-apr8-save-lfq-plain-a.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

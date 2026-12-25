@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent seventh check: sample names changed after an import of the project's own folder, four kinds of data",
+ "label": "audit-designio-1225-g5",
+ "package_commit": "72ac176ab63f16530a842cda317c5658df23e56d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr10-dia_limpa.R",
+  "test-e2e-apr10-lfq.R",
+  "test-e2e-apr10-lfq_fragpipe.R",
+  "test-e2e-apr10-tmt.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
