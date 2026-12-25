@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Reports describe the RUV design that was run: the RNA report no longer describes the grid search of earlier versions for a new design; lipid and metabolite reports print the batch in the model formula; the batch alone in the model is no longer worded as a correction that failed; DIA, LFQ and TMT reports no longer say "batch correction" where the uncorrected values were tested with the factors in the model.
  * Report states an unwanted-variation (RUV) design from the analysis record, so a design that found no factor is described as such, with the reason, and an earlier run's wording is not carried over. The differential analysis paragraph takes its matrix, formula and RUV factors from the record: it no longer calls uncorrected values "RUV-III corrected", or names factors that were not in the model.
  * Report now says when the publication folder's copy of study_parameters.txt could not be replaced, and adds its note about a missing analysis record without risking the finished file. When the project's scripts folder cannot be written to, it says so and names the folder.
  * A report no longer describes internal standard normalisation, log transformation, between-sample normalisation, RUV correction or sample removal as done when the step was never applied or was undone; before, lipidomics and metabolomics reports could take these from an older settings file.

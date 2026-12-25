@@ -444,8 +444,8 @@ FormatMethodDetailsTMT <- function(numbers) {
   }
   
   ruv_count_text <- if(isTRUE(numbers$ruv_applied) && !is.null(numbers$protein_count_ruv) && !is.na(numbers$protein_count_ruv)) { # KIT-227: only after RUV
-    paste0(" Following RUV-III batch correction and subsequent missing value cleanup, ", 
-           MultiScholaR:::reportCounted(as.numeric(numbers$protein_count_ruv), "protein"), " remained for differential abundance analysis.")
+    MultiScholaR:::reportRuvProteinCountText(numbers$report_facts$ruv_declared, as.numeric(numbers$protein_count_ruv),
+      da_present = get0("da_present", ifnotfound = TRUE))
   } else {
     ""
   }

@@ -236,7 +236,8 @@ reportHasDa <- function(source_dir, paths, omic_type) {
 #' @param text The study parameters' "Methods text". @return The text.
 #' @noRd
 reportRuvDesignWithoutDa <- function(text) {
-    sub(" and included as covariates in the differential model.*?Test: [^.]*[.]", ".", text, perl = TRUE)
+    text <- sub(" and included as covariates in the differential model.*?Test: [^.]*[.]", ".", text, perl = TRUE)
+    sub(paste0(" ", omicGuiRuvRecordTexts()[["methods_batch_term"]]), "", text, fixed = TRUE)
 }
 
 #' What a report says in place of its differential analysis when the project holds none.
@@ -660,7 +661,31 @@ reportDeclaredRuv <- function(steps, model = NULL) {
         if (length(x) == 1L && is.numeric(x)) as.numeric(x) else NA_real_
     }, numeric(1L))
     if (identical(unlist(model$tested_matrix), "normalised")) k <- 0
-    list(design = as.character(design), k = if (length(k)) k)
+    c(list(design = as.character(design), k = if (length(k)) k), if (design %in% RUV_BATCH_DESIGNS) list(batch = TRUE))
+}
+
+#' The printed model formula with the batch of a batch design, for a record whose formula does not hold it (lipid and
+#' metabolite record the formula as typed; their test adds the batch). Text only: nothing recorded changes.
+#' @param formula The recorded formula.
+#' @param declared The record's declared RUV design, or NULL.
+#' @noRd
+reportBatchFormula <- function(formula, declared) {
+    if (!isTRUE(declared$batch)) return(formula)
+    vapply(formula, function(f) if ("batch" %in% all.vars(stats::as.formula(f))) f else paste(f, "+ batch"), "",
+        USE.NAMES = FALSE)
+}
+
+#' The protein count after RUV-III. A declared design with factors tested the uncorrected values, and is described so;
+#' otherwise the sentence of earlier versions.
+#' @noRd
+reportRuvProteinCountText <- function(declared, count, da_present = TRUE) {
+    remained <- paste0(reportCounted(count, "protein"), " remained")
+    for_da <- if (da_present) " for differential abundance analysis." else "."
+    if (is.null(declared) || !reportRuvFactorsInModel(declared)) {
+        return(paste0(" Following RUV-III batch correction and subsequent missing value cleanup, ", remained, for_da))
+    }
+    paste0(" After the unwanted factors were estimated with RUV-III and missing values were cleaned up, ", remained, for_da,
+        if (da_present) " Their uncorrected values were tested, with the factors in the model.")
 }
 
 #' Whether the declared design put RUV factors into the model; TRUE when the number of factors is not recorded.
@@ -680,8 +705,9 @@ reportDaMatrixText <- function(declared, ruv_applied, norm_method, per_assay = F
         "the abundance matrix without between-sample normalisation" else "the normalised abundance matrix"
     if (!is.null(declared)) {
         if (identical(declared$design, "none")) return(paste0("on ", base, ", with no RUV factors (the declared RUV design 'none')"))
-        if (!reportRuvFactorsInModel(declared)) return(paste0("on ", base,
-            ", with no RUV factors (none was estimated under the chosen RUV design)"))
+        if (!reportRuvFactorsInModel(declared)) return(paste0("on ", base, ", with no RUV factors (",
+            if (identical(declared$design, "batch_in_model")) "none were asked for" else "none was estimated under the chosen RUV design",
+            if (isTRUE(declared$batch)) "; the batch entered in the design is in the model", ")"))
         k <- declared$k
         k_text <- if (!is.null(names(k)) && !all(is.na(k))) paste0(" (", paste0(names(k), ": ", k, " factors", collapse = "; "), ")") else ""
         return(paste0("on the uncorrected abundance matrix, with ", if (per_assay) "each assay's" else "the",
