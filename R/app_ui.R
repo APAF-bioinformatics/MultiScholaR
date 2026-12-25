@@ -152,7 +152,7 @@ app_ui <- function(request) {
         # KIT-382: Browse opens the system's own file or folder window in the desktop app (window.msrShell).
         shiny::tags$script(shiny::HTML(chooserShellScript())),
         # VAL-1254: Load waits for a chosen session file to arrive.
-        shiny::tags$script(shiny::HTML(sessionUploadWatchScript()))
+        shiny::tags$script(shiny::HTML(sessionUploadWatchScript())),
         # A step button is held from its click until the application is idle, so that a second click does not run it twice.
         shiny::tags$script(shiny::HTML(pressGuardScript())),
         shiny::tags$style(shiny::HTML(".msr-pressed { opacity: 0.65; cursor: wait; }"))
