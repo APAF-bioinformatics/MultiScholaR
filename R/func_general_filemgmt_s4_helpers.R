@@ -85,7 +85,7 @@ extractMetabS4Params <- function(metab_s4) {
                     } else {
                         NA_character_
                     },
-                    removed_after_norm = isTRUE(itsd$removed_itsd),
+                    removed_after_norm = if (is.null(itsd$removed_itsd)) NA else isTRUE(itsd$removed_itsd),
                     timestamp = if (!is.null(itsd$timestamp)) {
                         format(itsd$timestamp, "%Y-%m-%d %H:%M:%S")
                     } else {
@@ -317,7 +317,7 @@ extractLipidS4Params <- function(lipid_s4) {
                     } else {
                         NA_character_
                     },
-                    removed_after_norm = isTRUE(itsd$removed_itsd),
+                    removed_after_norm = if (is.null(itsd$removed_itsd)) NA else isTRUE(itsd$removed_itsd),
                     timestamp = if (!is.null(itsd$timestamp)) {
                         format(itsd$timestamp, "%Y-%m-%d %H:%M:%S")
                     } else {
