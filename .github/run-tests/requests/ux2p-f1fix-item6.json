@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 session lane: the proteomics session identity tests against staging 6fec0c6c",
+  "label": "ux2p-f1fix-item6",
+  "package_commit": "2c6a62df456736fbd2f6d6eb628712a2a51eb720",
+  "base_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-prot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
