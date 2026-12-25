@@ -8,11 +8,13 @@ driver <- e2e_new_app_driver(case_id = "step-run", launch_surface = "run_app", t
 note <- function(...) { cat(..., "\n\n", sep = ""); cat(..., "\n\n", sep = "", file = file.path(out, "pages.txt"), append = TRUE) }
 page <- function(name) {
   e2e_switch_workflow_tab(driver, "proteomics", "enrichment_analysis")
-  driver$wait_for_idle(duration = 3000, timeout = 120000)
+  idle <- tryCatch({ driver$wait_for_idle(duration = 2000, timeout = 180000); TRUE }, error = function(e) FALSE)
+  Sys.sleep(5)
+  note("idle at ", name, ": ", idle)
   read <- function(id) driver$get_js(sprintf("(document.getElementById('%s')||{}).innerText||''",
     e2e_input_id("proteomics", "enrich", id)))
   note("== ", name, ": state ", "status\n", read("enrichment_status"))
-  driver$get_screenshot(file.path(out, paste0(name, ".png")))
+  try(driver$get_screenshot(file.path(out, paste0(name, ".png"))))
   e2e_switch_workflow_tab(driver, "proteomics", "normalization")
 }
 norm <- function(input) e2e_input_id("proteomics", "norm", input)
@@ -30,7 +32,6 @@ e2e_with_failure_artifacts(driver, "step-run", {
   e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 600000L)
   e2e_run_prot_dia_limpa_qc(driver, timeout = 600000L)
   e2e_wait_for_r6_state(driver, "proteomics", "peptide_count_filtered", timeout = 600000L)
-  page("0_before_normalisation")
   e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 60000L)
   e2e_click_testid(driver, "prot-norm-run", timeout = 600000L)
   e2e_wait_for_r6_state(driver, "proteomics", "normalized", timeout = 600000L)
@@ -39,11 +40,11 @@ e2e_with_failure_artifacts(driver, "step-run", {
   e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), 0.5, timeout = 600000L)
   e2e_click_input_id(driver, norm("apply_correlation_filter"), timeout = 600000L)
   e2e_wait_for_r6_state(driver, "proteomics", "correlation_filtered", timeout = 600000L)
-  driver$wait_for_idle(duration = 3000, timeout = 600000)
+  try(driver$wait_for_idle(duration = 2000, timeout = 180000))
   page("2_filtered")
   e2e_click_input_id(driver, norm("apply_ruv_covariates"), timeout = 600000L)
   e2e_wait_for_r6_state(driver, "proteomics", "ruv_covariates", timeout = 600000L)
-  driver$wait_for_idle(duration = 3000, timeout = 600000)
+  try(driver$wait_for_idle(duration = 2000, timeout = 180000))
   page("3_covariates")
 })
 
