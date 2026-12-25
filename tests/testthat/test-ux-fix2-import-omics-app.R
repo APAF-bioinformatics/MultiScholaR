@@ -419,3 +419,21 @@ for (route in c("typed", "folder")) local({
         expect_true(all(paste0("intensity.", samples, ".", groups) %in% header), info = paste(header, collapse = " | "))
     })
 })
+
+for (omic in c("metabolomics", "lipidomics", "transcriptomics")) local({
+  omic <- omic
+  test_that(sprintf("Process is off until a file is read, %s", omic), {
+    app <- audit_app(omic)
+    on.exit(app$driver$stop(), add = TRUE)
+    off <- function() app$js("document.getElementById('%s').disabled", app$id("process_import"))
+    expect_true(off())
+    dir <- tempfile("made-up")
+    dir.create(dir)
+    x <- if (omic == "transcriptomics") app_table(app_runs, "GeneID", "GeneName") else {
+      app_table(app_runs, "Alignment ID", "Metabolite name")
+    }
+    if (omic == "lipidomics") x[["Metabolite name"]] <- paste0("PC ", seq_len(nrow(x)), ":1")
+    app$upload(app_write(x, "table.tsv", dir))
+    expect_false(off())
+  })
+})
