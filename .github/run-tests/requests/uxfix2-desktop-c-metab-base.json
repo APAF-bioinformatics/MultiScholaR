@@ -1,0 +1,27 @@
+{
+  "requested_by": "UX round two, desktop lane: re-audit items",
+  "label": "uxfix2-desktop-c-metab-base",
+  "package_commit": "efc24dc345d6c50a1c6f74fa3c673b071d6a2ddc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-metabolomics-lc-gc.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 120,
+    "test-prot-norm-core.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
