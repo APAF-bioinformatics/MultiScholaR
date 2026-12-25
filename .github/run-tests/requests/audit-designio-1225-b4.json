@@ -1,0 +1,29 @@
+{
+ "requested_by": "Independent re-audit of the design folder: folders of another omic, a DIA folder in an LFQ project",
+ "label": "audit-designio-1225-b4",
+ "package_commit": "649669b8a10b5c4fac96df776d39b40080091f23",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr-dia-into-lfq.R",
+  "test-e2e-apr-other-lipid-canonical.R",
+  "test-e2e-apr-other-metab-lc.R",
+  "test-e2e-apr-other-prot-dia.R",
+  "test-e2e-apr-other-prot-lfq.R",
+  "test-e2e-apr-other-trx-screen.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
