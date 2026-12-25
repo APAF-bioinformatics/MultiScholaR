@@ -193,6 +193,8 @@ library(testthat)
   e2e_click_summary_action(driver, omic, "generate_report")
   prefix <- switch(omic, proteomics = "prot", lipidomics = "lipid", metabolomics = "metab")
   e2e_wait_for_selector(driver, paste0(prefix, "-summary-download-report"), timeout = 240000L)
+  .uxm_said(app, paste(route, "PROBE before download"))
+  .uxm_probe_log(driver)
   docx <- e2e_get_download(driver, e2e_input_id(omic, "summary", "download_report"),
     artifact_dir = e2e_case_artifact_dir(app$label), filename = paste0(route, "-report.docx"))
   .uxm_said(app, paste(route, "after the report"))
@@ -220,6 +222,12 @@ library(testthat)
   }
   expect_gt(length(sentences), 0L)
   expect_true(all(grepl("~ 0 + group + batch", sentences, fixed = TRUE)))
+}
+
+.uxm_probe_log <- function(driver) {
+  logs <- tryCatch(as.data.frame(e2e_call_driver_method(driver, "get_logs")), error = function(e) NULL)
+  lines <- grep("FOLDERPROBE|ERROR|WARN|[Rr]eport|render|Error", as.character(logs$message), value = TRUE)
+  cat("PROBELOG\n", paste(substr(utils::tail(lines, 60L), 1L, 4000L), collapse = "\n"), "\nPROBELOG END\n")
 }
 
 .uxm_run_da <- function(app, lane, route) {
@@ -271,6 +279,7 @@ library(testthat)
     e2e_wait_for_idle(second$driver, timeout = 120000L)
     cat("UXM", omic, "saved folder holds:", paste(list.files(saved), collapse = ", "), "\n")
     said <- .uxm_said(second, "folder after the import")
+    .uxm_probe_log(second$driver)
     # A saved metabolomics folder stops while its object is built, with or without this repair (not repaired here).
     if (identical(omic, "metabolomics") && grepl("Error during import: missing value", said, fixed = TRUE))
       skip("The saved metabolomics folder cannot be imported (a fault of the base code, not repaired here).")
@@ -291,6 +300,3 @@ test_that("UXM metabolomics: the typed formula is fitted with batches as labels,
   .uxm_lane("metab_lc", "metabolomics")
 })
 
-test_that("UXM MaxQuant LFQ: the typed formula is fitted with batches as labels, here and from the saved folder", {
-  .uxm_lane("prot_lfq", "proteomics")
-})

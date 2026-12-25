@@ -612,7 +612,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         shiny::showNotification(msg, type = "error", duration = 15)
         shiny::removeNotification("importing_design")
     }
-    commit <- function(cut) tryCatch({
+    commit <- function(cut) tryCatch(withCallingHandlers({
         committed <- commitOmicsDesignImport(workflowData, imported, experimentPaths$source_dir, config)
         rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
             workflowData$config_list, workflowData$ruv_control_list)
@@ -630,9 +630,11 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         # KIT-359 (D11): which group order the import used.
         shiny::showNotification(committed$group_order_note, type = "message", duration = 15)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
-    }, error = failed)
+    }, error = function(e) message("FOLDERPROBE ", conditionMessage(e), "\n",
+        paste("FOLDERPROBE call:", vapply(sys.calls(), function(x) substr(paste(deparse(x), collapse = " "), 1L, 220L), ""),
+            collapse = "\n"))), error = failed)
     imported <- NULL
-    tryCatch({
+    tryCatch(withCallingHandlers({
         imported <- importConfig$reader(importPath, config, experimentPaths$source_dir)
         # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
         manager <- workflowData$state_manager
@@ -653,7 +655,9 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
                 runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = imported$contrasts_tbl,
                     config_list = imported$config_list), config, formula)
             }, limited = if (asks) list(formula = formula) else character())
-    }, error = function(e) {
+    }, error = function(e) message("FOLDERPROBE ", conditionMessage(e), "\n",
+        paste("FOLDERPROBE call:", vapply(sys.calls(), function(x) substr(paste(deparse(x), collapse = " "), 1L, 220L), ""),
+            collapse = "\n"))), error = function(e) {
         msg <- paste("Error during import:", e$message)
         logger::log_error(msg)
         shiny::showNotification(msg, type = "error", duration = 15)
