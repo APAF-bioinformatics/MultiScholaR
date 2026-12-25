@@ -547,6 +547,9 @@ test_that("a session is refused beside a changed design or comparisons, and open
   utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
   writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
   expect_true(assertDIASessionDesignCurrent(view, folder))
+  # a session that recorded the project's files is refused beside other ones
+  view$project_inputs <- diaProjectInputFingerprint(folder)
+  expect_true(assertDIASessionDesignCurrent(view, folder))
   writeLines("groupWT-groupKO", file.path(folder, "contrast_strings.tab"))
   expect_error(assertDIASessionDesignCurrent(view, folder), "list of comparisons", class = "saved_entity_conflict")
   writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
@@ -673,7 +676,10 @@ test_that("N4: a session of an earlier version opens beside any table, with its 
   expect_identical(diaNativeTextTable(file.path(kept, "design_matrix.tab"))$group, c("WT", "KO", "WT"))
   # renamed samples are named; none of the samples is another project
   write(transform(design, Run = c("01", "new", enc2utf8(latin))), "design_matrix.tab")
-  expect_match(alignDIAEarlierSessionDesign(view, folder)[[2L]], "sample names")
+  said <- alignDIAEarlierSessionDesign(view, folder)
+  expect_identical(length(said), 2L, info = paste(c(readLines(file.path(folder, "design_matrix.tab")), said,
+    Sys.getlocale("LC_CTYPE")), collapse = " / "))
+  expect_match(said[length(said)], "sample names")
   write(transform(design, Run = c("x", "y", "z")), "design_matrix.tab")
   expect_error(assertDIASessionDesignCurrent(view, folder), "another project", class = "saved_entity_conflict")
   # a session with a record is left alone
