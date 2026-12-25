@@ -1,0 +1,21 @@
+{
+  "requested_by": "UX normrefuse-b: KIT-266 E20 expectation",
+  "label": "uxnormrefuseb-cov2-affected",
+  "package_commit": "4af59b4c24678bc20d876d11cd63dd1e87e4aa18",
+  "base_commit": "none",
+  "tools_ref": "4af59b4c24678bc20d876d11cd63dd1e87e4aa18",
+  "tests": [
+    "test-kit266-limpa-combined-qc-figure.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

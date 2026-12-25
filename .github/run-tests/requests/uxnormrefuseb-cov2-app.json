@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX normrefuse-b: limpa covariates app sequence, probe presses when the page greys",
+  "label": "uxnormrefuseb-cov2-app",
+  "package_commit": "5d249f40f35233f0fdc328f5d0afc6dcf7cac970",
+  "base_commit": "none",
+  "tools_ref": "5d249f40f35233f0fdc328f5d0afc6dcf7cac970",
+  "tests": [
+    "test-zz-cov.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
