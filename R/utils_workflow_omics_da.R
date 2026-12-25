@@ -187,7 +187,11 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         design <- tryCatch(session_data$design_matrix %||% if (isS4(object)) object@design_matrix else
             readWorkflowOmicsMetadata(binding, workflow_data$state_manager,
                 getWorkflowStateReference(workflow_data$state_manager))$design_matrix, error = function(error) NULL)
-        if (is.data.frame(design)) workflow_data$design_matrix <- design
+        if (is.data.frame(design)) {
+            # A rename record on the bus belongs to the design it replaces; showOmicDaLoadedDesign() reads this one's.
+            if (!identical(workflow_data$design_matrix, design)) workflow_data$design_renames <- NULL
+            workflow_data$design_matrix <- design
+        }
         contrasts <- session_data$contrasts_tbl
         if (!is.null(contrasts) && nrow(contrasts) > 0) {
             workflow_data$contrasts_tbl <- contrasts

@@ -799,7 +799,7 @@ test_that("a record that cannot be used counts as none, and is said to be unread
   writeLines('{"data_path":"x"}', path)
   expect_null(omicsDesignFolderRenames(folder))
   expect_match(omicsDesignRestoreRefusal(NULL), "does not record", fixed = TRUE)
-  expect_match(omicsDesignRestoreRefusal(NULL), "replaces the data", fixed = TRUE)
+  expect_match(omicsDesignRestoreRefusal(NULL), "Assign the groups again.", fixed = TRUE)
 })
 
 test_that("B3: without a record, Undo is refused and nothing changes", {
@@ -808,7 +808,7 @@ test_that("B3: without a record, Undo is refused and nothing changes", {
       got <- uxFix2ProtJourney("Intensity", kind, transition, TRUE, record = FALSE)
       expect_identical(got$shown, uxFix2Expected(uxFix2Renames[[kind]], names = FALSE, groups = FALSE,
         changed = transition == "changed file"), info = paste(kind, transition))
-      expect_true(any(grepl("Open the saved design folder", got$events, fixed = TRUE)), info = paste(kind, transition))
+      expect_true(any(grepl("Assign the groups again.", got$events, fixed = TRUE)), info = paste(kind, transition))
       if (transition == "restart") {
         expect_null(got$saved, info = paste(kind, transition))
       } else expect_false(any(got$saved$changed), info = paste(kind, transition))

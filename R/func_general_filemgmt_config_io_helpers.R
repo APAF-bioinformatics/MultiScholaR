@@ -97,6 +97,17 @@ stopDIAWorkerCluster <- function(cluster) {
 }
 
 # ----------------------------------------------------------------------------
+#' The values of a list setting as a config file holds it: `a,b`, or `c("a", "b")` as a list written back by the app.
+#' Read as text, never evaluated.
+#' @noRd
+splitConfigList <- function(value) {
+    if (length(value) != 1L) return(value)
+    value <- as.character(value)
+    if (!grepl("^\\s*c\\(.*\\)\\s*$", value)) return(stringr::str_split(value, ",")[[1]])
+    inside <- sub("\\)\\s*$", "", sub("^\\s*c\\(", "", value))
+    gsub("^[\"']|[\"']$", "", trimws(stringr::str_split(inside, ",")[[1]]))
+}
+
 # readConfigFile
 # ----------------------------------------------------------------------------
 #' @title Read the config file and return the list of parameters
@@ -153,7 +164,7 @@ readConfigFile <- function(file = file.path(source_dir, "config.ini"), file_type
                 config_list <- setCoreUtilisation(config_list, x)
             }
 
-            config_list[["globalParameters"]][["plots_format"]] <- str_split(config_list[["globalParameters"]][["plots_format"]], ",")[[1]]
+            config_list[["globalParameters"]][["plots_format"]] <- splitConfigList(config_list[["globalParameters"]][["plots_format"]])
         }
     }
 
@@ -286,7 +297,7 @@ readConfigFile <- function(file = file.path(source_dir, "config.ini"), file_type
             config_list[["filterMinNumPeptidesPerSample"]][["inclusion_list"]] <- ""
         }
 
-        config_list[["filterMinNumPeptidesPerSample"]][["inclusion_list"]] <- str_split(config_list[["filterMinNumPeptidesPerSample"]][["inclusion_list"]], ",")[[1]]
+        config_list[["filterMinNumPeptidesPerSample"]][["inclusion_list"]] <- splitConfigList(config_list[["filterMinNumPeptidesPerSample"]][["inclusion_list"]])
     }
 
     if ("peptideMissingValueImputation" %in% names(config_list)) {
@@ -327,8 +338,7 @@ readConfigFile <- function(file = file.path(source_dir, "config.ini"), file_type
     }
 
     if ("plotRle" %in% names(config_list)) {
-        config_list[["plotRle"]][["yaxis_limit"]] <- str_split(config_list[["plotRle"]][["yaxis_limit"]], ",")[[1]] |>
-            purrr::map_dbl(\(x) as.numeric(x))
+        config_list[["plotRle"]][["yaxis_limit"]] <- as.numeric(splitConfigList(config_list[["plotRle"]][["yaxis_limit"]]))
 
         print(paste0(
             "Read plotRle: yaxis_limit = ",
@@ -342,8 +352,7 @@ readConfigFile <- function(file = file.path(source_dir, "config.ini"), file_type
         if ("plots_format" %in% names(config_list[["deAnalysisParameters"]])) {
             plots_val <- config_list[["deAnalysisParameters"]][["plots_format"]]
             if (!is.null(plots_val) && nzchar(plots_val)) {
-                config_list[["deAnalysisParameters"]][["plots_format"]] <-
-                    str_split(plots_val, ",")[[1]]
+                config_list[["deAnalysisParameters"]][["plots_format"]] <- splitConfigList(plots_val)
             }
         }
 

@@ -358,6 +358,10 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             da_data$analysis_complete <- FALSE
             workflow_data$da_analysis_results_list <- NULL
           }
+          # A session of an earlier version: what could not be checked, and a design brought to the session's (lasting).
+          for (notice in manager$.context$session_notices) {
+            shiny::showNotification(notice, type = "warning", duration = NULL)
+          }
           # The state update below refills the box with the loaded configuration's formula.
           session$userData[[session$ns("daFormulaRefill")]] <- NULL
           workflow_data$state_update_trigger <- Sys.time()
