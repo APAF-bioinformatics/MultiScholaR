@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audg-stg-metab_gc",
+  "label": "audg-stg-metab_gc",
+  "package_commit": "a4334bed671817d066345fbe2bbcae5da31f1224",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 180,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "metab_gc",
+    "MULTISCHOLAR_AUD_ONLY": "Q"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
