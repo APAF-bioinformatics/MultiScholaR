@@ -112,6 +112,7 @@ test_that("a change after a Save of this session is not said to be saved", {
     expect_false(omicSummaryArgsSaved(values, fixture$workflow, list(source_dir = source)))
 })
 
+# Declared edit (export nit N3): the report is not made without its record, and the page says which file it is.
 test_that("a record that cannot be written does not say the settings file is locked", {
     uxfShiny()
     fixture <- uxfOwner()
@@ -124,8 +125,10 @@ test_that("a record that cannot be written does not say the settings file is loc
         omicGuiConfig("proteomics")$summary, fixture$workflow, dirs$proteomics, "proteomics", "uxa", "d",
         createFn = function(...) NULL, recordFn = function(...) stop("record failed"),
         notify = function(message, ...) notes <<- c(notes, message))))
-    done()
-    expect_identical(notes, character())
+    expect_null(done)
+    expect_identical(notes, paste0("The report was not made: the analysis record (analysis_record.json) was not ",
+        "written in ", dirs$proteomics$source_dir, ". Check that the folder can be written and has free space, then ",
+        "make the report again."))
 })
 
 test_that("a second Copy after a report without a Save keeps the report's settings", {
@@ -260,4 +263,63 @@ test_that("a Copy with no enrichment list and no file that was never due reaches
         expect_true(called, info = omic)
         expect_null(out$error, info = omic)
     }
+})
+
+test_that("settings that cannot be made give a way out in plain words, not R's message", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxaNormaliseWith(fixture, norm, "quantile")
+    dirs <- uxaProject(fixture, norm)
+    unlink(file.path(dirs$proteomics$source_dir, "study_parameters.txt"))
+    notes <- character()
+    done <- protNormCoreQuiet(withDIAStateScope(fixture$manager, function() workflowSummaryReportSettings(
+        omicGuiConfig("proteomics")$summary, fixture$workflow, dirs$proteomics, "proteomics", "uxa", "d",
+        createFn = function(...) stop("object 'x' not found"), recordFn = function(...) NULL,
+        notify = function(message, ...) notes <<- c(notes, message))))
+    expect_null(done)
+    expect_identical(notes, paste("The report was not made: the current settings could not be written. Press",
+        "'Save Workflow Arguments', then make the report again. If that fails too, the application log says why."))
+})
+
+test_that("a Copy whose held report settings cannot be put back still ends with the copy's own result", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxaNormaliseWith(fixture, norm, "quantile")
+    dirs <- uxaProject(fixture, norm)
+    unlink(file.path(fixture$paths$source_dir, "study_parameters.txt"))
+    dirs$proteomics$study_report_dir <- file.path(dirs$proteomics$results_summary_dir, "Study_report")
+    published <- file.path(dirs$proteomics$study_report_dir, "study_parameters.txt")
+    uxaReport(fixture, dirs)
+    Sys.chmod(published, "0444")
+    withr::defer(Sys.chmod(published, "0644"))
+    skip_if(file.access(published, 2L) == 0L, "this user can write a read-only file")
+    uxfGlobalDirs()
+    if (exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)) rm("project_dirs", envir = .GlobalEnv)
+    result <- NULL
+    utils::capture.output(suppressWarnings(suppressMessages(result <- withDIAStateScope(fixture$manager, function()
+        copyWorkflowSummaryResults(omicGuiConfig("proteomics")$summary, fixture$workflow, dirs, "proteomics", "uxa",
+            "d", argsSaved = FALSE, notify = function(...) NULL)))))
+    expect_false(grepl("cannot open", paste(result$error, collapse = ""), fixed = TRUE))
+})
+
+test_that("the limpa normalisation line is the protein QC step's method, not the Normalization tab's", {
+    sections <- list(normaliseBetweenSamples = list(method = "cyclicloess"),
+        limpaProteinNormalisation = list(method = "none"))
+    for (pair in list(c(step = "none", tab = "quantile"), c(step = "quantile", tab = "none"))) {
+        used <- studyParameterUsedValues(sections,
+            list(normaliseBetweenSamplesFn = list(normalisation_method = pair[["tab"]])), pair[["step"]])
+        expect_identical(used$limpaProteinNormalisation$method, pair[["step"]])
+        expect_identical(used$normaliseBetweenSamples$method, pair[["tab"]])
+    }
+    expect_null(studyParameterUsedValues(sections,
+        list(normaliseBetweenSamplesFn = list(normalisation_method = "quantile")))$limpaProteinNormalisation$method)
+})
+
+test_that("unrecorded replicate handling is said only for a design with technical replicates", {
+    expect_match(reportTechRepUnrecordedText(c("a", "a", "b", "c")), "running the differential analysis again",
+        fixed = TRUE)
+    expect_identical(reportTechRepUnrecordedText(c("a", "b", "c")), "")
+    expect_identical(reportTechRepUnrecordedText(NULL), "")
 })
