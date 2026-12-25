@@ -1,0 +1,25 @@
+{
+ "requested_by": "Independent fifth check of the design folder and session side: time of the comparison on smaller made-up tables, and the RUV case whose machine was lost in run 51820679235",
+ "label": "audit-designio-1225-e8",
+ "package_commit": "4d1a356d014b5bf75808fa24586d9aae9f45dcf5",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-apr5-time2.R",
+  "test-e2e-apr5-ruv-lfq.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
