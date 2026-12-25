@@ -385,6 +385,8 @@ guiEntryOutputValue <- function(value, roots, name = NULL) {
 #' counted per masked entity path (store and request ids masked), so the capture is a deterministic list.
 guiEntryArtifacts <- function(base_dir, roots) {
   files <- sort(list.files(base_dir, recursive = TRUE, all.files = TRUE, no.. = TRUE))
+  # VAL-1254: the file that says which project a folder is was added after the oracles were frozen; its content is random.
+  files <- files[basename(files) != "session_project_id.txt"]
   store <- grepl("(^|/)\\.multischolar(/|$)|(^|/)\\.workflow|\\.duckdb|\\.qs2$|\\.wal$", files)
   commits <- grep("(^|/)\\.workflow-entities/entities/[^/]+/commit\\.json$", files[store], value = TRUE)
   # F-22: a store or request id's whole random suffix is masked (a hex run shorter than 10 escaped the text mask).
