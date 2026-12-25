@@ -399,7 +399,7 @@ all_boxes <- function(x) {
 listing <- function(x) { f <- list.files(x$project_root, recursive = TRUE, full.names = TRUE); f <- f[!grepl("cache|log|\\.duckdb|store", f)]; sprintf("%s %s", tools::md5sum(f), substring(f, nchar(x$project_root) + 2L)) }
 # a threshold that would remove every sample, on a head with a filter and results; then the threshold the message names
 refused <- function(x) {
-  step("qc", if (feature) { apply_filter(x, "refuse"); finalise(x, "refuse") } else stages$qc(x))
+  step("qc", if (feature) { apply_filter(x, "refuse"); finalise(x, "refuse") } else if (isTRUE(managed$on) && lane$workflow_type == "DIA") steps_all(x, "") else stages$qc(x))
   step("run", { go(x, tabs$norm); press(x, id("norm", "run_normalization"), "run", 900) })
   ask <- function(label, threshold) {
     go(x, tabs$norm); tab(x, id("norm", "norm_qc_tabs"), "Correlation Filtering"); set(x, id("norm", "min_pearson_correlation_threshold"), threshold)
