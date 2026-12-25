@@ -222,10 +222,9 @@ loadProtDesignImportedConfigAndTables <- function(
     dataClnFile,
     contrastFile,
     readConfig = readProtGuiConfig,
-    # VAL-1184 D1: the run names ("Run") are read as text, never as numbers.
+    # VAL-1184 D1: the run names ("Run") are read as text, never as numbers; so are the batch, group and factor columns.
     readTabular = function(path) omicsIdColumnsAsText(recoverSparseNumericColumns(suppressWarnings(
-        vroom::vroom(path, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
-            show_col_types = FALSE), classes = "vroom_mismatched_column_name"), path, what = "Column"), PROT_ID_COLUMNS),
+        vroom::vroom(path, col_types = omicsDesignColTypes(), show_col_types = FALSE), classes = "vroom_mismatched_column_name"), path, what = "Column"), PROT_ID_COLUMNS),
     systemFileFn = system.file,
     fileExists = file.exists,
     fileCopy = file.copy,
@@ -278,6 +277,9 @@ loadProtDesignImportedConfigAndTables <- function(
       as.character(sessionType)[1L], savedType, savedType))
   }
   workflowData$config_list$globalParameters$workflow_type <- savedType
+  # The saved folder's formula is the design's; the project's config.ini (a new project's default) does not replace it.
+  workflowData$config_list <- setOmicsDesignFormula(workflowData$config_list,
+    readOmicsDesignFolderFormula(dirname(designFile)))
   logger::log_info(paste("Workflow type read from the saved folder's config.ini:", savedType))
 
   logger::log_info("Loading imported design/data/contrast artifacts from disk.")
@@ -384,6 +386,22 @@ initializeProtDesignImportedWorkflowState <- function(
     taxonId,
     organismName
 ) {
+  # VAL-1253: the blank and empty samples a sample_role column names leave the design and the table.
+  settled <- settleOmicsSampleRoles(importedDesign, declare = FALSE)
+  if (length(settled$removed)) {
+    importedDesign <- settled$design
+    runColumn <- shiny::isolate(workflowData$column_mapping)$run_col %||% "Run"
+    importedDataCln <- importedDataCln[!as.character(importedDataCln[[runColumn]]) %in% names(settled$removed), ]
+  }
+  recorded <- recordOmicsRemovedSamples(shiny::isolate(workflowData$config_list), settled$removed,
+    kept = importedDesign$Run)
+  if (!identical(recorded, shiny::isolate(workflowData$config_list))) workflowData$config_list <- recorded
+  importedContrasts <- omicsOfferedContrasts(importedContrasts, importedDesign, settled$left_out)
+  roleNote <- paste(c(omicsImportedSampleRoleNote(importedDesign),
+    if (length(settled$removed)) omicsSampleRoleText(settled$removed, saved = TRUE)), collapse = " ")
+  if (nzchar(roleNote) && !is.null(shiny::getDefaultReactiveDomain())) {
+    shiny::showNotification(roleNote, type = "warning", duration = NULL)
+  }
   workflowData$design_matrix <- importedDesign
   workflowData <- setDIAOwnedPayload(workflowData, "data_cln", importedDataCln)
   workflowData$contrasts_tbl <- importedContrasts
@@ -586,6 +604,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     successMessage = successMessage,
     successNotificationId = successNotificationId
   )
+  # The project's config.ini holds the imported formula, so a reopened project finds it.
+  writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list), create = TRUE)
   # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
   afterProtDesignPostCheckpoint(pending, function() {
     if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
@@ -1152,6 +1172,7 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
     if (!is.null(detected$formula)) {
       notify(carryOmicsDesignFormula(workflowData, "proteomics", detected$formula[["to"]], "differential_expression"),
         type = "message")
+      writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list))
     }
     invisible(TRUE)
   }, error = function(e) {

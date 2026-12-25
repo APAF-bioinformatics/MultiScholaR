@@ -169,6 +169,14 @@ integrationGuiTexts <- function() {
             "run names of that group, row by row."),
         # %s: the omic, then the biological samples.
         pairing_missing_omic = "%s has no run for: %s.",
+        pairing_left_out = "Left out because of their sample type. These are not missing runs:",
+        pairing_left_out_item = "%s left out %s, marked %s in its design.",
+        pairing_left_out_kept_item = paste("%s left out %s, marked %s in its design, but %s still has a run for the same",
+            "name. The designs disagree: set the sample type in both designs, then save both Summaries again."),
+        pairing_held = paste("A saved input still holds samples that its design marks as pooled, QC, blank or empty.",
+            "They are still in the imported data; nothing has been removed. Save that omic's Summary again, then import",
+            "again:"),
+        pairing_held_item = "%s holds %s.",
         pairing_run_name = paste("The same run name stands in different rows in two omics, so these names and the pairing",
             "disagree. Correct the pairing with the match table below, or in the omic's Design Matrix tab."),
         # %s: the run, the omic, its row, the other omic, its row.
@@ -220,6 +228,7 @@ integrationGuiTexts <- function() {
         col_batch = "Declared batch", # DRAFT WORDING (VAL-1206)
         col_views_present = "Data sets measured",
         cell_missing = "missing",
+        cell_left_out = "left out (%s)",
         confirm_button = "Confirm this sample table",
         # %s: the time, then the file.
         confirmed = "Sample table confirmed at %s and saved to %s.",
@@ -1895,7 +1904,59 @@ integrationAlignmentPreview <- function(object, views, match = NULL, manager = N
     out$standard_names <- integrationInternalStandardNames(object, parameters$views)
     out$standard_legacy <- integrationInternalStandardLegacy(object, parameters$views)
     if (!is.null(checked)) out$match <- checked
+    # Samples an input left out because of their sample type, and samples a saved input holds although its design marks
+    # them. Added only where there are any.
+    left <- integrationLeftOutSamples(object@inputs, design, view_omic[parameters$views])
+    if (nrow(left)) out$left_out <- left
+    held <- integrationHeldMarkedSamples(object@inputs, unique(view_omic[parameters$views]))
+    if (nrow(held)) out$held_marked <- held
     out
+}
+
+#' A sample type as the Sample Matching tab writes it.
+#' @noRd
+integrationSampleTypeWords <- function(types) ifelse(types == "qc", "QC", types)
+
+#' The samples the omics' inputs left out because of their sample type (the manifests' `left_out_samples`).
+#' @param inputs The integration object's `inputs`. @param design The object's design, matched. @param omics The omics of
+#'   the preview's data sets.
+#' @return A data frame: omic, biological_sample, sample_type and `kept_in`, the other omics whose input has a run for the
+#'   same biological sample (titles, "" where none).
+#' @noRd
+integrationLeftOutSamples <- function(inputs, design, omics) {
+    omics <- unique(unname(omics))
+    rows <- do.call(rbind, lapply(inputs, function(entry) {
+        if (!entry$omic %in% omics) return(NULL)
+        do.call(rbind, lapply(entry$manifest$left_out_samples, function(sample) data.frame(omic = entry$omic,
+            biological_sample = as.character(sample$biological_sample), sample_type = as.character(sample$sample_type),
+            stringsAsFactors = FALSE)))
+    }))
+    if (is.null(rows)) return(data.frame(omic = character(), biological_sample = character(), sample_type = character(),
+        kept_in = character(), stringsAsFactors = FALSE))
+    rows <- unique(rows)
+    rownames(rows) <- NULL
+    rows$kept_in <- vapply(seq_len(nrow(rows)), function(i) {
+        kept <- design$omic[design$biological_sample == rows$biological_sample[[i]]]
+        paste(tools::toTitleCase(setdiff(intersect(omics, kept), rows$omic[[i]])), collapse = ", ")
+    }, character(1))
+    rows
+}
+
+#' The samples a saved input holds although the design kept with it marks them as not ordinary samples (an input written
+#' before these were left out). An input whose design has no sample type column says nothing, and names are not read.
+#' @return A data frame: omic, run.
+#' @noRd
+integrationHeldMarkedSamples <- function(inputs, omics) {
+    rows <- do.call(rbind, lapply(inputs, function(entry) {
+        samples <- entry$samples
+        if (!entry$omic %in% omics || !OMICS_SAMPLE_ROLE_COLUMN %in% names(samples)) return(NULL)
+        marked <- tolower(trimws(as.character(samples[[OMICS_SAMPLE_ROLE_COLUMN]]))) %in%
+            c(setdiff(OMICS_SAMPLE_ROLES, "sample"), "pool")
+        if (!any(marked)) return(NULL)
+        data.frame(omic = entry$omic, run = as.character(samples[[entry$manifest$sample_id_column]])[marked],
+            stringsAsFactors = FALSE)
+    }))
+    if (is.null(rows)) data.frame(omic = character(), run = character(), stringsAsFactors = FALSE) else rows
 }
 
 #' Read a sample match table the user uploaded (KIT-063 item A): tab-separated, as the tab's download writes it, every
@@ -2055,9 +2116,15 @@ integrationAlignmentSampleTable <- function(preview, texts = integrationGuiTexts
         table[[texts[["col_batch"]]]] <- samples$batch
         table <- table[c(1:2, ncol(table), 3:(ncol(table) - 1L))]
     }
+    view_omic <- stats::setNames(preview$replicates$omic, preview$replicates$view)
+    left <- preview$left_out
     for (view in preview$views) {
         runs <- samples[[paste0(view, "_runs")]]
         table[[view]] <- ifelse(nzchar(runs), gsub(";", ", ", runs, fixed = TRUE), texts[["cell_missing"]])
+        here <- left[left$omic %in% view_omic[view], , drop = FALSE]
+        at <- match(samples$biological_sample, here$biological_sample)
+        marked <- !nzchar(runs) & !is.na(at)
+        table[[view]][marked] <- sprintf(texts[["cell_left_out"]], integrationSampleTypeWords(here$sample_type[at[marked]]))
     }
     table
 }
@@ -2090,7 +2157,11 @@ integrationPairingChecks <- function(preview, texts = integrationGuiTexts()) {
         })
     }), omics)
     title <- tools::toTitleCase(omics)
-    lacking <- lapply(omics, function(omic) ids[lengths(runs[[omic]]) == 0L])
+    # A sample an omic left out because of its sample type is not missing from it.
+    left <- preview$left_out
+    lacking <- lapply(omics, function(omic) {
+        setdiff(ids[lengths(runs[[omic]]) == 0L], left$biological_sample[left$omic %in% omic])
+    })
     missing <- unlist(lapply(seq_along(omics), function(k) if (length(lacking[[k]])) {
         sprintf(texts[["pairing_missing_omic"]], title[[k]], paste(lacking[[k]], collapse = ", "))
     }))
@@ -2116,8 +2187,22 @@ integrationPairingChecks <- function(preview, texts = integrationGuiTexts()) {
     }, logical(1))
     doubtful <- Filter(function(key) any(absent[plain == key]), unique(plain[duplicated(plain)]))
     spelled <- vapply(doubtful, function(key) paste(groups[plain == key], collapse = ", "), character(1))
+    left_out <- character()
+    if (!is.null(left)) {
+        for (part in split(left, list(left$omic, left$sample_type, left$kept_in), drop = TRUE, sep = "\r")) {
+            values <- list(tools::toTitleCase(part$omic[[1L]]), paste(part$biological_sample, collapse = ", "),
+                integrationSampleTypeWords(part$sample_type[[1L]]))
+            left_out <- c(left_out, if (nzchar(part$kept_in[[1L]]))
+                do.call(sprintf, c(list(texts[["pairing_left_out_kept_item"]]), values, part$kept_in[[1L]])) else
+                do.call(sprintf, c(list(texts[["pairing_left_out_item"]]), values)))
+        }
+    }
+    held <- preview$held_marked
+    held_items <- if (!is.null(held)) vapply(unique(held$omic), function(omic) sprintf(texts[["pairing_held_item"]],
+        tools::toTitleCase(omic), paste(held$run[held$omic == omic], collapse = ", ")), character(1))
     list(missing = as.character(missing), run_names = run_names, spelled = unname(spelled),
-        missing_samples = length(unique(unlist(lacking))), samples = length(ids))
+        missing_samples = length(unique(unlist(lacking))), samples = length(ids), left_out = left_out,
+        held = as.character(unname(held_items)))
 }
 
 #' The pairing warnings on screen (UX review G1-12), or NULL when the checks find nothing.
@@ -2133,7 +2218,8 @@ integrationPairingWarningsUi <- function(preview, texts = integrationGuiTexts())
         shiny::div(class = "alert alert-warning", role = "status", shiny::p(sentence),
             do.call(shiny::tags$ul, lapply(items, shiny::tags$li)))
     }
-    shiny::tagList(box(sprintf(texts[["pairing_missing"]], checks$missing_samples, checks$samples), checks$missing),
+    shiny::tagList(box(texts[["pairing_held"]], checks$held), box(texts[["pairing_left_out"]], checks$left_out),
+        box(sprintf(texts[["pairing_missing"]], checks$missing_samples, checks$samples), checks$missing),
         box(texts[["pairing_run_name"]], checks$run_names), box(texts[["pairing_group_spelling"]], checks$spelled))
 }
 

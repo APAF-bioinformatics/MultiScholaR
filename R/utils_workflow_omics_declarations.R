@@ -374,9 +374,12 @@ omicsIntensityFilterShown <- function(value) {
 #' @param labels Group labels, one per sample.
 #' @noRd
 omicsIntensityFilterCountedGroups <- function(labels) {
+    # VAL-1253: a design that says its sample types has already left the pooled and QC samples unlabelled
+    # (`omicsFilterGroupLabels`); group names are read only for a design that says nothing.
+    declared <- isTRUE(attr(labels, "roles_declared"))
     labels <- as.character(labels)
-    labels[is.na(labels) | !nzchar(trimws(labels)) | grepl("pool", labels, ignore.case = TRUE)] <- NA_character_
-    labels
+    labels[is.na(labels) | !nzchar(trimws(labels)) | (!declared & grepl("pool", labels, ignore.case = TRUE))] <- NA_character_
+    if (declared) structure(labels, roles_declared = TRUE) else labels
 }
 
 #' The per-group count's settings checked against the groups (KIT-217, 5.1, in the order the S4 methods check them):
@@ -397,7 +400,11 @@ omicsIntensityFilterCountSettings <- function(labels, min_values_per_group, min_
         "values cannot be counted per group. Assign each sample to a group in the design and run the filter again."), group_id),
         "group_id", group_id)
     groups <- omicsIntensityFilterCountedGroups(labels)
-    pools <- unique(as.character(labels)[!is.na(labels) & grepl("pool", as.character(labels), ignore.case = TRUE)])
+    declared <- isTRUE(attr(labels, "roles_declared"))
+    pools <- if (!declared) unique(as.character(labels)[!is.na(labels) & grepl("pool", as.character(labels), ignore.case = TRUE)])
+    if (declared && all(is.na(groups))) omicsIntensityFilterCountsRefuse(paste("No group is left to count missing values",
+        "in: every sample with a group is marked as pooled, QC, blank or empty. Set the sample type of at least one group",
+        "to Ordinary sample on the Design page, save the design, then run the filter again."), "groups", "all marked")
     if (all(is.na(groups)) && length(pools)) omicsIntensityFilterCountsRefuse(sprintf(paste("No group is left to count",
         "missing values in: every group in the design is named like \"pool\" (%s), and those are not counted. Give at least",
         "one group of samples a name without \"pool\" in the design, then run the filter again."),
@@ -448,7 +455,9 @@ omicsIntensityFilterKeep <- function(values, groups, threshold, proportion, min_
     values <- as.matrix(values)
     # KIT-335 (VAL-822): only experimental groups can qualify a feature: a group named like "pool", "QC" or "blank"
     # (case-insensitive, as the correlation filter detects pool/QC groups) and a sample without a group are left out.
-    experimental <- if (!is.null(groups)) unique(groups[!is.na(groups) & !grepl("pool|qc|blank", groups, ignore.case = TRUE)])
+    # VAL-1253: with sample types in the design, the pooled and QC samples are already unlabelled and no name is read.
+    experimental <- if (!is.null(groups)) unique(groups[!is.na(groups) &
+        (isTRUE(attr(groups, "roles_declared")) | !grepl("pool|qc|blank", groups, ignore.case = TRUE))])
     keep <- if (!length(experimental) || !omicsIntensityFilterShareGroupAware()) {
         rowSums(values < threshold, na.rm = TRUE) / ncol(values) < proportion
     } else {
@@ -579,7 +588,8 @@ omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
                 sample_columns <- if (id_column %in% partition$columns) omicsIntensityFilterSampleColumns(
                     names(partition$prototype), union(partition$numeric_columns(), numbers$columns), design_samples,
                     id_column, assay)
-                intensities <- if (length(sample_columns)) partition$all_values(sample_columns, numbers$convert)
+                threshold_columns <- omicsOrdinarySamples(sample_columns, design, methods::slot(template, "sample_id"))
+                intensities <- if (length(threshold_columns)) partition$all_values(threshold_columns, numbers$convert)
                 if (!length(intensities) || all(is.na(intensities))) {
                     return(partition$write_rows(numbers$convert(partition$prototype), numbers$convert))
                 }
@@ -587,7 +597,8 @@ omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
                 intensities <- NULL
                 # KIT-217: the design's group of each sample column (the S4 method on the template checked the design).
                 group_id <- methods::slot(template, "group_id")
-                group_labels <- if (group_id %in% names(design)) as.character(design[[group_id]])[match(sample_columns, design_samples)]
+                group_labels <- if (group_id %in% names(design))
+                    omicsFilterGroupLabels(design, group_id, sample_columns, methods::slot(template, "sample_id"))
                 page_filter <- function(page) {
                     page <- numbers$convert(page)
                     kept <- binding$filter_intensity_page(page, threshold, proportion, id_column, sample_columns, group_labels,
@@ -636,7 +647,8 @@ omicsIntensityFilterRemovedCounts <- function(binding, object, filtered, min_val
         if (!length(sample_columns)) return(0L)
         values <- as.data.frame(table)[, sample_columns, drop = FALSE]
         if (all(is.na(unlist(values, use.names = FALSE)))) return(0L)
-        labels <- if (group_id %in% names(design)) as.character(design[[group_id]])[match(sample_columns, design_samples)]
+        labels <- if (group_id %in% names(design))
+            omicsFilterGroupLabels(design, group_id, sample_columns, methods::slot(object, "sample_id"))
         omicsIntensityFilterRemovedMissing(values, labels, min_values_per_group, min_groups,
             if (length(listed)) as.character(table[[id_column]]) %in% listed)
     }, integer(1))
@@ -1375,7 +1387,7 @@ omicsRuvDesignReplicateSets <- function(object, design, grouping) {
     invalid <- function(message) cli::cli_abort(message, class = "workflow_execution_invalid", call = NULL)
     if (!identical(design, "technical_replicates")) return(list(grouping = grouping %||% object@group_id, structure = "group"))
     column <- object@technical_replicate_id
-    frame <- as.data.frame(object@design_matrix)
+    frame <- omicsOrdinaryRows(as.data.frame(object@design_matrix))
     technical <- resolveProtTechnicalReplicateBlock(frame, object@group_id, column)
     if (!isTRUE(technical$technical)) {
         invalid(sprintf("the design technical_replicates needs declared technical replicates; this design has none (%s)", technical$reason))
@@ -1496,7 +1508,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                     invalid(sprintf("the design %s takes no k, no k rule and no controls", design))
                 }
                 # KIT-314: the batch alone in the model needs the declaration estimable beside the groups (refused otherwise).
-                if (batch_design) assertProtRuvBatchEstimable(as.data.frame(object@design_matrix), object@group_id)
+                if (batch_design) assertProtRuvBatchEstimable(omicsOrdinaryRows(as.data.frame(object@design_matrix)), object@group_id)
                 rule <- NA_character_
                 factors <- lapply(stats::setNames(names(assays), names(assays)), function(assay) c(list(assay = assay, status = "none",
                     reason = if (batch_design) "the design batch_in_model: no removal, the batch is in the model" else
@@ -1537,6 +1549,8 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                     design_samples <- as.character(design_frame[[object@sample_id]])
                     for (assay in names(assays)) {
                         values <- omicsRuvAssayValues(assays[[assay]], methods::slot(object, slots$id), design_samples, assay)
+                        # VAL-1257: the count is made, as the factors are, on the ordinary samples.
+                        values <- values[, omicsOrdinarySamples(colnames(values), design_frame, object@sample_id), drop = FALSE]
                         rows <- design_frame[match(colnames(values), design_samples), , drop = FALSE]
                         technical <- resolveProtTechnicalReplicateBlock(rows, object@group_id, object@technical_replicate_id)
                         beside <- recordRuvFactorCountBesideUserK(values, rows[[grouping]], seed,
@@ -1559,13 +1573,18 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                 record$ruv_replicate_structure <- sets$structure
                 # KIT-320: an assay of a batch design without factors takes the exact per-comparison step; absent under the earlier rule
                 if (batch_design && is.null(record$W) && ruvBatchSeInForce()) record$ruv_batch_se <- "exact_per_comparison"
-                group <- ruvFactorGroups(record$W, group_design$design, group_design$sample_id, group_design$group_id)
-                record$ruv_group_association <- ruvGroupAssociationCheck(record$W, group, omic, design, rule, record$k %||% NA_integer_,
+                # VAL-1257: pooled samples are not in the statistic.
+                warned <- omicsOrdinaryFactors(record$W, group_design$design, group_design$sample_id)
+                group <- ruvFactorGroups(warned, group_design$design, group_design$sample_id, group_design$group_id)
+                record$ruv_group_association <- ruvGroupAssociationCheck(warned, group, omic, design, rule, record$k %||% NA_integer_,
                     record$ruv_k_estimate %||% NA_integer_)
                 # KIT-313: the joint check under the design first_pass_nulls, per assay; one assay over the refusal bound
                 # stops the step, the message names the assay (no record is kept of a refused step).
                 if (identical(design, "first_pass_nulls") && ruvFirstPassCurrent() && !is.null(first_pass_parameters$share)) {
-                    check <- ruvDesignCorrelationCheck(record$W, group, omic, "RUV-III", assay = assay)
+                    # VAL-1257: the factors are tested against the groups of the ordinary samples.
+                    tested <- omicsOrdinaryFactors(record$W, group_design$design, group_design$sample_id)
+                    check <- ruvDesignCorrelationCheck(tested, ruvFactorGroups(tested, group_design$design, group_design$sample_id,
+                        group_design$group_id), omic, "RUV-III", assay = assay)
                     ruvSignalDesignCorrelation(check, omic, first_pass_parameters$share %||% NA_real_, record$k %||% NA_integer_,
                         assay = if (length(factors) > 1L) assay)
                     record$ruv_first_pass <- ruvFirstPassRecordFields(check, first_pass_parameters$share, first_pass_parameters$min,
@@ -2100,6 +2119,12 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
             accepted <- list(schema = paste0(binding$prefix, ".da_contrast_reference.v1"), source = store$source,
                 contrast = contrast, comparison = parameters$friendly_name, assays = list(), errors = list(),
                 qvalue_warnings = list(), products = list())
+            # VAL-1253: the model reads the object without its pooled and QC samples. A binding whose fit normalises
+            # (`da_fit_takes_pooled`) is given every sample and takes them out itself, after normalisation.
+            left_out <- omicsExcludedRuns(object@design_matrix, object@sample_id)
+            fit_source <- if (isTRUE(binding$da_fit_takes_pooled) && length(left_out)) object
+            object <- omicsModelObject(object)
+            if (length(left_out)) accepted$model$pooled_left_out <- left_out
             assays <- methods::slot(object, binding$data_slot)
             design <- da_design(object)
             preflight <- tryCatch({
@@ -2122,7 +2147,14 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 legacy <- omicsLegacyRuvDaAdjustment(object, assay, design, parameters$formula, binding$omic_type)
                 expr_matrix <- ruvAddUncorrectedRows(input$expr_matrix, legacy$uncorrected)
                 if (legacy$k_recorded > 0L) logger::log_info(paste0("   Assay '", assay, "': ", legacy$note))
-                fit <- omicsDaAssayFit(binding, store, expr_matrix, design, parameters$formula, object@sample_id, assay,
+                fit_expr <- expr_matrix
+                fit_design <- design
+                if (!is.null(fit_source)) {
+                    fit_design <- da_design(fit_source)
+                    fit_expr <- binding$da_assay_input(methods::slot(fit_source, binding$data_slot)[[assay]], assay, fit_design,
+                        object@sample_id, methods::slot(object, binding$id_slot), object@annotation_id_column)$expr_matrix
+                }
+                fit <- omicsDaAssayFit(binding, store, fit_expr, fit_design, parameters$formula, object@sample_id, assay,
                     group_id = object@group_id, technical_replicate_id = object@technical_replicate_id,
                     ruv = if (legacy$k_apply > 0L) sprintf("ruv-df-adjusted-k%d", legacy$k_apply),
                     fitFn = if (legacy$k_apply > 0L) function(...) da_fit_fn(..., ruv_removed_k = legacy$k_apply) else da_fit_fn,
@@ -2224,6 +2256,11 @@ omicsDaContrastDeclaredOperation <- function(binding) {
             accepted <- list(schema = paste0(binding$prefix, ".da_contrast_reference.v1"), source = store$source,
                 contrast = contrast, comparison = parameters$friendly_name, assays = list(), errors = list(),
                 qvalue_warnings = list(), products = list())
+            # VAL-1253: the model reads the object without its pooled and QC samples. A binding whose fit normalises
+            # (`da_fit_takes_pooled`) is given every sample and takes them out itself, after normalisation.
+            left_out <- omicsExcludedRuns(object@design_matrix, object@sample_id)
+            object <- omicsModelObject(object)
+            if (length(left_out)) accepted$model$pooled_left_out <- left_out
             assays <- methods::slot(object, binding$data_slot)
             design <- da_design(object)
             preflight <- tryCatch({
@@ -3312,10 +3349,13 @@ omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
             kernel = if (supplied) {
                 replicates <- getRuvIIIReplicateMatrixHelper(assay$design, !!rlang::sym(object@sample_id), !!rlang::sym(grouping))
                 ruvDiagD8Kernel(assay$values, replicates[runs, , drop = FALSE], k, units = assay$units,
-                    groups = length(unique(as.character(assay$design[[object@group_id]]))))
+                    groups = length(unique(as.character(omicsOrdinaryRows(assay$design)[[object@group_id]]))),
+                    left_out = length(omicsExcludedRuns(assay$design, object@sample_id)))
             },
             # D6: the per-factor values the step saved for UVR-070, and whether it ran KIT-313's joint check
-            association_factors = unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
+            # VAL-1257: the recorded values include pooled samples' rows, so with marks they are computed again
+            association_factors = if (!length(omicsExcludedRuns(as.data.frame(object@design_matrix), object@sample_id)))
+                unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
             first_pass_check = !is.null(record[["ruv_first_pass"]]),
             # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
             batch_in_model = !is.null(declaration$ruv_batch_column),
@@ -3648,6 +3688,8 @@ omicsIntegrationInputSource <- function(binding, manager) {
     technical <- object@technical_replicate_id
     # The samples every assay holds, in the design's order.
     held <- Reduce(intersect, lapply(assays, names), as.character(design[[sample_column]]))
+    all_runs <- held
+    held <- omicsOrdinarySamples(all_runs, design, sample_column)
     samples <- design[match(held, as.character(design[[sample_column]])), , drop = FALSE]
     rownames(samples) <- NULL
     views <- stats::setNames(names(assays), vapply(names(assays), \(assay) integrationInputViewName(binding$omic_type, assay), ""))
@@ -3706,6 +3748,7 @@ omicsIntegrationInputSource <- function(binding, manager) {
         sample_id_column = sample_column, group_column = group_column, technical_replicate_column = technical,
         biological_sample_column = integrationInputBiologicalSampleColumn(samples, technical, sample_column),
         internal_standards = standards$rule)
+    manifest$left_out_samples <- omicsLeftOutSamples(all_runs, design, sample_column, manifest$biological_sample_column)
     list(manifest = manifest, samples = samples, matrices = matrices, features = features, corrected = corrected)
 }
 

@@ -65,6 +65,7 @@ mod_omic_design_builder_ui <- function(id, config) {
                     shiny::h5("Defined Contrasts"),
                     shiny::uiOutput(ns("defined_contrasts_display")))),
             shiny::column(8,
+                omicsSampleRolePanel(ns),
                 shiny::wellPanel(
                     shiny::h4(design$matrix_heading),
                     DT::DTOutput(ns("data_table"))),
@@ -285,7 +286,7 @@ omicsDesignDiaLongAdapter <- function() {
             registerProtDesignInitialStateSyncObserver(input, session, initialState, dataTbl,
                 designMatrix = state$design_matrix, dataClnReactive = state$data_cln, groups = state$groups,
                 factors = state$factors, contrasts = state$contrasts, removedSamples = state$removed_samples,
-                resultRv = state$result, resetAllTick = state$reset_all_tick)
+                resultRv = state$result, resetAllTick = state$reset_all_tick, keptOrdinary = state$kept_ordinary)
             registerProtDesignCheckpointReader(input, session, state)
         },
         scope = function(operation) withDIAStateScope(getDIAActiveManager(), operation),
@@ -373,7 +374,9 @@ formatOmicsDesignRangePreview <- function(samplesToTransform, rangeStart, rangeE
 omicsDesignResetModal <- function(resetScope, ns) {
     shiny::modalDialog(
         title = "Confirm Reset",
-        shiny::HTML(paste0("<p>This will revert <strong>", resetScope, "</strong> to their initial state.</p>")),
+        shiny::HTML(paste0("<p>This will revert <strong>", resetScope, "</strong> to their initial state.</p>",
+            # VAL-1253: the two scopes that put the design table back also put the sample types back.
+            if (resetScope %in% c("all", "sample_names")) "<p>Sample types you set are dropped too.</p>" else "")),
         footer = shiny::tagList(
             shiny::modalButton("Cancel"),
             shiny::actionButton(ns("confirm_reset"), "Reset", class = "btn-danger")),
@@ -470,12 +473,15 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 selected_runs_clear = shiny::reactiveVal(FALSE),
                 factor_selects_clear = shiny::reactiveVal(FALSE), # KIT-445 item 7: the three factor boxes after an Assign
                 selections_reset = shiny::reactiveVal(FALSE), # KIT-368 (R5): an import empties every selection box
+                kept_ordinary = new.env(parent = emptyenv()), # VAL-1253: samples said to be ordinary
                 omic_type = config$shell$omic_type), # KIT-331: the design-tab line's noun and transcriptomics exclusion
             adapter, builder_texts, replicate_testid, function(value) {
                 # The level order the user entered and the runs the user removed (trx).
                 if (record_excluded_runs) {
                     value$group_levels <- group_levels(value$design_matrix, factors())
-                    value$excluded_runs <- removed_samples()
+                    # VAL-1253: a blank or empty sample left the design at this save, so its count column is excluded too.
+                    value$excluded_runs <- union(removed_samples(),
+                        names(settleOmicsSampleRoles(design_matrix(), removed_samples())$removed))
                 }
                 # KIT-359 (D11): every omic's folder records the order the groups were added.
                 value$group_order <- trxDesignGroupLevels(value$design_matrix, factors())
@@ -541,9 +547,11 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
                                                 configList, state, adapter, builderTexts, replicateTestid,
                                                 setResult, designImported = NULL) {
     adapter$on_start(input, session, dataTbl, initialState, state)
+    registerOmicsDesignFormulaSync(session, configList)
     registerOmicsDesignImportAdoption(session, initialState, state, adapter, designImported)
     proxyDataTable <- DT::dataTableProxy("data_table")
     registerOmicsDesignSelectionInputs(input, session, state)
+    registerOmicsSampleRoleObservers(input, output, session, state)
     registerOmicsDesignOutputs(input, output, session, proxyDataTable, state, builderTexts, replicateTestid)
     registerOmicsDesignEdits(input, session, state, adapter)
     shiny::observeEvent(input$reset_changes, {
@@ -561,7 +569,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             paste("Reset of", scope, "completed."), type = "message")
     })
     # KIT-351: the guard is outermost, so an error entering or leaving the owner's scope is caught too.
-    shiny::observeEvent(input$save_results, runOmicsDesignGuardedSave(function() adapter$scope(function() {
+    save <- function() runOmicsDesignGuardedSave(function() adapter$scope(function() {
         # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
         unbatched <- omicsDesignBatchMissingRuns(state$design_matrix(), state$removed_samples())
         if (length(unbatched) > 0) {
@@ -581,7 +589,38 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         }
         setResult(finalResult)
         shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
-    })))
+    }))
+    # VAL-1253: nothing is removed or left out on a name alone, so Save asks first where a name suggests a type.
+    shiny::observeEvent(input$save_results, {
+        design <- state$design_matrix()
+        suggested <- omicsSuggestedSampleRoles(design, state$removed_samples())
+        if (!length(suggested)) return(save())
+        shiny::showModal(omicsSampleRoleQuestion(session$ns, design, suggested, state$contrasts(), state$removed_samples(), state$omic_type))
+    })
+    answer <- function(keep) {
+        design <- state$design_matrix()
+        suggested <- omicsSuggestedSampleRoles(design, state$removed_samples())
+        shiny::removeModal()
+        if (length(suggested)) state$design_matrix(omicsAnswerSampleRoles(design, suggested, keep))
+        omicsRememberOrdinary(state, names(suggested)[keep | suggested == "solvent"])
+        save()
+    }
+    shiny::observeEvent(input$sample_roles_use, answer(keep = FALSE))
+    shiny::observeEvent(input$sample_roles_keep, answer(keep = TRUE))
+    invisible(NULL)
+}
+
+#' The formula box follows the configuration's formula when that changes (a formula fitted after an edit on the analysis
+#' page, or an import), so that saving the design again does not bring back the earlier one.
+#' @noRd
+registerOmicsDesignFormulaSync <- function(session, configList) {
+    shown <- new.env(parent = emptyenv())
+    shiny::observe({
+        formula <- configList()[["deAnalysisParameters"]][["formula_string"]]
+        if (!omicsDesignScalarString(formula) || identical(formula, shown$formula)) return(invisible(NULL))
+        shown$formula <- formula
+        shiny::updateTextInput(session, "formula_string", value = formula)
+    })
     invisible(NULL)
 }
 
@@ -591,6 +630,8 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
     initializationObserver <- shiny::observe({
         initial <- initialState()
         shiny::req(initial)
+        # VAL-1253: other data may carry the same sample names, so their answers are asked again.
+        if (is.environment(state$kept_ordinary)) state$kept_ordinary$runs <- character()
         state$design_matrix(initial$design_matrix)
         state$data_cln(initial$data_cln)
         state$sample_names(initial$sample_names)
@@ -719,6 +760,7 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
             # selections back.
             if (!identical(seeded$design_matrix, shiny::isolate(state$design_matrix())) ||
                 length(shiny::isolate(state$removed_samples()))) state$selections_reset(TRUE)
+            omicsRememberImported(state, seeded$design_matrix)
             state$design_matrix(seeded$design_matrix)
             state$groups(seeded$groups)
             state$factors(seeded$factors)
@@ -803,7 +845,9 @@ registerOmicsDesignSelectionInputs <- function(input, session, state) {
             state$factor_selects_clear(FALSE)
         }
         for (inputId in names(selected)) {
-            choices <- c("", if (startsWith(inputId, "factor")) currentFactors else currentGroups)
+            # VAL-1253: a group of pooled or QC samples only is not offered for a comparison.
+            choices <- c("", if (startsWith(inputId, "factor")) currentFactors else
+                omicsComparableGroups(currentGroups, state$design_matrix(), state$removed_samples()))
             shiny::updateSelectInput(session, inputId, choices = choices, selected = selected[[inputId]])
         }
     })
@@ -913,7 +957,7 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         }
         renamed <- adapter$rename(state$design_matrix(), adapter$read_data(state$data_cln), state$sample_names(),
             renameMap)
-        state$design_matrix(renamed$designMatrix)
+        state$design_matrix(omicsRenameRemembered(state, renamed$designMatrix, renameMap))
         state$data_cln(renamed$assayList)
         state$sample_names(renamed$sampleNames)
     }

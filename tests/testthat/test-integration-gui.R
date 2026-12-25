@@ -1294,3 +1294,65 @@ test_that("no setting name of the integration model carries a draft mark", {
     expect_gt(length(labels), 0L)
     expect_identical(names(labels)[grepl("draft wording|\\(draft\\)|DRAFT", labels, ignore.case = TRUE)], character())
 })
+
+# UX G1-30: an omic that left a sample out for its sample type is said to have done so, not to miss a run; a saved input
+# that still holds a marked sample is named. Proteomics leaves one sample out; lipidomics keeps it and marks another in
+# the design kept with its input.
+test_that("UX G1-30: Sample Matching names the samples left out for their sample type and those a saved input still holds", {
+    testthat::skip_if_not(workflowOwnerCapable(), "the integration store needs qs2, DuckDB and Arrow")
+    texts <- integrationGuiTexts()
+    project <- intGuiSmallProject()
+    rewrite <- function(omic, change) {
+        dir <- file.path(project$paths$integration_dir, omic)
+        input <- readIntegrationInputWithMatrices(dir)
+        out <- change(list(manifest = input$manifest, samples = input$samples,
+            matrices = lapply(input$views, function(view) view$matrix),
+            features = lapply(input$views, function(view) view$features)))
+        unlink(dir, recursive = TRUE)
+        writeIntegrationInput(dir, out$manifest, out$samples, out$matrices, out$features)
+    }
+    # Proteomics leaves p2 (sample A_2) out as QC; lipidomics keeps A_2 and marks its last run in the kept design.
+    left <- "A_2"
+    held <- "l8"
+    rewrite("proteomics", function(x) {
+        x$manifest$left_out_samples <- list(list(run = "p2", biological_sample = left, sample_type = "qc"))
+        x$samples <- x$samples[x$samples$Run != "p2", , drop = FALSE]
+        x$matrices <- lapply(x$matrices, function(m) m[setdiff(names(m), "p2")])
+        x
+    })
+    rewrite("lipidomics", function(x) {
+        x$samples$sample_role <- ifelse(x$samples$Run == held, "pooled", "sample")
+        x
+    })
+    bus <- intGuiImported(project$paths)
+    preview <- integrationAlignmentPreview(integrationImportedObject(shiny::isolate(bus$state_manager)),
+        shiny::isolate(bus$integration_import$views))
+    checks <- integrationPairingChecks(preview, texts)
+    expect_identical(checks$left_out, sprintf(texts[["pairing_left_out_kept_item"]], "Proteomics", left, "QC", "Lipidomics"))
+    expect_false(any(grepl(left, checks$missing, fixed = TRUE)))
+    expect_identical(checks$held, sprintf(texts[["pairing_held_item"]], "Lipidomics", held))
+    table <- integrationAlignmentSampleTable(preview, texts)
+    row <- table[table[[texts[["col_sample"]]]] == left, , drop = FALSE]
+    expect_true(sprintf(texts[["cell_left_out"]], "QC") %in% unlist(row))
+    expect_false(texts[["cell_missing"]] %in% unlist(row))
+    shiny::testServer(mod_integration_alignment_server, args = list(workflow_data = bus, paths = project$paths), {
+        session$flushReact()
+        html <- output$pairing$html
+        expect_match(html, texts[["pairing_left_out"]], fixed = TRUE)
+        expect_match(html, "nothing has been removed", fixed = TRUE)
+    })
+})
+
+# Kept in no omic: named once per omic, and still not called missing.
+test_that("UX G1-30: a sample left out by one omic and absent from the others is not said to be kept", {
+    texts <- integrationGuiTexts()
+    samples <- data.frame(biological_sample = c("A_1", "QC_1"), group = c("A", "QC"), protein_runs = c("p1", ""),
+        lipid_runs = c("l1", "l2"), stringsAsFactors = FALSE)
+    preview <- list(aligned = list(samples = samples), views = c("protein", "lipid"),
+        replicates = data.frame(view = c("protein", "lipid"), omic = c("proteomics", "lipidomics")),
+        left_out = data.frame(omic = "proteomics", biological_sample = "QC_1", sample_type = "pooled", kept_in = ""))
+    checks <- integrationPairingChecks(preview, texts)
+    expect_identical(checks$missing, character())
+    expect_identical(checks$missing_samples, 0L)
+    expect_identical(checks$left_out, sprintf(texts[["pairing_left_out_item"]], "Proteomics", "QC_1", "pooled"))
+})

@@ -15,6 +15,11 @@ TRX_CONTROL_SOURCE <- "inferred_least_significant"
 #' @noRd
 trxRuvGrid <- function(filtered_counts, log_cpm_tmm, design, params = list()) {
     validateTrxCounts(filtered_counts)
+    # VAL-1257: controls and k are chosen on the ordinary samples.
+    ordinary <- trxOrdinary(filtered_counts, design)
+    filtered_counts <- ordinary$counts
+    log_cpm_tmm <- log_cpm_tmm[, ordinary$columns, drop = FALSE]
+    design <- ordinary$design
     params <- utils::modifyList(list(percentage_range = seq(5, 30, by = 5), k_penalty_weight = 0.05), params)
     total_features <- nrow(log_cpm_tmm)
     if (total_features < 10L) {
@@ -34,6 +39,16 @@ trxRuvGrid <- function(filtered_counts, log_cpm_tmm, design, params = list()) {
         grid_failures = data.frame(percentage = params$percentage_range[failed],
             condition_class = vapply(results[failed], `[[`, "", "condition_class")),
         grid_summary = trxGridSummary(members), best = best, control_genes = best$control_genes, control_source = TRX_CONTROL_SOURCE)
+}
+
+#' The ordinary samples of a transcriptomics input (VAL-1257): counts, design rows and the columns kept. A design
+#' without marks gives the input as it is.
+#' @noRd
+trxOrdinary <- function(counts, design) {
+    columns <- omicsDesignSampleRoles(design)[match(colnames(counts), design$Run)] %in% c("sample", NA)
+    if (all(columns)) return(list(counts = counts, design = design, columns = seq_len(ncol(counts))))
+    rows <- droplevels(omicsOrdinaryRows(design))
+    list(counts = counts[, columns, drop = FALSE], design = rows, columns = which(columns))
 }
 
 #' The preliminary non-robust QL ranking (rmd:232-237): least significant first. The test is over every group coefficient of
@@ -149,16 +164,62 @@ trxRuvs <- function(filtered_counts, log_cpm_tmm, design, control_genes, k) {
     for (package in c("EDASeq", "RUVSeq", "Biobase", "BiocGenerics")) requireOptionalPackage(package, "the transcriptomics RUVs normalisation")
     set <- EDASeq::newSeqExpressionSet(counts = as.matrix(round(filtered_counts)),
         phenoData = data.frame(design, row.names = design$Run))
-    differences <- RUVSeq::makeGroups(design$group)
+    differences <- trxRuvsReplicateSets(design)
     # RUVSeq's SeqExpressionSet method calls counts() unqualified and finds it only with BiocGenerics on the search path
     # (the notebook attaches it through RUVSeq's Depends), so BiocGenerics is attached for this call and detached after.
     set_ruvs <- withr::with_package("BiocGenerics", RUVSeq::RUVs(set, cIdx = control_genes, k = k, scIdx = differences))
     ruvs_pdata <- Biobase::pData(set_ruvs)
     w_matrix <- ruvs_pdata[, paste0("W_", seq_len(k)), drop = FALSE]
-    design_groups_only <- stats::model.matrix(~ group, data = ruvs_pdata)
-    log_cpm_corrected <- limma::removeBatchEffect(log_cpm_tmm, covariates = w_matrix, design = design_groups_only)
+    log_cpm_corrected <- trxRemoveFactors(log_cpm_tmm, w_matrix, ruvs_pdata)
     list(W = w_matrix, ruvs_counts = BiocGenerics::counts(set_ruvs), log_cpm_ruvs = log_cpm_corrected, pdata = ruvs_pdata,
         control_source = TRX_CONTROL_SOURCE)
+}
+
+#' RUVs' replicate sets: the ordinary samples of each group (VAL-1257: a pooled or QC sample is in no set, so it adds
+#' nothing to the estimate and still gets factor values from its control genes).
+#' @noRd
+trxRuvsReplicateSets <- function(design) {
+    ordinary <- which(omicsDesignSampleRoles(design) == "sample")
+    # without marks the call is the earlier one (a factor keeps its level order, which fixes the signs of the factors)
+    if (length(ordinary) == nrow(design)) return(RUVSeq::makeGroups(design$group))
+    group <- design$group[ordinary]
+    sets <- RUVSeq::makeGroups(if (is.factor(group)) droplevels(group) else group)
+    sets[sets > 0] <- ordinary[sets[sets > 0]]
+    sets
+}
+
+#' The log values with the factors' effect taken out, for plots. The effect is estimated on the ordinary samples with
+#' the groups in the model and taken out of every sample; without marks this is `limma::removeBatchEffect`.
+#' @noRd
+trxRemoveFactors <- function(log_cpm, factors, design) {
+    ordinary <- omicsDesignSampleRoles(design) == "sample"
+    if (all(ordinary)) {
+        return(limma::removeBatchEffect(log_cpm, covariates = factors, design = stats::model.matrix(~ group, data = design)))
+    }
+    W <- as.matrix(factors)
+    W <- sweep(W, 2L, colMeans(W[ordinary, , drop = FALSE]))
+    groups <- stats::model.matrix(~ group, data = droplevels(as.data.frame(design)[ordinary, , drop = FALSE]))
+    fit <- limma::lmFit(log_cpm[, ordinary, drop = FALSE], cbind(groups, W[ordinary, , drop = FALSE]))
+    effect <- fit$coefficients[, ncol(groups) + seq_len(ncol(W)), drop = FALSE]
+    effect[is.na(effect)] <- 0
+    log_cpm - effect %*% t(W)
+}
+
+#' RUVg's factors estimated on the ordinary samples and given to every sample (`RUVSeq::RUVg`'s own steps: the log
+#' counts centred by gene, the singular vectors of the control genes). Without marks `RUVSeq::RUVg` itself is called.
+#' @noRd
+trxRuvg <- function(counts, control_genes, k, design) {
+    ordinary <- omicsDesignSampleRoles(design) == "sample"
+    if (all(ordinary)) return(RUVSeq::RUVg(counts, control_genes, k))
+    fit <- RUVSeq::RUVg(counts[, ordinary, drop = FALSE], control_genes, k)
+    Y <- t(log(counts + 1))
+    centre <- colMeans(Y[ordinary, , drop = FALSE])
+    decomposition <- svd(sweep(Y[ordinary, control_genes, drop = FALSE], 2L, centre[control_genes]))
+    used <- seq_len(ncol(fit$W))
+    W <- sweep(Y[, control_genes, drop = FALSE], 2L, centre[control_genes]) %*% decomposition$v[, used, drop = FALSE]
+    W <- sweep(W, 2L, decomposition$d[used], "/")
+    colnames(W) <- colnames(fit$W)
+    list(W = W)
 }
 
 #' RUVIII on the TMM logCPM (rmd:704-712), `M` from the group (the notebook's default) or from technical replicates.
@@ -185,7 +246,7 @@ trxRuviii <- function(log_cpm_tmm, design, control_genes, k, m_source = c("group
 #' of at least two runs (so the biological `replicates` number, shared across groups, is refused).
 #' @noRd
 trxRuviiiM <- function(design, m_source, technical_replicate_id) {
-    if (m_source == "group") return(ruv::replicate.matrix(as.character(design$group)))
+    if (m_source == "group") return(ruv::replicate.matrix(omicsRuvReplicateLabels(as.character(design$group), design)))
     refuse <- function(message) trxAbort(message, c("trx_ruviii_replicates_invalid", "trx_error"))
     column <- technical_replicate_id
     if (length(column) != 1L || is.na(column) || !column %in% names(design)) refuse("the technical-replicate column is absent")
@@ -193,8 +254,8 @@ trxRuviiiM <- function(design, m_source, technical_replicate_id) {
     if (anyNA(sets)) refuse(sprintf("the technical-replicate column '%s' has NA", column))
     spans <- tapply(as.character(design$group), sets, function(g) length(unique(g)))
     if (any(spans > 1L)) refuse(sprintf("replicate set(s) span two groups: %s", paste(names(spans)[spans > 1L], collapse = ", ")))
-    if (max(table(sets)) < 2L) refuse("no technical-replicate set has two or more runs")
-    ruv::replicate.matrix(sets)
+    if (max(table(sets[omicsDesignSampleRoles(design) == "sample"])) < 2L) refuse("no technical-replicate set has two or more runs")
+    ruv::replicate.matrix(omicsRuvReplicateLabels(sets, design))
 }
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -270,6 +331,7 @@ trxRuvDesignControls <- function(filtered_counts, design, ruv_design, control_id
                                  first_pass_min = NULL) {
     trxRuvCheckAlignment(filtered_counts, design)
     genes <- rownames(filtered_counts)
+    ordinary <- trxOrdinary(filtered_counts, design)
     controls <- function(control_genes, control_rule, method, unmatched = character(), list_sha256 = NA_character_) {
         list(control_genes = control_genes, control_rule = control_rule, method = method, unmatched = unmatched, list_sha256 = list_sha256)
     }
@@ -296,7 +358,8 @@ trxRuvDesignControls <- function(filtered_counts, design, ruv_design, control_id
         },
         first_pass_nulls = {
             requireOptionalPackage("edgeR", "the first pass of the RUV controls")
-            first_p <- trxPrelimPValues(trxFilteredDge(filtered_counts, design$group), stats::model.matrix(~ group, data = design))
+            first_p <- trxPrelimPValues(trxFilteredDge(ordinary$counts, ordinary$design$group),
+                stats::model.matrix(~ group, data = ordinary$design))
             # KIT-313: the controls are the genes with the largest first-pass p-values, at most the declared share of
             # them (`N - ceiling((1 - share) N)`, the earlier rule's rounding), RUVs with the groups as replicate sets;
             # without the share (a record made before) the earlier rule: share 0.75, no floor, RUVg.
@@ -376,12 +439,13 @@ trxRuvFactors <- function(filtered_counts, log_cpm_tmm, design, control_genes, k
         trxAbort(sprintf("%d control gene(s) are not in the filtered counts", sum(!control_genes %in% rownames(filtered_counts))),
             c("trx_ruv_controls_invalid", "trx_error"))
     }
-    residual_limit <- ncol(filtered_counts) - length(unique(as.character(design$group))) - 1L
+    ordinary <- omicsOrdinaryRows(design)
+    residual_limit <- nrow(ordinary) - length(unique(as.character(ordinary$group))) - 1L
     # KIT-314: with the declared batch in the model the limit is n - rank([groups, batch]) - 1, the same refusal class.
-    if (!is.null(batch_column)) residual_limit <- assertProtRuvBatchEstimable(design, "group")$residual_df - 1L
+    if (!is.null(batch_column)) residual_limit <- assertProtRuvBatchEstimable(ordinary, "group")$residual_df - 1L
     if (k > residual_limit) {
-        refuse_k(sprintf("%d runs in %d groups%s leave a residual degree of freedom for at most %d factor(s)", ncol(filtered_counts),
-            length(unique(as.character(design$group))), if (is.null(batch_column)) "" else " and the batch", max(residual_limit, 0L)),
+        refuse_k(sprintf("%d runs in %d groups%s leave a residual degree of freedom for at most %d factor(s)", nrow(ordinary),
+            length(unique(as.character(ordinary$group))), if (is.null(batch_column)) "" else " and the batch", max(residual_limit, 0L)),
             above_limit = TRUE)
     }
     if (k >= length(control_genes)) {
@@ -390,20 +454,20 @@ trxRuvFactors <- function(filtered_counts, log_cpm_tmm, design, control_genes, k
     uq <- trxUpperQuartileCounts(filtered_counts)
     # RUVs estimates the factors from the differences of the runs within a group; when there is none it fails on an
     # empty index (KIT-129 audit F-08).
-    runs_by_group <- split(seq_len(ncol(uq)), as.character(design$group))
+    runs_by_group <- split(which(omicsDesignSampleRoles(design) == "sample"), as.character(ordinary$group))
     if (method == "RUVs" && all(vapply(runs_by_group, \(runs) all(uq[, runs] == uq[, runs[[1L]]]), logical(1)))) {
         refuse_k("the runs of every group are identical, so their differences hold no unwanted variation")
     }
     fit <- if (method == "RUVs") {
-        RUVSeq::RUVs(uq, control_genes, k, RUVSeq::makeGroups(design$group))
+        RUVSeq::RUVs(uq, control_genes, k, trxRuvsReplicateSets(design))
     } else {
-        RUVSeq::RUVg(uq, control_genes, k)
+        trxRuvg(uq, control_genes, k, design)
     }
     # RUVSeq drops the factors whose singular value is below its tolerance without saying so.
     if (ncol(fit$W) != k) refuse_k(sprintf("RUVSeq::%s returned %d factor(s)", method, ncol(fit$W)))
     w_matrix <- data.frame(fit$W, row.names = design$Run)
     names(w_matrix) <- paste0("W_", seq_len(k))
     pdata <- cbind(pdata, w_matrix)
-    log_cpm_corrected <- limma::removeBatchEffect(log_cpm_tmm, covariates = w_matrix, design = stats::model.matrix(~ group, data = pdata))
+    log_cpm_corrected <- trxRemoveFactors(log_cpm_tmm, w_matrix, pdata)
     list(W = w_matrix, ruvs_counts = filtered_counts, log_cpm_ruvs = log_cpm_corrected, pdata = pdata)
 }

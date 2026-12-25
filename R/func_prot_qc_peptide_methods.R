@@ -104,6 +104,8 @@ setMethod( f="peptideIntensityFiltering"
                  call. = FALSE
                )
              }
+             quantity_values <- quantity_values[!theObject@peptide_data[[theObject@sample_id]] %in%
+               omicsExcludedRuns(theObject@design_matrix, theObject@sample_id)]
              valid_values <- quantity_values[is.finite(quantity_values)]
              min_peptide_intensity_threshold <- if (length(valid_values) == 0L) {
                0
@@ -205,6 +207,8 @@ setMethod( f = "removePeptidesWithMissingValuesPercent"
              message("   removePeptidesWithMissingValuesPercent: Calculating intensity threshold...")
              # Filter out non-numeric/invalid values for threshold calculation
              valid_values <- peptide_data[[norm_quantity_column]]
+             valid_values <- valid_values[!peptide_data[[theObject@sample_id]] %in%
+               omicsExcludedRuns(theObject@design_matrix, theObject@sample_id)]
              valid_values <- valid_values[!is.na(valid_values) & !is.nan(valid_values) & !is.infinite(valid_values)]
              
              if (length(valid_values) == 0) {

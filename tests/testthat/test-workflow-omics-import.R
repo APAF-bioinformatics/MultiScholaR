@@ -243,6 +243,9 @@ test_that("I2 the feature-table preview is today's lipid and metab preview (froz
 test_that("I2 the trx preview is today's trxImportPreview (frozen from d469cea3, KIT-116)", {
     for (dir in c(module_ci_trx_corpus(), module_ci_trx_fixture("counts_negative"))) {
         new <- previewTrxCountsImport(file.path(dir, "counts.tsv"))
+        # "(None)" is always offered now, which the frozen record of a table with a gene-name column predates.
+        expect_identical(new$updates$annotation$choices[[1L]], "")
+        new$updates$annotation$choices <- unname(new$updates$annotation$choices[-1L])
         expect_identical(omicsImportDigest(omicsImportPreviewRecord(new$headers, new$detected_format,
             new$format_confidence, new$import_result, new$updates$id, new$updates$annotation, NULL,
             new$assay_data, dir)), omicsImportFrozen_i2_trx[[basename(dir)]], info = dir)

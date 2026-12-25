@@ -85,11 +85,12 @@ setMethod(
             design_matrix <- theObject@design_matrix
             group_id <- theObject@group_id
             has_group_column <- group_id %in% names(design_matrix)
-            count_settings <- omicsIntensityFilterCountSettings(if (has_group_column) design_matrix[[group_id]],
+            count_settings <- omicsIntensityFilterCountSettings(if (has_group_column)
+                    omicsFilterGroupLabels(design_matrix, group_id, design_samples, theObject@sample_id),
                 raw_min_values, raw_min_groups, group_id, has_group_column)
             theObject <- updateParamInObject(theObject, config_min_values)
             theObject <- updateParamInObject(theObject, config_min_groups)
-            group_labels_of <- function(sample_cols) as.character(design_matrix[[group_id]])[match(sample_cols, design_samples)]
+            group_labels_of <- function(sample_cols) omicsFilterGroupLabels(design_matrix, group_id, sample_cols, theObject@sample_id)
         }
         # KIT-312: the supplied controls each assay's filter kept although they failed it.
         exempt_entries <- list()
@@ -122,8 +123,9 @@ setMethod(
             }
 
             # Extract intensity values for this assay
+            threshold_cols <- omicsOrdinarySamples(sample_cols, theObject@design_matrix, theObject@sample_id)
             all_intensity_values <- assay_table |>
-                dplyr::select(all_of(sample_cols)) |>
+                dplyr::select(all_of(threshold_cols)) |>
                 unlist()
 
             if (length(all_intensity_values) == 0 || all(is.na(all_intensity_values))) {
@@ -725,6 +727,12 @@ setMethod(
             if (is.null(correlation_results_raw)) {
                 # If calculation failed earlier, correlation_results_raw is NULL
                 return(NULL)
+            } else if (omicsDesignDeclaresRoles(theObject@design_matrix)) {
+                # VAL-1253: the marks say which samples are pooled or QC; no group name is read.
+                marked <- omicsExcludedRuns(theObject@design_matrix, sample_id_col_name)
+                correlation_results_filtered <- correlation_results_raw[
+                    !correlation_results_raw[[run_id_col_x]] %in% marked &
+                    !correlation_results_raw[[run_id_col_y]] %in% marked, ]
             } else if (!is.null(tech_rep_remove_regex_final) && tech_rep_remove_regex_final != "") {
                 # Ensure the replicate group column exists in the result before filtering
                 if (replicate_group_column_name %in% colnames(correlation_results_raw)) {
