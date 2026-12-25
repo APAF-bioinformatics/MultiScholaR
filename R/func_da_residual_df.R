@@ -196,8 +196,9 @@ daModelResidualDf <- function(design, formula, group_column = "group", batch_col
 daModelResidualDfPlanned <- function(design, formula, k, group_column = "group", batch_column = NULL,
                                      factor_pattern = DA_RESIDUAL_DF_FACTOR_PATTERN, removed_k = 0L,
                                      technical_replicate_id = NULL, samples = NULL) {
-    daModelResidualDf(design, formula, group_column, batch_column, factor_pattern, removed_k, technical_replicate_id,
-        samples, planned_k = max(0L, as.integer(k)))
+    # VAL-1257: pooled and QC samples are not in the differential model, nor are blank and empty ones.
+    daModelResidualDf(omicsOrdinaryRows(design), formula, group_column, batch_column, factor_pattern, removed_k,
+        technical_replicate_id, samples, planned_k = max(0L, as.integer(k)))
 }
 
 #' The record of an omics fit's own matrix (lipidomics, metabolomics, transcriptomics: the shared per-contrast kernel):
