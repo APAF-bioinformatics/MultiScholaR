@@ -93,6 +93,7 @@ ReadStudyParamsNew <- function(filepath) {
   sub_section <- NULL
   config_block <- NULL
   in_contrasts <- FALSE
+  repeated <- FALSE
   
   for (line in lines) {
     original_line <- line
@@ -107,12 +108,17 @@ ReadStudyParamsNew <- function(filepath) {
     # Detect main sections (e.g., "Basic Information:", "Git Information:")
     if (grepl(":$", line) && !grepl("^[[:space:]]", original_line)) {
       main_section <- trimws(sub(":$", "", line))
+      # A heading that returns (a settings group with the same title as an earlier section) is skipped, so it
+      # cannot empty or overwrite what the first one recorded.
+      repeated <- main_section != "Contrasts" && main_section %in% names(params)
+      if (repeated) next
       params[[main_section]] <- list()
       sub_section <- NULL
       config_block <- NULL
       in_contrasts <- (main_section == "Contrasts")
       next
     }
+    if (repeated) next
     
     # Detect sub-sections (e.g., "Parameters from Final S4 Object:")
     if (grepl(":$", line) && grepl("^[[:space:]]+", original_line)) {
@@ -292,7 +298,7 @@ ExtractStudyParametersTMT <- function(study_params) {
     protein_grouping_variable = s4_prot_rep_filt$grouping_variable %||% "group",
     
     # Protein accession cleanup parameters
-    accession_delimiter = s4_accession$delim %||% ";",
+    accession_delimiter = s4_accession$delim %||% accession_cleanup$"Delimiter Used" %||% NA,
     
     # Normalisation method
     normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% NA_character_,
@@ -382,7 +388,7 @@ SAMPLE DETAILS
 # UPDATED: Method details for TMT workflow - protein-level processing
 FormatMethodDetailsTMT <- function(numbers) {
   # Use TMT-specific parameters (FIXED: explicit NULL check for 0 values)
-  groupwise_cutoff <- MultiScholaR:::reportValue(numbers$groupwise_percentage_cutoff)
+  groupwise_cutoff <- MultiScholaR:::reportShareText(numbers$groupwise_percentage_cutoff)
   max_groups_cutoff <- numbers$max_groups_percentage_cutoff %||% NA
   intensity_cutoff_pct <- numbers$proteins_intensity_cutoff_percentile %||% NA
   norm_method <- numbers$normalisation_method %||% NA
@@ -418,14 +424,8 @@ FormatMethodDetailsTMT <- function(numbers) {
       "sequence length and alphabetical ordering"
     }
     
-    paste0("Protein groups containing multiple accessions (separated by '", 
-           numbers$accession_delimiter %||% ";", 
-           "' delimiters) were resolved by selecting the best representative protein based on ",
-           metadata_basis, 
-           ". Quantitative values for proteins within the same group were aggregated using the '",
-           numbers$accession_aggregation_method %||% "mean",
-           "' method", MultiScholaR:::reportAccessionCounts(numbers$accession_proteins_before,
-             numbers$accession_proteins_after), ".")
+    MultiScholaR:::reportAccessionAggregatedText(qc, metadata_basis, numbers$accession_delimiter,
+      numbers$accession_aggregation_method, numbers$accession_proteins_before, numbers$accession_proteins_after)
   })
   accession_cleanup_text <- MultiScholaR:::reportAccessionText(qc, accession_applied_text,
     numbers$accession_cleanup_applied)
@@ -595,7 +595,7 @@ FormatMethodDetailsTMT <- function(numbers) {
     if (protein_filter_done) "Proteins were then filtered on missing values within experimental groups. ", glue::glue(
     "{threshold_values_text} ",
     "Within each group a protein failed if the share of its values that were missing exceeded the allowed share, ",
-    "{groupwise_cutoff}% (shown rounded to three decimals); {cross_groups_text}")), "The protein missing-value filter",
+    "{groupwise_cutoff}; {cross_groups_text}")), "The protein missing-value filter",
     rule_if_unknown = TRUE)
   if (is.na(MultiScholaR:::reportStep(qc, "protein_intensity_filtered")$applied) &&
       !MultiScholaR:::reportRecorded(numbers$proteins_intensity_cutoff_percentile)) {
@@ -669,7 +669,8 @@ FormatRuvFactorsDesignRow <- function(qc_figures_dir = get0("report_qc_figures_d
 # UPDATED: Results function - focuses on correlation data (conditional on RUV status, same for TMT and DIA)
 FormatResults <- function(correlation_data,
                          figures_dir = file.path(results_dir, "protein_qc"),
-                         ruv_applied = TRUE) {
+                         ruv_applied = TRUE, norm_method = NA) {
+  centre_stage <- MultiScholaR:::reportNormalisedStageText(norm_method)
   ruv_state <- if (isTRUE(ruv_applied)) TRUE else if (isFALSE(ruv_applied)) FALSE else NA # KIT-227: NA = not recorded
   factors_row <- FormatRuvFactorsDesignRow() # KIT-327
   # KIT-055: the text describes what Figure 1 contains; it makes no claim about what this dataset's panels show.
@@ -679,7 +680,7 @@ FormatResults <- function(correlation_data,
 Quality Control  
 
 Figure 1 shows four quality-control views at three stages of processing: after log2 transformation
-(left column: panels a, d, g, j), after between-sample normalisation (centre column: b, e, h, k) and
+(left column: panels a, d, g, j), {centre_stage} (centre column: b, e, h, k) and
 after RUVIII-C correction (right column: c, f, i, l){factors_row$clause}.  
 • Principal component analysis (panels a-c): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
 • Principal component scores by group (panels d-f): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-c plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
@@ -708,7 +709,7 @@ by the analyst; this report draws no automated conclusion from them. ",
 Quality Control  
 
 Figure 1 shows four quality-control views at two stages of processing: after log2 transformation
-(left column: panels a, c, e, g) and after between-sample normalisation (right column: b, d, f, h).
+(left column: panels a, c, e, g) and {centre_stage} (right column: b, d, f, h).
 RUV-III correction was not applied to this dataset.  
 • Principal component analysis (panels a-b): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
 • Principal component scores by group (panels c-d): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-b plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
@@ -1240,12 +1241,12 @@ ReportQNoun <- function(numbers, plural = FALSE) {
 #' The definition of a significant feature (D21)
 ReportSignificanceSentence <- function(treat, q_value, features, q_noun = "q-value") {
   if (identical(treat$state, "treat") && !is.na(treat$cutoff)) {
-    return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
+    return(paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ", q_value,
       " and an absolute log2 fold change of at least ", treat$cutoff, "."))
   }
-  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ",
+  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ",
     q_value, "."))
-  paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
+  paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ", q_value,
     "; whether a fold-change threshold also applied is not recorded.")
 }
 
@@ -1548,7 +1549,8 @@ Main <- function() {
       method_details = paste0(FormatMethodDetailsTMT(analysis_results$numbers),
         if (is.character(analysis_results$numbers$record_defaults_note) && !is.na(analysis_results$numbers$record_defaults_note))
           analysis_results$numbers$record_defaults_note else ""),
-      results        = FormatResults(correlation_data, ruv_applied = analysis_results$numbers$ruv_applied %||% NA), # KIT-227: NA = not recorded
+      results        = FormatResults(correlation_data, ruv_applied = analysis_results$numbers$ruv_applied %||% NA, # KIT-227: NA = not recorded
+        norm_method = analysis_results$numbers$normalisation_method %||% NA),
       interpretation = FormatAnalystInterpretation(),
       de_details     = FormatDEDetails(analysis_results$numbers),
       de_summary     = de_summary_text,
@@ -1604,14 +1606,14 @@ if(file.exists(composite_qc_fig_path)) {
 # not draw). The run writes their letters and figures beside the combined QC figure when it builds it
 # (`<omic>_composite_QC_figure.placeholders`), and Copy carries the file beside the figure this report shows. No such
 # file, or no combined figure: nothing is printed and the report is as before.
-FormatPlaceholderPanels <- function(qc_figures_dir, omic_type) {
+FormatPlaceholderPanels <- function(qc_figures_dir, omic_type, norm_method = NA) {
   figure_path <- file.path(qc_figures_dir, paste0(omic_type, "_composite_QC_figure.png"))
   list_path <- file.path(qc_figures_dir, paste0(omic_type, "_composite_QC_figure.placeholders"))
   if (!file.exists(figure_path) || !file.exists(list_path)) return("")
   rows <- strsplit(readLines(list_path, warn = FALSE), "\t", fixed = TRUE)
   rows <- Filter(function(row) length(row) == 2L && nzchar(row[[1L]]), rows)
   if (!length(rows)) return("")
-  stages <- c(pre_norm = "after log2 transformation", post_norm = "after between-sample normalisation",
+  stages <- c(pre_norm = "after log2 transformation", post_norm = MultiScholaR:::reportNormalisedStageText(norm_method),
     ruv_corrected = "after RUVIII-C correction")
   kinds <- c(pca = "principal component analysis", density = "principal component scores by group", rle = "relative log expression",
     correlation = "Pearson correlation")
@@ -1630,7 +1632,8 @@ FormatPlaceholderPanels <- function(qc_figures_dir, omic_type) {
     " could not be drawn by the application; ", if (length(items) == 1L) "it shows" else "each shows",
     " a note giving the reason instead of the plot.")
 }
-qc_placeholder_text <- FormatPlaceholderPanels(report_qc_figures_dir, params$omic_type)
+qc_placeholder_text <- FormatPlaceholderPanels(report_qc_figures_dir, params$omic_type,
+    results_data$numbers$normalisation_method %||% NA)
 if (nzchar(qc_placeholder_text)) cat("\n\n", qc_placeholder_text, "\n\n", sep = "")
 ```
 

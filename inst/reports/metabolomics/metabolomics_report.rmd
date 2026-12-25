@@ -102,6 +102,7 @@ ReadStudyParamsNew <- function(filepath) {
   sub_section <- NULL
   config_block <- NULL
   in_contrasts <- FALSE
+  repeated <- FALSE
 
   for (line in lines) {
     original_line <- line
@@ -117,6 +118,10 @@ ReadStudyParamsNew <- function(filepath) {
     if (grepl(":$", line) && !grepl("^[[:space:]]", original_line)) {
       # Strip bullet prefix and trailing colon from section name
       main_section <- trimws(sub("^[-•*][[:space:]]*", "", sub(":$", "", line)))
+      # A heading that returns (a settings group with the same title as an earlier section) is skipped, so it
+      # cannot empty or overwrite what the first one recorded.
+      repeated <- main_section != "Contrasts" && main_section %in% names(params)
+      if (repeated) next
       d66_log("[D66] MAIN SECTION detected:", main_section, "\n")
       params[[main_section]] <- list()
       sub_section <- NULL
@@ -124,6 +129,7 @@ ReadStudyParamsNew <- function(filepath) {
       in_contrasts <- (main_section == "Contrasts")
       next
     }
+    if (repeated) next
 
     # Detect sub-sections
     if (grepl(":$", line) && grepl("^[[:space:]]+", original_line)) {
@@ -408,7 +414,7 @@ ExtractStudyParametersNew <- function(study_params) {
     total_metabolites = assay_info$"Total Unique Metabolites" %||% NA,
 
     # ITSD Normalization (use parse_yes_no for boolean conversion)
-    itsd_applied = parse_yes_no(itsd_info$"Applied", FALSE),
+    itsd_applied = parse_yes_no(itsd_info$"Applied", NA),
     itsd_method_type = itsd_info$"Method Type" %||% NA,
     itsd_aggregation = itsd_info$"Aggregation" %||% NA,
     itsd_removed = parse_yes_no(itsd_info$"ITSD Removed After Normalization", FALSE),
@@ -540,6 +546,8 @@ FormatMethodDetails <- function(numbers) {
       "{itsd_method} method with {itsd_agg} aggregation across ITSD features. ",
       "{removal_text}{itsd_feature_details}{itsd_note_text}"
     )
+  } else if (isTRUE(is.na(numbers$itsd_applied)) && !isTRUE(numbers$report_facts$record_present)) {
+    "Whether internal standard normalisation was applied is not recorded for this analysis."
   } else {
     "Internal standard normalisation was not applied."
   }
@@ -909,8 +917,9 @@ FormatDEDetails <- function(numbers) {
   q_noun <- ReportQNoun(numbers)
 
   # S4 parameters
-  ebayes_trend_val <- numbers$s4_ebayes_trend %||% NA
-  ebayes_robust_val <- numbers$s4_ebayes_robust %||% NA
+  # what the record says the DA ran with; the settings only when the record has nothing
+  ebayes_trend_val <- numbers$report_facts$ebayes_trend %||% numbers$s4_ebayes_trend %||% NA
+  ebayes_robust_val <- numbers$report_facts$ebayes_robust %||% numbers$s4_ebayes_robust %||% NA
   formula_string_val <- numbers$s4_formula_string %||% NA
 
   # KIT-236 (D20, D21): the fold-change threshold as it was tested (the record's model, else the DA UI block under
@@ -1028,6 +1037,8 @@ ReportRecordFacts <- function(design_matrix, study_params) {
   }
   da <- record$analyses$differential_abundance
   model <- da$model
+  if (is.logical(model$eBayes_trend)) facts$ebayes_trend <- model$eBayes_trend
+  if (is.logical(model$eBayes_robust)) facts$ebayes_robust <- model$eBayes_robust
   facts$treat_applied <- if (is.logical(model$treat_applied) && length(model$treat_applied) == 1L) model$treat_applied else NA
   facts$block_reason <- if (ReportKnown(model$block_reason)) as.character(model$block_reason) else NA_character_
   averaging <- model[["replicate_averaging", exact = TRUE]]
@@ -1235,12 +1246,12 @@ ReportQNoun <- function(numbers, plural = FALSE) {
 #' The definition of a significant feature (D21)
 ReportSignificanceSentence <- function(treat, q_value, features, q_noun = "q-value") {
   if (identical(treat$state, "treat") && !is.na(treat$cutoff)) {
-    return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
+    return(paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ", q_value,
       " and an absolute log2 fold change of at least ", treat$cutoff, "."))
   }
-  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ",
+  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ",
     q_value, "."))
-  paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
+  paste0("Differentially abundant ", features, " were those with ", if (startsWith(q_noun, "a")) "an " else "a ", q_noun, " below ", q_value,
     "; whether a fold-change threshold also applied is not recorded.")
 }
 

@@ -2,11 +2,26 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Reports state the accession cleanup's delimiter, method and protein-group counts from the analysis record, and a settings group with the same title as a section no longer empties that section.
+ * Reports say a zero was read as missing only for the import that did that; an older log2(x + 1) import is described as such, and RUVs genes are called filtered only when the expression filter ran.
+ * DIA reports name samples left out at the protein roll-up, and without a record no longer state the roll-up method or the batch-effect checks as facts.
+ * Lipidomics and metabolomics reports state the empirical Bayes settings the analysis ran with, say when internal standard normalisation is not recorded, and metabolomics reports give the number of significant metabolites. For that, Copy to Publication Directory for metabolomics now also copies the significant-metabolite counts and their figure.
+ * Reports no longer print NA, "(not recorded)%" or "a adjusted", and names with square brackets are printed as they are.
  * DRAFT WORDING FOR THE OWNER (report, differential abundance). Reports name the abundance matrix the model was fitted to; none calls it adjusted when nothing was corrected.
  * Reports no longer say a normalised matrix was used when RUV-III was not applied, and the lipidomics and metabolomics step counts leave out a normalisation step that applied no method.
  * Reports print the branch and commit only when they are recorded.
  * DRAFT WORDING FOR THE OWNER (report, FASTA). The protein annotation sentence names the supplied FASTA file and its header format instead of a standard database.
  * RNA-seq reports show no "Figure not available" line for a figure that was never due, and a RUV run with k = 0 is described as adding no factor.
+ * A report is no longer made without its settings when study_parameters.txt is open in another program: the page names the file and says to close it and make the report again.
+ * The message about an outdated Save now names the enrichment analysis, and after a stopped copy the Report button says to copy again.
+ * study_parameters.txt no longer lists a default normalisation method or RUV-III k that the analysis did not use.
+ * Transcriptomics: the copy log no longer marks the RUVIII before-and-after figure as failed when the export that makes it was not run.
+ * Proteomics: when a differential analysis is run again with settings used before, its record keeps the replicate correlation and replicate decision of that analysis, not of the last one run.
+ * Proteomics: opening a session file names a project file as differing, or a file as not restored, only when the session file holds that file.
+ * The summary page no longer says "Arguments saved" after the analysis has changed since the Save.
+ * The notice that study_parameters.txt was not written is shown only when writing it failed.
+ * Copying again after a report made without "Save Workflow Arguments" keeps the report's settings file for the same analysis; the placeholder file now says that Save was not pressed.
+ * Proteomics: opening a session file without protein counts no longer leaves the previous analysis's counts in place.
  * After reopening a session, running the same differential analysis again no longer makes 'Copy to Publication Directory' ask for a new Save (DIA, label-free, TMT).
  * A session file now brings back the protein counts, so that a Save after reopening keeps them in study_parameters.txt.
  * With 'Save Workflow Arguments' never pressed, the page no longer says that the arguments were saved after a copy or a report.

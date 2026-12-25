@@ -341,6 +341,8 @@ k227TrxText <- function(outcomes, side = "head") {
     env$no_ruv <- identical(env$ruv$ruv_applied, FALSE)
     # The head template also reads whether the RUV step is in the record (it is, here); the base chunk ignores this.
     env$ruv_recorded <- TRUE
+    # declared edit: "filtered genes" now needs the expression filter in the record (the base chunk ignores this)
+    env$facts <- list(complete = TRUE, states = "trx_expression_filtered", steps = list(list()))
     # The template's `value` (Project Setup chunk), verbatim.
     env$value <- function(x, digits = 4) if (is.null(x)) "not recorded" else if (is.numeric(x)) format(round(x, digits)) else as.character(x)
     exprs <- k227Exprs(k227Path("transcriptomics", "transcriptomics_report.rmd", side), "ruv-text")

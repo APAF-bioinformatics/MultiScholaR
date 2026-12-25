@@ -2064,7 +2064,8 @@ workflowRecordReportParameters <- function(record_path, params, study_params = l
         } else if (kind %in% c("software", "outcomes", "model")) {
             # A record without the field (written before KIT-038) leaves the report's own value, or "not recorded".
             if (is.null(params[[variable]])) params[[variable]] <- "not recorded"
-        } else if (!is.null(source$file) && is.null(file_params[[source$file[[1L]]]][[source$file[[2L]]]]) && !is.null(params[[variable]])) {
+        } else if (!is.null(source$file) && is.null(file_params[[source$file[[1L]]]][[source$file[[2L]]]]) && !is.null(params[[variable]]) &&
+            !all(is.na(params[[variable]]))) {
             shown <- c(shown, sprintf("%s = %s", variable, paste(format(params[[variable]]), collapse = ", ")))
         }
     }

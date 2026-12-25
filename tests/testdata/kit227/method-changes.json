@@ -165,12 +165,12 @@
    "new": "Samples with an unusually low number of identified peptides may be compromised due to \nissues in sample preparation, instrument performance, or other technical factors. \nIncluding such samples in downstream analysis could introduce bias and reduce the \nstatistical power to detect true biological differences. Whether the sample quality filter was applied is not recorded for this analysis."
   },
   {
-   "old": "Peptides appearing in only one replicate across all groups were also excluded to \nmaintain measurement reproducibility.",
-   "new": "Whether the peptide replicate filter was applied is not recorded for this analysis. Whether imputation of missing peptide values from technical replicates was applied is not recorded for this analysis."
+   "old": "Peptides appearing in only one replicate across all groups were also excluded to \nmaintain measurement reproducibility. Protein-level quantification was performed using \nthe IQ algorithm, implementing the maxLFQ algorithm to generate protein abundance \nvalues. Peptide intensities were aggregated into protein-level quantification without \nnormalisation at this stage, resulting in a protein quantification matrix with \nlog2-transformed intensity values for each protein across all samples.",
+   "new": "Whether the peptide replicate filter was applied is not recorded for this analysis. Whether imputation of missing peptide values from technical replicates was applied is not recorded for this analysis. How protein quantities were calculated is not recorded for this analysis. This workflow calculates them with the IQ algorithm (maxLFQ), without normalisation, as log2 values. \n\n**FASTA reference and protein accession cleanup**\n\nThe sequence database (FASTA) used for this analysis is not recorded."
   },
   {
-   "old": "Protein identifications were validated against the provided FASTA reference database.\n\n",
-   "new": "The sequence database (FASTA) used for this analysis is not recorded.\n\nWhether protein accession cleanup changed the protein identifiers is not recorded for this analysis. Whether Duplicate Removal was applied is not recorded for this analysis."
+   "old": "**FASTA reference and protein accession cleanup**\n\nProtein identifications were validated against the provided FASTA reference database.\n\n",
+   "new": "Whether protein accession cleanup changed the protein identifiers is not recorded for this analysis. Whether Duplicate Removal was applied is not recorded for this analysis."
   },
   {
    "old": "Using the protein intensity matrix, zero values were replaced with NA denoting \nthese are missing values. Protein filtering was then applied based on missing \nvalue patterns and intensity thresholds to ensure robust statistical analysis. \nIntensities below the 1st percentile of all \nintensities in the table were treated as missing. Within each experimental group a protein \nfailed if the share of its values that were missing exceeded the allowed share, 33.333% (shown rounded to three decimals); a protein was retained only if it passed in every experimental group. \nThe data matrix was then log (base 2) transformed and between-sample normalisation \nwere performed using the 'cyclicloess' method from the 'limma' R package \n(Ritchie et al., 2015).\n\n",
@@ -182,7 +182,7 @@
   },
   {
    "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, density boxplots, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups.",
-   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, box plots of the principal component scores, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+   "new": "Which batch-effect checks were run is not recorded for this analysis. This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
   }
  ],
  "DIANN-default_record": [
@@ -199,12 +199,12 @@
    "new": "Samples with an unusually low number of identified peptides may be compromised due to \nissues in sample preparation, instrument performance, or other technical factors. \nIncluding such samples in downstream analysis could introduce bias and reduce the \nstatistical power to detect true biological differences. Whether the sample quality filter was applied is not recorded for this analysis."
   },
   {
-   "old": "Peptides appearing in only one replicate across all groups were also excluded to \nmaintain measurement reproducibility.",
-   "new": "Whether the peptide replicate filter was applied is not recorded for this analysis. Whether imputation of missing peptide values from technical replicates was applied is not recorded for this analysis."
+   "old": "Peptides appearing in only one replicate across all groups were also excluded to \nmaintain measurement reproducibility. Protein-level quantification was performed using \nthe IQ algorithm, implementing the maxLFQ algorithm to generate protein abundance \nvalues. Peptide intensities were aggregated into protein-level quantification without \nnormalisation at this stage, resulting in a protein quantification matrix with \nlog2-transformed intensity values for each protein across all samples.",
+   "new": "Whether the peptide replicate filter was applied is not recorded for this analysis. Whether imputation of missing peptide values from technical replicates was applied is not recorded for this analysis. How protein quantities were calculated is not recorded for this analysis. This workflow calculates them with the IQ algorithm (maxLFQ), without normalisation, as log2 values. \n\n**FASTA reference and protein accession cleanup**\n\nThe sequence database (FASTA) used for this analysis is not recorded."
   },
   {
-   "old": "Protein identifications were validated against the provided FASTA reference database.\n\n",
-   "new": "The sequence database (FASTA) used for this analysis is not recorded.\n\nWhether protein accession cleanup changed the protein identifiers is not recorded for this analysis. Whether Duplicate Removal was applied is not recorded for this analysis."
+   "old": "**FASTA reference and protein accession cleanup**\n\nProtein identifications were validated against the provided FASTA reference database.\n\n",
+   "new": "Whether protein accession cleanup changed the protein identifiers is not recorded for this analysis. Whether Duplicate Removal was applied is not recorded for this analysis."
   },
   {
    "old": "Using the protein intensity matrix, zero values were replaced with NA denoting \nthese are missing values. Protein filtering was then applied based on missing \nvalue patterns and intensity thresholds to ensure robust statistical analysis. \nIntensities below the 1st percentile of all \nintensities in the table were treated as missing. Within each experimental group a protein \nfailed if the share of its values that were missing exceeded the allowed share, 33.333% (shown rounded to three decimals); a protein was retained only if it passed in every experimental group. \nThe data matrix was then log (base 2) transformed and between-sample normalisation \nwere performed using the 'cyclicloess' method from the 'limma' R package \n(Ritchie et al., 2015).\n\n",
@@ -216,7 +216,7 @@
   },
   {
    "old": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, density boxplots, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups.",
-   "new": "At each stage of the data normalisation, the samples were checked for batch effects \nusing principal component analysis (PCA) plot, box plots of the principal component scores, relative \nlog-expression (RLE) plots and the distribution of the Pearson correlation between \nreplicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
+   "new": "Which batch-effect checks were run is not recorded for this analysis. This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups. Whether the sample-correlation filter was applied is not recorded for this analysis."
   }
  ],
  "DIANN_limpa-file_only": [
