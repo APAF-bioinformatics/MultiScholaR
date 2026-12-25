@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux fix2: entry lanes and the failing files with lobstr, merged head",
+  "label": "ux2p-gui1",
+  "package_commit": "0d5bedd58397c989eafecb9f75e97c3c9c7ab2a6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-prot-qc-core.R",
+    "test-prot-norm-core.R",
+    "test-workflow-checkpoint-harness.R",
+    "test-workflow-saved-exports.R",
+    "test-gui-entry-proteomics.R",
+    "test-kit247-design-resave.R",
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lobstr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
