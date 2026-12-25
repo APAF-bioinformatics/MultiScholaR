@@ -1387,9 +1387,10 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     head <- readWorkflowHeadDesignForKeyCheck(manager)
     if (!is.null(head)) noteOmicsDesignReplicateKeyCollisionOnOpen(head$design, head$group_id, head$technical_replicate_id, head$run)
     if (!is.null(experiment_paths)) {
-        assertDIASessionDesignCurrent(view, experiment_paths$source_dir, imported$extra_references$data_cln, manager)
+        assertDIASessionDesignCurrent(view, experiment_paths$source_dir)
         manager$.context$session_results_differ <- diaNativeResultsDiffer(imported, experiment_paths)
         restoreDIANativeGuiFiles(imported, experiment_paths, view$config_list)
+        manager$.context$session_notices <- alignDIAEarlierSessionDesign(view, experiment_paths$source_dir)
     }
     manager$.context$experiment_paths <- experiment_paths
     previous <- workflow_data$state_manager
