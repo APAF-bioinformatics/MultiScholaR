@@ -1,0 +1,46 @@
+{
+  "requested_by": "ux fix2 session lane: app journeys on the repaired joined head, all omics; synthetic data",
+  "label": "ux2k-app",
+  "package_commit": "f27bbabe67455105b182954c3d55192609202248",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-d-e2e.R",
+    "test-ux-fix2-session-d-folder-e2e.R",
+    "test-ux-fix2-session-rna-renames-e2e.R",
+    "test-ux-fix2-omics-session-e2e.R",
+    "test-ux-fix2-rds-load-e2e.R",
+    "test-ux-fix2-session-prot-e2e.R",
+    "test-ux-fix-trx-session-e2e.R",
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-e2e-ux-fix2-session-newdata-dia.R",
+    "test-e2e-ux-fix2-session-newdata-limpa.R",
+    "test-e2e-ux-fix2-session-newdata-lfq.R",
+    "test-e2e-ux-fix2-session-newdata-tmt.R",
+    "test-e2e-ux-fix2-session-newdata-lipid.R",
+    "test-e2e-ux-fix2-session-newdata-metab.R",
+    "test-e2e-ux-fix2-session-newdata-rna.R",
+    "test-e2e-ux-fix2-designio-h-dia.R",
+    "test-e2e-ux-fix2-designio-h-lfq.R",
+    "test-e2e-ux-fix2-designio-h-limpa.R",
+    "test-e2e-ux-fix2-designio-h-tmt.R",
+    "test-e2e-ux-fix2-designio-i-n12.R",
+    "test-e2e-ux-fix2-designio-i-v092.R"
+  ],
+  "shards": 20,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
