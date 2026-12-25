@@ -49,3 +49,16 @@ test_that("the skip button of the correlation filter wraps its text (fails befor
         expect_match(button, "white-space: normal", fixed = TRUE, info = omic)
     }
 })
+
+test_that("the none-found internal standards figure is shown and not saved (fails before)", {
+    plots <- list(a = ggplot2::ggplot(), is_cv = omicsItsdNoneFigure())
+    dir <- withr::local_tempdir()
+    testthat::local_mocked_bindings(writeWorkflowOmicsFigure = function(filename, render, ...) file.create(filename))
+    suppressMessages(saveLipidFilteringPlots(plots, "step", dir, return_grid = FALSE))
+    expect_identical(list.files(dir), "step_a.png")
+    # Shown: the page's figure is built from every panel.
+    expect_length(returnLipidFilteringPlots(plots, return_grid = TRUE)$grobs, 2L)
+    # With standards found, both internal-standard figures are saved.
+    found <- list(is_cv = ggplot2::ggplot(), is_intensity = ggplot2::ggplot())
+    expect_named(omicsSavedFilteringPlots(found), c("is_cv", "is_intensity"))
+})

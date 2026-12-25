@@ -72,11 +72,11 @@ test_that("A1: the Undo button names its step, asks first and undoes on confirma
     app <- shinytest2::AppDriver$new(app_dir, name = "undo-guard", load_timeout = 60000)
     withr::defer(app$stop())
     label <- function() app$get_js("document.getElementById('undo_btn').textContent.trim()")
-    app$wait_for_js("document.getElementById('undo_btn').textContent.trim() === 'Undo last step (Sample Quality Filter)'", timeout = 20000)
+    app$wait_for_js("document.getElementById('undo_btn').textContent.trim() === 'Undo last step (Sample Quality)'", timeout = 20000)
     app$run_js("document.getElementById('undo_btn').click(); true")
     app$wait_for_js("!!document.getElementById('undo_btn_confirm')", timeout = 20000)
     expect_match(app$get_js("document.querySelector('.modal-body').textContent"),
-        "Undo Sample Quality Filter? The table goes back to how it was after Intensity Filter.", fixed = TRUE)
+        "Undo Sample Quality? The table goes back to how it was after Intensity Filter.", fixed = TRUE)
     expect_identical(app$get_js("document.getElementById('undone').textContent"), "undone 0")
     app$run_js("document.getElementById('undo_btn_confirm').click(); true")
     app$wait_for_js("document.getElementById('undone').textContent === 'undone 1'", timeout = 20000)

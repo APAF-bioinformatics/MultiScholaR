@@ -3,12 +3,12 @@
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
  * Lipidomics, metabolomics and proteomics: a sample correlation threshold that would remove every sample is now refused. Nothing changes, and the page gives the threshold asked, the number of samples and the highest correlation found.
- * Lipidomics and metabolomics: the internal-standard figures of quality control show the standards a run would use (the pattern in the annotation column, or the ID column when there is none), and say so when there are none. Before, they searched the ID column and could use built-in name patterns. No table changes.
+ * Lipidomics and metabolomics: the internal-standard figures of quality control show the standards a run would use (the pattern in the annotation column, or the ID column when there is none), and say so when there are none. Before, they searched the ID column and could use built-in name patterns. No figure file is saved then. No table changes.
 * Lipidomics and metabolomics, changes results where affected: the file for combining omics now finds internal standards by one rule, the annotation column, or the ID column when there is no annotation column. With an annotation column, a feature whose ID matches the pattern but whose annotation does not is no longer marked and stays in the integration. The file marks what the run used: when standards were ticked by hand, only those; else the rows named by a table's internal-standard flag column; else the pattern.
 * Lipidomics and metabolomics, changes results where affected: with internal-standard normalisation, a feature with a blank annotation cell is no longer dropped from the data.
  * Lipidomics and metabolomics: a refused correlation threshold is reported in one message, not two.
  * DIA: "Run Normalization & RUV" on a peptide table says what is missing and which steps to apply, in place of an internal error.
- * DIA: the undo and result texts name the steps as the Quality Control tabs do (Intensity Filter, Log2 Matrix).
+ * DIA: the undo and result texts name the steps as the Quality Control tabs do (Protein Evidence, Intensity Filter, Sample Quality, Replicate Filter, Imputation, Log2 Matrix).
  * Lipidomics and metabolomics: the processing history names the normalisation steps in plain words.
  * The text of the button that skips the correlation filter wraps inside the button.
  * DIA: after a precursor rollup made without the Q-value filter, Protein Evidence says that it cannot run and what to do, in place of ending in an error.

@@ -337,6 +337,7 @@ saveLipidFilteringPlots <- function(plot_list,
                                     return_grid = FALSE,
                                     publication_graphs_dir = NULL) {
     if (!is.null(actual_save_dir)) {
+        plot_list <- omicsSavedFilteringPlots(plot_list)
         message(sprintf("Proceeding to save plots to derived directory: %s", actual_save_dir))
         if (!dir.exists(actual_save_dir)) {
             dir.create(actual_save_dir, recursive = TRUE)

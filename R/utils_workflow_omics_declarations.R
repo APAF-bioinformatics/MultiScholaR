@@ -2755,6 +2755,14 @@ omicsItsdSearchFallsBack <- function() {
     !identical(getOption(marker$option), marker$earlier)
 }
 
+#' The filtering figures that are saved: all but the "none found" figure, which is shown on the page only (a project without
+#' internal standards saves no internal-standard file).
+#' @param plot_list The filtering figures by name; `is_intensity` is made whenever a standard was found.
+#' @noRd
+omicsSavedFilteringPlots <- function(plot_list) {
+    if (is.null(plot_list$is_intensity)) plot_list[names(plot_list) != "is_cv"] else plot_list
+}
+
 #' What an internal-standard figure says when no step holds any.
 #' @noRd
 omicsItsdNoneFigure <- function() {

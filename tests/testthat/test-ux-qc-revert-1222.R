@@ -10,7 +10,7 @@ uxFakeManager <- function(history) {
 uxHistory <- c("raw_data_s4", "qvalue_filtered", "precursor_rollup", "intensity_filtered", "sample_filtered")
 
 test_that("A1: the Undo button names what its own tab undoes", {
-    expect_identical(qcUndoLabel(uxFakeManager(uxHistory)), "Undo last step (Sample Quality Filter)")
+    expect_identical(qcUndoLabel(uxFakeManager(uxHistory)), "Undo last step (Sample Quality)")
     expect_identical(qcUndoLabel(uxFakeManager("raw_data_s4")), "Nothing to undo on this tab")
     expect_identical(qcUndoLabel(uxFakeManager(c("raw_data_s4", "something_else"))), "Undo last step")
     # S-1: the Q-value tab goes back to the imported data, whatever the head
@@ -25,11 +25,11 @@ test_that("A1: the Undo button names what its own tab undoes", {
 
 test_that("A1: the confirmation names and counts every state the undo discards", {
     manager <- uxFakeManager(uxHistory)
-    expect_identical(qcUndoConfirmText(manager), paste0("Undo Sample Quality Filter? The table goes back to how it was after ",
+    expect_identical(qcUndoConfirmText(manager), paste0("Undo Sample Quality? The table goes back to how it was after ",
         "Intensity Filter."))
     qvalue <- qcUndoConfirmText(manager, function(history) "raw_data_s4")
     expect_identical(qvalue, paste0("This undoes 4 steps (Q-value Filter, Precursor Rollup, Intensity Filter, ",
-        "Sample Quality Filter). The table goes back to the imported data."))
+        "Sample Quality). The table goes back to the imported data."))
     expect_null(qcUndoConfirmText(uxFakeManager("raw_data_s4")))
     # S-2: after normalisation the question counts the normalisation-tab states too
     normalised <- uxFakeManager(c(uxHistory, "imputed", "protein_s4_created", "normalized", "ruv_corrected", "correlation_filtered"))
@@ -41,7 +41,7 @@ test_that("A1: the confirmation names and counts every state the undo discards",
 })
 
 test_that("S-3: the text after an undo names the step, not the internal state", {
-    expect_identical(qcUndoDoneText("sample_filtered"), "Undone. The table is now at: Sample Quality Filter.")
+    expect_identical(qcUndoDoneText("sample_filtered"), "Undone. The table is now at: Sample Quality.")
     expect_identical(qcUndoDoneText("raw_data_s4"), "Undone. The table is now at: the imported data.")
     expect_identical(qcUndoDoneText("imported"), "Undone. The table is back at the previous step.")
 })
@@ -78,12 +78,12 @@ test_that("A12: the already-done refusal names the current step and the undo pre
     error <- uxApplied(uxHistory, "intensity_filtered")
     expect_s3_class(error, "prot_qc_step_applied")
     expect_identical(conditionMessage(error), paste0("Intensity Filter is already done; its result is on its tab. ",
-        "The table is now at: Sample Quality Filter. To redo it, press \"Undo last step\" 2 times, then apply it and the ",
+        "The table is now at: Sample Quality. To redo it, press \"Undo last step\" 2 times, then apply it and the ",
         "later steps again."))
     expect_match(conditionMessage(uxApplied(uxHistory, "sample_filtered")), "press \"Undo last step\" 1 time,", fixed = TRUE)
     # N-5: Q-value Filter undoes everything in one press on its own tab
     expect_identical(conditionMessage(uxApplied(uxHistory, "qvalue_filtered")), paste0("Q-value Filter is already done; ",
-        "its result is on its tab. The table is now at: Sample Quality Filter. To redo it, press \"Undo\" on its own tab ",
+        "its result is on its tab. The table is now at: Sample Quality. To redo it, press \"Undo\" on its own tab ",
         "(one press undoes it and everything after it), then apply it and the later steps again."))
 })
 
@@ -102,7 +102,7 @@ test_that("A12: the managed apply shows the refusal as a warning, not as an erro
     expect_false(protQcManagedApplyAllowed(workflow, "peptide intensity filter", "intensity_filtered", NULL, head = FALSE))
     expect_identical(seen$types, "warning")
     expect_false(grepl("Error applying", seen$text))
-    expect_match(seen$text, "The table is now at: Sample Quality Filter", fixed = TRUE)
+    expect_match(seen$text, "The table is now at: Sample Quality", fixed = TRUE)
 })
 
 uxManagedTimeout <- function() {
@@ -142,7 +142,7 @@ uxManagedTimeout <- function() {
         .package = "logger")
     shiny::testServer(function(input, output, session) {
         step <- installWorkflowManagedStep(session, input, workflow_data, "sample_filter", NULL, ui,
-            function(result) NULL, read_result = function(...) list(resultText = paste("Sample Quality Filter Applied Successfully\n", "=========================================\n", "Proteins remaining: 4210\n", "Samples remaining: 12\n"),
+            function(result) NULL, read_result = function(...) list(resultText = paste("Sample Quality Applied Successfully\n", "=========================================\n", "Proteins remaining: 4210\n", "Samples remaining: 12\n"),
                 stateReference = list(entity_id = "e1")))
         seen$step <- step
     }, {
