@@ -1,0 +1,19 @@
+{
+  "requested_by": "Re-check of the session repairs: RNA sessions through the file chooser; synthetic data",
+  "label": "auc4-trx-2",
+  "package_commit": "c9fa77a598391dcc5d340bd01941c2e3b0fb01ee",
+  "base_commit": "none",
+  "tests": [
+    "test-zz8-trx.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 170,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}

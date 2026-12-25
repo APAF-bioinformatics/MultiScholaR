@@ -1,0 +1,18 @@
+{
+  "requested_by": "Re-check of the session repairs: new imports and second runs after a load; synthetic data",
+  "label": "auc4-archive-2",
+  "package_commit": "ce83f59ad6677f60d3555d0161bf9926629e73cb",
+  "base_commit": "none",
+  "tests": [
+    "test-zz5-archive-lipid.R",
+    "test-zz5-archive-metab.R",
+    "test-zz9-lane-lipid.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
