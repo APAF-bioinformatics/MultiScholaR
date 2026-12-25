@@ -340,9 +340,8 @@ workflowRuvDesignSummary <- function(record) {
         list(t[["k_rule"]], if (!none) word("rule_", o$ruv_k_rule)),
         list(t[["k_typed"]], one(o$ruv_k_typed)),
         list(t[["k"]], if (!none) k),
-        list(t[["k_estimate"]], if (!is.null(estimate)) if (is.null(permutations)) sprintf(t[["k_estimate_value_uncounted"]],
-            estimate, one(o$ruv_k_seed) %||% "not recorded") else sprintf(t[["k_estimate_value"]], estimate,
-            one(o$ruv_k_seed) %||% "not recorded", permutations)),
+        list(t[["k_estimate"]], if (!is.null(estimate)) sprintf(t[["k_estimate_value"]], estimate, one(o$ruv_k_seed) %||% "not recorded",
+            permutations %||% "not recorded")),
         list(t[["controls"]], controls),
         list(t[["list"]], if (!is.null(listed)) sprintf(t[["list_value"]], listed, one(o$ruv_control_list_found) %||% "not recorded",
             one(o$ruv_control_list_sha256) %||% "not recorded")),
@@ -650,14 +649,10 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
             parameters = parameters, products = Filter(Negate(is.null), products),
             stored_as_object = isTRUE(record$legacy_object))
     }
-    # KIT-101 F-15: the design is the last assay state's; a result-class state after it (the enrichment) carries none.
-    assay_history <- Filter(function(state) !isTRUE(records[[state]]$data$class %in% workflowDeclaredClassNames("result")), history)
-    # A session loaded from an `.rds`: the RUV design its object records is a step of the record, after the loaded state,
-    # while that state is the last assay state: an import or a processing step after the load is another analysis.
+    # A session loaded from an `.rds`: the RUV design its object records is a step of the record, after the loaded state.
     for (binding in omicsDeclarationBindings()) {
         if (!identical(snapshot$workflow_type, toupper(binding$omic_type))) next
         for (i in rev(which(vapply(steps, function(step) identical(step$operation, "legacy"), logical(1))))) {
-            if (!identical(history[[i]], assay_history[[length(assay_history)]])) next
             loaded <- omicsLoadedRuvStep(binding, records[[history[[i]]]], context)
             if (is.null(loaded)) next
             step <- utils::modifyList(steps[[i]], list(operation = loaded$operation, outcomes = loaded$outcomes,
@@ -668,6 +663,8 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
             break
         }
     }
+    # KIT-101 F-15: the design is the last assay state's; a result-class state after it (the enrichment) carries none.
+    assay_history <- Filter(function(state) !isTRUE(records[[state]]$data$class %in% workflowDeclaredClassNames("result")), history)
     last <- if (length(assay_history)) records[[assay_history[[length(assay_history)]]]] else NULL
     design <- NULL
     if (!is.null(last$data$components$design_matrix)) {

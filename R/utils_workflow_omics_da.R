@@ -296,9 +296,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
                         sprintf("project '%s'", as.character(label))))
                 }
                 stamp <- session_data$export_timestamp
-                # The time the question names is the one the load message names; files are compared with a minute's grace.
-                dated <- inherits(stamp, "POSIXt")
-                saved <- min(c(file.mtime(path), if (dated) stamp + 60))
+                saved <- min(c(file.mtime(path), if (inherits(stamp, "POSIXt")) stamp + 60))
                 targets <- file.path(source_dir, names(staged))
                 changed <- targets[file.exists(targets) & !dir.exists(targets) & !unlist(Map(omicsSameDesignFile, targets, staged))]
                 files <- omicsRdsReplacedFiles(experiment_paths, binding$omic_type, saved)
@@ -306,15 +304,12 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
                 unsaved <- length(history) > 0L &&
                     !identical(manager$.context$trx_saved_generation, manager$.context$head$entity_id)
                 if ((unsaved || renamed || length(files)) && !replace) {
-                    when <- format(if (dated) stamp else saved, "%Y-%m-%d %H:%M")
-                    return(list(status = "confirm", replaces = length(files) > 0L, message = paste(c(if (renamed) sprintf(
+                    return(list(status = "confirm", message = paste(c(if (renamed) sprintf(
                         "This file records the project name '%s'; this project is '%s'.", as.character(label),
-                        as.character(open_project)), if (length(files)) sprintf(paste("This project holds files that are",
-                        "newer than the data saved %s or differ from it. Loading it moves those files into a folder named",
-                        "replaced_by_session_load in %s. Work that was not exported is lost."), when, source_dir) else
-                        if (unsaved) sprintf(paste("This project holds results or work that are not part of the data saved",
-                        "%s. Loading it replaces them, and work that was not exported is lost."), when), "Load it?"),
-                        collapse = " ")))
+                        as.character(open_project)), if (unsaved || length(files)) sprintf(paste("This project holds",
+                        "results, figures or work that are not part of the data saved %s. Loading it moves those files",
+                        "into a folder named replaced_by_session_load in %s. Work that was not exported is lost."),
+                        format(saved, "%Y-%m-%d %H:%M"), source_dir), "Load it?"), collapse = " ")))
                 }
             }
         }
@@ -339,10 +334,6 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             } else {
                 # KIT-071: a session from an older build adopts into a fresh owner on the bus (provenance `adopted`;
                 # KIT-072: a manager that is not an owner is refused).
-                if (length(session_data$ruv_control_list) && isS4(session_data$current_s4_object)) {
-                    session_data$current_s4_object@args$ruv_loaded_control_list <-
-                        trxCanonicalControlIds(session_data$ruv_control_list)
-                }
                 ingestWorkflowOmicsLegacySession(session_data, workflow_data,
                     workflow_data$state_manager$.context$experiment_paths$source_dir %||% dirname(path), binding$omic_type,
                     state_name = state_name, path = path)

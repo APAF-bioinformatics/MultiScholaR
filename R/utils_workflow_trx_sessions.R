@@ -992,20 +992,17 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
 
 #' Ask before a load sets files of the project aside, and load on agreement.
 #' @param load `function()` loading with the agreement.
-#' @param replaces Whether files of the project are moved: the dialog names a replacement only then.
 #' @noRd
-askOmicDaSessionReplace <- function(session, message, load, replaces = TRUE) {
+askOmicDaSessionReplace <- function(session, message, load) {
     previous <- session$userData$session_replace_observer
     if (!is.null(previous)) previous$destroy()
     session$userData$session_replace_observer <- shiny::observeEvent(session$input$confirm_replace_session, {
         shiny::removeModal()
         load()
     }, ignoreInit = TRUE, once = TRUE)
-    shiny::showModal(shiny::modalDialog(
-        title = if (replaces) "Replace this project's files?" else "Load this session?", shiny::tags$p(message),
+    shiny::showModal(shiny::modalDialog(title = "Replace this project's files?", shiny::tags$p(message),
         footer = shiny::tagList(shiny::modalButton("Cancel"),
-            shiny::actionButton(session$ns("confirm_replace_session"), if (replaces) "Load and replace" else "Load",
-                class = "btn-primary")),
+            shiny::actionButton(session$ns("confirm_replace_session"), "Load and replace", class = "btn-primary")),
         easyClose = FALSE))
 }
 

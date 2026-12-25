@@ -516,8 +516,6 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     addLog("Starting normalization pipeline...")
     finish <- function() {
         workflowData$ruv_run_failed <- FALSE
-        # This run replaces what a loaded `.rds` recorded of its own.
-        if (isTRUE(shiny::isolate(workflowData$session_norm_tab$ruv_inputs$from_rds))) workflowData$session_norm_tab <- NULL
         normData$plot_refresh_trigger <- normData$plot_refresh_trigger + 1
         # KIT-316: the run has finished; the RUV choice diagnostics of its result follow.
         normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
