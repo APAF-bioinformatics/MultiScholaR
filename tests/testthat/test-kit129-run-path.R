@@ -2478,6 +2478,18 @@ test_that("(VAL-1257 R1, R2) transcriptomics: pooled samples change neither a re
                 getWorkflowStateReference(accepted$owner))))
         expect_false(is.null(inputs))
         expect_false(any(pooled %in% colnames(inputs$assays$genes$values)))
+        # by value: the saved logCPM and factors at the ordinary samples
+        saved <- kit129Quiet(withWorkflowStateScope(accepted$owner, function() {
+            ruvs <- trxStateRuvs(accepted$owner, getWorkflowStateReference(accepted$owner))
+            list(log_cpm = trxSavedMatrix(accepted$owner, trxProductValue(accepted$owner, ruvs$logcpm)$log_cpm), W = as.matrix(ruvs$W))
+        }))
+        ordinary <- setdiff(colnames(saved$log_cpm), pooled)
+        genes <- inputs$assays$genes
+        expect_identical(genes$values, saved$log_cpm[, ordinary, drop = FALSE])
+        expect_identical(genes$run$ruv_values, saved$log_cpm[, ordinary, drop = FALSE])
+        expect_identical(genes$run$test_values, saved$log_cpm[rownames(genes$run$test_values), ordinary, drop = FALSE])
+        expect_identical(genes$run$terms, saved$W[ordinary, , drop = FALSE])
+        expect_identical(as.character(genes$design$Run), ordinary)
     })
 })
 
@@ -2552,4 +2564,54 @@ test_that("(VAL-1257 R2) the diagnostics' values and factor columns are those of
     ordinary <- design$sample_role == "sample"
     expect_identical(ruvFactorsDesignValue(W, design, "group", "Sample_ID"),
         ruvFactorsDesignValue(W[ordinary, , drop = FALSE], design[ordinary, ], "group", "Sample_ID"))
+})
+
+test_that("(VAL-1257 R2) DIA with limpa: the run's diagnostics hold the ordinary samples' values and factors", {
+    skip_if_not_installed("sva")
+    skip_if_not_installed("limpa")
+    skip_if_not_installed("fastlimpadpc")
+    sim <- kit129LimpaSimulate(129L, proteins = 120L, per_group = 5L, groups = 3L)
+    pooled <- sim$design$Run[sim$design$group == "C"]
+    sim$design$sample_role <- ifelse(sim$design$Run %in% pooled, "pooled", "sample")
+    sim$design$group[sim$design$Run %in% pooled] <- "Pool"
+    ordinary <- setdiff(sim$design$Run, pooled)
+    manager <- kit129LimpaManager(kit129Quiet(kit129LimpaQuantify(sim, "fastlimpadpc")))
+    parameters <- resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "all_features", ruv_k_rule = "user",
+        ruv_k = 1, ruv_k_seed = 77L)
+    run <- kit129Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceRuvCovariates(manager, getDIAStateReference(manager), parameters)
+        commit <- diaRuvCovariatesCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run
+    }))
+    corrected <- getWorkflowStateReference(manager)
+    read <- kit129Quiet(withDIAStateScope(manager, function() list(inputs = diaRuvDiagnosticsRunInputs(manager, corrected),
+        state = readDIAExecutionComponents(manager, corrected))))
+    assay <- read$inputs$assays$proteins
+    table <- as.data.frame(read$state@protein_quant_table)
+    values <- as.matrix(table[, ordinary])
+    rownames(values) <- as.character(table[[read$state@protein_id_column]])
+    expect_identical(colnames(assay$values), ordinary)
+    expect_equal(assay$values, values[rownames(assay$values), , drop = FALSE], tolerance = 0)
+    E <- read$state@args$limpa_dpc_quant_results$quantified_elist$E
+    expect_identical(assay$run$test_values, as.matrix(E)[, ordinary, drop = FALSE])
+    expect_identical(assay$run$terms, run$value$W[ordinary, , drop = FALSE])
+    expect_identical(as.character(assay$design$Run), ordinary)
+})
+
+# VAL-1257 (re-audit R5): the classic route's batch in the model.
+test_that("(VAL-1257 R5) classic proteomics, batch in the model: a batch of pooled samples only is not a refusal", {
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    design <- object@design_matrix
+    pooled <- design$Run %in% c("run_0006", "run_0012")
+    design$sample_role <- ifelse(pooled, "pooled", "sample")
+    design$group <- ifelse(pooled, "Pool", as.character(design$group))
+    design$tech_rep_group <- ifelse(pooled, design$Run, as.character(design$tech_rep_group))
+    design$batch <- ifelse(pooled, "b3", rep(c("b1", "b2"), length.out = nrow(design)))
+    object@design_matrix <- design
+    manager <- kit129ProtStore(object = object)
+    parameters <- c(kit129ProtParameters("skip", NULL), list(ruv_design = "batch_in_model", ruv_batch_column = "batch",
+        ruv_k_rule = "user", ruv_k_seed = 1L))
+    expect_no_error(kit129Quiet(withDIAStateScope(manager, function()
+        computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters))))
 })

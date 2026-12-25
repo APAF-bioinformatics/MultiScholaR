@@ -400,3 +400,30 @@ test_that("(re-audit low) the RNA test recommendation counts ordinary samples on
         slots = list(group_id = "group")), trxDaRecommendedTest = function(sizes, ...) sizes)
     expect_identical(trxDaRecommendation(list(contrasts_tbl = NULL), "~ 0 + group"), c(A = 3L, B = 5L))
 })
+
+test_that("(re-audit low) the two RNA messages for too large a k count the ordinary runs", {
+    set.seed(4L)
+    counts <- matrix(stats::rpois(500L, 50), 50L, dimnames = list(paste0("g", 1:50), paste0("s", 1:10)))
+    design <- data.frame(Run = colnames(counts), group = c(rep("A", 4), rep("B", 4), "Pool", "Pool"),
+        sample_role = c(rep("sample", 8), "pooled", "pooled"))
+    refused <- expect_error(trxRuvFactors(counts, log2(counts + 1), design, rownames(counts), 6L, "RUVs"),
+        class = "trx_ruv_k_unavailable")
+    expect_match(conditionMessage(refused), "8 runs in 2 groups leave a residual degree of freedom for at most 5 factor", fixed = TRUE)
+    testthat::local_mocked_bindings(trxRuvGrid = function(...) list(max_acceptable_k = 1L))
+    capped <- expect_error(trxChooseRuv(list(counts = counts, design = design), log2(counts + 1),
+        list(ruv_mode = "manual", manual_k = 3L, manual_percentage = 10, k_penalty_weight = 1)), class = "trx_ruv_k_above_cap")
+    expect_match(conditionMessage(capped), "manual k 3 is above the cap of 1 for 8 samples", fixed = TRUE)
+})
+
+test_that("(re-audit low) pooled samples inside an ordinary group do not count towards the rank test's group size", {
+    boundary <- as.integer(TRX_DA_RANK_MIN_GROUP)
+    n <- c(boundary - 1L, boundary)
+    design <- data.frame(Run = paste0("s", seq_len(sum(n) + 3L)), group = c(rep("A", n[[1L]]), rep("B", n[[2L]]), rep("A", 3L)),
+        sample_role = c(rep("sample", sum(n)), rep("pooled", 3L)))
+    testthat::local_mocked_bindings(readWorkflowOmicsMetadata = function(...) list(design_matrix = design,
+        slots = list(group_id = "group")))
+    contrasts <- data.frame(contrasts = "groupB-groupA", friendly_names = "B vs A", full_format = "B_vs_A=groupB-groupA")
+    refused <- expect_error(trxDaTestRefusal(NULL, NULL, list(da_test = "wilcoxon", formula_string = "~ 0 + group"), contrasts),
+        class = "da_rank_test_refused")
+    expect_match(conditionMessage(refused), "samples in a group", fixed = TRUE)
+})
