@@ -2,7 +2,8 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
- * A proteomics report now says so when the design has technical replicates and the results do not record how they were modelled, and that running the differential analysis again records it.
+ * A report is now made when only the analysis record cannot be made: its first line and the page say so.
+ * A proteomics report now says so when the design has technical replicates and the results do not record how they were modelled.
  * A report is no longer made without its settings when study_parameters.txt is open in another program: the page names the file and says to close it and make the report again.
  * The message about an outdated Save now names the enrichment analysis, and after a stopped copy the Report button says to copy again.
  * study_parameters.txt no longer lists a default normalisation method or RUV-III k that the analysis did not use.
