@@ -1,0 +1,24 @@
+{
+ "requested_by": "Independent fifth check of the design folder and session side: the same date column case on staging",
+ "label": "audit-designio-1225-e10",
+ "package_commit": "67f506cc0478433086f5c40b43f5b432197c0b43",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr5-dated-lfq.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

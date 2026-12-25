@@ -1,0 +1,25 @@
+{
+ "requested_by": "Independent fifth check of the design folder and session side: a design file with a date column imported over a saved design",
+ "label": "audit-designio-1225-e9",
+ "package_commit": "46f3b96d9978c8c1076363e0984081de0f0e2a2c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr5-dated-dia.R",
+  "test-e2e-apr5-dated-lfq.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
