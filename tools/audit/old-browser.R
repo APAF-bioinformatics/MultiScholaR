@@ -1,7 +1,7 @@
 lib <- file.path(Sys.getenv("RUNNER_TEMP", "/tmp"), "lib092")
 tree <- file.path(Sys.getenv("RUNNER_TEMP", "/tmp"), "msr092")
 dir.create(lib, showWarnings = FALSE)
-run <- function(command, args) stopifnot(system2(command, args) == 0L)
+run <- function(command, args) stopifnot(system2(command, args, stdout = FALSE, stderr = FALSE) == 0L)
 run("git", c("worktree", "add", "--detach", tree, "d53c93f670e247c435d436c92368bb0b0b5abfb5"))
 home <- setwd(tree)
 if (file.exists("src/build_dia_rsum.R") && !file.exists("inst/duckdb/linux_amd64/manifest.rds")) {
