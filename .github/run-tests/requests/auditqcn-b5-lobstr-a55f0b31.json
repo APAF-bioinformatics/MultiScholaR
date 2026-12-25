@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX review round two, independent audit of the quality-control and normalisation lane: wide test run at the final head",
+ "label": "uxfix2 qcnorm audit lobstr",
+ "package_commit": "a55f0b312503b9db6838293eb67fc7695da1fd37",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-workflow-checkpoint-harness.R",
+  "test-workflow-saved-exports.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
