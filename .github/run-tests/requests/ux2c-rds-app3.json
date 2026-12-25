@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 .rds app journeys, last rerun: the test read a hidden note and stopped early",
+  "label": "ux2c-rds-app3",
+  "package_commit": "2efbfc5813c3f58992c095a8da9184350abb9ef7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
