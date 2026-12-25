@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX normrefuse-b: guard and refusal tests on the merged head",
+  "label": "uxnormrefuseb-merged-quick",
+  "package_commit": "7320e15a7c4b534101a84268bd88aa15f5593976",
+  "base_commit": "none",
+  "tools_ref": "7320e15a7c4b534101a84268bd88aa15f5593976",
+  "tests": [
+    "test-omics-norm-state-guards.R",
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
