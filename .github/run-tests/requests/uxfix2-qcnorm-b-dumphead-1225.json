@@ -1,0 +1,31 @@
+{
+ "requested_by": "qcnorm",
+ "label": "uxfix2-qcnorm-b-dumphead-1225",
+ "package_commit": "69584ecc3d685c2ec288cc767ce4f1dd537d652f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/zz-state-dump.R",
+   "args": [],
+   "env": {
+    "NOT_CRAN": "true"
+   },
+   "out": "state-dump",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
