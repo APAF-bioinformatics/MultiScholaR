@@ -1,0 +1,30 @@
+{
+  "requested_by": "report re-audit: app and in-process report texts for every omic",
+  "label": "audrep probe6",
+  "package_commit": "6b38cc28901995c7664dca994ec9ba9fcb97a1cb",
+  "base_commit": "13051d9baad30f2ca1444f19b6cde3cde6cae1d7",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-qc-core.R",
+    "test-workflow-checkpoint-harness.R",
+    "test-workflow-ruv-pearson-diagnostic.R",
+    "test-tech-reps-limma.R",
+    "test-workflow-gui-diagnostic.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote",
+    "devtools",
+    "lobstr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
