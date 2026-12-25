@@ -1399,3 +1399,35 @@ test_that("VAL-1261: transcriptomics, a second Apply Filter is refused until Rev
     quiet(shiny::testServer(mod_trx_qc_filter_server, args = args(single), session$setInputs(apply_filter = 1L)))
     expect_identical(counts(manager), counts(single))
 })
+
+# Probe only: what a second press of Resolve Duplicates and of Remove Samples does.
+for (class in c("lipid", "metab")) {
+    test_that(paste("probe second press", class), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        seen <- k194Notes()
+        fx <- k194Fixture(file.path(root, "p"), class)
+        k194Defer(fx)
+        k194Revert(fx, until = paste0(fx$prefix, "_raw_data_s4"))
+        said <- character()
+        state <- function(label) said <<- c(said, sprintf("%s | history %s | dim %s | entity %s | said %s", label,
+            paste(k194History(fx), collapse = ","), paste(dim(k194Matrix(fx, NULL)), collapse = "x"),
+            substr(k194Ref(fx)$entity_id, 1L, 8L), paste(seen$notes, collapse = " / ")))
+        for (label in c("resolve 1", "resolve 2")) {
+            seen$notes <- character()
+            k194QcPress(fx, "resolve")
+            state(label)
+        }
+        gone <- colnames(k194Matrix(fx, NULL))[[1L]]
+        testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+        kit172Quiet(utils::capture.output(shiny::testServer(mod_omic_qc_samples_server, args = list(workflow_data = fx$workflow,
+            omic_type = fx$omic, experiment_label = "p", config = fx$config), {
+            for (press in 1:2) {
+                seen$notes <- character()
+                session$setInputs(samples_to_remove = gone, remove_samples = press)
+                state(paste("remove", press, gone))
+            }
+        })))
+        fail(paste(said, collapse = "\n"))
+    })
+}
