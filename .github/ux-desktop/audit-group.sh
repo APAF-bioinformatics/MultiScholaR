@@ -28,6 +28,7 @@ case "$1" in
     for r in dia metab; do go route forusb "$r" UX_SHORT=1; mkdir -p /mnt/usb/copied; rm -rf "/mnt/usb/copied/$r"; cp -r "$UX_WORK/projects/$r" "/mnt/usb/copied/$r"; go reopen copied "$r" UX_PROJ=/mnt/usb/copied UX_MINUTES=20; done ;;
   n-marks) for r in dia lfq; do go marks marks "$r" UX_MINUTES=44; done ;;
   n-omics) for r in lipid metab; do go marks marks "$r" UX_MINUTES=44; done ;;
+  n-why) go saveall saveall lipid UX_MINUTES=30; go saveall saveall metab UX_MINUTES=30 ;;
   n-save) go saveall saveall lipid UX_SCALE=300 UX_MINUTES=40; go saveall saveall metab UX_SCALE=300 UX_MINUTES=40; go saveall saveall trx UX_SCALE=20 UX_MINUTES=30 ;;
   r-dia) go marks marks dia UX_MINUTES=44; go repeat repeat dia ;;
   r-omics) for r in lipid metab; do go marks marks "$r" UX_MINUTES=44; done ;;

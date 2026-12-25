@@ -535,6 +535,7 @@ function workerLogs() {
   };
   for (const d of [HOME, L.WORK, os.tmpdir()]) walk(d, 0);
   log('worker logs found', String(found.length), found.slice(0, 3).map(rel));
+  for (const f of found) { const t = fs.readFileSync(f, 'utf8').split(/\r?\n/); const k = t.map((x, i) => (/DAVolcanoPlotGlimma|Glimma widget|No coefficient|No fit object|No data found|coefficients:/i.test(x) ? i : -1)).filter((i) => i >= 0); if (k.length) log('VOLCANO WORKER', path.basename(f), t.slice(Math.max(0, k[0] - 3), k[k.length - 1] + 8).map((x) => x.slice(0, 400)).slice(0, 60)); }
   found.slice(0, 4).forEach((p, i) => { try { fs.writeFileSync(path.join(L.OUT, `worker-${i + 1}.log`), fs.readFileSync(p, 'utf8').slice(-20000)); } catch (e) { log('worker log unreadable', e.message.slice(0, 200)); } });
 }
 

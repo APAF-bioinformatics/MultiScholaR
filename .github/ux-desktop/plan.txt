@@ -1,3 +1,3 @@
-linux: n-omics
+linux: n-why
 windows:
-# n-omics again: the first runner hung in apt (mechanics)
+# why the lipid and metabolite volcano pages are missing
