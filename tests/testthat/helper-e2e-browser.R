@@ -2211,8 +2211,9 @@ e2e_get_download <- function(
     ...
 ) {
   # The button is shown before Shiny gives it an address; until then a download has nothing to ask for.
-  e2e_wait_for_js(driver, sprintf("(document.getElementById(%s) || {}).href ? true : false",
-    encodeString(output_id, quote = '"')), timeout = 30000L)
+  # The attribute is read: the `href` property of a link whose address is still "" is the page's own address.
+  e2e_wait_for_js(driver, sprintf("!!(document.getElementById(%s) && document.getElementById(%s).getAttribute('href'))",
+    encodeString(output_id, quote = '"'), encodeString(output_id, quote = '"')), timeout = 30000L)
   path <- e2e_call_driver_method(driver, "get_download", output_id, ...)
   if (is.null(filename)) {
     return(path)

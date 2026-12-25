@@ -1396,6 +1396,8 @@ registerOmicDaBusyGate <- function(session, omic_type) {
 #' @noRd
 registerOmicDaPluginRunGate <- function(session, tab, workflowData) {
     shiny::observe({
+        # Read so that the state is sent again once the button is drawn: a message sent before that is lost.
+        session$input$run_da_analysis
         ready <- !is.null(tab$current_s4_object) && is.null(omicDaPluginRunBlocker(workflowData))
         tryCatch(shinyjs::toggleState(id = "run_da_analysis", condition = ready), error = function(e) NULL)
     })
