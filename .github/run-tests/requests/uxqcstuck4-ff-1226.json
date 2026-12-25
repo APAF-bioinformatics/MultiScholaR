@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX qc-stuck: fail-first of the corrected browser test",
+ "label": "uxqcstuck4-ff-1226",
+ "package_commit": "afe375d7b6a04bf3b07c8c3d726e9ec23f3c1591",
+ "base_commit": "none",
+ "tools_ref": "afe375d7b6a04bf3b07c8c3d726e9ec23f3c1591",
+ "tests": [
+  "test-ux-qc-stuck-browser.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
