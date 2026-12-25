@@ -76,7 +76,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = FALSE) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = nzchar(Sys.getenv("AUD_RUV_PANEL"))) # KIT-304: the lanes drive today's RUV radio
         library(MultiScholaR)
         run_app(test_mode = TRUE)
       }
@@ -85,7 +85,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = FALSE) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = nzchar(Sys.getenv("AUD_RUV_PANEL"))) # KIT-304: the lanes drive today's RUV radio
         pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
         run_app(test_mode = TRUE)
       }
@@ -2234,6 +2234,23 @@ e2e_with_failure_artifacts <- function(
 }
 
 e2e_stop_driver <- function(driver) {
+  try(audit_dump_hashes(), silent = FALSE)
   e2e_call_driver_method(driver, "stop", required = FALSE)
   invisible(NULL)
+}
+
+
+# Audit only: every table under the test's project folders, by content, before the app stops.
+audit_dump_hashes <- function() {
+  root <- tempdir()
+  files <- sort(list.files(root, pattern = "[.](tsv|tab|csv|xlsx)$", recursive = TRUE))
+  files <- files[grepl("/results/|/results_summary/|/scripts/|/integration/", files)]
+  mask <- function(x) gsub("[0-9]{8}_[0-9]{6}", "<T>", gsub("(native-export|dia-native-import|request)-[A-Za-z0-9]+", "<ID>",
+    gsub(paste0("-", Sys.getpid()), "", x)))
+  for (file in files) {
+    full <- file.path(root, file)
+    hash <- tryCatch(if (grepl("xlsx$", file)) digest::digest(lapply(openxlsx::getSheetNames(full), function(s)
+      openxlsx::read.xlsx(full, sheet = s))) else unname(tools::md5sum(full)), error = function(e) "unreadable")
+    cat("AUDHASH", mask(file), hash, "\n")
+  }
 }
