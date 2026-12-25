@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: fail-first of the dates app lanes on the previous head",
+  "label": "uxfix2-design-e-datesff",
+  "package_commit": "2887b7091f772d3f3ce1e63af50d9b452a52a624",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-dates.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-dates.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
