@@ -1,0 +1,206 @@
+library(testthat)
+
+# Audit corrections that only a real browser shows: tick boxes, a drop-down list and the file choosers. Made-up data.
+
+audit_app <- function(omic, desktop = FALSE) {
+  skip_if_no_e2e_browser()
+  package <- normalizePath(testthat::test_path("..", ".."))
+  launch <- function() {
+    setwd(app_root)
+    options(multischolar.test_mode = TRUE)
+    pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
+    if (desktop) {
+      # The desktop app's file chooser and path box, in place of the upload box of test mode.
+      namespace <- asNamespace("MultiScholaR")
+      unlockBinding("omicImportUsesShinyFiles", namespace)
+      assign("omicImportUsesShinyFiles", function() TRUE, envir = namespace)
+    }
+    run_app(test_mode = TRUE)
+  }
+  environment(launch) <- list2env(list(app_root = package, desktop = desktop), parent = globalenv())
+  driver <- shinytest2::AppDriver$new(app_dir = launch, name = paste0("ux-fix2-", omic), seed = 1L, timeout = 90000L,
+    load_timeout = 300000L, height = 1100L, width = 1440L,
+    options = list(multischolar.test_mode = TRUE, shiny.testmode = TRUE))
+  prefix <- switch(omic, metabolomics = "metab", lipidomics = "lipid", transcriptomics = "trx")
+  root <- tempfile("project")
+  dir.create(root)
+  root <- normalizePath(root)
+  e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
+  e2e_select_omics(driver, omic, timeout = 60000L)
+  e2e_complete_project_setup(driver, paste0("fx_", prefix), root, timeout = 60000L)
+  e2e_wait_for_selector(driver, paste0(prefix, "-tab-import"), timeout = 120000L)
+  id <- function(input) e2e_input_id(omic, "import", input)
+  # The test-mode state digest redraws every 250 ms, so the app is never idle for 500 ms.
+  settle <- function() Sys.sleep(3)
+  js <- function(code, ...) driver$get_js(sprintf(code, ...), timeout = 20000)
+  source_dir <- file.path(e2e_project_base_dir(root, paste0("fx_", prefix)), "scripts", omic)
+  list(driver = driver, id = id, js = js, settle = settle, source_dir = source_dir,
+    upload = function(path, slot = "assay1") {
+      e2e_upload_file(driver, id(paste0(slot, "_file_std")), path)
+      settle()
+    },
+    click = function(input) {
+      js("document.getElementById('%s').click(); true", id(input))
+      settle()
+    },
+    tick = function(group, value) {
+      js("document.querySelector('#%s input[value=\"%s\"]').click(); true", id(group), value)
+      settle()
+    },
+    ticked = function(group) unlist(js("Array.from(document.querySelectorAll('#%s input:checked')).map(e => e.value)", id(group))),
+    boxes = function(group) unlist(js("Array.from(document.querySelectorAll('#%s input')).map(e => e.value)", id(group))),
+    choose = function(input, value) {
+      js("$('#%s')[0].selectize.setValue('%s'); true", id(input), value)
+      settle()
+    },
+    send = function(input, value_json, event = FALSE) {
+      js("Shiny.setInputValue('%s', %s%s); true", id(input), value_json, if (event) ", {priority: 'event'}" else "")
+      settle()
+    },
+    text = function(input) js("(document.getElementById('%s') || {innerText: ''}).innerText.replace(/\\s+/g, ' ')", id(input)),
+    mapping = function() jsonlite::read_json(file.path(source_dir, "column_mapping.json"), simplifyVector = TRUE),
+    saved = function(assay) utils::read.delim(file.path(source_dir, paste0("data_cln_", assay, ".tab")), check.names = FALSE))
+}
+
+app_table <- function(samples, id = "Alignment ID", name = "Name", seed = 3L, n = 12L) {
+  set.seed(seed)
+  x <- stats::setNames(data.frame(sprintf("F%03d", seq_len(n)), paste("Compound", seq_len(n))), c(id, name))
+  for (s in samples) x[[s]] <- stats::rpois(n, 200)
+  x
+}
+
+app_write <- function(x, name, dir) {
+  path <- file.path(dir, name)
+  utils::write.table(x, path, sep = "\t", row.names = FALSE, quote = FALSE)
+  path
+}
+
+app_runs <- c("KO_1", "KO_2", "KO_3", "WT_1", "WT_2", "WT_3")
+
+test_that("B1, M1: after any new choice of a file the boxes show exactly what is imported", {
+  app <- audit_app("metabolomics")
+  on.exit(app$driver$stop(), add = TRUE)
+  dir <- tempfile("made-up")
+  dir.create(dir)
+  first <- app_write(app_table(c(app_runs, "Group_mean")), "means.tsv", dir)
+  copy <- app_write(app_table(c(app_runs, "Group_mean")), "means_copy.tsv", dir)
+  app$upload(first)
+  app$tick("sample_tick", "Group_mean")
+  expect_false("Group_mean" %in% app$ticked("sample_tick"))
+  for (again in c(first, copy)) {
+    app$upload(again)
+    ticked <- app$ticked("sample_tick")
+    app$click("process_import")
+    Sys.sleep(5)
+    expect_setequal(app$mapping()$sample_columns, tolower(ticked))
+    app$tick("sample_tick", "Group_mean")
+  }
+  # A browser sends nothing when the same file is picked again unless the box is emptied on the click.
+  app$upload(first)
+  app$js("$('#%s').triggerHandler('click'); true", app$id("assay1_file_std"))
+  expect_identical(app$js("document.getElementById('%s').value", app$id("assay1_file_std")), "")
+})
+
+test_that("Left-out number columns are unticked boxes, and a sample called like annotation can be ticked", {
+  app <- audit_app("metabolomics")
+  on.exit(app$driver$stop(), add = TRUE)
+  dir <- tempfile("made-up")
+  dir.create(dir)
+  app$upload(app_write(app_table(c("Reference_1", "Reference_2", "RT", "KO_1", "KO_2")), "reference.tsv", dir))
+  expect_setequal(app$boxes("extra_tick"), c("Reference_1", "Reference_2", "RT"))
+  expect_length(app$ticked("extra_tick"), 0L)
+  app$tick("extra_tick", "Reference_1")
+  app$click("process_import")
+  Sys.sleep(5)
+  expect_setequal(app$mapping()$sample_columns, c("reference_1", "ko_1", "ko_2"))
+})
+
+test_that("B3: choosing (None) for the gene names reaches the app", {
+  app <- audit_app("transcriptomics")
+  on.exit(app$driver$stop(), add = TRUE)
+  dir <- tempfile("made-up")
+  dir.create(dir)
+  named <- app_table(app_runs, "GeneID", "Symbol")
+  named$GeneName <- paste0("gene", seq_len(nrow(named)))
+  names(named)[2] <- "Note"
+  app$upload(app_write(named, "named.tsv", dir))
+  options <- unlist(app$js("Object.keys($('#%s')[0].selectize.options)", app$id("annotation_col")))
+  if (!"(none)" %in% options) {
+    # A table without a name column is where "(None)" is offered.
+    plain <- app_table(app_runs, "GeneID", "Name")
+    plain$Name <- NULL
+    app$upload(app_write(plain, "plain.tsv", dir))
+  }
+  app$choose("annotation_col", "KO_1")
+  app$choose("annotation_col", "(none)")
+  expect_identical(app$js("$('#%s').val()", app$id("annotation_col")), "(none)")
+  expect_match(app$text("validation_summary"), "No gene-name column is chosen", fixed = TRUE)
+  app$click("process_import")
+  Sys.sleep(5)
+  expect_true("KO_1" %in% toupper(app$mapping()$sample_columns))
+})
+
+test_that("M1: the desktop window and the path box read a corrected file again, also after Remove second file", {
+  app <- audit_app("metabolomics", desktop = TRUE)
+  on.exit(app$driver$stop(), add = TRUE)
+  dir <- tempfile("made-up")
+  dir.create(dir)
+  dir <- normalizePath(dir)
+  volumes <- shinyFiles::getVolumes()()
+  root <- names(volumes)[volumes == "/"][[1L]]
+  browse <- function(slot, path) {
+    parts <- c("", strsplit(sub("^/", "", path), "/")[[1L]])
+    app$send(paste0(slot, "_file"), sprintf('{"files":{"0":%s},"root":"%s"}', jsonlite::toJSON(parts), root))
+  }
+  type <- function(slot, path) app$send(paste0(slot, "_typed"), jsonlite::toJSON(path, auto_unbox = TRUE), TRUE)
+  samples <- function() app$boxes("sample_tick")
+
+  one <- app_write(app_table(app_runs), "one.tsv", dir)
+  type("assay1", one)
+  expect_setequal(samples(), app_runs)
+  app_write(app_table(c(app_runs, "Extra_1")), "one.tsv", dir)
+  type("assay1", one)
+  expect_setequal(samples(), c(app_runs, "Extra_1"))
+
+  two <- app_write(app_table(c(app_runs, "Extra")), "two.tsv", dir)
+  browse("assay1", two)
+  expect_setequal(samples(), c(app_runs, "Extra"))
+  app_write(app_table(app_runs), "two.tsv", dir)
+  browse("assay1", two)
+  expect_setequal(samples(), app_runs)
+
+  second <- app_write(app_table(app_runs, seed = 9L), "neg.tsv", dir)
+  browse("assay2", second)
+  app$click("remove_assay2")
+  browse("assay2", second)
+  expect_match(app$text("validation_summary"), "neg", fixed = TRUE)
+
+  # Changed on disk and not chosen again: Process reads it again and imports nothing.
+  app_write(app_table(app_runs, seed = 21L), "two.tsv", dir)
+  app$click("process_import")
+  Sys.sleep(5)
+  expect_false(file.exists(file.path(app$source_dir, "column_mapping.json")))
+  app$click("process_import")
+  Sys.sleep(5)
+  expect_identical(app$saved("LCMS_Pos")$ko_1, app_table(app_runs, seed = 21L)$KO_1)
+})
+
+test_that("F2: a column stays ticked after a table that used its name for the gene IDs", {
+  app <- audit_app("transcriptomics")
+  on.exit(app$driver$stop(), add = TRUE)
+  dir <- tempfile("made-up")
+  dir.create(dir)
+  by_id <- app_write(data.frame(KO_1 = c("a", "b"), KO_2 = 1:2), "byid.tsv", dir)
+  usual <- app_table(app_runs, "GeneID", "GeneName")
+  # F5: note whether the reading line is ever put on the page.
+  app$js(paste0("window.omicsSeen = false; new MutationObserver(function() { if (document.querySelector(",
+    "'.omics-reading')) window.omicsSeen = true; }).observe(document.body, {childList: true}); true"))
+  app$upload(by_id)
+  app$upload(app_write(usual, "usual.tsv", dir))
+  expect_setequal(app$ticked("sample_tick"), app_runs)
+  expect_true(app$js("window.omicsSeen"))
+  expect_identical(app$js("document.querySelectorAll('.omics-reading').length"), 0L)
+  app$click("process_import")
+  Sys.sleep(5)
+  expect_setequal(toupper(app$mapping()$sample_columns), app_runs)
+})
