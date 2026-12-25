@@ -1,0 +1,30 @@
+{
+ "requested_by": "Independent re-audit of the design folder: made-up projects written by staging 6fec0c6c",
+ "label": "audit-designio-1225-ost",
+ "package_commit": "7ea5431f03eb3813ebe016a2a238311b4fc03313",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr-make-lipid-canonical.R",
+  "test-e2e-apr-make-metab-lc.R",
+  "test-e2e-apr-make-prot-dia-limpa.R",
+  "test-e2e-apr-make-prot-dia.R",
+  "test-e2e-apr-make-prot-lfq.R",
+  "test-e2e-apr-make-prot-tmt.R",
+  "test-e2e-apr-make-trx-screen.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
