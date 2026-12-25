@@ -11,7 +11,7 @@ test_that("a session file of another project, or of no recorded project outside 
     }
     other <- write(file.path(source_dir, "other.rds"), experiment_label = "trial B")
     expect_identical(sessionOriginQuestion(other, "open", source_dir), paste(
-        "This saved data comes from another project, 'trial B' (saved on 2026-12-20 14:05).",
+        "This saved data records the project name 'trial B' (saved on 2026-12-20 14:05).",
         "Loading it brings its data into the open project 'open'."))
     expect_null(sessionOriginQuestion(write(file.path(source_dir, "own.rds"), experiment_label = "open"), "open", source_dir))
     expect_null(sessionOriginQuestion(write(file.path(source_dir, "old.rds")), "open", source_dir))

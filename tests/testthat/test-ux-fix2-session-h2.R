@@ -84,7 +84,9 @@ for (omic in c("lipidomics", "metabolomics")) {
       before <- h2Tree(second)
       loaded <- h2Load(case, second, file, replace = TRUE)
       expect_identical(loaded$result$status, "error")
-      expect_identical(loaded$result$message, trxSessionRefusalTexts(omic)$different)
+      # An `.rds` records no project identity: the refusal says only what is known.
+      expect_identical(loaded$result$message, if (identical(route, "rds"))
+        sprintf(trxSessionRefusalTexts(omic)$unknown, "project 'Owner test'") else trxSessionRefusalTexts(omic)$different)
       expect_identical(h2Tree(second), before)
     })
 

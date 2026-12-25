@@ -275,7 +275,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     saveRDS(omicsSessionLegacyList(case, object = case$other), wrong)
     refused <- omicsSessionOpen(case, workflow, new.env(parent = emptyenv()), wrong, session)
     expect_identical(refused$status, "error")
-    expect_match(refused$errorMessage, "session holds a", fixed = TRUE)
+    expect_match(refused$errorMessage, paste("does not hold a", omic, "analysis"), fixed = TRUE)
     expect_identical(workflow$state_manager, adopted)
     # KIT-072: a manager that is not an owner is refused by name.
     double <- list2env(list(state_manager = list(saveState = function(...) NULL)))

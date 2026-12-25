@@ -139,17 +139,23 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
         }) |> purrr::set_names(names(assays))
     }
     # What the run used; the tab's controls only where no run is recorded.
-    used <- function(name) normData$ruv_run_inputs[[name]] %||% input[[name]]
+    # A session loaded from an `.rds` and not normalised since: what that file recorded, "not recorded" where it holds
+    # nothing; the tab's controls show defaults then, which are not what was run.
+    from_rds <- isTRUE(normData$ruv_run_inputs$from_rds)
+    used <- function(name) normData$ruv_run_inputs[[name]] %||% if (from_rds) "not recorded" else input[[name]]
     session <- c(list(
         r6_current_state_name = current_state_name, current_s4_object = if (!managed) current_s4,
         contrasts_tbl = workflowData$contrasts_tbl, design_matrix = workflowData$design_matrix, config_list = workflowData$config_list,
-        itsd_selections = normData$itsd_selections, ruv_optimization_results = normData$ruv_optimization_results,
+        itsd_selections = if (from_rds) normData$rds_record$itsd_selections else normData$itsd_selections, ruv_optimization_results = normData$ruv_optimization_results,
         correlation_results = normData$correlation_results, assay_names = normData$assay_names,
         export_timestamp = exportTimestamp, omic_type = binding$omic_type, experiment_label = experimentLabel,
-        normalization_method = used("norm_method"), ruv_mode = omicNormEffectiveRuvMode(omicNormRuvInput(input, workflowData), binding$omic_type), itsd_applied = used("apply_itsd"),
-        itsd_aggregation = if (isTRUE(used("apply_itsd"))) used("itsd_aggregation") else NA,
+        normalization_method = used("norm_method"), ruv_mode = if (from_rds) normData$ruv_run_inputs$ruv_mode_recorded else
+            omicNormEffectiveRuvMode(omicNormRuvInput(input, workflowData), binding$omic_type), itsd_applied = used("apply_itsd"),
+        itsd_aggregation = if (isTRUE(used("apply_itsd"))) used("itsd_aggregation") else
+            if (identical(used("apply_itsd"), "not recorded")) "not recorded" else NA,
         # KIT-172: the offset the log step used (the record's; the tab no longer renders the field).
-        log_offset = omicNormRecordedLog2Offset(manager, binding$prefix) %||% input$log_offset %||% NA,
+        log_offset = omicNormRecordedLog2Offset(manager, binding$prefix) %||%
+            if (from_rds) used("log_offset") else input$log_offset %||% NA,
         correlation_threshold = used("min_pearson_correlation_threshold"), ruv_grouping_variable = used("ruv_grouping_variable"),
         feature_counts = feature_counts),
         stats::setNames(list(workflowData[[export$counts_field]]), export$counts_field),
@@ -169,8 +175,10 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
     if (length(workflowData$ruv_control_list)) session$ruv_control_list <- workflowData$ruv_control_list
     # KIT-326: the k a RUV-III run with a declared design removed, per assay (that run leaves `ruv_optimization_results` empty, so
     # the export summary read "RUV skipped or not applied" after a correction). Only when there is one.
-    applied <- Filter(function(assay) isTRUE(assay$applied), normData$ruv_design_result$assays)
-    if (length(applied)) session$ruv_design_applied <- lapply(applied, function(assay) list(k = assay$k))
+    applied <- lapply(Filter(function(assay) isTRUE(assay$applied), normData$ruv_design_result$assays),
+        function(assay) list(k = assay$k))
+    if (from_rds && !length(applied)) applied <- normData$rds_record$ruv_design_applied
+    if (length(applied)) session$ruv_design_applied <- applied
     session
 }
 
@@ -198,6 +206,7 @@ omicsItsdOutcomeOfState <- function(object) {
 #' @noRd
 omicsItsdSummaryText <- function(sessionData) {
     outcome <- sessionData$itsd_outcome_per_assay
+    if (identical(sessionData$itsd_applied, "not recorded")) return("not recorded")
     if (!isTRUE(sessionData$itsd_applied) || is.null(outcome)) return(ifelse(isTRUE(sessionData$itsd_applied), "Yes", "No"))
     reasons <- c(no_standard_matched = "no internal standard matched", no_pattern_column = "no annotation column to search",
         no_standard_selected = "no internal standard selected")

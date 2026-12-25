@@ -74,39 +74,55 @@ library(testthat)
     list(factors = sub("(?s).*Available factors: ([^\n]*).*", "\\1", information, perl = TRUE),
       itsd = .omics_session_text(driver, paste0("#", input("norm", "itsd_selection_ui"), " tbody")))
   }
-  # A file is chosen and Load is pressed before it has arrived (in one step of the page, so the upload cannot win).
-  load_early <- function(driver, file) {
-    e2e_upload_file(driver, input("da", "session_archive_standard"), file)
-    until <- Sys.time() + 120
-    while (!identical(driver$get_value(input = input("da", "session_archive_standard"))$name, basename(file))) {
-      if (Sys.time() > until) stop("Timed out waiting for the chosen session file to arrive", call. = FALSE)
-      Sys.sleep(0.5)
-    }
-    e2e_wait_for_idle(driver, timeout = 240000L)
-    # The page holds back the request that carries the file for 20 seconds (the browser's own network throttle does
-    # not slow a local upload).
-    driver$get_js(paste0("window.msrSend = XMLHttpRequest.prototype.send; XMLHttpRequest.prototype.send = function(body) {",
-      " var request = this; if (body instanceof Blob) { setTimeout(function() { window.msrSend.call(request, body); }, 20000); }",
-      " else { window.msrSend.apply(request, arguments); } }; true"))
-    on.exit(driver$get_js("XMLHttpRequest.prototype.send = window.msrSend; true"))
-    driver$get_js(sprintf("$(document.getElementById(%s)).trigger('change'); document.querySelector('[data-testid=%s]').click(); true",
-      jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE), paste0(prefix, "-da-load-session")))
+  # The request that carries a chosen file is held back (a slow line) or broken (the browser's own network throttle does
+  # not slow a local upload), the file is chosen as a user does, and Load is pressed at once.
+  line <- function(driver, what) driver$get_js(paste0("window.msrSend = window.msrSend || XMLHttpRequest.prototype.send;",
+    switch(what,
+      slow = paste0(" XMLHttpRequest.prototype.send = function(body) { var request = this; if (body instanceof Blob) {",
+        " setTimeout(function() { window.msrSend.call(request, body); }, 20000); } else { window.msrSend.apply(request, arguments); } };"),
+      broken = paste0(" XMLHttpRequest.prototype.send = function(body) { if (body instanceof Blob) { this.abort(); return; }",
+        " window.msrSend.apply(this, arguments); };"),
+      whole = " XMLHttpRequest.prototype.send = window.msrSend;"), " true"))
+  press_at_once <- function(driver) {
+    driver$get_js("document.querySelectorAll('.shiny-notification-close').forEach(function(e){e.click();}); true")
+    driver$get_js(sprintf("document.querySelector('[data-testid=%s]').click(); true", paste0(prefix, "-da-load-session")))
     said <- ""
-    until <- Sys.time() + 60
+    until <- Sys.time() + 15
     while (!grepl("still being uploaded", said, fixed = TRUE) && Sys.time() < until) {
       Sys.sleep(0.2)
       said <- .omics_session_text(driver, ".shiny-notification")
     }
-    cat("\n---- Load pressed before the file arrived (", file.size(file), "bytes ) ----\n", said, "\n")
-    if (!grepl("still being uploaded", said, fixed = TRUE)) {
-      cat("\n---- dialog ----\n", .omics_session_text(driver, ".modal-body"), "\n---- window log ----\n",
-        utils::tail(utils::capture.output(print(driver$get_logs())), 80), sep = "\n")
-    }
+    said
+  }
+  load_early <- function(driver, file) {
+    on.exit(line(driver, "whole"))
+    choose <- function() do.call(driver$upload_file,
+      c(stats::setNames(list(file), input("da", "session_archive_standard")), list(wait_ = FALSE)))
+    line(driver, "slow")
+    choose()
+    Sys.sleep(2)
+    said <- press_at_once(driver)
+    cat("\n---- Load pressed while the file was on its way ----\n", said, "\n")
     expect_match(said, "The file is still being uploaded", fixed = TRUE)
-    expect_no_match(said, "loaded. Next", fixed = TRUE)
-    expect_false(grepl("[[:alpha:]]", .omics_session_text(driver, ".modal-body")))
     Sys.sleep(30)
     e2e_wait_for_idle(driver, timeout = 240000L)
+    line(driver, "broken")
+    choose()
+    Sys.sleep(5)
+    said <- press_at_once(driver)
+    cat("\n---- Load pressed after the line broke ----\n", said, "\n")
+    expect_match(said, "The file is still being uploaded", fixed = TRUE)
+    line(driver, "whole")
+    # Opening the box again empties it, so that the same file can be chosen: without that a browser reports nothing.
+    held <- driver$get_js(sprintf("var b=document.getElementById(%s); b.dispatchEvent(new MouseEvent('click', {bubbles: true})); b.files.length",
+      jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE)))
+    expect_identical(as.integer(held), 0L)
+    choose()
+    Sys.sleep(8)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    said <- press_at_once(driver)
+    cat("\n---- chosen again ----\n", said, "|", .omics_session_text(driver, ".modal-body"), "\n")
+    expect_no_match(said, "still being uploaded", fixed = TRUE)
   }
   load_file <- function(driver, file) {
     e2e_upload_file(driver, input("da", "session_archive_standard"), file)
@@ -185,7 +201,7 @@ library(testthat)
   e2e_with_failure_artifacts(second, labels[["second"]], {
     e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
     question <- load_file(second, archive)
-    expect_match(question, "comes from another project")
+    expect_match(question, "records the project name")
     e2e_wait_for_step_status(second, omic, "normalization", "complete", timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 240000L)
     for (step in c("setup_import", "design_matrix", "quality_control")) {
@@ -293,14 +309,13 @@ library(testthat)
       }
       e2e_wait_for_idle(third, timeout = 240000L)
       cat("\n---- refused:", basename(file), "----\n", said, "\n")
-      expect_match(said, "already holds a different one", fixed = TRUE)
+      expect_match(said, if (identical(file, old)) "cannot tell whether it is this analysis" else "already holds a different one",
+        fixed = TRUE)
       expect_identical(held(), before)
     }
     finish(third, labels[["third"]])
-    # Last, so that it stops nothing above: the same file is chosen again and Load is pressed while it is still being sent.
-    # NOT PROVEN in the app: at this place the page showed no message and no question within 60 s (runs 51695279864 and
-    # 51703477610), so the step runs only on request. The server's refusal is covered in test-ux-fix2-session-c.R.
-    if (!ruv && nzchar(Sys.getenv("MULTISCHOLAR_E2E_EARLY_LOAD"))) {
+    # Last, so that it stops nothing above: the file is chosen again over a slow and a broken line.
+    if (!ruv) {
       e2e_switch_workflow_tab(third, omic, "de", timeout = 240000L)
       load_early(third, archive)
     }

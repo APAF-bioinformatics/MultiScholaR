@@ -244,6 +244,9 @@ sessionUploadingText <- function() "The file is still being uploaded. Wait until
 #' @noRd
 sessionUploadWatchScript <- function() {
   paste0(
+    # A browser reports no choice when the file chosen is the one the box already holds, so after a broken upload the
+    # same file could not be chosen again: the box is emptied when it is opened.
+    "$(document).on('click', 'input[type=file][id$=\\'session_archive_standard\\']', function() { this.value = ''; });\n",
     "$(document).on('change', 'input[type=file][id$=\\'session_archive_standard\\']', function() {\n",
     "  if (this.files && this.files.length && window.Shiny && Shiny.setInputValue) {\n",
     "    Shiny.setInputValue(this.id + '_chosen', Date.now(), {priority: 'event'});\n",

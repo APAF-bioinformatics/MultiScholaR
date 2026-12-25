@@ -496,8 +496,8 @@ tickOmicsSessionSteps <- function(workflowData, saved_status = NULL) {
 trxSessionRefusalTexts <- function(omic_type = "transcriptomics") {
     endings <- if (identical(omic_type, "transcriptomics")) ".msdia.tar)" else ".msdia.tar or .rds)"
     list(
-        none = paste("No exported session was found in this project folder. Press 'Export Normalized Data' on the",
-            "Normalization tab first, or choose a saved session file (ending", endings, "above."),
+        none = paste0("No exported session was found in this project folder. Press 'Export Normalized Data' on the ",
+            "Normalization tab first, or choose a saved session file above (ending ", sub(")$", "", endings), ")."),
         damaged = paste("The session file could not be read as a complete MultiScholaR session, so it was not loaded. The",
             "open project is unchanged. Check the free disk space. Then choose another file ending", endings,
             "or export the session again."),
@@ -514,8 +514,24 @@ trxSessionRefusalTexts <- function(omic_type = "transcriptomics") {
         different = paste("This session was saved from another analysis, and this project already holds a different one, so",
             "it was not loaded and nothing was changed. Press 'Start another project' (or open an empty project), then load",
             "the session there."),
+        foreign = paste("This saved file does not hold a %s analysis, so it was not loaded. The open project is unchanged.",
+            "Choose another saved session file."),
+        unknown = paste("This file records %s. MultiScholaR cannot tell whether it is this analysis, and this project",
+            "already holds one, so it was not loaded and nothing was changed. To open it, press 'Start another project'",
+            "(or open an empty project) and load it there."),
         linked = paste("A folder or file inside this project is a link to another place (%s), so the session was not loaded",
             "and nothing was changed. Replace the link with an ordinary folder or file, or load into another project."))
+}
+
+#' What a failure to write reports (a full disk, a folder without write permission).
+#' @noRd
+OMICS_SESSION_WRITE_FAILURE <- paste0("no space left|permission denied|read-only file system|disk quota|disk full|write error|",
+    "wrote only|cannot write|error writing")
+
+#' Whether a failed load stopped because a file could not be written.
+#' @noRd
+isOmicsSessionWriteFailure <- function(error) {
+    inherits(error, "saved_entity_write") || grepl(OMICS_SESSION_WRITE_FAILURE, conditionMessage(error), ignore.case = TRUE)
 }
 
 #' Open an archive into a private folder of the project, or refuse it in a plain sentence. Nothing of a refused file stays
@@ -538,8 +554,7 @@ openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptom
         }, logical(1)))
         # A cut file and a full disk both stop the unpacking; what the unpacking reported tells them apart.
         logs <- list.files(setdiff(staged(), before), pattern = "[.]log$", full.names = TRUE)
-        full <- any(grepl("no space left|permission denied|read-only file system|disk quota|disk full|write error|wrote only|cannot write",
-            c(reason, unlist(lapply(logs, readLines, warn = FALSE))), ignore.case = TRUE))
+        full <- any(grepl(OMICS_SESSION_WRITE_FAILURE, c(reason, unlist(lapply(logs, readLines, warn = FALSE))), ignore.case = TRUE))
         refuse(trxSessionRefusalTexts(omic_type)[[if (newer) "newer" else if (full) "write" else "damaged"]])
     })
     workflow <- imported$manager$.context$store$identity$workflow_id
@@ -657,13 +672,18 @@ omicsSessionOutsideFiles <- function(paths, omic_type, saved) {
 }
 
 #' The files a load of an `.rds` sets aside. It holds no files, so every differential analysis result, publication figure
-#' and copy made of them goes, and of the quality control and filtering figures those written after the file was saved.
+#' and copy made of them goes, and of the quality control and filtering figures and the source tables those written after
+#' the file was saved.
 #' @noRd
 omicsRdsReplacedFiles <- function(paths, omic_type, saved) {
     files <- trxSessionFolderFiles(trxSessionRoots(paths))
     area <- sub("/.*", "", files)
-    qc <- area %in% c("gene_qc", "lipid_qc", "metabolite_qc")
-    c(files[area %in% c("da", "publication_graphs") | qc & file.mtime(as.character(names(files))) > saved],
+    written <- file.mtime(as.character(names(files)))
+    figures <- area %in% c("gene_qc", "lipid_qc", "metabolite_qc") | startsWith(as.character(files), "publication_graphs/filtering_qc/")
+    # The tables of an import made after the save (another analysis's). The export writes its own summaries moments after
+    # the file, so a minute's margin; the configuration stays, the report reads it.
+    later <- area == "source" & basename(as.character(names(files))) != "config.ini" & written > saved + 60
+    c(files[area == "da" | area == "publication_graphs" & !figures | figures & written > saved | later],
         omicsSessionOutsideFiles(paths, omic_type, saved))
 }
 
