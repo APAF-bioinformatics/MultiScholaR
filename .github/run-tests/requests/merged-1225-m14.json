@@ -1,0 +1,33 @@
+{
+ "requested_by": "coordinator: proteomics import tests on the combined branch",
+ "label": "merged-1225-m14",
+ "package_commit": "0c51510e02be0ffc08d10d4e5fdfc3b3050d0839",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-format-diann.R",
+  "test-kit356-spectronaut-runs.R",
+  "test-kit402-spectronaut-peptide-guard.R",
+  "test-kit405-spectronaut-protein-rows.R",
+  "test-kit410-sparse-quantity.R",
+  "test-kit415-maxquant-import-options.R",
+  "test-prot-import-core.R",
+  "test-prot-import-maxquant-direct-shared.R",
+  "test-prot-import-quantity-text.R",
+  "test-prot-import-tmt-direct-shared.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
