@@ -1,0 +1,119 @@
+library(testthat)
+
+# VAL-1254, the app: a proteomics project that has exported its session, normalised again, run the differential analysis
+# three times and written its summary is closed and opened again. 'Load Filtered Session' loads its own session (asking
+# first where files differ), and the differential analysis gives the same tables as the one run before normalising again.
+
+.uxp_da_tables <- function(paths) {
+  directory <- file.path(dirname(paths$results_summary_dir), "..", "results", "proteomics", "da_proteins")
+  files <- list.files(normalizePath(directory), pattern = "[.](tsv|csv)$", recursive = TRUE)
+  stats::setNames(unname(tools::md5sum(file.path(directory, files))), files)
+}
+
+.uxp_wait_note <- function(driver, text, timeout = 240000L) {
+  e2e_wait_for_js(driver, sprintf(
+    "Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){return (n.textContent||'').indexOf(%s)!==-1;})",
+    jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout)
+}
+
+.uxp_journey <- function(lane_id) {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[[lane_id]]
+  case_id <- paste0("E2E-V1254-", lane_id)
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  paths <- e2e_proteomics_project_paths(root, case_id)
+  base <- e2e_project_base_dir(root, case_id)
+  limpa <- identical(lane_id, "prot_dia_limpa")
+  norm <- function(input) e2e_input_id("proteomics", "norm", input)
+  da <- function(input) e2e_input_id("proteomics", "da", input)
+  start <- function() {
+    driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    driver
+  }
+  normalise_again <- function(driver) {
+    e2e_switch_workflow_tab(driver, "proteomics", "normalization")
+    if (!limpa) e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = 240000L)
+    e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Normalization", timeout = 240000L)
+    e2e_click_testid(driver, "prot-norm-run", timeout = 240000L)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
+    if (limpa) {
+      e2e_click_input_id(driver, norm("apply_correlation_filter"), timeout = 240000L)
+      e2e_wait_for_idle(driver, timeout = 240000L)
+      e2e_click_input_id(driver, norm("apply_ruv_covariates"), timeout = 240000L)
+    } else e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 240000L)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+  }
+  run_da <- function(driver) {
+    e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
+    e2e_click_da_run(driver, "proteomics")
+    e2e_click_optional_input_id(driver, da("acknowledge_qvalue_warning"), timeout = 240000L)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+  }
+
+  first <- start()
+  tables <- tryCatch(e2e_with_failure_artifacts(first, case_id, {
+    e2e_assert_project_dirs_exist(paths)
+    guiEntryInstallUniprotCache(paths)
+    e2e_upload_lane_inputs(first, lane)
+    if (limpa) e2e_set_input_and_idle(first, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+    e2e_click_process_import(first, "proteomics")
+    e2e_wait_for_step_status(first, "proteomics", "setup_import", "complete", timeout = 120000L)
+    e2e_complete_prot_design_from_manifest(first, lane, timeout = 120000L)
+    e2e_wait_for_step_status(first, "proteomics", "design_matrix", "complete", timeout = 120000L)
+    if (limpa) {
+      e2e_run_prot_dia_limpa_qc(first, timeout = 180000L)
+      e2e_wait_for_r6_state(first, "proteomics", "peptide_count_filtered", timeout = 60000L)
+      e2e_run_prot_dia_limpa_normalization_export(first, timeout = 900000L)
+    } else {
+      if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(first, timeout = 180000L) else
+        e2e_run_prot_protein_qc(first, timeout = 120000L)
+      e2e_wait_for_step_status(first, "proteomics", "quality_control", "complete", timeout = 180000L)
+      e2e_run_prot_normalization_export(first, timeout = 900000L)
+    }
+    e2e_wait_for_step_status(first, "proteomics", "normalization", "complete", timeout = 900000L)
+    e2e_run_prot_da(first, timeout = 240000L)
+    e2e_wait_for_step_status(first, "proteomics", "differential_expression", "complete", timeout = 240000L)
+    tables <- .uxp_da_tables(paths)
+    normalise_again(first)
+    run_da(first)
+    run_da(first)
+    e2e_run_prot_summary_report(first, lane = lane, project_base_dir = base, experiment_label = case_id,
+      case_id = paste0(case_id, "-report"), description = "VAL-1254 session journey", timeout = 240000L)
+    tables
+  }), finally = e2e_stop_driver(first))
+  expect_gt(length(tables), 0L)
+
+  second <- start()
+  on.exit(e2e_stop_driver(second), add = TRUE)
+  e2e_with_failure_artifacts(second, paste0(case_id, "-reopened"), {
+    e2e_switch_workflow_tab(second, "proteomics", "differential_expression")
+    e2e_wait_for_selector(second, "prot-tab-da", timeout = 240000L)
+    e2e_click_da_load_session(second, "proteomics")
+    e2e_wait_for_js(second, "!!document.querySelector('.modal-body') || document.querySelectorAll('.shiny-notification').length>0",
+      timeout = 240000L)
+    Sys.sleep(5)
+    question <- as.character(second$get_js(
+      "Array.from(document.querySelectorAll('.modal-body,.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"))
+    cat("\n---- ", lane_id, " after Load ----\n", question, "\n")
+    second$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
+      jsonlite::toJSON(da("confirm_replace_session"), auto_unbox = TRUE)))
+    .uxp_wait_note(second, "Next: press 'Run DA Analysis'.")
+    e2e_click_da_run(second, "proteomics")
+    e2e_click_optional_input_id(second, da("acknowledge_qvalue_warning"), timeout = 240000L)
+    e2e_wait_for_step_status(second, "proteomics", "differential_expression", "complete", timeout = 240000L)
+    again <- .uxp_da_tables(paths)
+    cat("\n---- files set aside ----\n", list.files(paths$source_dir, "^replaced_by_session_load_"), "\n")
+    expect_identical(again[names(tables)], tables)
+  })
+}
+
+test_that("E2E-V1254 DIA: a project reopens its own session", { .uxp_journey("prot_dia") })
+test_that("E2E-V1254 DIA with limpa: a project reopens its own session", { .uxp_journey("prot_dia_limpa") })
+test_that("E2E-V1254 TMT: a project reopens its own session", { .uxp_journey("prot_tmt") })
+test_that("E2E-V1254 LFQ: a project reopens its own session", { .uxp_journey("prot_lfq") })
