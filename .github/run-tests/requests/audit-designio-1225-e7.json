@@ -1,0 +1,25 @@
+{
+ "requested_by": "Independent fifth check of the design folder and session side: result files of a second run of the same analysis, and of a run with a threshold",
+ "label": "audit-designio-1225-e7",
+ "package_commit": "7a9b590c58479c5fe8b004541c47dc86c71afbac",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr5-files-limpa.R",
+  "test-e2e-apr5-files-lfq.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
