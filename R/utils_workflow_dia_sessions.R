@@ -1386,7 +1386,10 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     # KIT-222 (owner's OD-3): a design whose sample names hold runs of two marking actions is named on open.
     head <- readWorkflowHeadDesignForKeyCheck(manager)
     if (!is.null(head)) noteOmicsDesignReplicateKeyCollisionOnOpen(head$design, head$group_id, head$technical_replicate_id, head$run)
-    if (!is.null(experiment_paths)) restoreDIANativeGuiFiles(imported, experiment_paths)
+    if (!is.null(experiment_paths)) {
+        assertDIASessionDesignCurrent(view, experiment_paths$source_dir)
+        restoreDIANativeGuiFiles(imported, experiment_paths)
+    }
     manager$.context$experiment_paths <- experiment_paths
     previous <- workflow_data$state_manager
     replaced_root <- if (inherits(previous, "DIAStateAdapter")) dirname(previous$.context$store$directory) else NULL
@@ -1951,7 +1954,8 @@ exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
 }
 
 #' TRUE when a project's `config.ini` differs from its archived copy only in what the app writes when a formula is saved
-#' or run: the formula line, the time recorded under it, and the section's heading when the app had to add it. A file
+#' or run: the formula line, the time recorded under it, the section's heading when the app had to add it, and the
+#' `[ruvParameters]` section a design save adds to a file that had none. A file
 #' without the app's time was not written by an analysis.
 #' @noRd
 diaNativeFormulaOnlyChange <- function(archived, target) {
@@ -1960,7 +1964,17 @@ diaNativeFormulaOnlyChange <- function(archived, target) {
         lines <- grep("^\\s*formula_string\\s*=|^; formula saved:", readLines(file, warn = FALSE), value = TRUE, invert = TRUE)
         if (length(lines) && grepl("^\\s*\\[deAnalysisParameters\\]", lines[[length(lines)]])) lines[-length(lines)] else lines
     }
-    identical(rest(archived), rest(target))
+    before <- rest(archived)
+    after <- rest(target)
+    if (!any(grepl("^\\s*\\[ruvParameters\\]", before))) {
+        section <- cumsum(grepl("^\\s*\\[", after))
+        added <- section %in% section[grepl("^\\s*\\[ruvParameters\\]", after)]
+        after <- after[!added]
+        # blank lines between sections move with the section that was added
+        before <- before[nzchar(trimws(before))]
+        after <- after[nzchar(trimws(after))]
+    }
+    identical(before, after)
 }
 
 #' Restore archived GUI files only into vacant or byte-identical destinations, and beside a `config.ini` whose formula
@@ -1973,6 +1987,7 @@ diaNativeFormulaOnlyChange <- function(archived, target) {
 restoreDIANativeGuiFiles <- function(imported, paths) {
     roots <- diaNativeGuiRoots(paths)
     copies <- list()
+    conflicts <- character()
     for (dependency in imported$dependencies) {
         parts <- strsplit(dependency$destination, "/", fixed = TRUE)[[1L]]
         if (!parts[[1L]] %in% names(roots)) next
@@ -1988,11 +2003,16 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         }
         source <- describeDIANativeFile(dependency$path)
         if (file.exists(target)) {
-            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target)) {
-                cli::cli_abort("native restore conflicts with project files; choose a fresh project",
-                    class = "saved_entity_conflict")
+            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target) &&
+                    !diaNativeAnalysisOutput(dependency$destination)) {
+                conflicts <- c(conflicts, relative)
             }
         } else copies[[target]] <- list(source = dependency$path, description = source, root = root)
+    }
+    if (length(conflicts)) {
+        cli::cli_abort(paste("These project files changed after the session was saved: {.file {utils::head(conflicts, 5L)}}.",
+            "The session was not opened. Export the session again from the Normalization tab, or open it in a new",
+            "project."), class = "saved_entity_conflict")
     }
     created <- character()
     completed <- FALSE

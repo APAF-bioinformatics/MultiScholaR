@@ -271,14 +271,19 @@ loadProtDesignImportedConfigAndTables <- function(
       "It must be one of LFQ, TMT, DIA or DIA_LIMPA."), savedType), call. = FALSE)
   }
   sessionType <- workflowData$config_list$globalParameters$workflow_type
+  typeNotice <- NULL
   if (!is.null(sessionType) && nzchar(as.character(sessionType)[1L]) &&
       !identical(as.character(sessionType)[1L], savedType)) {
     logger::log_warn(sprintf("The session's configuration has workflow type %s; the saved folder's is %s. Using %s.",
       as.character(sessionType)[1L], savedType, savedType))
     # The page's steps were started for the earlier type and are not started again (DRAFT wording).
-    if (!is.null(shiny::isolate(workflowData$data_tbl))) showNotification(sprintf(paste("The imported folder is a %s",
-      "project and this project was %s. Close the project and open it again before you continue."), savedType,
-      as.character(sessionType)[1L]), type = "warning", duration = NULL)
+    # Said only once the folder has been imported: a refused or cancelled import changes nothing.
+    if (!is.null(shiny::isolate(workflowData$data_tbl))) {
+      label <- function(type) if (identical(type, "DIA_LIMPA")) "DIA with limpa" else type
+      typeNotice <- sprintf(paste("The imported folder is a %s project and this project was %s. Close the project, open",
+        "it again and import this project's own design folder before you continue."), label(savedType),
+        label(as.character(sessionType)[1L]))
+    }
   }
   workflowData$config_list$globalParameters$workflow_type <- savedType
   # The saved folder's formula is the design's; the project's config.ini (a new project's default) does not replace it.
@@ -306,7 +311,8 @@ loadProtDesignImportedConfigAndTables <- function(
     importedDataCln = readOmicsDesignFile(dataClnFile, readTabular(dataClnFile)),
     importedContrasts = readOmicsDesignFile(contrastFile, readProtDesignImportedContrasts(contrastFile)),
     importedControlList = importedControlList,
-    importedGroupOrder = groupOrder$levels
+    importedGroupOrder = groupOrder$levels,
+    typeNotice = typeNotice
   )
 }
 
@@ -653,6 +659,9 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   countOmicsDesignFormula(workflowData, resolveOmicsDesignFormula(shiny::isolate(workflowData$config_list)))
   # The Design page lists the samples of `data_tbl`. Last: an import refused above leaves the session's table as it was.
   adoptProtDesignImportedTable(workflowData)
+  if (!is.null(importedArtifacts$typeNotice)) {
+    shiny::showNotification(importedArtifacts$typeNotice, type = "warning", duration = NULL, id = "prot_import_type")
+  }
   # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
   afterProtDesignPostCheckpoint(pending, function() {
     if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)

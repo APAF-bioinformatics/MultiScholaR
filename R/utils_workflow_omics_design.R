@@ -211,15 +211,19 @@ omicsDesignSetNames <- function(folder) {
 #' in another program, a full disk) the earlier set is put back.
 #' @param keep Names of earlier files the new set keeps as they are.
 #' @param keepEarlier Whether an earlier set that differs from the new one is also copied to `earlier_design_<time>`.
+#' @param copied Names of files `write()` copies from another folder as they are (checked by their size there).
 #' @return What `write()` returned.
 #' @noRd
-replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarlier = FALSE) {
+replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarlier = FALSE, copied = character()) {
+    recoverOmicsDesignSet(sourceDir)
     work <- tempfile("design-write-", tmpdir = sourceDir)
     staged <- file.path(work, "new")
     before <- file.path(work, "before")
-    on.exit(unlink(work, recursive = TRUE))
-    failed <- function(name) {
-        advice <- if (file.access(sourceDir, 2L) != 0L) "The project folder is read-only: allow writing to it, then try again." else
+    keepWork <- FALSE
+    on.exit(if (!keepWork) unlink(work, recursive = TRUE))
+    failed <- function(name, advice = NULL) {
+        advice <- advice %||% if (file.access(sourceDir, 2L) != 0L)
+            "The project folder is read-only: allow writing to it, then try again." else
             "Close it if it is open in another program (for example Excel), then try again."
         rlang::abort(sprintf(paste("The design files in the project folder could not be updated: %s could not be written.",
             "%s The earlier design files were left as they were."), name, advice), class = "omics_design_set_not_written")
@@ -231,23 +235,88 @@ replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarl
     for (name in intersect(keep, old)) file.copy(file.path(before, name), file.path(staged, name))
     value <- write(staged)
     new <- list.files(staged)
+    # A full disk can cut a file short without an error: every file of the set ends with a whole line.
+    for (name in setdiff(new, c(keep, copied))) {
+        if (!omicsDesignFileComplete(file.path(staged, name))) failed(name,
+            "It was cut short, most likely because the disk is full: free some space, then try again.")
+    }
     removed <- setdiff(old, c(new, "config.ini"))
     differs <- vapply(setdiff(old, "config.ini"), function(name) {
-        !name %in% new || !identical(unname(tools::md5sum(file.path(before, name))), unname(tools::md5sum(file.path(staged, name))))
+        !name %in% new || !omicsDesignSameFile(file.path(before, name), file.path(staged, name))
     }, logical(1))
+    # Written before the first file moves and removed after the last: a move cut off by closing the app is undone later.
+    writeLines(setdiff(new, old), file.path(work, "moving"))
     tryCatch({
         for (name in new) if (!suppressWarnings(file.rename(file.path(staged, name), file.path(sourceDir, name)))) failed(name)
         for (name in removed) if (unlink(file.path(sourceDir, name)) != 0L || file.exists(file.path(sourceDir, name))) failed(name)
     }, error = function(error) {
         unlink(file.path(sourceDir, setdiff(new, old)))
-        for (name in old) suppressWarnings(file.copy(file.path(before, name), file.path(sourceDir, name), overwrite = TRUE))
+        restored <- vapply(old, function(name) suppressWarnings(file.copy(file.path(before, name),
+            file.path(sourceDir, name), overwrite = TRUE)), logical(1))
+        # A file that could not be put back and does not already hold the earlier content leaves the folder mixed.
+        mixed <- old[!restored & !vapply(old, function(name) identical(unname(tools::md5sum(file.path(before, name))),
+            unname(tools::md5sum(file.path(sourceDir, name)))), logical(1))]
+        if (length(mixed)) {
+            keepWork <<- TRUE
+            unlink(file.path(work, "moving"))
+            rlang::abort(sprintf(paste("The design files in the project folder could not be updated, and %s could not be",
+                "put back. The earlier files are kept in the folder '%s' inside the project's script folder: copy them",
+                "back before you continue."), paste(mixed, collapse = ", "), file.path(basename(work), "before")),
+                class = "omics_design_set_not_written")
+        }
         stop(error)
     })
+    unlink(file.path(work, "moving"))
     if (isTRUE(keepEarlier) && any(differs)) keepOmicsEarlierDesign(sourceDir, before)
     value
 }
 
-#' The earlier design set, kept in the project folder; a failure to copy is a warning.
+#' Whether a written file of a design set is whole: it is not empty and ends with a line end.
+#' @noRd
+omicsDesignFileComplete <- function(file) {
+    size <- file.size(file)
+    if (is.na(size) || size == 0) return(FALSE)
+    connection <- base::file(file, "rb")
+    on.exit(close(connection))
+    seek(connection, size - 1)
+    identical(readBin(connection, "raw", 1L), charToRaw("\n"))
+}
+
+#' Whether two files of a design set hold the same design: empty and `NA` table cells are one, an empty JSON entry is
+#' none, and the recorded omic is not part of the design.
+#' @noRd
+omicsDesignSameFile <- function(a, b) {
+    if (identical(unname(tools::md5sum(a)), unname(tools::md5sum(b)))) return(TRUE)
+    read <- function(file) {
+        if (grepl("[.]json$", file)) {
+            value <- jsonlite::read_json(file, simplifyVector = TRUE)
+            value$omic_type <- NULL
+            value <- Filter(function(entry) length(entry) > 0L, value)
+            value[order(names(value))]
+        } else {
+            utils::read.delim(file, check.names = FALSE, colClasses = "character", quote = "", na.strings = c("", "NA"))
+        }
+    }
+    if (!grepl("[.](json|tab)$", a)) return(FALSE)
+    isTRUE(tryCatch(identical(read(a), read(b)), error = function(e) FALSE))
+}
+
+#' A design save that was cut off while its files were being moved (the app was closed) is undone: the earlier files
+#' are put back. Returns TRUE when something was put back.
+#' @noRd
+recoverOmicsDesignSet <- function(sourceDir) {
+    if (length(sourceDir) != 1L || !dir.exists(sourceDir)) return(invisible(FALSE))
+    works <- list.files(sourceDir, pattern = "^design-write-", full.names = TRUE)
+    works <- works[file.exists(file.path(works, "moving"))]
+    for (work in works) {
+        unlink(file.path(sourceDir, readLines(file.path(work, "moving"), warn = FALSE)))
+        earlier <- list.files(file.path(work, "before"), full.names = TRUE)
+        if (all(file.copy(earlier, sourceDir, overwrite = TRUE))) unlink(work, recursive = TRUE)
+    }
+    invisible(length(works) > 0L)
+}
+
+#' The earlier design set, kept in the project folder; a failure to copy is said.
 #' @noRd
 keepOmicsEarlierDesign <- function(sourceDir, before) {
     stamp <- paste0("earlier_design_", format(Sys.time(), "%Y%m%d-%H%M%S"))
@@ -255,6 +324,10 @@ keepOmicsEarlierDesign <- function(sourceDir, before) {
     aside <- file.path(sourceDir, aside[[length(aside)]])
     if (!dir.create(aside) || !all(file.copy(list.files(before, full.names = TRUE), aside))) {
         logger::log_warn(paste("The earlier design files could not all be copied to", aside))
+        if (!is.null(shiny::getDefaultReactiveDomain())) {
+            shiny::showNotification(paste("A copy of the design files that were in the project folder could not be made",
+                "(check the free disk space). The new files were saved."), type = "warning", duration = NULL)
+        }
         return(invisible(NULL))
     }
     logger::log_info(paste("The earlier design files are kept in", aside))
@@ -293,7 +366,11 @@ writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, c
     tryCatch({
         replaceOmicsDesignSet(sourceDir, function(folder) {
             for (name in wanted[file.exists(file.path(from, wanted))]) {
-                if (!file.copy(file.path(from, name), file.path(folder, name))) stop("could not copy ", name)
+                # a copy cut short (a full disk) is shorter than its source
+                if (!file.copy(file.path(from, name), file.path(folder, name)) ||
+                        !identical(file.size(file.path(folder, name)), file.size(file.path(from, name)))) {
+                    stop("could not copy ", name)
+                }
             }
             utils::write.table(as.data.frame(designMatrix), file.path(folder, "design_matrix.tab"), sep = "\t",
                 row.names = FALSE, quote = FALSE)
@@ -305,7 +382,7 @@ writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, c
                 writeOmicsDesignControlList(folder, list(ruv_control_list = controlList))
             }
             writeOmicsImportedConfig(sourceDir, folder, configList, workflowType)
-        }, keepEarlier = TRUE)
+        }, keepEarlier = TRUE, copied = wanted)
         invisible(TRUE)
     }, error = function(error) {
         notifyOmicsDesignNotWritten(error, "The design was imported into this session.", "Import the folder again to update them.")
@@ -1136,6 +1213,29 @@ reopenedProtDaFormula <- function(session_data, args, sourceDir) {
     saved <- if (preferRan) ran else held %||% object
     if (is.null(saved) && is.null(recorded)) return(list(formula = NULL, choice = NULL, session = NULL))
     c(reopenedDaFormula(saved, session_data$export_timestamp, sourceDir), list(session = saved))
+}
+
+#' The sentence that says where a loaded session's formula came from, when another record holds a different one; NULL
+#' when they agree. "Saved later" is said only where both times are recorded. DRAFT wording.
+#' @param formula The formula taken. @param session The session file's. @param object The one the session's data holds.
+#' @param sourceDir The project's source directory. @param savedTime The session's `export_timestamp`.
+#' @noRd
+omicsDaFormulaRestoreNote <- function(formula, session, object, sourceDir, savedTime) {
+    same <- function(a, b) omicsDesignScalarString(a) && omicsDesignScalarString(b) &&
+        identical(gsub("\\s", "", a), gsub("\\s", "", b))
+    recorded <- readOmicsDesignFolderFormula(sourceDir)
+    project <- omicsDesignScalarString(recorded) && !same(recorded, formula)
+    data <- omicsDesignScalarString(object) && !same(object, formula)
+    if (!project && !data) return(NULL)
+    recordedTime <- readOmicsDaFormulaTime(sourceDir)
+    later <- !is.null(recordedTime) && inherits(savedTime, "POSIXt") && length(savedTime) == 1L && !is.na(savedTime) &&
+        recordedTime > savedTime
+    from <- if (same(formula, session)) "the saved session" else if (same(formula, recorded))
+        paste0("the project's config.ini", if (later) ", saved later than the session") else "the saved session"
+    others <- c(if (project) sprintf("the project's config.ini holds %s", recorded),
+        if (data && !(project && same(object, recorded))) sprintf("the session's data also holds %s", object))
+    sprintf("Model formula restored from %s: %s (%s, which is not used).", from, formula,
+        paste(others, collapse = " and "))
 }
 
 #' Ask which of two model formulas to use: the dialog stays until one is chosen.

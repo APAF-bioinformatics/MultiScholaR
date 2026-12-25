@@ -145,6 +145,14 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
                                       config, plugins = omicsDesignServerPlugins(config)) {
     # KIT-368: set only by a committed import of a design (never by a builder Save), kept off the workflow bus.
     design_imported <- shiny::reactiveVal(NULL)
+    # A design save that the closing of the app cut off is undone when the project is next opened.
+    shiny::observe({
+        if (isTRUE(recoverOmicsDesignSet(experiment_paths$source_dir))) {
+            shiny::showNotification(paste("The last save of the design did not finish (the app was closed while it was",
+                "writing). The earlier design files have been put back: save the design again."), type = "warning",
+                duration = NULL)
+        }
+    })
     plugins$import(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger, config, design_imported)
 
     output$data_available <- shiny::reactive({
@@ -586,8 +594,14 @@ keepOmicsDesignFormula <- function(imported, importPath, workflowData, config) {
     own <- shiny::isolate(workflowData$config_list)$deAnalysisParameters$formula_string
     if (!omicsDesignScalarString(own) || !nzchar(trimws(own))) return(imported)
     imported$config_list <- setOmicsDesignFormula(imported$config_list, own)
-    shiny::showNotification(sprintf("The imported folder records no model formula; this project's formula (%s) is kept.",
-        trimws(own)), type = "message", duration = 15)
+    named <- tryCatch(all.vars(stats::as.formula(own)), error = function(e) character())
+    absent <- setdiff(named, c(names(imported$design_matrix), "."))
+    shiny::showNotification(if (length(absent)) sprintf(paste("The imported folder records no model formula, and this",
+        "project's formula (%s) names %s, which its design file does not have. Change this project's formula on the",
+        "Design page (Formula tab, for example ~ 0 + group), save, and import the folder again."), trimws(own),
+        paste(sprintf("'%s'", absent), collapse = ", ")) else
+        sprintf("The imported folder records no model formula; this project's formula (%s) is kept.", trimws(own)),
+        type = if (length(absent)) "warning" else "message", duration = 15)
     imported
 }
 
