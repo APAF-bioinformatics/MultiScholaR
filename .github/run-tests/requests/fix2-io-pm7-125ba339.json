@@ -1,0 +1,30 @@
+{
+ "requested_by": "UX fix round two, import-omics: the seven files that failed on 12d2f036, after the merged branch's test fixes",
+ "label": "fix2-io-pm7-125ba339",
+ "package_commit": "125ba339592e97a2c2180525f46fad39d786ee63",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-trx-journey.R",
+  "test-e2e-ux-export-buttons.R",
+  "test-kit382-chooser-shell.R",
+  "test-ux-fix2-import-browser.R",
+  "test-ux-fix2-shell-pages-tmtlfq.R",
+  "test-ux-fix2-shell-pages-trx.R",
+  "test-ux-fix2-shell-running.R"
+ ],
+ "shards": 7,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
