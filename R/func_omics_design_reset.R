@@ -594,7 +594,7 @@ omicsDesignStaleContrasts <- function(design, removedSamples, contrasts, formula
 #' @noRd
 omicsDesignContrastLine <- function(line, name, stale, inputId) {
     shiny::p(shiny::tags$code(line),
-        shiny::tags$button(type = "button", class = "btn btn-link btn-xs", "Remove",
+        shiny::tags$button(type = "button", class = "btn btn-default btn-xs", "Remove",
             onclick = sprintf("Shiny.setInputValue(%s, %s, {priority: 'event'})",
                 jsonlite::toJSON(inputId, auto_unbox = TRUE), jsonlite::toJSON(name, auto_unbox = TRUE))),
         if (!is.na(stale)) shiny::tags$span(class = "text-danger", shiny::tags$br(), stale))
