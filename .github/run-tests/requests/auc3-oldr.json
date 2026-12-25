@@ -1,0 +1,16 @@
+{
+  "requested_by": "Re-check of the .rds session route; synthetic data",
+  "label": "auc3-oldr",
+  "package_commit": "3fb20a6fadcb45f6be903ea6a0d5cd86ed80050b",
+  "base_commit": "none",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
