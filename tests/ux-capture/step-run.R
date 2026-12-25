@@ -6,6 +6,7 @@ lane <- read_e2e_manifest()[["prot_dia_limpa"]]
 stopifnot(isTRUE(lane$use_limpa))
 root <- file.path(tempdir(), "step-run"); dir.create(root)
 paths <- e2e_proteomics_project_paths(root, "step_run")
+setwd("tests/testthat")
 driver <- e2e_new_app_driver(case_id = "step-run", launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
 note <- function(...) { cat(..., "\n\n", sep = ""); cat(..., "\n\n", sep = "", file = file.path(out, "pages.txt"), append = TRUE) }
 page <- function(name) {
