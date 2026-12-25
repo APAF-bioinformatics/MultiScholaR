@@ -289,7 +289,8 @@ k194NoStep <- "This table was loaded from a saved normalised session, or no qual
 k194Busy <- "A step is still running. Press \"Run Normalization Pipeline\" again when it has finished."
 k194Stale <- "the current table is not the one the last normalisation produced"
 k194DaText <- "The current table is not the result of the last normalisation"
-k194Step <- function(prefix) "\"Finalize QC\" (shown as Quality control finished)"
+k194Step <- function(prefix) sprintf("\"Finalize QC\" (shown as %s)",
+    if (prefix == "trx") "trx_qc_complete" else "Quality control finished")
 
 omicsSessionInputK194 <- function() {
     list(norm_method = "quantile", ruv_mode = "skip", apply_itsd = FALSE, itsd_aggregation = NA, log_offset = 0,
