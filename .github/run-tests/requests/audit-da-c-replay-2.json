@@ -1,0 +1,28 @@
+{
+ "requested_by": "Audit of the differential analysis repairs, third round: synthetic studies through the module servers",
+ "label": "audit-da-c-replay-2",
+ "package_commit": "f6fc03d32a94953d15944afda9c6818b601c741c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/replay.R",
+   "args": [],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
