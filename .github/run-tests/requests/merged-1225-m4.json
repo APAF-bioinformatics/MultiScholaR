@@ -1,0 +1,31 @@
+{
+ "requested_by": "coordinator: unexplained failures of merged-1225-m3 with the desktop follow-up, against staging",
+ "label": "merged-1225-m4",
+ "package_commit": "2d29b4ace31fefe7ca674e882f547f6707eb86d9",
+ "base_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+ "tools_ref": "",
+ "tests": [
+  "test-optional-packages.R",
+  "test-workflow-perf101-diagnostic.R",
+  "test-workflow-sleep-guard.R",
+  "test-gui-entry-transcriptomics.R",
+  "test-e2e-proteomics-tmt-lfq.R",
+  "test-e2e-transcriptomics-screen.R",
+  "test-ux-fix2-shell-pages-dia.R",
+  "test-e2e-ux-export-buttons.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
