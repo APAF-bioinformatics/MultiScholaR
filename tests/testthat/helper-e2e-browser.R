@@ -77,8 +77,10 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
         options(MultiScholaR.ruv_design_panel = nzchar(Sys.getenv("AUD_RUV_PANEL"))) # KIT-304: the lanes drive today's RUV radio
-        library(MultiScholaR)
-        run_app(test_mode = TRUE)
+        base::library(MultiScholaR, lib.loc = Sys.getenv("UXB1_OLD_LIB"))
+        cat(as.character(utils::packageVersion("MultiScholaR", lib.loc = Sys.getenv("UXB1_OLD_LIB"))), "at", getNamespaceInfo("MultiScholaR", "path"),
+          "| has the head's function:", exists("reopenedProtDaFormula", asNamespace("MultiScholaR")), "| has staging's:", exists("daResidualDfReportParagraph", asNamespace("MultiScholaR")), "\n", file = Sys.getenv("AUD_VERSION"), append = TRUE)
+        MultiScholaR::run_app(test_mode = TRUE)
       }
     }) else local({
       app_project_dir <- project_dir
