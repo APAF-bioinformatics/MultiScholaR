@@ -423,6 +423,7 @@ refused <- function(x) {
   })
 }
 steps_all <- function(x, skip = "Q-Value|Precursor", label = "step") {
+  go(x, tabs$qc)
   for (group in c("peptide", "protein")) {
     tab(x, id("qc", "qc_tabs_lfq"), if (group == "peptide") "Peptide QC" else "Protein QC")
     for (name in anchors(x, id("qc", sprintf("%s_qc-%s_filter_tabs", group, group)))) {
