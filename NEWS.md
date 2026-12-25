@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER. Design page: opening the project's own saved design folder and pressing Save Design no longer garbles the sample names held in the session (in RNA it could stop R). The files on disk were right.
  * DRAFT WORDING FOR THE OWNER. Design page, a project of an earlier version whose data are imported again: the names a saved design gave the samples are worked out from the data held before the import; where they cannot be, "Undo changes since the last save" says so and changes nothing. Before, it could put samples under the wrong names without a warning, and Save could say nothing had changed.
  * DRAFT WORDING FOR THE OWNER. After data are imported while a design is saved, every page says that the new data are not in use until the design is saved. A refused Save Design now stays on screen until the button is pressed again or a design is saved.
  * DRAFT WORDING FOR THE OWNER. After "Load Filtered Session" in a reopened proteomics, lipidomics or metabolomics project, the Design page lists the saved samples, groups, comparisons and formula. Where the imported data are not in the session, the page says to import them on the Setup & Import tab. After that import the saved groups are put back only where the project records which sample each saved name belongs to; otherwise the page says the design was not filled in.

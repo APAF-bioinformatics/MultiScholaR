@@ -75,9 +75,7 @@ omicsDesignRestoreRenames <- function(record, mapping) {
 #' @param unreadable TRUE when there is a record and it cannot be used.
 #' @noRd
 omicsDesignRestoreRefusal <- function(record = NULL, unreadable = isTRUE(record$unreadable)) {
-    paste("The last save was not restored:", omicsDesignNoRecordText(unreadable),
-        "Open the saved design folder with Import Existing Design; this replaces the data in this project with the",
-        "data saved in that folder.")
+    paste("The last save was not restored:", omicsDesignNoRecordText(unreadable), "Assign the groups again.")
 }
 
 #' @noRd

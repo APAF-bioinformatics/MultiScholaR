@@ -217,8 +217,7 @@ omicsDesignPrefillDesign <- function(workflow_data, notify = shiny::showNotifica
     if (is.null(shown) && !is.null(design)) {
         notify(paste("The saved design was not filled in:",
             omicsDesignNoRecordText(isTRUE(workflow_data$design_renames$unreadable)),
-            "Open the saved design folder with Import Existing Design (this replaces the data in this project with",
-            "the data saved in that folder), or assign the groups again."),
+            "Assign the groups again."),
             id = "design_not_filled", type = "warning", duration = NULL)
     }
     shown
