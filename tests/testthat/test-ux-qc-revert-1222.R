@@ -35,7 +35,7 @@ test_that("A1: the confirmation names and counts every state the undo discards",
     normalised <- uxFakeManager(c(uxHistory, "imputed", "protein_s4_created", "normalized", "ruv_corrected", "correlation_filtered"))
     expect_match(qcUndoConfirmText(normalised, function(history) "raw_data_s4"), "^This undoes 9 steps \\(.*Normalisation, RUV correction, Correlation Filter\\)")
     rollup <- qcUndoConfirmText(normalised, iqRollupRevertTarget)
-    expect_match(rollup, "^This undoes 4 steps \\(IQ Protein Rollup, Normalisation, RUV correction, Correlation Filter\\)\\. The table goes back to how it was after Missing Value Imputation\\.")
+    expect_match(rollup, "^This undoes 4 steps \\(IQ Protein Rollup, Normalisation, RUV correction, Correlation Filter\\)\\. The table goes back to how it was after Imputation\\.")
     expect_identical(qcUndoConfirmText(uxFakeManager(c("raw_data_s4", "mystery", "other")), function(h) "raw_data_s4"),
         "This undoes 2 steps. The table goes back to the imported data.")
 })
