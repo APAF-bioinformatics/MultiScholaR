@@ -1,0 +1,37 @@
+{
+ "requested_by": "UX repair lane undo",
+ "label": "undo trial: same files on combined branch 0c51510e alone",
+ "package_commit": "0c51510e02be0ffc08d10d4e5fdfc3b3050d0839",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix-model.R",
+  "test-ux-fix2-import-browser.R",
+  "test-gui-entry-proteomics.R",
+  "test-prot-04-design.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120,
+  "test-kit277-resave-carried-through.R": 90
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
