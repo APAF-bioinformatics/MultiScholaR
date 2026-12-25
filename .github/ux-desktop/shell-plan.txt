@@ -1,0 +1,4 @@
+re-audit 1
+waiting: the menu was not opened by the keys (mechanics)
+waiting: menu positions read from the pictures (mechanics, last attempt)
+last check of 34fa8a935, merged
