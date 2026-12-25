@@ -181,3 +181,9 @@ aud_test("P-cannot-put-back", aud_new(aud_lane, "import", function(a) { a$fill()
   a$exchange(); before <- a$snap(); testthat::with_mocked_bindings(a$savec("P"), writeOmicsDesignContrastsFile = function(...) { Sys.chmod(p, "0444"); stop("AUDIT forced failure") }, .package = "MultiScholaR")
   aud_say("PUT BACK FAILS | changed:", a$differs(before, a$snap()), "|", a$same()); Sys.chmod(p, "0644"); a$savec("P2"); aud_say("PUT BACK FAILS, saved again |", a$same())
   a$exchange(); before <- a$snap(); m <- file.path(a$probe$paths$source_dir, "manifest.json"); Sys.chmod(m, "0000"); a$savec("P3"); Sys.chmod(m, "0644"); aud_say("NOT SET ASIDE | changed:", a$differs(before, a$snap()), "|", a$same()) }))
+
+# W: the whole folder (groups exchanged) opened over a saved design, then Save pressed with nothing else changed
+aud_test("W-folder-then-plain-save", for (dates in c(FALSE, TRUE)) aud_new(aud_lane, "import", function(a) { a$fill(); a$save("first"); aug_kit(a); f <- a$folder(); p <- file.path(f, "design_matrix.tab"); d <- utils::read.delim(p, colClasses = "character", check.names = FALSE); d$tech_rep_group <- NULL
+  i <- match(c(a$x, a$y), d$Run); cols <- intersect(c("group", "factor1", "replicates"), names(d)); d[i, cols] <- d[rev(i), cols]; if (dates) d$visit <- sprintf("2026-03-%02d", seq_len(nrow(d))); utils::write.table(d, p, sep = "\t", row.names = FALSE, quote = FALSE); want <- stats::setNames(d$group, d$Run)[order(d$Run)]
+  a$import(f, "W"); aud_say("PLAIN SAVE dates", dates, "after the import |", a$same(), "| bus as asked:", identical(a$bus(), want)); a$save("W"); aud_say("PLAIN SAVE dates", dates, "after Save |", a$same(), "| bus as asked:", identical(a$bus(), want), "| file as asked:", identical(a$disk(), want), "| comparisons:", a$lines())
+}))
