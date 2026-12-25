@@ -2183,6 +2183,9 @@ omicGuiRuvRecordTexts <- function() {
             "were used (%s) and included as covariates in the differential model fitted to the uncorrected values; the",
             "corrected matrix was used for figures and export only. Standard errors: %s. Test: %s."),
         methods_none = "No correction for unwanted variation was applied.",
+        methods_batch_only = "No removal of unwanted variation was asked for, so no unwanted factors were estimated.",
+        # Printed after the methods sentence of a design with the batch; `reportRuvDesignWithoutDa` leaves it out.
+        methods_batch_term = "The batch entered in the design is a term of the differential model.",
         # %s: the method, the reason
         methods_not_applied = "%s could not be applied (%s); no correction was made.",
         # %s: the largest association, the detection limit
