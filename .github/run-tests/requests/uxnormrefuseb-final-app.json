@@ -1,0 +1,17 @@
+{
+  "requested_by": "UX: app check, second identical normalisation then DA, lipids and metabolites",
+  "label": "uxnormrefuseb-final-app",
+  "package_commit": "287f1c9be00738409cb1fbe01151e14add07ee8c",
+  "base_commit": "none",
+  "tests": [
+    "test-zz-parity-again-lipid.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false,
+  "tools_ref": "287f1c9be00738409cb1fbe01151e14add07ee8c"
+}
