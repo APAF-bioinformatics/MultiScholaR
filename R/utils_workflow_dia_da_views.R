@@ -38,13 +38,15 @@ diaDaContrastsView <- function(contrastsAvailable, texts) {
 #' @noRd
 diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready = TRUE, blocker = NULL) {
     # the panel's label already says "not ready". The blocker is said whenever there is one: beside finished results (Run
-    # is grey after an Undo or a new normalisation), and instead of "no data" where the table is there.
+    # is grey after an Undo or a new normalisation), and instead of "no data" while the correlation filter is pending (the
+    # table is there then).
     blocked <- if (length(blocker) == 1L && !is.null(texts[["status_not_ready"]])) {
         paste0("[NOT READY] ", sub("^Not ready yet: finish", "Finish", blocker))
     }
     if (isTRUE(analysisComplete)) {
         paste(c(diaDaStatusText(length(contrastsAvailable)), blocked), collapse = "\n")
-    } else if (!is.null(blocked)) {
+    } else if (!is.null(blocked) && (isTRUE(ready) || identical(blocker, protDaCorrelationPendingText()))) {
+        # before the import a step's own blocker (a RUV design is selected) would hide that there is no data
         blocked
     } else if (!isTRUE(ready) && !is.null(texts[["status_not_ready"]])) {
         texts[["status_not_ready"]]
