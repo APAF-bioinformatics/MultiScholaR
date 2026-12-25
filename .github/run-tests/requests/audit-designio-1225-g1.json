@@ -1,0 +1,43 @@
+{
+ "requested_by": "Independent seventh check of the design folder and session side: when Save Design leaves the data table alone, and sessions of earlier versions after a design change",
+ "label": "audit-designio-1225-g1",
+ "package_commit": "cc96a7c97ff0f5d5ee414ab13d76affe730f3df2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr8-old-stag-gone-lfq.R",
+  "test-e2e-apr8-old-stag-swap-dia.R",
+  "test-e2e-apr8-old-stag-swap-lfq.R",
+  "test-e2e-apr8-old-v092-gone-dia.R",
+  "test-e2e-apr8-old-v092-gone-lfq.R",
+  "test-e2e-apr8-old-v092-late-lfq.R",
+  "test-e2e-apr8-old-v092-num-dia.R",
+  "test-e2e-apr8-old-v092-over-lfq.R",
+  "test-e2e-apr8-old-v092-saved-limpa.R",
+  "test-e2e-apr8-old-v092-swap-dia.R",
+  "test-e2e-apr8-old-v092-swap-lfq.R",
+  "test-e2e-apr8-old-v092-two-lfq.R",
+  "test-e2e-apr8-save-dia-parquet-a.R",
+  "test-e2e-apr8-save-dia-parquet-b.R",
+  "test-e2e-apr8-save-dia_limpa-plain-a.R",
+  "test-e2e-apr8-save-dia_limpa-plain-b.R",
+  "test-e2e-apr8-save-lfq-plain-a.R",
+  "test-e2e-apr8-save-lfq-plain-b.R",
+  "test-e2e-apr8-save-lfq_fragpipe-plain-a.R",
+  "test-e2e-apr8-save-tmt-plain-a.R"
+ ],
+ "shards": 20,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
