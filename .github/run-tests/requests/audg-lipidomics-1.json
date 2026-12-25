@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audg-lipidomics-1",
+  "label": "audg-lipidomics-1",
+  "package_commit": "6dec2911a46bdb355fe714d12f8428a63e37853c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUC": "b6:lipidomics:lipid_canonical:swap:all:same,b6:lipidomics:lipid_canonical:swap:removed:changed",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
