@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: DIA report download failed once on 2b6ed581: probe three times on head",
+ "label": "fix2-io-diahead-3517c7fd",
+ "package_commit": "3517c7fd3230a8d3f744df444c720de80e5a2a48",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-proteomics-dia.R",
+  "test-zz2-e2e-proteomics-dia.R",
+  "test-zz3-e2e-proteomics-dia.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 30,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
