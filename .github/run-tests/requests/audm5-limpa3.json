@@ -1,0 +1,24 @@
+{
+  "requested_by": "Independent audit of ux-fix-model-1224 (model formula and batch labels)",
+  "label": "audm5-limpa3",
+  "package_commit": "4867582b731e03452af5b7cace52ef7fc9ae379b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzaudp-prot-dia-limpa.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
