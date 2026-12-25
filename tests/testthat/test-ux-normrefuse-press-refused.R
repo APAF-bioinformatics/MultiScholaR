@@ -22,9 +22,10 @@ pressed <- function(code, operation = "lipid_log2") {
     shiny::withReactiveDomain(fakeSession(operation), try(force(code), silent = TRUE))
     list(notices = notices, touched = touched$count)
 }
+stepText <- function() "The step is still running, so nothing was done. Press the button again when it has finished."
 refused <- function(result) {
     expect_identical(result$touched, 0L)
-    expect_identical(result$notices, workflowBusyTexts()$press)
+    expect_identical(result$notices, stepText())
 }
 manager <- function() list(getHistory = touch, getState = touch, current_state = "x")
 bus <- function() list(state_manager = manager(), config_list = list())
@@ -88,7 +89,7 @@ test_that("Revert, the design's imports and Save Design change nothing while a s
     })
     expect_identical(touched$count, 0L)
     expect_gte(length(notices), 1L)
-    expect_true(all(notices == workflowBusyTexts()$press))
+    expect_true(all(notices == stepText()))
 
     # The builder's other registrations need the whole design state, and an observer that errors ends the test session.
     testthat::local_mocked_bindings(runOmicsDesignOnlyImport = touch, registerOmicsDesignImportAdoption = function(...) NULL,
@@ -108,7 +109,7 @@ test_that("Revert, the design's imports and Save Design change nothing while a s
         session$setInputs(save_results = 1)
     })
     expect_identical(touched$count, 0L)
-    expect_identical(notices, rep(workflowBusyTexts()$press, 2L))
+    expect_identical(notices, rep(stepText(), 2L))
 })
 
 test_that("a saved session is not loaded while a step runs, picture-only steps included", {
@@ -128,7 +129,7 @@ test_that("a saved session is not loaded while a step runs, picture-only steps i
     })
     expect_identical(touched$count, 0L)
     expect_gte(length(notices), 2L)
-    expect_true(all(notices == workflowBusyTexts()$press))
+    expect_true(all(notices == stepText()))
 })
 
 test_that("the proteomics design import is not run while a step runs", {
@@ -172,4 +173,134 @@ test_that("a commit button first bound while a step runs is greyed with the reas
         session$flushReact()
         expect_identical(unlist(calls), c(FALSE, FALSE, TRUE))
     })
+})
+
+# The queue gap: a step that saves and waits behind a picture refuses a press; a waiting picture does not.
+queueFixture <- function(waiting) {
+    session <- shiny::MockShinySession$new()
+    session$userData$workflow_steps <- list(list(label = "lipidomics step", active = function() list(operation = "lipid_final_pca"),
+        queued_saves = function() waiting))
+    session$userData$workflow_steps_changed <- function(...) 0L
+    session
+}
+
+test_that("a saving step queued behind a picture refuses a press and is named", {
+    notices <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) notices <<- c(notices, ui), .package = "shiny")
+    expect_false(workflowPressRefused(queueFixture(FALSE)))
+    expect_true(workflowPressRefused(queueFixture(TRUE)))
+    expect_identical(notices, "The lipidomics step is still running, so nothing was done. Press the button again when it has finished.")
+})
+
+test_that("a second press of the step that runs is told it is already running", {
+    notices <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) notices <<- c(notices, ui), .package = "shiny")
+    expect_true(workflowPressRefused(fakeSession("lipid_pearson_pairs"), own = "pearson|correlation"))
+    expect_identical(notices, workflowBusyTexts()$same)
+})
+
+# The real runner over a fake step, so that what is queued, announced and dropped is the runner's own.
+runnerFixture <- function(env = parent.frame()) {
+    held <- new.env(parent = emptyenv())
+    held$active <- NULL
+    held$notices <- character()
+    testthat::local_mocked_bindings(workflowSessionApplication = function(session) TRUE,
+        .env = env)
+    testthat::local_mocked_bindings(installWorkflowManagedStep = function(session, input, workflow_data, operation,
+        publication, ui, deliver, read_result) {
+        step <- new.env(parent = emptyenv())
+        step$active <- function() held$active
+        step$pending <- function() NULL
+        step$apply <- function(parameters, operation_name, ...) held$active <- list(operation = operation_name)
+        held$failed <- ui$failed
+        held$delivered <- ui$delivered
+        session$userData$workflow_steps <- list(step)
+        session$userData$workflow_steps_changed <- shiny::reactiveVal(0L)
+        step
+    }, .env = env)
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) held$notices <- c(held$notices, ui),
+        .package = "shiny", .env = env)
+    held$session <- shiny::MockShinySession$new()
+    held$runner <- installWorkflowOmicsActions(held$session, list(), "lipidomics", "x", list())
+    held
+}
+action <- function(operation) list(omicsManagedProduct(operation, list(), function(result) NULL))
+
+test_that("the runner holds the buttons while a saving step waits, and releases them when it is dropped", {
+    held <- runnerFixture()
+    held$runner$run(workflowPictureActions(action("lipid_final_pca")))
+    held$runner$run(workflowPictureActions(action("lipid_volcano_page")))
+    expect_false(workflowPressRefused(held$session))
+    before <- shiny::isolate(held$session$userData$workflow_steps_changed())
+    held$runner$run(action("lipid_intensity_filter"))
+    expect_gt(shiny::isolate(held$session$userData$workflow_steps_changed()), before)
+    expect_true(workflowPressRefused(held$session))
+    held$notices <- character()
+    held$active <- NULL
+    held$failed(simpleError("the worker stopped"))
+    expect_identical(held$notices, workflowDroppedText())
+    expect_false(workflowPressRefused(held$session))
+})
+
+test_that("the design question is not confirmed while a step runs", {
+    saved <- 0L
+    testthat::local_mocked_bindings(showNotification = function(...) NULL, .package = "shiny")
+    testthat::local_mocked_bindings(runOmicsDesignGuardedSave = function(...) saved <<- saved + 1L)
+    server <- function(input, output, session) {
+        runningStep(session)
+        assign(omicsDesignResaveKey(session), function() NULL, envir = session$userData)
+        registerOmicsDesignResaveConfirmation(session)
+    }
+    shiny::testServer(server, {
+        session$flushReact()
+        session$setInputs(confirm_design_resave = 1)
+    })
+    expect_identical(saved, 0L)
+})
+
+test_that("an omics design import and the omics and integration data imports change nothing while a step runs", {
+    notices <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) notices <<- c(notices, ui), .package = "shiny")
+    touched$count <- 0L
+    testthat::local_mocked_bindings(runOmicsDesignOnlyImport = touch, registerOmicsDesignImportAdoption = function(...) NULL)
+    server <- function(input, output, session) {
+        runningStep(session)
+        registerOmicsDesignFileChoice(input, session, bus(), list(), NULL, list())
+    }
+    shiny::testServer(server, {
+        session$flushReact()
+        session$setInputs(design_choice_dir = tempdir(), design_file_choice = "d.tab")
+        session$setInputs(confirm_design_file = 1)
+    })
+    expect_identical(touched$count, 0L)
+    expect_identical(notices, stepText())
+
+    testthat::local_mocked_bindings(processOmicImportFeatureTable = touch)
+    notices <- character()
+    server <- function(input, output, session) {
+        runningStep(session)
+        omicImportFeatureTableServer(input, output, session, workflow_data = list(tab_status = list()),
+            experiment_paths = list(), volumes = character(), config = omicGuiConfig("metabolomics"), complete = touch)
+    }
+    shiny::testServer(server, {
+        session$flushReact()
+        session$setInputs(process_import = 1)
+    })
+    expect_identical(touched$count, 0L)
+    expect_identical(notices, stepText())
+
+    testthat::local_mocked_bindings(integrationImportRequest = touch,
+        integrationScanProject = function(...) list(dir = tempdir(), omics = data.frame()))
+    notices <- character()
+    server <- function(input, output, session) {
+        runningStep(session)
+        workflow_data <- shiny::reactiveValues()
+        mod_integration_import_server("import", workflow_data, list(integration_dir = tempdir()))
+    }
+    shiny::testServer(server, {
+        session$flushReact()
+        session$setInputs(`import-import` = 1)
+    })
+    expect_identical(touched$count, 0L)
+    expect_identical(notices, stepText())
 })
