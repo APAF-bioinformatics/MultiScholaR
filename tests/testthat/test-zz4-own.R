@@ -1,0 +1,15 @@
+library(testthat)
+# Audit probe (not for merge): which chosen .rds counts as the project's own, and what is asked.
+for (f in c("test-workflow-omics-sessions.R", "test-ux-fix2-omics-session.R", "test-ux-fix2-session-h2.R", "test-ux-fix2-session-rds.R")) for (e in parse(testthat::test_path(f))) if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
+zz4Say <- function(tag, x) cat("\n", tag, "\n   status: ", x$result$status, "\n   question: ", if (identical(x$result$status, "confirm")) x$result$message else "", "\n   notes: ", x$notes, "\n", sep = "")
+zz4Upload <- function(f) { to <- file.path(tempfile("upload"), "0.rds"); dir.create(dirname(to)); file.copy(f, to); to }
+for (omic in c("lipidomics", "metabolomics")) { case <- omicsSessionCase(omic); short <- case$prefix; latest <- paste0(short, "_filtered_session_data_latest.rds")
+  test_that(paste("own or not", omic), { skip_if_not(workflowOwnerCapable()); cat("\n######## ", omic, "\n", sep = "")
+    make <- function() { env <- parent.frame(); root <- withr::local_tempdir(.local_envir = env); rdsOwn(case, root) }
+    dated <- function(p) grep("latest", list.files(p$source_dir, "session_data_.*[.]rds$", full.names = TRUE), invert = TRUE, value = TRUE)
+    p <- make(); first <- dated(p); cat("dated exports:", basename(first), "\n"); up1 <- zz4Upload(first[[1]]); Sys.sleep(2); workflow <- h2Export(case, p); cat("dated exports after a second export:", basename(dated(p)), "; latest equals the first:", identical(unname(tools::md5sum(file.path(p$source_dir, latest))), unname(tools::md5sum(up1))), "\n")
+    zz4Say("1. the earlier export, uploaded, its dated file still there", h2Load(case, p, up1)); unlink(first); zz4Say("2. the earlier export, uploaded, its dated file deleted", h2Load(case, p, up1))
+    q <- make(); s <- readRDS(file.path(q$source_dir, latest)); s$design_matrix$note <- "other analysis"; other <- file.path(tempfile("other"), "x.rds"); dir.create(dirname(other)); saveRDS(s, other); p <- make(); zz4Say("3. another project's file, same project name, uploaded", h2Load(case, p, other))
+    file.copy(other, file.path(p$source_dir, "from_a_colleague.rds")); zz4Say("4. the same, its copy also in the scripts folder", h2Load(case, p, other)); s$experiment_label <- "Other project"; saveRDS(s, other); file.copy(other, file.path(p$source_dir, "from_a_colleague.rds"), overwrite = TRUE); zz4Say("5. the same under its own project name", h2Load(case, p, other))
+    p <- make(); f <- file.path(p$source_dir, latest); s <- readRDS(f); s$export_timestamp <- NULL; saveRDS(s, f); h2Figures(p); Sys.setFileTime(f, Sys.time() - 7200); figures <- h2Figures(p, later = FALSE); Sys.setFileTime(figures, Sys.time() - 600); zz4Say("6. a file without a time, opened in the folder: later figures", h2Load(case, p, f)); zz4Say("7. the same, uploaded", h2Load(case, p, zz4Upload(f)))
+    p <- make(); w <- omicsSessionWorkflow(case, p$source_dir, omicsOwnerSession()); x <- h2Load(case, p, file.path(p$source_dir, latest), workflow = w); zz4Say("8. unsaved work open, no other file newer", x); expect_true(TRUE) }) }
