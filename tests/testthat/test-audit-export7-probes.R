@@ -1,5 +1,5 @@
 # Fourth audit's probes (audit branches only; never merged). Lines starting AU7 are the evidence.
-for (e in parse(testthat::test_path("test-audit-export6-probes.R"))) {
+for (file in c("test-audit-export5-probes.R", "test-audit-export6-probes.R")) for (e in parse(testthat::test_path(file))) {
     if (is.call(e) && identical(e[[1L]], as.name("for")) && !grepl("test_that(", paste(deparse(e), collapse = ""), fixed = TRUE)) eval(e, environment())
     if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
 }
