@@ -12,7 +12,15 @@ last_qc <- if (limpa) list("protein", "Peptide Count Filter", "protein_qc-peptid
 
 # what every text, plot and table box holds, after every tab was opened once
 boxes <- function(x, label) {
-  try(uxWalk(x$driver, function(driver, state) NULL))
+  # what a person can see on each page: the output is on the shown tab, not hidden by Shiny, and holds text or a drawing
+  seen <- list()
+  look <- function(driver, state) {
+    Sys.sleep(1.5)
+    now <- tryCatch(jsonlite::fromJSON(js(x, "JSON.stringify(Array.from(document.querySelectorAll('.shiny-bound-output')).filter(function(e){return e.checkVisibility({visibilityProperty:true,opacityProperty:true})&&e.getBoundingClientRect().height>4&&!/shiny-output-error/.test(e.className);}).map(function(e){var i=e.querySelector('img');return [e.id,(e.innerText||'').replace(/\\s+/g,' ').trim().slice(0,200),i&&i.complete&&i.naturalWidth>4?String(i.naturalWidth)+'x'+i.naturalHeight+':'+i.src.length+':'+i.src.slice(-24):'',String(e.querySelectorAll('svg').length)];}))"), simplifyVector = FALSE), error = function(e) list())
+    for (one in now) if (nzchar(one[[2L]]) || nzchar(one[[3L]]) || one[[4L]] != "0") seen[[one[[1L]]]] <<- unlist(one[-1L])
+  }
+  try(uxWalk(x$driver, look))
+  jsonlite::write_json(seen, file.path(out, paste0("visible-", label, ".json")), auto_unbox = TRUE, pretty = TRUE)
   settle(x, 60)
   value <- js(x, "JSON.stringify(Array.from(document.querySelectorAll('.shiny-bound-output')).map(function(e){var t=(e.textContent||'').replace(/\\s+/g,' ').trim();return [e.id,(e.className.match(/shiny-(text|html|plot|image)-output|datatables|html-widget/)||[''])[0],t.length,t.slice(0,160),e.querySelectorAll('img,svg,canvas,table').length];}))")
   writeLines(as.character(value), file.path(out, paste0("boxes-", label, ".json")))
@@ -102,7 +110,7 @@ managed_driver <- function(case_id) {
 }
 # ---- a project of another version ----------------------------------------------------------------------------------
 old_tree <- function(ref) {
-  folder <- file.path(tempdir(), "old-tree")
+  folder <- file.path(tempdir(), paste0("old-tree-", substr(gsub("[^A-Za-z0-9]", "", ref), 1L, 12L)))
   if (!dir.exists(folder)) {
     if (system2("git", c("rev-parse", "--verify", "-q", paste0(ref, "^{commit}")), stdout = FALSE) != 0L) system2("git", c("fetch", "origin", "tag", ref, "--no-tags"))
     if (system2("git", c("worktree", "add", "--detach", folder, ref)) != 0L) stop("no tree of ", ref)
@@ -122,12 +130,72 @@ reopen_project <- function(x) {
   shot(x, "reopened", "project opened again")
 }
 
+# ---- the re-audit ---------------------------------------------------------------------------------------------------
+da_tables <- function(x, label) {
+  all <- list.files(x$project_root, "(_long_annot.*\\.tsv|de_results.*\\.csv)$", recursive = TRUE, full.names = TRUE)
+  all <- all[!grepl("backup|publication|results_summary", substring(all, nchar(x$project_root) + 2L))]
+  for (f in all) file.copy(f, file.path(out, paste0("da-", label, "-", basename(f), if (!grepl("tsv$", f)) ".tsv")), overwrite = TRUE)
+}
+open_buttons <- function(x) js(x, "Array.from(document.querySelectorAll('.modal button')).filter(function(b){return b.checkVisibility();}).map(function(b){return b.id+'~'+b.innerText.trim();}).join('|')")
+close_window <- function(x, label) { note(paste(label, "window"), js(x, "Array.from(document.querySelectorAll('.modal')).filter(function(e){return e.checkVisibility();}).map(function(e){return e.innerText.replace(/\\s+/g,' ').trim();}).join(' || ')")); note(paste(label, "closed with"), js(x, "(function(){var b=Array.from(document.querySelectorAll('.modal button')).filter(function(b){return b.checkVisibility()&&/^(Keep|Cancel)/.test(b.innerText.trim());})[0];if(b){b.click();return b.innerText.trim();}return null;})()")); settle(x, 60) }
+import_button <- function(x) js(x, sprintf("(function(){var e=document.querySelector('[data-testid=\"%s-import-process\"]');if(e&&!e.matches('button')){e=e.querySelector('button')||e;}return e?e.id:null;})()", prefix))
+other_seed <- function(kind) {
+  path <- h$e2e_lane_seed_path(lane); lines <- readLines(path, warn = FALSE)
+  keep <- seq_along(lines) %% 5L != 0L; keep[[1L]] <- TRUE; keep[[length(keep)]] <- FALSE
+  folder <- file.path(tempdir(), paste0("seed-", kind)); dir.create(folder, showWarnings = FALSE)
+  other <- file.path(folder, basename(path))
+  if (kind == "binary") { set.seed(1224); writeBin(as.raw(sample(1:255, 4000, replace = TRUE)), other); return(other) }
+  writeLines(if (kind == "broken") c(sub("\t[^\t]+", "\tNothing", lines[[1L]]), "a\tb") else lines[keep], other)
+  other
+}
+with_seed <- function(path, code) {
+  force(path); base_seed <- h$e2e_lane_seed_path
+  assign("e2e_lane_seed_path", function(...) path, envir = h); on.exit(assign("e2e_lane_seed_path", base_seed, envir = h)); force(code)
+}
+foreign_import <- function(x, folder, label, answers = c("foreign", "resave")) {
+  go(x, design_tab)
+  press(x, id("design", "show_import_modal"), paste(label, "Import Existing Design"), 120)
+  set(x, id("design", if (omic == "proteomics") "import_dir_text" else "import_dir"), folder)
+  press(x, id("design", "confirm_import"), paste(label, "Import"), 600)
+  shot(x, paste0(label, "-question"), "import of another project's folder")
+  if (!"foreign" %in% answers) return(close_window(x, label))
+  press(x, id("design", "foreign_design_confirm"), paste(label, "Import from this folder"), 600)
+  if (!"resave" %in% answers) return(close_window(x, label))
+  if (grepl("confirm_design_resave", open_buttons(x) %||% "")) press(x, id("design", "confirm_design_resave"), paste(label, "Save"), 600)
+  shot(x, paste0(label, "-imported"), "imported another project's folder")
+}
+state_check <- function(x, label) { probe(x, label); tree(x, label); boxes(x, label); report_link(x, label) }
+make_donor <- function() {
+  y <- context("aud_donor")
+  with_seed(other_seed("other"), step("the other project", prepare(y)))
+  probe(y, "donor"); stop_app(y)
+  folder <- dirname(list.files(y$project_root, "^(data_cln\\.tab|assay_manifest\\.txt)$", recursive = TRUE, full.names = TRUE))
+  note("donor folder", folder); folder[[1L]]
+}
+make_old <- function(ref, how) {
+  keep <- file.path(tempdir(), "old-project"); dir.create(keep); keep <- normalizePath(keep)
+  old <- if (ref == "head") package else old_tree(ref)
+  library_dir <- file.path(tempdir(), "old-library"); env <- character()
+  if (ref != "head") {
+    unlink(file.path(old, "tests", c("ux-verify-e", "ux-capture")), recursive = TRUE)
+    file.copy(file.path(package, "tests", c("ux-capture", "ux-verify-e")), file.path(old, "tests"), recursive = TRUE)
+    file.copy(file.path(package, "tests/testthat/helper-e2e-browser.R"), file.path(old, "tests/ux-verify-e/newer-helper.R"))
+    dir.create(library_dir); paths <- paste(c(library_dir, .libPaths()), collapse = .Platform$path.sep)
+    system2(file.path(R.home("bin"), "R"), c("CMD", "INSTALL", "--no-test-load", "--no-docs", paste0("--library=", library_dir), old), env = paste0("R_LIBS=", paths), stdout = FALSE, stderr = FALSE)
+    env <- paste0("R_LIBS=", paths)
+  }
+  setwd(old); on.exit(setwd(package))
+  system2(file.path(R.home("bin"), "Rscript"), c("tests/ux-verify-e/run.R", "audit-make", lane_id, how), env = c(env, paste0("UXVE_KEEP=", keep), paste0("MULTISCHOLAR_UX_CAPTURE_DIR=", file.path(out, "made"))))
+  keep
+}
+
 run_case <- function() {
   x <- context(paste0("aud_", gsub("[^a-z]", "_", case)))
   on.exit(stop_app(x))
   if (grepl("managed", argument)) managed$on <- TRUE
   if (identical(case, "audit-old")) app_tree <<- old_tree("v0.9.2")
-  step("prepare", prepare(x))
+  if (nzchar(Sys.getenv("UXVE_KEEP"))) x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
+  if (!case %in% c("audit-reopen", "audit-foreign", "audit-refuse")) step("prepare", prepare(x))
   switch(case,
     "audit-base" = { first_run(x, "first", if (grepl("apply", argument)) "apply" else "skip"); tree(x, "first"); boxes(x, "first") },
     "audit-same" = {
@@ -179,6 +247,117 @@ run_case <- function() {
       step("design", stages$design(x)); probe(x, "design-again"); boxes(x, "design-again")
       first_run(x, "redo"); report_link(x, "redo"); boxes(x, "redo"); tree(x, "redo")
       step("tables", { go(x, tabs$da); set <- js(x, "(function(){var t=document.querySelector('[id$=\"da_results_table\"]');var p=t&&t.closest('.tab-pane');if(!p){return null;}var a=document.querySelector('a[data-value=\"'+p.getAttribute('data-value')+'\"][data-toggle=tab],a[data-value=\"'+p.getAttribute('data-value')+'\"]');if(a){a.click();}return p.getAttribute('data-value');})()"); note("results table tab", set); settle(x, 90, 4000); shot(x, "redo-table", "the results table after the second analysis"); go(x, design_tab); settle(x, 60); shot(x, "redo-design", "the design tab after the second analysis") })
+    },
+    # undo everything, Save Design, Quality Control, normalisation, DA: the same tables as the project that was never undone
+    "audit-recover" = {
+      first_run(x, "first", "skip", FALSE); da_tables(x, "first")
+      step("undo everything", undo_everything(x))
+      step("save design", save_design(x, "again"))
+      first_run(x, "redo", "skip", TRUE); da_tables(x, "redo")
+    },
+    "audit-make" = {
+      if (grepl("stale", argument)) {
+        step("qc", stages$qc(x)); step("normalise", normalise(x, "apply"))
+        step("stricter", stricter(x, "stricter")); step("covariates", covariates(x, "old"))
+      } else {
+        step("qc", stages$qc(x)); probe(x, "qc"); step("normalise", normalise(x, "skip", "old"))
+        if (grepl("undone", argument)) { step("undo everything", undo_everything(x)); step("floor", normalise(x, "skip", "floor")) }
+        if (limpa) step("covariates", covariates(x, "old"))
+      }
+      if (omic != "transcriptomics") step("export", export(x, "old"))
+      step("da", analyse(x, "old")); step("summary", summarise(x, "old", FALSE)); da_tables(x, "old")
+    },
+    "audit-reopen" = {
+      ref <- sub("-[^-]*$", "", argument); how <- sub("^.*-", "", argument)
+      kept <- make_old(ref, how)
+      x$label <- "aud_audit_make"; x$project_root <- kept
+      backup <- file.path(tempdir(), "backup"); dir.create(backup)
+      file.copy(list.files(kept, full.names = TRUE, all.files = TRUE, no.. = TRUE), backup, recursive = TRUE)
+      for (side in if (ref == "head") "new" else c("base", "new")) {
+        unlink(list.files(kept, full.names = TRUE, all.files = TRUE, no.. = TRUE), recursive = TRUE)
+        file.copy(list.files(backup, full.names = TRUE, all.files = TRUE, no.. = TRUE), kept, recursive = TRUE)
+        app_tree <<- if (side == "base") old_tree("47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5") else package
+        step(paste(side, "open"), { start(x); reopen_project(x); probe(x, paste0(side, "-reopened")) })
+        if (omic != "transcriptomics") step(paste(side, "load"), load_session(x, side))
+        step(paste(side, "da"), analyse(x, side)); step(paste(side, "enrichment"), enrich(x, side))
+        step(paste(side, "summary"), summarise(x, side, FALSE)); da_tables(x, side)
+        if (side == "new" && how != "plain") {
+          step("export", export(x, "refused"))
+          if (how == "undone") step("save design", save_design(x, "recover"))
+          if (how == "undone") step("own folder", { own <- dirname(list.files(x$project_root, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE)); note("own folder", own); foreign_import(x, own[[1L]], "own"); probe(x, "own-imported") })
+          if (how == "undone") first_run(x, "recover", "skip", TRUE) else step("recover", { normalise(x, "apply", "recover"); covariates(x, "recover"); analyse(x, "recover"); summarise(x, "recover", TRUE) })
+          da_tables(x, "recover")
+        }
+        stop_app(x); file.rename(file.path(out, "app-log.txt"), file.path(out, paste0("app-log-", side, ".txt")))
+      }
+    },
+    "audit-foreign" = {
+      donor <- make_donor()
+      step("prepare", prepare(x))
+      first_run(x, "first"); state_check(x, "first")
+      step("import", foreign_import(x, donor, "foreign")); state_check(x, "after-import")
+      later_buttons(x, "early")
+      first_run(x, "redo"); state_check(x, "redo"); da_tables(x, "redo")
+    },
+    "audit-refuse" = {
+      donor <- make_donor()
+      step("prepare", prepare(x))
+      first_run(x, "first"); state_check(x, "first")
+      step("cancel", { go(x, import_tab); press(x, import_button(x), "cancel: import button", 300); close_window(x, "cancel") }); state_check(x, "cancelled")
+      step("foreign cancel", foreign_import(x, donor, "foreign-cancel", character())); state_check(x, "foreign-cancelled")
+      step("foreign cancel 2", foreign_import(x, donor, "foreign-cancel2", "foreign")); state_check(x, "foreign-cancelled2")
+      step("foreign broken", {
+        bad <- file.path(tempdir(), "bad-donor"); dir.create(bad); file.copy(list.files(donor, full.names = TRUE), bad, recursive = TRUE)
+        for (f in list.files(bad, "^data_cln.*\\.tab$", full.names = TRUE)) writeLines(c("a\tb", "1\t2"), f)
+        foreign_import(x, bad, "foreign-broken")
+      }); state_check(x, "foreign-broken")
+      if (omic == "proteomics" && argument != "report") {
+        step("broken fasta", {
+          go(x, import_tab); bad <- file.path(tempdir(), "broken.fasta"); writeLines(c("this is not a FASTA file", "1,2,3"), bad)
+          h$e2e_upload_file(x$driver, id("import", "fasta_file_standard"), bad); settle(x, 60)
+          press(x, import_button(x), "broken fasta: import button", 300); press(x, id("import", "reimport_confirm"), "broken fasta: start again", 600)
+          shot(x, "broken-fasta", "a file that is not a FASTA")
+        }); state_check(x, "broken-fasta")
+      }
+      step("broken report", with_seed(other_seed(if (argument == "binary") "binary" else "broken"), {
+        go(x, import_tab); try(h$e2e_upload_lane_inputs(x$driver, lane)); settle(x, 120)
+        press(x, import_button(x), "broken file: import button", 300); press(x, id("import", "reimport_confirm"), "broken file: start again", 600)
+        shot(x, "broken-file", "a file that cannot be read")
+      })); state_check(x, "broken-file")
+      if (argument == "report") step("save design after refusal", { save_design(x, "refused"); state_check(x, "design-after-refusal") })
+      step("still save", summarise(x, "still", TRUE)); step("still da", analyse(x, "still")); step("still summary", summarise(x, "still2", FALSE)); da_tables(x, "still")
+    },
+    "audit-figures" = {
+      pca <- function(label) {
+        go(x, tabs$norm); js(x, "(function(){var a=Array.from(document.querySelectorAll('a[data-toggle=tab],a[data-bs-toggle=tab]')).filter(function(a){return a.checkVisibility()&&a.innerText.trim()==='PCA';})[0];if(a){a.click();}return !!a;})()")
+        settle(x, 60, 8000); shot(x, paste0(label, "-pca"), paste("the PCA tab,", label))
+      }
+      first_run(x, "first", "skip", FALSE); boxes(x, "first"); pca("first")
+      step("undo", { for (i in 1:3) { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), paste("undo", i)) } }); probe(x, "undone")
+      boxes(x, "after-import"); pca("undone")
+      step("second import", second_import(x, "other")); probe(x, "imported"); boxes(x, "redo"); pca("imported")
+    },
+    # a second proteomics import that is refused after the earlier analysis was set aside, then one whose organism window
+    # is cancelled, then one that is completed
+    "audit-late" = {
+      first_run(x, "first"); state_check(x, "first")
+      late <- function(label, fasta) {
+        go(x, import_tab); with_seed(other_seed("other"), try(h$e2e_upload_lane_inputs(x$driver, lane))); settle(x, 120)
+        if (!is.null(fasta)) { h$e2e_upload_file(x$driver, id("import", "fasta_file_standard"), fasta); settle(x, 60) }
+        set(x, id("import", "mixed_species_fasta"), TRUE); settle(x, 60)
+        press(x, import_button(x), paste0(label, ": import button"), 300); press(x, id("import", "reimport_confirm"), paste0(label, ": start again"), 600)
+        shot(x, label, label)
+      }
+      bad <- file.path(tempdir(), "broken.fasta"); writeLines(c("this is not a FASTA file", "1,2,3"), bad)
+      step("late refusal", late("late-refused", bad)); state_check(x, "late-refused")
+      step("late refusal save", summarise(x, "late", FALSE)); da_tables(x, "late")
+      step("organism cancel", { late("organism-window", NULL); press(x, id("import", "cancel_organism"), "organism: Cancel", 300) }); state_check(x, "organism-cancelled")
+      step("still design", save_design(x, "still")); state_check(x, "still-design")
+      step("still save", summarise(x, "still", TRUE)); step("still da", analyse(x, "still")); da_tables(x, "still")
+      step("undo", { for (i in 1:3) { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), paste("undo", i)) } }); probe(x, "undone")
+      step("again", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); press(x, id("qc", last_qc[[5L]]), "apply again", 600); probe(x, "again-qc"); normalise(x, "skip", "again"); analyse(x, "again") }); da_tables(x, "again"); probe(x, "again")
+      step("organism confirm", { late("organism-window2", NULL); press(x, id("import", "confirm_organism"), "organism: Confirm", 600) }); state_check(x, "confirmed")
+      later_buttons(x, "early")
     },
     "audit-load" = {
       first_run(x, "first", "skip", FALSE)

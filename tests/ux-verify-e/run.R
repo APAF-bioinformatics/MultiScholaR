@@ -20,6 +20,11 @@ h <- new.env(parent = asNamespace("MultiScholaR"))
 for (file in c("helper-e2e-manifest.R", "helper-e2e-browser.R", "helper-gui-entry.R", "helper-e2e-enrichment-doubles.R")) {
   sys.source(file.path("tests", "testthat", file), envir = h)
 }
+# an older version's helpers may lack a step: taken from the newer helper file that make_old() puts here
+if (file.exists("tests/ux-verify-e/newer-helper.R")) {
+  newer <- new.env(parent = h); sys.source("tests/ux-verify-e/newer-helper.R", envir = newer)
+  for (name in setdiff(ls(newer), ls(h))) { value <- newer[[name]]; if (is.function(value)) { environment(value) <- h; assign(name, value, envir = h) } }
+}
 for (file in c("capture.R", "journeys.R")) sys.source(file.path("tests", "ux-capture", file), envir = globalenv())
 if (!h$e2e_browser_dependencies_available()) stop("shinytest2, chromote or Chrome is missing: no browser run happened")
 uxSizes <- list(c(1440L, 900L), c(1440L, 900L))
