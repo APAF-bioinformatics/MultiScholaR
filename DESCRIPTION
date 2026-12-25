@@ -140,6 +140,8 @@ Collate:
     'func_metab_da_orchestration.R'
     'func_metab_import_detection.R'
     'func_metab_import.R'
+    'func_omics_import_files.R'
+    'func_omics_sample_columns.R'
     'func_metab_norm_support_helpers.R'
     'func_metab_norm.R'
     'func_metab_qc_metrics_helpers.R'

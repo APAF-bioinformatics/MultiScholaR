@@ -51,5 +51,8 @@ test('a closing question that waited for another box reads the state again when 
 });
 
 test('the closing question says where the settings of a differential analysis are', () => {
-  assert.match(texts.closeQuestion({ running: false, unsaved: ['x'] }).detail, /Save Workflow Arguments/);
+  assert.match(texts.closeQuestion({ running: false, unsaved: ['x'], analysed: true }).detail, /Save Workflow Arguments/);
+  const none = texts.closeQuestion({ running: false, unsaved: ['Integration: x'], analysed: false }).detail;
+  assert.doesNotMatch(none, /Save Workflow Arguments|differential analysis/);
+  assert.match(none, /Files already written to your project folder stay there\./);
 });

@@ -8,11 +8,12 @@
 desktopShellScript <- function() {
   paste(
     "(function() {",
-    "  window.msrDesktop = window.msrDesktop || { running: {}, unsaved: [], projectDir: null };",
+    "  window.msrDesktop = window.msrDesktop || { running: {}, unsaved: [], analysed: false, projectDir: null };",
     "  function arm() {",
     "    if (!window.Shiny || !window.Shiny.addCustomMessageHandler) return;",
     "    window.Shiny.addCustomMessageHandler('msr-desktop-state', function(state) {",
     "      window.msrDesktop.unsaved = [].concat(state.unsaved || []);",
+    "      window.msrDesktop.analysed = !!state.analysed;",
     "      window.msrDesktop.projectDir = state.projectDir || null;",
     "    });",
     "    window.Shiny.addCustomMessageHandler('msr-step', function(step) {",
@@ -171,6 +172,17 @@ desktopUnsavedWork <- function(workflow_states, exported, labels = new.env(paren
   as.character(unlist(sentences))
 }
 
+#' Whether an omic has run a differential analysis (the closing question then says where its settings are). Integration
+#' has none.
+#' @param workflow_states Named list of the omics' buses.
+#' @noRd
+desktopAnalysisRun <- function(workflow_states) {
+  any(vapply(workflow_states[setdiff(names(workflow_states), "integration")], function(workflow_data) {
+    status <- tryCatch(shiny::isolate(workflow_data$tab_status), error = function(error) NULL)
+    "complete" %in% c(status$differential_expression, status$differential_analysis)
+  }, logical(1)))
+}
+
 #' Keep the page's `window.msrDesktop` up to date: after each flush, send it when it changed.
 #' @param session The session.
 #' @param values The server's reactive values (`workflow_state`, `project_dirs`, `project_base_dir`).
@@ -184,6 +196,7 @@ registerDesktopState <- function(session, values) {
     tryCatch({
       state <- shiny::isolate(list(
         unsaved = as.list(desktopUnsavedWork(values$workflow_state, session$userData$exported_work, labels)),
+        analysed = desktopAnalysisRun(values$workflow_state),
         projectDir = if (!is.null(values$project_dirs)) values$project_base_dir
       ))
       if (!identical(state, sent)) {
