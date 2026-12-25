@@ -1,0 +1,35 @@
+{
+ "requested_by": "UX repair lane undo, re-audit repairs: real app",
+ "label": "undo-c app: metab_lc",
+ "package_commit": "893b7ae213f610fdaa2521689bb16464b18a5150",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-foreign",
+    "metab_lc"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-foreign-metab_lc"
+   },
+   "out": "ux-out/audit-foreign-metab_lc",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
