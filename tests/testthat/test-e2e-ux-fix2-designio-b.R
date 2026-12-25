@@ -142,8 +142,10 @@ library(testthat)
 .uxd_import <- function(app, folder) {
   .uxd_tab(app)
   e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "show_import_modal"), timeout = 120000L)
-  e2e_set_input_and_idle(app$driver, e2e_input_id(app$omic, "design",
-    if (identical(app$omic, "proteomics")) "import_dir_text" else "import_dir"), folder, timeout = 60000L)
+  field <- e2e_input_id(app$omic, "design", if (identical(app$omic, "proteomics")) "import_dir_text" else "import_dir")
+  # the field is bound after the dialog opens
+  e2e_wait_for_input_id(app$driver, field, timeout = 60000L)
+  e2e_set_input_and_idle(app$driver, field, folder, timeout = 60000L)
   e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_import"), timeout = 120000L)
   e2e_wait_for_idle(app$driver, timeout = 180000L)
   e2e_wait_for_step_status(app$driver, app$omic, "design_matrix", "complete", timeout = 180000L)

@@ -131,7 +131,7 @@ test_that("too many unwanted-variation factors are named as the cause, not the b
   for (factor in paste0("W", 1:4)) design[[factor]] <- stats::rnorm(6L)
   split <- daSplitEstimableDesign(design, "~ 0 + group + W1 + W2 + W3 + W4 + batch", "groupKO-groupWT")
   expect_length(split$contrasts, 0L)
-  expect_match(split$not_estimable[[1L]]$reason, "4 unwanted-variation factor(s), too many", fixed = TRUE)
+  expect_match(split$not_estimable[[1L]]$reason, "4 unwanted-variation factors, too many", fixed = TRUE)
 })
 
 for (omic in c("lipid", "metab")) local({
@@ -173,4 +173,52 @@ test_that("the reason a run tested nothing stays on the page, once", {
     session$flushReact()
     expect_false(grepl("was not tested", paste(output$da_residual_df_lines$html, collapse = ""), fixed = TRUE))
   })
+})
+
+test_that("batch and replicate columns, plurals and number endings are labels; rep and plate stay numbers", {
+  labels <- c("Batch", "BATCH", "batch_id", "batches", "replicate", "Replicates", "donors", "patient_number", "mice",
+    "subject_ids", "blockNo")
+  numbers <- c("rep", "plate", "age", "batch_size", "number")
+  design <- as.data.frame(stats::setNames(rep(list(1:3), length(c(labels, numbers))), c(labels, numbers)))
+  used <- asOmicsDesignLabels(design)
+  for (column in labels) expect_type(used[[column]], "character")
+  for (column in numbers) expect_true(is.numeric(used[[column]]), info = column)
+  expect_match(daPlannedColumnUseLines(design, "~ plate"), "'plate' is used as a number", fixed = TRUE)
+})
+
+test_that("a column inside a function is called what the fitted model makes of it: before Run, record and report", {
+  design <- .uxfm_design()
+  design$plate <- rep(1:2, 3L)
+  forms <- list("log2(age)" = "number", "scale(age)" = "number", "I(age/10)" = "number", "poly(age, 2)" = "number",
+    "factor(plate)" = "labels")
+  for (form in names(forms)) {
+    formula <- paste("~ 0 + group +", form)
+    column <- all.vars(stats::as.formula(paste("~", form)))
+    expected <- if (forms[[form]] == "number") sprintf("'%s' is used as a number, through %s", column, form) else
+      sprintf("'%s' holds numbers and is used as labels", column)
+    expect_match(daPlannedColumnUseLines(design, formula), expected, fixed = TRUE, info = form)
+    record <- daModelResidualDf(design, formula)
+    expect_identical(record$number_columns[[1L]]$use, forms[[form]], info = form)
+    text <- daResidualDfReportText(list(da_residual_df = record), omicGuiRuvTexts("lipids"), "lipids")
+    expect_match(text, expected, fixed = TRUE, info = form)
+  }
+})
+
+test_that("a model the user does not write is described as fitted, and unused columns are named before Run", {
+  bus <- shiny::reactiveValues(design_matrix = .uxfm_design(), state_manager = NULL,
+    config_list = list(deAnalysisParameters = list(formula_string = "~ 0 + group + Donor + age")))
+  shiny::testServer(function(input, output, session) {
+    registerOmicDaPreRunWarnings(output, bus, "transcriptomics", input, fitted = function(manager) "~ 0 + group + W_1")
+  }, {
+    session$flushReact()
+    html <- output$da_residual_df_lines$html
+    expect_match(html, "also names 'Donor', 'age'. This analysis does not use them", fixed = TRUE)
+    expect_false(grepl("is used as", html, fixed = TRUE))
+    expect_match(html, "For the next run", fixed = TRUE)
+  })
+})
+
+test_that("reasons that end in a full stop are joined without one before the semicolon", {
+  expect_identical(joinDaReasons(c("A was not tested: x.", "B was not tested: y.")),
+    "A was not tested: x; B was not tested: y.")
 })
