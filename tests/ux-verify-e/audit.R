@@ -206,7 +206,7 @@ run_case <- function() {
       step("second import", second_import(x, "same")); probe(x, "after-import"); later_view(x, "second")
       step("design", stages$design(x)); step("qc", stages$qc(x)); norm_view(x, "second-qc")
       step("normalise", normalise(x, "skip", "second")); if (limpa) step("covariates", covariates(x, "second")); norm_view(x, "second-normalised")
-      step("undo", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), "undo the last step") }); later_view(x, "undone")
+      step("undo", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo_until(x, id("qc", last_qc[[3L]]), last_qc[[4L]], "undo", 6L) }); later_view(x, "undone")
     },
     "audit-foreign" = {
       first_run(x, "first", "apply"); later_view(x, "first")
