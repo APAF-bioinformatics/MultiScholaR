@@ -6,6 +6,12 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
     writeProtDesignSetFiles(results, workflowData, folder, writeData = !leave)
   }, keep = c(if (!"ruv_control_list" %in% names(results)) OMICS_DESIGN_CONTROL_LIST_FILE, if (leave) "data_cln.tab"),
     keepEarlier = isTRUE(results$imported))
+  # AUDIT PROBE, never merged: the table in use is written beside the project, for comparison.
+  probe <- file.path(dirname(dirname(dirname(sourceDir))), "apr_oracle")
+  dir.create(probe, showWarnings = FALSE)
+  number <- length(list.files(probe, "[.]tab$")) + 1L
+  writeDIADesignTable(workflowData$state_manager, results$data_reference, file.path(probe, paste0(number, ".tab")))
+  writeLines(as.character(leave), file.path(probe, paste0(number, ".txt")))
 }
 
 #' The files of `persistProtDesignBuilderArtifacts()`, written into `sourceDir` (the set's temporary folder).
