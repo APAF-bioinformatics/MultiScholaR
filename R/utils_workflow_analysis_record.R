@@ -2016,12 +2016,15 @@ reportTechRepUnrecordedText <- function(ids) {
     " How technical replicates were modelled was not recorded for these results."
 }
 
-#' Was this report made without the analysis record, because the record could not be made? A marker left beside a
-#' record (R stopped during a report) does not count.
+#' Was this report made without the analysis record, because the record could not be made? Said by the marker file
+#' and, for a folder that takes no new file, by the option the render sets. A marker left beside a record (R stopped
+#' during a report) does not count.
 #' @noRd
 reportMadeWithoutRecord <- function(source_dir) {
-    length(source_dir) == 1L && file.exists(file.path(source_dir, ".report_without_record")) &&
-        !file.exists(file.path(source_dir, "analysis_record.json"))
+    if (length(source_dir) != 1L || file.exists(file.path(source_dir, "analysis_record.json"))) return(FALSE)
+    file.exists(file.path(source_dir, ".report_without_record")) ||
+        identical(normalizePath(getOption("MultiScholaR.report_without_record", ""), mustWork = FALSE),
+            normalizePath(source_dir, mustWork = FALSE))
 }
 
 #' The report's settings when the record could not be made: without it, the values of study_parameters.txt for
@@ -2038,6 +2041,31 @@ reportUnknownSettings <- function(params) {
         "min_peptidoforms_per_protein", "min_peptides_per_protein", "min_peptides_per_sample")
     params[unknown] <- list(NA)
     params$record_missing <- TRUE
+    params
+}
+
+#' In a complete history the record alone says which steps ran: what `study_parameters.txt` still holds for a step
+#' that was never applied, or was undone, is not reported.
+#' @param params The report's parameters. @param record The analysis record. @param complete Whether the record
+#'   starts at the import (`reportStepFacts`).
+#' @return `params`.
+#' @noRd
+workflowRecordUnrunSteps <- function(params, record, complete) {
+    if (!isTRUE(complete)) return(params)
+    params$record_complete <- TRUE
+    ran <- vapply(record$steps, function(step) as.character(step$operation %||% ""), character(1))
+    absent <- function(pattern) !any(grepl(pattern, ran))
+    if (is.null(workflowSampleRemovalSummary(record))) params$sample_removal_methods <- NULL
+    # a proteomics report is made only from a normalised state, whose step records the normalisation and RUV outcome;
+    # the limpa route estimates its unwanted-variation factors in a step of its own, which may be left out
+    if (!isTRUE(record$omic_type %in% c("lipidomics", "metabolomics"))) {
+        if (!absent("^protein_dpc_quant$") && absent("^(protein_ruv_covariates|normalization-ruv)$")) params$ruv_applied <- FALSE
+        return(params)
+    }
+    if (absent("_itsd_normalisation$")) params$itsd_applied <- FALSE
+    if (absent("_log2$")) params$log_transform_applied <- FALSE
+    if (absent("_between_sample_normalisation$")) params$normalisation_method <- "none"
+    if (absent("_ruv$")) params$ruv_applied <- FALSE
     params
 }
 
@@ -2110,6 +2138,7 @@ workflowRecordReportParameters <- function(record_path, params, study_params = l
     removal <- workflowSampleRemovalSummary(record)
     if (!is.null(removal)) params$sample_removal_methods <- removal$methods
     params$record_present <- TRUE
+    params <- workflowRecordUnrunSteps(params, record, reportStepFacts(dirname(record_path))$complete)
     params$record_defaults_note <- if (length(shown)) paste0(" Parameter not recorded; default shown: ", paste(shown, collapse = "; "), ".") else ""
     params
 }

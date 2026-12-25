@@ -1456,7 +1456,7 @@ AnalyzeSamples <- function(design_matrix, study_params) {
     # KIT-129 sixth pass item 6: a new RUV design's methods sentence, from the study parameters' section
     # "Unwanted variation (RUV)" (absent for today's design, whose text is unchanged)
     ruv_design_methods <- safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL)
-    if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- ruv_design_methods
+    if (!(isTRUE(params_extracted$record_complete) && isFALSE(params_extracted$ruv_applied)) && is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- ruv_design_methods
     
     list( numbers = final_numbers, table = group_summary )
   }, error = function(e) {
