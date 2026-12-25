@@ -123,6 +123,21 @@ omicsDesignGroupOrder <- function(designMatrix, recorded = NULL, used = TRUE) {
 # C8: the commit.
 # ------------------------------------------------------------------------------------------------
 
+#' `contrast_strings.tab` as the saved design has it. A design saved without comparisons removes an
+#' earlier save's file, which reopening the project would otherwise read back.
+#' @return The written path, or `NULL` without comparisons.
+#' @noRd
+writeOmicsDesignContrastsFile <- function(sourceDir, contrasts_tbl) {
+    path <- file.path(sourceDir, "contrast_strings.tab")
+    if (is.null(contrasts_tbl) || nrow(contrasts_tbl) == 0L) {
+        unlink(path)
+        return(NULL)
+    }
+    logger::log_info(paste("Writing contrasts to:", path))
+    writeLines(contrasts_tbl$contrasts, path)
+    path
+}
+
 #' C8. The design's artifacts in the source directory, in today's order: `design_matrix.tab`,
 #' `contrast_strings.tab` (with contrasts), one `data_cln_<assay>.tab` per assay,
 #' `assay_manifest.txt`, `column_mapping.json` (with a mapping), `manifest.json` and `config.ini`
@@ -131,15 +146,22 @@ omicsDesignGroupOrder <- function(designMatrix, recorded = NULL, used = TRUE) {
 #' @return The written paths, by artifact.
 #' @noRd
 writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configList) {
+    keep <- if (!"ruv_control_list" %in% names(results)) OMICS_DESIGN_CONTROL_LIST_FILE
+    paths <- replaceOmicsDesignSet(sourceDir, function(folder) {
+        writeOmicsDesignSetFiles(folder, results, columnMapping, configList)
+    }, keep = keep, keepEarlier = isTRUE(results$imported))
+    rapply(paths, function(path) file.path(sourceDir, basename(path)), how = "replace")
+}
+
+#' The files of `writeOmicsDesignArtifacts()`, written into `sourceDir` (the set's temporary folder).
+#' @noRd
+writeOmicsDesignSetFiles <- function(sourceDir, results, columnMapping, configList) {
     paths <- list(design_matrix = file.path(sourceDir, "design_matrix.tab"))
     logger::log_info(paste("Writing design matrix to:", paths$design_matrix))
     utils::write.table(results$design_matrix, file = paths$design_matrix, sep = "\t", row.names = FALSE,
         quote = FALSE)
-    if (!is.null(results$contrasts_tbl) && nrow(results$contrasts_tbl) > 0) {
-        paths$contrasts <- file.path(sourceDir, "contrast_strings.tab")
-        logger::log_info(paste("Writing contrasts to:", paths$contrasts))
-        writeLines(results$contrasts_tbl$contrasts, paths$contrasts)
-    }
+    # A design saved without comparisons leaves no comparisons file.
+    paths$contrasts <- writeOmicsDesignContrastsFile(sourceDir, results$contrasts_tbl)
     assayNames <- names(results$data_cln)
     paths$assays <- character()
     for (assayName in assayNames) {
@@ -160,19 +182,255 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
     paths$manifest <- file.path(sourceDir, "manifest.json")
     jsonlite::write_json(c(list(data_path = "assay_manifest.txt", design_matrix_path = "design_matrix.tab",
         contrast_strings_path = "contrast_strings.tab", column_mapping_path = "column_mapping.json"),
-        omicsDesignGroupOrderEntry(results)), paths$manifest, auto_unbox = TRUE, pretty = TRUE)
+        omicsDesignGroupOrderEntry(results), omicsDesignOmicEntry(results)), paths$manifest, auto_unbox = TRUE, pretty = TRUE)
     # KIT-359: the supplied RUV control list is recorded with the design.
     writeOmicsDesignControlList(sourceDir, results)
     if (!is.null(configList)) {
         configPath <- file.path(sourceDir, "config.ini")
         tryCatch({
             ini::write.ini(configList, configPath)
+            stampOmicsDaFormulaTime(configPath)
             paths$config <- configPath
         }, error = function(e) {
             logger::log_warn(paste("Could not save config.ini:", e$message))
         })
     }
     paths
+}
+
+#' The names of the files that together are a saved design (`config.ini`, which also holds the project's settings, is
+#' handled beside them).
+#' @noRd
+omicsDesignSetNames <- function(folder) {
+    list.files(folder, pattern = paste0("^(design_matrix[.]tab|contrast_strings[.]tab|data_cln(_.*)?[.]tab|",
+        "assay_manifest[.]txt|column_mapping[.]json|manifest[.]json|", OMICS_DESIGN_CONTROL_LIST_FILE, ")$"))
+}
+
+#' The saved design in `sourceDir` is one set of files: it is replaced whole or left whole. `write(folder)` writes the new
+#' set into a temporary folder; only then are the files moved over the earlier ones, and if one cannot be replaced (open
+#' in another program, a full disk) the earlier set is put back.
+#' @param keep Names of earlier files the new set keeps as they are.
+#' @param keepEarlier Whether an earlier set that differs from the new one is also copied to `earlier_design_<time>`.
+#' @param copied Names of files `write()` copies from another folder as they are (checked by their size there).
+#' @return What `write()` returned.
+#' @noRd
+replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarlier = FALSE, copied = character()) {
+    recoverOmicsDesignSet(sourceDir)
+    work <- tempfile("design-write-", tmpdir = sourceDir)
+    staged <- file.path(work, "new")
+    before <- file.path(work, "before")
+    keepWork <- FALSE
+    on.exit(if (!keepWork) unlink(work, recursive = TRUE))
+    failed <- function(name, advice = NULL) {
+        advice <- advice %||% if (file.access(sourceDir, 2L) != 0L)
+            "The project folder is read-only: allow writing to it, then try again." else
+            "Close it if it is open in another program (for example Excel), then try again."
+        rlang::abort(sprintf(paste("The design files in the project folder could not be updated: %s could not be written.",
+            "%s The earlier design files were left as they were."), name, advice), class = "omics_design_set_not_written")
+    }
+    if (!dir.create(staged, recursive = TRUE, showWarnings = FALSE) || !dir.create(before)) failed("the folder")
+    config <- if (file.exists(file.path(sourceDir, "config.ini"))) "config.ini"
+    old <- c(omicsDesignSetNames(sourceDir), config)
+    for (name in old) if (!file.copy(file.path(sourceDir, name), file.path(before, name))) failed(name)
+    for (name in intersect(keep, old)) file.copy(file.path(before, name), file.path(staged, name))
+    value <- write(staged)
+    new <- list.files(staged)
+    # A full disk can cut a file short without an error: every file of the set ends with a whole line.
+    for (name in setdiff(new, c(keep, copied))) {
+        if (!omicsDesignFileComplete(file.path(staged, name))) failed(name,
+            "It was cut short, most likely because the disk is full: free some space, then try again.")
+    }
+    removed <- setdiff(old, c(new, "config.ini"))
+    differs <- vapply(setdiff(old, "config.ini"), function(name) {
+        !name %in% new || !omicsDesignSameFile(file.path(before, name), file.path(staged, name))
+    }, logical(1))
+    # Written before the first file moves and removed after the last: a move cut off by closing the app is undone later.
+    writeLines(setdiff(new, old), file.path(work, "moving"))
+    tryCatch({
+        for (name in new) if (!suppressWarnings(file.rename(file.path(staged, name), file.path(sourceDir, name)))) failed(name)
+        for (name in removed) if (unlink(file.path(sourceDir, name)) != 0L || file.exists(file.path(sourceDir, name))) failed(name)
+    }, error = function(error) {
+        unlink(file.path(sourceDir, setdiff(new, old)))
+        restored <- vapply(old, function(name) suppressWarnings(file.copy(file.path(before, name),
+            file.path(sourceDir, name), overwrite = TRUE)), logical(1))
+        # A file that could not be put back and does not already hold the earlier content leaves the folder mixed.
+        mixed <- old[!restored & !vapply(old, function(name) identical(unname(tools::md5sum(file.path(before, name))),
+            unname(tools::md5sum(file.path(sourceDir, name)))), logical(1))]
+        if (length(mixed)) {
+            keepWork <<- TRUE
+            unlink(file.path(work, "moving"))
+            rlang::abort(sprintf(paste("The design files in the project folder could not be updated, and %s could not be",
+                "put back. The earlier files are kept in the folder '%s' inside the project's script folder: copy them",
+                "back before you continue."), paste(mixed, collapse = ", "), file.path(basename(work), "before")),
+                class = "omics_design_set_not_written")
+        }
+        stop(error)
+    })
+    unlink(file.path(work, "moving"))
+    if (isTRUE(keepEarlier) && any(differs)) keepOmicsEarlierDesign(sourceDir, before)
+    value
+}
+
+#' Whether a written file of a design set is whole: it is not empty and ends with a line end.
+#' @noRd
+omicsDesignFileComplete <- function(file) {
+    size <- file.size(file)
+    if (is.na(size) || size == 0) return(FALSE)
+    connection <- base::file(file, "rb")
+    on.exit(close(connection))
+    seek(connection, size - 1)
+    identical(readBin(connection, "raw", 1L), charToRaw("\n"))
+}
+
+#' Whether two files of a design set hold the same design: empty and `NA` table cells are one, an empty JSON entry is
+#' none, and the recorded omic is not part of the design.
+#' @noRd
+omicsDesignSameFile <- function(a, b) {
+    if (identical(unname(tools::md5sum(a)), unname(tools::md5sum(b)))) return(TRUE)
+    read <- function(file) {
+        if (grepl("[.]json$", file)) {
+            value <- jsonlite::read_json(file, simplifyVector = TRUE)
+            value$omic_type <- NULL
+            value <- Filter(function(entry) length(entry) > 0L, value)
+            value[order(names(value))]
+        } else {
+            utils::read.delim(file, check.names = FALSE, colClasses = "character", quote = "", na.strings = c("", "NA"))
+        }
+    }
+    if (!grepl("[.](json|tab)$", a)) return(FALSE)
+    isTRUE(tryCatch(identical(read(a), read(b)), error = function(e) FALSE))
+}
+
+#' A design save that was cut off while its files were being moved (the app was closed) is undone: the earlier files
+#' are put back. Returns TRUE when something was put back.
+#' @noRd
+recoverOmicsDesignSet <- function(sourceDir) {
+    if (length(sourceDir) != 1L || !dir.exists(sourceDir)) return(invisible(FALSE))
+    works <- list.files(sourceDir, pattern = "^design-write-", full.names = TRUE)
+    works <- works[file.exists(file.path(works, "moving"))]
+    for (work in works) {
+        unlink(file.path(sourceDir, readLines(file.path(work, "moving"), warn = FALSE)))
+        earlier <- list.files(file.path(work, "before"), full.names = TRUE)
+        if (all(file.copy(earlier, sourceDir, overwrite = TRUE))) unlink(work, recursive = TRUE)
+    }
+    invisible(length(works) > 0L)
+}
+
+#' The earlier design set, kept in the project folder; a failure to copy is said.
+#' @noRd
+keepOmicsEarlierDesign <- function(sourceDir, before) {
+    stamp <- paste0("earlier_design_", format(Sys.time(), "%Y%m%d-%H%M%S"))
+    aside <- make.unique(c(list.files(sourceDir), stamp), sep = "-")
+    aside <- file.path(sourceDir, aside[[length(aside)]])
+    if (!dir.create(aside) || !all(file.copy(list.files(before, full.names = TRUE), aside))) {
+        logger::log_warn(paste("The earlier design files could not all be copied to", aside))
+        if (!is.null(shiny::getDefaultReactiveDomain())) {
+            shiny::showNotification(paste("A copy of the design files that were in the project folder could not be made",
+                "(check the free disk space). The new files were saved."), type = "warning", duration = NULL)
+        }
+        return(invisible(NULL))
+    }
+    logger::log_info(paste("The earlier design files are kept in", aside))
+    if (!is.null(shiny::getDefaultReactiveDomain())) {
+        shiny::showNotification(sprintf("The design files that were in the project folder are kept in its folder '%s'.",
+            basename(aside)), type = "message", duration = 15)
+    }
+    invisible(aside)
+}
+
+#' The design set an import leaves in the project: the imported design and comparisons with the data of the imported
+#' folder, its column mapping, group order, control list and formula. The reports and the publication copy read it, and
+#' the project's folder can be opened with "Import Existing Design". A folder imported from the project's own directory
+#' already holds it. When it cannot be written whole, the earlier set stays and the user is told.
+#' @param designFile The imported folder's design file.
+#' @param columnMapping Written when the folder has none (lipidomics, metabolomics, transcriptomics).
+#' @param configList Its model formula goes into `config.ini`; NULL leaves the file as it is.
+#' @param controlList The session's RUV control list, written when the folder records none.
+#' @param workflowType Proteomics' workflow type, which opening the folder needs in `config.ini`.
+#' @return Whether the project's folder holds the imported design.
+#' @noRd
+writeOmicsImportedDesignFiles <- function(sourceDir, designFile, designMatrix, contrasts, columnMapping = NULL,
+                                          configList = NULL, controlList = NULL, workflowType = NULL) {
+    if (is.null(sourceDir) || !dir.exists(sourceDir) || !is.character(designFile)) return(invisible(FALSE))
+    from <- dirname(designFile)
+    if (identical(normalizePath(from, mustWork = FALSE), normalizePath(sourceDir, mustWork = FALSE))) {
+        if (!is.null(configList)) writeOmicsDaFormulaIni(sourceDir, configList, create = TRUE)
+        if (!NROW(contrasts)) writeOmicsDesignContrastsFile(sourceDir, contrasts)
+        return(invisible(TRUE))
+    }
+    manifest <- file.path(from, "assay_manifest.txt")
+    data <- if (file.exists(manifest)) {
+        c("assay_manifest.txt", "column_mapping.json", paste0("data_cln_", readLines(manifest, warn = FALSE), ".tab"))
+    } else "data_cln.tab"
+    wanted <- c(data, "manifest.json", OMICS_DESIGN_CONTROL_LIST_FILE)
+    tryCatch({
+        replaceOmicsDesignSet(sourceDir, function(folder) {
+            for (name in wanted[file.exists(file.path(from, wanted))]) {
+                # a copy cut short (a full disk) is shorter than its source
+                if (!file.copy(file.path(from, name), file.path(folder, name)) ||
+                        !identical(file.size(file.path(folder, name)), file.size(file.path(from, name)))) {
+                    stop("could not copy ", name)
+                }
+            }
+            utils::write.table(as.data.frame(designMatrix), file.path(folder, "design_matrix.tab"), sep = "\t",
+                row.names = FALSE, quote = FALSE)
+            writeOmicsDesignContrastsFile(folder, contrasts)
+            if (!is.null(columnMapping) && "assay_manifest.txt" %in% data && !file.exists(file.path(folder, "column_mapping.json"))) {
+                jsonlite::write_json(columnMapping, file.path(folder, "column_mapping.json"), auto_unbox = TRUE)
+            }
+            if (length(controlList) && !file.exists(file.path(folder, OMICS_DESIGN_CONTROL_LIST_FILE))) {
+                writeOmicsDesignControlList(folder, list(ruv_control_list = controlList))
+            }
+            writeOmicsImportedConfig(sourceDir, folder, configList, workflowType)
+        }, keepEarlier = TRUE, copied = wanted)
+        invisible(TRUE)
+    }, error = function(error) {
+        notifyOmicsDesignNotWritten(error, "The design was imported into this session.", "Import the folder again to update them.")
+        invisible(FALSE)
+    })
+}
+
+#' A design file that could not be written: logged, and told to the user in plain words.
+#' @noRd
+notifyOmicsDesignNotWritten <- function(error, before = NULL, after = NULL) {
+    logger::log_error(logger::skip_formatter(paste("Design files not written to the project:", conditionMessage(error))))
+    if (!is.null(shiny::getDefaultReactiveDomain())) {
+        text <- if (inherits(error, "omics_design_set_not_written")) conditionMessage(error) else
+            "The design files in the project folder could not be updated and were left as they were."
+        shiny::showNotification(paste(c(before, text, after), collapse = " "), type = "error", duration = NULL)
+    }
+    invisible(NULL)
+}
+
+#' The project's `config.ini` with the imported formula (and proteomics' workflow type), written into `folder`.
+#' @noRd
+writeOmicsImportedConfig <- function(sourceDir, folder, configList, workflowType = NULL) {
+    if (is.null(configList)) return(invisible(NULL))
+    path <- file.path(folder, "config.ini")
+    current <- file.path(sourceDir, "config.ini")
+    if (file.exists(current) && !file.copy(current, path)) stop("could not copy config.ini")
+    writeOmicsDaFormulaIni(folder, configList, create = TRUE)
+    if (length(workflowType) == 1L && file.exists(path)) {
+        lines <- readLines(path, warn = FALSE)
+        entry <- paste("workflow_type =", workflowType)
+        at <- grep("^\\s*workflow_type\\s*=", lines)
+        section <- grep("^\\s*\\[globalParameters\\]", lines)
+        lines <- if (length(at)) replace(lines, at, entry) else if (length(section))
+            append(lines, entry, after = section[[1L]]) else c(lines, "[globalParameters]", entry)
+        writeLines(lines, path)
+    }
+    invisible(NULL)
+}
+
+#' The wide omics' imported design written to the project (`writeOmicsImportedDesignFiles()`); the design table gets
+#' the technical-replicate key a save records.
+#' @noRd
+writeOmicsImportedDesign <- function(workflowData, imported, sourceDir, config, designMatrix = NULL) {
+    designMatrix <- designMatrix %||% dplyr::mutate(imported$design_matrix, tech_rep_group = paste(group, replicates, sep = "_"))
+    writeOmicsImportedDesignFiles(sourceDir, imported$design_file, designMatrix, imported$contrasts_tbl,
+        columnMapping = imported$column_mapping,
+        configList = if (!identical(config$shell$omic_type, "transcriptomics")) imported$config_list,
+        controlList = shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$ruv_control_list)))
 }
 
 #' C8. Commit a builder result, in the contract's order: the source directory, the omic's preflight
@@ -196,6 +454,7 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
     # KIT-075: the builder's result carries the tables' reference; they are read for this action.
     held <- results$data_cln
     results$data_cln <- resolveWorkflowOwnedValue(held, workflowData$state_manager)
+    results$omic_type <- config$shell$omic_type
     if (is.null(sourceDir) || !dir.exists(sourceDir)) {
         omicsDesignRefuse("Could not find source directory to save files.")
     }
@@ -226,6 +485,7 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         }
         workflowData$state_manager$saveState(state_name = design$state_name, s4_data_object = object,
             config_object = results$config_list, description = design$state_description)
+        replaceOmicsDesignFormula(workflowData)
         logger::log_info(sprintf("Design save complete. Files saved to: %s", sourceDir))
         invisible(list(object = object, paths = paths))
     }, error = function(error) {
@@ -403,7 +663,8 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     prot <- identical(design$commit, "prot_hook")
     session <- omicsDesignSessionData(workflowData, config)
     if (is.null(session)) omicsDesignRefuse(omicsDesignImportText("no_data"))
-    designMatrix <- readOmicsDesignTable(designFile, labels = !identical(config$shell$omic_type, "transcriptomics"))
+    designMatrix <- readOmicsDesignFile(designFile,
+        readOmicsDesignTable(designFile, labels = !identical(config$shell$omic_type, "transcriptomics")))
     if (!"Run" %in% names(designMatrix)) {
         omicsDesignRefuse("The design file needs a 'Run' column (the sample names) and a 'group' column.")
     }
@@ -450,6 +711,7 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     groupOrder <- omicsDesignGroupOrder(results$design_matrix, readOmicsDesignGroupOrder(folder),
         used = !prot && is.function(design$group_levels))
     results$group_order <- groupOrder$levels
+    results$imported <- TRUE
     results$group_order_note <- paste(c(groupOrder$note, omicsImportedSampleRoleNote(results$design_matrix, config$shell$omic_type)), collapse = " ")
     # K359-3: a folder that records no list carries the bus's, so the project folder written at commit matches the session.
     recordedList <- readOmicsDesignControlList(folder)
@@ -560,7 +822,7 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
     fail <- function(message) rlang::abort(message, class = "omics_design_import_failed")
     configList <- if (file.exists(files$config)) {
         logger::log_info("Loading config.ini from import directory.")
-        readConfigFile(file = files$config)
+        readOmicsDesignFile(files$config, readConfigFile(file = files$config))
     } else if (file.exists(file.path(sourceDir, "config.ini"))) {
         logger::log_info("Loaded config.ini from source_dir.")
         readConfigFile(file = file.path(sourceDir, "config.ini"))
@@ -568,21 +830,27 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         logger::log_warn("No config.ini found. Using empty config.")
         list()
     }
-    designMatrix <- readOmicsDesignTable(files$design, labels = !identical(config$shell$omic_type, "transcriptomics"))
-    assayNames <- readLines(files$manifest)
+    designMatrix <- readOmicsDesignFile(files$design,
+        readOmicsDesignTable(files$design, labels = !identical(config$shell$omic_type, "transcriptomics")))
+    assayNames <- readOmicsDesignFile(files$manifest, readLines(files$manifest))
     assayNames <- assayNames[nzchar(assayNames)]
     if (length(assayNames) == 0) fail("assay_manifest.txt is empty. No assays to load.")
     assayList <- list()
     for (assayName in assayNames) {
         assayFile <- file.path(importPath, paste0("data_cln_", assayName, ".tab"))
         if (!file.exists(assayFile)) fail(sprintf("Assay data file not found: %s", assayFile))
-        assayList[[assayName]] <- readOmicsDesignTable(assayFile)
+        assayList[[assayName]] <- readOmicsDesignFile(assayFile, readOmicsDesignTable(assayFile))
     }
+    mappingNote <- NULL
     columnMapping <- if (file.exists(files$column_mapping)) {
-        jsonlite::read_json(files$column_mapping, simplifyVector = TRUE)
+        # A choice left empty is written as `{}` and read back as an empty list: it is no choice.
+        Filter(function(value) length(value) > 0L, readOmicsDesignFile(files$column_mapping,
+            jsonlite::read_json(files$column_mapping, simplifyVector = TRUE)))
     } else {
         logger::log_warn("column_mapping.json not found. Inferring from data structure.")
-        inferOmicsDesignImportMapping(assayList, designMatrix, config)
+        inferred <- inferOmicsDesignImportMapping(assayList, designMatrix, config)
+        mappingNote <- checkInferredOmicsDesignMapping(inferred, assayList, config$design$id_mapping_key)
+        inferred
     }
     # The saved tables hold identifiers as written; reading them must not turn them into numbers again.
     for (assayName in assayNames) {
@@ -590,10 +858,15 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
             file.path(importPath, paste0("data_cln_", assayName, ".tab")),
             c(columnMapping[[config$import$id_mapping_key]], columnMapping$annotation_col))
     }
-    list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames, assay_list = assayList,
-        column_mapping = columnMapping, contrasts_tbl = readOmicsDesignImportContrasts(files$contrasts),
+    # Renames a folder records were applied to its tables when it was saved; applying them again would swap values.
+    columnMapping$sample_renames <- NULL
+    imported <- list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames,
+        assay_list = assayList, column_mapping = columnMapping,
+        contrasts_tbl = readOmicsDesignFile(files$contrasts, readOmicsDesignImportContrasts(files$contrasts)),
         design_file = files$design, ruv_control_list = readOmicsDesignControlList(importPath),
         group_order = readOmicsDesignGroupOrder(importPath))
+    imported$mapping_note <- mappingNote
+    imported
 }
 
 #' C10. Commit an imported design, as today's imports: the omic's preflight when
@@ -652,10 +925,17 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         refusal <- omicsDesignSaveRefusal(keyed, unmarkedWithoutColumn = FALSE)
         if (!is.null(refusal)) omicsDesignRefuse(sprintf("Invalid %s design import: %s", design$label_lower, refusal))
     }
+    # The object is built before the bus is written: a folder that cannot be read whole leaves the page as it was.
+    absent <- setdiff(c("group", "replicates"), names(imported$design_matrix))
+    if (length(absent)) omicsDesignRefuse(sprintf(paste("Invalid %s design import: design_matrix.tab has no column",
+        "named %s. Add it, or save the design again in MultiScholaR and import that folder."), design$label_lower,
+        paste(absent, collapse = " or ")))
+    designMatrix <- imported$design_matrix |>
+        dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
+    object <- buildImportedOmicsDesignObject(function() design$build_object(omicsDesignImportedLevels(design,
+        list(data_cln = imported$assay_list, design_matrix = designMatrix, config_list = imported$config_list),
+        imported$column_mapping, imported$group_order), imported$column_mapping), design$label_lower)
     workflowData$config_list <- imported$config_list
-    if (!identical(config$shell$omic_type, "transcriptomics")) {
-        writeOmicsDaFormulaIni(sourceDir, imported$config_list, create = TRUE)
-    }
     workflowData$column_mapping <- imported$column_mapping
     contrasts <- omicsOfferedContrasts(contrasts, imported$design_matrix, settled$left_out)
     workflowData$design_matrix <- imported$design_matrix
@@ -666,11 +946,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     bindWorkflowOmicsOwnerAtImport(workflowData, route, workflowData$data_format)
     setWorkflowOmicsBusTables(workflowData, "data_tbl", imported$assay_list)
     setWorkflowOmicsBusTables(workflowData, "data_cln", imported$assay_list)
-    workflowData$design_matrix <- workflowData$design_matrix |>
-        dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
-    object <- design$build_object(omicsDesignImportedLevels(design, list(data_cln = imported$assay_list,
-        design_matrix = workflowData$design_matrix, config_list = workflowData$config_list),
-        workflowData$column_mapping, imported$group_order), workflowData$column_mapping)
+    workflowData$design_matrix <- designMatrix
     # KIT-070: the session owner is bound to the omic's route here.
     bindWorkflowOwnerTypeAtDesign(workflowData, route, workflowData$data_format)
     manager <- workflowData$state_manager
@@ -681,6 +957,8 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     }
     manager$saveState(state_name = design$state_name, s4_data_object = object,
         config_object = workflowData$config_list, description = importConfig$state_description)
+    writeOmicsImportedDesign(workflowData, imported, sourceDir, config, workflowData$design_matrix)
+    replaceOmicsDesignFormula(workflowData)
     tryCatch({
         importConfig$qc_baseline(theObject = object, step_name = "1_Raw_Data", omics_type = design$label_lower,
             return_grid = FALSE, overwrite = TRUE)
@@ -861,6 +1139,7 @@ writeOmicsDaFormulaIni <- function(sourceDir, configList, create = FALSE) {
                 append(lines, entry, after = section[[1L]]) else c(lines, "[deAnalysisParameters]", entry)
             writeLines(lines, path)
         }
+        stampOmicsDaFormulaTime(path)
         invisible(TRUE)
     }, error = function(error) {
         logger::log_warn(paste("Could not record the model formula in config.ini:", conditionMessage(error)))
@@ -879,22 +1158,133 @@ recordFittedDaFormula <- function(workflowData, sourceDir, formula) {
     if (!omicsDesignScalarString(formula)) return(invisible(NULL))
     configList <- setOmicsDesignFormula(shiny::isolate(workflowData$config_list), formula)
     workflowData$config_list <- configList
-    writeOmicsDaFormulaIni(sourceDir, configList)
+    # Nothing is written when the file already holds this formula: a saved session opens only beside the same file.
+    if (!identical(readOmicsDesignFolderFormula(sourceDir), trimws(formula))) writeOmicsDaFormulaIni(sourceDir, configList)
     rememberOmicsDesignFormula(shiny::isolate(workflowData$state_manager), formula)
     invisible(NULL)
 }
 
-#' The formula of a reopened session: the one the session file holds, unless the project's `config.ini` was written after
-#' the file (a formula saved, or fitted, later), which then wins.
-#' @param saved The session file's formula, or NULL.
-#' @param sessionPath The session file.
-#' @param sourceDir The project's source directory, or NULL.
+#' Record in `config.ini` when its model formula was saved, as a comment line (the ini readers skip it). The time is
+#' kept in the file's content because a file's own date changes when a project is copied, unzipped or synchronised.
+#' A failed write is a warning.
 #' @noRd
-reopenedDaFormula <- function(saved, sessionPath, sourceDir) {
+stampOmicsDaFormulaTime <- function(path, time = Sys.time()) {
+    tryCatch({
+        lines <- grep("^; formula saved:", readLines(path, warn = FALSE), value = TRUE, invert = TRUE)
+        at <- grep("^\\s*formula_string\\s*=", lines)
+        if (length(at)) writeLines(append(lines, paste("; formula saved:", format(time, "%Y-%m-%dT%H:%M:%OS3%z")),
+            after = at[[1L]]), path)
+    }, error = function(error) logger::log_warn(paste("Could not record when the model formula was saved:",
+        conditionMessage(error))))
+    invisible(path)
+}
+
+#' When the formula of a project's `config.ini` was saved, or NULL when the file records none.
+#' @noRd
+readOmicsDaFormulaTime <- function(sourceDir) {
+    path <- if (length(sourceDir) == 1L) file.path(sourceDir, "config.ini")
+    if (is.null(path) || !file.exists(path)) return(NULL)
+    line <- grep("^; formula saved:", readLines(path, warn = FALSE), value = TRUE)
+    if (!length(line)) return(NULL)
+    time <- as.POSIXct(trimws(sub("^; formula saved:", "", line[[1L]])), format = "%Y-%m-%dT%H:%M:%OS%z")
+    if (is.na(time)) NULL else time
+}
+
+#' The formula of a reopened session. The session file and the project's `config.ini` each hold one. When they are the
+#' same, or only one holds a formula, that is it; when they differ, the one recorded as saved later (the session's
+#' `export_timestamp`, the file's "formula saved" line); when nothing recorded decides, neither: the user chooses.
+#' @param saved The session file's formula, or NULL.
+#' @param savedTime The session file's `export_timestamp`, or NULL.
+#' @param sourceDir The project's source directory, or NULL.
+#' @return `list(formula, choice)`: the formula, or NULL with `choice = list(session =, project =)`.
+#' @noRd
+reopenedDaFormula <- function(saved, savedTime, sourceDir) {
+    taken <- function(formula) list(formula = formula, choice = NULL)
     recorded <- readOmicsDesignFolderFormula(sourceDir)
-    if (is.null(recorded)) return(saved)
-    if (!omicsDesignScalarString(saved) ||
-        isTRUE(file.mtime(file.path(sourceDir, "config.ini")) > file.mtime(sessionPath))) recorded else saved
+    if (is.null(recorded)) return(taken(saved))
+    if (!omicsDesignScalarString(saved)) return(taken(recorded))
+    if (identical(gsub("\\s", "", recorded), gsub("\\s", "", saved))) return(taken(saved))
+    recordedTime <- readOmicsDaFormulaTime(sourceDir)
+    if (inherits(savedTime, "POSIXt") && length(savedTime) == 1L && !is.na(savedTime) && !is.null(recordedTime)) {
+        return(taken(if (recordedTime > savedTime) recorded else saved))
+    }
+    list(formula = NULL, choice = list(session = saved, project = recorded))
+}
+
+#' The formula of a reopened proteomics session: the one last analysed or last saved, whichever is later. A project file
+#' rewritten from the Summary tab could hold the first export's configuration under a new time, so the formula the data
+#' itself records (`daAnalysisUI`, set by a run and by a formula-only design save) decides where the other records show
+#' it is the later one: `config.ini` agrees with it; or the file was rewritten from the Summary tab (`da_ui_params`); or
+#' `config.ini` records no save time (a project of an earlier version, which did not record a run there).
+#' @param session_data The session file's values.
+#' @param args The arguments of the session's data (`object@args`, or the saved state's metadata).
+#' @param sourceDir The project's source directory, or NULL.
+#' @return `list(formula, choice, session)`: as `reopenedDaFormula()`, and the session file's own formula.
+#' @noRd
+reopenedProtDaFormula <- function(session_data, args, sourceDir) {
+    ran <- args$daAnalysisUI$formula_string
+    object <- ran %||% args$deAnalysisParameters$formula_string
+    held <- session_data$config_list$deAnalysisParameters$formula_string
+    recorded <- readOmicsDesignFolderFormula(sourceDir)
+    same <- function(a, b) omicsDesignScalarString(a) && omicsDesignScalarString(b) &&
+        identical(gsub("\\s", "", a), gsub("\\s", "", b))
+    taken <- function(formula) list(formula = formula, choice = NULL, session = formula)
+    if (same(object, recorded)) return(taken(object))
+    stamped <- !is.null(readOmicsDaFormulaTime(sourceDir))
+    preferRan <- !is.null(ran) && (!is.null(session_data$da_ui_params) ||
+        (!stamped && (is.null(recorded) || same(recorded, held))))
+    if (preferRan && !stamped && same(recorded, held)) return(taken(ran))
+    saved <- if (preferRan) ran else held %||% object
+    if (is.null(saved) && is.null(recorded)) return(list(formula = NULL, choice = NULL, session = NULL))
+    c(reopenedDaFormula(saved, session_data$export_timestamp, sourceDir), list(session = saved))
+}
+
+#' The sentence that says where a loaded session's formula came from, when another record holds a different one; NULL
+#' when they agree. "Saved later" is said only where both times are recorded. DRAFT wording.
+#' @param formula The formula taken. @param session The session file's. @param object The one the session's data holds.
+#' @param sourceDir The project's source directory. @param savedTime The session's `export_timestamp`.
+#' @noRd
+omicsDaFormulaRestoreNote <- function(formula, session, object, sourceDir, savedTime) {
+    same <- function(a, b) omicsDesignScalarString(a) && omicsDesignScalarString(b) &&
+        identical(gsub("\\s", "", a), gsub("\\s", "", b))
+    recorded <- readOmicsDesignFolderFormula(sourceDir)
+    project <- omicsDesignScalarString(recorded) && !same(recorded, formula)
+    data <- omicsDesignScalarString(object) && !same(object, formula)
+    if (!project && !data) return(NULL)
+    recordedTime <- readOmicsDaFormulaTime(sourceDir)
+    later <- !is.null(recordedTime) && inherits(savedTime, "POSIXt") && length(savedTime) == 1L && !is.na(savedTime) &&
+        recordedTime > savedTime
+    from <- if (same(formula, session)) "the saved session" else if (same(formula, recorded))
+        paste0("the project's config.ini", if (later) ", saved later than the session") else "the saved session"
+    others <- c(if (project) sprintf("the project's config.ini holds %s", recorded),
+        if (data && !(project && same(object, recorded))) sprintf("the session's data also holds %s", object))
+    sprintf("Model formula restored from %s: %s (%s, which is not used).", from, formula,
+        paste(others, collapse = " and "))
+}
+
+#' Ask which of two model formulas to use: the dialog stays until one is chosen.
+#' @param input,session The module's.
+#' @param choice `list(session =, project =)`.
+#' @param apply Called with the chosen formula.
+#' @noRd
+askOmicsDaFormula <- function(input, session, choice, apply) {
+    for (observer in session$userData$daFormulaChoice[[session$ns("")]]) observer$destroy()
+    pick <- function(id, formula) shiny::observeEvent(input[[id]], {
+        shiny::removeModal()
+        apply(formula)
+    }, ignoreInit = TRUE, once = TRUE)
+    session$userData$daFormulaChoice[[session$ns("")]] <- list(pick("formula_from_session", choice$session),
+        pick("formula_from_project", choice$project))
+    shiny::showModal(shiny::modalDialog(title = "Which model formula?",
+        shiny::p(paste("The saved session and the project's configuration file (config.ini) hold different model",
+            "formulas, and the files do not record which was saved later. Choose the one to use; you can still edit",
+            "it before you run the analysis.")),
+        shiny::p(shiny::strong("Saved session: "), shiny::code(choice$session)),
+        shiny::p(shiny::strong("Project configuration: "), shiny::code(choice$project)),
+        footer = shiny::tagList(
+            shiny::actionButton(session$ns("formula_from_session"), "Use the session's formula"),
+            shiny::actionButton(session$ns("formula_from_project"), "Use the project's formula")),
+        easyClose = FALSE))
 }
 
 #' KIT-277. The model formula a design save would change: the saved configuration's formula against the remembered
@@ -1204,6 +1594,18 @@ setOmicsDaBack <- function(workflowData, daStatusKey, enrichmentStatusKey = NULL
     invisible(NULL)
 }
 
+#' A formula-only change is checked against the design before it is asked about or written, as a changed design is.
+#' @return TRUE when the formula cannot be used; the user has been told why.
+#' @noRd
+refuseOmicsDesignFormula <- function(design, configList, label) {
+    errors <- omicsDesignFormulaErrors(design, configList, label)
+    if (!length(errors)) return(FALSE)
+    message <- paste("The design was not saved:", joinDaReasons(errors))
+    logger::log_error(gsub("[{}]", "", message))
+    shiny::showNotification(message, type = "error", duration = 15)
+    TRUE
+}
+
 #' KIT-277 (4.1). On Save, a formula-only change carried through: proteomics records the formula on the head's settings
 #' (the DA tab reads them whenever it is opened); lipidomics and metabolomics send the DA tab's box a bus event and keep
 #' the formula on the head until the next DA run; transcriptomics does nothing the DA reads (a notice says so). The DA is
@@ -1218,12 +1620,36 @@ carryOmicsDesignFormula <- function(workflowData, omicType, formulaString, daSta
             setOmicsDaBack(workflowData, daStatusKey, "enrichment_analysis")
         } else {
             setOmicsDaBack(workflowData, daStatusKey, designFormula = formulaString)
-            saved <- workflowData$design_formula_saved
-            workflowData$design_formula_saved <- list(formula = formulaString, counter = (saved$counter %||% 0L) + 1L)
         }
+        countOmicsDesignFormula(workflowData, formulaString)
     }
     rememberOmicsDesignFormula(manager, formulaString)
     omicsDesignLimitedNotice("formula", omicType)
+}
+
+#' Tell the analysis pages that a formula was saved or imported, also when it is the one they already showed.
+#' @noRd
+countOmicsDesignFormula <- function(workflowData, formula) {
+    # Outside the session's domain: the read takes no dependency and needs nothing of the session.
+    saved <- shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$design_formula_saved))
+    workflowData$design_formula_saved <- list(formula = formula, counter = (saved$counter %||% 0L) + 1L)
+    invisible(NULL)
+}
+
+#' A design saved or imported anew: the formula it wrote to the configuration is the one the analysis pages take. A formula
+#' an earlier formula-only save left on the head no longer applies.
+#' @noRd
+replaceOmicsDesignFormula <- function(workflowData) {
+    manager <- workflowData$state_manager
+    if (inherits(manager, "DIAStateAdapter") && !is.null(manager$.context$snapshot$design_formula)) {
+        withWorkflowStateScope(manager, function() {
+            snapshot <- manager$.context$snapshot
+            snapshot$design_formula <- NULL
+            publishWorkflowStateHead(manager$.context, snapshot)
+        })
+    }
+    config <- shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$config_list))
+    countOmicsDesignFormula(workflowData, config[["deAnalysisParameters"]][["formula_string"]])
 }
 
 #' KIT-277 (R01). The formula a design Save placed for a DA tab whose box is its own (lipidomics, metabolomics): the head's
@@ -1242,8 +1668,9 @@ omicDaDesignFormula <- function(workflowData) {
 #' before the DA was run); never as a standing rule, so a formula typed on the tab is not overwritten by a later head change.
 #' @param session The DA tab's session.
 #' @param workflowData The bus.
+#' @param shown Optional function giving what the box holds: a formula it already holds is not written again.
 #' @noRd
-registerOmicDaDesignFormula <- function(session, workflowData) {
+registerOmicDaDesignFormula <- function(session, workflowData, shown = NULL) {
     applied <- shiny::reactiveVal(NULL)
     shiny::observe({
         counter <- workflowData$design_formula_saved$counter
@@ -1252,6 +1679,7 @@ registerOmicDaDesignFormula <- function(session, workflowData) {
         key <- paste(counter %||% 0L, formula)
         if (is.null(formula) || identical(shiny::isolate(applied()), key)) return(invisible(NULL))
         applied(key)
+        if (!is.null(shown) && identical(shiny::isolate(shown()), formula)) return(invisible(NULL))
         shiny::updateTextAreaInput(session, "formula_string", value = formula)
     })
     invisible(NULL)
@@ -1266,6 +1694,7 @@ registerOmicDaDesignFormula <- function(session, workflowData) {
 runOmicsDesignUnchangedSave <- function(workflowData, results, config, formula = NULL,
                                         notify = shiny::showNotification) {
     daKey <- config$da$status_key %||% "differential_analysis"
+    carried <- TRUE
     applyOmicsDesignUnchanged(workflowData, results, daKey, notify, quiet = !is.null(formula))
     if (!is.null(formula)) {
         tryCatch(notify(carryOmicsDesignFormula(workflowData, config$shell$omic_type, formula[["to"]], daKey),
@@ -1273,7 +1702,8 @@ runOmicsDesignUnchangedSave <- function(workflowData, results, config, formula =
                 msg <- paste("Error saving design matrix results:", conditionMessage(e))
                 logger::log_error(msg)
                 notify(msg, type = "error", duration = 15)
+                carried <<- FALSE
             })
     }
-    invisible(NULL)
+    invisible(carried)
 }

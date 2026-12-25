@@ -1618,7 +1618,8 @@ buildProtDesignStateCheckpoint <- function(
       )
       missingCols <- requiredCols[!requiredCols %in% names(getDIAOwnedPayload(workflowData, "data_cln"))]
       if (length(missingCols) > 0) {
-        stop(paste("Missing required columns in data_cln:", paste(missingCols, collapse = ", ")))
+        stop(sprintf(paste("Missing required columns in data_cln: %s. The data table lacks columns chosen at data import.",
+          "Check that this design belongs to this data, or import the data again."), paste(missingCols, collapse = ", ")))
       }
     }
 

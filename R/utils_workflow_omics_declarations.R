@@ -1968,6 +1968,7 @@ omicsDaOperation <- function(binding) {
         fixed = list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
             result <- binding$run_da(object, parameters)
+            labels_record <- omicsDesignLabelsRecord(object@design_matrix, parameters$formula)
             object <- NULL
             annotation <- omicsDaAnnotationColumn(result)
             result$theObject <- NULL
@@ -1991,6 +1992,7 @@ omicsDaOperation <- function(binding) {
             # KIT-201 (D3): the TREAT moderation the DA ran under (the replay rule marker).
             accepted$model <- c(list(model = "limma", formula_used = parameters$formula, eBayes_trend = TRUE,
                 eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)), workflowTreatModerationRecord(),
+                labels_record,
                 omicsDaBlockRecord(list(list(
                     block_reason = lapply(result$contrasts_results, function(entry) entry$fit.eb$block_reason),
                     uses_duplicate_correlation = lapply(result$contrasts_results, function(entry) entry$fit.eb$uses_duplicate_correlation),
@@ -2094,6 +2096,15 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
     list(fit = fit, reference = reference)
 }
 
+#' A comparison one assay's fit cannot estimate, in the contrast's errors and the model record.
+#' @noRd
+omicsDaRefuseAssay <- function(accepted, assay, refused, whole) {
+    refused <- daAssayNotEstimable(refused, whole, assay)
+    accepted$errors[[assay]] <- daNotEstimableLines(refused)
+    accepted$model$not_estimable <- unique(c(accepted$model$not_estimable, refused))
+    accepted
+}
+
 #' Differential abundance for one contrast (KIT-076; whole matrix, product only): per assay the saved fit, the contrast
 #' half of the omic's kernel, the orchestrator's table. A failure of this contrast on an assay is recorded under
 #' `errors` and costs nothing else; store errors are not caught. The product keeps what the module's list is rebuilt
@@ -2136,11 +2147,21 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
             }
+            # VAL-1258: a comparison the model cannot estimate is not tested; it is named with the reason, assay by assay
+            batch_column <- object@args$ruvBatchDeclaration$ruv_batch_column
+            whole <- daSplitEstimableDesign(design, parameters$formula, contrast, batch_column,
+                parameters$friendly_name)$not_estimable
             products <- list()
             for (assay in names(assays)) {
                 input <- binding$da_assay_input(assays[[assay]], assay, design, object@sample_id,
                     methods::slot(object, binding$id_slot), object@annotation_id_column)
                 if (is.null(input)) next
+                refused <- daSplitEstimableDesign(design, parameters$formula, contrast, batch_column, parameters$friendly_name,
+                    samples = colnames(input$expr_matrix), sample_column = object@sample_id)$not_estimable
+                if (length(refused)) {
+                    accepted <- omicsDaRefuseAssay(accepted, assay, refused, whole)
+                    next
+                }
                 # KIT-309 (F-01; KIT-303, KIT-308): the correction RUV-III-C recorded, applied as `runLipidsDA` and
                 # `runMetabolitesDA` apply it: the VAL-492 refusal (outside any tryCatch: a refusal is not a failed assay), the
                 # VAL-499 degrees of freedom, the VAL-500 note, and the features RUV-III-C could not correct as rows without values.
@@ -2272,18 +2293,36 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                 accepted$errors <- stats::setNames(rep(list(preflight), length(assays)), names(assays))
                 return(accepted)
             }
+            # VAL-1258: a comparison the model cannot estimate is not tested; it is named with the reason, assay by assay
+            batch_column <- object@args$ruvBatchDeclaration$ruv_batch_column
+            whole <- daSplitEstimableDesign(design, parameters$formula, contrast, batch_column,
+                parameters$friendly_name)$not_estimable
             products <- list()
             for (assay in names(assays)) {
                 tested <- object@args$ruv_uncorrected_assays[[assay]] %||% assays[[assay]]
                 input <- binding$da_assay_input(tested, assay, design, object@sample_id,
                     methods::slot(object, binding$id_slot), object@annotation_id_column)
                 if (is.null(input)) next
+                refused <- daSplitEstimableDesign(design, parameters$formula, contrast, batch_column, parameters$friendly_name,
+                    samples = colnames(input$expr_matrix), sample_column = object@sample_id)$not_estimable
+                if (length(refused)) {
+                    accepted <- omicsDaRefuseAssay(accepted, assay, refused, whole)
+                    next
+                }
                 # KIT-127's DA input: the supplied controls left out, W in the design and the formula (M28's checks).
                 ruv_input <- tryCatch(applyOmicsRuvFactorsToDaInput(input$expr_matrix, design, parameters$formula,
                     object@sample_id, ruv_factors[[assay]], assay, object@group_id, object@technical_replicate_id, contrast),
                     error = function(e) list(error = conditionMessage(e)))
                 if (!is.null(ruv_input$error)) {
                     accepted$errors[[assay]] <- ruv_input$error
+                    next
+                }
+                # the factors are terms of the model: judged again with them in it
+                refused <- daSplitEstimableDesign(ruv_input$design_matrix, ruv_input$formula_string, contrast,
+                    ruv_factors[[assay]][["ruv_batch_column", exact = TRUE]], parameters$friendly_name,
+                    samples = colnames(ruv_input$expr_matrix), sample_column = object@sample_id)$not_estimable
+                if (length(refused)) {
+                    accepted <- omicsDaRefuseAssay(accepted, assay, refused, whole)
                     next
                 }
                 fit <- omicsDaAssayFit(binding, store, ruv_input$expr_matrix, ruv_input$design_matrix, ruv_input$formula_string,
@@ -3187,13 +3226,15 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
         omicsDaSignificanceParameter(binding, settings), omicsDaTestParameter(binding, settings))
     clearWorkflowStepProvenance(manager)
     if (length(results) && all(vapply(results, function(entry) !length(entry$assays) && length(entry$errors) > 0L, logical(1)))) {
-        stop(paste(unique(unlist(lapply(results, `[[`, "errors"))), collapse = "; "), call. = FALSE)
+        stop(joinDaReasons(unique(unlist(lapply(results, `[[`, "errors")))), call. = FALSE)
     }
     # KIT-095: the model record is the binding's (`da_model`); lipid and metab keep the limma one.
     # KIT-201 (D3): lipid and metab also record the TREAT moderation the DA ran under (the replay rule marker).
     model <- if (is.function(binding$da_model)) binding$da_model(parameters) else c(list(model = "limma",
         formula_used = parameters$formula, eBayes_trend = TRUE, eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)),
         workflowTreatModerationRecord())
+    # Transcriptomics derives its own model (`da_model`); its batch was a label already.
+    if (!is.function(binding$da_model)) model <- c(model, omicsDesignLabelsRecord(metadata$design_matrix, parameters$formula))
     model <- c(model, omicsDaBlockRecord(lapply(results, `[[`, "model")))
     # KIT-309 (A-01): the legacy RUV adjustment of each assay (k, status, note, caveat, the not-tested ids), from the first
     # comparison that holds it (every comparison reads the one saved fit), so the analysis record carries it as proteomics' does
@@ -3209,6 +3250,11 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
         residual[[assay]] <- residual[[assay]] %||% entry$model$da_residual_df[[assay]]
     }
     if (length(residual)) model$da_residual_df <- residual
+    not_estimable <- unlist(lapply(results, function(entry) entry$model$not_estimable), recursive = FALSE, use.names = FALSE)
+    if (length(not_estimable)) {
+        model$not_estimable <- unique(not_estimable)
+        model$estimability <- workflowReplayRuleMarkers$estimability$current
+    }
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,

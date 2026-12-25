@@ -48,6 +48,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
   shiny::observeEvent(input$run_da_analysis, {
     withDIAStateScope(getDIAActiveManager(), function() {
     cat("=== STARTING DIFFERENTIAL EXPRESSION ANALYSIS ===\n")
+    omicDaForgetNotTested(session)
 
     empty <- protDaNoSamplesText(workflow_data$state_manager)
     if (!is.null(empty)) {
@@ -90,10 +91,16 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       return(invisible(NULL))
     }
 
+    if (omicDaFormulaUnreadable(input$formula_string)) return(invisible(NULL))
+
     shiny::showNotification("Running differential abundance analysis...", id = "da_working", duration = NULL)
 
     report_error <- function(e) {
       cat(paste("*** ERROR in DA analysis:", e$message, "\n"))
+      # VAL-1258: why no comparison was tested stays on the page until the next run
+      if (grepl("The comparison .* was not tested", e$message)) {
+        omicDaNotTested(session)(regmatches(e$message, regexpr("The comparison .*", e$message)))
+      }
       shiny::showNotification(
         paste("Error in DA analysis:", e$message),
         type = "error",

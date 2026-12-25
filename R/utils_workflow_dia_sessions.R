@@ -1400,7 +1400,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     head <- readWorkflowHeadDesignForKeyCheck(manager)
     if (!is.null(head)) noteOmicsDesignReplicateKeyCollisionOnOpen(head$design, head$group_id, head$technical_replicate_id, head$run)
     if (!is.null(experiment_paths)) {
-        restored <- restoreDIANativeGuiFiles(imported, experiment_paths)
+        assertDIASessionDesignCurrent(view, experiment_paths$source_dir)
+        restored <- restoreDIANativeGuiFiles(imported, experiment_paths, view$config_list)
         view$kept_files_note <- diaNativeKeptFilesText(attr(restored, "kept"), experiment_paths$source_dir,
             attr(restored, "left_out"), attr(restored, "project_only"))
     }
@@ -1919,6 +1920,9 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
     metadata$r6_current_state_name <- manager$current_state
     metadata$r6_state_history <- manager$state_history
     metadata$da_ui_params <- workflow$da_ui_params
+    # The first export's configuration is re-used: the formula is the one analysed or saved last, as the bus holds it.
+    metadata$config_list <- setOmicsDesignFormula(metadata$config_list,
+        shiny::isolate(workflow$config_list)$deAnalysisParameters$formula_string)
     metadata$export_timestamp <- Sys.time()
     # KIT-108 F104-01 (D5): a store exported before KIT-108 holds no template; it is filled as the report step resolves
     # it. A stored value is kept.
@@ -1964,14 +1968,50 @@ exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
     invisible(path)
 }
 
-#' Restore archived GUI files only into vacant or byte-identical destinations.
+#' TRUE when a project's `config.ini` differs from its archived copy only in what the app writes when a formula or the
+#' design is saved or run: the formula line, the time recorded under it, settings brought up to the values the session
+#' itself holds (a design save writes the applied quality control settings over the earlier ones), and the
+#' `[ruvParameters]` section a design save adds to a file that had none. A setting removed, a value the session does not
+#' hold and a changed comment still count as a change. A file without the app's time was not written by the app.
+#' @param settings The session's configuration (`config_list`), or NULL: then no setting may differ.
+#' @noRd
+diaNativeFormulaOnlyChange <- function(archived, target, settings = NULL) {
+    if (basename(target) != "config.ini" || is.null(readOmicsDaFormulaTime(dirname(target)))) return(FALSE)
+    # every line but blanks, headings, the formula and its time, named by its section and key
+    entries <- function(file) {
+        lines <- trimws(readLines(file, warn = FALSE))
+        heading <- grepl("^\\[", lines)
+        section <- c("", lines[heading])[cumsum(heading) + 1L]
+        keep <- nzchar(lines) & !heading & !grepl("^formula_string\\s*=|^; formula saved:", lines)
+        key <- ifelse(grepl("^;", lines), lines, trimws(sub("=.*$", "", lines)))
+        stats::setNames(sub("\\s*=\\s*", "=", lines[keep]), paste(section, key)[keep])
+    }
+    before <- entries(archived)
+    after <- entries(target)
+    held <- character()
+    if (length(settings)) {
+        written <- tempfile(fileext = ".ini")
+        on.exit(unlink(written), add = TRUE)
+        ini::write.ini(settings, written)
+        held <- entries(written)
+    }
+    if (!all(names(before) %in% names(after))) return(FALSE)
+    changed <- is.na(before[names(after)]) | unname(before[names(after)]) != unname(after)
+    addedSection <- !any(startsWith(names(before), "[ruvParameters] ")) & startsWith(names(after), "[ruvParameters] ")
+    asHeld <- !is.na(held[names(after)]) & unname(held[names(after)]) == unname(after)
+    all(!changed | addedSection | (asHeld %in% TRUE))
+}
+
+#' Restore archived GUI files only into vacant or byte-identical destinations, and beside a `config.ini` whose formula
+#' alone has changed since (the project's file is kept).
 #' @param imported Fully validated native session.
 #' @param paths Existing destination experiment paths.
+#' @param settings The session's configuration, against which a rewritten `config.ini` is judged.
 #' @return The files this call created (character, possibly empty), invisibly, so a failed or
 #'   stale Open can remove them again (KIT-013); conflicting projects are not overwritten. Its
 #'   attribute `kept`, set only when there are any, names the project's own files that were kept.
 #' @noRd
-restoreDIANativeGuiFiles <- function(imported, paths) {
+restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL) {
     roots <- diaNativeGuiRoots(paths)
     copies <- list()
     kept <- character()
@@ -1984,6 +2024,7 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         held <- Filter(function(dependency) identical(dependency$destination, destination), imported$dependencies)
         !length(held) || !identical(describeDIANativeFile(target), describeDIANativeFile(held[[1L]]$path))
     }, logical(1)))
+    conflicts <- character()
     for (dependency in imported$dependencies) {
         parts <- strsplit(dependency$destination, "/", fixed = TRUE)[[1L]]
         if (!parts[[1L]] %in% names(roots)) next
@@ -1999,19 +2040,23 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         }
         source <- describeDIANativeFile(dependency$path)
         if (file.exists(target)) {
-            if (!identical(describeDIANativeFile(target), source)) {
+            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target, settings)) {
                 # Text files the application writes again after a session file was made (a Save, a later export): the
                 # project's own file is kept.
                 if (dependency$destination %in% c(pair, "source/filtered_session_summary.txt")) {
                     kept <- c(kept, basename(target))
                     next
                 }
-                cli::cli_abort("native restore conflicts with project files; choose a fresh project",
-                    class = "saved_entity_conflict")
+                if (!diaNativeAnalysisOutput(dependency$destination)) conflicts <- c(conflicts, relative)
             }
         } else if (!(ownPair && dependency$destination %in% pair)) {
             copies[[target]] <- list(source = dependency$path, description = source, root = root)
         }
+    }
+    if (length(conflicts)) {
+        cli::cli_abort(paste("These project files changed after the session was saved: {.file {utils::head(conflicts, 5L)}}.",
+            "The session was not opened. Export the session again from the Normalization tab, or open it in a new",
+            "project."), class = "saved_entity_conflict")
     }
     created <- character()
     completed <- FALSE

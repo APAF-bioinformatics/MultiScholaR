@@ -271,6 +271,9 @@ test_that("W4 the shared import (MCI-019.4's path): the bus, the texts in order,
     shiny::withReactiveDomain(omicsOwnerSession(), runOmicsDesignImport(workflow, list(source_dir = import_root),
         import_root, function(value) qc <<- value, config))
     expect_identical(seen$events, c("remove_modal", "note[default|NULL|importing_design]: Importing design files...",
+        # this folder records no omic, so what could not be checked is said
+        paste("note[warning|30|]: This folder does not record whether it was saved from lipidomics or transcriptomics",
+            "data (an older folder), so this could not be checked. Make sure it is a lipidomics design."),
         "remove_note: importing_design",
         "note[message|5|]: Design imported successfully! Loaded 2 assays with 4 samples.",
         paste("note[message|15|]: This design does not record the order in which the groups were added. Plots and tables",

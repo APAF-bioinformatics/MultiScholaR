@@ -495,7 +495,11 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
 #' KIT-351. The one text a failed design save shows (DRAFT; the owner sets the final wording). The technical detail is
 #' in the R log (`logOmicsDesignSaveError`).
 #' @noRd
-omicsDesignSaveFailureText <- function() {
+omicsDesignSaveFailureText <- function(cond = NULL) {
+    # A design file that could not be written says which, and what to do.
+    for (at in list(cond, cond$original)) {
+        if (inherits(at, "omics_design_set_not_written")) return(conditionMessage(at))
+    }
     paste("Error saving design matrix results. The details are in the log. Try saving again; if it fails again,",
         "restart the app.")
 }
@@ -587,8 +591,17 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             shiny::showNotification(finalResult, type = "error", duration = NULL)
             return(NULL)
         }
+        # An empty formula would be written empty while the comparisons and the analysis page assume another one.
+        if (!is.null(input$formula_string) && !nzchar(trimws(input$formula_string))) {
+            shiny::showNotification(paste("The design was not saved: the model formula is empty. Enter one, for example",
+                "~ 0 + group, and save again."), type = "error", duration = NULL)
+            return(NULL)
+        }
         setResult(finalResult)
-        shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
+        # a formula the save is about to refuse gets the refusal alone, not this message first
+        refused <- tryCatch(length(omicsDesignFormulaErrors(finalResult$design_matrix, finalResult$config_list, "")) > 0L,
+            error = function(e) FALSE)
+        if (!refused) shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
     }))
     # VAL-1253: nothing is removed or left out on a name alone, so Save asks first where a name suggests a type.
     shiny::observeEvent(input$save_results, {

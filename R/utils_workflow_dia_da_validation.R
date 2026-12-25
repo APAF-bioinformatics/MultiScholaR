@@ -183,6 +183,7 @@ validateProtDaModelAndContrasts <- function(theObject, formula_string, contrasts
     error = function(e) stop(sprintf("Invalid DA formula: %s", e$message), call. = FALSE)
   )
   assertProtDaDesignTerms(formula_obj, design_matrix)
+  assertOmicsDaDesignValues(design_matrix, formula_obj, sample_columns, theObject@sample_id)
   design_model <- tryCatch(
     {
       model_frame <- stats::model.frame(formula_obj, asOmicsDesignLabels(design_matrix), na.action = stats::na.pass)
