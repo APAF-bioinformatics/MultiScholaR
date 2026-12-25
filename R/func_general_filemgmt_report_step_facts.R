@@ -227,7 +227,7 @@ reportHasDa <- function(source_dir, paths, omic_type) {
     !is.null(block) || workflowSummaryHasDaResults(paths, omic_type)
 }
 
-#' What a report says in place of its differential analysis when the project holds none. DRAFT WORDING FOR THE OWNER.
+#' What a report says in place of its differential analysis when the project holds none.
 #' @return One paragraph.
 #' @noRd
 reportNoDaText <- function() paste("No differential analysis result is in this project. To include one, run the",
