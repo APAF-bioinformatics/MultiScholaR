@@ -688,6 +688,7 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
                                   session = NULL, background = NULL) {
   # KIT-418: a run in progress is not started twice (the Run button is disabled; this is the guard behind it).
   if (!is.null(background) && isTRUE(background$active)) return(invisible(FALSE))
+  if (workflowPressRefused()) return(invisible(FALSE))
   cat("=== STARTING ENRICHMENT ANALYSIS ===\n")
   shiny::req(input$selected_contrast, tab$da_results_data)
   if (!nzchar(trimws(input$organism_taxid %||% ""))) {

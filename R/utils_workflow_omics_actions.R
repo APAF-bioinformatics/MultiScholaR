@@ -229,9 +229,24 @@ workflowPressRefused <- function(session = shiny::getDefaultReactiveDomain(), an
     running <- shiny::isolate(workflowSessionRunningStep(session))
     if (is.null(running) || (!any_step && workflowManagedQuietStale(running$operation %||% ""))) return(FALSE)
     text <- if (!is.null(own) && grepl(own, running$operation %||% "")) workflowBusyTexts()$same else
-        workflowPressRefusalText(running$label)
+        workflowPressRefusalText(workflowStepName(running))
     workflowShowRefusal(text)
     TRUE
+}
+
+#' The name of the running step for a message: an omic's runner has one label for all its steps, so the operation names it.
+#' @noRd
+workflowStepName <- function(running) {
+    label <- running$label
+    operation <- as.character(running$operation %||% "")
+    if (!length(label) || !grepl("^(proteomics|lipidomics|metabolomics|transcriptomics|integration) step$", label)) return(label)
+    names <- c("figures|composite_figure|final_pca|diagnostics|metrics" = "figure drawing", "(^|[_-])da([_-]|$)" = "differential analysis",
+        "pearson|correlation" = "correlation filter", "ruv_covariates" = "RUV-III covariates step",
+        "_export" = "export", "normali[sz]|log2|itsd|tmm" = "normalisation", "ruv" = "RUV step",
+        "duplicate" = "duplicate removal", "filter" = "filter")
+    found <- names[vapply(names(names), grepl, logical(1), x = operation)]
+    if (!length(found)) return(label)
+    sub("step$", found[[1L]], label)
 }
 
 #' The refusal of a press, naming the step waited for by its label.

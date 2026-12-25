@@ -348,6 +348,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             workflow_data$tab_status <- status
         }
         shiny::observeEvent(input$run, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
             # KIT-361 (A361-06): ignored while a task runs, before the key is read.
             if (isTRUE(bg$active)) return()
             state$error <- NULL
@@ -425,6 +426,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
             as.integer(72 * integrationEnrichmentPlotHeight(if (is.null(table)) 0L else nrow(table)))
         })
         shiny::observeEvent(input$save, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
             state$saved <- NULL
             run <- state$run
             manager <- workflow_data$state_manager
