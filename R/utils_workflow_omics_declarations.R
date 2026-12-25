@@ -3766,7 +3766,8 @@ omicsIntegrationInputNormMethod <- function(manager, lineage, normalised) {
 #' Which features of a lipidomics or metabolomics input are internal standards (KIT-135; INT-3: the writer marks them,
 #' the model drops them): a feature that matches the object's `internal_standard_regex` in the column of the one rule
 #' (VAL-1252, `omicsItsdSearchColumn`: the annotation column, or the ID column when there is none), or one the
-#' lineage's internal-standard step was given by hand (`itsd_feature_ids`, per assay, as its provenance recorded it).
+#' lineage's internal-standard step was given by hand (`itsd_feature_ids`, per assay, as its provenance recorded it). In
+#' an assay with rows named by the import's flag column, those rows are used in place of the pattern, as in a run.
 #' @param lineage The head's lineage (`protIntegrationInputLineage`).
 #' @param object The final state's object.
 #' @return `list(mark, rule)`: `mark(assay, table, ids)` the logical marks of one assay's rows; `rule` the manifest's
@@ -3781,14 +3782,22 @@ omicsIntegrationInputStandards <- function(binding, manager, lineage, object) {
     if (!is.list(selected) || identical(names(selected), c("omitted", "bytes"))) selected <- NULL
     id_column <- methods::slot(object, binding$id_slot)
     annotation <- object@annotation_id_column
-    columns <- unique(unname(vapply(methods::slot(object, binding$data_slot), function(table) {
-        omicsItsdSearchColumn(names(table), id_column, annotation)
+    assays <- methods::slot(object, binding$data_slot)
+    flagged <- omicsItsdFlaggedIds(object)
+    flagged <- flagged[names(flagged) %in% names(assays)]
+    columns <- unique(unname(vapply(names(assays), function(assay) {
+        if (assay %in% names(flagged)) id_column else omicsItsdSearchColumn(names(assays[[assay]]), id_column, annotation)
     }, character(1))))
     mark <- function(assay, table, ids) {
-        ids %in% as.character(unlist(selected[[assay]])) | omicsItsdRunRows(table, regex, id_column, annotation)
+        ids %in% as.character(unlist(selected[[assay]])) |
+            omicsItsdRunRows(table, regex, id_column, annotation, flagged[[assay]])
     }
-    list(mark = mark, rule = list(regex = regex, columns = I(columns), selected_by_hand = !is.null(selected),
-        selected_count = length(unlist(selected))))
+    rule <- list(regex = regex, columns = I(columns), selected_by_hand = !is.null(selected),
+        selected_count = length(unlist(selected)))
+    # The assays whose standards the import's flag column decided.
+    if (length(flagged)) rule <- c(rule, list(flag_column = as.character(object@args$internal_standard_flag_column %||%
+        NA_character_)[[1L]], flagged_assays = I(names(flagged))))
+    list(mark = mark, rule = rule)
 }
 
 #' The RUV design behind a corrected lipidomics or metabolomics input (KIT-135; KIT-060 audit row C4), from the RUV
