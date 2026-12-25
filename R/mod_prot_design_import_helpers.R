@@ -223,9 +223,9 @@ loadProtDesignImportedConfigAndTables <- function(
     contrastFile,
     readConfig = readProtGuiConfig,
     # VAL-1184 D1: the run names ("Run") are read as text, never as numbers.
-    readTabular = function(path) omicsIdColumnsAsText(recoverSparseNumericColumns(suppressWarnings(
+    readTabular = function(path) recoverSparseNumericColumns(suppressWarnings(
         vroom::vroom(path, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
-            show_col_types = FALSE), classes = "vroom_mismatched_column_name"), path, what = "Column"), PROT_ID_COLUMNS),
+            show_col_types = FALSE), classes = "vroom_mismatched_column_name"), path, what = "Column"),
     systemFileFn = system.file,
     fileExists = file.exists,
     fileCopy = file.copy,
@@ -876,7 +876,6 @@ registerProtDesignImportConfirmationObserver <- function(
     designImported = NULL
 ) {
   observeEventFn(input$confirm_import, {
-    if (workflowPressRefused()) return(invisible(NULL))
     importPath <- if (is_test_mode()) {
       reqFn(input$import_dir_text)
       input$import_dir_text

@@ -327,7 +327,6 @@ registerProtImportObservers <- function(
   # KIT-302 (VAL-593): the import is one function with two triggers. The Import button passes no roll-up options, so a
   # PSM export is refused by the reader; only the confirmation box's button passes the confirmed options.
   runImport <- function(psmRollup = NULL) {
-    if (workflowPressRefused()) return(invisible(NULL))
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()

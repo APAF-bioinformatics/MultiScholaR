@@ -47,7 +47,6 @@ referenceMappingImportServer <- function(input, output, session, workflow_data, 
     transcriptomics <- identical(config$shell$omic_type, "transcriptomics")
     summary <- shiny::reactiveVal(NULL)
     shiny::observeEvent(input$refmap_run, {
-        if (workflowPressRefused(session)) return(invisible(NULL))
         manager <- workflow_data$state_manager
         keep <- function(file) referenceMappingKeepInput(file, experiment_paths)
         fasta <- keep(input$refmap_strain_fasta)

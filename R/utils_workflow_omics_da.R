@@ -40,66 +40,6 @@ workflowOmicsInProcessVolcanoPageFactory <- function(binding, manager, experimen
     }
 }
 
-#' The folder the DA tab's session file is read from, or NULL.
-#' @noRd
-omicsDaSessionDir <- function(experiment_paths) {
-    source_dir <- experiment_paths$source_dir
-    if (is.null(source_dir) || !dir.exists(source_dir)) source_dir <- experiment_paths$export_dir
-    source_dir
-}
-
-#' The project a session folder belongs to: a project's session files are written to `<project>/scripts/<omic>`.
-#' @noRd
-sessionProjectName <- function(source_dir) {
-    basename(dirname(dirname(normalizePath(source_dir, winslash = "/", mustWork = FALSE))))
-}
-
-#' What a saved session file records about where it came from: the project's name and when it was saved, each NULL when
-#' the file does not record it. A native archive is read for its manifest only (an older archive records no project; its
-#' manifest's file time is when it was written); the latest-export pointer is followed to its archive.
-#' @return `list(project, saved)`, or NULL when the file cannot be read (the loader then says why).
-#' @noRd
-readSessionFileOrigin <- function(path) {
-    tryCatch({
-        if (grepl("[.]json$", path)) path <- readDIANativeLatestPath(path)
-        if (grepl("[.]tar$", path)) {
-            directory <- tempfile("session-origin-")
-            on.exit(unlink(directory, recursive = TRUE))
-            utils::untar(path, files = "manifest.json", exdir = directory)
-            manifest <- file.path(directory, "manifest.json")
-            origin <- jsonlite::read_json(manifest)$origin
-            list(project = origin$project, saved = origin$saved %||% format(file.mtime(manifest), "%Y-%m-%d %H:%M"))
-        } else {
-            session_data <- readRDS(path)
-            list(project = session_data$experiment_label,
-                saved = if (inherits(session_data$export_timestamp, "POSIXt")) format(session_data$export_timestamp, "%Y-%m-%d %H:%M"))
-        }
-    }, error = function(error) NULL)
-}
-
-#' What to tell the user before loading a session file that another project may have written; NULL when the file records
-#' the open project, or records none and is in the open project's session folder. Every "Load Filtered Session" asks with
-#' this text (`daSessionReplaceModal`).
-#' @param path The session file about to be loaded.
-#' @param open_project The open project's name.
-#' @param source_dir The open project's session folder.
-#' @noRd
-sessionOriginQuestion <- function(path, open_project, source_dir) {
-    if (is.null(path) || !length(source_dir) || !file.exists(path)) return(NULL)
-    origin <- readSessionFileOrigin(path)
-    if (is.null(origin)) return(NULL)
-    name <- function(value) if (length(value) == 1L && !is.na(value) && nzchar(value)) as.character(value)
-    origin$project <- name(origin$project)
-    open_project <- name(open_project)
-    if (identical(origin$project, open_project) && !is.null(open_project)) return(NULL)
-    inside <- startsWith(normalizePath(path, winslash = "/"), paste0(normalizePath(source_dir, winslash = "/", mustWork = FALSE), "/"))
-    saved <- if (is.null(origin$saved)) "the file does not record when it was saved" else paste("saved on", origin$saved)
-    from <- if (!is.null(origin$project)) sprintf("This saved data comes from another project, '%s' (%s).", origin$project, saved) else
-        if (!inside) sprintf("This saved data does not record which project it came from (%s), and the file is not in the open project's folder.", saved)
-    if (is.null(from)) return(NULL)
-    sprintf("%s Loading it brings its data into the open project%s.", from, if (is.null(open_project)) "" else sprintf(" '%s'", open_project))
-}
-
 #' The DA tab's session load (lipid's mod_lipid_da_session_helpers.R:1-690 and metab's mod_metab_da_observer_helpers.R
 #' :446-639, :760-930 at 2269a45f): the session file in the experiment's source directory (else its export directory),
 #' the owner's own export reopened or the file read, the assay check (the configuration's rule and text), a legacy session
@@ -119,7 +59,8 @@ sessionOriginQuestion <- function(path, open_project, source_dir) {
 #'   restore: `contrast_choices`, `assay_choices` and `table_assay_choices` (the selectors' choices) and `formula`.
 #' @noRd
 loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_paths, session_load, reading = function() NULL) {
-    source_dir <- omicsDaSessionDir(experiment_paths)
+    source_dir <- experiment_paths$source_dir
+    if (is.null(source_dir) || !dir.exists(source_dir)) source_dir <- experiment_paths$export_dir
     if (is.null(source_dir) || !dir.exists(source_dir)) {
         return(list(status = "missing", message = "Could not find source directory for session data."))
     }
@@ -127,7 +68,6 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
     if (!file.exists(path)) return(list(status = "missing", message = sprintf("Session file not found: %s", path)))
     reading()
     out <- list(status = "success")
-    replaced <- workflow_data$state_manager
     tryCatch({
         # KIT-071: the owner's own export reopens the owner (the head's state, no file read); any other file is read.
         session_data <- resolveWorkflowOmicsOwnedSession(workflow_data$state_manager, path)
@@ -197,7 +137,6 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         logger::log_error(sprintf("   Error loading session: %s", conditionMessage(error)))
         out$status <- "error"
         out$message <- conditionMessage(error)
-        out$unchanged <- identical(workflow_data$state_manager, replaced)
         out
     })
 }

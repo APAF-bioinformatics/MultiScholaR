@@ -835,7 +835,7 @@ computeWorkflowDiaContrastAction <- function(manager, request, variant) {
 #' @param annotations `diaAnnotationDigest` of the run's annotation table (GUI audit A112-06): a rerun after the
 #'   annotations change is another publication. Without a table the identity is the manifest's alone, as before.
 #' @noRd
-diaDaPublicationIdentity <- function(manifest, annotations = NULL) digest::digest(c(list(manifest, output_schema = 3L),
+diaDaPublicationIdentity <- function(manifest, annotations = NULL) digest::digest(c(list(manifest, output_schema = 2L),
     if (!is.null(annotations)) list(annotations = annotations)), algo = "sha256")
 
 #' The DA tab's status text once a manifest is accepted (the render and the managed step's expected text).
@@ -853,9 +853,6 @@ completeDIADaDisplay <- function(da_data, workflow, manifest) {
     status$differential_expression <- status$differential_abundance <- "complete"
     status$enrichment_analysis <- "pending"
     workflow$tab_status <- status
-    # G1-14: a session that holds no state from before normalisation writes its results without those columns
-    if (inherits(workflow$state_manager, "DIAStateAdapter") && is.null(protDaStateBeforeNormalisation(workflow$state_manager)))
-        noticeProtDaBeforeReason(PROT_DA_NO_BEFORE_REASON)
     invisible(manifest)
 }
 
@@ -878,7 +875,7 @@ produceDIADaPublication <- function(manager, manifest, annotations, qvalue, stag
         file_prefix = "da_proteins", args_row_id = manifest$protein_id_column,
         gene_names_column = "gene_names", uniprot_id_column = "Entry",
         da_q_val_thresh = qvalue, fdr_column = daSignificanceColumn(daResultsSignificanceMethod(manifest)),
-        log2fc_column = "log2FC", before_normalisation = protDaBeforeNormalisation(manager))
+        log2fc_column = "log2FC")
     if (!isTRUE(outputDaResultsAllContrasts(metadata_object, manifest$results,
         uniprot_tbl = annotations, da_output_dir = staged$da_output_dir,
         publication_graphs_dir = staged$publication_graphs_dir, file_prefix = "da_proteins",

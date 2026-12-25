@@ -117,8 +117,8 @@ enrichedGoTermBarPlot <- function( input_table, output_dir,
   suffix_list <- file_suffix
 
   plotGOBarPlotWithSuffix <- function(suffix, input_plot, plot_name, width, height) {
-    saveFigureFile(plot = input_plot,
-           path=file.path( output_dir,
+    ggsave(plot = input_plot,
+           filename=file.path( output_dir,
                                paste0(analysis_type, "_",
                                       plot_name,
                                       "_bar_plot.",

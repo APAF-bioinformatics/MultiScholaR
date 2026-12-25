@@ -97,7 +97,6 @@ trxAnnotateDe <- function(top_table, count_table, comparison, gene_id_column = "
     fdr_thresh = 0.05) {
     feature_meta <- count_table |>
         dplyr::select(GeneID = dplyr::all_of(gene_id_column), GeneName = dplyr::all_of(annotation_id_column)) |>
-        dplyr::mutate(GeneID = omicsIdsAsText(.data$GeneID)) |>
         dplyr::mutate(GeneName = ifelse(is.na(.data$GeneName) | .data$GeneName == "", .data$GeneID, .data$GeneName))
     de_annotated <- top_table |>
         tibble::rownames_to_column("GeneID") |>

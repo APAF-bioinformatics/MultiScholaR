@@ -194,7 +194,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::div(class = "alert alert-secondary", shiny::h4(texts[["limits_heading"]]), shiny::p(texts[["limits_lead"]]),
                 do.call(shiny::tags$ul, lapply(value$limitations, shiny::tags$li)))
         })
-        output$variance_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["variance_heading"]], ". The values are in the table below the picture."), {
+        output$variance_plot <- shiny::renderPlot({
             value <- results()
             shiny::req(usable(value))
             integrationPlotVariance(value, texts)
@@ -204,7 +204,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::req(usable(value))
             integrationResultsVarianceTable(value, texts)
         }, rownames = FALSE)
-        output$variance_total_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["variance_total_heading"]], "."), {
+        output$variance_total_plot <- shiny::renderPlot({
             value <- results()
             shiny::req(usable(value))
             integrationPlotVarianceTotal(value, texts)
@@ -283,7 +283,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::div(class = "alert alert-secondary", shiny::h5(texts[["claim_heading"]]),
                 lapply(lines[seq_len(sentences)], shiny::p), do.call(shiny::tags$ul, lapply(lines[-seq_len(sentences)], shiny::tags$li)))
         })
-        output$factors_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["association_heading"]], ". The test results are in the table below the picture."), {
+        output$factors_plot <- shiny::renderPlot({
             value <- results()
             shiny::req(usable(value))
             integrationPlotFactorsByGroup(value, texts)
@@ -306,7 +306,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::req(usable(value))
             shiny::p(sprintf(texts[["weights_intro"]], value$parameters$top_features))
         })
-        output$weights_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["weights_heading"]], ". The values are in the table below the picture."), {
+        output$weights_plot <- shiny::renderPlot({
             value <- results()
             shiny::req(usable(value))
             pick <- chosen(value)
@@ -318,7 +318,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             pick <- chosen(value)
             integrationResultsWeightsTable(value, pick$factor, pick$view, texts)
         }, rownames = FALSE)
-        output$correlation_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["correlation_heading"]], ". The values are in the table below the picture."), {
+        output$correlation_plot <- shiny::renderPlot({
             value <- results()
             shiny::req(usable(value))
             integrationPlotFactorCorrelation(value, texts)
@@ -329,7 +329,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             integrationResultsCorrelationTable(value, texts)
         }, rownames = FALSE)
         # KIT-152: the pair plot, the top features' scatter and heatmap, the maps.
-        output$pairs_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["pairs_heading"]], ". The factor values are in the table above."), {
+        output$pairs_plot <- shiny::renderPlot({
             value <- results()
             shiny::req(usable(value))
             integrationPlotFactorPairs(value, texts)
@@ -341,7 +341,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::tagList(shiny::p(sprintf(texts[["scatter_intro"]], value$parameters$top_features)),
                 shiny::p(sprintf(texts[["scatter_values"]], texts[[paste0("values_", scale)]])))
         })
-        output$scatter_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["scatter_heading"]], "."), {
+        output$scatter_plot <- shiny::renderPlot({
             value <- results()
             shiny::req(usable(value))
             pick <- chosen(value)
@@ -352,7 +352,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::req(usable(value))
             shiny::p(texts[[paste0("heatmap_intro_", value$parameters$heatmap_scaling)]])
         })
-        output$heatmap_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["heatmap_heading"]], "."), {
+        output$heatmap_plot <- shiny::renderPlot({
             value <- results()
             shiny::req(usable(value))
             pick <- chosen(value)
@@ -371,7 +371,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
         })
         map_plot <- function(method) {
             force(method)
-            shiny::renderPlot(alt = paste0("Figure: ", texts[["maps_heading"]], ", ", method, "."), {
+            shiny::renderPlot({
                 value <- results()
                 shiny::req(usable(value), !is.null(value$maps[[method]]$coordinates))
                 integrationPlotFactorMap(value, method, texts)
@@ -381,7 +381,6 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
         output$tsne_plot <- map_plot("tsne")
 
         shiny::observeEvent(input$save, {
-            if (workflowPressRefused(session)) return(invisible(NULL))
             saved$error <- NULL
             value <- results()
             model <- workflow_data$integration_model

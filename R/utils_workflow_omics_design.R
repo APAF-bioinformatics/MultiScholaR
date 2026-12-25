@@ -1004,8 +1004,6 @@ registerOmicsDesignResaveConfirmation <- function(session) {
     if (isTRUE(get0(flag, envir = session$userData, inherits = FALSE))) return(invisible(NULL))
     assign(flag, TRUE, envir = session$userData)
     shiny::observeEvent(session$input$confirm_design_resave, {
-        # The question stays open, so that it can be confirmed when the step has finished.
-        if (workflowPressRefused(session)) return(invisible(NULL))
         pending <- get0(key, envir = session$userData, inherits = FALSE)
         assign(key, NULL, envir = session$userData)
         shiny::removeModal()

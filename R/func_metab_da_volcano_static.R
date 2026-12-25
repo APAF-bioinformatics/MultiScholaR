@@ -66,7 +66,9 @@ generateMetabDAVolcanoStatic <- function(
         dplyr::mutate(
             # KIT-333 (VAL-820): -log10 of the raw p-value; colours, the call and the line come from the deciding column (KIT-325)
             neg_log10_q = if ("raw_pvalue" %in% names(plot_data)) volcanoRawPHeight(raw_pvalue) else -log10(.data[[fdr_col]]),
-            display_name = omicsDaFeatureLabels(metabolite_id, metabolite_name, omicsAnnotationIsClass(da_results_list))
+            display_name = ifelse(!is.na(metabolite_name) & metabolite_name != "",
+                metabolite_name, metabolite_id
+            )
         )
 
     # Get top metabolites for labeling

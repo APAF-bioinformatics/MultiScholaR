@@ -59,7 +59,7 @@ runTrxNormPublicationsInProcess <- function(manager, experiment_paths, addLog, g
     for (stage in c("raw", "tmm", "ruvs")) {
         runWorkflowOmicsPublicationInProcess(transcriptomicsDeclarationBinding, manager, "trx_qc_figures", list(stage = stage),
             experiment_paths)
-        addLog(trxNormFiguresLogText(stage, gridValue$chosen$k))
+        addLog(sprintf("PCA and RLE (%s) generated", stage))
     }
     runWorkflowOmicsPublicationInProcess(transcriptomicsDeclarationBinding, manager, "trx_ruv_publication", list(), experiment_paths)
     runWorkflowOmicsPublicationInProcess(transcriptomicsDeclarationBinding, manager, "trx_composite_figure",
@@ -87,23 +87,7 @@ trxNormPublicationsLogText <- function(gridValue) {
 #' @noRd
 trxNormRuvsStep <- function(logcpm, grid, k) {
     list(operation = "trx_ruvs", parameters = list(logcpm = logcpm, grid = grid), state_name = "trx_ruvs",
-        description = if (k > 0L) sprintf("RUVs: W_1..W_%d added to the design", k) else
-            "TMM normalisation; no unwanted variation removed")
-}
-
-#' The log line of the RUVs step: the factors added, or that nothing was removed.
-#' @noRd
-trxNormRuvsLogText <- function(k) {
-    if (k > 0L) return(sprintf("RUVs applied: W_1..W_%d added to the design (state 'trx_ruvs')", k))
-    "TMM normalisation done. No unwanted variation was removed."
-}
-
-#' The log line of one stage's figures. The last stage is the state the differential analysis reads; with no unwanted
-#' factor it is not named after RUV.
-#' @noRd
-trxNormFiguresLogText <- function(stage, k) {
-    if (identical(stage, "ruvs") && isTRUE(k == 0L)) return("PCA and RLE (after TMM; no unwanted variation removed) generated")
-    sprintf("PCA and RLE (%s) generated", stage)
+        description = sprintf("RUVs: W_1..W_%d added to the design", k))
 }
 
 #' The managed sequence: the raw figures and TMM/logCPM, then the grid, then the RUVs commit and its figures. Each later
@@ -113,13 +97,13 @@ trxNormFiguresLogText <- function(stage, k) {
 #' @noRd
 runTrxNormManaged <- function(binding, runner, manager, settings, normData, config, addLog, finish, failed) {
     held <- new.env(parent = emptyenv())
-    figures <- function(stage) omicsManagedProduct("trx_qc_figures", list(stage = stage), function(result) addLog(trxNormFiguresLogText(stage, held$k)))
+    figures <- function(stage) omicsManagedProduct("trx_qc_figures", list(stage = stage), function(result) addLog(sprintf("PCA and RLE (%s) generated", stage)))
     after_grid <- function() runner$run(list(
         omicsManagedCommit(trxNormRuvsStep(held$logcpm, held$grid, held$k), config, function(result) {
             # KIT-129 fourth pass items 3, 4: what the run did, with the RUVs step's check, for the RUV design section.
             omicNormSetRuvDesignResult(normData, trxRuvDesignResult(held$grid_value, result$value$outcomes), "transcriptomics")
             normData$ruv_corrected_obj <- result$stateReference
-            addLog(trxNormRuvsLogText(held$k))
+            addLog(sprintf("RUVs applied: W_1..W_%d added to the design (state 'trx_ruvs')", held$k))
         }),
         figures("tmm"), figures("ruvs"), omicsManagedProduct("trx_ruv_publication", list(), function(result) invisible(NULL)),
         omicsManagedProduct("trx_composite_figure", list(figure = "normalization_comparison"),
@@ -132,7 +116,7 @@ runTrxNormManaged <- function(binding, runner, manager, settings, normData, conf
         # A declared design has no grid to show (KIT-129 integration item 1; its diagnostic is the panel's), and a grid of
         # an earlier run is not shown for it (fourth pass item 5).
         normData$ruv_optimization_results <- if (is.null(result$value[["ruv_design", exact = TRUE]])) list(counts = trxNormRuvQcResult(result$value)) else list()
-        if (result$value$chosen$k > 0L) addLog(sprintf("RUV grid (%s): k = %d, %s%% inferred negative controls", result$value$mode, result$value$chosen$k, result$value$chosen$percentage))
+        addLog(sprintf("RUV grid (%s): k = %d, %s%% inferred negative controls", result$value$mode, result$value$chosen$k, result$value$chosen$percentage))
     })), done = after_grid, failed = failed)
     runner$run(list(figures("raw"), omicsManagedProduct("trx_tmm_logcpm", list(), function(result) {
         held$logcpm <- result$reference$entity_id
@@ -152,7 +136,7 @@ runTrxNormInProcess <- function(binding, manager, settings, normData, config, ad
         # KIT-129 fourth pass item 5: a declared design has no grid, and a grid of an earlier run is not shown for it.
         normData$ruv_optimization_results <- if (is.null(run$grid$value[["ruv_design", exact = TRUE]])) list(counts = trxNormRuvQcResult(run$grid$value)) else list()
         normData$ruv_corrected_obj <- run$reference
-        addLog(trxNormRuvsLogText(run$grid$value$chosen$k))
+        addLog(sprintf("RUVs applied: W_1..W_%d added to the design (state 'trx_ruvs')", run$grid$value$chosen$k))
         runTrxNormPublicationsInProcess(manager, experimentPaths, addLog, run$grid$value)
         finish()
     }, error = failed)
@@ -176,8 +160,7 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         return(invisible(FALSE))
     }
     normData$post_filter_obj <- getWorkflowStateReference(manager)
-    addLog(if (identical(settings$ruv_design, "none")) "Running TMM; no unwanted variation is to be removed" else
-        sprintf("Running TMM, the RUV grid (%s) and RUVs", settings$ruv_mode))
+    addLog(sprintf("Running TMM, the RUV grid (%s) and RUVs", settings$ruv_mode))
     failed <- function(error) {
         message <- paste("Normalization error:", trxConditionText(error))
         addLog(message)

@@ -3601,7 +3601,7 @@ integrationEnrichmentWriteFiles <- function(value, name, tables_dir, plots_dir, 
     if (!is.null(plot)) {
         height <- integrationEnrichmentPlotHeight(nrow(plot$data))
         figures <- file.path(plots_dir, paste0(name, c(".pdf", ".png")))
-        for (path in figures) saveFigureFile(path, plot, width = 10, height = height, units = "in", dpi = 300, bg = "white")
+        for (path in figures) ggplot2::ggsave(path, plot, width = 10, height = height, units = "in", dpi = 300, bg = "white")
     }
     checkWorkflowFigureFiles(c(table, figures), "the enrichment files were not written")
     list(tables = table, figures = figures)

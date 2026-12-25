@@ -126,7 +126,6 @@ generateMetabDAHeatmap <- function(
         }
 
         # Filter to selected metabolites
-        assay_data[[theObject@metabolite_id_column]] <- omicsIdsAsText(assay_data[[theObject@metabolite_id_column]])
         rows_to_keep <- assay_data[[theObject@metabolite_id_column]] %in% assay_metab_ids
         assay_subset <- assay_data[rows_to_keep, , drop = FALSE]
 
@@ -172,8 +171,7 @@ generateMetabDAHeatmap <- function(
     # Build row labels (metabolite names if requested)
     if (show_metabolite_names) {
         # Map IDs to names
-        id_to_name <- stats::setNames(omicsDaFeatureLabels(top_metabolites$metabolite_id, top_metabolites$metabolite_name,
-            omicsAnnotationIsClass(da_results_list)), top_metabolites$metabolite_id)
+        id_to_name <- stats::setNames(top_metabolites$metabolite_name, top_metabolites$metabolite_id)
         row_labels <- id_to_name[rownames(expr_matrix)]
         row_labels[is.na(row_labels)] <- rownames(expr_matrix)[is.na(row_labels)]
     } else {
@@ -248,7 +246,7 @@ generateMetabDAHeatmap <- function(
     )
 
     # Get column annotations (groups)
-    dm <- as.data.frame(theObject@design_matrix)
+    dm <- theObject@design_matrix
     rownames(dm) <- dm[[theObject@sample_id]]
     col_groups <- dm[colnames(expr_matrix), theObject@group_id]
 
@@ -285,7 +283,7 @@ generateMetabDAHeatmap <- function(
         {
             hm <- ComplexHeatmap::Heatmap(
                 expr_matrix,
-                name = protDaHeatmapLegendName(scale_data, "metabolite"),
+                name = "Z-score",
                 col = color_fn,
                 cluster_rows = if (is.null(row_clust)) cluster_rows else row_clust,
                 cluster_columns = if (is.null(col_clust)) cluster_cols else col_clust,

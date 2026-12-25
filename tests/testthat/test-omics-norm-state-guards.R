@@ -1381,3 +1381,42 @@ test_that("VAL-1261: transcriptomics, a second Apply Filter is refused until Rev
     drive(single, session$setInputs(apply_filter = 1L))
     expect_identical(counts(manager), counts(single))
 })
+
+# Probe only: what one Apply Filter leaves behind, printed so that two sources can be compared.
+val1261Fingerprint <- function(root, history, table) {
+    files <- sort(list.files(root, recursive = TRUE, all.files = TRUE))
+    files <- files[!grepl("workflow-entities|import_sources|/source/|\\.lock$", files)]
+    content <- files[grepl("\\.(tsv|csv|txt|tab|json)$", files)]
+    clean <- function(x) gsub("[0-9a-f]{8,}", "<id>", x)
+    paste(c(paste("history:", paste(history, collapse = ",")), paste("table:", rlang::hash(table), "dim", paste(dim(table), collapse = "x")),
+        paste("file:", clean(files)), paste("content:", clean(content), unname(tools::md5sum(file.path(root, content))))),
+        collapse = "\n")
+}
+for (class in c("lipid", "metab")) {
+    test_that(paste("probe", class), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        k194Notes()
+        fx <- k194Fixture(file.path(root, "p"), class)
+        k194Defer(fx)
+        k194Revert(fx, until = paste0(fx$prefix, "_raw_data_s4"))
+        val1261Press(fx, 50, 0.1)
+        fail(val1261Fingerprint(file.path(root, "p"), k194History(fx), k194Matrix(fx, NULL)))
+    })
+}
+test_that("probe transcriptomics", {
+    skipWithoutTrxDeclReference()
+    reference <- trxDeclReference("trx_edge_12", env = environment())
+    k194Notes()
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+    root <- withr::local_tempdir()
+    fixture <- trxDeclarationsOwner(root, reference$dir)
+    withr::defer(closeDIAStateAdapter(fixture$owner))
+    manager <- fixture$owner
+    bus <- shiny::reactiveValues(state_manager = manager, config_list = list(), qc_params = list())
+    suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(mod_trx_qc_filter_server,
+        args = list(workflow_data = bus, omic_type = "transcriptomics", experiment_label = "val1261"),
+        session$setInputs(apply_filter = 1L)))))
+    fail(val1261Fingerprint(root, as.character(unlist(manager$getHistory())),
+        trxAssayInputs(readTrxWorkflowState(manager, getWorkflowStateReference(manager)))$counts))
+})

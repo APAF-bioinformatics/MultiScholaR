@@ -389,7 +389,7 @@ outputDeAnalysisResults <- function(
   if (!is.null(plot_pca_plot)) {
     for (format_ext in plots_format) {
       file_name <- file.path(publication_graphs_dir, "PCA", paste0("PCA_plot.", format_ext))
-      saveFigureFile(path = file_name, plot = plot_pca_plot, limitsize = FALSE)
+      ggsave(filename = file_name, plot = plot_pca_plot, limitsize = FALSE)
     }
   }
 
@@ -397,7 +397,7 @@ outputDeAnalysisResults <- function(
   if (!is.null(plot_pca_plot_with_labels)) {
     for (format_ext in plots_format) {
       file_name <- file.path(publication_graphs_dir, "PCA", paste0("PCA_plot_with_sample_ids.", format_ext))
-      saveFigureFile(path = file_name, plot = plot_pca_plot_with_labels, limitsize = FALSE)
+      ggsave(filename = file_name, plot = plot_pca_plot_with_labels, limitsize = FALSE)
     }
   }
 
@@ -412,7 +412,7 @@ outputDeAnalysisResults <- function(
   if (!is.null(plot_rle_plot)) {
     for (format_ext in plots_format) {
       file_name <- file.path(publication_graphs_dir, "RLE", paste0("RLE_plot.", format_ext))
-      saveFigureFile(path = file_name, plot = plot_rle_plot, limitsize = FALSE)
+      ggsave(filename = file_name, plot = plot_rle_plot, limitsize = FALSE)
     }
   }
 
@@ -422,7 +422,7 @@ outputDeAnalysisResults <- function(
   if (!is.null(plot_num_of_values)) {
     for (format_ext in plots_format) {
       file_name <- file.path(de_output_dir, paste0("num_of_values.", format_ext))
-      saveFigureFile(path = file_name, plot = plot_num_of_values, limitsize = FALSE)
+      ggsave(filename = file_name, plot = plot_num_of_values, limitsize = FALSE)
     }
   }
 
@@ -434,7 +434,7 @@ outputDeAnalysisResults <- function(
     for (format_ext in plots_format) {
       file_name <- file.path(de_output_dir, paste0("plotSA_after_ruvIII.", format_ext))
       if (format_ext == "pdf") {
-        openFigurePdf(file_name)
+        pdf(file_name)
       } else {
         png(file_name)
       }
@@ -467,7 +467,7 @@ outputDeAnalysisResults <- function(
   if (!is.null(volplot_plot)) {
     for (format_ext in plots_format) {
       file_name <- file.path(de_output_dir, paste0("volplot_gg_all.", format_ext))
-      saveFigureFile(path = file_name, plot = volplot_plot, width = 7.29, height = 6)
+      ggsave(filename = file_name, plot = volplot_plot, width = 7.29, height = 6)
     }
   }
 
@@ -476,8 +476,8 @@ outputDeAnalysisResults <- function(
   if (!is.null(num_sig_de_molecules)) {
     for (format_ext in plots_format) {
       file_name <- file.path(de_output_dir, paste0("num_sda_entities_barplot.", format_ext))
-      saveFigureFile(
-        path = file_name,
+      ggsave(
+        filename = file_name,
         plot = num_sig_de_molecules$plot,
         height = 10,
         width = 7
@@ -502,7 +502,7 @@ outputDeAnalysisResults <- function(
   if (!is.null(pvalhist)) {
     for (format_ext in plots_format) {
       file_name <- file.path(de_output_dir, paste0("p_values_distn.", format_ext))
-      saveFigureFile(path = file_name, plot = pvalhist, height = 10, width = 7)
+      ggsave(filename = file_name, plot = pvalhist, height = 10, width = 7)
     }
   }
 
@@ -524,10 +524,6 @@ outputDeAnalysisResults <- function(
   ## Create long format output
   de_proteins_long <- safe_get_slot(de_analysis_results_list, "de_proteins_long", "da_proteins_long")
   if (!is.null(de_proteins_long)) {
-    # G1-14: these results carry no values before normalisation, so `raw.*` (a copy of `log2norm.*`) is left out
-    labelled <- labelProtDaBeforeColumns(de_proteins_long)
-    de_proteins_long <- labelled$table
-    if (!is.null(labelled$reason)) message(labelled$reason)
     vroom::vroom_write(de_proteins_long, file.path(de_output_dir, paste0(file_prefix, "_long.tsv")))
     writexl::write_xlsx(de_proteins_long, file.path(de_output_dir, paste0(file_prefix, "_long.xlsx")))
 
@@ -550,13 +546,13 @@ outputDeAnalysisResults <- function(
       ~ {
         file_name_part <- file.path(publication_graphs_dir, "Volcano_Plots", paste0(.x, "."))
         for (format_ext in plots_format) {
-          saveFigureFile(plot = .y, path = paste0(file_name_part, format_ext), width = 7, height = 7)
+          ggsave(plot = .y, filename = paste0(file_name_part, format_ext), width = 7, height = 7)
         }
       }
     )
 
-    saveFigureFile(
-      path = file.path(publication_graphs_dir, "Volcano_Plots", "list_of_volcano_plots.pdf"),
+    ggsave(
+      filename = file.path(publication_graphs_dir, "Volcano_Plots", "list_of_volcano_plots.pdf"),
       plot = gridExtra::marrangeGrob((list_of_volcano_plots %>% pull(plot)), nrow = 1, ncol = 1),
       width = 7, height = 7
     )
@@ -575,8 +571,8 @@ outputDeAnalysisResults <- function(
     num_sig_de_genes_barplot_only_significant <- de_analysis_results_list$num_sig_de_genes_barplot_only_significant
     num_of_comparison_only_significant <- de_analysis_results_list$num_of_comparison_only_significant
     for (format_ext in plots_format) {
-      saveFigureFile(
-        path = file.path(publication_graphs_dir, "NumSigDeMolecules", paste0("num_sig_de_genes_barplot.", format_ext)),
+      ggsave(
+        filename = file.path(publication_graphs_dir, "NumSigDeMolecules", paste0("num_sig_de_genes_barplot.", format_ext)),
         plot = num_sig_de_genes_barplot_only_significant,
         height = 6,
         width = (num_of_comparison_only_significant + 2) * 7 / 6

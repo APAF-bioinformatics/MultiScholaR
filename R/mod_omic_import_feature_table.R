@@ -675,7 +675,6 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     output$import_status <- shiny::renderUI(omicImportStatusDisplay(workflow_data, import$format_labels))
 
     shiny::observeEvent(input$process_import, {
-        if (workflowPressRefused(session)) return(invisible(NULL))
         shiny::req(local_data$assay1_data)
         shiny::req(id_col())
         request <- list(assay1_name = input$assay1_name, assay1_data = local_data$assay1_data,

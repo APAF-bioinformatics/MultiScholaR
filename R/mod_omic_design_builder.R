@@ -560,7 +560,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             paste("Reset of", scope, "completed."), type = "message")
     })
     # KIT-351: the guard is outermost, so an error entering or leaving the owner's scope is caught too.
-    shiny::observeEvent(input$save_results, if (!workflowPressRefused(session)) runOmicsDesignGuardedSave(function() adapter$scope(function() {
+    shiny::observeEvent(input$save_results, runOmicsDesignGuardedSave(function() adapter$scope(function() {
         # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
         unbatched <- omicsDesignBatchMissingRuns(state$design_matrix(), state$removed_samples())
         if (length(unbatched) > 0) {

@@ -1862,7 +1862,6 @@ omicsDaOperation <- function(binding) {
         kernel = function(object, parameters, store) {
             result <- binding$run_da(object, parameters)
             object <- NULL
-            annotation <- omicsDaAnnotationColumn(result)
             result$theObject <- NULL
             accepted <- list(schema = paste0(binding$prefix, ".da_references.v1"), source = store$source, tables = list(),
                 results = list(), products = list(), qvalue_warnings = result$qvalue_warnings)
@@ -1877,8 +1876,6 @@ omicsDaOperation <- function(binding) {
             accepted$products$da_results <- store$product(result, "da_results", paste0(binding$prefix, "-da-results"))
             accepted$rows <- if (is.data.frame(result[[long_table]])) nrow(result[[long_table]]) else 0L
             accepted$columns <- names(result[[long_table]])
-            # G3-28: the column the labels come from; where it holds lipid classes the labels are the identifiers.
-            accepted$annotation_column <- annotation
             # KIT-128: the assays the kernel could not compute, as it names them.
             if (length(result$failed_assays)) accepted$failed_assays <- result$failed_assays
             # KIT-201 (D3): the TREAT moderation the DA ran under (the replay rule marker).
@@ -2263,7 +2260,6 @@ readWorkflowOmicsDaResults <- function(binding, manager, manifest) {
             da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed),
         # KIT-325 (VAL-714): what decided significance in the run (omics with the choice only)
         if (!is.null(manifest$parameters$significance_method)) list(da_significance_method = manifest$parameters$significance_method),
-        if (!is.null(manifest$annotation_column)) list(annotation_column = manifest$annotation_column),
         # KIT-309 (VAL-531): per assay, the not-tested features RUV could not correct (the tab's second not-tested line)
         omicsDaRuvNotTested(manifest))
 }
@@ -2304,14 +2300,10 @@ omicsDaTabResults <- function(binding, results) {
 #' @noRd
 writeWorkflowOmicsDaDownload <- function(binding, manager, manifest, columns, file) {
     first <- TRUE
-    # G1-26: with any q-value fallback in the run every table gets the note column, filled on the affected ones.
-    noted <- any(vapply(manifest$results, function(entry) length(unlist(entry$qvalue_warnings)) > 0L, logical(1)))
-    if (noted && !"q_value_note" %in% names(columns)) columns <- append(columns, c(q_value_note = "character"), after = match("fdr_qvalue", names(columns), nomatch = length(columns)))
     for (assay in manifest$assays) for (entry in manifest$results) {
         if (is.null(entry$products$da_contrast)) next
         table <- hydrateSavedWorkflowEntity(manager$.context$store, entry$products$da_contrast)$value$assays[[assay]][["table"]]
         if (is.null(table) || !nrow(table)) next
-        if (noted) table$q_value_note <- daQvalueNoteRows(table, length(entry$qvalue_warnings[[assay]]) > 0L)
         for (absent in setdiff(names(columns), names(table))) table[[absent]] <- NA
         table <- as.data.frame(table)[, names(columns), drop = FALSE]
         for (column in names(columns)) storage.mode(table[[column]]) <- columns[[column]]
@@ -2526,11 +2518,6 @@ runWorkflowOmicsReferenceOperation <- function(manager, declaration, parameters,
         run <- runSavedOperation(manager, declaration, source, parameters, dependencies)
         final <- readWorkflowStateMetadata(manager, run$value$final)$data
         final$products[[paste0(declaration$name, "_science")]] <- run$reference
-        # A result saved for the same input values is reused with the record of the run that computed it, so the state
-        # this run was made from, and what that was made from, are recorded too (a second identical normalisation,
-        # KIT-194's guard).
-        final$dependencies <- unique(c(final$dependencies, readWorkflowStateMetadata(manager, source)$data$dependencies,
-            list(source)))
         commitWorkflowReferenceState(manager, state_name, final, config, description)
         list(run = run, reference = getWorkflowStateReference(manager), value = run$value,
             object = if (hydrate) manager$getState(state_name) else NULL)
@@ -3092,9 +3079,7 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,
-            parameters = parameters, model = model),
-        # G3-28: the column the labels come from (lipid classes are not names); transcriptomics has none.
-        if (!is.null(metadata$slots$annotation_id_column)) list(annotation_column = metadata$slots$annotation_id_column))
+            parameters = parameters, model = model))
     reference <- saveWorkflowStateValue(context, manifest, "da-result-references", codec = "rds")
     snapshot <- context$snapshot
     snapshot$da_results <- reference

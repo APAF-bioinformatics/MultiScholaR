@@ -61,12 +61,6 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       return(invisible(NULL))
     }
 
-    if (protDaCorrelationPending(workflow_data$state_manager)) {
-      logger::log_warn("A differential analysis was refused: the correlation filter was neither applied nor skipped")
-      shiny::showNotification(protDaCorrelationPendingText(), type = "error", duration = NULL)
-      return(invisible(NULL))
-    }
-
     if (is.null(da_data$current_s4_object)) {
       shiny::showNotification(
         "Error in DA analysis: no filtered protein data is loaded.",
@@ -101,13 +95,10 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
           # KIT-112 F112-02: before the request half, which may commit the DA arguments (moving the head), a click while
           # the contrasts or the publication run is refused, and a publication waiting for its retry is retried without
           # recomputing the contrasts.
-          texts <- workflowBusyTexts()
-          busy <- shiny::isolate(workflowDaBusyText(workflowSessionRunningStep(session))) %||%
-            if (!is.null(shiny::isolate(managed_step$active()))) texts$da else
-              if (!is.null(shiny::isolate(runner$step$active()))) texts$step
-          if (!is.null(busy)) {
-            logger::log_warn(paste("A differential analysis was refused while a step was running:", busy))
-            shiny::showNotification(busy, type = "warning", duration = NULL)
+          running <- if (!is.null(shiny::isolate(managed_step$active()))) "DA publication" else
+            if (!is.null(shiny::isolate(runner$step$active()))) "proteomics step"
+          if (!is.null(running)) {
+            shiny::showNotification(paste("A", running, "action is already running"), type = "warning")
             shiny::removeNotification("da_working")
             return(invisible(NULL))
           }

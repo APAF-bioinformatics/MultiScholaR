@@ -351,8 +351,6 @@ prepareLipidDaAssayInput <- function(assay_data, assay_name, design_matrix, samp
         return(NULL)
     }
 
-    assay_data[[lipid_id_col]] <- omicsIdsAsText(assay_data[[lipid_id_col]])
-
     # Extract numeric data and set rownames to lipid IDs
     expr_matrix <- as.matrix(assay_data[, sample_cols, drop = FALSE])
     rownames(expr_matrix) <- assay_data[[lipid_id_col]]

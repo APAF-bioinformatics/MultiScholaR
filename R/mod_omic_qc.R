@@ -44,32 +44,6 @@ qcClickAfterStart <- function(input, id) {
     function() !identical(input[[id]], at_start)
 }
 
-#' VAL-1261: an omic's feature filter is applied once. When the current history already holds its state, a further press
-#' is refused before anything is computed or saved: it would filter the filtered table. Revert, or a new import, takes the
-#' state out of the history. A normalised table is left to its own refusal (KIT-194).
-#' @param session The session (the notice is shown in it).
-#' @param binding The omic's declaration binding.
-#' @param manager The state owner.
-#' @param state_name The state the filter commits.
-#' @return TRUE when the press is refused.
-#' @noRd
-omicQcFilterAlreadyDone <- function(binding, manager, state_name) {
-    history <- tryCatch(manager$getHistory(), error = function(error) NULL)
-    at <- match(state_name, history)
-    if (is.na(at)) return(FALSE)
-    normalised <- tryCatch({
-        assertOmicQcHeadNotNormalised(binding, manager)
-        FALSE
-    }, error = function(error) TRUE)
-    if (normalised) return(FALSE)
-    presses <- length(history) - at + 1L
-    revert <- if (presses == 1L) "press 'Revert' first" else
-        sprintf("press 'Revert' %d times first (this also undoes the later steps)", presses)
-    shiny::showNotification(paste0("The filter is already done. To use other settings, ", revert,
-        ", then set them and press 'Apply Filter' again."), id = "qc_filter_done", type = "warning", duration = NULL)
-    TRUE
-}
-
 #' A QC sub-tab's Revert button: the state before the head selected without materialising it (KIT-075), the sub-tab's
 #' results text saying so and its display cleared. A click made before the server started is not run (F-24). The
 #' lipid intensity and duplicate reverts (mod_lipid_qc_intensity_server_helpers.R:85-124,
@@ -86,13 +60,11 @@ registerOmicQcRevertObserver <- function(input, output, button, workflow_data, r
     click_after_start <- qcClickAfterStart(input, button)
     shiny::observeEvent(input[[button]], {
         if (!click_after_start()) return(invisible(NULL))
-        if (workflowPressRefused()) return(invisible(NULL))
         tryCatch({
             history <- workflow_data$state_manager$getHistory()
             if (length(history) <= 1) stop("No previous state to revert to.")
             previous <- history[[length(history) - 1]]
             selectWorkflowStateReference(workflow_data$state_manager, previous)
-            shiny::removeNotification("qc_filter_done")
             output[[results_output]] <- shiny::renderText(paste("Reverted to previous state:", previous))
             clear()
             logger::log_info(paste(log_label, previous))

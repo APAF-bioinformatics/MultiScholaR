@@ -118,7 +118,6 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
         })
 
         shiny::observeEvent(input$import, {
-            if (workflowPressRefused(session)) return(invisible(NULL))
             # Each import is committed on a new integration store: an import is a new integration, and a failed one
             # leaves the previous import and its store as they were.
             manager <- NULL

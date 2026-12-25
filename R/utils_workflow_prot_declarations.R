@@ -85,8 +85,7 @@ computeDIAReferenceIQRollup <- function(manager, reference, parameters = list(),
         primary_id = proteinColumn, secondary_id = peptideColumn, intensity_col = intensityColumn,
         filter_double_less = fixed$filter_double_less, normalization = fixed$normalization, pdf_out = NULL)
     if (!file.exists(iqOutputFile)) cli::cli_abort("IQ output file not created", class = "workflow_execution_invalid")
-    # an all-digit accession is read back as a number: it is a label (100000 would be written as 1e+05)
-    proteinLog2Quant <- omicsIdColumnsAsText(read_fn(iqOutputFile, .name_repair = "minimal"), proteinColumn)
+    proteinLog2Quant <- read_fn(iqOutputFile, .name_repair = "minimal")
     restored <- vapply(colnames(proteinLog2Quant), function(col) {
         if (col == proteinColumn) return(col)
         match <- sampleMapping$Original[sampleMapping$Alias == col]

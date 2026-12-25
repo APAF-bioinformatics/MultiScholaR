@@ -691,11 +691,6 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
   ))
 }
 
-#' The protein and gene identifier columns of the proteomics tables, under the readers' names.
-#' @noRd
-PROT_ID_COLUMNS <- c("Protein.Group", "Protein.Ids", "Protein.Names", "Genes", "Protein.IDs", "Majority.protein.IDs",
-  "Gene.names", "Protein", "Protein ID", "Gene")
-
 # ----------------------------------------------------------------------------
 # importProteomicsData
 # ----------------------------------------------------------------------------
@@ -725,7 +720,7 @@ importProteomicsData <- function(
     , logError = logger::log_error
 ) {
   tryCatch({
-    result <- switch(format,
+    switch(format,
       "diann" = readers$diann(
         filepath = path,
         use_precursor_norm = options$use_precursor_norm %||% TRUE
@@ -750,11 +745,6 @@ importProteomicsData <- function(
       },
       stop("Unsupported format: ", format)
     )
-    # Identifiers are labels: a protein or gene ID column the reader typed as numbers is turned into text once, here.
-    if (is.data.frame(result$data)) {
-      result$data <- omicsIdColumnsAsText(result$data, c(result$column_mapping$protein_col, PROT_ID_COLUMNS))
-    }
-    result
   }, error = function(e) {
     logError(paste("Error in data import function:", e$message))
     stopProtImport("Failed to import data: ", e)

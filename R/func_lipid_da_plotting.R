@@ -153,9 +153,6 @@ generateLipidDAVolcanoPlotGlimma <- function(
     # Prepare volcano plot annotation table with Inf/NaN protection.
     # Zero FDR values stand in at a tenth of the smallest positive FDR; when no positive FDR exists
     # the floor is .Machine$double.xmin (KIT-069, roar BUG-17: min(numeric(0)) is Inf and dropped every row).
-    # G2-10: a feature with no value in a compared group was not tested; it is left out of the plot and counted below it.
-    tested <- omicDaTestedRows(contrast_data)
-    contrast_data <- tested$data
     positive_fdr <- contrast_data[[fdr_col]][is.finite(contrast_data[[fdr_col]]) & contrast_data[[fdr_col]] > 0]
     zero_fdr_floor <- if (length(positive_fdr) > 0) min(positive_fdr) * 0.1 else .Machine$double.xmin
     volcano_tab <- contrast_data |>
@@ -178,7 +175,11 @@ generateLipidDAVolcanoPlotGlimma <- function(
                 abs(logFC_safe) < 1 & fdr_safe < as.double(da_q_val_thresh) ~ "Sig., |logFC| < 1",
                 TRUE ~ "Not sig."
             ),
-            display_name = omicsDaFeatureLabels(lipid_id, lipid_name, omicsAnnotationIsClass(da_results_list))
+            display_name = ifelse(
+                !is.na(lipid_name) & lipid_name != "",
+                lipid_name,
+                lipid_id
+            )
         ) |>
         # FINAL Inf/NaN scrub for plotting columns
         dplyr::filter(!is.na(logFC_safe), !is.nan(logFC_safe), !is.infinite(logFC_safe)) |>
@@ -202,7 +203,7 @@ generateLipidDAVolcanoPlotGlimma <- function(
     sample_cols <- intersect(colnames(assay_data), theObject@design_matrix[[theObject@sample_id]])
 
     counts_mat <- as.matrix(assay_data[, sample_cols, drop = FALSE])
-    rownames(counts_mat) <- omicsIdsAsText(assay_data[[theObject@lipid_id_column]])
+    rownames(counts_mat) <- assay_data[[theObject@lipid_id_column]]
 
     # Protect Glimma Javascript from crashing due to NA/NaN/Inf in counts matrix
     # KIT-172: on log2 values a 0 is a measured value of 1, so the page says where these cells are drawn.
@@ -212,7 +213,7 @@ generateLipidDAVolcanoPlotGlimma <- function(
         counts_mat[is.na(counts_mat) | is.nan(counts_mat) | is.infinite(counts_mat)] <- 0
     }
 
-    dm <- as.data.frame(theObject@design_matrix)
+    dm <- theObject@design_matrix
     rownames(dm) <- dm[[theObject@sample_id]]
     groups <- dm[sample_cols, theObject@group_id]
 
@@ -255,8 +256,8 @@ generateLipidDAVolcanoPlotGlimma <- function(
     rownames(clean_anno) <- as.character(volcano_tab$lipid_id)
 
     # 3. Prepare status vector (1 = Up, -1 = Down, 0 = Not Sig)
-    status_vec <- ifelse(volcano_tab$significant %in% "Up", 1,
-                    ifelse(volcano_tab$significant %in% "Down", -1, 0))
+    status_vec <- ifelse(volcano_tab$significant == "Up", 1,
+                    ifelse(volcano_tab$significant == "Down", -1, 0))
 
     # Generate Glimma widget
     tryCatch(
@@ -285,10 +286,6 @@ generateLipidDAVolcanoPlotGlimma <- function(
             if (missing_drawn_at_zero) {
                 glimma_widget <- htmlwidgets::prependContent(glimma_widget,
                     htmltools::tags$p(class = "help-block", omicGuiLog2Texts()[["volcano_missing"]]))
-            }
-            if (tested$untested > 0L) {
-                glimma_widget <- htmlwidgets::appendContent(glimma_widget,
-                    htmltools::tags$p(class = "help-block", omicDaUntestedText(tested$untested, "lipid")))
             }
 
             logger::log_info("--- Exiting generateLipidDAVolcanoPlotGlimma (success) ---")
@@ -433,7 +430,6 @@ generateLipidDAHeatmap <- function(
         }
 
         # Filter to selected lipids
-        assay_data[[theObject@lipid_id_column]] <- omicsIdsAsText(assay_data[[theObject@lipid_id_column]])
         rows_to_keep <- assay_data[[theObject@lipid_id_column]] %in% assay_lipid_ids
         assay_subset <- assay_data[rows_to_keep, , drop = FALSE]
 
@@ -479,8 +475,7 @@ generateLipidDAHeatmap <- function(
     # Build row labels (lipid names if requested)
     if (show_lipid_names) {
         # Map IDs to names
-        id_to_name <- stats::setNames(omicsDaFeatureLabels(top_lipids$lipid_id, top_lipids$lipid_name,
-            omicsAnnotationIsClass(da_results_list)), top_lipids$lipid_id)
+        id_to_name <- stats::setNames(top_lipids$lipid_name, top_lipids$lipid_id)
         row_labels <- id_to_name[rownames(expr_matrix)]
         row_labels[is.na(row_labels)] <- rownames(expr_matrix)[is.na(row_labels)]
     } else {
@@ -557,7 +552,7 @@ generateLipidDAHeatmap <- function(
     )
 
     # Get column annotations (groups)
-    dm <- as.data.frame(theObject@design_matrix)
+    dm <- theObject@design_matrix
     rownames(dm) <- dm[[theObject@sample_id]]
     col_groups <- dm[colnames(expr_matrix), theObject@group_id]
 
@@ -594,7 +589,7 @@ generateLipidDAHeatmap <- function(
         {
             hm <- ComplexHeatmap::Heatmap(
                 expr_matrix,
-                name = protDaHeatmapLegendName(scale_data, "lipid"),
+                name = "Z-score",
                 col = color_fn,
                 cluster_rows = if (is.null(row_clust)) cluster_rows else row_clust,
                 cluster_columns = if (is.null(col_clust)) cluster_cols else col_clust,
@@ -692,7 +687,9 @@ generateLipidDAVolcanoStatic <- function(
         dplyr::mutate(
             # KIT-333 (VAL-820): -log10 of the raw p-value; colours, the call and the line come from the deciding column (KIT-325)
             neg_log10_q = if ("raw_pvalue" %in% names(plot_data)) volcanoRawPHeight(raw_pvalue) else -log10(.data[[fdr_col]]),
-            display_name = omicsDaFeatureLabels(lipid_id, lipid_name, omicsAnnotationIsClass(da_results_list))
+            display_name = ifelse(!is.na(lipid_name) & lipid_name != "",
+                lipid_name, lipid_id
+            )
         )
 
     # Get top lipids for labeling

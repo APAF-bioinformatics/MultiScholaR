@@ -1185,8 +1185,6 @@ validateLipidDaAnalysisPreflight <- function(
     alignment <- validateAlignmentFn(
         designMatrix = currentS4@design_matrix,
         assayList = currentS4@lipid_data,
-        # G2-05: a numeric identifier column is not a sample column.
-        columnMapping = list(lipid_id_col = currentS4@lipid_id_column, annotation_col = currentS4@annotation_id_column),
         sampleIdCol = currentS4@sample_id,
         groupCol = currentS4@group_id,
         requireReplicates = FALSE

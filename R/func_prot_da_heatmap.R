@@ -395,13 +395,13 @@ getDataMatrix <- function(obj) {
 
 
 #' The heatmap legend's title for the scaling chosen (A32): a z-score per protein, per sample or both, or the values as
-#' they are (log2 intensity) without scaling; `noun` names the omic's feature.
+#' they are (log2 intensity) without scaling.
 #' @noRd
-protDaHeatmapLegendName <- function(scale_data, noun = "protein") {
+protDaHeatmapLegendName <- function(scale_data) {
   switch(as.character(scale_data %||% ""),
-    row = sprintf("Z-score (per %s)", noun),
+    row = "Z-score (per protein)",
     column = "Z-score (per sample)",
-    both = sprintf("Z-score (per %s, then per sample)", noun),
+    both = "Z-score (per protein, then per sample)",
     none = "log2 intensity",
     "Z-score")
 }

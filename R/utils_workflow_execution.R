@@ -1073,26 +1073,14 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         application <- workflowSessionApplication(session)
         if (is.null(application)) cli::cli_abort("no managed application on this session", class = "workflow_execution_scope")
         if (!is.null(shiny::isolate(managed_action()))) {
-            logger::log_warn(paste("A press was refused:", ui$label, "is already running"))
-            workflowShowRefusal(workflowBusyTexts()$same)
+            shiny::showNotification(paste("A", ui$label, "action is already running"), type = "warning")
             return(invisible(NULL))
         }
         action <- list(owner = NULL, phase = "starting", operation = operation_name)
         action$reservation <- tryCatch(beginWorkflowGUIAction(application, workflow_data$state_manager,
             operation_name, if (is.function(publication)) publication() else publication), error = function(error) error)
         if (inherits(action$reservation, "error")) {
-            # Another step holds the application: said in plain words, kept on screen and logged.
-            busy <- inherits(action$reservation, "workflow_execution_busy")
-            if (busy) {
-                logger::log_warn(paste("A press of", ui$label, "was refused:", conditionMessage(action$reservation)))
-                running <- shiny::isolate(workflowSessionRunningStep(session))
-                action$reservation <- rlang::error_cnd("workflow_execution_busy",
-                    message = if (is.null(running)) workflowBusyTexts()$press else workflowPressRefusalText(workflowStepName(running)))
-            }
-            if (busy) workflowNoteRefusal(session)
-            # One notice however often the button is pressed, taken away when no step runs.
-            shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15,
-                id = if (busy) "workflow_press_refused")
+            shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = 15)
             if (is.function(ui$failed)) ui$failed(action$reservation)
             return(invisible(NULL))
         }
@@ -1154,9 +1142,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             # VAL-1184 D3: a RUV diagnostics action (quality-control plots only, nothing committed) that went stale because
             # the table or project changed under it (for example by the session export) is dropped without an error notice;
             # the error's class tells the omic runner to ask for the diagnostics once more.
-            # The correlation tab's final PCA of lipids and metabolites is the same: a picture, nothing committed. "Skip"
-            # pressed while it is drawn moves the head; the old picture is dropped and asked for once more.
-            quiet <- identical(result$status, "stale") && workflowManagedQuietStale(action$operation)
+            quiet <- identical(result$status, "stale") && grepl("ruv[-_]diagnostics$", action$operation)
             (if (quiet) logger::log_info else logger::log_error)(paste("managed action", action$operation, "ended:", result$status))
             minutes <- if (identical(result$worker$Result, "timeout"))
                 workflowActionWorkerDeadline(action$operation, action$owner$application$config$policy) / 60 else NA_real_
@@ -1212,20 +1198,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
     })
     if (is.function(session$onSessionEnded)) session$onSessionEnded(function() step$cancel("session_ended"))
     # R-1, W-2: every tab's Undo question reads whether this step is running (`installQcUndoGuard`).
-    if (is.environment(session$userData)) {
-        session$userData$qc_managed_steps[[session$ns("step")]] <- step
-        # Every step of the session, so that a page can say that one is running (`workflowSessionRunningStep`).
-        data <- session$userData
-        data$workflow_steps <- c(data$workflow_steps, list(step))
-        if (is.null(data$workflow_steps_changed)) data$workflow_steps_changed <- shiny::reactiveVal(0L)
-        data$workflow_steps_changed(shiny::isolate(data$workflow_steps_changed()) + 1L)
-        # A refusal is no longer true once no step runs: it is taken away then.
-        if (is.null(data$workflow_refusal_watch)) data$workflow_refusal_watch <- shiny::observe({
-            if (!is.null(workflowSessionRunningStep(session)) || !isTRUE(data$workflow_refusal_shown)) return()
-            data$workflow_refusal_shown <- FALSE
-            shiny::removeNotification("workflow_press_refused")
-        })
-    }
+    if (is.environment(session$userData)) session$userData$qc_managed_steps[[session$ns("step")]] <- step
     step
 }
 

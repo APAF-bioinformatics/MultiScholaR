@@ -126,12 +126,6 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
                 shiny::showNotification("Please import the count data before applying the expression filter.", type = "warning")
                 return(invisible(NULL))
             }
-            if (omicQcFinalising(session, transcriptomicsDeclarationBinding$prefix)) {
-                return(workflowShowRefusal(workflowPressRefusalText("Finalize QC step")))
-            }
-            if (workflowPressRefused(session, own = "expression_filter")) return(invisible(NULL))
-            if (omicQcFilterAlreadyDone(transcriptomicsDeclarationBinding, workflow_data$state_manager,
-                trxExpressionFilterStep()$state_name)) return(invisible(NULL))
             runTrxQcExpressionFilter(workflow_data, shown, output)
         })
         # The shared revert (mod_omic_qc.R): the previous state selected, the display cleared.
@@ -147,17 +141,15 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
             shiny::req(shown()$metrics)
             DT::datatable(trxQcMetricsTable(shown()$metrics), options = list(dom = "tp", pageLength = 12), rownames = FALSE)
         })
-        output$filter_plot <- shiny::renderPlot(
-            alt = "Charts of the genes retained by each step, and of the reads and genes detected in each sample.", {
+        output$filter_plot <- shiny::renderPlot({
             shiny::req(shown()$metrics)
             print(trxQcFilteringFigure(shown()$counts, shown()$metrics))
         })
-        output$raw_pca <- shiny::renderPlot(alt = "PCA of the samples from the raw log counts. Each point is one sample.", {
+        output$raw_pca <- shiny::renderPlot({
             shiny::req(shown()$stats)
             print(trxPcaPlot(shown()$stats$pca, "PCA: raw logCPM"))
         })
-        output$raw_rle <- shiny::renderPlot(
-            alt = "Relative log expression of each sample from the raw log counts, one box per sample.", {
+        output$raw_rle <- shiny::renderPlot({
             shiny::req(shown()$stats)
             print(trxRlePlot(shown()$stats$rle, "RLE: raw logCPM"))
         })

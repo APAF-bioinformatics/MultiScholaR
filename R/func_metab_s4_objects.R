@@ -275,8 +275,6 @@ createMetaboliteAssayData <- function(
     stopifnot(is.data.frame(design_matrix))
     # Add more checks as needed...
 
-    metabolite_data <- lapply(metabolite_data, omicsIdColumnsAsText, columns = c(metabolite_id_column, annotation_id_column))
-
     obj <- new("MetaboliteAssayData",
         metabolite_data = metabolite_data,
         metabolite_id_column = metabolite_id_column,

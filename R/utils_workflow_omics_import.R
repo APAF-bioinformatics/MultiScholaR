@@ -726,7 +726,6 @@ importOmicsTables <- function(request, config) {
     sanitized <- sanitizeOmicsImportSampleNames(assays, sample_columns, request$sanitize_names)
     sample_columns <- sanitized$sample_columns
     assays <- lapply(sanitized$assays, coerceOmicsNumericLikeColumns, columns = sample_columns)
-    assays <- lapply(assays, omicsIdColumnsAsText, columns = c(id_col, annotation_col))
     if (is.function(import$check)) import$check(assays, id_col, annotation_col)
     validation <- validateOmicsImportTables(assays, id_col, sample_columns, import$validate_mapping,
         rules, import$assay_names)
