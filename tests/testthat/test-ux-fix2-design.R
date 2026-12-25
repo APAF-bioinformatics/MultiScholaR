@@ -696,8 +696,10 @@ uxFix2ProtJourney <- function(quantity, kind, transition, undo, record = TRUE, h
     contrasts_tbl = NULL)
   result <- list()
   run <- function(code) {
-    shiny::testServer(mod_prot_design_builder_server, args = list(data_tbl = provider,
-      config_list = shiny::reactive(settings), column_mapping = shiny::reactive(mapping)), {
+    # The shared builder the proteomics module wraps (the wrapper may set up an output of its own first).
+    shiny::testServer(mod_omic_design_builder_server, args = list(data_tbl = provider,
+      config_list = shiny::reactive(settings), column_mapping = shiny::reactive(mapping),
+      config = omicGuiConfig("proteomics")), {
       session$userData$dia_capacity_manager <- owner$manager
       session$userData$omics_design_saved_proteomics <- function() uxFix2Reader(workflow)
       session$flushReact()
@@ -855,8 +857,9 @@ test_that("a rename to a column's name is refused in any letter case, and in pro
   provider <- function() resolveDIAOwnedValue(reference(), owner$manager)
   attr(provider, "dia_reference") <- reference
   seen <- uxFix2CaptureEvents()
-  shiny::testServer(mod_prot_design_builder_server, args = list(data_tbl = provider,
-    config_list = shiny::reactive(owner$settings), column_mapping = shiny::reactive(owner$mapping)), {
+  shiny::testServer(mod_omic_design_builder_server, args = list(data_tbl = provider,
+    config_list = shiny::reactive(owner$settings), column_mapping = shiny::reactive(owner$mapping),
+    config = omicGuiConfig("proteomics")), {
     session$userData$dia_capacity_manager <- owner$manager
     session$flushReact()
     session$setInputs(sample_to_rename = "s1", new_sample_name = "Protein.Ids", rename_sample = 1L)
