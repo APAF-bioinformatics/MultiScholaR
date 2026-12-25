@@ -88,6 +88,8 @@ test_that("E2E-UXD lipidomics: a design folder with its own formula and no load"
     e2e_click_input_id(second, input("design", "show_import_modal"), timeout = 120000L)
     e2e_set_input_and_idle(second, input("design", "import_dir"), folder, timeout = 60000L)
     e2e_click_input_id(second, input("design", "confirm_import"), timeout = 120000L)
+    # Same design, another formula, over later steps: the page asks before it saves (KIT-277).
+    e2e_click_optional_input_id(second, input("design", "confirm_design_resave"), timeout = 120000L)
     e2e_wait_for_step_status(second, omic, "design_matrix", "complete", timeout = 180000L)
     box <- .uxf2_box(second, omic, "de")
     cat("\nBOX | lipidomics | no load | folder:", .uxf2_formulas[["different"]], "| after the import:", box, "\n")
@@ -151,6 +153,8 @@ for (case in names(.uxf2_formulas)) local({
       e2e_click_input_id(second, input("design", "show_import_modal"), timeout = 120000L)
       e2e_set_input_and_idle(second, input("design", "import_dir"), folder, timeout = 60000L)
       e2e_click_input_id(second, input("design", "confirm_import"), timeout = 120000L)
+      # Same design, another formula, over later steps: the page asks before it saves (KIT-277).
+      e2e_click_optional_input_id(second, input("design", "confirm_design_resave"), timeout = 120000L)
       e2e_wait_for_step_status(second, omic, "design_matrix", "complete", timeout = 180000L)
       box <- .uxf2_box(second, omic, "de")
       cat("\nBOX | lipidomics |", kind, "| folder:", formula, "| after the import:", box, "\n")

@@ -290,6 +290,10 @@ library(testthat)
     .uxp_tab(second, if (prot) "differential_expression" else "de")
     e2e_click_da_load_session(second$driver, omic, timeout = 120000L)
     e2e_wait_for_idle(second$driver, timeout = 240000L)
+    # The project holds newer work than the session (the exchanged names): the load asks before it moves it aside.
+    for (confirm in c("confirm_load_session", "confirm_replace_session")) {
+      e2e_click_optional_input_id(second$driver, e2e_input_id(omic, "da", confirm), timeout = 240000L)
+    }
     Sys.sleep(10)
     e2e_wait_for_idle(second$driver, timeout = 240000L)
     .uxp_page(second, "after the session is loaded")

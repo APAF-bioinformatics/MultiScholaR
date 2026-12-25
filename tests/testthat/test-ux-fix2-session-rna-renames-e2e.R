@@ -93,7 +93,12 @@ test_that("UXC transcriptomics: a session saved before names were exchanged brin
     h$.uxp_tab(second, "import")
     h$.e2e_trx_import(second$driver, counts, timeout)
     e2e_wait_for_step_status(second$driver, omic, "setup_import", "complete", timeout = timeout)
-    page <- h$.uxp_page(second, "after the data are imported again")
+    # The design table shows ten rows at a time; all of them are read.
+    h$.uxp_page(second, "after the data are imported again")
+    second$driver$get_js("window.jQuery('table.dataTable').DataTable().page.len(100).draw(); true")
+    Sys.sleep(3)
+    e2e_wait_for_idle(second$driver, timeout = 240000L)
+    page <- h$.uxp_page(second, "after the data are imported again, every row")
     cat("UXC trx said:", substr(h$.uxp_said(second), 1L, 600L), "\n")
     for (sample in names(expected)) expect_match(page$table, paste0(" ", sample, " ", expected[[sample]], " "),
       fixed = TRUE, info = sample)
