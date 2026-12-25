@@ -12,6 +12,7 @@ source(testthat::test_path("apr-helpers.R"), local = TRUE)
   if (kind == "dated") groups("after the import"); .apr_copy(app, file.path(out, "folder")); full("da"); pointer("first.json")
   if (kind %in% c("swap", "two")) .apr_step(app, "groups exchanged on the Design page", { .uxd_tab(app); .apr_swap_groups(app); .apr_save_any(app, "groups exchanged") })
   if (kind == "late") .apr_step(app, "two samples renamed on the Design page", { .uxd_tab(app); run <- as.character(.uxd_read(app$source_dir, "design_matrix.tab")$Run); for (k in 1:2) .uxd_rename(app, run[[k]], paste0("new_", run[[k]])); .apr_save_any(app, "two samples renamed") })
+  if (kind == "gone") .apr_step(app, "a sample removed on the Design page", { .uxd_tab(app); run <- as.character(.uxd_read(app$source_dir, "design_matrix.tab")$Run); .uxd_set(app, "main_tabs", "Remove Samples"); e2e_set_selectize_values(app$driver, .uxd_builder(app, "samples_to_remove"), run[[2L]], timeout = 60000L); .uxd_click(app, "remove_samples"); .apr_save_any(app, "a sample removed") })
   groups("at the end of the first part"); if (kind == "two") { full("da2"); pointer("second.json") }
   Sys.sleep(3); e2e_stop_driver(app$driver); Sys.sleep(2)
   all <- list.files(app$base, recursive = TRUE, all.files = TRUE); all <- all[!grepl("[.]rmd$", all)]; cat("APR", app$label, "project holds", length(all), "files,", round(sum(file.size(file.path(app$base, all))) / 1e6, 2), "MB; hidden:", length(grep("(^|/)[.]", all)), "\n")
