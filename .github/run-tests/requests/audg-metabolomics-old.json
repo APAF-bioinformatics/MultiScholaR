@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audg-metabolomics-old",
+  "label": "audg-metabolomics-old",
+  "package_commit": "6dec2911a46bdb355fe714d12f8428a63e37853c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUC": "b6:metabolomics:metab_lc:swap:all:same:old,b6:metabolomics:metab_lc:none:all:same:old",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
