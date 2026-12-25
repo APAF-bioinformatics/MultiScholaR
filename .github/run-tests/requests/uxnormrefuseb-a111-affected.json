@@ -1,0 +1,21 @@
+{
+  "requested_by": "UX normrefuse-b: A111-01 updated test on the repaired tree",
+  "label": "uxnormrefuseb-a111-affected",
+  "package_commit": "67787c79c5e315fda5bd5c480383ffb5969db0e7",
+  "base_commit": "none",
+  "tools_ref": "67787c79c5e315fda5bd5c480383ffb5969db0e7",
+  "tests": [
+    "test-prot-norm-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
