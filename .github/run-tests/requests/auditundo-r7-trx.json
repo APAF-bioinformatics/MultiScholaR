@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: r7-trx",
+  "package_commit": "83cb48c8c106aa278cd71e487507408db12fe224",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-final",
+        "trx_screen",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-final-trx_screen"
+      },
+      "out": "ux-out/audit-final-trx_screen",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
