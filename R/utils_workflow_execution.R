@@ -1025,7 +1025,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             logger::log_error(message)
             shiny::showNotification(message, type = "error", duration = if (omicsCorrelationRefused(error)) 30 else 15)
             # A tab with its own error notice does not repeat this one.
-            class(error) <- c("workflow_step_reported", class(error))
+            class(error) <- c(class(error), "workflow_step_reported")  # last: class(error)[1] is logged
         }
         if (is.function(ui$failed)) ui$failed(error)
         invisible(NULL)

@@ -108,7 +108,7 @@ omicNormUiParts <- function(ui) {
 # Scale entry; 50408286312 for the ITSD checkbox help and the KIT-293 between-sample help); they were f15c0d5c... and b7866271....
 omicNormFrozenUi <- list(
     lipid = list(
-        html = "8a40842cdd5bcd0396e90244dc6a88a073e44ce9a4c2cdb2e69be1ada05d429c",
+        html = "3c3f19e92594e6fba3a918d3dcbea660665cf6ffb5638b6f5d5dfdda0c72ac86",
         inputs = c(
             "norm-adaptive_k_penalty", "norm-apply_correlation_filter", "norm-apply_itsd",
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-color_variable",
@@ -148,7 +148,7 @@ omicNormFrozenUi <- list(
             "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation",
             "Correlation Filtering", "Log")),
     metab = list(
-        html = "fc4361503ee83f94a4d4606ff9b3efcb8b2e421df8b72936244552e20c887e59",
+        html = "61b7976802b8d8b1c893194cb1c974fed146e709d9fd9721bc5918f7bab41efa",
         inputs = c(
             "norm-adaptive_k_penalty", "norm-apply_correlation_filter", "norm-apply_itsd",
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-color_variable",
