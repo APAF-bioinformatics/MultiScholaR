@@ -907,6 +907,12 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         catFn(sprintf("REPORT: Selected template: %s\n", template))
         templatePath <- file.path(paths$base_dir, "scripts", omicType, template)
         templateSource <- "existing"
+        # the report is rendered beside its template, which a folder that takes no new file does not allow
+        if (dir.exists(dirname(templatePath)) && !workflowSummaryFolderWritable(dirname(templatePath))) {
+            notify(paste0("The report was not made: the folder ", dirname(templatePath), " cannot be written to. ",
+                "Give your account write access to it, then press 'Generate Report' again."), "error", NULL)
+            return(list(path = NULL, template = template, templateSource = NULL, bundleError = NULL))
+        }
         replaced <- tryCatch(workflowReportReplaceWithdrawn(templatePath,
             system.file("reports", report$dir, template, package = "MultiScholaR"), notify),
             workflow_report_template_kept = function(e) e)
@@ -969,6 +975,8 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
     notify = function(...) NULL) {
     nothing <- function() invisible(NULL)
     manager <- workflowData$state_manager
+    # a marker left by a report during which R stopped does not speak for this one
+    if (!is.null(paths$source_dir)) unlink(file.path(paths$source_dir, ".report_without_record"))
     if (!usesWorkflowReferenceStates(manager) || is.null(paths$source_dir)) return(nothing)
     record <- file.path(paths$source_dir, "analysis_record.json")
     # A record here is a Save's, and the guards above have accepted it as current.
@@ -999,6 +1007,10 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
         if (is.character(settings) && file.exists(settings) && dir.exists(copied)) {
             if (isTRUE(file.copy(settings, file.path(copied, "study_parameters.txt"), overwrite = TRUE))) {
                 workflowSummaryNoteReportSettings(manager, paths$source_dir, file.path(copied, "study_parameters.txt"))
+            } else {
+                notify(paste0("The copy of study_parameters.txt in ", copied, " could not be replaced and still holds ",
+                    "earlier settings. If it is open in another program, close it and make the report again."),
+                    "warning", NULL)
             }
         }
     }, error = function(e) {
@@ -1064,8 +1076,11 @@ workflowSummaryAddReportNote <- function(path, note) {
     added <- sub("(<w:body>)", paste0("\\1", paragraph), text)
     if (identical(added, text)) return(FALSE)
     writeLines(enc2utf8(added), part, useBytes = TRUE)
-    zip::zip(normalizePath(path), list.files(folder, recursive = TRUE, all.files = TRUE), root = folder)
-    TRUE
+    # written beside the report and then put in its place, so a failed write leaves the report whole
+    whole <- tempfile(".report-note-", tmpdir = dirname(normalizePath(path)), fileext = ".docx")
+    on.exit(unlink(whole), add = TRUE)
+    zip::zip(whole, list.files(folder, recursive = TRUE, all.files = TRUE), root = folder)
+    file.rename(whole, path)
 }
 
 #' Note which analysis the settings a report put in the publication folder belong to.
@@ -1126,6 +1141,11 @@ workflowSummaryReportHasError <- function(path) {
 workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, label, template, templateSource, notify,
     progress, renderFn, exportRecordFn, noRecord = FALSE) {
     bundleError <- NULL
+    # the templates render in this R session
+    if (noRecord) {
+        old <- options(MultiScholaR.report_without_record = paths$source_dir)
+        on.exit(options(old), add = TRUE)
+    }
     exportBundle <- function() {
         # Without a record there is nothing to export; the report says so itself.
         if (noRecord || !workflowSummaryRecords(config, workflowData)) return(invisible(NULL))

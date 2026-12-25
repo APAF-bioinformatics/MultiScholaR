@@ -65,7 +65,7 @@ ux3_study <- function(kind, ruv, itsd, method, settings = character(), itsd_remo
     "  Delimiter: ;", "", "Contrasts:", "----------", "  KO_vs_WT=groupKO-groupWT")
 
 ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cyclicloess", steps = NULL,
-                       record = !scenario %in% c("norecord", "failedrecord"), settings = character(), itsd_removed = "Yes") {
+                       record = !scenario %in% c("norecord", "failedrecord", "readonly"), settings = character(), itsd_removed = "Yes", rich = FALSE, study = ux3_study) {
     spec <- ux3_templates[[kind]]
     omic <- spec[[1L]]
     root <- tempfile("ux3-")
@@ -77,10 +77,17 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
     paths$publication_figures_dir <- file.path(paths$results_summary_dir, "Publication_figures")
     paths$publication_tables_dir <- file.path(paths$results_summary_dir, "Publication_tables")
     for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
-    writeLines(ux3_study(kind, ruv, itsd, method, settings, itsd_removed), file.path(paths$source_dir, "study_parameters.txt"))
+    writeLines(study(kind, ruv, itsd, method, settings, itsd_removed), file.path(paths$source_dir, "study_parameters.txt"))
     runs <- paste0(rep(c("KO_", "WT_"), each = 3L), 1:3)
+    # a design with two assays, technical replicates and an enrichment result folder
+    if (rich) {
+        cat(c("", "Assay Information:", "-------------------", "* Number of Assays: 2", "* Assay Names: LCMS_Pos, LCMS_Neg"),
+            file = file.path(paths$source_dir, "study_parameters.txt"), sep = "\n", append = TRUE)
+        dir.create(file.path(paths$publication_figures_dir, "Enrichment_Plots"))
+        writeLines("plot", file.path(paths$publication_figures_dir, "Enrichment_Plots", "terms.txt"))
+    }
     utils::write.table(data.frame(Run = runs, group = rep(c("KO", "WT"), each = 3L), replicates = rep(1:3, 2L),
-        tech_rep_group = runs), file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", quote = FALSE,
+        tech_rep_group = if (rich) rep(runs[c(1L, 2L, 4L, 5L)], c(2L, 1L, 2L, 1L)) else runs), file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", quote = FALSE,
         row.names = FALSE)
     if (record) {
         steps <- steps %||% ux3_steps(kind)
@@ -96,13 +103,15 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
         if (scenario == "undone") steps <- steps[!grepl(ux3_optional, names(steps))]
         analyses <- list(differential_abundance = list(model = list(model = if (kind == "trx") "edgeR_QL" else "limma", eBayes_trend = TRUE,
             eBayes_robust = TRUE, treat_applied = FALSE)))
-        jsonlite::write_json(list(steps = unname(steps), analyses = analyses),
+        jsonlite::write_json(list(omic_type = omic, steps = unname(steps), analyses = analyses),
             file.path(paths$source_dir, "analysis_record.json"), auto_unbox = TRUE, null = "null", digits = NA)
     }
     if (scenario == "failedrecord") file.create(file.path(paths$source_dir, ".report_without_record"))
     template <- system.file("reports", omic, spec[[2L]], package = "MultiScholaR")
     if (!nzchar(template)) template <- testthat::test_path("..", "..", "inst", "reports", omic, spec[[2L]])
     file.copy(template, file.path(paths$source_dir, spec[[2L]]))
+    # a folder that takes no new file holds no marker: the render is told by the option
+    if (scenario == "readonly") withr::local_options(MultiScholaR.report_without_record = paths$source_dir)
     had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)
     old <- if (had) get("project_dirs", envir = .GlobalEnv)
     on.exit(if (had) assign("project_dirs", old, envir = .GlobalEnv) else rm("project_dirs", envir = .GlobalEnv))
@@ -329,7 +338,8 @@ test_that("a report made because the record could not be made states no setting 
 test_that("internal standards whose removal is not recorded are not reported as retained", {
     skip_if_not(rmarkdown::pandoc_available())
     for (kind in c("lipid", "metab")) {
-        text <- paste(ux3_render(kind, "record", itsd = TRUE, itsd_removed = "Not recorded"), collapse = " ")
+        text <- paste(ux3_render(kind, "record", itsd = TRUE, itsd_removed = "Not recorded",
+            steps = c(ux3_steps(kind), list(itsd = ux3_step(paste0(kind, "_itsd_normalisation"), list(itsd_applied = TRUE))))), collapse = " ")
         expect_match(text, "Whether internal standard features were removed is not recorded", info = kind)
         expect_false(grepl("were retained in the dataset", text), info = kind)
     }
@@ -343,4 +353,192 @@ test_that("the settings writer does not turn an unknown ITSD removal into No", {
         group_id = "group", technical_replicate_id = "Run", args = args)
     params <- suppressMessages(MultiScholaR:::extractMetabS4Params(object))
     expect_true(is.na(params$itsd_normalization$removed_after_norm))
+})
+
+test_that("without the record, two assays, technical replicates and RUV: no rule, test or check is stated as known", {
+    skip_if_not(rmarkdown::pandoc_available())
+    claims <- c("q-value \\(Storey, 2002\\) was below", "clusterProfiler R package", "simulat", "dpcDE", "samples were checked for batch effects using", "correction was not applied", "covariates of the differential")
+    for (kind in names(ux3_templates)) for (ruv in c(FALSE, TRUE)) {
+        lines <- ux3_render(kind, "failedrecord", ruv = ruv, rich = TRUE)
+        ux3_clean(lines, paste(kind, "rich without a record"))
+        text <- paste(lines, collapse = " ")
+        for (claim in claims) {
+            expect_false(grepl(claim, text, perl = TRUE), info = paste(kind, ruv, "states:",
+                paste(grep(claim, lines, value = TRUE, perl = TRUE), collapse = " / ")))
+        }
+        if (kind == "limpa") expect_false(grepl("lmFit|eBayes|TREAT", text), info = kind)
+        if (kind %in% c("dia", "limpa", "lfq", "tmt")) expect_match(text,
+            "the term family and the significance rule are not recorded", info = kind)
+        if (kind %in% c("lipid", "metab")) expect_match(text, "Which batch-effect checks were run is not recorded", info = kind)
+    }
+})
+
+test_that("a marker left beside a record does not speak for the report", {
+    folder <- withr::local_tempdir()
+    file.create(file.path(folder, ".report_without_record"))
+    expect_true(MultiScholaR:::reportMadeWithoutRecord(folder))
+    writeLines("{}", file.path(folder, "analysis_record.json"))
+    expect_false(MultiScholaR:::reportMadeWithoutRecord(folder))
+    expect_identical(MultiScholaR:::daResidualDfReportParagraph(folder, "proteins"), "")
+})
+
+# Every optional or undoable step, in its three cases. Applied: the record lists the step. Never applied, and applied
+# then undone: the record does not list it (undo takes the step out of the record, so the two records are the same), and
+# the settings file may still hold the step's settings.
+ux3_stale_study <- function(kind, ruv, itsd, ...) {
+    lines <- ux3_study(kind, FALSE, itsd, "quantile")
+    filters <- c("[removeRowsWithMissingValuesPercent]", "  groupwise_percentage_cutoff = 60",
+        "  max_groups_percentage_cutoff = 60", "  proteins_intensity_cutoff_percentile = 1",
+        "[srlQvalueProteotypicPeptideClean]", "  qvalue_threshold = 0.01", "[filterMinNumPeptidesPerSample]",
+        "  peptides_per_sample_cutoff = 500")
+    sections <- c("Log Transformation:", "------------------", "* Applied: Yes", "* Offset: 1", "",
+        "Between-Sample Normalization:", "-----------------------------", "* Method: quantile", "",
+        "Automatic RUV Optimization Results:", "-----------------------------------", "* Best percentage: 40.0%",
+        "* Best k value: 2", "", "Sample removal:", "---------------", "* Samples removed: KO_9 (group KO)",
+        "* Methods text: At the sample quality check the analyst removed 1 sample(s) before normalisation, namely KO_9.",
+        "", "Unwanted variation (RUV):", "-------------------------", "* Methods text: Stale RUV methods text.", "",
+        "Assay Information:", "-------------------", "* Number of Assays: 1", "* Assay Names: LCMS_Pos", "")
+    at <- grep("^Additional Configuration", lines)
+    append(append(lines, filters, grep("formula_string", lines)), sections, at - 1L + length(filters))
+}
+ux3_lipid_steps <- function(kind) {
+    steps <- ux3_steps(kind)
+    operation <- function(name) paste0(kind, "_", name)
+    steps$itsd <- ux3_step(operation("itsd_normalisation"), list(itsd_applied = TRUE))
+    steps$ruv <- ux3_step(operation("ruv"), list(ruv_applied = TRUE, k = 2L, negative_control_percentage = 10,
+        negative_control_count = 30L))
+    steps
+}
+# state (or operation) = what the report says when the record does not list it
+ux3_unrun <- function(kind) {
+    lipid <- c(intensity_filtered = "The intensity filter was not applied", duplicates_resolved = "resolution of duplicate rows was not applied",
+        itsd_normalisation = "Internal standard normalisation was not applied",
+        log2 = "original intensity scale without log transformation",
+        between_sample_normalisation = "No between-sample normalisation was applied",
+        ruv = "RUV-III batch correction was not applied", correlation_filtered = "sample-correlation filter was not applied")
+    protein <- c(protein_accession_cleaned = "Protein accession cleanup was not applied", duplicates_removed = "Duplicate Removal was not applied",
+        protein_intensity_filtered = "protein missing-value filter was not applied", protein_replicate_filtered = "protein replicate filter was not applied")
+    peptide <- c(qvalue_filtered = "q-value and proteotypic peptide filter was not applied", intensity_filtered = "peptide intensity filter was not applied",
+        protein_peptide_filtered = "minimum-peptide filter on proteins was not applied", sample_filtered = "sample quality filter was not applied",
+        replicate_filtered = "peptide replicate filter was not applied", imputed = "Imputation of missing peptide values from technical replicates was not applied",
+        correlation_filtered = "sample-correlation filter was not applied")
+    switch(kind, lfq = , tmt = c(protein, correlation_filtered = "sample-correlation filter was not applied"),
+        dia = c(peptide, protein), # the limpa route words only the steps it has; the others are not mentioned (the claims below)
+        limpa = c(peptide[c("qvalue_filtered", "correlation_filtered")], peptide_accession_cleaned = "Peptide accession cleanup was not applied"),
+        trx = c(expression_filtered = "expression filter was not applied", duplicates = "resolution of duplicate rows was not applied"),
+        lipid = lipid, metab = lipid)
+}
+ux3_claims <- c("were removed using q-value", "Protein accessions were cleaned", "Duplicate protein entries were removed",
+    "filtered on missing values", "Samples with fewer than 500", "one replicate across all groups", "ITSD\\) normalisation was applied",
+    "transformed as log2", "Between-sample normalisation was performed using the .quantile", "\\(RUVIII-C\\) method was used",
+    "analyst removed 1 sample", "Stale RUV methods text", "40.0%")
+
+for (kind in names(ux3_templates)) local({
+    kind <- kind
+    lipid <- kind %in% c("lipid", "metab")
+    test_that(paste("a step is reported as done only when the record lists it:", kind), {
+        skip_if_not(rmarkdown::pandoc_available())
+        render <- function(steps, stale) {
+            lines <- ux3_render(kind, "all", itsd = lipid, steps = steps, study = if (stale) ux3_stale_study else ux3_study)
+            expect_true(length(lines) > 0L, info = paste(c(kind, attr(lines, "log")), collapse = "\n"))
+            paste(lines, collapse = " ")
+        }
+        unrun <- ux3_unrun(kind)
+        all_steps <- if (lipid) ux3_lipid_steps(kind) else ux3_steps(kind)
+        # the limpa report is the one whose record names the quantification engine: that step is always there
+        if (kind == "limpa") all_steps$protein_dpc_quant <- ux3_step("protein_dpc_quant", list(engine = "limpa"))
+        first <- if (kind == "limpa") c("raw_data_s4", "protein_dpc_quant") else 1L
+        listed <- function(name) which(endsWith(vapply(all_steps, `[[`, "", "operation"), name) |
+            endsWith(vapply(all_steps, `[[`, "", "state"), name))
+        # applied: nothing the record lists is said not to have run
+        text <- render(all_steps, FALSE)
+        # (the record of the DIA fixture lists imputation as skipped, which reads "not applied")
+        for (name in setdiff(names(unrun), "imputed")) if (length(listed(name))) expect_false(grepl(unrun[[name]], text), info = paste(kind, "applied", name))
+        # never applied: the import alone
+        text <- render(all_steps[first], TRUE)
+        for (name in names(unrun)) expect_true(grepl(unrun[[name]], text), info = paste(kind, "never applied", name))
+        # a proteomics report is made only after normalisation, so its normalisation and RUV step is always listed
+        claims <- if (lipid || kind == "trx") ux3_claims else if (kind == "limpa") setdiff(ux3_claims, "40.0%") else
+            setdiff(ux3_claims, c("Between-sample normalisation was performed using the .quantile", "\\(RUVIII-C\\) method was used",
+                "Stale RUV methods text", "40.0%"))
+        for (claim in claims) expect_false(grepl(claim, text), info = paste(kind, "never applied, states:", claim))
+        # applied then undone: one step at a time
+        for (name in names(unrun)) if (length(listed(name))) {
+            text <- render(all_steps[-listed(name)], TRUE)
+            expect_true(grepl(unrun[[name]], text), info = paste(kind, "undone", name))
+        }
+    })
+})
+
+test_that("without a marker file, the option alone tells a package template that the record is missing", {
+    skip_if_not(rmarkdown::pandoc_available())
+    for (kind in c("dia", "lipid")) {
+        lines <- ux3_render(kind, "readonly")
+        ux3_clean(lines, paste(kind, "told by the option"))
+        expect_match(paste(lines, collapse = " "), "not recorded", info = kind)
+        expect_false(grepl("q-value \\(Storey, 2002\\) was below", paste(lines, collapse = " ")), info = kind)
+        expect_false(grepl("trended and robust empirical Bayes analysis was performed", paste(lines, collapse = " ")),
+            info = kind)
+    }
+})
+
+# A proteomics report: what is in force after RUV was left out, reverted and normalised again without it, normalised
+# with "none", or left without the correlation filter. The settings file may still hold the earlier choices.
+ux3_in_force <- function(kind, ruv = FALSE, method = "cyclicloess", correlation = TRUE) {
+    steps <- ux3_steps(kind)
+    steps$correlation_filtered <- if (correlation) ux3_step("correlation_filtered", threshold = 0.5)
+    if (kind == "limpa") {
+        steps$normalized <- NULL
+        steps$protein_dpc_quant <- ux3_step("protein_dpc_quant", list(engine = "limpa"))
+        steps$protein_normalised <- list(state = "protein_normalised", operation = "protein_between_sample_normalisation",
+            description = "Normalised", outcomes = list(norm_method = method), parameters = list())
+        steps$ruv_covariates <- list(state = "ruv_covariates", operation = "protein_ruv_covariates",
+            description = "Covariates", outcomes = if (ruv) list(ruv_applied = TRUE, ruv_mode = "covariates", k = 2L,
+                percentage_as_neg_ctrl = 10, control_count = 30L) else list(ruv_applied = FALSE, ruv_mode = "none"),
+            parameters = list())
+        return(steps[!vapply(steps, is.null, logical(1))])
+    }
+    steps$normalized <- NULL
+    state <- if (ruv) "ruv_corrected" else "normalized"
+    final <- list(state = state, operation = "normalization-ruv", description = "Normalised",
+        outcomes = if (ruv) list(ruv_applied = TRUE, k = 2L, negative_control_percentage = 10, negative_control_count = 30L) else
+            list(ruv_applied = FALSE), parameters = unname(Map(ux3_param, c("norm_method", "ruv_mode"),
+            list(method, if (ruv) "manual" else "skip"))))
+    at <- match("correlation_filtered", names(steps), nomatch = length(steps) + 1L)
+    steps <- append(steps, stats::setNames(list(final), state), at - 1L)
+    steps[!vapply(steps, is.null, logical(1))]
+}
+# the settings file as a first run with quantile normalisation, RUV and the correlation filter left it
+ux3_earlier_study <- function(kind, ...) c(ux3_stale_study(kind, FALSE, FALSE), "RUV-III Batch Correction:",
+    "-------------------------", "* Status: Applied", "* Grouping Variable: group", "* k value: 2",
+    "* Control features: 30", "")
+
+for (kind in c("dia", "limpa", "lfq", "tmt")) local({
+    kind <- kind
+    test_that(paste("a proteomics report describes only the normalisation, RUV and correlation filter in force:", kind), {
+        skip_if_not(rmarkdown::pandoc_available())
+        render <- function(label, steps) {
+            lines <- ux3_render(kind, "all", steps = steps, study = ux3_earlier_study)
+            expect_true(length(lines) > 0L, info = paste(c(kind, label, attr(lines, "log")), collapse = "\n"))
+            text <- paste(lines, collapse = " ")
+            if (nzchar(Sys.getenv("UX3_PRINT"))) cat(paste0("IN|", kind, "|", label, "| ", lines[nzchar(trimws(lines))]), sep = "\n")
+            text
+        }
+        ruv_claims <- c("RUVIII-C\\) method was used", "Stale RUV methods text", "40\\.0%", "unwanted components? w(ere|as) removed",
+            "after RUVIII-C correction", "after RUV-III correction", "RUV-III corrected abundance matrix", "appended to the design")
+        for (label in c("no RUV", "none", "no correlation filter")) {
+            text <- render(label, ux3_in_force(kind, method = if (label == "none") "none" else "cyclicloess",
+                correlation = label != "no correlation filter"))
+            for (claim in ruv_claims) expect_false(grepl(claim, text), info = paste(kind, label, "states:", claim))
+            expect_false(grepl(".quantile. method", text), info = paste(kind, label, "names the earlier method"))
+            if (label == "none") {
+                expect_match(text, "No between-sample normalisation was applied", info = kind)
+                expect_false(grepl("Between-sample normalisation was performed|cyclicloess|after between-sample normalisation",
+                    text), info = paste(kind, "none"))
+            }
+            if (label == "no correlation filter") expect_match(text, "sample-correlation filter was not applied", info = kind)
+        }
+        text <- render("RUV", ux3_in_force(kind, ruv = TRUE))
+        expect_false(grepl("RUV-III batch correction was not applied|RUV-III was not run", text), info = kind)
+    })
 })
