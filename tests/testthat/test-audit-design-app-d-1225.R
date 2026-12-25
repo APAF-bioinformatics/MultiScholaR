@@ -233,7 +233,7 @@ aub_check <- function(app, ref, given, when) { d <- .uxd_design_file(app); v <- 
 aub_main <- function(omic, lane_id, kind, remove, change, old) test_that(paste("AUB", lane_id, kind, remove, change, old), {
   skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; w <- paste("AUB", lane_id, kind, if (remove) "removed" else "all", if (change) "changed" else "same", if (old) "OLD" else "new")
   run <- function(app, what, expr) tryCatch(expr, error = function(e) aua(w, "ERROR in", what, ":", substr(conditionMessage(e), 1L, 300L)))
-  if (old) Sys.setenv(MULTISCHOLAR_AUD_OLD = "1"); b <- aua_start(paste0("AUB", kind), omic, lane); ref <- aub_sums(b); g <- aua_design(b, lane); aua_kind(b, g, kind); given <- stats::setNames(rep(names(g), lengths(g)), unlist(g))
+  if (old) Sys.setenv(MULTISCHOLAR_AUD_OLD = "1"); b <- aua_start(paste0("AUB", kind, if (remove) "r" else "", if (change) "c" else ""), omic, lane); ref <- aub_sums(b); g <- aua_design(b, lane); aua_kind(b, g, kind); given <- stats::setNames(rep(names(g), lengths(g)), unlist(g))
   last <- utils::tail(g[[1L]], 1L); if (remove) { .uxd_set(b, "main_tabs", "Remove Samples"); .uxd_select(b, "samples_to_remove", last, TRUE); .uxd_click(b, "remove_samples") }
   aua_save(b, w); aub_check(b, ref, given, paste(w, "FIRST SAVE")); aua_norm(b); e2e_stop_driver(b$driver); Sys.unsetenv("MULTISCHOLAR_AUD_OLD"); keep <- tempfile("keep-"); dir.create(keep); file.copy(b$root, keep, recursive = TRUE)
   r <- aua_start("", omic, lane, root = b$root, import = FALSE); back <- aub_fixture(lane, change)

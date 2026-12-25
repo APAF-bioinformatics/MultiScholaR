@@ -460,3 +460,9 @@ aud_test("R-import-record", aud_new(aud_lane, "import", function(a) { m <- funct
 aud_test("Q-own-folder-after-import", for (kind in c("none", "swap", "plain")) aud_new(aud_lane, "import", function(a) {
   a$fill(); a$kind(kind); a$save(kind); a$truth(paste(kind, "first"), a$reference); a$again(kind); aud_say(kind, "files:", list.files(a$probe$paths$source_dir)); a$import(a$probe$paths$source_dir, paste(kind, "own folder")); a$truth(paste(kind, "OWN FOLDER"), a$reference); a$record(paste(kind, "own folder"))
   a$more(); a$save(paste(kind, "after")); a$truth(paste(kind, "OWN FOLDER saved"), a$reference) }))
+
+# V: the project's OWN folder opened straight after a save (no data import between), one comparison added, saved; the file as written
+aud_test("V-own-folder-then-save", for (kind in c("none", "swap")) aud_new(aud_lane, "import", function(a) {
+  a$fill(); a$kind(kind); a$save(kind); a$truth(paste(kind, "first"), a$reference); aud_say(kind, "FILE first:", a$file("design_matrix.tab"))
+  a$import(a$probe$paths$source_dir, paste(kind, "own folder")); a$truth(paste(kind, "OWN FOLDER"), a$reference)
+  a$more(); a$save(paste(kind, "after")); aud_say(kind, "FILE after:", a$file("design_matrix.tab")); a$truth(paste(kind, "OWN FOLDER saved"), a$reference) }))
