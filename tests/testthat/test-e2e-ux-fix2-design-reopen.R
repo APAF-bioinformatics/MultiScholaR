@@ -204,7 +204,7 @@ library(testthat)
       expect_match(note, "Import the data on the Setup & Import tab first", fixed = TRUE)
       expect_length(changed, 0L)
       # the same data imported again and saved: every sample keeps the group it was given, by its imported name
-      .uxp_tab(second, "setup_import")
+      .uxp_tab(second, "import")
       e2e_upload_lane_inputs(second$driver, lane)
       e2e_click_process_import(second$driver, omic)
       e2e_wait_for_step_status(second$driver, omic, "setup_import", "complete", timeout = 180000L)
