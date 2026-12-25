@@ -1,0 +1,38 @@
+Metabolomics analysis for <project> - report - created on <date>
+Your_fancy_self
+<date>
+Sample Details
+SAMPLE DETAILS
+The analysis included 12 samples, each a separate biological sample (no technical replicates were declared in the design). • Sample identification, conditions upon receipt and any non-compliance notes: [to be completed by the analyst]
+Method Details
+METHOD DETAILS
+Data analyses were performed with MultiScholaR 0.9.2 (build a56e36e3603df8e8ff978547222865f87f4fc0e83175a97b9614bdc39a045a5a); SOP reference: [to be completed by the analyst].
+Multi-Assay Data Structure The dataset contains 2 assays: LCMS_Pos, LCMS_Neg. Each assay was processed and tested for differential abundance separately; the results of the 2 assays are reported together.
+Data Preprocessing and Normalization Intensities were log2-transformed; a value of zero was read as not detected and was not imputed, so a feature was tested only where it was measured, and a fold change can be underestimated when values fall below the detection limit in one group.
+ITSD Normalization Internal standard normalization was not applied.
+No between-sample normalisation was applied.
+Batch Effect Correction RUV-III batch correction was not applied. The analysis proceeded directly with normalized data for differential abundance analysis.
+Quality Control At each stage of data normalization, samples were checked for batch effects using: • Principal component analysis (PCA) to visualize sample clustering • Box plots of the samples’ scores on the first two principal components of every metabolite with at least two values, a separate analysis from the PCA panels, which use the tenth of the metabolites with the largest ratio of standard deviation to mean • Relative log-expression (RLE) plots to detect systematic biases • Pearson correlation matrices to evaluate replicate consistency
+Per-Assay Quality Metrics Per-assay quality control: the quality-control figures were drawn separately for each assay. The assays were required to contain the same samples.
+Test conditions, deviations from the method and critical reagent details: [to be completed by the analyst].
+Results
+Quality Control
+Quality Control Analysis Figure 1 has one row per assay and view (for each assay in turn: principal component analysis; density boxplots of the samples’ scores on the first two principal components; relative log expression; Pearson correlation) and one column per stage: after filtering, on the intensities before log2 transformation (left); after the normalisation step, at which no normalisation was applied (right). RUV-III correction was not applied to this dataset. Whether technical variation was reduced and biological signal kept is for the analyst to judge from these panels; this report draws no conclusion from them.
+Version Information
+Repository: MultiScholaR Branch: N/A Commit: 0da1488 Git Timestamp: <date>+11:00
+Figure 1: QC metrics across normalization stages
+Differential Abundance Analysis
+DIFFERENTIAL ABUNDANCE ANALYSIS
+Differential abundance of metabolites was tested separately within each assay, using the adjusted abundance matrix, for the comparisons defined in the contrast table (2 comparisons: KO_vs_WT, DR_vs_WT). The ‘limma’ R package (Ritchie et al., 2015) was used. A linear model was fitted using the formula ‘~ 0 + group’ with the ‘lmFit’ function, and the variances were moderated with limma’s empirical Bayes method (‘eBayes’), and p-values were calculated with limma’s TREAT test against the fold-change threshold. A trended and robust empirical Bayes analysis was performed. Significance was decided by Benjamini-Hochberg adjusted p-values (Benjamini and Hochberg, 1995); Storey q-values (Storey, 2002) are reported beside them. Each comparison was tested against a log2 fold-change threshold of 0.3 with limma’s TREAT method (McCarthy and Smyth, 2009). Differentially abundant metabolites were those with a adjusted p-value (Benjamini-Hochberg) below 0.1 and an absolute log2 fold change of at least 0.3.
+Full details of all metabolites are provided in the supplementary results table DA_results_metabolomics.xlsx within the Publication_tables folder.
+LCMS_Pos: Residual degrees of freedom of the differential model: 9. 12 samples, minus 3 fitted values: 3 for the groups, 0 for the unwanted-variation factors, 0 for batch, 0 for other terms.
+LCMS_Neg: Residual degrees of freedom of the differential model: 9. 12 samples, minus 3 fitted values: 3 for the groups, 0 for the unwanted-variation factors, 0 for batch, 0 for other terms.
+Comments
+COMMENTS
+Features remaining after each step (total across the 2 assays): import and design 116; quality-control finalisation 116; log2 transformation 116; between-sample normalisation 116.
+[To be completed by the analyst: quality-control assessment from Figure 1, technical performance and limitations of this data set. Apart from the counts above, nothing in this section is generated automatically.]
+Opinions and Interpretation
+OPINIONS AND INTERPRETATION
+[To be completed by the analyst: interpretation of the results and recommendations for further analysis. Nothing in this section is generated automatically.]
+Pathway Enrichment Analysis
+No enrichment analysis was run for this project.
