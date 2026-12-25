@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: design-d reopened page app, Save messages from the click and manifest before/after",
+  "label": "uxfix2-design-d-reopen4",
+  "package_commit": "038149dba71e23f542352086b7e939c3df5b92d2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
