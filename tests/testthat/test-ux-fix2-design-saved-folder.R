@@ -488,3 +488,27 @@ test_that("B6: the load takes the record with the design only when it puts the d
   showOmicDaLoadedDesign(workflow, NULL, uxB6Project(design, c(b = "KO_1")))
   expect_identical(workflow$design_renames, held)
 })
+
+# Data imported before "Load Filtered Session" are replaced by the loaded session; the builder's reference to them can no
+# longer be read. The saved design is listed, and the page then holds no data (as when nothing was imported).
+test_that("a loaded design is shown when the data imported before the load can no longer be read", {
+  shiny::isolate({
+    design <- data.frame(Run = c("s1", "s2"), group = c("WT", "KO"), replicates = c(1, 1))
+    blank <- data.frame(Run = c("s1", "s2"), group = NA_character_)
+    state <- list(design_matrix = shiny::reactiveVal(blank), data_cln = shiny::reactiveVal("stale"),
+      sample_names = shiny::reactiveVal(c("s1", "s2")), groups = shiny::reactiveVal(character()),
+      factors = shiny::reactiveVal(character()), contrasts = shiny::reactiveVal(NULL),
+      removed_samples = shiny::reactiveVal(character()), renames = shiny::reactiveVal(character()),
+      saved_design = function() list(design_matrix = design, contrasts_tbl = NULL, config_list = list()))
+    adapter <- list(read_data = function(value) {
+      if (identical(value(), "stale")) cli::cli_abort("invalid hydration reference", class = "saved_entity_scope")
+      value()
+    })
+    restored <- restoreOmicsDesignFromSession(list(formula = "~ 0 + group"), function() NULL, state, adapter,
+      function(value) NULL, notify = function(...) stop("nothing to say"))
+    expect_true(restored)
+    expect_identical(as.character(state$design_matrix()$group), c("WT", "KO"))
+    expect_null(state$data_cln())
+    expect_null(state$sample_names())
+  })
+})
