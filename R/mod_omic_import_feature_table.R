@@ -1029,8 +1029,12 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                 !tolower(name) %in% OMICS_GENE_ID_NAMES &&
                 !trxColumnHoldsText(local_data$assay1_data[[name]]) &&
                 all(omicsImportNumberCells(stats::na.omit(local_data$assay1_data[[name]])))) {
-                warnings <- sprintf("%s holds numbers and looks like a sample. Choose the column with gene names.",
-                    omicsImportPrintable(name))
+                # A column left out of the samples by its name has to be ticked too.
+                warnings <- sprintf(paste("%s holds numbers and looks like a sample. Choose the column with gene names.",
+                    "If it is a sample, choose \"(None)\" as the gene name column%s."), omicsImportPrintable(name),
+                    if (omicsNonSampleColumns(name, "counts")) {
+                        " and tick it under \"Number columns left out because of their names\""
+                    } else "")
             }
         }
         # G2-17: the second file is checked as the import checks it.
