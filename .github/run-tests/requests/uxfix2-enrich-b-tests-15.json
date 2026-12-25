@@ -1,0 +1,33 @@
+{
+  "requested_by": "ux-fix2 enrich lane: tests and check for the download note and load wording",
+  "label": "ux-fix2 enrich nits final",
+  "package_commit": "1a59f392905f5017f6d97fd62d9f25a5f02b0cf0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-omic-enrich-module.R",
+    "test-ux-fix2-enrich.R",
+    "test-module-ci-prot-enrich.R",
+    "test-kit241-enrich-download-zip.R",
+    "test-e2e-enrichment-doubles.R",
+    "test-kit216-prot-session-after-enrichment.R",
+    "test-ux-da-enrich-wording-1222.R",
+    "test-e2e-proteomics-enrichment.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
