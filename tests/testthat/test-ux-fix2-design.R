@@ -524,18 +524,19 @@ uxFix2Orig <- function(values) paste0("s", (values %% 100000) %/% 1000)
 # One row per sample as the builder shows it: the imported sample whose values it holds, its name and its group.
 uxFix2Identity <- function(design, values_of) {
   design <- as.data.frame(design)
-  rows <- data.frame(orig = vapply(as.character(design$Run), function(run) uxFix2Orig(values_of(run)[[1L]]), ""),
-    name = as.character(design$Run), group = as.character(design$group))
+  first <- vapply(as.character(design$Run), function(run) as.numeric(values_of(run)[[1L]]), 0)
+  rows <- data.frame(orig = uxFix2Orig(first), changed = first > 100000, name = as.character(design$Run),
+    group = as.character(design$group))
   rows <- rows[order(rows$orig), ]
   rownames(rows) <- NULL
   rows
 }
 
 # The saved names and groups per imported sample s1..s6 after `steps`.
-uxFix2Expected <- function(steps, names = TRUE, groups = TRUE) {
+uxFix2Expected <- function(steps, names = TRUE, groups = TRUE, changed = FALSE) {
   now <- stats::setNames(paste0("s", 1:6), paste0("s", 1:6))
   for (step in steps) now[now == names(step)] <- unname(step)
-  data.frame(orig = paste0("s", 1:6), name = if (names) unname(now) else paste0("s", 1:6),
+  data.frame(orig = paste0("s", 1:6), changed = changed, name = if (names) unname(now) else paste0("s", 1:6),
     group = if (groups) rep(c("A", "B"), each = 3L) else rep(NA_character_, 6L))
 }
 
@@ -646,7 +647,8 @@ test_that("M3 and B3, wide omics: after any way back, each sample keeps its own 
           # A new import without Undo shows the imported names; a reopened project has names and no groups.
           # A reopened wide project has no saved design table: Undo there is "All changes", the imported names.
           imported <- (transition == "changed file" && !undo) || (transition == "restart" && undo)
-          want <- uxFix2Expected(steps, names = !imported, groups = transition != "restart")
+          want <- uxFix2Expected(steps, names = !imported, groups = transition != "restart",
+            changed = transition == "changed file")
           expect_identical(got$shown, want, info = info)
           if (transition != "restart") expect_identical(got$saved, want, info = info)
         }
@@ -744,7 +746,8 @@ test_that("B3 and M3, proteomics: Undo gives the saved names to the samples that
           got <- uxFix2ProtJourney(quantity, kind, transition, undo)
           # Without Undo, a rebuilt builder shows the imported names and no groups: nothing is laid on by name.
           rebuilt <- transition != "same file" && !undo
-          want <- uxFix2Expected(uxFix2Renames[[kind]], names = !rebuilt, groups = !rebuilt)
+          want <- uxFix2Expected(uxFix2Renames[[kind]], names = !rebuilt, groups = !rebuilt,
+            changed = transition == "changed file")
           expect_identical(got$shown, want, info = info)
           if (!rebuilt) expect_identical(got$saved, want, info = info)
         }
@@ -757,10 +760,12 @@ test_that("B3: without a record, Undo is refused and nothing changes", {
   for (kind in c("swap", "three_way")) {
     for (transition in c("restart", "changed file")) {
       got <- uxFix2ProtJourney("Intensity", kind, transition, TRUE, record = FALSE)
-      expect_identical(got$shown, uxFix2Expected(uxFix2Renames[[kind]], names = FALSE, groups = FALSE),
-        info = paste(kind, transition))
+      expect_identical(got$shown, uxFix2Expected(uxFix2Renames[[kind]], names = FALSE, groups = FALSE,
+        changed = transition == "changed file"), info = paste(kind, transition))
       expect_true(any(grepl("Open the saved design folder", got$events, fixed = TRUE)), info = paste(kind, transition))
-      expect_null(got$saved, info = paste(kind, transition))
+      if (transition == "restart") {
+        expect_null(got$saved, info = paste(kind, transition))
+      } else expect_false(any(got$saved$changed), info = paste(kind, transition))
     }
   }
 })

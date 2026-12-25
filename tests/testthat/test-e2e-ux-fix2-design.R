@@ -423,8 +423,10 @@ test_that("UXD3 proteomics: Undo after a restart leaves every sample its own val
 
   app <- .uxd3_app(case_id, root, reuse = TRUE)
   withr::defer(e2e_stop_driver(app$driver))
+  # The differential analysis tab loads the saved session; its step status is not set on this route.
   e2e_run_prot_da(app$driver, timeout = 300000L)
-  e2e_wait_for_step_status(app$driver, app$omic, "differential_analysis", "complete", timeout = 300000L)
+  e2e_wait_for_idle(app$driver, timeout = 300000L)
+  .uxd_notes(app, "after the session is loaded")
   e2e_switch_workflow_tab(app$driver, app$omic, "design_matrix", timeout = 120000L)
   e2e_wait_for_idle(app$driver, timeout = 120000L)
   said <- .uxd_reset(app, "last_save")

@@ -312,7 +312,8 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     # The renames and the save rewrite the table by reference, without reading it.
     expect_identical(w6_owner$manager$.context$hydrates, w6_reads)
     w6_result <- shiny::isolate(session$returned())
-    expect_identical(names(w6_result), c("design_matrix", "contrasts_tbl", "config_list", "data_reference", "group_order"))
+    expect_identical(names(w6_result), c("design_matrix", "contrasts_tbl", "config_list", "data_reference",
+      "sample_renames", "group_order"))
     expect_true(isSavedWorkflowReference(w6_result$data_reference))
     expect_identical(digest::digest(w6_result$design_matrix), w6ProtDesignFrozen$saved_design)
     expect_identical(typeof(w6_result$design_matrix$replicates), "integer")
