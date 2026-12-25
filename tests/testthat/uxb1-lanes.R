@@ -71,6 +71,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   .uxd_set(app, "main_tabs", "Formula")
   .uxd_set(app, "formula_string", .uxb_first)
   .uxd_save(app)
+  if (!is.null(project$design_step)) project$design_step(app)
   .uxr_qc_norm(app, project$lane_id)
   .uxr_go_da(app)
   .uxb_run(project, app, .uxb_first)
@@ -258,6 +259,21 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
 
 # Another run after the Summary save (N2), and data or design changed in the project since the export (N3).
 .uxb_changed <- function(lane_id) {
+  test_that(sprintf("UXB1 %s: the same run again after the Summary save keeps the results, and Copy works", lane_id), {
+    project <- .uxb_project(lane_id, "n6")
+    .uxb_session(project, function(app) {
+      .uxb_prepare(project, app)
+      .uxb_summary(project, app)
+      .uxb_run(project, app, .uxb_first)
+    })
+    .uxb_session(project, function(app) {
+      said <- .uxb_load(app)
+      expect_match(said, "Session loaded successfully", fixed = TRUE)
+      expect_false(grepl("opened without differential analysis results", said, fixed = TRUE))
+      .uxb_copy(project, app)
+    })
+  })
+
   test_that(sprintf("UXB1 %s: a run after the Summary save; the session opens without the older results", lane_id), {
     project <- .uxb_project(lane_id, "n2")
     .uxb_session(project, function(app) {
@@ -302,8 +318,34 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
       .uxd_import(app, app$source_dir)
       said <- .uxb_load(app)
       expect_match(said, "Session loaded successfully", fixed = TRUE)
+      data_file <- file.path(app$source_dir, "data_cln.tab")
+      before <- unname(tools::md5sum(data_file))
+      .uxb_save(app, .uxb_first)
+      expect_identical(unname(tools::md5sum(data_file)), before)
+      said <- .uxb_load(app)
+      expect_match(said, "Session loaded successfully", fixed = TRUE)
     })
   })
+}
+
+# Summary: Save, then Copy; the published design table.
+.uxb_copy <- function(project, app) {
+  .uxb_summary(project, app)
+  .uxb_clear(app)
+  e2e_click_summary_action(app$driver, "proteomics", "copy_publication")
+  said <- ""
+  for (attempt in 1:90) {
+    said <- .uxr_said(app)
+    if (grepl("Copy error|copied|success", said, ignore.case = TRUE)) break
+    Sys.sleep(2)
+  }
+  e2e_wait_for_idle(app$driver, timeout = 300000L)
+  cat("UXB1", app$label, "copy says:", substr(said, 1L, 500L), "\n")
+  expect_false(grepl("Copy error", said, fixed = TRUE))
+  published <- list.files(project$root, pattern = "^design_matrix[.]tab$", recursive = TRUE, full.names = TRUE)
+  published <- published[grepl("Study_report", published, fixed = TRUE)]
+  expect_true(length(published) > 0L, info = paste(app$label, "no published design table"))
+  published[order(file.mtime(published), decreasing = TRUE)][1L]
 }
 
 .uxb_variants <- function(lane_id) {
