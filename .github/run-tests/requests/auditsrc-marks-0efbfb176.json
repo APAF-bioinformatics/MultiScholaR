@@ -1,0 +1,26 @@
+{
+  "requested_by": "Third audit of sample types: marked pools, own calculations",
+  "label": "auditsrc-marks-0efbfb176",
+  "package_commit": "0efbfb176967f0a256785cfa3fbf086651f52f49",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-src-marks.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 110,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
