@@ -1,0 +1,34 @@
+{
+ "requested_by": "qcrules agent: re-audit gaps",
+ "label": "samplerole-c records head",
+ "package_commit": "ece6a7d866b3ca632a55f62301805ff6ccc9eaeb",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-records-prot1.R",
+  "test-zz-records-prot2.R",
+  "test-zz-records-lipid.R",
+  "test-zz-records-metab.R",
+  "test-zz-records-trx.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-zz-records-prot1.R": 150,
+  "test-zz-records-prot2.R": 150,
+  "test-zz-records-lipid.R": 150,
+  "test-zz-records-metab.R": 150,
+  "test-zz-records-trx.R": 150
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
