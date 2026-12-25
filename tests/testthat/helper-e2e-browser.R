@@ -1798,12 +1798,25 @@ e2e_run_prot_summary_report <- function(
   e2e_click_summary_action(driver, "proteomics", "copy_publication")
   e2e_click_summary_action(driver, "proteomics", "generate_report")
   e2e_wait_for_selector(driver, "prot-summary-download-report", timeout = timeout)
-  report_download <- e2e_get_download(
+  probe <- function(when) {
+    cat("DIAPROBE", when, e2e_page_state(driver, "#proteomics_workflow-session_summary-download_report"), "\n")
+    said <- e2e_call_driver_method(driver, "get_js", script = "(document.getElementById('proteomics_workflow-session_summary-session_summary')||{innerText:''}).innerText")
+    cat("DIAPROBE summary", when, gsub("\n", " | ", as.character(said)), "\n")
+    logs <- as.data.frame(e2e_call_driver_method(driver, "get_logs"))
+    cat(paste("DIAPROBE log", substr(utils::tail(grep("ERROR|WARN|rror|[Rr]eport|render", logs$message, value = TRUE), 40L), 1L, 600L)), sep = "\n")
+    for (f in list.files(project_base_dir, pattern = "_report.*[.]docx$", recursive = TRUE, full.names = TRUE)) {
+      d <- tempfile("probe-docx-"); utils::unzip(f, files = "word/document.xml", exdir = d)
+      t <- gsub("<[^>]+>", "", strsplit(paste(readLines(file.path(d, "word", "document.xml"), warn = FALSE), collapse = ""), "</w:p>", fixed = TRUE)[[1L]])
+      cat("DIAPROBE docx", basename(f), grep("Error running|could not", t, value = TRUE), "\n")
+    }
+  }
+  probe("before")
+  report_download <- tryCatch(e2e_get_download(
     driver,
     e2e_input_id("proteomics", "summary", "download_report"),
     artifact_dir = e2e_case_artifact_dir(case_id),
     filename = paste0("downloaded-", lane$report_template)
-  )
+  ), error = function(e) { Sys.sleep(20); probe("after failure"); stop(e) })
   e2e_assert_file_nonempty(report_download)
   e2e_click_summary_action(driver, "proteomics", "export_session")
 
