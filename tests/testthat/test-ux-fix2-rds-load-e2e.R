@@ -112,9 +112,22 @@ library(testthat)
     cat("\nstudy parameters:", run$ruv, sep = "\n  ")
     expect_identical(run$tables, without$tables, info = what)
     expect_false(any(grepl("Design matrix file not found|design_matrix[.]tab", run$lines)), info = what)
-    # What the report says of the unwanted-variation removal and of the design.
-    said <- function(x) sort(unique(grep("RUV|nwanted|replicate samples", x$lines, value = TRUE)))
-    expect_identical(said(run), said(without), info = what)
+    # What the report says of the unwanted-variation removal, the model formula, its degrees of freedom, the cutoffs and
+    # the software version: each must be there in the report without a load, and be the same after it.
+    parts <- c("RUV sentence" = "RUV|nwanted|replicate samples", formula = "formula", "degrees of freedom" = "degrees of freedom",
+      cutoff = "q-value|fold change|FDR cutoff", "software version" = "performed with MultiScholaR")
+    for (part in names(parts)) {
+      said <- function(x) sort(unique(grep(parts[[part]], x$lines, value = TRUE)))
+      cat("\nCOMPARED |", what, "|", part, "| lines without a load:", length(said(without)), "| identical:",
+        identical(said(run), said(without)), "\n")
+      if (!identical(said(run), said(without))) {
+        cat("  without:", setdiff(said(without), said(run)), "  after:", setdiff(said(run), said(without)), sep = "\n  ")
+      } else cat("  ", substr(said(run), 1L, 400L), sep = "\n  ")
+      expect_gt(length(said(without)), 0L)
+      expect_identical(said(run), said(without), info = paste(what, part))
+    }
+    cat("\nCOMPARED |", what, "| result tables | files:", length(without$tables), "| identical:",
+      identical(run$tables, without$tables), "\n")
     expect_gt(length(run$lines), 0.8 * length(without$lines))
   }
   settings <- function(p) {
@@ -156,7 +169,7 @@ library(testthat)
     note <- as.character(second$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .alert-info'))",
       ".filter(function(e){return e.offsetParent !== null;}).map(function(e){return e.innerText;}).join('\\n')")))
     cat("\n---- Design tab after the load ----\n", note, "\n")
-    loaded_run <- finish(second, labels[["b"]])
+    compare(finish(second, labels[["b"]]), without, "empty project")
     e2e_click_norm_export(second, omic)
     until <- Sys.time() + 300
     while (!file.exists(file.path(paths$b$source_dir, "filtered_session_latest.json"))) {
@@ -184,21 +197,45 @@ library(testthat)
   })
   e2e_stop_driver(second)
 
+  # The loaded project opened again: the ordinary Load takes its own exported archive.
+  fourth <- start(labels[["b"]], reopen = TRUE)
+  on.exit(e2e_stop_driver(fourth), add = TRUE)
+  e2e_with_failure_artifacts(fourth, paste0(labels[["b"]], "-archive"), {
+    e2e_switch_workflow_tab(fourth, omic, "de", timeout = 240000L)
+    e2e_click_testid(fourth, paste0(prefix, "-da-load-session"), timeout = 240000L)
+    Sys.sleep(5)
+    fourth$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
+      jsonlite::toJSON(input("da", "confirm_load_session"), auto_unbox = TRUE)))
+    fourth$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
+      jsonlite::toJSON(input("da", "confirm_replace_session"), auto_unbox = TRUE)))
+    e2e_wait_for_step_status(fourth, omic, "differential_analysis", "pending", timeout = 240000L)
+    e2e_wait_for_idle(fourth, timeout = 240000L)
+    compare(finish(fourth, labels[["b"]]), without, "archive of the loaded project, opened again")
+    before_export <- file.mtime(file.path(paths$b$source_dir, "filtered_session_latest.json"))
+    e2e_click_norm_export(fourth, omic)
+    until <- Sys.time() + 300
+    while (!isTRUE(file.mtime(file.path(paths$b$source_dir, "filtered_session_latest.json")) > before_export)) {
+      if (Sys.time() > until) stop("Timed out waiting for the second export", call. = FALSE)
+      Sys.sleep(1)
+    }
+    e2e_wait_for_idle(fourth, timeout = 240000L)
+    cat("\nCOMPARED | exported again after the archive load | settings | identical:", identical(settings(paths$b), recorded), "\n")
+    expect_identical(settings(paths$b), recorded)
+  })
+  e2e_stop_driver(fourth)
+
   third <- start(labels[["a"]], reopen = TRUE)
   on.exit(e2e_stop_driver(third), add = TRUE)
   e2e_with_failure_artifacts(third, labels[["a"]], {
     load_rds(third, latest)
-    own_run <- finish(third, labels[["a"]])
+    compare(finish(third, labels[["a"]]), without, "own project")
   })
   e2e_stop_driver(third)
 
-  # Judged once every window has run, so that one difference hides no other.
   expect_match(note, "opened from a saved .rds file", fixed = TRUE)
   expect_no_match(note, "complete the 'Import' step first", fixed = TRUE)
-  compare(loaded_run, without, "empty project")
   expect_identical(again, recorded)
   expect_match(said, "cannot tell whether it is this analysis", fixed = TRUE)
-  compare(own_run, without, "own project")
 }
 
 test_that("E2E-RDS lipidomics: an .rds load gives the report and settings of the run", {
