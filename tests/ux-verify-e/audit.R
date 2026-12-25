@@ -421,7 +421,9 @@ run_case <- function() {
       words <- function(label) {
         for (f in list.files(x$project_root, "^(study_parameters\\.txt|analysis_record\\.json|config\\.ini)$", recursive = TRUE, full.names = TRUE))
           if (grepl("scripts", f)) file.copy(f, file.path(out, paste0("words-", label, "-", basename(f), if (grepl("txt$", f)) "" else ".txt")), overwrite = TRUE)
-        for (f in list.files(file.path(x$project_root), "_report_.*\\.docx$", recursive = TRUE, full.names = TRUE)[1L])
+        all <- list.files(x$project_root, "_report_.*\\.docx$", recursive = TRUE, full.names = TRUE)
+        note(paste(label, "reports"), paste(substring(all, nchar(x$project_root) + 2L), format(file.mtime(all), "%H:%M:%S")))
+        for (f in all[order(file.mtime(all), decreasing = TRUE)][1L])
           if (!is.na(f)) rmarkdown::pandoc_convert(normalizePath(f), to = "plain", output = file.path(normalizePath(out), paste0("words-", label, "-report.txt")), options = "--wrap=none")
       }
       first_run(x, "first"); words("first")
