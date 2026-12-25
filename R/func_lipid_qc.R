@@ -137,6 +137,7 @@ computeLipidFilteringMetrics <- function(theObject, group_id_col = NULL, sample_
             lipid_id_col = filtering_context$lipid_id_col,
             is_pattern = filtering_context$is_pattern,
             sample_columns = filtering_context$sample_columns,
+            annotation_column = tryCatch(theObject@annotation_id_column, error = function(e) NA_character_),
             # KIT-172: on log2 values a value of 0 or below is measured, not missing.
             logged = isTRUE(tryCatch(methods::slot(theObject, "args")$log_transformed, error = function(e) FALSE))
         )

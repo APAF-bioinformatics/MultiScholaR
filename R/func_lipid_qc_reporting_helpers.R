@@ -713,6 +713,8 @@ generateLipidFilteringPlots <- function(prog_met = NULL) {
                 panel.grid.major.x = element_blank()
             ) +
             scale_fill_brewer(palette = "Set1")
+    } else if (length(prog_met@steps)) {
+        plot_list$is_cv <- omicsItsdNoneFigure()
     }
 
 

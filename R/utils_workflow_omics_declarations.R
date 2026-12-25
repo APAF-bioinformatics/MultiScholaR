@@ -2755,6 +2755,13 @@ omicsItsdSearchFallsBack <- function() {
     !identical(getOption(marker$option), marker$earlier)
 }
 
+#' What an internal-standard figure says when no step holds any.
+#' @noRd
+omicsItsdNoneFigure <- function() {
+    ggplot2::ggplot() + ggplot2::annotate("text", x = 0, y = 0, label = "No internal standards were found,\nso there is nothing to show here.") +
+        ggplot2::labs(title = "Internal Standards CV") + ggplot2::theme_void()
+}
+
 #' The rows the run would take as internal standards by the import's pattern, or by the ids of a flag column.
 #' @noRd
 omicsItsdRunRows <- function(table, pattern, id_column, annotation_column, flagged = NULL) {
@@ -2764,6 +2771,21 @@ omicsItsdRunRows <- function(table, pattern, id_column, annotation_column, flagg
         return(rep(FALSE, nrow(table)))
     }
     stringr::str_detect(as.character(table[[column]]), pattern) %in% TRUE
+}
+
+#' The internal-standard metrics of the filtering figures: of the rows a run would take (the flagged ids, else the pattern
+#' in the searched column), with no fallback patterns.
+#' @param assay_data One assay's table. @param metrics `function(rows)` calling the metric function on the chosen rows.
+#' @inheritParams omicsItsdRunRows
+#' @return `is_id`, `mean_intensity`, `cv`; no row when the run would take none.
+#' @noRd
+omicsItsdFigureMetrics <- function(assay_data, pattern, id_column, annotation_column, flagged, metrics) {
+    used <- tryCatch(omicsItsdRunRows(assay_data, pattern, id_column, annotation_column, flagged), error = function(error) {
+        logger::log_warn(paste("Internal standards could not be searched for the filtering figure:", conditionMessage(error)))
+        FALSE
+    })
+    if (!any(used)) return(data.frame(is_id = character(), mean_intensity = numeric(), cv = numeric()))
+    metrics(assay_data[used, , drop = FALSE])
 }
 
 #' Per assay, the number of internal standards a run from `reference` would use (S-5): the ticked rows when any are
@@ -2790,7 +2812,8 @@ omicsItsdCountBeforeRun <- function(binding, manager, reference, selected) {
     }, integer(1))
 }
 
-#' The patterns the internal-standard kernels fall back to when the user's pattern finds nothing.
+#' The patterns the exported internal-standard metric functions (`fallback = TRUE`) try when their pattern finds nothing in
+#' the ID column, and that the Internal Standards tab uses to choose which rows to read. A run does NOT use them.
 #' @noRd
 omicsInternalStandardFallbackPatterns <- function() {
     c(
@@ -2810,7 +2833,7 @@ omicsInternalStandardFallbackPatterns <- function() {
     )
 }
 
-#' The rows an internal-standard kernel can use: those matching the user's pattern or the fallback patterns in any column it
+#' The rows the Internal Standards tab reads: those matching the user's pattern or the fallback patterns in any column it
 #' tries. A row whose value is NA is kept, because the kernels count a match of NA.
 #' @param page One page of an assay.
 #' @param pattern The user's pattern.

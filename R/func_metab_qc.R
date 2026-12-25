@@ -101,6 +101,9 @@ computeMetabFilteringMetrics <- function(theObject, group_id_col = NULL, sample_
     # which correspond to column names in the assay data
     sample_columns <- as.character(design_matrix[[sample_id_col]])
 
+    # The standards of the figures are those a run would take (S-5).
+    annotation_column <- tryCatch(theObject@annotation_id_column, error = function(e) NA_character_)
+    flagged <- tryCatch(omicsItsdFlaggedIds(theObject), error = function(e) list())
     metrics_list_this_step <- list()
     if (length(assay_list) > 0) {
         metrics_list_this_step <- purrr::imap(assay_list, function(current_assay_data, current_assay_name) {
@@ -168,7 +171,11 @@ computeMetabFilteringMetrics <- function(theObject, group_id_col = NULL, sample_
 
             is_met <- tryCatch(
                 {
-                    getInternalStandardMetrics(current_assay_data, is_pattern, metabolite_id_col, sample_id_col, sample_columns = sample_columns)
+                    omicsItsdFigureMetrics(current_assay_data, is_pattern, metabolite_id_col, annotation_column,
+                        flagged[[current_assay_name]], function(rows) {
+                            getInternalStandardMetrics(rows, ".", metabolite_id_col, sample_id_col, sample_columns = sample_columns,
+                                fallback = FALSE)
+                        })
                 },
                 error = function(e) {
                     stop(e)
