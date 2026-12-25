@@ -1164,9 +1164,6 @@ diaNormalizationSource <- function(manager, norm_data) {
     if (manager$current_state %in% DIA_NORMALISATION_TAB_STATES) return(guardDIANormalizationSource(manager, today()))
     head <- getDIAStateReference(manager)
     spec <- readDIALineageRecord(manager, head)
-    if (identical(spec$class, "PeptideQuantitativeData") && !diaNormalisedLineage(manager, spec, head = TRUE))
-        rlang::abort(paste0("Normalisation needs the protein table from Quality Control. Finish the Quality Control ",
-            "steps, then press \"Run Normalization & RUV\" again."), class = "prot_norm_peptide_input")
     if (!is.null(spec) && isTRUE(spec$class %in% c("ProteinQuantitativeData", "PeptideQuantitativeData"))) {
         if (!diaNormalisedLineage(manager, spec, head = TRUE)) return(head)
         abortDIANormalisedInput(manager)
