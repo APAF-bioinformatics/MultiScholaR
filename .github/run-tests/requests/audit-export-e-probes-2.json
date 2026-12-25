@@ -1,0 +1,23 @@
+{
+  "requested_by": "Staging side of audit-export-e-probes-1 (mechanics failure: a definitions file was missing; no result)",
+  "label": "audit-export-e-probes-2",
+  "package_commit": "a8b85c8647da72e0e6b30b52d87502517ee9fcce",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export8-probes.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
