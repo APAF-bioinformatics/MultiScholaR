@@ -1,0 +1,25 @@
+{
+ "requested_by": "qcnorm",
+ "label": "qcnorm round 6",
+ "package_commit": "186535f3a3369f9aa7b0e1cddea1ad57199b57e6",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-qc-revert-1222.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
