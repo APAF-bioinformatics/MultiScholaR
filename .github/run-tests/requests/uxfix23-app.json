@@ -1,0 +1,25 @@
+{
+ "requested_by": "Reports: app journeys (probe)",
+ "label": "uxfix23-app",
+ "package_commit": "09aa2d2f56573e06f95e51458bdbec095fd9ed15",
+ "base_commit": "09aa2d2f56573e06f95e51458bdbec095fd9ed15",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-probe-limpa.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "lobstr",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
