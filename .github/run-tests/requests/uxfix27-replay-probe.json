@@ -1,0 +1,33 @@
+{
+ "requested_by": "Reports: unrun steps, export nits, read-only folder: affected tests, R CMD check",
+ "label": "uxfix27-replay-probe",
+ "package_commit": "34c6942a1ec8704d8c3c31e9d7a946c28d789ec0",
+ "base_commit": "f2cd80f425c42aaa08ffdcb98b16104841816397",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-probe-replaysummary.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-e2e-ux-report-probe.R": 90,
+  "test-e2e-trx-journey.R": 60,
+  "test-e2e-proteomics-dia.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 60,
+  "test-e2e-proteomics-tmt-lfq.R": 60
+ },
+ "extra_packages": [
+  "sva",
+  "lobstr",
+  "shinytest2",
+  "chromote",
+  "ruv"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
