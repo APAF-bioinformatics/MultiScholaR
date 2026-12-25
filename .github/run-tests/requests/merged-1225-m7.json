@@ -1,0 +1,24 @@
+{
+ "requested_by": "coordinator: chooser box test",
+ "label": "merged-1225-m7",
+ "package_commit": "8fcfbd3f52dd5784e66d7e56ad5ce0f984581561",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit382-chooser-shell.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
