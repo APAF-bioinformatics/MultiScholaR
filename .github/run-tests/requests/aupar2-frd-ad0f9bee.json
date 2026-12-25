@@ -1,0 +1,12 @@
+{
+  "requested_by": "Re-audit of the session repair: an .rds load that fails halfway; synthetic data",
+  "label": "aupar2-frd",
+  "package_commit": "ad0f9bee5bd2569dfd3061ba077c57d2134fda07",
+  "base_commit": "none",
+  "tests": [
+    "test-zz2-faults-rds.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "check": false
+}
