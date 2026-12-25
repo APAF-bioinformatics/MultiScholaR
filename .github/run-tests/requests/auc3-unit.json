@@ -1,0 +1,17 @@
+{
+  "requested_by": "Re-check of the .rds session route; synthetic data",
+  "label": "auc3-unit",
+  "package_commit": "c032e04d7d66f66e463d2a599dfff9bd8c1a8e55",
+  "base_commit": "none",
+  "tests": [
+    "test-zz4-designs.R",
+    "test-zz4-own.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 40,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
