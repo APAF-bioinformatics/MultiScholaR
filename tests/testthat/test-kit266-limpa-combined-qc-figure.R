@@ -647,6 +647,9 @@ test_that("KIT-266 G3: the three classic templates' Results text is the base's f
         for (i in seq_along(states)) {
             info <- paste(file, "state", i)
             new <- k266Bullets(texts$head[[i]], "• Principal component scores by group")
+            # Declared edit: no normalisation method is given here, so Figure 1 names the step and says so.
+            texts$base[[i]] <- sub("after between-sample normalisation",
+                "after the between-sample normalisation step (its method is not recorded)", texts$base[[i]], fixed = TRUE)
             old <- k266Bullets(texts$base[[i]], "• Density plots")
             expect_identical(new$count, c(1L, 1L), info = info)
             expect_identical(old$count, c(1L, 1L), info = info)

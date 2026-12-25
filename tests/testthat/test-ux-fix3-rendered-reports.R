@@ -48,13 +48,13 @@ ux3_steps <- function(kind) {
 
 ux3_optional <- "intensity_filtered|peptide_filtered|sample_filtered|replicate_filtered|imputed|accession_cleaned|duplicate|correlation_filtered|expression_filtered"
 
-ux3_study <- function(kind, ruv, itsd, method, settings = character()) c("Study Parameters", "================", "", "Basic Information:",
+ux3_study <- function(kind, ruv, itsd, method, settings = character(), itsd_removed = "Yes") c("Study Parameters", "================", "", "Basic Information:",
     "-----------------", "Workflow Name: synthetic", "Description: synthetic", "", "Workflow Parameters:",
     "-------------------", "", "  Parameters from Final S4 Object:", "  --------------------------------",
     "[deAnalysisParameters]", "  formula_string = ~ 0 + group", "[normaliseBetweenSamples]",
     paste("  normalisation_method =", method), settings, "",
     if (itsd) c("ITSD Normalization:", "-------------------", "* Applied: Yes", "* Method Type: median",
-        "* Aggregation: sum", "* ITSD Removed After Normalization: Yes", ""),
+        "* Aggregation: sum", paste("* ITSD Removed After Normalization:", itsd_removed), ""),
     if (ruv) c("RUV-III Batch Correction:", "-------------------------", "* Status: Applied",
         "* Grouping Variable: group", "* k value: 2", "* Control features: 30", ""),
     if (kind %in% c("dia", "lfq", "tmt")) c("Protein Accession Cleanup:", "--------------------------",
@@ -65,7 +65,7 @@ ux3_study <- function(kind, ruv, itsd, method, settings = character()) c("Study 
     "  Delimiter: ;", "", "Contrasts:", "----------", "  KO_vs_WT=groupKO-groupWT")
 
 ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cyclicloess", steps = NULL,
-                       record = !identical(scenario, "norecord"), settings = character()) {
+                       record = !scenario %in% c("norecord", "failedrecord"), settings = character(), itsd_removed = "Yes") {
     spec <- ux3_templates[[kind]]
     omic <- spec[[1L]]
     root <- tempfile("ux3-")
@@ -77,7 +77,7 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
     paths$publication_figures_dir <- file.path(paths$results_summary_dir, "Publication_figures")
     paths$publication_tables_dir <- file.path(paths$results_summary_dir, "Publication_tables")
     for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
-    writeLines(ux3_study(kind, ruv, itsd, method, settings), file.path(paths$source_dir, "study_parameters.txt"))
+    writeLines(ux3_study(kind, ruv, itsd, method, settings, itsd_removed), file.path(paths$source_dir, "study_parameters.txt"))
     runs <- paste0(rep(c("KO_", "WT_"), each = 3L), 1:3)
     utils::write.table(data.frame(Run = runs, group = rep(c("KO", "WT"), each = 3L), replicates = rep(1:3, 2L),
         tech_rep_group = runs), file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", quote = FALSE,
@@ -99,6 +99,7 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
         jsonlite::write_json(list(steps = unname(steps), analyses = analyses),
             file.path(paths$source_dir, "analysis_record.json"), auto_unbox = TRUE, null = "null", digits = NA)
     }
+    if (scenario == "failedrecord") file.create(file.path(paths$source_dir, ".report_without_record"))
     template <- system.file("reports", omic, spec[[2L]], package = "MultiScholaR")
     if (!nzchar(template)) template <- testthat::test_path("..", "..", "inst", "reports", omic, spec[[2L]])
     file.copy(template, file.path(paths$source_dir, spec[[2L]]))
@@ -305,4 +306,41 @@ test_that("a run without RUV-III, normalisation, imputation or filters prints no
                 paste(grep(bad, lines, value = TRUE), collapse = " / ")))
         }
     }
+})
+
+test_that("a report made because the record could not be made states no setting it does not know", {
+    skip_if_not(rmarkdown::pandoc_available())
+    definite <- c("RUV-III (batch )?correction was not applied", "with no RUV-III correction",
+        "No correction for unwanted variation was applied", "no correction for unwanted variation was applied",
+        "tested for any difference from zero", "q-values less than [0-9]", "below 0\\.05", "< 0\\.05",
+        "were retained in the dataset", "edgeR quasi-likelihood", "estimated as q-values",
+        "residual degrees of freedom (were|was) [0-9]", "is exported beside this report")
+    for (kind in names(ux3_templates)) {
+        lines <- ux3_render(kind, "failedrecord", itsd = kind %in% c("lipid", "metab"))
+        ux3_clean(lines, paste(kind, "without a record"))
+        text <- paste(lines, collapse = " ")
+        for (claim in definite) expect_false(grepl(claim, text, perl = TRUE), info = paste(kind, "states:",
+            paste(grep(claim, lines, value = TRUE, perl = TRUE), collapse = " / ")))
+        expect_match(text, "not recorded", info = kind)
+        if (kind != "trx") expect_match(text, "residual degrees of freedom of the model are not recorded", info = kind)
+    }
+})
+
+test_that("internal standards whose removal is not recorded are not reported as retained", {
+    skip_if_not(rmarkdown::pandoc_available())
+    for (kind in c("lipid", "metab")) {
+        text <- paste(ux3_render(kind, "record", itsd = TRUE, itsd_removed = "Not recorded"), collapse = " ")
+        expect_match(text, "Whether internal standard features were removed is not recorded", info = kind)
+        expect_false(grepl("were retained in the dataset", text), info = kind)
+    }
+})
+
+test_that("the settings writer does not turn an unknown ITSD removal into No", {
+    args <- list(ITSDNormalization = list(applied = TRUE))
+    object <- methods::new("MetaboliteAssayData", metabolite_data = list(a = data.frame(id = "m1", S1 = 1)),
+        metabolite_id_column = "id", annotation_id_column = "id", database_identifier_type = "x",
+        internal_standard_regex = "IS", design_matrix = data.frame(Run = "S1", group = "A"), sample_id = "Run",
+        group_id = "group", technical_replicate_id = "Run", args = args)
+    params <- suppressMessages(MultiScholaR:::extractMetabS4Params(object))
+    expect_true(is.na(params$itsd_normalization$removed_after_norm))
 })
