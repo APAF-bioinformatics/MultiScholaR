@@ -25,6 +25,7 @@ rows <- as.numeric(args[[3L]])
 if (phase == "make") {
   paths <- makeDIANativeGuiPaths(file.path(state, "a"))
   fixture <- makeDIANativeSessionFixture(paths$source_dir)
+  dir.create(file.path(state, "out"))
   manager <- fixture$manager
   manager$.context$session_format <- "native_v1"
   convertDIANativeLegacyCheckpoints(manager)
