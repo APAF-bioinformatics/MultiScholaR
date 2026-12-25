@@ -1,0 +1,21 @@
+{
+  "requested_by": "ux-fix2 enrich lane: download without an organism, test on the code before the repair",
+  "label": "ux-fix2 enrich failfirst 11",
+  "package_commit": "37b6776ab59e28deee2c8ffa7834ff474dd738ca",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-enrich.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

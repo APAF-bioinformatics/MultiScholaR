@@ -1,0 +1,21 @@
+{
+  "requested_by": "ux-fix2 enrich lane: download without an organism on staging",
+  "label": "ux-fix2 enrich failfirst 12 staging",
+  "package_commit": "3ac580e08d39f93d926bf41a772e60bc913cbfca",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-staging-organism.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
