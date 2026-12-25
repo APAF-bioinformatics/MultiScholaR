@@ -42,6 +42,7 @@ kept1224 <- function(workflow) {
 }
 
 test_that("H-A: an unreadable file leaves the open project as it was, for every proteomics format", {
+    withr::local_options(multischolar.dia_native_sessions = FALSE)
     for (format in c("diann", "spectronaut", "fragpipe", "maxquant", "pd_tmt")) {
         root <- withr::local_tempdir()
         manager <- WorkflowState$new(audit_enabled = FALSE)
@@ -62,6 +63,7 @@ test_that("H-A: an unreadable file leaves the open project as it was, for every 
 })
 
 test_that("H-A: a refusal after the file was read puts the analysis back, and the tabs are not told", {
+    withr::local_options(multischolar.dia_native_sessions = FALSE)
     root <- withr::local_tempdir()
     manager <- WorkflowState$new(audit_enabled = FALSE)
     manager$state_history <- list("initial", "raw_data_s4", "normalized")
@@ -84,6 +86,23 @@ test_that("H-A: a refusal after the file was read puts the analysis back, and th
     expect_identical(diaStateHistory(manager), c("initial", "raw_data_s4", "normalized"))
 })
 
+test_that("H-A: an on-disk DIA project is as it was after an unreadable file, its record included", {
+    f <- protNormCoreOwner()
+    withDIAStateScope(f$manager, function() f$manager$saveState("protein_replicate_filtered", f$original, list(), "qc"))
+    workflow <- heldBus1224(f$manager)
+    before <- kept1224(workflow)
+    record <- f$manager$.context$snapshot
+    ev <- new.env()
+    shiny::testServer(importServer1224(workflow, ev, withr::local_tempdir(), "diann", unreadable1224(), "none.fasta"), {
+        session$setInputs(sanitize_names = TRUE, organism_name = "Homo sapiens", taxon_id = 9606,
+            mixed_species_fasta = FALSE, process_data = 1L)
+        session$setInputs(reimport_confirm = 1L)
+        expect_match(ev$local$import_error, "Your earlier import is unchanged.", fixed = TRUE)
+    })
+    expect_identical(kept1224(workflow), before)
+    expect_identical(f$manager$.context$snapshot, record)
+})
+
 test_that("H-A: a section of config.ini is not lost when the configuration to be written does not have it", {
     path <- withr::local_tempfile(fileext = ".ini")
     ini::write.ini(list(globalParameters = list(workflow_type = "DIA"), limpa = list(method = "none")), path)
@@ -100,7 +119,7 @@ test_that("H-B: a re-saved design tells every later page and empties every Quali
             differential_expression = "complete", enrichment_analysis = "complete", session_summary = "complete"),
             qc_params = list(peptide_qc = list(intensity_filter = 1), protein_qc = list(replicate_filter = 2)),
             accession_cleanup_results = list(cleanup_applied = TRUE))
-        completeOmicsDesignCut(bus, omic, list(), notify = function(...) NULL)
+        shiny::isolate(completeOmicsDesignCut(bus, omic, list(), notify = function(...) NULL))
         undone <- shiny::isolate(bus$analysis_undone)
         expect_true(all(c("normalization", "session_summary", "enrichment_analysis") %in% undone$steps), info = omic)
         expect_true(all((if (omic == "proteomics") c("peptide_qc-intensity_filter", "protein_qc-dpc_quant") else
