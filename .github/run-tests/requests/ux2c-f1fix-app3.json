@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 session lane: the .rds browser cases again after test corrections; synthetic data",
+  "label": "ux2c-f1fix-app3",
+  "package_commit": "c00b1254054f7b5acf3f8dcec1fa90781c5583ae",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
