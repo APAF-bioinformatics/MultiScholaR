@@ -1,0 +1,23 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: app tests again after a wait selector fault in one test",
+ "label": "fix2-io-s123-app-72ff32f0",
+ "package_commit": "72ff32f0e6ca399fe0aaaee6b68f120511ca83d8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-app.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
