@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audk-stg-w-lipid",
+  "label": "audk-stg-w-lipid",
+  "package_commit": "908618f46e33f46bf1b0bbcc7f2fbff7b36aacd5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-g-1226.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "lipid_canonical",
+    "MULTISCHOLAR_AUD_ONLY": "W"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
