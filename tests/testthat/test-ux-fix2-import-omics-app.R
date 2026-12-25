@@ -221,7 +221,8 @@ test_that("N1, N2 in the app: a left-out column that is chosen gets its line", {
     Reference_1 = c("1.100", "2.200"), KO_1 = c("5,25", "7,5"), check.names = FALSE), "pattern.tsv", dir))
   line <- "1.100 in column Reference_1 is read as 1.1. Check that this is right."
   expect_no_match(app$text("validation_summary"), line, fixed = TRUE)
-  app$js("document.querySelector('input[name=\'%s\'][value=\'custom\']').click(); true", app$id("vendor_format"))
+  expect_true(app$js("document.querySelector('input[name=\"%s\"][value=\"custom\"]').click(); true",
+    app$id("vendor_format")))
   app$settle()
   app$send("metabolite_id_col_custom", '"Alignment ID"')
   app$send("sample_cols_pattern", '"Ref|KO"')
