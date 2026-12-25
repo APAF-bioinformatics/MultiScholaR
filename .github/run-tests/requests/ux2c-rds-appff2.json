@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 .rds app journeys again: the test now reads the report the app wrote",
+  "label": "ux2c-rds-appff2",
+  "package_commit": "15abaebdaa7b259b5f7f845bcf34b9f473a59432",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
