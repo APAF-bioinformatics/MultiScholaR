@@ -1,0 +1,24 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: identifier tests on the merged commit",
+ "label": "fix2-io-idsff-d7853de3",
+ "package_commit": "d7853de3137ac647ed37aaed30978d84e37b02b7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-ids.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
