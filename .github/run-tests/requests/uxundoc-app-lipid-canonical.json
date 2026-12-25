@@ -1,0 +1,61 @@
+{
+ "requested_by": "UX repair lane undo, re-audit repairs: real app",
+ "label": "undo-c app: lipid_canonical",
+ "package_commit": "47e2360bb8c592e3c50a8d333fc28ec692b5721d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-keep",
+    "lipid_canonical"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-keep-lipid_canonical"
+   },
+   "out": "ux-out/audit-keep-lipid_canonical",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-figures",
+    "lipid_canonical"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-figures-lipid_canonical"
+   },
+   "out": "ux-out/audit-figures-lipid_canonical",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-foreign",
+    "lipid_canonical"
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-foreign-lipid_canonical"
+   },
+   "out": "ux-out/audit-foreign-lipid_canonical",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 80
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
