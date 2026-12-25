@@ -1,0 +1,29 @@
+{
+ "requested_by": "qcnorm",
+ "label": "qcnorm round 3 fail-first",
+ "package_commit": "d56594b014ae3f287a62d113b55ad0297995df88",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-g116b-integration-standards.R",
+  "test-ux-g116e-norm-texts.R",
+  "test-ux-s5b-duplicate-split-rule.R",
+  "test-kit254-omics-correlation-skip.R",
+  "test-ux-qc-revert-1222.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
