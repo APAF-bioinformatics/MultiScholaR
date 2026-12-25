@@ -864,8 +864,10 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             others <- setdiff(names(local_data$assay1_data), c(id_col(), annotation_col()))
             return(others[!omicsCountNonSample(local_data$assay1_data, others)])
         }
-        resolveOmicsImportSampleColumns(local_data$assay1_data, input$vendor_format, input$sample_cols_pattern,
-            local_data$assay1_import_result, if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS)
+        # The chosen ID and name columns are never samples.
+        setdiff(resolveOmicsImportSampleColumns(local_data$assay1_data, input$vendor_format, input$sample_cols_pattern,
+            local_data$assay1_import_result, if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS),
+            c(id_col(), annotation_col()))
     })
     # Number columns left out by their names: listed unticked, so that a sample called like one can be ticked.
     left_out_columns <- shiny::reactive({
@@ -997,7 +999,10 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     output$validation_summary <- shiny::renderUI({
         shiny::req(local_data$assay1_data)
         shiny::req(id_col())
-        first <- import$validate_mapping(local_data$assay1_data, id_col(), sample_columns())
+        # As Process will hold them: identifiers as written.
+        as_written <- function(table, path) omicsImportIdsAsWritten(table, path, c(id_col(), annotation_col()))
+        first <- import$validate_mapping(as_written(local_data$assay1_data, local_data$assay1_file), id_col(),
+            sample_columns())
         second <- NULL
         second_notice_source <- NULL
         errors <- character()
@@ -1020,15 +1025,16 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             if (!is.null(local_data$assay2_error)) errors <- c(errors, local_data$assay2_error[[1L]])
         }
         if (isTRUE(import$second_assay) && !is.null(local_data$assay2_data) && isTRUE(nzchar(input$assay2_name))) {
-            second_samples <- resolveOmicsImportSampleColumns(local_data$assay2_data, input$vendor_format,
+            second_samples <- setdiff(resolveOmicsImportSampleColumns(local_data$assay2_data, input$vendor_format,
                 input$sample_cols_pattern, local_data$assay2_import_result,
-                if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS)
+                if (isTRUE(input$exclude_norm)) OMICS_IMPORT_NORMALISED_COLUMNS), c(id_col(), annotation_col()))
             second_notice_source <- list(result = local_data$assay2_import_result, samples = second_samples)
             names_check <- omicImportSampleNameLines(sample_columns(), local_data$assay2_data, second_samples,
                 omicsImportPrintable(local_data$assay1_shown), omicsImportPrintable(local_data$assay2_shown))
             # With names missing, the box above says why; the second file is checked once they match.
             validation <- if (!length(names_check$errors)) {
-                import$validate_mapping(local_data$assay2_data, id_col(), sample_columns())
+                import$validate_mapping(as_written(local_data$assay2_data, local_data$assay2_file), id_col(),
+                    sample_columns())
             }
             errors <- c(errors, names_check$errors,
                 if (!is.null(validation) && !isTRUE(validation$valid)) paste0(input$assay2_name, ": ", validation$errors))

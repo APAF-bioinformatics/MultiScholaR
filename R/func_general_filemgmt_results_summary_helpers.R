@@ -745,7 +745,7 @@ copyToResultsSummary <- function(omic_type,
             stringr::str_remove("_long_annot\\.xlsx$")
         if (grepl("\\.csv$", file)) base_name <- sub("^de_results_(.*)\\.csv$", "\\1", basename(file))
         da_index_data <- rbind(da_index_data, data.frame(Sheet = sheet_name, Description = base_name, stringsAsFactors = FALSE))
-        data_content <- tryCatch(if (grepl("\\.csv$", file)) utils::read.csv(file, check.names = FALSE) else openxlsx::read.xlsx(file),
+        data_content <- tryCatch(if (grepl("\\.csv$", file)) resultsSummaryReadCsv(file) else openxlsx::read.xlsx(file),
             error = function(e) NULL)
         gc(FALSE)
         if (!is.null(data_content)) {
@@ -776,7 +776,7 @@ copyToResultsSummary <- function(omic_type,
         contrast_label <- stringr::str_replace(base_name, "_(up|down)$", "")
         sheet_name <- sprintf("Enrich_Sheet%d", idx)
         enrichment_index_data <<- rbind(enrichment_index_data, data.frame(Sheet = sheet_name, Contrast = contrast_label, Direction = direction, stringsAsFactors = FALSE))
-        data_content <- tryCatch(readr::read_tsv(file, show_col_types = FALSE), error = function(e) NULL)
+        data_content <- tryCatch(resultsSummaryReadTsv(file), error = function(e) NULL)
         if (!is.null(data_content)) {
             openxlsx::addWorksheet(enrichment_wb, sheet_name)
             openxlsx::writeData(enrichment_wb, sheet_name, data_content)
@@ -1076,4 +1076,25 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
     factors_design <- file.path(graphs, ruvFactorsDesignFileName())
     c(specs, if (file.exists(factors_design)) list(file(graphs, ruvFactorsDesignFileName(), "QC_figures",
         "RUV factors against the study design")))
+}
+
+#' The columns of the result tables that hold identifiers or names: they are read as text into the workbooks, so that
+#' 1.10 stays 1.10.
+#' @noRd
+RESULTS_SUMMARY_ID_COLUMNS <- c("GeneID", "GeneName", "DisplaySymbol", "term_id", "term_name", "ID", "Description",
+    "geneID", "core_enrichment", "intersection")
+
+#' @noRd
+resultsSummaryReadCsv <- function(file) {
+    headers <- names(utils::read.csv(file, check.names = FALSE, nrows = 1L))
+    utils::read.csv(file, check.names = FALSE,
+        colClasses = ifelse(headers %in% RESULTS_SUMMARY_ID_COLUMNS, "character", NA_character_))
+}
+
+#' @noRd
+resultsSummaryReadTsv <- function(file) {
+    headers <- names(readr::read_tsv(file, n_max = 0L, show_col_types = FALSE))
+    ids <- intersect(headers, RESULTS_SUMMARY_ID_COLUMNS)
+    readr::read_tsv(file, show_col_types = FALSE, col_types = do.call(readr::cols,
+        stats::setNames(lapply(ids, function(x) readr::col_character()), ids)))
 }

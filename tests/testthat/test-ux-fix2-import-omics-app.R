@@ -204,3 +204,27 @@ test_that("F2: a column stays ticked after a table that used its name for the ge
   Sys.sleep(5)
   expect_setequal(toupper(app$mapping()$sample_columns), app_runs)
 })
+
+test_that("N1, N2 in the app: a left-out column that is chosen gets its line", {
+  app <- audit_app("metabolomics")
+  on.exit(app$driver$stop(), add = TRUE)
+  dir <- tempfile("made-up")
+  dir.create(dir)
+  app$upload(app_write(data.frame(`Alignment ID` = c("F1", "F2"), Name = c("a", "b"), RT = c("25.000", "3.000"),
+    KO_1 = c("5", "7"), check.names = FALSE), "hand.tsv", dir))
+  line <- "25.000 in column RT is read as 25. Check that this is right."
+  expect_no_match(app$text("validation_summary"), line, fixed = TRUE)
+  app$tick("extra_tick", "RT")
+  expect_match(app$text("validation_summary"), line, fixed = TRUE)
+
+  app$upload(app_write(data.frame(`Alignment ID` = c("F1", "F2"), Name = c("a", "b"),
+    Reference_1 = c("1.100", "2.200"), KO_1 = c("5,25", "7,5"), check.names = FALSE), "pattern.tsv", dir))
+  line <- "1.100 in column Reference_1 is read as 1.1. Check that this is right."
+  expect_no_match(app$text("validation_summary"), line, fixed = TRUE)
+  expect_true(app$js("document.querySelector('input[name=\"%s\"][value=\"custom\"]').click(); true",
+    app$id("vendor_format")))
+  app$settle()
+  app$send("metabolite_id_col_custom", '"Alignment ID"')
+  app$send("sample_cols_pattern", '"Ref|KO"')
+  expect_match(app$text("validation_summary"), line, fixed = TRUE)
+})

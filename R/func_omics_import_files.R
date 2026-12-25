@@ -240,12 +240,12 @@ omicsImportDecimalMark <- function(path, delim, layout, columns, force = FALSE) 
         note("comma", "comma", which(vapply(found, function(x) {
             has(x, "comma") && !has(x, "plain_comma")
         }, logical(1))))
-    } else {
-        measure <- other & omicsImportMeasureNames(headers)
-        note("point", "dot", setdiff(which(!measure & vapply(found, function(x) {
-            has(x, "dot") && !has(x, "plain_dot")
-        }, logical(1))), result$unread))
     }
+    # A point that could separate thousands was read as a decimal. Beside decimal commas only a left-out column can hold
+    # one, and it can still be ticked or picked by a name pattern. The page shows the line for ticked columns only.
+    points <- which(vapply(found, function(x) has(x, "dot") && !has(x, "plain_dot"), logical(1)))
+    note("point", "dot", setdiff(if (identical(result$mark, ",")) intersect(points, which(other)) else points,
+        result$unread))
     result
 }
 
@@ -318,13 +318,6 @@ omicsImportUngroup <- function(data, positions) {
     data
 }
 
-#' Names of masses, retention times and scores. They are written with three decimals, so a left-out one of these is
-#' not asked about.
-#' @noRd
-omicsImportMeasureNames <- function(headers) {
-    grepl("m/z|m\\.z|mz|mass|mw|rt|retention|score|similarity|s/n|product", tolower(headers))
-}
-
 #' Whether every number of a column could be a number with a point between thousands, read as a decimal: below 1000,
 #' and either whole (25.000 is read as 25) or from 1 up with at most three decimals. One other number settles it.
 #' @noRd
@@ -339,14 +332,12 @@ omicsImportCouldBeThousands <- function(values) {
 #' only a column's own numbers say whether it is looked at, and only its own cells whether it is named. Number columns
 #' that could hold thousands are read again as text; columns read as text are looked at as they are.
 #' @noRd
-omicsImportPointNotes <- function(data, path, delim, layout, columns) {
+omicsImportPointNotes <- function(data, path, delim, layout) {
     headers <- names(data)
-    left_out <- omicsNonSampleColumns(headers, columns) | omicsStatisticColumns(layout$preamble, length(headers))
-    asked <- !(left_out & omicsImportMeasureNames(headers))
     cells <- vector("list", length(headers))
-    text <- which(asked & vapply(data, is.character, logical(1)))
+    text <- which(vapply(data, is.character, logical(1)))
     cells[text] <- lapply(text, function(i) data[[i]])
-    again <- which(asked & vapply(data, function(x) is.numeric(x) && omicsImportCouldBeThousands(x), logical(1)))
+    again <- which(vapply(data, function(x) is.numeric(x) && omicsImportCouldBeThousands(x), logical(1)))
     # 25.000 and 3.000 are whole numbers once read, so the bytes are asked whether any number was written so.
     if (length(again) && omicsImportHasThreeDecimals(path)) {
         types <- rep("-", length(headers))
@@ -378,7 +369,7 @@ omicsImportCheckNumbers <- function(data, path, delim, layout, columns, decimal)
     } else if (decimal$looked) {
         decimal$notes
     } else {
-        omicsImportPointNotes(data, path, delim, layout, columns)
+        omicsImportPointNotes(data, path, delim, layout)
     }
     rbind(notes, omicsImportSpacedNumbers(data, columns))
 }
@@ -420,6 +411,46 @@ omicsImportOneColumnAbort <- function() {
     omicsImportAbort(paste("This file was read as one single column, so its columns could not be told apart.",
         "Save it as tab-separated text ('Text (Tab delimited)' in Excel) and choose that file."),
         "omics_import_unreadable")
+}
+
+#' Identifiers and names are labels. Where the read made anything but text (numbers, TRUE/FALSE, dates, times) of such
+#' a column, it is read again as the text written in the file, so that 1.10 and 1.1, or two long identifiers, stay two features. Cells read as missing
+#' stay missing.
+#' @param data The table read from `path`, or one that may no longer match it (then it is returned as it is).
+#' @param columns The identifier and annotation columns; absent ones are ignored.
+#' @param skip_rows As for `readOmicsImportTable()`.
+#' @noRd
+omicsImportIdsAsWritten <- function(data, path, columns, skip_rows = 0L) {
+    columns <- intersect(as.character(unlist(columns)), names(data))
+    typed <- columns[vapply(columns, function(x) !is.character(data[[x]]) && !is.factor(data[[x]]), logical(1))]
+    if (!length(typed) || !omicsImportScalarString(path) || !file.exists(path)) return(data)
+    layout <- omicsImportTextLayout(path)
+    delim <- attr(data, "spec")$delim %||% layout$delim %||% "\t"
+    read <- function(...) {
+        vroom::vroom(path, delim = delim, skip = if (skip_rows > 0) skip_rows else layout$skip, altrep = FALSE,
+            progress = FALSE, show_col_types = FALSE, col_types = vroom::cols(.default = vroom::col_character()),
+            locale = vroom::locale(encoding = layout$encoding), ...)
+    }
+    positions <- match(typed, names(read(n_max = 0L)))
+    if (anyNA(positions)) return(data)
+    text <- read(col_select = dplyr::all_of(sort(positions)))
+    if (nrow(text) != nrow(data)) return(data)
+    for (i in seq_along(typed)) {
+        written <- text[[match(positions[[i]], sort(positions))]]
+        written[is.na(data[[typed[[i]]]])] <- NA_character_
+        data[[typed[[i]]]] <- written
+    }
+    data
+}
+
+#' A reader's result with the columns it gave as text also kept as they were read: the page's preview works on the
+#' table as read, and the columns finally chosen are converted when the table is checked and imported.
+#' @noRd
+omicsImportKeepAsRead <- function(result, read) {
+    changed <- names(read)[!vapply(names(read), function(x) identical(read[[x]], result$data[[x]]), logical(1))]
+    # An attribute, so that the readers' results have the same elements as before.
+    if (length(changed)) attr(result, "ids_as_read") <- read[changed]
+    result
 }
 
 #' Read a lipid or metabolite feature table: the file check, the layout, then `vroom`, the cells read as missing

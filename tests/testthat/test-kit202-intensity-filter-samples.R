@@ -37,6 +37,11 @@ k202RunInput <- function(omic, vendor_format, assay1_file, assay1_name, assay2_f
     sample_columns = sample_columns, sanitize_names = sanitize, is_pattern = is_pattern,
     experiment_paths = list(source_dir = source_dir))
   imported <- importOmicsTables(request, config)
+  # The records replayed here under the earlier rule are of projects saved when a numeric ID or name column was held as
+  # numbers, so that rule counted it; identifiers are now read as text, so the object is built as those projects have it.
+  for (assay in names(imported$assays)) for (column in intersect(c(id_col, annotation_col), names(imported$assays[[assay]]))) {
+    if (is.numeric(preview$assay_data[[column]])) imported$assays[[assay]][[column]] <- as.numeric(imported$assays[[assay]][[column]])
+  }
   if (is.null(design)) {
     id_and_annotation <- c(imported$column_mapping[[import$id_mapping_key]], imported$column_mapping$annotation_col)
     samples <- setdiff(imported$sample_columns, id_and_annotation)

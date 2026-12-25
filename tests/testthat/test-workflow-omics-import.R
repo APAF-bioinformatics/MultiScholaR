@@ -194,6 +194,12 @@ omicsImportFrozen_i2_trx <- list(
     counts_negative = "cc331cc3dac4fc7778710164b15c939c16b77262db33356a416a4a415b2c839b")
 
 test_that("I2 the feature-table preview is today's lipid and metab preview (frozen from d469cea3, KIT-116)", {
+    # The number notes are newer than the frozen record: they are left out of it, and here name no sample column.
+    without_notes <- function(result) {
+        expect_length(intersect(result$number_notes$column, result$sample_columns), 0L)
+        result$number_notes <- NULL
+        result
+    }
     paths <- module_ci_lipid_import_paths()
     lipid_files <- c(
         lipidsearch = module_ci_lipid_write_table(module_ci_lipid_lipidsearch_assay(),
@@ -210,7 +216,7 @@ test_that("I2 the feature-table preview is today's lipid and metab preview (froz
     for (name in names(lipid_files)) {
         new <- suppressWarnings(previewOmicsImport(lipid_files[[name]], lipid))
         expect_identical(omicsImportDigest(omicsImportPreviewRecord(new$headers, new$detected_format,
-            new$format_confidence, new$import_result, new$updates$id, new$updates$annotation,
+            new$format_confidence, without_notes(new$import_result), new$updates$id, new$updates$annotation,
             new$updates$is_pattern, new$assay_data, paths$base_dir)), omicsImportFrozen_i2_lipid[[name]],
             info = name)
     }
@@ -225,7 +231,7 @@ test_that("I2 the feature-table preview is today's lipid and metab preview (froz
         new <- suppressWarnings(previewOmicsImport(metab_files[[name]], metab))
         # The metab comparison did not include the assay data.
         expect_identical(omicsImportDigest(omicsImportPreviewRecord(new$headers, new$detected_format,
-            new$format_confidence, new$import_result, new$updates$id, new$updates$annotation,
+            new$format_confidence, without_notes(new$import_result), new$updates$id, new$updates$annotation,
             new$updates$is_pattern, NULL, metab_paths$base_dir)), omicsImportFrozen_i2_metab[[name]],
             info = name)
     }

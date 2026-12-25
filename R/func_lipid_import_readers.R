@@ -88,8 +88,10 @@ importLipidMSDIALData <- function(
         length(annotation_columns)
     ))
 
+    typed <- as.data.frame(data)
     result <- list(
-        data = as.data.frame(data),
+        data = omicsImportIdsAsWritten(typed, filepath,
+            setdiff(unlist(detected_columns[c("lipid_id", "annotation")]), sample_columns), skip_rows),
         headers = headers,
         detected_columns = detected_columns,
         sample_columns = sample_columns,
@@ -104,7 +106,7 @@ importLipidMSDIALData <- function(
     if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
     if (nrow(read$number_notes)) result$number_notes <- read$number_notes
     if (length(read$number_marks)) result$number_marks <- read$number_marks
-    return(result)
+    return(omicsImportKeepAsRead(result, typed))
 }
 
 # ----------------------------------------------------------------------------
@@ -175,8 +177,10 @@ importLipidSearchData <- function(
         length(annotation_columns)
     ))
 
+    typed <- as.data.frame(data)
     result <- list(
-        data = as.data.frame(data),
+        data = omicsImportIdsAsWritten(typed, filepath,
+            setdiff(unlist(detected_columns[c("lipid_id", "annotation")]), sample_columns), skip_rows),
         headers = headers,
         detected_columns = detected_columns,
         sample_columns = sample_columns,
@@ -191,6 +195,6 @@ importLipidSearchData <- function(
     if (nrow(read_as_missing)) result$text_cells_read_as_missing <- read_as_missing
     if (nrow(read$number_notes)) result$number_notes <- read$number_notes
     if (length(read$number_marks)) result$number_marks <- read$number_marks
-    return(result)
+    return(omicsImportKeepAsRead(result, typed))
 }
 
