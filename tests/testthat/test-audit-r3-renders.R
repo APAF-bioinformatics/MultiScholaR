@@ -280,7 +280,10 @@ au_results <- function(kind, failures = FALSE, refused = FALSE) function(record)
     da$results <- lapply(tested, function(n) list(contrast = n, assay = if (kind %in% c("lipid", "metab")) "LCMS_Pos", rows = 300L, fdr_method = "BH_decides"))
     if (failures) da$failures <- list(list(contrast = "HET_vs_WT", assay = "LCMS_Pos", error = "the comparison cannot be estimated"))
     if (refused) da$model$not_estimable <- list(list(comparison = "HET_vs_WT", reason = "its groups were measured in different batches"))
-    da$model$formula_used <- "~ 0 + group"
+    k <- record$steps[[length(record$steps)]]$outcomes$ruv_k
+    prot <- kind %in% c("dia", "lfq", "tmt", "limpa") && !is.null(k)
+    da$model$formula_used <- if (prot && k > 0L) "~ 0 + group + W1 + W2" else "~ 0 + group"
+    if (prot) da$model$tested_matrix <- if (k > 0L) "uncorrected" else "normalised"
     record$analyses$differential_abundance <- da
     record
 }
