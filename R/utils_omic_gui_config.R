@@ -3133,7 +3133,8 @@ omicGuiLipidDa <- function() {
             no_data = "No lipidomics data loaded. Please load a filtered session first."),
         session_load = list(file = "lipid_filtered_session_data_latest.rds", assay_rule = "setequal",
             assay_omic_type = "lipidomics",
-            assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]"),
+            assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
+            assay_check_first = TRUE),
         preflight_first = FALSE,
         download = "lipidomics_da_results_"))
     # KIT-106 W2 moved the preflight to the core (func_omics_design_shared.R); wired at the W2 merge.

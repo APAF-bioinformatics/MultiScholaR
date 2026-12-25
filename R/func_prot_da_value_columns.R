@@ -83,6 +83,6 @@ protDaBeforeNormalisation <- function(manager) {
 noticeProtDaBeforeReason <- function(reason) {
     if (is.null(reason)) return(invisible(NULL))
     logger::log_warn(reason)
-    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::showNotification(reason, type = "warning", duration = NULL)
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::showNotification(reason, id = "da_before_reason", type = "warning", duration = NULL)
     invisible(NULL)
 }

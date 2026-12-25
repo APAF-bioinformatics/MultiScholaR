@@ -4,6 +4,10 @@
 
  * Proteomics differential analysis: when a sample name held no digit (for example "plain"), the results table and the files made from it left that sample out and put other samples' values under the wrong names. The per-sample columns are now those of the samples in the design, each named for the sample its values came from. Fold changes, p-values and q-values were not affected. If any of your sample names has no digit, run the differential analysis again before using the per-sample values from an earlier results file.
 
+ * Lipidomics and metabolomics: results saved by an earlier version with feature identifiers that are all digits (for example MS-DIAL numbers) are replayed with the same values as before, and normalising such a project again writes the identifiers as they are (100000, not 1e+05). Proteomics projects with numbers as identifiers can be normalised again and analysed.
+
+ * Differential analysis: after a saved state with no sample left, Run says that the correlation filter removed all samples; the proteomics status says why Run is not available, also beside finished results; an assay with no result for a comparison is said so in place of the interactive volcano; a lipid session whose assays do not match is refused before anything in the open project changes; and a press before the Normalization tab is finished names that step.
+
  * DRAFT WORDING FOR THE OWNER (UX audit, figures). Saved PDF figures keep Greek and other letters that R's standard PDF device wrote as dots (for example "α-tocopherol"), in proteomics, lipidomics, metabolomics, transcriptomics and integration. Where R has Cairo graphics, ordinary letters in these PDFs are now set in the system's sans-serif font instead of Helvetica; size and layout are unchanged.
 
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). When no sample is left (for example after a correlation filter that removed all of them), pressing Run says so and what to do; in lipidomics and metabolomics it ended the app session.

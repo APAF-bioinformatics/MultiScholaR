@@ -596,7 +596,10 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     data <- omicDaRunData(tab, workflowData, da, binding)
     if (identical(data$refusal, "no_data")) {
-        shiny::showNotification(da$source$no_data, type = "error", duration = 5)
+        # Lipids and metabolites: with data imported but the Normalization tab unfinished, the press names that step, as the
+        # status does.
+        unfinished <- !omicDaHeadFallbackAllowed(workflowData, binding) && !is.null(omicDaReadSource(workflowData, da$source))
+        shiny::showNotification(if (unfinished) da$texts[["status_waiting"]] else da$source$no_data, type = "error", duration = 5)
         return(invisible(NULL))
     }
     if (identical(data$refusal, "filter_pending")) {
@@ -985,6 +988,19 @@ protDaCorrelationPendingText <- function() {
     "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter)."
 }
 
+#' The sentence when the proteomics table the tab would test has no sample left (a correlation filter that removed all
+#' of them, saved so), else NULL. Only the state's design is read.
+#' @noRd
+protDaNoSamplesText <- function(manager) {
+    if (!is.environment(manager) || is.null(manager$current_state)) return(NULL)
+    state <- manager$current_state
+    data <- tryCatch(readDIAStateGuiMetadata(manager, state), error = function(error) {
+        logger::log_debug(paste("The samples of the current state could not be read:", conditionMessage(error)))
+        NULL
+    })
+    if (omicDaNoSamples(data)) omicDaNoSamplesText(state)
+}
+
 #' What keeps the Run button from working: a step holding the application, the correlation filter not yet applied or
 #' skipped, and, on DIA with limpa, a RUV-III covariates request that failed or was chosen and not computed yet (A26).
 #' NULL when nothing does.
@@ -997,6 +1013,8 @@ omicDaPluginRunBlocker <- function(workflowData) {
     workflowData$ruv_run_failed
     busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
     if (!is.null(busy)) return(busy)
+    empty <- protDaNoSamplesText(workflowData$state_manager)
+    if (!is.null(empty)) return(empty)
     if (protDaCorrelationPending(workflowData$state_manager)) return(protDaCorrelationPendingText())
     if (protNormRuvFailed(workflowData)) return(protNormRuvFailedTexts()$da)
     if (protNormRuvPendingForDa(workflowData)) return(protNormRuvPendingText())

@@ -908,6 +908,19 @@ omicsItsdNormalisationOperation <- function(binding) {
         })
 }
 
+#' An object's identifier and annotation columns.
+#' @noRd
+omicsAssayIdColumns <- function(binding, object) c(methods::slot(object, binding$id_slot), object@annotation_id_column)
+
+#' An assay object with those columns as text. A state saved before identifiers were read as text holds them as numbers;
+#' normalisation starts from the log step, which converts them, so that 100000 is not written 1e+05.
+#' @noRd
+omicsAssayIdsAsText <- function(binding, object) {
+    methods::slot(object, binding$data_slot) <- lapply(methods::slot(object, binding$data_slot), omicsIdColumnsAsText,
+        columns = omicsAssayIdColumns(binding, object))
+    object
+}
+
 #' Per assay, the number of log2 values below 0 in the sample columns (KIT-172; read by the `scale` warning).
 #' @noRd
 omicsNegativeLogCounts <- function(binding, object) {
@@ -928,6 +941,7 @@ omicsNegativeLogCounts <- function(binding, object) {
 #' @noRd
 omicsLog2Operation <- function(binding) {
     transform <- function(object, parameters) {
+        object <- omicsAssayIdsAsText(binding, object)
         logTransformAssaysFn <- logTransformAssays
         logTransformAssaysFn(theObject = object, offset = parameters$offset)
     }
@@ -958,7 +972,7 @@ omicsLog2Operation <- function(binding) {
             write_assay = function(assay, component, prototype, template, partition) {
                 nonpositive[[assay]] <<- c(nonpositive = 0L, nonfinite = 0L)
                 negative_log[[assay]] <<- 0L
-                partition$write_rows(prototype, function(page) {
+                partition$write_rows(omicsIdColumnsAsText(prototype, omicsAssayIdColumns(binding, template)), function(page) {
                     object <- template
                     methods::slot(object, binding$data_slot) <- stats::setNames(list(page), assay)
                     transformed <- withCallingHandlers(transform(object, parameters), omics_log2_nonpositive = function(w) {

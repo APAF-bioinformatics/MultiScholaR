@@ -481,13 +481,27 @@ omicDaVolcanoGlimmaUi <- function(daResultsList, selectedContrast, selectedAssay
         widget <- widgetFactory(da_results_list = daResultsList, selected_contrast = selectedContrast,
             selected_assay = selectedAssay, da_q_val_thresh = daQValThresh)
         if (is.null(widget)) {
-            return(shiny::div(class = "alert alert-warning", "Could not generate Glimma plot. Try the static plot option."))
+            return(shiny::div(class = "alert alert-warning", omicDaNoVolcanoText(daResultsList, selectedContrast, selectedAssay)))
         }
         widget
     }, error = function(e) {
         logger::log_error(sprintf("Glimma error: %s", conditionMessage(e)))
         shiny::div(class = "alert alert-danger", sprintf("Error generating plot: %s", conditionMessage(e)))
     })
+}
+
+#' Why there is no interactive volcano: the assay has no result for the comparison, or the page could not be made.
+#' @noRd
+omicDaNoVolcanoText <- function(daResultsList, selectedContrast, selectedAssay) {
+    long <- Find(is.data.frame, daResultsList[grep("_long$", names(daResultsList))])
+    if (!is.null(long) && all(c("comparison", "assay", "logFC") %in% names(long))) {
+        rows <- omicDaFilterRows(long, selectedContrast, selectedAssay)
+        if (!nrow(omicDaTestedRows(rows)$data)) {
+            return(sprintf("Assay '%s' has no result for %s, so there is nothing to plot. Choose another assay or comparison.",
+                selectedAssay, selectedContrast))
+        }
+    }
+    "Could not generate Glimma plot. Try the static plot option."
 }
 
 #' The heatmap save note (mod_lipid_da_display_helpers.R:103-119 at 2269a45f), once the analysis has run.

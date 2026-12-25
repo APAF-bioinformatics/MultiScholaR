@@ -37,11 +37,15 @@ diaDaContrastsView <- function(contrastsAvailable, texts) {
 #' loaded yet), else how many comparisons will be tested; `ready` is whether the filtered data is loaded; `blocker` the text of a step that still stops Run (RUV).
 #' @noRd
 diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready = TRUE, blocker = NULL) {
-    if (isTRUE(analysisComplete)) {
-        diaDaStatusText(length(contrastsAvailable))
-    } else if (isTRUE(ready) && length(blocker) == 1L && !is.null(texts[["status_not_ready"]])) {
-        # the panel's label already says "not ready"
+    # the panel's label already says "not ready". The blocker is said whenever there is one: beside finished results (Run
+    # is grey after an Undo or a new normalisation), and instead of "no data" where the table is there.
+    blocked <- if (length(blocker) == 1L && !is.null(texts[["status_not_ready"]])) {
         paste0("[NOT READY] ", sub("^Not ready yet: finish", "Finish", blocker))
+    }
+    if (isTRUE(analysisComplete)) {
+        paste(c(diaDaStatusText(length(contrastsAvailable)), blocked), collapse = "\n")
+    } else if (!is.null(blocked)) {
+        blocked
     } else if (!isTRUE(ready) && !is.null(texts[["status_not_ready"]])) {
         texts[["status_not_ready"]]
     } else if (length(contrastsAvailable) && !is.null(texts[["status_ready_n"]])) {

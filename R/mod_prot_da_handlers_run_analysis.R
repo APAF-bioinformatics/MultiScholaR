@@ -51,19 +51,26 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
 
     # KIT-306 (VAL-498): a failed RUV covariates request (DIA with limpa) closes the analysis until RUV is computed or skipped.
     if (protNormRuvFailed(workflow_data)) {
-      shiny::showNotification(protNormRuvFailedTexts()$da, type = "error", duration = NULL)
+      shiny::showNotification(protNormRuvFailedTexts()$da, id = "da_refused", type = "error", duration = NULL)
       return(invisible(NULL))
     }
 
     # KIT-345 (P02, VAL-832): a RUV design is selected and the current data has no RUV-III result.
     if (protNormRuvPendingForDa(workflow_data)) {
-      shiny::showNotification(protNormRuvPendingText(), type = "error", duration = NULL)
+      shiny::showNotification(protNormRuvPendingText(), id = "da_refused", type = "error", duration = NULL)
+      return(invisible(NULL))
+    }
+
+    empty <- protDaNoSamplesText(workflow_data$state_manager)
+    if (!is.null(empty)) {
+      logger::log_warn(paste("A differential analysis was refused:", empty))
+      shiny::showNotification(empty, id = "da_refused", type = "error", duration = NULL)
       return(invisible(NULL))
     }
 
     if (protDaCorrelationPending(workflow_data$state_manager)) {
       logger::log_warn("A differential analysis was refused: the correlation filter was neither applied nor skipped")
-      shiny::showNotification(protDaCorrelationPendingText(), type = "error", duration = NULL)
+      shiny::showNotification(protDaCorrelationPendingText(), id = "da_refused", type = "error", duration = NULL)
       return(invisible(NULL))
     }
 
@@ -107,7 +114,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
               if (!is.null(shiny::isolate(runner$step$active()))) texts$step
           if (!is.null(busy)) {
             logger::log_warn(paste("A differential analysis was refused while a step was running:", busy))
-            shiny::showNotification(busy, type = "warning", duration = NULL)
+            shiny::showNotification(busy, id = "da_refused", type = "warning", duration = NULL)
             shiny::removeNotification("da_working")
             return(invisible(NULL))
           }

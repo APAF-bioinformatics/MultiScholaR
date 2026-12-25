@@ -111,8 +111,8 @@ sessionOriginQuestion <- function(path, open_project, source_dir) {
 #' @param experiment_paths The experiment's directories (`source_dir`, `export_dir`).
 #' @param session_load The configuration's `da$session_load`: `file`; `assay_rule`, `setequal` or `identical`;
 #'   `assay_message`, a format of the session's and the object's assay names; `assay_omic_type`, when the check applies
-#'   only to a session of that omic; `assay_check_first`, TRUE to check before the adoption (metab's order), else after
-#'   the contrasts (lipid's).
+#'   only to a session of that omic; `assay_check_first`, TRUE to check before the adoption (lipid and metab), so that a
+#'   refused session changes nothing, else after the contrasts.
 #' @param reading `function()` called once the file is found, before it is read (the tab's loading notification).
 #' @return `status`: "missing" (no file or directory; `message` is the tab's text), "error" (the read, the adoption or the
 #'   check failed: `message`; what was restored before it is set and its choices returned) or "success". With the
