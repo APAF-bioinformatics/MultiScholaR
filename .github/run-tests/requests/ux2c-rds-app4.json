@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 .rds app journeys on the current head: report sentences compared and counted",
+  "label": "ux2c-rds-app4",
+  "package_commit": "3750b150f0e106f8717aa175b239500de09afe34",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
