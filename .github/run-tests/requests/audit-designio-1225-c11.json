@@ -1,0 +1,24 @@
+{
+ "requested_by": "Independent re-check of the design folder and session side: DIA with limpa, ordinary sequences, staging",
+ "label": "audit-designio-1225-c11",
+ "package_commit": "f90cf3785626ab92a16651e5821f364551988bd7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr3-s-prot-dia-limpa.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
