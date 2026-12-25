@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux-fix2 enrich lane: gui-entry on the final head (13 da status failures expected, as on ux-fix2-da-c alone)",
+  "label": "ux-fix2 enrich gui-entry final head",
+  "package_commit": "2b4d77773f7ca2ce062db36ec290dd781b8b551d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

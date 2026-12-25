@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux-fix2 enrich lane: app walk rerun 3 (the walk waited for idle on a page it did not need)",
+  "label": "ux-fix2 enrich step run 4",
+  "package_commit": "20e93c43f5f2bc464f472b481dbb360511922cec",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/step-run.R",
+      "args": [],
+      "env": {},
+      "out": "ux-out",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
