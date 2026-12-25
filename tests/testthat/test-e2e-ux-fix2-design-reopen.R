@@ -159,11 +159,20 @@ library(testthat)
     expect_identical(shown$table, saved$table)
     expect_identical(shown$comparisons, saved$comparisons)
     before <- .uxp_files(second$source_dir)
+    manifest <- function() paste(readLines(file.path(second$source_dir, "manifest.json"), warn = FALSE), collapse = " ")
+    cat("UXP", second$label, "manifest before:", gsub("[[:space:]]+", " ", manifest()), "\n")
+    # every text the page shows from the click on; a short one is gone before the page is idle again
+    second$driver$run_js(paste("window.uxpSaid = []; new MutationObserver(function(){",
+        "document.querySelectorAll('.shiny-notification').forEach(function(e){",
+        "if (window.uxpSaid.indexOf(e.innerText) < 0) window.uxpSaid.push(e.innerText); });",
+        "}).observe(document.body, {childList: true, subtree: true, characterData: true});"))
     .uxp_click(second, "save_results")
     Sys.sleep(12)
     e2e_wait_for_idle(second$driver, timeout = 180000L)
-    note <- .uxp_said(second)
-    cat("UXP", second$label, "12 s after Save Design the page says:", substr(note, 1L, 500L), "\n")
+    note <- gsub("[[:space:]]+", " ", second$driver$get_js("window.uxpSaid.join(' | ')"))
+    cat("UXP", second$label, "from Save Design on the page said:", substr(note, 1L, 500L), "\n")
+    cat("UXP", second$label, "12 s after Save Design the page says:", substr(.uxp_said(second), 1L, 500L), "\n")
+    cat("UXP", second$label, "manifest after:", gsub("[[:space:]]+", " ", manifest()), "\n")
     after <- .uxp_files(second$source_dir)
     changed <- union(names(before), names(after))
     changed <- changed[!vapply(changed, function(file) identical(unname(before[file]), unname(after[file])), NA)]
@@ -172,6 +181,8 @@ library(testthat)
       expect_match(note, "nothing changed", fixed = TRUE)
       expect_false(any(c("design_matrix.tab", "contrast_strings.tab") %in% changed))
     } else {
+      # the refusal is still on the page after 12 s
+      expect_match(.uxp_said(second), "Import the data on the Setup & Import tab, then save the design", fixed = TRUE)
       expect_match(note, "Import the data on the Setup & Import tab, then save the design", fixed = TRUE)
       expect_length(changed, 0L)
     }
