@@ -185,8 +185,7 @@ installReimportGuard <- function(input, session, workflowData, config, observeEv
         removeModal()
         proceed <- pending
         pending <<- NULL
-        if (is.null(proceed)) return(invisible(NULL))
-        proceed(function() {
+        if (!is.null(proceed)) proceed(function() {
             restartOmicAnalysis(workflowData, config, announce = announce)
             TRUE
         })
@@ -232,8 +231,7 @@ installForeignDesignGuard <- function(input, session, workflowData, experimentPa
         removeModal()
         proceed <- pending
         pending <<- NULL
-        if (is.null(proceed)) return(invisible(NULL))
-        proceed()
+        if (!is.null(proceed)) proceed()
     })
     function(importPath, proceed) {
         foreign <- omicDesignFolderIsForeign(workflowData, experimentPaths, importPath)
