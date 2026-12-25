@@ -1,0 +1,23 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: probe: Process pressed before the sample boxes appear",
+ "label": "fix2-io-probe-ef8ffcbd",
+ "package_commit": "ef8ffcbdfe8ff1b5578375a0300fbbf9c9bed734",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-probe.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
