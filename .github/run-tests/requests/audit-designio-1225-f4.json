@@ -1,0 +1,28 @@
+{
+ "requested_by": "Independent sixth check of the design folder and session side: sessions of earlier versions with a covariate, with dates, and of 0.9.0 and 0.9.1",
+ "label": "audit-designio-1225-f4",
+ "package_commit": "ef212f8ec440260a695b7f3580475b3c687c2357",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr6-old-stag-dated-lfq.R",
+  "test-e2e-apr6-old-v090-lfq.R",
+  "test-e2e-apr6-old-v091-dia.R",
+  "test-e2e-apr6-old-v092-cov-dia.R",
+  "test-e2e-apr6-old-v092-cov-lfq.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
