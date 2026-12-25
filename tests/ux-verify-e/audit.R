@@ -416,9 +416,7 @@ run_case <- function() {
           if (!is.na(f)) rmarkdown::pandoc_convert(normalizePath(f), to = "plain", output = file.path(normalizePath(out), paste0("words-", label, "-report.txt")), options = "--wrap=none")
       }
       first_run(x, "first"); words("first")
-      step("undo", { for (one in list(c("Protein Replicate Filter", "replicate_filter-revert_protein_replicate_filter"), c("Duplicate Removal", "duplicate_removal-revert_duplicate_removal"),
-        c("Protein Intensity Filter", "intensity_filter-revert_protein_intensity_filter"), c("Accession Cleanup", "cleanup-revert_accession_cleanup"))) {
-        qc_tab(x, "protein", one[[1L]]); undo(x, id("qc", paste0("protein_qc-", one[[2L]])), paste("undo", one[[1L]])) } }); probe(x, "undone")
+      step("undo", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo_until(x, id("qc", last_qc[[3L]]), "protein_accession_cleaned", "undo", 10L) }); probe(x, "undone")
       step("again", { qc_tab(x, "protein", "Duplicate Removal"); press(x, id("qc", "protein_qc-duplicate_removal-apply_duplicate_removal"), "duplicates again", 600)
         qc_tab(x, "protein", "Protein Replicate Filter"); press(x, id("qc", last_qc[[5L]]), "replicates again", 600); probe(x, "again-qc") })
       step("normalise", normalise(x, "skip", "again")); step("export", export(x, "again")); step("da", analyse(x, "again")); step("summary", summarise(x, "again", TRUE)); words("again"); probe(x, "again")
