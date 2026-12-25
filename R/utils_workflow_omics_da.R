@@ -188,8 +188,9 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             readWorkflowOmicsMetadata(binding, workflow_data$state_manager,
                 getWorkflowStateReference(workflow_data$state_manager))$design_matrix, error = function(error) NULL)
         if (is.data.frame(design)) {
-            # A rename record on the bus belongs to the design it replaces; showOmicDaLoadedDesign() reads this one's.
-            if (!identical(workflow_data$design_matrix, design)) workflow_data$design_renames <- NULL
+            # The rename record is the session's own; a session that carries none counts as unknown.
+            workflow_data$design_renames <- session_data$design_renames %||%
+                list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
             workflow_data$design_matrix <- design
         }
         contrasts <- session_data$contrasts_tbl

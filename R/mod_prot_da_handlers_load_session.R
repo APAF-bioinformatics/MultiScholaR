@@ -340,7 +340,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               da_data$da_results_list <- NULL
               da_data$analysis_complete <- FALSE
               workflow_data$da_analysis_results_list <- NULL
-              shiny::showNotification(diaSessionResultsNotShownText(), type = "warning", duration = NULL)
+              shiny::showNotification(diaSessionResultsNotShownText(manager$.context$session_without_record),
+                type = "warning", duration = NULL)
             }
           } else {
             # a session saved before any analysis: results already on the page are not this session's
@@ -349,7 +350,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             workflow_data$da_analysis_results_list <- NULL
             if (isTRUE(manager$.context$session_results_differ) || (!is.null(experiment_paths$da_output_dir) &&
                 length(list.files(experiment_paths$da_output_dir, recursive = TRUE)))) {
-              shiny::showNotification(diaSessionResultsNotShownText(), type = "warning", duration = NULL)
+              shiny::showNotification(diaSessionResultsNotShownText(manager$.context$session_without_record),
+                type = "warning", duration = NULL)
             }
           }
           # G2-06: a session that holds no differential results leaves none of the replaced analysis's on the page.

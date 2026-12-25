@@ -288,11 +288,12 @@ replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarl
             "It was cut short, most likely because the disk is full: free some space, then try again.")
     }
     removed <- setdiff(old, c(new, "config.ini"))
-    differs <- vapply(setdiff(old, "config.ini"), function(name) {
+    # Compared only where an earlier set is to be kept aside.
+    differs <- if (isTRUE(keepEarlier)) vapply(setdiff(old, "config.ini"), function(name) {
         !name %in% new || !omicsDesignSameFile(file.path(before, name), file.path(staged, name))
     }, logical(1))
-    # A data table that holds what the project's already holds is not written over it.
-    moved <- new[!(new == "data_cln.tab" & new %in% old & !differs[new] %in% TRUE)]
+    # A file the new set keeps as it is stays where it is.
+    moved <- setdiff(new, intersect(keep, old))
     # Written before the first file moves and removed after the last: a move cut off by closing the app is undone later.
     writeLines(setdiff(new, old), file.path(work, "moving"))
     tryCatch({
@@ -337,6 +338,8 @@ omicsDesignFileComplete <- function(file) {
 #' @noRd
 omicsDesignSameFile <- function(a, b) {
     if (identical(unname(tools::md5sum(a)), unname(tools::md5sum(b)))) return(TRUE)
+    # the data table is not parsed: it can hold millions of rows
+    if (identical(basename(a), "data_cln.tab")) return(FALSE)
     read <- function(file) {
         if (grepl("[.]json$", file)) {
             value <- jsonlite::read_json(file, simplifyVector = TRUE)
@@ -344,19 +347,60 @@ omicsDesignSameFile <- function(a, b) {
             value <- Filter(function(entry) length(entry) > 0L, value)
             value[order(names(value))]
         } else {
-            table <- utils::read.delim(file, check.names = FALSE, colClasses = "character", quote = "",
+            utils::read.delim(file, check.names = FALSE, colClasses = "character", quote = "",
                 na.strings = c("", "NA"))
-            # 1e+05 and 100000 are one number
-            table[] <- lapply(table, function(column) {
-                long <- grep("^-?[0-9]+([.][0-9]+)?e[+][0-9]+$", column)
-                column[long] <- format(as.numeric(column[long]), scientific = FALSE, trim = TRUE, digits = 15L)
-                column
-            })
-            table
         }
     }
     if (!grepl("[.](json|tab)$", a)) return(FALSE)
     isTRUE(tryCatch(identical(read(a), read(b)), error = function(e) FALSE))
+}
+
+#' What a table's values are, one digest per column, taken one column at a time.
+#' @param columns The table's column names.
+#' @param column `column(name)` gives that column's values.
+#' @noRd
+omicsDesignTableMark <- function(columns, column) {
+    vapply(stats::setNames(nm = columns), function(name) {
+        value <- column(name)
+        digest::digest(if (is.numeric(value)) as.numeric(value) else as.vector(value), algo = "xxhash64")
+    }, character(1))
+}
+
+#' Remember, for this session, which values the project's `data_cln.tab` was read with.
+#' @param table The table as it was read from that file (or from the file it is a byte copy of).
+#' @noRd
+rememberOmicsDesignTableFile <- function(manager, sourceDir, table) {
+    file <- if (length(sourceDir) == 1L) file.path(sourceDir, "data_cln.tab")
+    if (!inherits(manager, "DIAStateAdapter") || !is.data.frame(table) || !isTRUE(file.exists(file))) return(invisible(NULL))
+    manager$.context$design_table_file <- list(path = normalizePath(file, winslash = "/"),
+        info = file.info(file)[c("size", "mtime")],
+        mark = omicsDesignTableMark(names(table), function(name) table[[name]]))
+    invisible(NULL)
+}
+
+#' TRUE when the table a design save holds is the one the project's `data_cln.tab` was read with and neither has
+#' changed since: the save then leaves the file alone. The file is not read.
+#' @noRd
+omicsDesignTableIsTheFile <- function(manager, reference, sourceDir) {
+    held <- if (inherits(manager, "DIAStateAdapter")) manager$.context$design_table_file
+    file <- file.path(sourceDir, "data_cln.tab")
+    if (is.null(held) || !file.exists(file) || !identical(held$path, normalizePath(file, winslash = "/")) ||
+            !identical(held$info, file.info(file)[c("size", "mtime")])) {
+        return(FALSE)
+    }
+    scope <- newWorkflowTableReadScope(manager$.context$store, reference, reader = "arrow", metadata_only = TRUE)
+    on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
+    columns <- scope$metadata$columns
+    if (!identical(columns, names(held$mark))) return(FALSE)
+    for (name in columns) {
+        values <- list()
+        streamWorkflowTableRows(scope, name, function(data, offset, row_names) {
+            values[[length(values) + 1L]] <<- data[[name]]
+        })
+        now <- omicsDesignTableMark(name, function(unused) do.call(c, values))
+        if (!identical(now[[1L]], held$mark[[name]])) return(FALSE)
+    }
+    TRUE
 }
 
 #' A design save that was cut off while its files were being moved (the app was closed) is undone: the earlier files

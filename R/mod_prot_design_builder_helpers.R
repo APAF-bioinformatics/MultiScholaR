@@ -4,22 +4,26 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
   # folder: the set is written into a temporary one.
   recorded <- readOmicsDesignGroupOrder(sourceDir)
   if (setequal(recorded, results$group_order %||% results$group_levels)) results$group_order <- recorded
+  # A data table that is still the one read from the project's file is not written again.
+  leave <- omicsDesignTableIsTheFile(workflowData$state_manager, results$data_reference, sourceDir)
   replaceOmicsDesignSet(sourceDir, function(folder) {
-    writeProtDesignSetFiles(results, workflowData, folder)
-  }, keep = if (!"ruv_control_list" %in% names(results)) OMICS_DESIGN_CONTROL_LIST_FILE,
+    writeProtDesignSetFiles(results, workflowData, folder, writeData = !leave)
+  }, keep = c(if (!"ruv_control_list" %in% names(results)) OMICS_DESIGN_CONTROL_LIST_FILE, if (leave) "data_cln.tab"),
     keepEarlier = isTRUE(results$imported))
 }
 
 #' The files of `persistProtDesignBuilderArtifacts()`, written into `sourceDir` (the set's temporary folder).
 #' @noRd
-writeProtDesignSetFiles <- function(results, workflowData, sourceDir) {
+writeProtDesignSetFiles <- function(results, workflowData, sourceDir, writeData = TRUE) {
   designMatrixPath <- file.path(sourceDir, "design_matrix.tab")
   logger::log_info(paste("Writing design matrix to:", designMatrixPath))
   utils::write.table(results$design_matrix, file = designMatrixPath, sep = "\t", row.names = FALSE, quote = FALSE)
 
-  dataClnPath <- file.path(sourceDir, "data_cln.tab")
-  logger::log_info(paste("Writing cleaned data to:", dataClnPath))
-  writeDIADesignTable(workflowData$state_manager, results$data_reference, dataClnPath)
+  if (writeData) {
+    dataClnPath <- file.path(sourceDir, "data_cln.tab")
+    logger::log_info(paste("Writing cleaned data to:", dataClnPath))
+    writeDIADesignTable(workflowData$state_manager, results$data_reference, dataClnPath)
+  }
 
   writeOmicsDesignContrastsFile(sourceDir, results$contrasts_tbl)
 

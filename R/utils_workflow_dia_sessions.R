@@ -1407,7 +1407,9 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     if (!is.null(experiment_paths)) {
         assertDIASessionDesignCurrent(view, experiment_paths$source_dir)
         manager$.context$session_results_differ <- diaNativeResultsDiffer(imported, experiment_paths)
-        restored <- restoreDIANativeGuiFiles(imported, experiment_paths, view$config_list)
+        manager$.context$session_without_record <- is.null(view$project_inputs)
+        restored <- restoreDIANativeGuiFiles(imported, experiment_paths, view$config_list, timed = !is.null(view$project_inputs),
+            exported = view$export_timestamp)
         view$kept_files_note <- diaNativeKeptFilesText(attr(restored, "kept"), experiment_paths$source_dir,
             attr(restored, "left_out"), attr(restored, "project_only"))
         manager$.context$session_notices <- alignDIAEarlierSessionDesign(view, experiment_paths$source_dir)
@@ -1980,11 +1982,12 @@ exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
 #' design is saved or run: the formula line, the time recorded under it, settings brought up to the values the session
 #' itself holds (a design save writes the applied quality control settings over the earlier ones), and the
 #' `[ruvParameters]` section a design save adds to a file that had none. A setting removed, a value the session does not
-#' hold and a changed comment still count as a change. A file without the app's time was not written by the app.
+#' hold and a changed comment still count as a change. A file without the app's time was not written by the app,
+#' except beside a session without a record (`timed = FALSE`): earlier versions wrote no time.
 #' @param settings The session's configuration (`config_list`), or NULL: then no setting may differ.
 #' @noRd
-diaNativeFormulaOnlyChange <- function(archived, target, settings = NULL) {
-    if (basename(target) != "config.ini" || is.null(readOmicsDaFormulaTime(dirname(target)))) return(FALSE)
+diaNativeFormulaOnlyChange <- function(archived, target, settings = NULL, timed = TRUE) {
+    if (basename(target) != "config.ini" || timed && is.null(readOmicsDaFormulaTime(dirname(target)))) return(FALSE)
     # every line but blanks, headings, the formula and its time, named by its section and key
     entries <- function(file) {
         lines <- trimws(readLines(file, warn = FALSE))
@@ -2018,7 +2021,7 @@ diaNativeFormulaOnlyChange <- function(archived, target, settings = NULL) {
 #'   stale Open can remove them again (KIT-013); conflicting projects are not overwritten. Its
 #'   attribute `kept`, set only when there are any, names the project's own files that were kept.
 #' @noRd
-restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL) {
+restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL, timed = TRUE, exported = NULL) {
     roots <- diaNativeGuiRoots(paths)
     copies <- list()
     kept <- character()
@@ -2047,7 +2050,7 @@ restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL) {
         }
         source <- describeDIANativeFile(dependency$path)
         if (file.exists(target)) {
-            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target, settings) &&
+            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target, settings, timed) &&
                     !diaNativeSameAnnotation(dependency$path, target)) {
                 # Text files the application writes again after a session file was made (a Save, a later export): the
                 # project's own file is kept.
@@ -2064,7 +2067,8 @@ restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL) {
     if (length(conflicts)) {
         steps <- paste(diaNativeConflictStep(conflicts), collapse = " and the ")
         cli::cli_abort(paste("The {steps} of this project changed after the session was saved, so the session was not",
-            "opened.", diaNativeRefusalAdvice()), class = "saved_entity_conflict")
+            "opened.", diaNativeLaterSessionText(paths$source_dir, exported), diaNativeRefusalAdvice()),
+            class = "saved_entity_conflict")
     }
     created <- character()
     completed <- FALSE
