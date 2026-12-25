@@ -1,0 +1,28 @@
+{
+ "requested_by": "UX fix round two, import-omics: the two contrast tests that failed on the trial merge, and the files the button reaches",
+ "label": "fix2-io-bm-414c4ef2",
+ "package_commit": "414c4ef2afe5424d613011313d9e9bf7b8aadd97",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-shell-pages-lipid.R",
+  "test-ux-fix2-shell-colours.R",
+  "test-ux-fix2-import-omics-app.R",
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
