@@ -138,37 +138,21 @@ removeOmicsDesignNote <- function(id) {
   invisible(NULL)
 }
 
-#' The rename record of a loaded design: the one in the project's own `manifest.json`, when the design table beside it
-#' is that very design. Otherwise unknown (`from_original = FALSE`): the design is then shown, but not laid on other
-#' data by name.
-#' @noRd
-omicsDesignProjectRecord <- function(design, sourceDir) {
-  unknown <- list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
-  if (length(sourceDir) != 1L) return(unknown)
-  table <- file.path(sourceDir, "design_matrix.tab")
-  same <- file.exists(table) && tryCatch(
-    omicsDesignSameTable(as.data.frame(readOmicsDesignTable(table, labels = TRUE)), as.data.frame(design)),
-    error = function(e) {
-      logger::log_warn(paste("The project's design table could not be read:", conditionMessage(e)))
-      FALSE
-    })
-  if (!same) return(unknown)
-  omicsDesignFolderRenames(sourceDir) %||% unknown
-}
-
 #' A loaded wide-omics session's design for the Design page: the loaded state's own design table, put on the bus only
-#' when the bus holds none. A design the bus holds without its rename record (the load may have put it there) gets the
-#' record too. Then the signal the page follows. The loaded results are not changed.
+#' when the bus holds none, with the session's rename record; then the signal the page follows. The loaded results are
+#' not changed.
+#' @param record The session's `design_renames`; NULL (a session that carries none) counts as unknown: the design is
+#'   then not laid on other data by name.
 #' @noRd
-showOmicDaLoadedDesign <- function(workflowData, formula = NULL, sourceDir = NULL) {
+showOmicDaLoadedDesign <- function(workflowData, formula = NULL, record = NULL) {
   # read outside the session's domain: no dependency is taken
   shiny::withReactiveDomain(NULL, shiny::isolate({
     manager <- workflowData$state_manager
-    unrecorded <- is.null(workflowData$design_matrix) || is.null(workflowData$design_renames)
-    if (unrecorded && inherits(manager, "DIAStateAdapter")) {
-      design <- workflowData$design_matrix %||% readWorkflowHeadDesignForKeyCheck(manager)$design
+    if (is.null(workflowData$design_matrix) && inherits(manager, "DIAStateAdapter")) {
+      design <- readWorkflowHeadDesignForKeyCheck(manager)$design
       if (is.data.frame(design) && "group" %in% names(design)) {
-        workflowData$design_renames <- omicsDesignProjectRecord(design, sourceDir)
+        workflowData$design_renames <- record %||%
+          list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
         workflowData$design_matrix <- design
       }
     }

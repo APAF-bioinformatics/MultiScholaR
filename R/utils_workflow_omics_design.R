@@ -151,9 +151,12 @@ omicsTemporalColumnsAsText <- function(table, path) {
     table
 }
 
-#' What a Save writes, kept before its first write: the bus fields and the project's design files (copied, not read
-#' into memory). A Save that fails before the session holds the design puts both back.
-#' @return A list of two functions: `restore()` and `drop()` (removes the copies).
+#' What a Save writes, kept before its first write: the bus fields and the project's design files, set aside in a folder
+#' inside the project's script folder. A data table is hard linked, not copied (the writers never write into an existing
+#' data table), so it takes no space and nothing when the Save does not write it. A Save that fails before the session
+#' holds the design puts both back. Files that cannot be set aside refuse the Save.
+#' @return A list of two functions: `restore()`, FALSE when a file could not be put back (the set-aside folder is then
+#'   kept and its name is the attribute `folder`), and `drop()` (removes the set-aside folder).
 #' @noRd
 keepOmicsDesignSave <- function(workflowData, sourceDir) {
     fields <- c("design_matrix", "data_cln", "contrasts_tbl", "config_list", "column_mapping", "design_renames",
@@ -167,18 +170,59 @@ keepOmicsDesignSave <- function(workflowData, sourceDir) {
         union(files, Filter(function(name) file.exists(file.path(sourceDir, name)), c("assay_manifest.txt",
             "column_mapping.json", "manifest.json", "config.ini", OMICS_DESIGN_CONTROL_LIST_FILE)))
     }
-    copies <- tempfile("kept-design-")
-    dir.create(copies)
     before <- written()
-    if (length(before) && !all(file.copy(file.path(sourceDir, before), file.path(copies, before)))) rlang::abort("The earlier design files could not be set aside; nothing was saved.")
+    copies <- if (length(before)) tempfile("design-kept-", tmpdir = sourceDir)
+    if (length(before)) {
+        set <- dir.create(copies, showWarnings = FALSE) && all(vapply(before, function(name) {
+            from <- file.path(sourceDir, name)
+            to <- file.path(copies, name)
+            if (grepl("^data_cln.*[.]tab$", name) && suppressWarnings(file.link(from, to))) return(TRUE)
+            suppressWarnings(file.copy(from, to)) && identical(file.size(from), file.size(to))
+        }, logical(1)))
+        if (!set) {
+            unlink(copies, recursive = TRUE)
+            omicsDesignRefuse(omicsDesignNotSetAsideText(sourceDir))
+        }
+    }
+    keepCopies <- FALSE
     list(restore = function() {
         for (field in fields) if (!identical(read(field), values[[field]])) {
             workflowData[[field]] <- values[[field]]
         }
-        if (folder) unlink(file.path(sourceDir, setdiff(written(), before)))
-        if (length(before)) file.copy(file.path(copies, before), file.path(sourceDir, before), overwrite = TRUE)
-        invisible(NULL)
-    }, drop = function() unlink(copies, recursive = TRUE))
+        if (!folder) return(TRUE)
+        added <- file.path(sourceDir, setdiff(written(), before))
+        unlink(added)
+        back <- vapply(before, function(name) {
+            kept <- file.path(copies, name)
+            target <- file.path(sourceDir, name)
+            # a rename, never a copy over the file: the set-aside data table can be the very file that is still there
+            same <- function() identical(unname(tools::md5sum(kept)), unname(tools::md5sum(target)))
+            (file.exists(target) && !dir.exists(target) && same()) || suppressWarnings(file.rename(kept, target))
+        }, logical(1))
+        if (all(back) && !any(file.exists(added))) return(TRUE)
+        keepCopies <<- TRUE
+        logger::log_error(paste("Design files could not be put back:", paste(c(before[!back], basename(added)[file.exists(added)]),
+            collapse = ", "), "; the earlier files are in", copies))
+        structure(FALSE, folder = basename(copies %||% ""))
+    }, drop = function() if (!keepCopies) unlink(copies, recursive = TRUE))
+}
+
+#' Why a Save is refused when the earlier design files cannot be set aside. DRAFT wording for the owner.
+#' @noRd
+omicsDesignNotSetAsideText <- function(sourceDir) {
+    if (file.access(sourceDir, 2L) != 0L) {
+        return("The project folder is read-only: allow writing to it, then save the design again.")
+    }
+    paste("The earlier design files could not be set aside in the project folder, most likely because the disk is full:",
+        "free some space, then save the design again.")
+}
+
+#' A failed Save whose earlier files could not be put back. DRAFT wording for the owner.
+#' @noRd
+omicsDesignFilesMismatchText <- function(folder) {
+    paste0("Error saving design matrix results: the design files in the project folder could not be put back and no ",
+        "longer match the design in use. Save the design again.",
+        if (nzchar(folder)) paste0(" The earlier files are kept in the folder '", folder, "' inside the project's script folder."))
 }
 
 #' C8. The design's artifacts in the source directory, in today's order: `design_matrix.tab`,
@@ -199,6 +243,8 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
     for (assayName in assayNames) {
         assayPath <- file.path(sourceDir, paste0("data_cln_", assayName, ".tab"))
         logger::log_info(paste("Writing assay data to:", assayPath))
+        # a new file, never into the earlier one: `keepOmicsDesignSave()` holds that one by a hard link
+        unlink(assayPath)
         utils::write.table(results$data_cln[[assayName]], file = assayPath, sep = "\t", row.names = FALSE,
             quote = FALSE)
         paths$assays <- c(paths$assays, assayPath)
@@ -296,8 +342,9 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         logger::log_info(sprintf("Design save complete. Files saved to: %s", sourceDir))
         invisible(list(object = object, paths = paths))
     }, error = function(error) {
-        kept$restore()
-        rlang::abort(conditionMessage(error), class = "omics_design_save_failed", original = error)
+        back <- kept$restore()
+        rlang::abort(conditionMessage(error), class = "omics_design_save_failed", original = error,
+            files_not_restored = if (!isTRUE(back)) attr(back, "folder"))
     })
 }
 
