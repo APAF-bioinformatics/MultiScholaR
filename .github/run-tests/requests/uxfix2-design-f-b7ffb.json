@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: corrected B7 steps on the rejected head",
+  "label": "uxfix2-design-f-b7ffb",
+  "package_commit": "a8fec701b789fe59cd11b00edcaf177e97cffcea",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

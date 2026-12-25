@@ -1,0 +1,30 @@
+{
+  "requested_by": "design lane: the trial files that timed out or were corrected",
+  "label": "uxfix2-design-f-trialrest",
+  "package_commit": "1235f7fff423d324ba1df573f285128622d07512",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix-model.R",
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-ux-fix2-design-folder.R",
+    "test-ux-fix-export-audit.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {
+    "test-e2e-ux-fix-model.R": 150,
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
