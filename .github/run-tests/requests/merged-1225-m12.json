@@ -1,0 +1,28 @@
+{
+ "requested_by": "coordinator: files that failed on 3d926785 after the figure repair",
+ "label": "merged-1225-m12",
+ "package_commit": "b309a997181ff894398efa8c079bb31d07636dca",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-da-module.R",
+  "test-kit438-coregulation-module.R",
+  "test-kit361-string-background.R",
+  "test-ux-fix2-shell-colours.R",
+  "test-kit240-integration-default.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
