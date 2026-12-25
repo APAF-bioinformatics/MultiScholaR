@@ -1,0 +1,34 @@
+{
+ "requested_by": "Independent re-check of the design folder and session side at 392756fb: a saved session beside newer results, settings, comparisons, covariates and data",
+ "label": "audit-designio-1225-d1",
+ "package_commit": "55a9dddf64a09e31f24be9b9fdfcba24d118f9b2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr4-m-lfq.R",
+  "test-e2e-apr4-m-dia.R",
+  "test-e2e-apr4-x-lfq.R",
+  "test-e2e-apr4-x-dia.R",
+  "test-e2e-apr4-x-limpa.R",
+  "test-e2e-apr4-k-lfq.R",
+  "test-e2e-apr4-v-lfq.R",
+  "test-e2e-apr4-u-lfq.R",
+  "test-e2e-apr4-c-lfq.R",
+  "test-e2e-apr4-h-lfq.R",
+  "test-e2e-apr4-h-lipid.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
