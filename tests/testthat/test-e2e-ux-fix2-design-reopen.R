@@ -19,6 +19,13 @@ library(testthat)
 .uxp_said <- function(app) gsub("[[:space:]]+", " ", app$driver$get_js(
   "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"))
 
+# Every notification text the page shows from here on, also one that has gone again.
+.uxp_watch <- function(app) app$driver$run_js(paste("window.uxpSaid = []; new MutationObserver(function(){",
+  "document.querySelectorAll('.shiny-notification').forEach(function(e){",
+  "if (window.uxpSaid.indexOf(e.innerText) < 0) window.uxpSaid.push(e.innerText); });",
+  "}).observe(document.body, {childList: true, subtree: true, characterData: true});"))
+.uxp_watched <- function(app) gsub("[[:space:]]+", " ", app$driver$get_js("(window.uxpSaid || []).join(' | ')"))
+
 # The design table and comparisons as the Design page shows them.
 .uxp_page <- function(app, when) {
   .uxp_design_tab(app)
@@ -158,10 +165,11 @@ library(testthat)
       "Array.from(document.querySelectorAll('.tab-pane.active')).map(function(e){return e.innerText;}).join(' ')")
     expect_match(said, "step first", fixed = TRUE)
     .uxp_tab(second, if (prot) "differential_expression" else "de")
+    .uxp_watch(second)
     e2e_click_da_load_session(second$driver, omic, timeout = 120000L)
     said <- ""
     for (attempt in 1:90) {
-      said <- .uxp_said(second)
+      said <- .uxp_watched(second)
       if (grepl("Session loaded successfully|Error loading session", said)) break
       Sys.sleep(2)
     }
@@ -233,10 +241,8 @@ library(testthat)
   dir.create(root)
   prot <- identical(omic, "proteomics")
   cache <- function() if (prot) guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, "uxp"))
-  given <- e2e_read_lane_design(lane)
-  expected <- stats::setNames(given$group, given$sample)[order(given$sample)]
-  groups <- unique(given$group)
-  pair <- vapply(groups[1:2], function(group) given$sample[given$group == group][[1L]], "")
+  # the sample names as the page holds them (a DIA run name differs from the design file's in case)
+  expected <- groups <- pair <- NULL
   by_name <- function(dir) {
     table <- utils::read.delim(file.path(dir, "design_matrix.tab"))
     stats::setNames(table$group, table$Run)[order(table$Run)]
@@ -253,6 +259,9 @@ library(testthat)
     e2e_click_process_import(first$driver, omic)
     e2e_wait_for_step_status(first$driver, omic, "setup_import", "complete", timeout = 180000L)
     .uxp_first_design(first, lane, rename = FALSE)
+    expected <<- by_name(first$source_dir)
+    groups <<- unique(unname(expected))
+    pair <<- vapply(groups[1:2], function(group) names(expected)[expected == group][[1L]], "", USE.NAMES = FALSE)
     .uxp_qc_norm(first, lane_id)
 
     .uxp_design_tab(first)
