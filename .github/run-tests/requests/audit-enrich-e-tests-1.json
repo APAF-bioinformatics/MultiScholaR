@@ -1,0 +1,49 @@
+{
+  "requested_by": "fifth audit of ux-fix2-enrich-b-1224 (84bd8a54): trial merge into ux-fix2-merged-1225 (80df9d48), compared with staging 6fec0c6c",
+  "label": "audit enrich e tests 1",
+  "package_commit": "aec3b8eccface3c35d9ae03c6d4efdd1bea867c3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-omic-enrich-module.R",
+    "test-ux-fix2-enrich.R",
+    "test-module-ci-prot-enrich.R",
+    "test-kit241-enrich-download-zip.R",
+    "test-kit216-prot-session-after-enrichment.R",
+    "test-ux-da-enrich-wording-1222.R",
+    "test-e2e-proteomics-enrichment.R",
+    "test-kit418-enrichment-background.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit215-not-tested-lists.R",
+    "test-kit219-enrichment-files-current.R",
+    "test-kit212-da-current.R",
+    "test-kit432-coverage-step.R",
+    "test-kit432-user-annotation-run.R",
+    "test-kit432-coverage-kernel.R",
+    "test-kit277-resave-carried-through.R",
+    "test-kit345-prot-fixes.R",
+    "test-enrichment-significance.R",
+    "test-general-enrichment-shared.R",
+    "test-kit226-gprofiler-columns.R",
+    "test-kit243-summary-current-outputs.R",
+    "test-omic-gui-config.R",
+    "test-kit208-gprofiler-identifiers.R",
+    "test-workflow-enrichment-small-list.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
