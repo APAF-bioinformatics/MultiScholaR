@@ -29,7 +29,8 @@ audit_app <- function(omic, desktop = FALSE) {
   e2e_select_omics(driver, omic, timeout = 60000L)
   e2e_complete_project_setup(driver, paste0("fx_", prefix), root, timeout = 60000L)
   if (omic == "proteomics") {
-    e2e_wait_for_selector(driver, e2e_input_id(omic, "import", "search_results_standard"), timeout = 120000L)
+    driver$wait_for_js(sprintf("document.getElementById('%s') !== null",
+        e2e_input_id(omic, "import", "search_results_standard")), timeout = 120000)
   } else {
     e2e_wait_for_selector(driver, paste0(prefix, "-tab-import"), timeout = 120000L)
   }
