@@ -83,6 +83,8 @@ da_sample_values <- function(base_dir) {
         columns <- grep("^(log2norm|log2_before_normalisation)[.]", names(long), value = TRUE)
         if (!length(columns) || !"Protein.Ids" %in% names(long)) next
         da_obs(paste("per-sample columns", file), columns)
+        for (column in columns) da_obs("digest", column,
+            digest::digest(signif(long[[column]][order(long$Protein.Ids, method = "radix")], 6)))
         for (column in columns) {
             sample <- sub("[.][^.]+$", "", sub("^[^.]+[.]", "", column))
             found <- unlist(lapply(names(matrices), function(m) {
