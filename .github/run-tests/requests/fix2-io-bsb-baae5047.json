@@ -1,0 +1,24 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: button states: the browser check now opens QC after the design is saved",
+ "label": "fix2-io-bsb-baae5047",
+ "package_commit": "baae5047cb0eb5929eaaaf43428d33dfd0f7cf41",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-button-state.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 30,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
