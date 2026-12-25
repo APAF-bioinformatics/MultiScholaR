@@ -105,6 +105,7 @@ runProtDesignBuilderSaveFlow <- function(
     return(FALSE)
   }
 
+  stored <- FALSE
   tryCatch({
     persistProtDesignBuilderArtifacts(
       results = results,
@@ -119,6 +120,7 @@ runProtDesignBuilderSaveFlow <- function(
       workflowType = workflowType,
       actionLabel = "Save Design"
     )
+    stored <- TRUE
     # KIT-247 (VAL-239, OD-1 (D)): a changed design confirmed over later steps sets them aside.
     rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
       workflowData$config_list, workflowData$ruv_control_list)
@@ -146,8 +148,9 @@ runProtDesignBuilderSaveFlow <- function(
     # KIT-351 (D2, K351-10): the processing modal is closed with the one plain text shown; the detail is in the log.
     logOmicsDesignSaveError(e)
     if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
-    FALSE
+    shiny::showNotification(if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(),
+      type = "error", duration = 15)
+    if (stored) FALSE else structure(FALSE, not_stored = TRUE)
   })
 }
 
@@ -191,23 +194,34 @@ runProtDesignBuilderObserverShell <- function(
     showProcessingModal()
     logInfo("Received results from design matrix builder module. Now saving to workflow and disk.")
 
-    hydrateBuilderResults(
-      results = results,
-      workflowData = workflowData
-    )
-
-    if (isTRUE(cut)) {
-      runBuilderSaveFlow(results = results, workflowData = workflowData, experimentPaths = experimentPaths,
-        session = session, qcTrigger = qcTrigger, cut = TRUE)
-    } else {
-      runBuilderSaveFlow(
+    # A save that fails before the session holds the design puts the bus and the files back as they were.
+    kept <- keepOmicsDesignSave(workflowData, experimentPaths$source_dir)
+    on.exit(kept$drop(), add = TRUE)
+    saved <- tryCatch({
+      hydrateBuilderResults(
         results = results,
-        workflowData = workflowData,
-        experimentPaths = experimentPaths,
-        session = session,
-        qcTrigger = qcTrigger
+        workflowData = workflowData
       )
-    }
+
+      saved <- if (isTRUE(cut)) {
+        runBuilderSaveFlow(results = results, workflowData = workflowData, experimentPaths = experimentPaths,
+          session = session, qcTrigger = qcTrigger, cut = TRUE)
+      } else {
+        runBuilderSaveFlow(
+          results = results,
+          workflowData = workflowData,
+          experimentPaths = experimentPaths,
+          session = session,
+          qcTrigger = qcTrigger
+        )
+      }
+      saved
+    }, error = function(e) {
+      kept$restore()
+      stop(e)
+    })
+    if (isTRUE(attr(saved, "not_stored"))) kept$restore()
+    saved
   })
   # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
   manager <- workflowData$state_manager
