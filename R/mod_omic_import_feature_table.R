@@ -127,8 +127,9 @@ omicImportFeatureTableUi <- function(ns, config) {
         shiny::fluidRow(shiny::column(
             12,
             omicImportTestid(
+                # Off from the start: the page is inserted after the server starts, so a message could not turn it off.
                 shiny::actionButton(ns("process_import"), "Process Imported Data", class = "btn-success",
-                    width = "100%", icon = shiny::icon("check")),
+                    width = "100%", icon = shiny::icon("check"), disabled = TRUE),
                 import, "process"
             ),
             shiny::br(),
@@ -1028,9 +1029,15 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             } else if (!identical(name, id_col()) && name %in% names(local_data$assay1_data) &&
                 !tolower(name) %in% OMICS_GENE_ID_NAMES &&
                 !trxColumnHoldsText(local_data$assay1_data[[name]]) &&
+                # An entirely empty column is not numbers.
+                any(nzchar(trimws(stats::na.omit(local_data$assay1_data[[name]])))) &&
                 all(omicsImportNumberCells(stats::na.omit(local_data$assay1_data[[name]])))) {
-                warnings <- sprintf("%s holds numbers and looks like a sample. Choose the column with gene names.",
-                    omicsImportPrintable(name))
+                # A column left out of the samples by its name has to be ticked too.
+                warnings <- sprintf(paste("%s holds numbers and looks like a sample. Choose the column with gene names.",
+                    "If it is a sample, choose \"(None)\" as the gene name column%s."), omicsImportPrintable(name),
+                    if (omicsNonSampleColumns(name, "counts")) {
+                        " and tick it under \"Number columns left out because of their names\""
+                    } else "")
             }
         }
         # G2-17: the second file is checked as the import checks it.
@@ -1124,9 +1131,10 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     }
     shiny::observeEvent(input$process_import, {
         if (workflowPressRefused(session)) return(invisible(NULL))
-        shiny::req(local_data$assay1_data)
-        shiny::req(id_col())
         stop_with <- function(text) shiny::showNotification(text, type = "error", duration = NULL)
+        # Process never does nothing without saying why.
+        if (is.null(local_data$assay1_data)) return(stop_with("Choose a file first."))
+        if (!isTRUE(nzchar(id_col()))) return(stop_with("Choose the ID column first."))
         # A file changed on disk since it was read is read again first, and nothing is imported yet.
         changed <- Filter(Negate(unchanged), slots)
         # A file that is gone cannot be read again: the page keeps what it has and nothing is imported.
