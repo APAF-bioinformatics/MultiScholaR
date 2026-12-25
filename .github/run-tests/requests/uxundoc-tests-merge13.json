@@ -1,0 +1,53 @@
+{
+ "requested_by": "UX repair lane undo, re-audit repairs",
+ "label": "undo-c: trial merge with ux-fix2-merged-1225 (5ce385401)",
+ "package_commit": "9a67905ba8dc4f60716a04ddde4eb10598eacc35",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit250-organism-dialog.R",
+  "test-kit265-organism-routes.R",
+  "test-kit302-psm-import.R",
+  "test-kit305-ruv-failed-run-stops.R",
+  "test-kit380-chooser-paths.R",
+  "test-kit417-text-sample-columns.R",
+  "test-module-ci-lipid-import.R",
+  "test-module-ci-metab-import.R",
+  "test-module-ci-trx-import.R",
+  "test-omic-design-module.R",
+  "test-prot-01c-import-module-contracts.R",
+  "test-prot-01d-import-module-characterization.R",
+  "test-prot-04a-design-module-characterization.R",
+  "test-ux-fix-import-1222.R",
+  "test-ux-fix2-import-1224.R",
+  "test-ux-undo-1224-steps.R",
+  "test-ux-undo-1224-table.R",
+  "test-ux-undo-1224b.R",
+  "test-ux-undo-1224c.R",
+  "test-ux-wrapup-1224.R",
+  "test-val1203-norm-choices.R",
+  "test-val1203-organism-source.R",
+  "test-workflow-gui-memory-lifetimes.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
