@@ -1,0 +1,50 @@
+{
+  "requested_by": "ux-fix2 enrich lane: final tests and check with the run-conditions correction",
+  "label": "ux-fix2 enrich run conditions final",
+  "package_commit": "3d2ddf33fa66e33fc52a915fc1e70046c080331f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-enrich-module.R",
+    "test-module-ci-prot-enrich.R",
+    "test-ux-fix2-enrich.R",
+    "test-gui-entry-proteomics.R",
+    "test-e2e-enrichment-doubles.R",
+    "test-e2e-proteomics-enrichment.R",
+    "test-kit418-enrichment-background.R",
+    "test-kit226-gprofiler-columns.R",
+    "test-omics-enrich-core.R",
+    "test-ux-da-enrich-wording-1222.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit208-gprofiler-identifiers.R",
+    "test-kit215-not-tested-lists.R",
+    "test-kit216-prot-session-after-enrichment.R",
+    "test-kit219-enrichment-files-current.R",
+    "test-kit241-enrich-download-zip.R",
+    "test-kit345-prot-fixes.R",
+    "test-kit432-coverage-step.R",
+    "test-kit432-user-annotation-run.R",
+    "test-kit445-gui-defects.R",
+    "test-general-enrichment-shared.R",
+    "test-enrichment-significance.R",
+    "test-workflow-enrichment-small-list.R",
+    "test-reference-mapping-enrichment.R",
+    "test-kit277-resave-carried-through.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

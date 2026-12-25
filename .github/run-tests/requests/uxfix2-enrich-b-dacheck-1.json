@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux-fix2 enrich lane: are the DA status captures of ux-fix2-da-c current without the enrichment change",
+  "label": "ux-fix2 enrich da-c oracle",
+  "package_commit": "02d9955c3fe153d0b01904f6894b0fdb3be9ceff",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
