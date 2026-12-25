@@ -349,6 +349,7 @@ k194TrxRevert <- function(project) {
         while (press < 40L && "trx_expression_filtered" %in% unlist(owner$getHistory())) {
             press <- press + 1L
             session$setInputs(revert_filter = press)
+            session$setInputs(revert_filter_confirm = press) # the Undo question is answered
         }
     })))
     invisible(NULL)
