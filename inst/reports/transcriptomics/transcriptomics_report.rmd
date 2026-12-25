@@ -31,8 +31,10 @@ report_results_summary_dir <- current_project_paths$results_summary_dir
 if (!dir.exists(report_results_summary_dir)) stop("Report results summary directory not found: ", report_results_summary_dir)
 summary_file <- function(...) file.path(report_results_summary_dir, ...)
 record_path <- file.path(report_source_dir, "analysis_record.json")
-if (!file.exists(record_path)) stop("The analysis record (analysis_record.json) is not beside study_parameters.txt: save the workflow arguments first.")
-record <- jsonlite::read_json(record_path, simplifyVector = FALSE)
+# The report is also made when the record could not be made: every setting is then "not recorded".
+no_record <- !file.exists(record_path) && MultiScholaR:::reportMadeWithoutRecord(report_source_dir)
+if (!no_record && !file.exists(record_path)) stop("The analysis record (analysis_record.json) is not beside study_parameters.txt: save the workflow arguments first.")
+record <- if (no_record) list() else jsonlite::read_json(record_path, simplifyVector = FALSE)
 # Whether this project holds a differential analysis result: without one, nothing is said about a test or a result.
 da_present <- MultiScholaR:::reportHasDa(report_source_dir, current_project_paths, params$omic_type)
 # The record overlay the lipidomics template applies (KIT-031), with no study-parameter values of its own.
@@ -141,9 +143,9 @@ if (!ruv_recorded) {
 
 ## Differential expression
 
-`r if (get0("da_present", ifnotfound = TRUE)) paste0(MultiScholaR:::trxDaReportMethodSentence(model), " The realised model formula was ", value(model$formula_used %||% overlay$s4_formula_string), ". P-values were adjusted with the Benjamini-Hochberg method, and genes with a false discovery rate (FDR, BH) below ", value(fdr_threshold), " were called significant. No fold-change threshold was tested; fold-change lines in the figures are visual guides.") else "No differential analysis result is in this project."`
+`r if (!get0("da_present", ifnotfound = TRUE)) "No differential analysis result is in this project." else paste0(if (no_record) "Which test was used for differential expression is not recorded." else MultiScholaR:::trxDaReportMethodSentence(model), " The realised model formula was ", value(model$formula_used %||% overlay$s4_formula_string), ". P-values were adjusted with the Benjamini-Hochberg method, ", if (no_record) "and the false discovery rate threshold for calling genes significant is not recorded." else paste0("and genes with a false discovery rate (FDR, BH) below ", value(fdr_threshold), " were called significant."), " No fold-change threshold was tested; fold-change lines in the figures are visual guides.")`
 
-```{r residual-df-text, results = "asis"}
+```{r residual-df-text, results = "asis", eval = get0("da_present", ifnotfound = TRUE)}
 # KIT-331 (VAL-810): the residual degrees of freedom of the differential model, from the analysis record.
 cat(MultiScholaR:::daResidualDfReportParagraph(report_source_dir, "genes"), "\n")
 ```
@@ -151,7 +153,9 @@ cat(MultiScholaR:::daResidualDfReportParagraph(report_source_dir, "genes"), "\n"
 ## Integration export (RUVIII)
 
 ```{r ruviii-text, results = "asis"}
-if (is.null(export)) {
+if (no_record) {
+  cat("Whether a RUVIII integration export was made is not recorded.\n")
+} else if (is.null(export)) {
   cat("No RUVIII integration export was recorded for this analysis.\n")
 } else {
   cat(sprintf(paste("RUVIII (ruv::RUVIII) was applied to the TMM logCPM, with the RUVs inferred negative controls and k = %s, for the",
@@ -169,7 +173,7 @@ if (is.null(export)) {
 show_figure(summary_file("Publication_figures", "canonical_correlation_panels.png"))
 ```
 
-```{r stage-grid, fig.cap = if (no_ruv) "PCA and RLE of the raw and TMM logCPM; no correction for unwanted variation was applied, so the third column shows the TMM logCPM again." else paste0("PCA and RLE of the raw, TMM and RUVs-corrected logCPM (the last for display only)", if (factors_design) "; below them, the estimated unwanted factors against the study design", ".")}
+```{r stage-grid, fig.cap = if (no_record) "PCA and RLE of the normalisation stages; whether a correction for unwanted variation was applied is not recorded." else if (no_ruv) "PCA and RLE of the raw and TMM logCPM; no correction for unwanted variation was applied, so the third column shows the TMM logCPM again." else paste0("PCA and RLE of the raw, TMM and RUVs-corrected logCPM (the last for display only)", if (factors_design) "; below them, the estimated unwanted factors against the study design", ".")}
 show_figure(summary_file("QC_figures", "normalization_comparison_grid.png"))
 ```
 
@@ -219,8 +223,8 @@ top_path <- summary_file("Publication_tables", "top_de_genes.tsv")
 if (file.exists(top_path)) {
   top <- utils::read.delim(top_path, check.names = FALSE)
   keep <- intersect(c("comparison", "regulation", "GeneID", "DisplaySymbol", "logFC", "FDR"), names(top))
-  knitr::kable(top[, keep, drop = FALSE], digits = 4, caption = paste0("Top up- and down-regulated genes per contrast (FDR (BH) < ",
-    value(fdr_threshold), ")."))
+  knitr::kable(top[, keep, drop = FALSE], digits = 4, caption = paste0("Top up- and down-regulated genes per contrast (",
+    if (no_record) "FDR threshold not recorded" else paste("FDR (BH) <", value(fdr_threshold)), ")."))
 }
 ```
 
@@ -242,4 +246,4 @@ rows <- Filter(function(x) is.atomic(x) && length(x) == 1L, software)
 if (length(rows)) knitr::kable(data.frame(Item = names(rows), Value = vapply(rows, as.character, ""), row.names = NULL))
 ```
 
-The complete analysis record (parameters, inputs, steps and package versions) is exported beside this report as its supplementary information.
+`r if (no_record) "No analysis record is exported with this report, because it could not be made." else "The complete analysis record (parameters, inputs, steps and package versions) is exported beside this report as its supplementary information."`

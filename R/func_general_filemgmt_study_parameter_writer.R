@@ -331,7 +331,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     paste("* Method Type:", itsd$method_type %||% "N/A"),
                     paste("* Aggregation:", itsd$aggregation %||% "N/A"),
                     paste("* Pattern Columns:", itsd$pattern_columns %||% "N/A"),
-                    paste("* ITSD Removed After Normalization:", ifelse(isTRUE(itsd$removed_after_norm), "Yes", "No"))
+                    paste("* ITSD Removed After Normalization:", if (isTRUE(itsd$removed_after_norm)) "Yes" else if (isFALSE(itsd$removed_after_norm)) "No" else "Not recorded")
                 )
                 if (!is.null(itsd$timestamp) && !is.na(itsd$timestamp)) {
                     itsd_lines <- c(itsd_lines, paste("* Timestamp:", itsd$timestamp))
@@ -535,7 +535,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     paste("* Method Type:", itsd$method_type %||% "N/A"),
                     paste("* Aggregation:", itsd$aggregation %||% "N/A"),
                     paste("* Pattern Columns:", itsd$pattern_columns %||% "N/A"),
-                    paste("* ITSD Removed After Normalization:", ifelse(isTRUE(itsd$removed_after_norm), "Yes", "No"))
+                    paste("* ITSD Removed After Normalization:", if (isTRUE(itsd$removed_after_norm)) "Yes" else if (isFALSE(itsd$removed_after_norm)) "No" else "Not recorded")
                 )
                 if (!is.null(itsd$timestamp) && !is.na(itsd$timestamp)) {
                     itsd_lines <- c(itsd_lines, paste("* Timestamp:", itsd$timestamp))

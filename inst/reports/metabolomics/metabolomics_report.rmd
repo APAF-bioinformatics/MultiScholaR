@@ -419,7 +419,7 @@ ExtractStudyParametersNew <- function(study_params) {
     itsd_applied = parse_yes_no(itsd_info$"Applied", NA),
     itsd_method_type = itsd_info$"Method Type" %||% NA,
     itsd_aggregation = itsd_info$"Aggregation" %||% NA,
-    itsd_removed = parse_yes_no(itsd_info$"ITSD Removed After Normalization", FALSE),
+    itsd_removed = switch(tolower(trimws(itsd_info$"ITSD Removed After Normalization" %||% "")), yes = TRUE, no = FALSE, NA),
     itsd_features_per_assay = itsd_info$"ITSD Features Per Assay" %||% NA,
     # KIT-260 (OD-3 (a)): the note the study-parameters file carries when the stored pattern matched names through
     # the alternatives the corrected MS-DIAL default removed.
@@ -520,11 +520,13 @@ FormatMethodDetails <- function(numbers) {
   itsd_text <- if (isTRUE(numbers$itsd_applied)) {
     itsd_method <- MultiScholaR:::reportValue(numbers$itsd_method_type)
     itsd_agg <- MultiScholaR:::reportValue(numbers$itsd_aggregation)
-    itsd_removed_val <- numbers$itsd_removed %||% FALSE
+    itsd_removed_val <- numbers$itsd_removed %||% NA
     removal_text <- if (isTRUE(itsd_removed_val)) {
       "Internal standard features were removed after normalisation."
-    } else {
+    } else if (isFALSE(itsd_removed_val)) {
       "Internal standard features were retained in the dataset."
+    } else {
+      "Whether internal standard features were removed is not recorded."
     }
 
     # Check for per-assay ITSD feature information
@@ -1237,6 +1239,7 @@ ReportTreatSentence <- function(treat) {
 #' The noun the report uses for the deciding adjusted value (KIT-325, VAL-714). It is computed from the record fact, at top
 #' level, so every text function sees it. DRAFT WORDING FOR THE OWNER.
 ReportQNoun <- function(numbers, plural = FALSE) {
+  if (isTRUE(numbers$record_missing)) return(if (plural) "q-values or adjusted p-values" else "q-value or adjusted p-value")
   bh <- any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)
   if (bh) {
     if (plural) "adjusted p-values (Benjamini-Hochberg)" else "adjusted p-value (Benjamini-Hochberg)"
@@ -1259,6 +1262,7 @@ ReportSignificanceSentence <- function(treat, q_value, features, q_noun = "q-val
 
 #' The false discovery rate sentence (D11): per comparison where the record names the method, else the rule
 ReportFdrSentence <- function(numbers) {
+  if (isTRUE(numbers$record_missing)) return("How the false discovery rate was estimated is not recorded for this analysis.")
   facts <- numbers$report_facts
   fdr <- facts$fdr
   if (is.null(fdr) || !nrow(fdr)) {
