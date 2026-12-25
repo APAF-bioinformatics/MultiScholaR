@@ -1,0 +1,27 @@
+{
+ "requested_by": "coordinator: are all changed stored values explained by the groups rule alone",
+ "label": "probe-mingroups-1226",
+ "package_commit": "99d778f68f66d658c271220ab63536d298e63f14",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-gui-entry-proteomics.R",
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R",
+  "test-gui-entry-transcriptomics.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
