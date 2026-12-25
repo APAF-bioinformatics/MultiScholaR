@@ -1,0 +1,24 @@
+{
+  "requested_by": "qcrules agent: fourth audit",
+  "label": "samplerole c p1p2 ffb 59b79eab7",
+  "package_commit": "59b79eab76f5f8e22db7f19d19b129b9f975b2d2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-g130-sample-role.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
