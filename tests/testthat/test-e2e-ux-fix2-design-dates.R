@@ -109,6 +109,11 @@ library(testthat)
     utils::write.table(corrected, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE,
       na = "NA")
     file.copy(file.path(app$source_dir, "contrast_strings.tab"), folder)
+    # Proteomics applies the design file to the imported data. A lipid design-only import of these tables is refused
+    # for their retention-time columns, so the lipid lane opens a copy of the whole saved folder with the design edited.
+    if (!identical(omic, "proteomics")) file.copy(setdiff(list.files(app$source_dir,
+      pattern = "^(data_cln.*[.]tab|assay_manifest[.]txt|column_mapping[.]json|config[.]ini|manifest[.]json)$",
+      full.names = TRUE), character(0)), folder)
 
     e2e_click_input_id(app$driver, e2e_input_id(omic, "design", "show_import_modal"), timeout = 120000L)
     dir_input <- e2e_input_id(omic, "design", if (identical(omic, "proteomics")) "import_dir_text" else "import_dir")
@@ -119,7 +124,7 @@ library(testthat)
     Sys.sleep(5)
     cat("UXT", lane_id, "after the import said:", substr(.uxp_said(app), 1L, 400L), "\n")
     .uxp_design_tab(app)
-    .uxp_click(app, "save_results")
+    if (identical(omic, "proteomics")) .uxp_click(app, "save_results")
     e2e_wait_for_idle(app$driver, timeout = 180000L)
     Sys.sleep(5)
     said <- .uxp_said(app)
@@ -131,7 +136,7 @@ library(testthat)
     expect_identical(.uxt_groups(written), .uxt_groups(corrected))
 
     .uxp_qc_norm(app, lane_id)
-    .uxp_tab(app, if (identical(omic, "proteomics")) "da" else "de")
+    .uxp_tab(app, if (identical(omic, "proteomics")) "differential_expression" else "de")
     switch(omic, proteomics = e2e_run_prot_da(app$driver, timeout = 300000L),
       lipidomics = e2e_run_lipid_da(app$driver, timeout = 300000L))
     file <- e2e_get_download(app$driver, e2e_input_id(omic, "da", "download_da_results"),
@@ -148,7 +153,7 @@ library(testthat)
     cat("UXT", lane_id, "fitted:", paste(names(fitted), fitted, sep = "=", collapse = " "), "\n")
     expect_identical(fitted, .uxt_groups(corrected))
 
-    .uxp_tab(app, "summary")
+    .uxp_tab(app, if (identical(omic, "proteomics")) "session_summary" else "summary")
     e2e_set_input_and_idle(app$driver, e2e_input_id(omic, "summary", "experiment_label"), "uxt", timeout = 60000L)
     e2e_click_summary_action(app$driver, omic, "save_workflow_args")
     e2e_wait_for_idle(app$driver, timeout = 240000L)
