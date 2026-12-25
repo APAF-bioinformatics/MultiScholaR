@@ -545,7 +545,9 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                         corrected <- attachProtRuvModelFactors(corrected, normalized, ruv_model)
                     }
                     # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (decision M27).
-                    ruv_result$ruv_group_association <- ruvGroupAssociationCheck(ruv_model$W, ruvFactorGroups(ruv_model$W,
+                    # VAL-1257: pooled samples are not in the statistic.
+                    warned <- omicsOrdinaryFactors(ruv_model$W, normalized@design_matrix, normalized@sample_id)
+                    ruv_result$ruv_group_association <- ruvGroupAssociationCheck(warned, ruvFactorGroups(warned,
                         normalized@design_matrix, normalized@sample_id, normalized@group_id), "proteomics", parameters$ruv_design,
                         ruv_model$ruv_k_rule, ruv_model$k, ruv_result$ruv_k_estimate %||% NA_integer_)
                     # KIT-313: the joint check under the design first_pass_nulls at the current rule only (VAL-592: the earlier rule
@@ -2093,8 +2095,10 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
             k_sweep = k_sweep, controls_unmatched = result$controls_unmatched,
             # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (no threshold validated on this
             # route, decision M27: the value without a verdict).
-            ruv_group_association = ruvGroupAssociationCheck(factors$W, ruvFactorGroups(factors$W, object@design_matrix,
-                object@sample_id, object@group_id), "dia_limpa", NA_character_, result$k$k_rule)),
+            # VAL-1257: pooled samples are not in the statistic.
+            ruv_group_association = ruvGroupAssociationCheck(omicsOrdinaryFactors(factors$W, object@design_matrix, object@sample_id),
+                ruvFactorGroups(omicsOrdinaryFactors(factors$W, object@design_matrix, object@sample_id), object@design_matrix,
+                    object@sample_id, object@group_id), "dia_limpa", NA_character_, result$k$k_rule)),
         # KIT-313 (VAL-592): the name exists only where the check ran; a product that did not run it has no such name
         if (!is.null(first_pass_check)) list(ruv_first_pass = ruvFirstPassRecordFields(first_pass_check, first_pass_parameters$share,
             first_pass_parameters$min, "RUV-III")))
