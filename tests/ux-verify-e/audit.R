@@ -301,7 +301,7 @@ run_case <- function() {
         design <- design[-nrow(design), ]
         utils::write.table(design, file, sep = "\t", row.names = FALSE, quote = FALSE)
         file <- file.path(donor, "contrast_strings.tab"); writeLines(gsub("KO", "MUT", readLines(file), fixed = TRUE), file)
-        note("donor design", table(design$group)); note("donor contrasts", readLines(file))
+        note("donor design", paste(design$group, collapse = " ")); note("donor contrasts", readLines(file))
       }
       step("import", foreign_import(x, donor, "foreign")); state_check(x, "after-import")
       later_buttons(x, "early")
