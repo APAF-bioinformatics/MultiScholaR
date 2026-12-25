@@ -1,0 +1,24 @@
+{
+  "requested_by": "report audit: undone steps and earlier settings",
+  "label": "audrep probe33",
+  "package_commit": "4df707046db4316ff4cef440d95ee2ccadd521e3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-r5-batch.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {"MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
