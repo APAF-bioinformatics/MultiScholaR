@@ -664,7 +664,9 @@ trxRuvsOperation <- function(binding, raw = FALSE) {
                     if (identical(declared$control_rule, "supplied_list") && !is.null(qcKeptByExemptionIds(object@args)))
                         list(ruv_control_count_kept_by_exemption = length(qcKeptByExemptionIds(object@args))),
                     # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (statistic, threshold, outcome).
-                    ruvGroupAssociationCheck(if (length(s$W)) s$W, as.character(x$design$group), "transcriptomics",
+                    # VAL-1257: pooled samples are not in the statistic.
+                    ruvGroupAssociationCheck(if (length(s$W)) s$W[omicsDesignSampleRoles(x$design) == "sample", , drop = FALSE],
+                        as.character(x$design$group)[omicsDesignSampleRoles(x$design) == "sample"], "transcriptomics",
                         declared$id, declared$k_rule, grid$chosen$k, grid$k_record$k_estimate %||% NA_integer_)[ruvGroupAssociationRecordFields],
                     if (!is.null(first_pass_check)) ruvFirstPassRecordFields(first_pass_check, declared$first_pass_share,
                         declared$first_pass_min, declared$method)))

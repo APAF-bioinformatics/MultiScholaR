@@ -1485,8 +1485,10 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                 record$ruv_replicate_structure <- sets$structure
                 # KIT-320: an assay of a batch design without factors takes the exact per-comparison step; absent under the earlier rule
                 if (batch_design && is.null(record$W) && ruvBatchSeInForce()) record$ruv_batch_se <- "exact_per_comparison"
-                group <- ruvFactorGroups(record$W, group_design$design, group_design$sample_id, group_design$group_id)
-                record$ruv_group_association <- ruvGroupAssociationCheck(record$W, group, omic, design, rule, record$k %||% NA_integer_,
+                # VAL-1257: pooled samples are not in the statistic.
+                warned <- omicsOrdinaryFactors(record$W, group_design$design, group_design$sample_id)
+                group <- ruvFactorGroups(warned, group_design$design, group_design$sample_id, group_design$group_id)
+                record$ruv_group_association <- ruvGroupAssociationCheck(warned, group, omic, design, rule, record$k %||% NA_integer_,
                     record$ruv_k_estimate %||% NA_integer_)
                 # KIT-313: the joint check under the design first_pass_nulls, per assay; one assay over the refusal bound
                 # stops the step, the message names the assay (no record is kept of a refused step).
