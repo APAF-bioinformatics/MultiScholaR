@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-f: opening an earlier session at 1 million rows",
+  "label": "designio-f3-time-head",
+  "package_commit": "53ef8b6025a1789840f24a77b1035adae37a6956",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/uxb1/time-old-session.R",
+      "timeout_minutes": 100
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
