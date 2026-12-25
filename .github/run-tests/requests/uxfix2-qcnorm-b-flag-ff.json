@@ -1,0 +1,25 @@
+{
+ "requested_by": "qcnorm",
+ "label": "fail-first flag column on b227f65c7",
+ "package_commit": "bed2024f649d89d563773bdc8b686b4c3e236854",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-g116c-standards-same-everywhere.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
