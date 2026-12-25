@@ -1,0 +1,198 @@
+name: Audit norm refusal
+
+# UX audit, report only (test tooling on branch ux-desktop-export-1224). The build steps are copied from
+# distributable.yml; nothing built is uploaded or cached: only screenshots and the application's text logs.
+
+on:
+  push:
+    branches: [ux-fix2-qc-stuck-1226-app-fix]
+    paths: [.github/workflows/audit-normrefuse.yml, .github/ux-desktop/routes.js]
+
+permissions:
+  contents: read
+
+env:
+  R_VERSION: "4.6.1"
+  # Bioconductor 3.23's release (bioconductor.org/config.yaml): the first snapshot date scored.
+  BIOC_RELEASE_DATE: "2026-04-29"
+  # python-build-standalone (astral-sh) release and the CPython in it; MOFA2 pins Python 3.12.
+  PBS_RELEASE: "20261110"
+  PBS_PYTHON: "3.12.16"
+  PANDOC_VERSION: "3.11"
+  NODE_VERSION: "22"
+  # KIT-176: the release line the package commit is taken from (packaging/package-commit.sh).
+  RELEASE_LINE: v0.9-staging
+
+jobs:
+  linux:
+    name: "Linux ${{ matrix.route }}"
+    strategy:
+      fail-fast: false
+      matrix:
+        route: ${{ fromJSON('["early-lipid","early-metab","early-trx","early-lfq","early-tmt","early-dia","early-limpa"]') }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 300
+    env:
+      R_LIBS_USER: /nonexistent-user-library
+      R_LIBS_SITE: /nonexistent-site-library
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Paths; the build container where the runner is not Ubuntu 22.04
+        run: |
+          {
+            echo "BUNDLE=$RUNNER_TEMP/stage/bundle"
+            echo "MOVED=$RUNNER_TEMP/relocated/msr moved"
+            echo "TOOLS_LIB=$RUNNER_TEMP/tools-lib"
+            echo "OUT=$RUNNER_TEMP/evidence"
+            echo "RLIB=/opt/R/$R_VERSION/lib/R/library"
+          } >> "$GITHUB_ENV"
+          docker pull -q ubuntu:22.04
+          if [ "ubuntu-22.04" != ubuntu-22.04 ]; then
+            docker run -d --name msr-build --env MSR_BUILD_CONTAINER=1 --env DEBIAN_FRONTEND=noninteractive --env LANG=C.UTF-8 \
+              --volume "$RUNNER_TEMP:$RUNNER_TEMP" --volume "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" --workdir "$GITHUB_WORKSPACE" \
+              ubuntu:22.04 sleep infinity
+            # the build script's sudo, for a root that needs none (and keeps its environment)
+            docker exec msr-build sh -c 'printf "#!/bin/sh\nexec \"\$@\"\n" > /usr/local/bin/sudo && chmod 0755 /usr/local/bin/sudo'
+            names="R_VERSION RUNNER_TEMP BUNDLE TOOLS_LIB OUT RLIB PBS_RELEASE PBS_PYTHON PANDOC_VERSION GITHUB_STEP_SUMMARY R_LIBS_USER R_LIBS_SITE MSR_INTERNAL GITHUB_PAT MSR_PACKAGE_COMMIT MSR_PACKAGE_ON_RELEASE_LINE GITHUB_SHA"
+            echo "BUILD_EXEC=docker exec$(printf ' --env %s' $names) msr-build" >> "$GITHUB_ENV"
+          fi
+      - name: Build tools (patchelf; in the container also what the runner's image already has)
+        run: $BUILD_EXEC bash packaging/linux/build.sh tools
+      - name: R ${{ env.R_VERSION }} at its build prefix (Posit r-builds); jsonlite in a build-tool library
+        run: $BUILD_EXEC bash packaging/linux/build.sh r
+      - name: Resolve the library (plan; nothing installed)
+        run: $BUILD_EXEC bash packaging/linux/build.sh plan
+      - name: System libraries the packages need (Posit Package Manager's requirements for jammy)
+        run: $BUILD_EXEC bash packaging/linux/build.sh sysreqs
+      - name: Rust for the internal packages (rustc 1.88 or later)
+        run: $BUILD_EXEC bash packaging/linux/build.sh rust
+      - name: "The package commit: where the build left the release line, if the package source there equals what was built"
+        shell: bash
+        run: |
+          echo "packaging/package-commit.sh sha256 $(sha256sum packaging/package-commit.sh | cut -d' ' -f1)"
+          source packaging/package-commit.sh
+          package_tree_checks "$GITHUB_SHA"
+          result=$(package_commit_rule HEAD "origin/$RELEASE_LINE")
+          package_commit="${result%% *}"
+          on_release_line="${result##* }"
+          echo "package commit $package_commit; on the release line ($RELEASE_LINE): $on_release_line; build commit $GITHUB_SHA"
+          { echo "MSR_PACKAGE_COMMIT=$package_commit"; echo "MSR_PACKAGE_ON_RELEASE_LINE=$on_release_line"; } >> "$GITHUB_ENV"
+      - name: "Install the library: snapshot binaries, the source builds, the internal packages (read token), MultiScholaR from this commit"
+        env:
+          MSR_INTERNAL: required
+          GITHUB_PAT: ${{ secrets.DEPS_READ_TOKEN }}
+        run: $BUILD_EXEC bash packaging/linux/build.sh library
+      - name: "KIT-440: the reference BLAS and LAPACK selected for the bundle's R (after the library, as the oracle environment)"
+        run: $BUILD_EXEC bash packaging/linux/build.sh blas
+      - name: The version table against the laptop's lockfile
+        run: $BUILD_EXEC bash packaging/linux/build.sh versions
+      - name: Standalone Python with mofapy2 (hashes checked)
+        run: $BUILD_EXEC bash packaging/linux/build.sh python
+      - name: Pandoc ${{ env.PANDOC_VERSION }}
+        run: $BUILD_EXEC bash packaging/linux/build.sh pandoc
+      - name: DIAMOND (KIT-167; release asset and executable verified against inst/extdata/diamond-pin.tsv)
+        run: $BUILD_EXEC bash packaging/linux/build.sh diamond
+      - name: Assemble the bundle (run paths to the bundled libraries); remove R from its build prefix
+        run: $BUILD_EXEC bash packaging/linux/build.sh assemble
+      - name: "KIT-430: leave out what the application never reads, then import every bundled Python package"
+        id: prune
+        run: $BUILD_EXEC bash packaging/linux/build.sh prune
+      - name: Move the folder; the build container is removed
+        id: move
+        run: |
+          if [ -n "${BUILD_EXEC:-}" ]; then
+            docker rm -f msr-build > /dev/null
+            sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP" "$GITHUB_WORKSPACE"
+          fi
+          mkdir -p "$(dirname "$MOVED")"
+          mv "$BUNDLE" "$MOVED"
+          test ! -e "/opt/R/${R_VERSION}"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+      - name: Version stamp and third-party notices
+        id: stamp
+        run: |
+          set -o pipefail
+          version="$(sed -n 's/^Version: *//p' DESCRIPTION)"
+          test "$(node -p "require('./packaging/electron/package.json').version")" = "$version"
+          electron="$(node -p "require('./packaging/electron/package-lock.json').packages['node_modules/electron'].version")"
+          "$MOVED/bin/Rscript" --vanilla packaging/r/notices.R "$MOVED" . "$OUT/bundle-sources.tsv" packaging/electron/stamp "$electron" \
+            2>&1 | tee "$OUT/notices.log"
+          cat packaging/electron/stamp/VERSION.json
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+      - name: The Electron shell (directory target)
+        id: electron
+        working-directory: packaging/electron
+        run: |
+          mkdir -p build
+          cp ../../inst/shiny/www/MultiScholaR.png build/icon.png
+          mv "$MOVED" runtime
+          npm ci --no-audit --no-fund
+          npx electron-builder --linux dir --publish never
+          rm -rf runtime
+          ls -l dist/linux-unpacked
+      - name: The Linux archive (per-user install.sh, D2); the build's own copies are deleted
+        id: archive
+        run: |
+          name="MultiScholaR-${VERSION}"
+          stage="$RUNNER_TEMP/archive/$name"
+          mkdir -p "$stage" "$RUNNER_TEMP/dist"
+          mv packaging/electron/dist/linux-unpacked "$stage/app"
+          install -m 0755 packaging/linux/install.sh packaging/linux/uninstall.sh "$stage/"
+          cp packaging/linux/multischolar.desktop "$stage/"
+          cp packaging/electron/build/icon.png "$stage/multischolar.png"
+          cp packaging/electron/stamp/VERSION.json packaging/electron/stamp/THIRD-PARTY-NOTICES.txt "$stage/"
+          archive="$RUNNER_TEMP/dist/$name-linux-x86_64.tar.gz"
+          start=$(date +%s)
+          tar -C "$RUNNER_TEMP/archive" -czf "$archive" "$name"
+          (cd "$RUNNER_TEMP/dist" && sha256sum "$(basename "$archive")" > "$(basename "$archive").sha256")
+          {
+            echo "### Linux archive (ubuntu-22.04; built, installed and discarded in this job)"
+            echo '```'
+            echo "$(basename "$archive"): $(stat -c %s "$archive") bytes ($(( $(stat -c %s "$archive") / 1048576 )) MiB), packed in $(( $(date +%s) - start )) s"
+            echo "unpacked: $(du -sm "$stage" | cut -f1) MiB in $(find "$stage" -type f | wc -l) files"
+            cat "$archive.sha256"
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          rm -rf "$RUNNER_TEMP/archive" packaging/electron/dist
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+      - name: "Screen, window manager and tools"
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends xvfb xauth openbox xdotool wmctrl imagemagick x11-utils dbus libgtk-3-bin adwaita-icon-theme-full fonts-dejavu-core > /dev/null
+      - name: Install from the archive with install.sh
+        id: app
+        run: |
+          export XDG_DATA_HOME="$RUNNER_TEMP/scratch-install/share"
+          mkdir -p "$RUNNER_TEMP/unpack" "$XDG_DATA_HOME" "$RUNNER_TEMP/uxwork"
+          cd "$RUNNER_TEMP/unpack"; tar -xzf "$ARCHIVE"; ./MultiScholaR-*/install.sh
+          dest="$(echo "$XDG_DATA_HOME"/multischolar/*)"
+          rm -rf "$RUNNER_TEMP/unpack"
+          { echo "XDG_DATA_HOME=$XDG_DATA_HOME"; echo "UX_APP=$dest/multischolar"; echo "UX_APPDIR=$dest"; echo "UX_WORK=$RUNNER_TEMP/uxwork"; echo "UX_ARCHIVE=$ARCHIVE"; } >> "$GITHUB_ENV"
+      - name: "Probes in the installed application"
+        if: ${{ always() && steps.app.outcome == 'success' }}
+        timeout-minutes: 170
+        shell: bash
+        env:
+          NR_MODES: app
+        run: |
+          set +e
+          export UX_OUT="$GITHUB_WORKSPACE/ux-out/a1"; mkdir -p "$UX_OUT"
+          source .github/ux-desktop/display.sh 1920 1080
+          timeout -k 10 10000 dbus-run-session -- node .github/ux-desktop/routes.js "${{ matrix.route }}" || echo "ended with $?"
+          cat "$UX_OUT/pr.jsonl" || true
+      - name: "Check what will be uploaded"
+        if: ${{ always() }}
+        shell: bash
+        run: python3 -I .github/ux-desktop/guard.py ux-out
+      - name: "Upload pictures and logs"
+        if: ${{ always() && steps.app.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.route }}
+          path: ux-out/
+          retention-days: 7
+          if-no-files-found: ignore
