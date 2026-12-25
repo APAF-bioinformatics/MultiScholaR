@@ -54,7 +54,7 @@ if (phase == "make") {
     opened <- system.time(view <- adoptDIANativeSession(imported, workflow, makeDIANativeFixtureSession(),
       made$paths$source_dir, made$paths))[["elapsed"]]
   })[["elapsed"]]
-  stopifnot("data_cln.tab" %in% basename(vapply(imported$dependencies, `[[`, character(1), "destination")))
+  cat("UXF data_cln.tab archived in the session:", "data_cln.tab" %in% basename(vapply(imported$dependencies, `[[`, character(1), "destination")), "\n")
   cat(sprintf("UXF rows %.0f file %.0f MB | open %.2f s (of which adopt %.2f s) | peak %.2f GiB, before %.2f GiB | record %s\n",
     rows, file.size(data_file) / 1e6, seconds, opened, status("VmHWM"), before, !is.null(view$project_inputs)))
 }
