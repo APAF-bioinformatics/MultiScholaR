@@ -145,6 +145,8 @@ withSharedLipidQcShinyMocks <- function(captured,
         }
       }
     },
+    # The done marks' timer needs a live session; here it reads its value once.
+    reactivePoll = function(intervalMillis, session, checkFunc, valueFunc) function() valueFunc(),
     renderUI = function(expr) {
       eval(substitute(expr), parent.frame())
     },

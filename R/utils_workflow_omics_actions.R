@@ -33,8 +33,11 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
     delivered <- function() {
         run$index <- run$index + 1L
         if (run$index <= length(run$actions)) return(start())
-        # A step that saved has run since one was dropped, so that notice is no longer true.
-        if (!is_picture(list(actions = run$actions))) shiny::removeNotification("workflow_step_dropped")
+        # A step that saves has run since one was dropped, so that notice is no longer true.
+        if (isTRUE(run$dropped_told) && !is_picture(list(actions = run$actions))) {
+            run$dropped_told <- FALSE
+            shiny::removeNotification("workflow_step_dropped")
+        }
         done <- run$done
         run$actions <- NULL
         if (is.function(done)) done()
@@ -74,8 +77,10 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
                 queued <- run$queued
                 run$queued <- NULL
                 # Its own notice: a refusal is taken away once no step runs, and this is said when the step has just ended.
-                if (any(!vapply(queued, is_picture, logical(1)))) shiny::showNotification(workflowDroppedText(),
-                    id = "workflow_step_dropped", type = "warning", duration = NULL)
+                if (any(!vapply(queued, is_picture, logical(1)))) {
+                    run$dropped_told <- TRUE
+                    shiny::showNotification(workflowDroppedText(), id = "workflow_step_dropped", type = "warning", duration = NULL)
+                }
                 if (is.function(run$failed)) run$failed(error)
                 # KIT-082: what was waiting is dropped and told, so that a display does not wait for ever. The failure is not
                 # theirs, so a display asks again (`dropped`).
