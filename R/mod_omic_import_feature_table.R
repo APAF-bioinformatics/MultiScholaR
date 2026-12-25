@@ -1133,7 +1133,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         stop_with <- function(text) shiny::showNotification(text, type = "error", duration = NULL)
         # Process never does nothing without saying why.
         if (is.null(local_data$assay1_data)) return(stop_with("Choose a file first."))
-        if (!isTRUE(nzchar(id_col()))) return(stop_with("Choose the ID column first."))
+        if (!isTRUE(nzchar(id_col()))) return(stop_with(if (identical(input$vendor_format, "custom")) "Type or choose the ID column first." else
+            "Choose the ID column first."))
         # A file changed on disk since it was read is read again first, and nothing is imported yet.
         changed <- Filter(Negate(unchanged), slots)
         # A file that is gone cannot be read again: the page keeps what it has and nothing is imported.
