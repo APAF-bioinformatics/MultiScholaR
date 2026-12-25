@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: aude-lipid",
+  "label": "aude-lipid",
+  "package_commit": "52d818dff9b678e5b783d6c6a42f419d85492c19",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 180,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "lipid_canonical",
+    "MULTISCHOLAR_AUD_ONLY": "T,U,W"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
