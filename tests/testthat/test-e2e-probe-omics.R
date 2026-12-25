@@ -116,6 +116,8 @@ test_that("RNA", {
     if (!is.null(k)) {
       e2e_set_input_and_idle(driver, nm("ruv_k_rule"), "user", timeout = T_)
       e2e_set_input_and_idle(driver, nm("ruv_k_user"), k, timeout = T_)
+    } else if (!identical(design_id, "none")) {
+      e2e_set_input_and_idle(driver, nm("ruv_k_rule"), "num_sv_be", timeout = T_)
     }
     pr_clear(driver)
     e2e_click_testid(driver, "trx-norm-run", timeout = T_)
