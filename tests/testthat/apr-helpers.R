@@ -821,7 +821,20 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
   })
 })
 # ---- second round: projects and folders of earlier versions, folders of another omic ----
-.apr_fixture <- function(version, lane_id) { to <- file.path(tempdir(), paste0("fx-", version, "-", lane_id)); if (!dir.exists(to)) { dir.create(to); utils::untar(testthat::test_path("apr-fixtures", paste0(version, "-", lane_id, ".tar.gz")), exdir = to, tar = "internal") }; to } # folder/, project/<label>/, da.tsv
+.apr_branch <- c(v090 = "audit-designio-1225-o90", v091 = "audit-designio-1225-o91", v092 = "audit-designio-1225-o92", stag = "audit-designio-1225-ost")
+# the made-up project of `lane_id` as `version` writes it: folder/, project/<label>/, da.tsv. "head": the design folder only, from the
+# files beside this test. An earlier version is fetched (public repository) and its own app makes the project in its own process.
+.apr_fixture <- function(version, lane_id) {
+  to <- file.path(tempdir(), paste0("fx-", version, "-", lane_id)); if (dir.exists(to)) return(to)
+  if (identical(version, "head")) { dir.create(to); utils::untar(testthat::test_path("apr-fixtures", paste0(version, "-", lane_id, ".tar.gz")), exdir = to, tar = "internal"); return(to) }
+  pkg <- file.path(tempdir(), paste0("src-", version)); out <- file.path(tempdir(), paste0("made-", version, "-", lane_id)); dir.create(out)
+  if (!dir.exists(pkg)) withr::with_envvar(c(GIT_LFS_SKIP_SMUDGE = "1"), system2("git", c("clone", "-q", "--depth", "1", "--branch", .apr_branch[[version]], "https://github.com/APAF-bioinformatics/MultiScholaR.git", pkg)))
+  script <- tempfile(fileext = ".R"); writeLines(c("a <- commandArgs(trailingOnly = TRUE)", "suppressMessages(pkgload::load_all(a[[1L]], quiet = TRUE, export_all = TRUE, helpers = TRUE))", "testthat::test_file(a[[2L]], reporter = 'summary', stop_on_failure = FALSE)"), script)
+  said <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", script, pkg, file.path(pkg, "tests", "testthat", paste0("test-e2e-apr-proj-", gsub("_", "-", lane_id), ".R")), out), stdout = TRUE, stderr = TRUE))
+  cat("APR made by", version, ":", "\n"); cat(paste0("   ", substr(grep("APR", said, value = TRUE), 1, 330)), sep = "\n"); if (!any(grepl("project holds", said))) cat(utils::tail(said, 30), sep = "\n")
+  made <- file.path(out, "apr", lane_id); for (hidden in rev(list.files(made, pattern = "^DOT[.]", recursive = TRUE, include.dirs = TRUE))) file.rename(file.path(made, hidden), file.path(made, dirname(hidden), sub("^DOT", "", basename(hidden))))
+  file.rename(made, to); to
+}
 .apr_old_da <- function(fx) { f <- file.path(fx, "da.tsv"); if (file.exists(f)) utils::read.delim(f, check.names = FALSE) }
 .apr_old_values <- function(app, fx) { run <- as.character(.uxd_read(file.path(fx, "folder"), "design_matrix.tab")$Run); .apr_check_values(app$label, .apr_values(app$source_dir), .apr_values(file.path(fx, "folder")), stats::setNames(run, run)) }
 .apr_old_folder <- function(version, lane_id) test_that(paste("APRF", version, lane_id), {
@@ -847,7 +860,9 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
       got <- NULL; .apr_step(a, "run", got <- .apr_da(a, "old project")); old <- .apr_old_da(fx); if (!is.null(old) && !is.null(got)) .apr_compare(old, got, paste(a$label, "old version against the head, session")) }
     .apr_step(a, "import the project's own folder", { .apr_try_import(a, a$source_dir); .uxd_check_page(a, file.path(fx, "folder"), "own folder"); .apr_old_values(a, fx) })
     cat("APR", a$label, "design files changed by all this:", paste(.apr_differs(m, .apr_md5(a$source_dir)), collapse = ", "), "| config.ini:", .apr_ini(a), "| kept:", paste(list.files(a$source_dir, "^earlier"), collapse = ", "), "\n")
-    .apr_step(a, "rename, swap and save", { map <- .uxd_rename_and_swap(a); .apr_save_any(a, "after rename and swap in the old project"); .apr_check_values(paste(a$label, "after rename and swap:"), .apr_values(a$source_dir), .apr_values(file.path(fx, "folder")), map) })
+    .apr_step(a, "change the design and save", { .uxd_tab(a); run <- as.character(.uxd_read(a$source_dir, "design_matrix.tab")$Run); map <- stats::setNames(run, run)
+      if (omic == "proteomics") { map <- .uxd_rename_and_swap(a); .apr_save_any(a, "after rename and swap in the old project") }; want <- .apr_swap_groups(a); .apr_save_any(a, "after the exchange of groups in the old project")
+      .apr_check_values(paste(a$label, "after the changes:"), .apr_values(a$source_dir), .apr_values(file.path(fx, "folder")), map); .apr_check_groups(paste(a$label, "after the changes:"), a$source_dir, want) })
   }); expect_true(TRUE)
 })
 .apr_page <- function(app) { .uxd_tab(app); t <- .uxd_table(app); if (is.null(t)) "empty" else paste(t$Run, t$group, collapse = "; ") }
