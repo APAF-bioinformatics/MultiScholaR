@@ -375,7 +375,8 @@ FormatMethodDetails <- function(numbers) {
   } else if (identical(as.character(norm_method), "none")) "No between-sample normalisation was applied." else
     glue::glue("Between-sample normalisation was performed using the '{norm_method}' method from the 'limma' R package (Ritchie et al., 2015).")
   # KIT-236 (B6), KIT-434: when the record holds the block or the averaging, it is stated.
-  replicate_text <- if (nzchar(ReportBlockClause(numbers, per_assay = FALSE))) {
+  # KIT-434 text describes the differential analysis' model: nothing without a result
+  replicate_text <- if (get0("da_present", ifnotfound = TRUE) && nzchar(ReportBlockClause(numbers, per_assay = FALSE))) {
     paste0("**Technical replicates**\n\n", trimws(ReportBlockClause(numbers, per_assay = FALSE)), "\n\n") # KIT-434: block or averaged
   } else ""
   
@@ -423,10 +424,13 @@ FormatMethodDetails <- function(numbers) {
       "To account for unwanted variation, RUV-III (Molania et al., 2019) was fitted on the quantified protein matrix ",
       "using a set of endogenous negative control proteins chosen by a negative-control sweep ({numbers$ruvcov_percentage}% of ",
       "proteins, {numbers$ruvcov_control_count} controls; replicate structure: {numbers$ruvcov_replicate_structure}). ",
-      if (identical(numbers$ruvcov_mode, "correction"))
-        "The quantified log2 matrix was corrected by RUV-III with the {numbers$ruvcov_k} estimated factor(s) of unwanted variation (Y - W alpha) and the corrected matrix was carried into the differential abundance model; the DPC standard errors and observation counts were kept as quantified; no W terms entered the model." else
-        "The {numbers$ruvcov_k} estimated factor(s) of unwanted variation (W) were appended to the design as covariates of the differential abundance model; the protein matrix itself was not corrected (the RUV-adjusted matrix is used for quality-control plots only).") else
-      "RUV-III was not run on this dataset (no covariates of unwanted variation were added to the model)."
+      if (identical(numbers$ruvcov_mode, "correction")) {
+        if (get0("da_present", ifnotfound = TRUE)) "The quantified log2 matrix was corrected by RUV-III with the {numbers$ruvcov_k} estimated factor(s) of unwanted variation (Y - W alpha) and the corrected matrix was carried into the differential abundance model; the DPC standard errors and observation counts were kept as quantified; no W terms entered the model." else
+          "The quantified log2 matrix was corrected by RUV-III with the {numbers$ruvcov_k} estimated factor(s) of unwanted variation (Y - W alpha); the DPC standard errors and observation counts were kept as quantified."
+      } else if (get0("da_present", ifnotfound = TRUE)) "The {numbers$ruvcov_k} estimated factor(s) of unwanted variation (W) were appended to the design as covariates of the differential abundance model; the protein matrix itself was not corrected (the RUV-adjusted matrix is used for quality-control plots only)." else
+        "{numbers$ruvcov_k} factor(s) of unwanted variation (W) were estimated; the protein matrix itself was not corrected (the RUV-adjusted matrix is used for quality-control plots only).") else
+      if (get0("da_present", ifnotfound = TRUE)) "RUV-III was not run on this dataset (no covariates of unwanted variation were added to the model)." else
+        "RUV-III was not run on this dataset."
   } else {
   # KIT-227: the RUV sentence states what was run, by the recorded state: applied, not applied or not recorded (the
   # record's outcome, else the file's sections); the mode (the record's ruv_mode, else the file's separation metric),
@@ -822,6 +826,17 @@ table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{r
 .trim = FALSE))
   }
   
+  if (isTRUE(numbers$record_missing)) {
+    return(glue::glue("
+DIFFERENTIAL ABUNDANCE ANALYSIS
+
+Differential abundance analysis of proteins was performed for the comparisons defined in the contrast table. The test that was used, the model that was fitted, the false discovery rate method and the cutoffs are not recorded for this analysis.
+
+{volcano_text} Full details of all proteins are provided in the supplementary results
+table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{residual_df_text}",
+.trim = FALSE))
+  }
+
   glue::glue("
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
@@ -1018,6 +1033,12 @@ FormatGOEnrichment <- function(numbers, findings = "") {
       "proteins and may be unstable.")
   }
   
+  # Without the record the settings of the enrichment run are not known: none is stated.
+  if (isTRUE(numbers$record_missing)) {
+    parameter_bullets <- "• The fold-change cutoff, the enrichment cutoff and the background are not recorded."
+    enrichment_tool_text <- "The enrichment tool, the term family and the significance rule are not recorded for this analysis."
+  }
+
   glue::glue("
 GO ENRICHMENT ANALYSIS
 
@@ -1488,7 +1509,8 @@ AnalyzeSamples <- function(design_matrix, study_params) {
     # KIT-129 sixth pass item 6: a new RUV design's methods sentence, from the study parameters' section
     # "Unwanted variation (RUV)" (absent for today's design, whose text is unchanged)
     ruv_design_methods <- safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL)
-    if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- ruv_design_methods
+    if (!(isTRUE(params_extracted$record_complete) && isFALSE(params_extracted$ruv_applied)) && is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- if (get0("da_present", ifnotfound = TRUE)) ruv_design_methods else
+      MultiScholaR:::reportRuvDesignWithoutDa(ruv_design_methods)
     
     list( numbers = final_numbers, table = group_summary )
   }, error = function(e) {
@@ -1555,8 +1577,10 @@ Main <- function() {
             identical(analysis_results$numbers$ruvcov_mode, "none") || isTRUE(suppressWarnings(as.numeric(ruvcov_k[[1L]])) == 0))
           FormatResults(correlation_data, ruv_applied = FALSE, limpa_norm = limpa_norm) else
           FormatResults(correlation_data, limpa_norm = limpa_norm, ruv_column = if (identical(analysis_results$numbers$ruvcov_mode, "correction"))
-            "after RUV-III correction (the corrected matrix entered the differential abundance model), applied after the sample-correlation filter" else
-            "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only; the differential abundance model carried the RUV-III factors as covariates)")
+            (if (get0("da_present", ifnotfound = TRUE)) "after RUV-III correction (the corrected matrix entered the differential abundance model), applied after the sample-correlation filter" else
+              "after RUV-III correction, applied after the sample-correlation filter") else
+            (if (get0("da_present", ifnotfound = TRUE)) "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only; the differential abundance model carried the RUV-III factors as covariates)" else
+              "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only)"))
       } else FormatResults(correlation_data, ruv_applied = analysis_results$numbers$ruv_applied %||% NA,
         ruv_column = "after RUVIII-C correction",
         norm_method = analysis_results$numbers$normalisation_method %||% NA),
@@ -1571,7 +1595,7 @@ Main <- function() {
   )
   # No differential analysis result (refused, never run, or removed by a new import, an undo or a new normalisation).
   if (!get0("da_present", ifnotfound = TRUE)) {
-    report_content$content$de_details <- MultiScholaR:::reportNoDaText()
+    report_content$content$de_details <- MultiScholaR:::reportNoDaText(current_project_paths$source_dir)
     report_content$content$go_enrichment <- ""
     report_content$content$stringdb_enrichment <- ""
   }

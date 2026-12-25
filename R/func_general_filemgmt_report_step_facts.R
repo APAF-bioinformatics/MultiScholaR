@@ -212,26 +212,53 @@ reportNormalisedStageText <- function(method) {
 
 #' Whether the project holds a differential analysis result: the record's differential analysis block, or a result table
 #' of the analysis in its folder (an older project has tables and no record).
+#' A readable record decides alone.
 #' @param source_dir The omic's source directory. @param paths The omic's project folders. @param omic_type The omic.
 #' @return TRUE or FALSE; TRUE when the folders are not known.
 #' @noRd
 reportHasDa <- function(source_dir, paths, omic_type) {
     if (is.null(source_dir) || is.null(paths$da_output_dir)) return(TRUE)
-    record <- file.path(source_dir, "analysis_record.json")
-    block <- if (file.exists(record)) tryCatch(
-        jsonlite::read_json(record, simplifyVector = FALSE)$analyses$differential_abundance,
+    path <- file.path(source_dir, "analysis_record.json")
+    record <- if (file.exists(path)) tryCatch(jsonlite::read_json(path, simplifyVector = FALSE),
         error = function(e) {
             logger::log_warn(logger::skip_formatter(paste("The analysis record could not be read:", conditionMessage(e))))
             NULL
         })
-    !is.null(block) || workflowSummaryHasDaResults(paths, omic_type)
+    if (!is.null(record)) {
+        da <- record$analyses$differential_abundance
+        # a run in which every comparison was refused holds no result
+        return(!is.null(da) && !(length(da$failures) && !length(da$results)))
+    }
+    workflowSummaryHasDaResults(paths, omic_type)
+}
+
+#' The methods text of an unwanted-variation design without the sentences on a differential model and its test.
+#' @param text The study parameters' "Methods text". @return The text.
+#' @noRd
+reportRuvDesignWithoutDa <- function(text) {
+    sub(" and included as covariates in the differential model.*?Test: [^.]*[.]", ".", text, perl = TRUE)
 }
 
 #' What a report says in place of its differential analysis when the project holds none.
-#' @return One paragraph.
+#' @param source_dir The omic's source directory, or NULL.
+#' @return One paragraph, followed by one for each comparison the record lists as not tested.
 #' @noRd
-reportNoDaText <- function() paste("No differential analysis result is in this project. To include one, run the",
-    "differential analysis, copy the results to the publication directory and generate the report again.")
+reportNoDaText <- function(source_dir = NULL) {
+    text <- paste("No differential analysis result is in this project. To include one, run the",
+        "differential analysis, copy the results to the publication directory and generate the report again.")
+    path <- if (!is.null(source_dir)) file.path(source_dir, "analysis_record.json")
+    da <- if (length(path) && file.exists(path)) tryCatch(jsonlite::read_json(path, simplifyVector = FALSE)$analyses$differential_abundance,
+        error = function(e) NULL)
+    refused <- vapply(da$model$not_estimable, function(item) {
+        sprintf("The comparison %s was not tested: %s.", as.character(item$comparison), as.character(item$reason))
+    }, character(1L))
+    failed <- unlist(lapply(da$failures, function(item) {
+        error <- as.character(unlist(item$error))
+        ifelse(startsWith(error, "The comparison "), error,
+            sprintf("The comparison %s (assay %s) was not tested: %s", item$contrast, item$assay, error))
+    }))
+    paste(c(text, unique(c(refused, failed))), collapse = "\n\n")
+}
 
 #' What is said of the batch-effect checks when the record does not show which were run.
 #' @noRd

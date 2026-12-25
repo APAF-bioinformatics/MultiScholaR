@@ -192,7 +192,7 @@ cat(paste0("Below the PCA and RLE plots, the figure above shows the unwanted fac
 ## Differential expression
 
 ```{r de-counts, results = "asis"}
-if (!get0("da_present", ifnotfound = TRUE)) cat(MultiScholaR:::reportNoDaText(), "\n\n")
+if (!get0("da_present", ifnotfound = TRUE)) cat(MultiScholaR:::reportNoDaText(current_project_paths$source_dir), "\n\n")
 tables <- if (get0("da_present", ifnotfound = TRUE)) list.files(summary_file("Publication_tables"), pattern = "^de_results_.+\\.csv$", full.names = TRUE)
 for (path in tables) {
   de <- utils::read.csv(path, check.names = FALSE)
