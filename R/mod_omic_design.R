@@ -158,8 +158,7 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
 
     # "Undo changes since the last save" in the builder reads the saved design from here.
     session$userData[[paste0("omics_design_saved_", config$shell$omic_type)]] <- function() {
-        shiny::isolate(list(design_matrix = workflow_data$design_matrix, contrasts_tbl = workflow_data$contrasts_tbl,
-            config_list = workflow_data$config_list))
+        omicsDesignSavedState(workflow_data)
     }
     builder_results <- plugins$builder(workflow_data, config, design_imported)
     registerOmicsDesignControlList(input, output, session, workflow_data, config)
@@ -195,6 +194,28 @@ registerOmicsDesignControlList <- function(input, output, session, workflow_data
     invisible(NULL)
 }
 
+#' The saved design as "Undo changes since the last save" reads it, with its rename record and the current mapping.
+#' @noRd
+omicsDesignSavedState <- function(workflow_data) {
+    shiny::isolate(list(design_matrix = workflow_data$design_matrix, contrasts_tbl = workflow_data$contrasts_tbl,
+        config_list = workflow_data$config_list, record = workflow_data$design_renames,
+        mapping = workflow_data$column_mapping))
+}
+
+#' The saved design the builder starts from: its runs as the current data names them (M3). NULL, and said, when the
+#' saved names cannot be matched to the samples.
+#' @noRd
+omicsDesignPrefillDesign <- function(workflow_data, notify = shiny::showNotification) {
+    design <- workflow_data$design_matrix
+    shown <- omicsDesignSavedOnTables(design, workflow_data$design_renames, workflow_data$column_mapping)
+    if (is.null(shown) && !is.null(design)) {
+        notify(paste("The saved design was not filled in: this project does not record which sample each saved name",
+            "belongs to. Open the saved design folder with Import Existing Design, or assign the groups again."),
+            id = "design_not_filled", type = "warning", duration = NULL)
+    }
+    shown
+}
+
 #' The design tab's plugins by its configuration: the import plugin (`design_import$plugin`), the
 #' builder (`data_adapter`), the commit's observer (`commit`) and the previews. Proteomics'
 #' (`proteomics`, `dia_long`, `prot_hook`) are `protDesignServerPlugins()`'.
@@ -215,8 +236,9 @@ omicsDesignServerPlugins <- function(config) {
                     data_tbl = function() getWorkflowOmicsBusTables(workflow_data, "data_tbl"),
                     config_list = shiny::reactive(workflow_data$config_list),
                     column_mapping = shiny::reactive(workflow_data$column_mapping),
-                    existing_design_matrix = shiny::reactive(workflow_data$design_matrix),
-                    existing_contrasts = shiny::reactive(workflow_data$contrasts_tbl),
+                    existing_design_matrix = shiny::reactive(omicsDesignPrefillDesign(workflow_data)),
+                    existing_contrasts = shiny::reactive(if (!is.null(omicsDesignPrefillDesign(workflow_data,
+                        function(...) NULL))) workflow_data$contrasts_tbl),
                     state_owner = function() shiny::isolate(workflow_data$state_manager), config = config,
                     design_imported = design_imported)
             },

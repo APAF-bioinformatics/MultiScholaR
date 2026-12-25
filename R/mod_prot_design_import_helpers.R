@@ -197,7 +197,7 @@ abortProtDesignNoRecordedType <- function() {
 #' @noRd
 protDesignImportKeptFields <- c("design_matrix", "data_cln", "contrasts_tbl", "config_list", "taxon_id", "organism_name",
   "aa_seq_tbl_final", "fasta_metadata", "uniprot_dat_cln", "column_mapping",
-  "ruv_control_list")
+  "ruv_control_list", "design_renames")
 
 #' @noRd
 snapshotProtDesignImportState <- function(workflowData) {
@@ -550,6 +550,8 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     taxonId = taxonId,
     organismName = organismName
   )
+  # The folder's record of which imported sample each name is (NULL for a folder without one).
+  workflowData$design_renames <- omicsDesignFolderRenames(importArtifacts$importPath)
 
   # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
   if (!is.null(importedArtifacts$importedControlList)) workflowData$ruv_control_list <- importedArtifacts$importedControlList

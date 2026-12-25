@@ -502,7 +502,7 @@ omicDaPreflight <- function(workflowData, current, contrasts, settings, da, bind
 #' @noRd
 executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settings, contrastsTbl, da, binding) {
     tryCatch({
-        contrasts <- if (is.null(da$contrast_entries)) contrastsTbl else da$contrast_entries(contrastsTbl)
+        contrasts <- if (is.null(da$contrast_entries)) contrastsTbl else da$contrast_entries(contrastsTbl, workflowData$design_matrix$group)
         manager <- workflowData$state_manager
         source <- getWorkflowStateReference(manager, tab$current_state_name)
         # The formula fitted is recorded for the configuration and config.ini (not transcriptomics, whose model is derived).

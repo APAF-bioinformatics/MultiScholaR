@@ -164,16 +164,18 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
     writeLines(assayNames, paths$assay_manifest)
     logger::log_info(sprintf("Saved assay manifest with %d assays: %s", length(assayNames),
         paste(assayNames, collapse = ", ")))
+    record <- omicsDesignRenameRecord(columnMapping)
     if (!is.null(columnMapping)) {
         paths$column_mapping <- file.path(sourceDir, "column_mapping.json")
         # The folder's tables carry the new names; the renames belong to the session, whose imported tables do not.
-        columnMapping$sample_renames <- NULL
+        columnMapping[c("sample_renames", "folder_renames", "folder_unknown")] <- NULL
         jsonlite::write_json(columnMapping, paths$column_mapping, auto_unbox = TRUE)
     }
     paths$manifest <- file.path(sourceDir, "manifest.json")
     jsonlite::write_json(c(list(data_path = "assay_manifest.txt", design_matrix_path = "design_matrix.tab",
         contrast_strings_path = "contrast_strings.tab", column_mapping_path = "column_mapping.json"),
-        omicsDesignGroupOrderEntry(results)), paths$manifest, auto_unbox = TRUE, pretty = TRUE)
+        omicsDesignGroupOrderEntry(results), omicsDesignManifestRenames(record)), paths$manifest,
+        auto_unbox = TRUE, pretty = TRUE)
     # KIT-359: the supplied RUV control list is recorded with the design.
     writeOmicsDesignControlList(sourceDir, results)
     if (!is.null(configList)) {
@@ -222,6 +224,7 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         omicsDesignRefuse(paste(sprintf("Invalid %s design:", design$label_lower),
             paste(preflight$errors, collapse = "; ")))
     }
+    workflowData$design_renames <- omicsDesignRenameRecord(columnMapping)
     workflowData$design_matrix <- results$design_matrix
     if (!is.null(results$sample_renames)) workflowData$column_mapping <- columnMapping
     # KIT-312 (section C): the supplied RUV control list is a design-tab field (a result without one leaves the bus's).
@@ -604,8 +607,13 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         inferOmicsDesignImportMapping(assayList, designMatrix, config)
     }
     # A folder's tables already carry the names its design was saved with: a rename record in it is not applied again.
-    columnMapping$sample_renames <- NULL
-    list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames, assay_list = assayList,
+    columnMapping[c("sample_renames", "folder_renames", "folder_unknown")] <- NULL
+    record <- omicsDesignFolderRenames(importPath)
+    if (is.null(record)) {
+        columnMapping$folder_unknown <- TRUE
+        record <- list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
+    } else if (length(record$renames)) columnMapping$folder_renames <- as.list(record$renames)
+    list(design_renames = record, config_list = configList, design_matrix = designMatrix, assay_names = assayNames, assay_list = assayList,
         column_mapping = columnMapping, contrasts_tbl = readOmicsDesignImportContrasts(files$contrasts),
         design_file = files$design, ruv_control_list = readOmicsDesignControlList(importPath),
         group_order = readOmicsDesignGroupOrder(importPath))
@@ -659,6 +667,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         writeOmicsDaFormulaIni(sourceDir, imported$config_list, create = TRUE)
     }
     workflowData$column_mapping <- imported$column_mapping
+    workflowData$design_renames <- imported$design_renames
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
     # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).

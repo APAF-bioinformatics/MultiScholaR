@@ -524,7 +524,8 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
             text <- switch(as.character(table$selected), technical_replicates = table$texts[["default_technical_replicates"]],
                 batch_in_model = table$texts[["default_batch_in_model"]], supplied_controls = NULL, table$texts[["default_none"]])
             # G3-07: whether the batch the user entered is in the test, for the approach selected.
-            used <- omicNormRuvBatchUseNote(table, input$ruv_design %||% table$selected)
+            used <- omicNormRuvBatchUseNote(table, input$ruv_design %||% table$selected,
+                formula = !identical(names(design$tables), "genes"))
             if (is.null(used)) return(if (!is.null(text)) shiny::helpText(text))
             shiny::tagList(if (!is.null(text)) shiny::helpText(text), shiny::helpText(used))
         })
@@ -561,11 +562,12 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
 #' @param table The marked table shown (the batch options are in it only when the design declares a batch).
 #' @param selected The selected approach's id.
 #' @noRd
-omicNormRuvBatchUseNote <- function(table, selected) {
+omicNormRuvBatchUseNote <- function(table, selected, formula = TRUE) {
     ids <- c("batch_in_model", "groups_all_features_batch")
     if (any(vapply(table$options, \(option) option$id %in% ids, NA))) {
         if (checkmate::test_string(selected) && selected %in% ids) return(NULL)
-        return("You entered a batch, but the approach selected here does not use it, unless your formula contains it.")
+        return(paste0("You entered a batch, but the approach selected here does not use it",
+            if (formula) ", unless your formula contains it", "."))
     }
     # Only the TMT table opens on the batch.
     if (is.null(table$selected_with_batch) || !omicGuiRuvBatchOptionsEnabled()) return(NULL)

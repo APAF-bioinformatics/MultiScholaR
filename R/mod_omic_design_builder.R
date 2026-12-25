@@ -353,6 +353,14 @@ omicsDesignDiaLongAdapter <- function() {
             list(designMatrix = renamed$designMatrix, assayList = renamed$dataCln, sampleNames = sampleNames)
         },
         rename_refusal = protDesignRenameRefusal,
+        # The long table's column names are taken too: a sample of that name stops the save.
+        other_columns = function(tables) {
+            if (!isSavedWorkflowReference(tables)) return(names(tables))
+            scope <- newWorkflowTableReadScope(getDIAActiveManager()$.context$store, tables, reader = "arrow",
+                metadata_only = TRUE)
+            on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
+            scope$metadata$columns
+        },
         reset_toast = protDesignResetToast,
         announce = TRUE,
         assign_metadata = applyProtDesignMetadataAssignment,
@@ -614,11 +622,13 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     })
     shiny::observeEvent(input$confirm_reset, {
         scope <- input$reset_scope
-        adapter$scope(function() resetOmicsDesignBuilder(scope,
+        refused <- adapter$scope(function() resetOmicsDesignBuilder(scope,
             function() adapter$imported(initialState, dataTbl, configList, columnMapping), state$saved_design(), state,
             adapter, function(value) shiny::updateTextInput(session, "formula_string", value = value)))
         shiny::removeModal()
-        shiny::showNotification(adapter$reset_toast(scope), type = "message")
+        if (is.character(refused)) {
+            shiny::showNotification(refused, type = "error", duration = NULL)
+        } else shiny::showNotification(adapter$reset_toast(scope), type = "message")
     })
     # KIT-351: the guard is outermost, so an error entering or leaving the owner's scope is caught too.
     shiny::observeEvent(input$save_results, runOmicsDesignGuardedSave(function() adapter$scope(function() {
@@ -649,7 +659,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             return(NULL)
         }
         # G2-12: the renamed sample columns are saved with the design (wide tables; the long table is renamed itself).
-        if (!is.null(finalResult$data_cln) && (length(state$renames()) || length(columnMapping()$sample_renames))) {
+        if (length(state$renames()) || length(columnMapping()$sample_renames)) {
             finalResult$sample_renames <- state$renames()
         }
         setResult(finalResult)

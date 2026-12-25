@@ -24,10 +24,82 @@ omicsDesignComposeRenames <- function(renames, renameMap) {
     renames[names(renames) != renames]
 }
 
+#' The record a saved design carries (B3, M3): which imported name each renamed sample has. It is kept on the bus beside
+#' the design (`design_renames`), so that a later import does not lose it, and in the exported session and design folder.
+#' @param mapping The column mapping of the tables the design was made on.
+#' @param renames Named character vector, those tables' name -> saved name; NULL reads the mapping's `sample_renames`.
+#' @return A list: `renames` (imported name -> saved name, possibly empty) and `from_original` (FALSE when the tables came
+#'   from a design folder that records no names, so that the imported names are not known).
+#' @noRd
+omicsDesignRenameRecord <- function(mapping, renames = NULL) {
+    record <- omicsDesignComposeRenames(unlist(mapping$folder_renames), unlist(renames %||% mapping$sample_renames))
+    if (!length(record)) record <- stats::setNames(character(0), character(0))
+    list(renames = record, from_original = !isTRUE(mapping$folder_unknown))
+}
+
+#' Whether a saved design can be matched to the tables of `mapping` for certain.
+#' @noRd
+omicsDesignRecordKnown <- function(record, mapping) {
+    !is.null(record) && (isTRUE(record$from_original) || isTRUE(mapping$folder_unknown))
+}
+
+#' A saved design's runs under the names the current tables use, through its record, never by name alone. Without a
+#' record the design is returned as it is; with one that cannot be matched to these tables, NULL.
+#' @noRd
+omicsDesignSavedOnTables <- function(design, record, mapping) {
+    if (!is.data.frame(design) || is.null(record)) return(design)
+    if (!omicsDesignRecordKnown(record, mapping)) return(NULL)
+    through <- function(names_now, map) {
+        hit <- match(names_now, names(map))
+        names_now[!is.na(hit)] <- unname(map)[hit[!is.na(hit)]]
+        names_now
+    }
+    renames <- record$renames
+    runs <- through(as.character(design$Run), stats::setNames(as.character(names(renames)), as.character(renames)))
+    runs <- through(through(runs, unlist(mapping$folder_renames)), unlist(mapping$sample_renames))
+    if (!identical(runs, as.character(design$Run))) design$Run <- runs
+    design
+}
+
+#' The renames that give the current tables' samples the names the design was saved with.
+#' @noRd
+omicsDesignRestoreRenames <- function(record, mapping) {
+    folder <- unlist(mapping$folder_renames)
+    omicsDesignComposeRenames(stats::setNames(as.character(names(folder)), as.character(folder)), record$renames)
+}
+
+#' What "Undo changes since the last save" says when the saved names cannot be matched to the samples.
+#' @noRd
+omicsDesignRestoreRefusal <- function() {
+    paste("The last save was not restored: this project does not record which sample each saved name belongs to.",
+        "Open the saved design folder with Import Existing Design.")
+}
+
+#' The `manifest.json` entry of a design folder: the record, when the imported names are known.
+#' @noRd
+omicsDesignManifestRenames <- function(record) {
+    if (!isTRUE(record$from_original)) return(list())
+    list(sample_renames = as.list(record$renames))
+}
+
+#' The record a design folder holds, or NULL.
+#' @noRd
+omicsDesignFolderRenames <- function(importPath) {
+    if (!length(importPath)) return(NULL)
+    path <- file.path(importPath, "manifest.json")
+    if (!file.exists(path)) return(NULL)
+    manifest <- tryCatch(jsonlite::read_json(path), error = function(e) NULL)
+    if (!"sample_renames" %in% names(manifest)) return(NULL)
+    renames <- unlist(manifest$sample_renames)
+    list(renames = stats::setNames(as.character(renames), as.character(names(renames))), from_original = TRUE)
+}
+
 #' Why a rename cannot use these new names: a column of the data that is not a sample already has one. NULL when fine.
 #' @noRd
 omicsDesignColumnNameRefusal <- function(designMatrix, renameMap, columns) {
-    taken <- intersect(unname(renameMap), setdiff(columns, as.character(designMatrix$Run)))
+    # Upper and lower case count as the same name: the analysis cannot tell such columns apart.
+    others <- tolower(setdiff(columns, as.character(designMatrix$Run)))
+    taken <- unname(renameMap)[tolower(unname(renameMap)) %in% others]
     if (!length(taken)) return(NULL)
     # DRAFT wording for the owner.
     sprintf("This rename was not applied. %s is the name of another column in your data: choose another name.",
@@ -123,6 +195,17 @@ resetOmicsDesignBuilder <- function(scope, imported, saved, state, adapter, upda
         state$snapshots())
     snapshot <- if (length(snapshot)) snapshot[[length(snapshot)]]
     renames <- if (is.null(snapshot)) initial$renames %||% character(0) else snapshot$renames
+    # B3: without a design saved in this builder, the names come from the saved design's record, never from the names
+    # themselves. A reader without a `record` entry is a builder used without the design tab.
+    if (is.null(snapshot) && "record" %in% names(saved)) {
+        runs <- as.character(initial$design_matrix$Run)
+        if (!omicsDesignRecordKnown(saved$record, saved$mapping)) return(omicsDesignRestoreRefusal())
+        renames <- omicsDesignRestoreRenames(saved$record, saved$mapping)
+        renames <- renames[names(renames) %in% runs]
+        after <- runs
+        after[match(names(renames), runs)] <- unname(renames)
+        if (anyDuplicated(after)) return(omicsDesignRestoreRefusal())
+    }
     # The tables: the imported ones under the names the save used.
     state$data_cln(initial$data_reference %||% initial$data_cln)
     renamed <- omicsDesignRenameAll(initial$design_matrix,

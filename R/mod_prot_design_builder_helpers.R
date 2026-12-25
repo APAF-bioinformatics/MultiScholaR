@@ -14,7 +14,7 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
     data_path = "data_cln.tab",
     design_matrix_path = "design_matrix.tab",
     contrast_strings_path = "contrast_strings.tab"
-  ), omicsDesignGroupOrderEntry(results))
+  ), omicsDesignGroupOrderEntry(results), omicsDesignManifestRenames(shiny::isolate(workflowData$design_renames)))
   jsonlite::write_json(manifestData, manifestPath, auto_unbox = TRUE, pretty = TRUE)
   # KIT-359: the supplied RUV control list is recorded with the design.
   writeOmicsDesignControlList(sourceDir, results)
@@ -41,6 +41,8 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
 }
 
 hydrateProtDesignBuilderResults <- function(results, workflowData) {
+  workflowData$design_renames <- omicsDesignRenameRecord(shiny::isolate(workflowData$column_mapping),
+    results$sample_renames)
   workflowData$design_matrix <- results$design_matrix
   # KIT-312 (section C): the supplied RUV control list is a design-tab field.
   if ("ruv_control_list" %in% names(results)) workflowData$ruv_control_list <- omicsDesignControlIds(results$ruv_control_list)
@@ -218,6 +220,8 @@ runProtDesignBuilderObserverShell <- function(
   formula <- if (identical(verdict, "unchanged")) omicsDesignFormulaChange(manager, workflowData, results$config_list)
   runOmicsDesignResaveGate(session, verdict, later, commit = commit, unchanged = function() {
     applyOmicsDesignUnchanged(workflowData, results, "differential_expression", quiet = !is.null(formula))
+    workflowData$design_renames <- omicsDesignRenameRecord(shiny::isolate(workflowData$column_mapping),
+      results$sample_renames)
     sourceDir <- experimentPaths$source_dir
     if (!is.null(sourceDir) && dir.exists(sourceDir)) {
       tryCatch(persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir),
