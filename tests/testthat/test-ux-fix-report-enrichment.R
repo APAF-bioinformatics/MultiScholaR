@@ -48,6 +48,8 @@ uxrReport <- function(template, method, tables = list(), ran = TRUE) {
         dir.create(folder, recursive = TRUE, showWarnings = FALSE)
     }
 
+    # Declared edit: an enrichment follows a differential analysis, so the project holds its result table.
+    file.create(file.path(paths$da_output_dir, "da_proteins_long_annot.xlsx"))
     readr::write_tsv(design, file.path(paths$source_dir, "design_matrix.tab"))
     writeLines(c("Study Parameters", "================", "", "Basic Information:", "-----------------",
         "Workflow Name: uxr", "Description: enrichment text", "", "Workflow Parameters:", "-------------------", "",
