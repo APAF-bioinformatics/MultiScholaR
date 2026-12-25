@@ -1,0 +1,30 @@
+{
+ "requested_by": "UX fix round two, import-omics: the files the second-file button can reach, on the lane",
+ "label": "fix2-io-b-d9f770a6",
+ "package_commit": "d9f770a672d6d1073398bc18aec8bf88f5af5349",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-fix2-import-omics-app.R",
+  "test-ux-fix2-import-omics.R",
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R",
+  "test-gui-entry-transcriptomics.R",
+  "test-kit342-app-shell.R"
+ ],
+ "shards": 7,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
