@@ -1,0 +1,26 @@
+{
+  "requested_by": "Third audit of sample types: pooled runs as technical replicates; RNA without marks, against staging",
+  "label": "auditsrc-tech-fc2403ebb",
+  "package_commit": "fc2403ebbebfa35866f5f19faef31b24aa6bcf87",
+  "base_commit": "fba78f4c5a631a7d80525b92c91e8088c757b1db",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-src-tech.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 110,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
