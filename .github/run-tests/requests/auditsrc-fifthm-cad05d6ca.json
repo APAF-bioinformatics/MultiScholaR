@@ -1,0 +1,26 @@
+{
+  "requested_by": "independent audit of ux-fix2-samplerole-c-1224: remembered answer over a second data set",
+  "label": "auditsrc-fifthm-cad05d6ca",
+  "package_commit": "cad05d6caae9b1eeb78248abede0d73fae5872a6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-src-builder3.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 110,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
