@@ -263,6 +263,7 @@ test_that("an unreadable file leaves nothing of the earlier file to be imported 
             session$setInputs(assay1_file_std = upload(bad), process_import = 2)
         })))
         expect_identical(imported, good, info = omic)
+        expect_false(any(grepl("vroom", messages[startsWith(messages, "Nothing was imported")])), info = omic)
         expect_match(messages[[length(messages)]], "Nothing was imported: the chosen file could not be read", fixed = TRUE,
             info = omic)
     }

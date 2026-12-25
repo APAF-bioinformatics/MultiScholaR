@@ -713,7 +713,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     shiny::observeEvent(input$process_import, {
         if (is.null(local_data$assay1_data) && !is.null(local_data$preview_error)) {
             shiny::showNotification(paste0("Nothing was imported: the chosen file could not be read (",
-                sub("[[:space:]]*[.]?[[:space:]]*$", "", local_data$preview_error), "). Choose another file."),
+                sub("[[:space:].]*(\n.*)?$", "", cli::ansi_strip(iconv(local_data$preview_error, "UTF-8", "UTF-8", sub = "?"))), "). Choose another file."),
                 type = "error", duration = NULL)
             return(invisible(NULL))
         }
