@@ -189,7 +189,30 @@ make_old <- function(ref, how) {
   keep
 }
 
+# protein groups of two accessions whose choice in Accession Cleanup depends on the FASTA file; the checkout is the runner's own copy
+rank_fasta <- function(changed) {
+  folder <- file.path(h$.e2e_fixture_root(), lane$fixture_dir); file <- file.path(folder, lane$fasta_file)
+  if (is.null(rank_base)) rank_base <<- readLines(file, warn = FALSE)
+  lines <- rank_base
+  for (i in 1:5) {
+    head <- grep(sprintf("|P%05d|", i), lines, fixed = TRUE); one <- lines[[head]]; two <- sub(sprintf("P%05d", i), sprintf("P%05d", 900 + i), sub("_HUMAN", "B_HUMAN", one))
+    if (changed) lines[[head]] <- sub("PE=1", "PE=4", one) else two <- sub("PE=1", "PE=4", two)
+    lines <- c(lines, two, "MSEVICWSYIMRTCIAFCYSRMGIVLCNMCK")
+  }
+  # changed file only: P00012 belongs to the gene of P00013, so the group P00012;P00013 becomes P00013 and is merged with it
+  if (changed) { at <- grep("|P00012|", lines, fixed = TRUE); lines[[at]] <- sub("PE=1", "PE=4", sub("GN=[A-Za-z0-9]+", "GN=GENE13", lines[[at]])) }
+  writeLines(lines, file)
+  file
+}
+rank_base <- NULL
+rank_report <- function() {
+  file <- h$e2e_lane_seed_path(lane); table <- utils::read.delim(file, check.names = FALSE, colClasses = "character", quote = "")
+  for (i in c(1:5, 12)) { at <- table$Protein.Group == sprintf("P%05d", i); both <- sprintf("P%05d;P%05d", i, if (i == 12) 13L else 900L + i); table$Protein.Group[at] <- both; table$Protein.Ids[at] <- both }
+  utils::write.table(table, file, sep = "\t", quote = FALSE, row.names = FALSE)
+}
+
 run_case <- function() {
+  if (identical(case, "audit-ranks")) { rank_report(); rank_fasta(FALSE) }
   x <- context(paste0("aud_", gsub("[^a-z]", "_", case)))
   on.exit(stop_app(x))
   if (grepl("managed", argument)) managed$on <- TRUE
@@ -380,6 +403,49 @@ run_case <- function() {
         set(x, id("design", "import_dir_text"), folder); press(x, id("design", "confirm_import"), "fasta Import", 600)
         if (grepl("confirm_design_resave", open_buttons(x) %||% "")) press(x, id("design", "confirm_design_resave"), "fasta Save", 600)
       }); state_check(x, "after-import")
+    },
+    # as audit-fasta, with groups the cleanup resolves by the FASTA file; the steps set aside are done again, and compared with a new project on the changed file
+    "audit-ranks" = {
+      first_run(x, "first", "skip", FALSE); state_check(x, "first"); files(x, "first"); da_tables(x, "first")
+      step("changed fasta", {
+        own <- dirname(list.files(x$project_root, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE)[[1L]])
+        folder <- file.path(dirname(dirname(own)), "own-design-copy"); dir.create(folder)
+        file.copy(list.files(own, "^(design_matrix|data_cln.*|contrast_strings|column_mapping|config)\\.(tab|txt|json|ini)$", full.names = TRUE), folder)
+        file.copy(rank_fasta(TRUE), file.path(folder, "proteins.fasta"))
+        go(x, design_tab); press(x, id("design", "show_import_modal"), "fasta Import Existing Design", 120)
+        set(x, id("design", "import_dir_text"), folder); press(x, id("design", "confirm_import"), "fasta Import", 600)
+        if (grepl("confirm_design_resave", open_buttons(x) %||% "")) press(x, id("design", "confirm_design_resave"), "fasta Save", 600)
+      }); state_check(x, "after-import")
+      again <- if (limpa) list(c("peptide", "Peptide Accession Cleanup", "peptide_qc-accession_cleanup-apply_peptide_accession"), c("protein", "DPC Quantification", "protein_qc-dpc_quant-apply_dpc_quant"),
+        c("protein", "Between-Sample Normalisation", "protein_qc-normalisation-apply_protein_normalisation"), c("protein", "Peptide Count Filter", "protein_qc-peptide_count-apply_peptide_count")) else
+        list(c("protein", "Accession Cleanup", "protein_qc-cleanup-apply_accession_cleanup"), c("protein", "Protein Intensity Filter", "protein_qc-intensity_filter-apply_protein_intensity_filter"),
+        c("protein", "Duplicate Removal", "protein_qc-duplicate_removal-apply_duplicate_removal"), c("protein", "Protein Replicate Filter", "protein_qc-replicate_filter-apply_protein_replicate_filter"))
+      step("redo qc", for (one in again) { qc_tab(x, one[[1L]], one[[2L]]); press(x, id("qc", one[[3L]]), paste("redo", one[[2L]]), 600); probe(x, paste("redo", gsub(" ", "-", one[[2L]]))) })
+      step("redo normalise", normalise(x, "skip", "redo")); if (limpa) step("redo covariates", covariates(x, "redo"))
+      step("redo da", analyse(x, "redo")); step("redo summary", summarise(x, "redo", TRUE)); state_check(x, "redo"); files(x, "redo"); da_tables(x, "redo")
+      stop_app(x); y <- context("aud_fresh"); step("fresh prepare", prepare(y)); first_run(y, "fresh", "skip", TRUE); files(y, "fresh"); da_tables(y, "fresh"); stop_app(y)
+    },
+    # an import cancelled after an Undo: the differential analysis the Undo took away must not come back
+    "audit-stale" = {
+      first_run(x, "first", "skip", FALSE); state_check(x, "first")
+      cancel <- function(label) {
+        go(x, import_tab); with_seed(other_seed("other"), try(h$e2e_upload_lane_inputs(x$driver, lane))); settle(x, 120)
+        set(x, id("import", "mixed_species_fasta"), TRUE); settle(x, 60)
+        press(x, import_button(x), paste0(label, ": import button"), 300); press(x, id("import", "reimport_confirm"), paste0(label, ": start again"), 600)
+        press(x, id("import", "cancel_organism"), paste0(label, ": Cancel"), 300)
+        go(x, tabs$da); shot(x, paste0(label, "-da"), "differential abundance page after the cancelled import"); note(paste(label, "da page"), text_of(x, id("da", "da_status")))
+      }
+      step("undo one", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), "undo 1") }); probe(x, "undone-1")
+      step("cancel one", cancel("one")); state_check(x, "cancelled-1")
+      step("undo more", { for (i in 2:3) { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), paste("undo", i)) } }); probe(x, "undone-3")
+      step("cancel three", cancel("three")); state_check(x, "cancelled-3")
+      step("again", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); press(x, id("qc", last_qc[[5L]]), "apply again", 600); normalise(x, "skip", "again"); if (limpa) covariates(x, "again"); analyse(x, "again") }); probe(x, "again"); da_tables(x, "again")
+    },
+    # the report link after the files were copied a second time, without a new report
+    "audit-copy" = {
+      first_run(x, "first"); report_link(x, "first")
+      step("second copy", summarise(x, "second", FALSE)); report_link(x, "second"); go(x, tabs$summary); shot(x, "second-copy", "summary page after the second copy"); files(x, "second")
+      note("summary page", js(x, "Array.from(document.querySelectorAll('.tab-pane.active')).map(function(e){return e.innerText;}).pop().replace(/\\s+/g,' ').slice(0,1500)"))
     },
     # a second file that cannot be read, right after the design is saved: does the app stay open, and is the project kept?
     "audit-unreadable" = {
