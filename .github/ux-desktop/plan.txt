@@ -1,3 +1,3 @@
-linux: n-marks n-omics n-save
-windows: n-share
-# last check, first attempt
+linux: n-omics
+windows:
+# n-omics again: the first runner hung in apt (mechanics)
