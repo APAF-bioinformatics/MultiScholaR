@@ -198,6 +198,7 @@ run_case <- function() {
       norm_view(x, "after-bad"); report_link(x, "after-bad")
       step("save design", save_design(x, "after-bad"))
       note("config.ini same after Save Design", identical(before, config_ini(x)))
+      writeLines(as.character(unlist(before)), file.path(out, "config-before.txt")); writeLines(as.character(unlist(config_ini(x))), file.path(out, "config-after.txt"))
       note("config.ini lines", list(before = lengths(before), after = lengths(config_ini(x))))
       probe(x, "after-save"); later_view(x, "after-save")
     },
