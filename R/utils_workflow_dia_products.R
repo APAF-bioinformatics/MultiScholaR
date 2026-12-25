@@ -1260,6 +1260,10 @@ qcUndoPlan <- function(manager, target = NULL) {
     position <- match(back, history)
     # G1-06, G1-34: the saved design's table is the floor; "initial" below it holds no table.
     if (length(back) != 1L || is.na(position) || position >= length(history) || qcUndoBelowFloor(back)) return(NULL)
+    # Quality control never goes back past the table it starts from: the design step (TMT, LFQ), else the imported data.
+    start <- match(c("protein_s4_initial", "raw_data_s4"), history)
+    start <- start[!is.na(start)]
+    if (length(start) && position < start[[1L]]) return(NULL)
     list(back = back, undone = history[(position + 1L):length(history)])
 }
 
@@ -1427,6 +1431,8 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
         can_disable <- "disabled" %in% names(formals(shiny::updateActionButton))
         shiny::observe({
             state()
+            # Read so that the state is sent again once the button is drawn: a message sent before that is lost.
+            input[[button_id]]
             label <- qcUndoLabel(shiny::isolate(workflowData$state_manager), target)
             none <- identical(label, "Nothing to undo on this tab")
             # The shared pages keep their own names, which their other texts use.

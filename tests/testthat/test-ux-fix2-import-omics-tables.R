@@ -243,7 +243,7 @@ test_that("Process says what is missing instead of doing nothing", {
             assay1_name = "LCMS_Pos", sanitize_names = FALSE, is_pattern = "", sample_cols_pattern = "",
             exclude_norm = TRUE, negative_handling = "missing")
         session$setInputs(process_import = 1)
-        expect_true("Choose the ID column first." %in% shown$text)
+        expect_true("Type or choose the ID column first." %in% shown$text)
     })
 })
 
