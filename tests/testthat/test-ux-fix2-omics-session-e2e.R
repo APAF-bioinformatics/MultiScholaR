@@ -77,6 +77,13 @@ library(testthat)
   # A file is chosen and Load is pressed before it has arrived (in one step of the page, so the upload cannot win).
   # A local upload ends before the click is handled, so the browser's upload is slowed to about 20 seconds.
   load_early <- function(driver, file) {
+    e2e_upload_file(driver, input("da", "session_archive_standard"), file)
+    until <- Sys.time() + 120
+    while (!identical(driver$get_value(input = input("da", "session_archive_standard"))$name, basename(file))) {
+      if (Sys.time() > until) stop("Timed out waiting for the chosen session file to arrive", call. = FALSE)
+      Sys.sleep(0.5)
+    }
+    e2e_wait_for_idle(driver, timeout = 240000L)
     chrome <- driver$get_chromote_session()
     throttle <- function(bytes) chrome$Network$emulateNetworkConditions(offline = FALSE, latency = 0,
       downloadThroughput = -1, uploadThroughput = bytes)
@@ -87,12 +94,12 @@ library(testthat)
       jsonlite::toJSON(input("da", "session_archive_standard"), auto_unbox = TRUE), paste0(prefix, "-da-load-session")))
     said <- ""
     until <- Sys.time() + 60
-    while (!nzchar(said) && Sys.time() < until) {
+    while (!grepl("still being uploaded", said, fixed = TRUE) && Sys.time() < until) {
       Sys.sleep(0.2)
       said <- .omics_session_text(driver, ".shiny-notification")
     }
     cat("\n---- Load pressed before the file arrived (", file.size(file), "bytes ) ----\n", said, "\n")
-    if (!nzchar(said)) {
+    if (!grepl("still being uploaded", said, fixed = TRUE)) {
       cat("\n---- dialog ----\n", .omics_session_text(driver, ".modal-body"), "\n---- window log ----\n",
         utils::tail(utils::capture.output(print(driver$get_logs())), 80), sep = "\n")
     }
@@ -295,7 +302,7 @@ library(testthat)
     # Last, so that it stops nothing above: the same file is chosen again and Load is pressed while it is still being sent.
     if (!ruv) {
       e2e_switch_workflow_tab(third, omic, "de", timeout = 240000L)
-      load_early(third, old)
+      load_early(third, archive)
     }
   })
 }
