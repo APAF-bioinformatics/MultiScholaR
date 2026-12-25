@@ -158,7 +158,7 @@ test_that("T2b no warning at 40 characters, with long paths on (61 and 130), or 
 
 test_that("T3 the default folder is in the profile, is created on Continue, and a long user name warns with a label hint", {
   expect_identical(setupDefaultProjectDir(windows = TRUE, home = "C:\\Users\\ab"), "C:/Users/ab/MultiScholaR")
-  expect_identical(setupDefaultProjectDir(windows = FALSE, home = "C:/Users/ab"), normalizePath("~", winslash = "/"))
+  expect_identical(setupDefaultProjectDir(windows = FALSE, home = "/home/ab"), "/home/ab/MultiScholaR") # G6-11
   expect_identical(setupDefaultProjectDir(windows = TRUE, home = ""), normalizePath("~", winslash = "/"))
 
   root <- withr::local_tempdir()

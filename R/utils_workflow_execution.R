@@ -1431,6 +1431,8 @@ beginWorkflowGUIAction <- function(application, manager, operation, publication)
     class(reservation) <- c("WorkflowGUIActionReservation", "environment")
     application$active <- id
     ready <- TRUE
+    reservation$session <- shiny::getDefaultReactiveDomain()
+    sendDesktopStep(reservation$session, id, TRUE)
     reservation
 }
 
@@ -1470,6 +1472,7 @@ finishWorkflowGUIAction <- function(reservation, status, acknowledgement = NULL)
         reservation$admission <- NULL
         reservation$closed <- TRUE
         if (identical(application$active, reservation$id)) application$active <- NULL
+        sendDesktopStep(reservation$session, reservation$id, FALSE)
     }, add = TRUE)
     browser <- workflowBrowserMembership(application)
     monitor <- NULL

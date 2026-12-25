@@ -24,7 +24,7 @@ mod_prot_design_builder_ui <- function(id) {
     # The UI is extensive, so it is defined here. It is based on the
     # createDesignMatrixUi function from the original shiny_applets.R file.
     shiny::fluidPage(
-        shiny::titlePanel("Design Matrix Builder"),
+        shiny::h2("Design Matrix Builder"), # G6-08: titlePanel also renamed the page, and every table export with it
         shiny::p(integrationGuiTexts()[["design_pairing_note"]]),
 
         # Main layout
