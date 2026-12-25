@@ -1037,7 +1037,7 @@ runProtNormApplyCorrelationObserver <- function(
   messageFn = message,
   generateRuvCorrectedQcFn = NULL
 ) {
-  if (workflowPressRefused()) return(invisible(FALSE))
+  if (workflowPressRefused(own = "pearson|correlation")) return(invisible(FALSE))
   failed <- function(e) handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
     logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
   # KIT-111 D3: on a managed session the pairs and the selection run on the worker and the delivery finishes the tab.

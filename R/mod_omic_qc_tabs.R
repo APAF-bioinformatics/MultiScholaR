@@ -316,6 +316,8 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
     shiny::observeEvent(input$apply_filter, {
         if (!apply_after_start()) return(invisible(NULL))
         shiny::req(workflow_data$state_manager)
+        # A filter pressed while Finalize QC draws its figure would change the table its summary counts.
+        if (omicQcFinalising(session, binding$prefix)) return(workflowShowRefusal(workflowPressRefusalText("Finalize QC step")))
         shiny::showNotification(texts[["intensity_working"]], id = working, duration = NULL)
         tryCatch({
             # KIT-075: the counts come from the declaration's result and the figure from the committed state read for
@@ -410,6 +412,13 @@ mod_omic_qc_duplicates_server <- function(id, workflow_data, omic_type, experime
     shiny::moduleServer(id, function(input, output, session) {
         registerOmicQcDuplicates(input, output, session, workflow_data, omic_type, config)
     })
+}
+
+#' Whether this omic's Finalize QC is still drawing its figure.
+#' @noRd
+omicQcFinalising <- function(session, prefix) {
+    !is.null(session) && isTRUE(session$userData[[paste0(prefix, "_finalising")]]) &&
+        !is.null(shiny::isolate(workflowSessionRunningStep(session)))
 }
 
 #' A managed QC action's failure (the step has reported it): the working notice removed; a refusal of KIT-194's QC guard
@@ -961,11 +970,9 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config) {
     binding <- config$binding$binding
     qc <- config$qc
     manager <- workflow_data$state_manager
-    # A second click while this finalisation draws its figure is not told anything: "QC complete" follows.
     session <- shiny::getDefaultReactiveDomain()
     finalising <- paste0(binding$prefix, "_finalising")
-    if (!is.null(session) && isTRUE(session$userData[[finalising]]) &&
-        !is.null(shiny::isolate(workflowSessionRunningStep(session)))) return(invisible(NULL))
+    if (omicQcFinalising(session, binding$prefix)) return(invisible(workflowShowRefusal(workflowBusyTexts()$same)))
     if (workflowPressRefused(session)) return(invisible(NULL))
     tryCatch({
         # KIT-194: no QC step on a normalised table (7.2); the store step below commits at this press, so the press decides.
@@ -977,13 +984,15 @@ runOmicQcFinalize <- function(workflow_data, omic_type, plot, output, config) {
         }
         shell <- validateWorkflowOmicsQcFinalize(read_shell(binding, manager), qc, binding)
         assays <- methods::slot(shell, binding$data_slot)
-        total <- if (isTRUE(qc$finalize_per_assay)) omicQcFeatureTotal(shell, binding) else
-            sum(attr(shell, "assay_rows") %||% vapply(assays, nrow, integer(1)))
+        count <- function(shell) if (isTRUE(qc$finalize_per_assay)) omicQcFeatureTotal(shell, binding) else
+            sum(attr(shell, "assay_rows") %||% vapply(methods::slot(shell, binding$data_slot), nrow, integer(1)))
         n_assays <- if (isTRUE(qc$finalize_per_assay)) length(assays)
         rm(shell, assays)
         commitWorkflowOmicsStoreStep(manager, paste0(binding$prefix, "_qc_finalize"), paste0(binding$prefix, "_qc_complete"),
             workflow_data$config_list, "QC processing complete - ready for normalization")
+        # The count is read when the summary is written, so that it is of the table the tab then holds.
         finish <- function() {
+            total <- count(validateWorkflowOmicsQcFinalize(read_shell(binding, manager), qc, binding))
             completeOmicQcTabStatus(workflow_data, qc$finalize_opens_norm)
             history <- manager$getHistory()
             reportOmicQcFinalizeSuccess(omicQcFinalizeText(total, n_assays, history, config), output, config)
