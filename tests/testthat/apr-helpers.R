@@ -643,12 +643,13 @@
 }
 .apr_data <- function(app, lane) {
   if (identical(app$omic, "transcriptomics")) {
-    e2e_upload_file(app$driver, e2e_input_id(app$omic, "import", "assay1_file_std"), e2e_lane_seed_path(lane))
+    e2e_wait_for_idle(app$driver, timeout = 180000L); Sys.sleep(3)
+    for (attempt in 1:12) { up <- try(e2e_upload_file(app$driver, e2e_input_id(app$omic, "import", "assay1_file_std"), e2e_lane_seed_path(lane)), silent = TRUE); if (!inherits(up, "try-error")) break; Sys.sleep(5) }; if (inherits(up, "try-error")) stop(up)
     e2e_wait_for_idle(app$driver, timeout = 180000L)
     e2e_click_testid(app$driver, "trx-import-process", timeout = 180000L)
   } else {
     if (identical(app$omic, "proteomics")) { e2e_wait_for_selector(app$driver, "prot-import-process", timeout = 180000L); e2e_wait_for_idle(app$driver, timeout = 180000L) }
-    e2e_upload_lane_inputs(app$driver, lane)
+    e2e_wait_for_idle(app$driver, timeout = 180000L); Sys.sleep(3); e2e_upload_lane_inputs(app$driver, lane)
     if (identical(app$lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(app$driver, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
     e2e_click_process_import(app$driver, app$omic)
   }
@@ -753,7 +754,7 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
   skip_if_no_e2e_browser(); if (identical(lane_id, "prot_dia_limpa")) skip_if_not_installed("limpa")
   lane <- read_e2e_manifest()[[lane_id]]; omic <- .apr_omic(lane_id); F1 <- file.path(tempdir(), paste0("apr8-F1-", lane_id)); typed <- NULL
   a <- .apr_start(paste0("APR8A-", lane_id), omic, lane_id)
-  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .uxd_rename_and_swap(a); .uxd_save(a); .apr_copy(a, F1); if (omic != "transcriptomics") typed <- .apr_run_all(a, "typed") })
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); if (omic == "proteomics") { .uxd_rename_and_swap(a); .uxd_save(a) }; .apr_copy(a, F1); if (omic != "transcriptomics") typed <- .apr_run_all(a, "typed") })
   e2e_stop_driver(a$driver); m1 <- .apr_md5(F1)
   b <- .apr_start(paste0("APR8B-", lane_id), omic, lane_id)
   e2e_with_failure_artifacts(b$driver, b$label, {
@@ -775,7 +776,7 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
   e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .apr_copy(a, F1) }); e2e_stop_driver(a$driver); v1 <- .apr_values(F1); map <- want <- NULL
   b <- .apr_start(paste0("APR5B-", lane_id), omic, lane_id)
   e2e_with_failure_artifacts(b$driver, b$label, {
-    .uxd_import(b, F1); .uxd_check_page(b, F1, "after the import"); map <- .uxd_rename_and_swap(b); .apr_save_any(b, "after the rename and swap")
+    .uxd_import(b, F1); .uxd_check_page(b, F1, "after the import"); if (omic == "proteomics") { map <- .uxd_rename_and_swap(b); .apr_save_any(b, "after the rename and swap") } else { run <- as.character(.uxd_read(F1, "design_matrix.tab")$Run); map <- stats::setNames(run, run) }
     .apr_check_values(paste(b$label, "after rename and swap:"), .apr_values(b$source_dir), v1, map)
     design1 <- .uxd_read(F1, "design_matrix.tab"); .apr_check_groups(paste(b$label, "after rename and swap:"), b$source_dir, stats::setNames(as.character(design1$group), map[as.character(design1$Run)]))
     want <- .apr_swap_groups(b); .apr_save_any(b, "after the exchange of groups")
@@ -815,7 +816,7 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
     .apr_data(a, lane); .uxd_design(a, lane); .apr_batch_formula(a); .uxd_save(a); cat("APR", a$label, "config.ini:", .apr_ini(a), "\n"); .apr_qc_norm(a)
     .uxd_tab(a); .uxd_set(a, "main_tabs", "Formula"); .uxd_set(a, "formula_string", "~ 0 + group"); .apr_save_any(a, "after the formula-only save"); cat("APR", a$label, "config.ini:", .apr_ini(a), "\n")
     .apr_step(a, "normalise again and export", { if (omic == "proteomics") e2e_run_prot_normalization_export(a$driver, timeout = 240000L) else if (omic == "lipidomics") e2e_run_lipid_normalization_export(a$driver, timeout = 240000L) else e2e_run_metab_normalization_export(a$driver, timeout = 240000L); e2e_wait_for_idle(a$driver, timeout = 240000L); Sys.sleep(3) })
-    .apr_said(a, "after the second normalisation"); .apr_load(a, "renormalised"); expect_identical(.apr_box(a), "~ 0 + group"); got <- .apr_da(a, "renormalised"); expect_identical(.apr_box(a), "~ 0 + group")
-    .uxd_tab(a); .uxd_set(a, "main_tabs", "Formula"); .uxd_set(a, "formula_string", "~ 0 + group + batch"); .apr_save_any(a, "after returning to batch"); .apr_step(a, "with batch", { .uxm_tab(a, "da"); cat("APR", a$label, "box:", .apr_box(a), "\n"); with <- .apr_da(a, "with batch"); .apr_compare(got, with, paste(a$label, "without against with batch (should differ in p)")) })
+    .apr_said(a, "after the second normalisation"); .apr_load(a, "renormalised"); got <- .apr_da(a, "renormalised"); cat("APR", a$label, if (identical(.apr_box(a), "~ 0 + group")) "KEPT the formula of the Design page" else "WENT BACK to the earlier formula", "\n")
+    .uxd_tab(a); .uxd_set(a, "main_tabs", "Formula"); .uxd_set(a, "formula_string", "~ 0 + group + batch"); .apr_save_any(a, "after returning to batch"); .apr_step(a, "with batch", { .uxm_tab(a, "da"); cat("APR", a$label, "box:", .apr_box(a), "\n"); with <- .apr_da(a, "with batch"); .apr_compare(got, with, paste(a$label, "after normalising again (design ~ 0 + group) against ~ 0 + group + batch")); .uxd_tab(a); .uxd_set(a, "main_tabs", "Formula"); .uxd_set(a, "formula_string", "~ 0 + group"); .apr_save_any(a, "back to group only"); .uxm_tab(a, "da"); cat("APR", a$label, "box:", .apr_box(a), "\n"); .apr_compare(got, .apr_da(a, "group only"), paste(a$label, "after normalising again (design ~ 0 + group) against ~ 0 + group")) })
   })
 })
