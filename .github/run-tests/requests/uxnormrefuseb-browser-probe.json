@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX normrefuse-b: the two app tests that failed, with what the page showed",
+  "label": "uxnormrefuseb-browser-probe",
+  "package_commit": "a580c38dd8a36c093a9d5f474de01ba7e649f1e6",
+  "base_commit": "none",
+  "tools_ref": "a580c38dd8a36c093a9d5f474de01ba7e649f1e6",
+  "tests": [
+    "test-e2e-ux-export-buttons.R",
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
