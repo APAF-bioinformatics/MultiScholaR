@@ -1,0 +1,20 @@
+{
+  "requested_by": "ux fix2 proteomics: confirm the cause of the summary archive digest",
+  "label": "ux2p-pin",
+  "package_commit": "434f508488597e357d6fc90b20ffca6ad53b22dd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
