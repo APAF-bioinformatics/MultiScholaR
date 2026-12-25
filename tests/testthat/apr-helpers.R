@@ -1,0 +1,821 @@
+# AUDIT PROBE (branches audit-designio-1225*, never merged): helpers copied from the lane's two app tests, and the auditor's own.
+.uxm_formula <- "~ 0 + group + batch"
+.uxm_said <- function(app, when) {
+  said <- app$driver$get_js(paste0("Array.from(document.querySelectorAll('.shiny-notification, .modal-body, ",
+    "[id$=summary-session_summary]')).map(function(e) { return e.innerText; }).join(' | ')"))
+  cat("UXM", app$omic, when, "page says:", substr(gsub("[[:space:]]+", " ", said), 1L, 1500L), "\n")
+  invisible(said)
+}
+.uxm_start <- function(case_id, omic, envir = parent.frame()) {
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L)
+  withr::defer(e2e_stop_driver(driver), envir = envir)
+  e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
+  e2e_select_omics(driver, omic, assert_digest = TRUE, timeout = 60000L)
+  e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+  paths <- switch(omic, proteomics = e2e_proteomics_project_paths(root, case_id),
+    lipidomics = e2e_lipidomics_project_paths(root, case_id), metabolomics = e2e_metabolomics_project_paths(root, case_id))
+  list(driver = driver, omic = omic, label = case_id, paths = paths, base = paths$base_dir)
+}
+.uxm_tab <- function(app, what) {
+  tab <- if (identical(app$omic, "proteomics")) c(design = "design_matrix", da = "differential_expression",
+    summary = "session_summary")[[what]] else c(design = "design", da = "de", summary = "summary")[[what]]
+  e2e_switch_workflow_tab(app$driver, app$omic, tab, timeout = 120000L)
+  e2e_wait_for_idle(app$driver, timeout = 120000L)
+}
+.uxm_box <- function(app) {
+  id <- e2e_input_id(app$omic, "da", "formula_string")
+  app$driver$get_js(sprintf("(document.getElementById(%s)||{}).value", jsonlite::toJSON(id, auto_unbox = TRUE)))
+}
+.uxm_design <- function(app, lane, unbatched = character()) {
+  driver <- app$driver
+  builder <- function(input) e2e_input_id(app$omic, "design", paste0("builder-", input))
+  design <- e2e_read_lane_design(lane)
+  .uxm_tab(app, "design")
+  e2e_set_input_and_idle(driver, builder("main_tabs"), "Factors", timeout = 60000L)
+  for (group in unique(design$group)) {
+    e2e_set_input_and_idle(driver, builder("new_factor"), group, timeout = 60000L)
+    e2e_click_input_id(driver, builder("add_factor"), timeout = 60000L)
+  }
+  e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = 60000L)
+  runs <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = 60000L)
+  batch <- integer(0)
+  for (group in unique(design$group)) {
+    selected <- e2e_match_available_values(design$sample[design$group == group], runs)
+    batch[selected] <- rep_len(1:3, length(selected))
+    e2e_set_selectize_values(driver, builder("selected_runs"), selected, timeout = 60000L)
+    e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = 60000L)
+    e2e_set_selectize_values(driver, builder("factor1_select"), group, timeout = 60000L, multiple = FALSE)
+    e2e_click_input_id(driver, builder("assign_metadata"), timeout = 60000L)
+  }
+  for (value in 1:3) {
+    e2e_set_selectize_values(driver, builder("selected_runs"), setdiff(names(batch)[batch == value], unbatched),
+      timeout = 60000L)
+    e2e_set_input_and_idle(driver, builder("batch_value"), as.character(value), timeout = 60000L)
+    e2e_click_input_id(driver, builder("assign_batch"), timeout = 60000L)
+  }
+  e2e_set_input_and_idle(driver, builder("main_tabs"), "Contrasts", timeout = 60000L)
+  choices <- e2e_selectize_option_values(driver, builder("contrast_group1"), timeout = 60000L)
+  e2e_set_selectize_values(driver, builder("contrast_group1"), e2e_match_available_values("KO", choices),
+    timeout = 60000L, multiple = FALSE)
+  e2e_set_selectize_values(driver, builder("contrast_group2"), e2e_match_available_values("WT", choices),
+    timeout = 60000L, multiple = FALSE)
+  e2e_click_input_id(driver, builder("add_contrast"), timeout = 60000L)
+  e2e_set_input_and_idle(driver, builder("main_tabs"), "Formula", timeout = 60000L)
+  e2e_set_input_and_idle(driver, builder("formula_string"), .uxm_formula, timeout = 60000L)
+  e2e_click_input_id(driver, builder("save_results"), timeout = 120000L)
+  e2e_wait_for_step_status(driver, app$omic, "design_matrix", "complete", timeout = 180000L)
+}
+.uxm_qc_norm <- function(app) {
+  driver <- app$driver
+  if (identical(app$omic, "proteomics")) {
+    if (identical(app$lane_id, "prot_dia_limpa")) {
+      e2e_run_prot_dia_limpa_qc(driver, timeout = 300000L)
+      e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 300000L)
+    } else {
+      if (identical(app$lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 300000L) else
+        e2e_run_prot_protein_qc(driver, timeout = 180000L)
+      e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
+      e2e_run_prot_normalization_export(driver, timeout = 240000L)
+    }
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    expect_match(.uxm_said(app, "after the session export"), "Filtered session data exported successfully!", fixed = TRUE)
+  } else {
+    if (identical(app$omic, "lipidomics")) e2e_run_lipid_qc_finalize(driver, timeout = 180000L) else
+      e2e_run_metab_qc_finalize(driver, timeout = 180000L)
+    e2e_wait_for_step_status(driver, app$omic, "quality_control", "complete", timeout = 180000L)
+    if (identical(app$omic, "lipidomics")) e2e_run_lipid_normalization_export(driver, timeout = 240000L) else
+      e2e_run_metab_normalization_export(driver, timeout = 240000L)
+    e2e_wait_for_step_status(driver, app$omic, "normalization", "complete", timeout = 240000L)
+  }
+}
+.uxm_compare <- function(app, lane, route) {
+  omic <- app$omic
+  file <- e2e_get_download(app$driver, e2e_input_id(omic, "da", "download_da_results"),
+    artifact_dir = e2e_case_artifact_dir(app$label), filename = "da.download")
+  magic <- readBin(file, "raw", 2L)
+  results <- if (identical(magic, charToRaw("PK"))) {
+    sheet <- paste0(file, ".xlsx")
+    file.copy(file, sheet, overwrite = TRUE)
+    as.data.frame(openxlsx::read.xlsx(sheet))
+  } else utils::read.delim(file, sep = if (grepl("\t", readLines(file, n = 1L))) "\t" else ",", check.names = FALSE)
+  design <- utils::read.delim(file.path(app$design_dir, "design_matrix.tab"), colClasses = "character", check.names = FALSE)
+  tables <- if (identical(omic, "proteomics")) {
+    list(data = utils::read.delim(file.path(app$paths$results_dir, "protein_qc",
+      "normalised_results_cln_with_replicates.tsv"), check.names = FALSE))
+  } else {
+    session_file <- file.path(app$paths$source_dir, omicGuiConfig(omic)$da$session_load$file)
+    object <- readRDS(session_file)$current_s4_object
+    methods::slot(object, if (identical(omic, "lipidomics")) "lipid_data" else "metabolite_data")
+  }
+  id <- intersect(c("lipid_id", "metabolite_id", "Protein.Ids", "uniprot_acc"), names(results))[[1L]]
+  cat("UXM", omic, route, "result columns:", paste(names(results), collapse = ", "), "\n")
+  for (assay in names(tables)) {
+    table <- as.data.frame(tables[[assay]])
+    values <- as.matrix(table[, design$Run])
+    key <- if (id %in% names(table)) id else names(table)[[1L]]
+    rownames(values) <- as.character(table[[key]])
+    own <- function(batch) {
+      x <- if (batch == "label") stats::model.matrix(~ 0 + group + batch,
+        data.frame(group = design$group, batch = factor(design$batch))) else if (batch == "number")
+        stats::model.matrix(~ 0 + group + batch, data.frame(group = design$group, batch = as.numeric(design$batch))) else
+        stats::model.matrix(~ 0 + group, design)
+      fit <- limma::lmFit(values, x)
+      contrast <- limma::makeContrasts(contrasts = "groupKO-groupWT", levels = colnames(x))
+      list(fit = limma::eBayes(limma::contrasts.fit(fit, contrast), trend = TRUE, robust = TRUE), x = x)
+    }
+    here <- if ("assay" %in% names(results) && assay %in% results$assay) results[results$assay == assay, ] else results
+    rows <- match(rownames(values), as.character(here[[id]]))
+    keep <- !is.na(rows)
+    fc <- intersect(c("logFC", "log2FC"), names(here))[[1L]]
+    p <- intersect(c("raw_pvalue", "P.Value", "pvalue"), names(here))[[1L]]
+    for (batch in c("label", "number", "none")) {
+      mine <- own(batch)
+      cat(sprintf("UXM %s %s %s: own fit, batch as %s: columns %s; residual df %d; features %d; max |logFC diff| %.3g; max |p diff| %.3g\n",
+        omic, route, assay, batch, paste(colnames(mine$x), collapse = ","), nrow(mine$x) - qr(mine$x)$rank, sum(keep),
+        max(abs(here[[fc]][rows[keep]] - mine$fit$coefficients[keep, 1L]), na.rm = TRUE),
+        max(abs(here[[p]][rows[keep]] - mine$fit$p.value[keep, 1L]), na.rm = TRUE)))
+      if (batch == "label") {
+        expect_gt(sum(keep), 1L)
+        expect_equal(as.numeric(here[[fc]][rows[keep]]), unname(mine$fit$coefficients[keep, 1L]), tolerance = 1e-8)
+        expect_equal(as.numeric(here[[p]][rows[keep]]), unname(mine$fit$p.value[keep, 1L]), tolerance = 1e-8)
+      }
+    }
+  }
+}
+.uxm_records <- function(app, lane, route) {
+  driver <- app$driver
+  omic <- app$omic
+  .uxm_tab(app, "summary")
+  e2e_set_input_and_idle(driver, e2e_input_id(omic, "summary", "experiment_label"), app$label, timeout = 60000L)
+  e2e_click_summary_action(driver, omic, "save_workflow_args")
+  e2e_wait_for_idle(driver, timeout = 240000L)
+  source_dir <- app$paths$source_dir
+  config <- grep("^\\s*formula_string", readLines(file.path(source_dir, "config.ini")), value = TRUE)
+  cat("UXM", omic, route, "config.ini:", config, "\n")
+  expect_identical(trimws(sub("^[^=]*=", "", config)), .uxm_formula)
+  study <- readLines(file.path(source_dir, "study_parameters.txt"))
+  named <- grep("formula[_ ]?string|formula_used|^ *formula( \\[|:| =)", study, ignore.case = TRUE, value = TRUE)
+  cat("UXM", omic, route, "study_parameters.txt:", paste0("\n  ", named), "\n")
+  expect_gt(length(named), 0L)
+  expect_true(all(grepl("batch", named, fixed = TRUE) | grepl("analysis_type", named, fixed = TRUE)))
+  record <- jsonlite::read_json(file.path(source_dir, "analysis_record.json"))$analyses$differential_abundance
+  fitted <- Filter(function(entry) identical(entry$name, "formula"), record$parameters)[[1L]]$value
+  cat("UXM", omic, route, "analysis_record.json formula:", unlist(fitted$value), "; residual df:",
+    jsonlite::toJSON(record$model$da_residual_df, auto_unbox = TRUE), "\n")
+  expect_identical(unlist(fitted$value), .uxm_formula)
+  e2e_click_summary_action(driver, omic, "copy_publication")
+  e2e_wait_for_idle(driver, timeout = 240000L)
+  e2e_click_summary_action(driver, omic, "generate_report")
+  prefix <- switch(omic, proteomics = "prot", lipidomics = "lipid", metabolomics = "metab")
+  e2e_wait_for_selector(driver, paste0(prefix, "-summary-download-report"), timeout = 240000L)
+  docx <- e2e_get_download(driver, e2e_input_id(omic, "summary", "download_report"),
+    artifact_dir = e2e_case_artifact_dir(app$label), filename = paste0(route, "-report.docx"))
+  .uxm_said(app, paste(route, "after the report"))
+  cat("UXM", omic, route, "downloaded report: bytes", file.size(docx), "; starts",
+    paste(readBin(docx, "raw", 4L), collapse = " "), "; summary folder:",
+    paste(list.files(app$paths$results_summary_dir, pattern = "[.](docx|html|pdf)$", recursive = TRUE), collapse = ", "), "\n")
+  # The proteomics report is the file the app says it wrote (the app's own LFQ template, not the lanes' HTML stub).
+  if (identical(omic, "proteomics")) docx <- list.files(app$paths$results_summary_dir,
+    pattern = "_report_proteomics_.*[.]docx$", full.names = TRUE)[[1L]]
+  # The report's paragraphs, from the document's XML.
+  cat("UXM", omic, route, "report file read:", basename(docx), "; bytes", file.size(docx), "; starts",
+    paste(readBin(docx, "raw", 4L), collapse = " "), "\n")
+  unpacked <- tempfile("uxm-docx-")
+  utils::unzip(docx, files = "word/document.xml", exdir = unpacked)
+  xml <- paste(readLines(file.path(unpacked, "word", "document.xml"), warn = FALSE, encoding = "UTF-8"), collapse = "")
+  paragraphs <- gsub("<[^>]+>", "", strsplit(xml, "</w:p>", fixed = TRUE)[[1L]])
+  paragraphs <- paragraphs[nzchar(trimws(paragraphs))]
+  sentences <- grep("~ ?0", paragraphs, value = TRUE)
+  cat("UXM", omic, route, "report:", paste0("\n  ", substr(sentences, 1L, 300L)), "\n")
+  expect_gt(length(sentences), 0L)
+  expect_true(all(grepl("~ 0 + group + batch", sentences, fixed = TRUE)))
+}
+.uxm_run_da <- function(app, lane, route) {
+  .uxm_tab(app, "da")
+  box <- .uxm_box(app)
+  cat("UXM", app$omic, route, "analysis page's formula box:", box, "\n")
+  expect_identical(box, .uxm_formula)
+  e2e_click_da_run(app$driver, app$omic, timeout = 60000L)
+  if (identical(app$omic, "proteomics")) e2e_click_optional_input_id(app$driver,
+    e2e_input_id("proteomics", "da", "acknowledge_qvalue_warning"), timeout = 30000L)
+  e2e_wait_for_step_status(app$driver, app$omic,
+    if (identical(app$omic, "proteomics")) "differential_expression" else "differential_analysis", "complete",
+    timeout = 240000L)
+  .uxm_compare(app, lane, route)
+}
+.uxm_lane <- function(lane_id, omic) {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[[lane_id]]
+  saved <- file.path(tempdir(), paste0("uxm-saved-", lane_id, "-", Sys.getpid()))
+  import_testid <- switch(omic, proteomics = "prot", lipidomics = "lipid", metabolomics = "metab")
+
+  first <- .uxm_start(paste0("UXM-", lane_id), omic)
+  first$lane_id <- lane_id
+  e2e_with_failure_artifacts(first$driver, first$label, {
+    if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(first$paths)
+    e2e_upload_lane_inputs(first$driver, lane)
+    e2e_click_process_import(first$driver, omic)
+    e2e_wait_for_step_status(first$driver, omic, "setup_import", "complete", timeout = 180000L)
+    .uxm_design(first, lane)
+    first$design_dir <- first$paths$source_dir
+    dir.create(saved)
+    file.copy(list.files(first$paths$source_dir, pattern = "^(design_matrix|contrast_strings|data_cln.*|assay_manifest|column_mapping|manifest|config)\\.(tab|txt|json|ini)$",
+      full.names = TRUE), saved)
+    .uxm_qc_norm(first)
+    .uxm_run_da(first, lane, "typed")
+    .uxm_records(first, lane, "typed")
+  })
+  e2e_stop_driver(first$driver)
+
+  second <- .uxm_start(paste0("UXMB-", lane_id), omic)
+  second$design_dir <- saved
+  second$lane_id <- lane_id
+  e2e_with_failure_artifacts(second$driver, second$label, {
+    if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(second$paths)
+    .uxm_tab(second, "design")
+    e2e_click_input_id(second$driver, e2e_input_id(omic, "design", "show_import_modal"), timeout = 120000L)
+    e2e_set_input_and_idle(second$driver, e2e_input_id(omic, "design",
+      if (identical(omic, "proteomics")) "import_dir_text" else "import_dir"), saved, timeout = 60000L)
+    e2e_click_input_id(second$driver, e2e_input_id(omic, "design", "confirm_import"), timeout = 120000L)
+    e2e_wait_for_idle(second$driver, timeout = 120000L)
+    cat("UXM", omic, "saved folder holds:", paste(list.files(saved), collapse = ", "), "\n")
+    said <- .uxm_said(second, "folder after the import")
+    expect_false(grepl("Error during import", said, fixed = TRUE))
+    e2e_wait_for_step_status(second$driver, omic, "design_matrix", "complete", timeout = 180000L)
+    # The reports read these from the project: the import writes them.
+    expect_true(all(file.exists(file.path(second$paths$source_dir, c("design_matrix.tab", "contrast_strings.tab")))))
+    .uxm_qc_norm(second)
+    .uxm_run_da(second, lane, "folder")
+    .uxm_records(second, lane, "folder")
+  })
+}
+.uxm_results <- function(app, route) {
+  file <- e2e_get_download(app$driver, e2e_input_id("proteomics", "da", "download_da_results"),
+    artifact_dir = e2e_case_artifact_dir(app$label), filename = paste0(route, "-da.download"))
+  results <- if (identical(readBin(file, "raw", 2L), charToRaw("PK"))) {
+    sheet <- paste0(file, ".xlsx")
+    file.copy(file, sheet, overwrite = TRUE)
+    as.data.frame(openxlsx::read.xlsx(sheet))
+  } else utils::read.delim(file, sep = if (grepl("\t", readLines(file, n = 1L))) "\t" else ",", check.names = FALSE)
+  keys <- intersect(c("assay", "comparison", "contrast", "Protein.Ids", "uniprot_acc"), names(results))
+  results <- results[do.call(order, unname(as.list(results[keys]))), c(keys, names(results)[vapply(results, is.numeric,
+    logical(1))])]
+  rownames(results) <- NULL
+  results
+}
+.uxm_session_lane <- function(lane_id) {
+  skip_if_no_e2e_browser()
+  if (identical(lane_id, "prot_dia_limpa")) skip_if_not_installed("limpa")
+  lane <- read_e2e_manifest()[[lane_id]]
+  saved <- file.path(tempdir(), paste0("uxm-saved-", lane_id, "-", Sys.getpid()))
+  found <- new.env(parent = emptyenv())
+  for (which in c("typed", "folder")) local({
+    app <- .uxm_start(paste0("UXS-", which, "-", lane_id), "proteomics")
+    app$lane_id <- lane_id
+    e2e_with_failure_artifacts(app$driver, app$label, {
+      guiEntryInstallUniprotCache(app$paths)
+      if (which == "typed") {
+        e2e_upload_lane_inputs(app$driver, lane)
+        if (identical(lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(app$driver,
+          e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+        e2e_click_process_import(app$driver, "proteomics")
+        e2e_wait_for_step_status(app$driver, "proteomics", "setup_import", "complete", timeout = 180000L)
+        .uxm_design(app, lane)
+        dir.create(saved)
+        file.copy(list.files(app$paths$source_dir, pattern = "^(design_matrix|contrast_strings|data_cln|manifest|config)\\.(tab|json|ini)$|^(aa_seq_tbl_final|fasta_metadata|uniprot_dat_cln)\\.RDS$",
+          full.names = TRUE), saved)
+      } else {
+        .uxm_tab(app, "design")
+        e2e_click_input_id(app$driver, e2e_input_id("proteomics", "design", "show_import_modal"), timeout = 120000L)
+        e2e_set_input_and_idle(app$driver, e2e_input_id("proteomics", "design", "import_dir_text"), saved, timeout = 60000L)
+        e2e_click_input_id(app$driver, e2e_input_id("proteomics", "design", "confirm_import"), timeout = 120000L)
+        e2e_wait_for_idle(app$driver, timeout = 120000L)
+        .uxm_said(app, "after the folder import")
+        e2e_wait_for_step_status(app$driver, "proteomics", "design_matrix", "complete", timeout = 180000L)
+        expect_true(all(file.exists(file.path(app$paths$source_dir, c("design_matrix.tab", "contrast_strings.tab")))))
+      }
+      .uxm_qc_norm(app)
+      .uxm_tab(app, "da")
+      e2e_click_da_load_session(app$driver, "proteomics")
+      e2e_wait_for_idle(app$driver, timeout = 240000L)
+      .uxm_said(app, "after the session was loaded")
+      expect_identical(.uxm_box(app), .uxm_formula)
+      e2e_click_da_run(app$driver, "proteomics", timeout = 60000L)
+      e2e_click_optional_input_id(app$driver, e2e_input_id("proteomics", "da", "acknowledge_qvalue_warning"),
+        timeout = 30000L)
+      e2e_wait_for_step_status(app$driver, "proteomics", "differential_expression", "complete", timeout = 300000L)
+      assign(which, .uxm_results(app, which), envir = found)
+    })
+    e2e_stop_driver(app$driver)
+  })
+  cat("UXM", lane_id, "result rows", nrow(found$typed), nrow(found$folder), "; numeric columns:",
+    paste(names(found$typed)[vapply(found$typed, is.numeric, logical(1))], collapse = ", "), "\n")
+  expect_gt(nrow(found$typed), 0L)
+  expect_equal(found$folder, found$typed, tolerance = 1e-6, ignore_attr = TRUE)
+}
+.uxd_builder <- function(app, input) e2e_input_id(app$omic, "design", paste0("builder-", input))
+.uxd_start <- function(case_id, omic, envir = parent.frame()) {
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L)
+  withr::defer(e2e_stop_driver(driver), envir = envir)
+  e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
+  e2e_select_omics(driver, omic, assert_digest = TRUE, timeout = 60000L)
+  e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+  list(driver = driver, omic = omic, label = case_id,
+    source_dir = file.path(e2e_project_base_dir(root, case_id), "scripts", omic))
+}
+.uxd_tab <- function(app, what = "design") {
+  tab <- if (identical(app$omic, "proteomics") && what == "design") "design_matrix" else what
+  e2e_switch_workflow_tab(app$driver, app$omic, tab, timeout = 120000L)
+  e2e_wait_for_idle(app$driver, timeout = 120000L)
+}
+.uxd_click <- function(app, input) e2e_click_input_id(app$driver, .uxd_builder(app, input), timeout = 90000L)
+.uxd_set <- function(app, input, value) e2e_set_input_and_idle(app$driver, .uxd_builder(app, input), value, timeout = 90000L)
+.uxd_table <- function(app) {
+  id <- jsonlite::toJSON(.uxd_builder(app, "data_table"), auto_unbox = TRUE)
+  script <- sprintf(paste0("(function(){var el=document.getElementById(%s); if(!el) return null;",
+    "var size=el.querySelector('.dataTables_length select'); if(size && size.value!=='100'){size.value='100';",
+    "jQuery(size).trigger('change'); return 'wait';}",
+    "var head=el.querySelector('.dataTables_scrollHead thead tr')||el.querySelector('thead tr'); if(!head) return null;",
+    "return JSON.stringify({head: Array.from(head.cells).map(function(c){return c.textContent.trim()}),",
+    "rows: Array.from(el.querySelectorAll('tbody tr')).map(function(r){",
+    "return Array.from(r.cells).map(function(c){return c.textContent})})})})()"), id)
+  head <- rows <- character()
+  for (attempt in 1:20) {
+    found <- app$driver$get_js(script)
+    e2e_wait_for_idle(app$driver, timeout = 120000L)
+    if (!is.null(found) && !identical(found, "wait")) {
+      table <- jsonlite::fromJSON(found, simplifyVector = FALSE)
+      head <- unlist(table$head)
+      rows <- Filter(function(row) length(row) == length(head), table$rows)
+      if (length(rows)) break
+    }
+    Sys.sleep(1)
+  }
+  if (!length(rows)) return(NULL)
+  out <- as.data.frame(matrix(unlist(rows), ncol = length(head), byrow = TRUE, dimnames = list(NULL, head)),
+    stringsAsFactors = FALSE, check.names = FALSE)
+  names(out)[tolower(names(out)) == "run"] <- "Run"
+  out[, names(out) != "", drop = FALSE]
+}
+.uxd_text <- function(app, output) {
+  app$driver$get_js(sprintf("(document.getElementById(%s)||{}).innerText || ''",
+    jsonlite::toJSON(.uxd_builder(app, output), auto_unbox = TRUE)))
+}
+.uxd_runs <- function(app) {
+  .uxd_set(app, "main_tabs", "Assign Metadata")
+  e2e_selectize_option_values(app$driver, .uxd_builder(app, "selected_runs"), timeout = 60000L)
+}
+.uxd_design <- function(app, lane) {
+  design <- e2e_read_lane_design(lane)
+  groups <- unique(design$group)
+  .uxd_tab(app)
+  .uxd_set(app, "main_tabs", "Factors")
+  for (group in groups) {
+    .uxd_set(app, "new_factor", group)
+    .uxd_click(app, "add_factor")
+  }
+  runs <- .uxd_runs(app)
+  for (group in groups) {
+    e2e_set_selectize_values(app$driver, .uxd_builder(app, "selected_runs"),
+      e2e_match_available_values(design$sample[design$group == group], runs), timeout = 60000L)
+    e2e_wait_for_input_id(app$driver, .uxd_builder(app, "replicate_start"), timeout = 60000L)
+    e2e_set_selectize_values(app$driver, .uxd_builder(app, "factor1_select"), group, timeout = 60000L, multiple = FALSE)
+    .uxd_click(app, "assign_metadata")
+  }
+  contrast <- strsplit(lane$expected_contrasts[[1L]], "_vs_", fixed = TRUE)[[1L]]
+  .uxd_set(app, "main_tabs", "Contrasts")
+  choices <- e2e_selectize_option_values(app$driver, .uxd_builder(app, "contrast_group1"), timeout = 60000L)
+  for (side in 1:2) e2e_set_selectize_values(app$driver, .uxd_builder(app, paste0("contrast_group", side)),
+    e2e_match_available_values(contrast[[side]], choices), timeout = 60000L, multiple = FALSE)
+  .uxd_click(app, "add_contrast")
+  .uxd_save(app)
+}
+.uxd_save <- function(app) {
+  .uxd_click(app, "save_results")
+  e2e_wait_for_idle(app$driver, timeout = 180000L)
+  e2e_wait_for_step_status(app$driver, app$omic, "design_matrix", "complete", timeout = 180000L)
+}
+.uxd_rename <- function(app, from, to) {
+  .uxd_set(app, "main_tabs", "Rename Samples")
+  e2e_set_selectize_values(app$driver, .uxd_builder(app, "sample_to_rename"), from, timeout = 60000L, multiple = FALSE)
+  .uxd_set(app, "new_sample_name", to)
+  .uxd_click(app, "rename_sample")
+  e2e_wait_for_idle(app$driver, timeout = 120000L)
+}
+.uxd_rename_and_swap <- function(app) {
+  design <- utils::read.delim(file.path(app$source_dir, "design_matrix.tab"), colClasses = "character")
+  first <- design$Run[design$group == unique(design$group)[1L]]
+  second <- design$Run[design$group == unique(design$group)[2L]]
+  a <- first[1L]
+  b <- second[1L]
+  renamed <- first[2L]
+  map <- stats::setNames(design$Run, design$Run)
+  map[c(a, b, renamed)] <- c(b, a, paste0(renamed, "_new"))
+  .uxd_rename(app, renamed, paste0(renamed, "_new"))
+  .uxd_rename(app, a, "uxd_swap_hold")
+  .uxd_rename(app, b, a)
+  .uxd_rename(app, "uxd_swap_hold", b)
+  map
+}
+.uxd_read <- function(dir, file) utils::read.delim(file.path(dir, file), check.names = FALSE, stringsAsFactors = FALSE)
+.uxd_sums <- function(data) {
+  numbers <- names(data)[vapply(data, is.numeric, logical(1))]
+  sums <- rowsum(data.matrix(data[, numbers, drop = FALSE]), as.character(data$Run), na.rm = TRUE)
+  sums[order(rownames(sums)), , drop = FALSE]
+}
+.uxd_copy <- function(app, to) {
+  dir.create(to)
+  file.copy(list.files(app$source_dir, full.names = TRUE,
+    pattern = "^(design_matrix|contrast_strings|data_cln.*|assay_manifest|column_mapping|manifest|config)\\.(tab|txt|json|ini)$|^(aa_seq_tbl_final|fasta_metadata|uniprot_dat_cln)\\.RDS$"), to)
+}
+.uxd_import <- function(app, folder) {
+  .uxd_tab(app)
+  e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "show_import_modal"), timeout = 120000L)
+  e2e_set_input_and_idle(app$driver, e2e_input_id(app$omic, "design",
+    if (identical(app$omic, "proteomics")) "import_dir_text" else "import_dir"), folder, timeout = 60000L)
+  e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_import"), timeout = 120000L)
+  e2e_wait_for_idle(app$driver, timeout = 180000L)
+  e2e_wait_for_step_status(app$driver, app$omic, "design_matrix", "complete", timeout = 180000L)
+}
+.uxd_check_page <- function(app, folder, when) {
+  .uxd_tab(app)
+  table <- .uxd_table(app)
+  saved <- utils::read.delim(file.path(folder, "design_matrix.tab"), colClasses = "character", check.names = FALSE)
+  cat("UXD", app$label, when, ": design table rows:", if (is.null(table)) "none" else nrow(table),
+    "; comparisons shown:", gsub("[[:space:]]+", " ", .uxd_text(app, "defined_contrasts_display")), "\n")
+  expect_false(is.null(table), info = paste(app$label, when, "no design table"))
+  if (is.null(table)) return(invisible(NULL))
+  cat("UXD", app$label, when, "rows:", paste0("\n  ", apply(table, 1L, paste, collapse = " | ")), "\n")
+  expect_setequal(table$Run, saved$Run)
+  for (column in intersect(c("group", "factor1", "replicates"), names(saved))) {
+    expect_identical(as.character(table[[column]][match(saved$Run, table$Run)]), saved[[column]],
+      info = paste(app$label, when, column))
+  }
+  shown <- .uxd_text(app, "defined_contrasts_display")
+  for (group in unique(saved$group)) expect_true(grepl(paste0("group", group), shown, fixed = TRUE), info = shown)
+  info <- paste(.uxd_text(app, "session_info"), .uxd_text(app, "contrast_factors_info"),
+    .uxd_text(app, "available_factors_display"))
+  cat("UXD", app$label, when, "information:", gsub("[[:space:]]+", " ", info), "\n")
+  .uxd_set(app, "main_tabs", "Contrasts")
+  choices <- e2e_selectize_option_values(app$driver, .uxd_builder(app, "contrast_group1"), timeout = 60000L)
+  cat("UXD", app$label, when, "groups offered:", paste(choices, collapse = ", "), "\n")
+  expect_true(all(unique(saved$group) %in% choices))
+  invisible(table)
+}
+.uxd_import_status <- function(app) {
+  text <- app$driver$get_js(sprintf("(document.getElementById(%s)||{}).innerText || ''",
+    jsonlite::toJSON(e2e_input_id(app$omic, "import", "import_status"), auto_unbox = TRUE)))
+  cat("UXD", app$label, "import tab status:", gsub("[[:space:]]+", " ", text), "\n")
+  text
+}
+.uxd_qc_undo_export <- function(app, lane_id) {
+  driver <- app$driver
+  qc <- function(input) e2e_input_id("proteomics", "qc", input)
+  if (lane_id == "prot_dia_limpa") {
+    e2e_run_prot_dia_limpa_qc(driver, timeout = 300000L)
+    e2e_click_input_id(driver, qc("protein_qc-peptide_count-revert_peptide_count"), timeout = 120000L)
+    e2e_wait_for_r6_state(driver, "proteomics", "protein_normalised", timeout = 180000L)
+    cat("UXD", app$label, "undo: back to protein_normalised\n")
+    e2e_click_input_id(driver, qc("protein_qc-peptide_count-apply_peptide_count"), timeout = 120000L)
+    e2e_wait_for_r6_state(driver, "proteomics", "peptide_count_filtered", timeout = 180000L)
+    e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 300000L)
+  } else {
+    if (lane_id == "prot_dia") e2e_run_prot_dia_qc(driver, timeout = 300000L) else
+      e2e_run_prot_protein_qc(driver, timeout = 180000L)
+    e2e_click_input_id(driver, qc("protein_qc-replicate_filter-revert_protein_replicate_filter"), timeout = 120000L)
+    e2e_wait_for_r6_state(driver, "proteomics", "duplicates_removed", timeout = 180000L)
+    cat("UXD", app$label, "undo: back to duplicates_removed\n")
+    e2e_trigger_action_input_id(driver, qc("protein_qc-replicate_filter-apply_protein_replicate_filter"),
+      timeout = 120000L)
+    e2e_wait_for_r6_state(driver, "proteomics", "protein_replicate_filtered", timeout = 180000L)
+    e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
+    e2e_run_prot_normalization_export(driver, timeout = 240000L)
+  }
+  e2e_wait_for_idle(driver, timeout = 240000L)
+  expect_true(any(grepl("^session_state_.*[.]RDS$|filtered", list.files(app$source_dir, recursive = TRUE))),
+    info = paste(list.files(app$source_dir, recursive = TRUE), collapse = ", "))
+  cat("UXD", app$label, "files after the session export:", paste(list.files(app$source_dir), collapse = ", "), "\n")
+}
+.uxd_proteomics <- function(lane_id) {
+  skip_if_no_e2e_browser()
+  if (identical(lane_id, "prot_dia_limpa")) skip_if_not_installed("limpa")
+  lane <- read_e2e_manifest()[[lane_id]]
+  saved <- file.path(tempdir(), paste0("uxd-saved-", lane_id, "-", Sys.getpid()))
+  held <- new.env(parent = emptyenv())
+
+  first <- .uxd_start(paste0("UXD-", lane_id), "proteomics")
+  e2e_with_failure_artifacts(first$driver, first$label, {
+    guiEntryInstallUniprotCache(e2e_proteomics_project_paths(dirname(dirname(dirname(first$source_dir))), first$label))
+    e2e_wait_for_selector(first$driver, "prot-import-process", timeout = 180000L)
+    e2e_wait_for_idle(first$driver, timeout = 180000L)
+    e2e_upload_lane_inputs(first$driver, lane)
+    if (identical(lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(first$driver,
+      e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+    e2e_click_process_import(first$driver, "proteomics")
+    e2e_wait_for_step_status(first$driver, "proteomics", "setup_import", "complete", timeout = 180000L)
+    .uxd_design(first, lane)
+    original <- .uxd_sums(.uxd_read(first$source_dir, "data_cln.tab"))
+    held$map <- .uxd_rename_and_swap(first)
+    .uxd_save(first)
+    after <- .uxd_sums(.uxd_read(first$source_dir, "data_cln.tab"))
+    expect_setequal(rownames(after), unname(held$map))
+    expect_equal(after[held$map[rownames(original)], ], original, ignore_attr = TRUE)
+    held$sums <- after
+    held$design <- .uxd_read(first$source_dir, "design_matrix.tab")
+    .uxd_copy(first, saved)
+  })
+  e2e_stop_driver(first$driver)
+
+  second <- .uxd_start(paste0("UXDB-", lane_id), "proteomics")
+  e2e_with_failure_artifacts(second$driver, second$label, {
+    guiEntryInstallUniprotCache(e2e_proteomics_project_paths(dirname(dirname(dirname(second$source_dir))), second$label))
+    .uxd_import(second, saved)
+    .uxd_check_page(second, saved, "after the folder import")
+    expect_false(grepl("imported successfully", .uxd_import_status(second), fixed = TRUE))
+    # Undo on the Design page: the reset returns to the folder's samples, unassigned; importing again restores them.
+    .uxd_tab(second)
+    .uxd_set(second, "main_tabs", "Settings")
+    .uxd_click(second, "reset_changes")
+    e2e_click_input_id(second$driver, .uxd_builder(second, "confirm_reset"), timeout = 60000L)
+    e2e_wait_for_idle(second$driver, timeout = 120000L)
+    reset <- .uxd_table(second)
+    cat("UXD", second$label, "after Reset: rows", if (is.null(reset)) "none" else nrow(reset), "\n")
+    expect_setequal(reset$Run, held$design$Run)
+    .uxd_import(second, saved)
+    .uxd_check_page(second, saved, "after importing again")
+    # Saving again writes the same design and values, by sample name.
+    .uxd_save(second)
+    again <- .uxd_read(second$source_dir, "design_matrix.tab")
+    cat("UXD", second$label, "saved again: rows", nrow(again), "\n")
+    expect_equal(again[order(again$Run), ], held$design[order(held$design$Run), ], ignore_attr = TRUE)
+    expect_equal(.uxd_sums(.uxd_read(second$source_dir, "data_cln.tab")), held$sums)
+    .uxd_qc_undo_export(second, lane_id)
+    .uxd_check_page(second, saved, "after QC and the export")
+  })
+}
+.uxd_other <- function(lane_id, omic) {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[[lane_id]]
+  saved <- file.path(tempdir(), paste0("uxd-saved-", lane_id, "-", Sys.getpid()))
+  first <- .uxd_start(paste0("UXD-", lane_id), omic)
+  e2e_with_failure_artifacts(first$driver, first$label, {
+    if (identical(omic, "transcriptomics")) {
+      e2e_upload_file(first$driver, e2e_input_id(omic, "import", "assay1_file_std"), e2e_lane_seed_path(lane))
+      e2e_wait_for_idle(first$driver, timeout = 180000L)
+      e2e_click_testid(first$driver, "trx-import-process", timeout = 180000L)
+    } else {
+      e2e_upload_lane_inputs(first$driver, lane)
+      e2e_click_process_import(first$driver, omic)
+    }
+    e2e_wait_for_step_status(first$driver, omic, "setup_import", "complete", timeout = 180000L)
+    .uxd_design(first, lane)
+    .uxd_copy(first, saved)
+  })
+  e2e_stop_driver(first$driver)
+  second <- .uxd_start(paste0("UXDB-", lane_id), omic)
+  e2e_with_failure_artifacts(second$driver, second$label, {
+    .uxd_import(second, saved)
+    .uxd_check_page(second, saved, "after the folder import")
+  })
+}
+.uxd_labels <- function(lane_id, omic) {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[[lane_id]]
+  saved <- file.path(tempdir(), paste0("uxd-labels-", lane_id, "-", Sys.getpid()))
+  first <- .uxd_start(paste0("UXDL-", lane_id), omic)
+  e2e_with_failure_artifacts(first$driver, first$label, {
+    if (identical(omic, "proteomics")) {
+      guiEntryInstallUniprotCache(e2e_proteomics_project_paths(dirname(dirname(dirname(first$source_dir))), first$label))
+      e2e_wait_for_selector(first$driver, "prot-import-process", timeout = 180000L)
+      e2e_wait_for_idle(first$driver, timeout = 180000L)
+    }
+    e2e_upload_lane_inputs(first$driver, lane)
+    e2e_click_process_import(first$driver, omic)
+    e2e_wait_for_step_status(first$driver, omic, "setup_import", "complete", timeout = 180000L)
+    .uxd_design(first, lane)
+    .uxd_copy(first, saved)
+  })
+  e2e_stop_driver(first$driver)
+  design <- utils::read.delim(file.path(saved, "design_matrix.tab"), check.names = FALSE)
+  design$donor <- stats::ave(seq_len(nrow(design)), design$group, FUN = seq_along)
+  design$age <- 20 + seq_len(nrow(design))
+  utils::write.table(design, file.path(saved, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+  config <- readLines(file.path(saved, "config.ini"))
+  config[grepl("^\\s*formula_string\\s*=", config)] <- "formula_string = ~ 0 + group + donor + age"
+  writeLines(config, file.path(saved, "config.ini"))
+  second <- .uxd_start(paste0("UXDLB-", lane_id), omic)
+  e2e_with_failure_artifacts(second$driver, second$label, {
+    if (identical(omic, "proteomics")) {
+      guiEntryInstallUniprotCache(e2e_proteomics_project_paths(dirname(dirname(dirname(second$source_dir))), second$label))
+    }
+    .uxd_import(second, saved)
+    e2e_switch_workflow_tab(second$driver, omic, if (identical(omic, "proteomics")) "differential_expression" else "de",
+      timeout = 120000L)
+    e2e_wait_for_idle(second$driver, timeout = 120000L)
+    text <- ""
+    for (attempt in 1:30) {
+      text <- second$driver$get_js(
+        "Array.from(document.querySelectorAll('[id$=\"-da_residual_df_lines\"]')).map(function(e){return e.innerText}).join(' ')")
+      if (nzchar(text)) break
+      Sys.sleep(2)
+    }
+    cat("UXD", second$label, "formula box:", second$driver$get_js(
+      "Array.from(document.querySelectorAll('[id$=\\'-formula_string\\']')).map(function(e){return e.id+'='+e.value}).join(' | ')"),
+      "\n")
+    cat("UXD", second$label, "analysis page before Run:", gsub("[[:space:]]+", " ", text), "\n")
+    expect_match(text, "'donor' holds numbers and is used as labels", fixed = TRUE)
+    expect_match(text, "'age' is used as a number", fixed = TRUE)
+  })
+}
+# ---- the auditor's ----
+.apr_out <- function(...) { root <- utils::tail(commandArgs(trailingOnly = TRUE), 1L); d <- file.path(if (length(root) && dir.exists(root)) root else tempdir(), "apr", ...); dir.create(d, recursive = TRUE, showWarnings = FALSE); normalizePath(d) }
+.apr_set <- "^(design_matrix|contrast_strings|data_cln.*|assay_manifest|column_mapping|manifest|config|ruv_control_list)\\.(tab|txt|json|ini)$|^(aa_seq_tbl_final|fasta_metadata|uniprot_dat_cln)\\.RDS$"
+.apr_prot_paths <- function(app) e2e_proteomics_project_paths(dirname(dirname(dirname(app$source_dir))), app$label)
+.apr_start <- function(case_id, omic, lane_id, envir = parent.frame()) {
+  app <- .uxd_start(case_id, omic, envir); app$lane_id <- lane_id
+  app$base <- dirname(dirname(app$source_dir)); app$paths <- list(source_dir = app$source_dir, results_dir = file.path(app$base, "results", omic), base_dir = app$base)
+  if (identical(omic, "proteomics")) { p <- .apr_prot_paths(app); app$paths <- p; guiEntryInstallUniprotCache(p) }
+  app
+}
+.apr_data <- function(app, lane) {
+  if (identical(app$omic, "transcriptomics")) {
+    e2e_upload_file(app$driver, e2e_input_id(app$omic, "import", "assay1_file_std"), e2e_lane_seed_path(lane))
+    e2e_wait_for_idle(app$driver, timeout = 180000L)
+    e2e_click_testid(app$driver, "trx-import-process", timeout = 180000L)
+  } else {
+    if (identical(app$omic, "proteomics")) { e2e_wait_for_selector(app$driver, "prot-import-process", timeout = 180000L); e2e_wait_for_idle(app$driver, timeout = 180000L) }
+    e2e_upload_lane_inputs(app$driver, lane)
+    if (identical(app$lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(app$driver, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+    e2e_click_process_import(app$driver, app$omic)
+  }
+  e2e_wait_for_step_status(app$driver, app$omic, "setup_import", "complete", timeout = 180000L)
+}
+.apr_said <- function(app, when) {
+  said <- app$driver$get_js("Array.from(document.querySelectorAll('.shiny-notification, .modal-body')).map(function(e) { return e.innerText; }).join(' | ')")
+  said <- gsub("[[:space:]]+", " ", said); cat("APR", app$label, when, "page says:", substr(said, 1L, 1600L), "\n"); invisible(said)
+}
+.apr_md5 <- function(dir) { f <- list.files(dir, pattern = .apr_set); stats::setNames(unname(tools::md5sum(file.path(dir, f))), f) }
+.apr_differs <- function(a, b) { all <- union(names(a), names(b)); all[!vapply(all, function(n) identical(unname(a[n]), unname(b[n])), NA)] }
+.apr_copy <- function(app, to) { unlink(to, recursive = TRUE); dir.create(to, recursive = TRUE); file.copy(list.files(app$source_dir, pattern = .apr_set, full.names = TRUE), to); to }
+# sample name -> its numbers, whatever the omic's table shape
+.apr_values <- function(dir) {
+  design <- .uxd_read(dir, "design_matrix.tab"); runs <- as.character(design$Run); files <- list.files(dir, pattern = "^data_cln.*[.]tab$"); out <- list()
+  for (file in files) { d <- .uxd_read(dir, file)
+    m <- if (all(runs %in% names(d))) { id <- names(d)[[1L]]; lapply(stats::setNames(runs, runs), function(r) { v <- d[[r]]; names(v) <- d[[id]]; v[order(names(v), v)] }) } else {
+      id <- intersect(c("Precursor.Id", "Stripped.Sequence", "Protein.Ids"), names(d))[[1L]]; q <- intersect(c("Precursor.Quantity", "Abundance", "Intensity"), names(d))[[1L]]
+      lapply(stats::setNames(runs, runs), function(r) { k <- d$Run == r; v <- d[[q]][k]; names(v) <- d[[id]][k]; v[order(names(v), v)] }) }
+    out[[file]] <- m }
+  out
+}
+.apr_same_values <- function(now, before, map) { # map: earlier name -> name now
+  all(vapply(names(before), function(f) all(vapply(names(map), function(old) isTRUE(all.equal(unname(now[[f]][[map[[old]]]]), unname(before[[f]][[old]]))) && length(before[[f]][[old]]) > 0L, NA)), NA)) }
+
+.apr_results <- function(app, route) {
+  file <- e2e_get_download(app$driver, e2e_input_id(app$omic, "da", "download_da_results"), artifact_dir = e2e_case_artifact_dir(app$label), filename = paste0(route, "-da.download"))
+  if (identical(readBin(file, "raw", 2L), charToRaw("PK"))) { sheet <- paste0(file, ".xlsx"); file.copy(file, sheet, overwrite = TRUE); as.data.frame(openxlsx::read.xlsx(sheet)) } else
+    utils::read.delim(file, sep = if (grepl("\t", readLines(file, n = 1L))) "\t" else ",", check.names = FALSE)
+}
+.apr_box <- function(app) app$driver$get_js(sprintf("(document.getElementById(%s)||{}).value", jsonlite::toJSON(e2e_input_id(app$omic, "da", "formula_string"), auto_unbox = TRUE)))
+.apr_ini <- function(app) { p <- file.path(app$source_dir, "config.ini"); if (file.exists(p)) paste(grep("formula", readLines(p, warn = FALSE), value = TRUE), collapse = " / ") else "no config.ini" }
+.apr_load <- function(app, route) {
+  .uxm_tab(app, "da"); e2e_click_da_load_session(app$driver, app$omic); e2e_wait_for_idle(app$driver, timeout = 240000L); Sys.sleep(1)
+  cat("APR", app$label, route, "box after Load Filtered Session:", .apr_box(app), "| config.ini:", .apr_ini(app), "\n")
+}
+.apr_da <- function(app, route) {
+  .uxm_tab(app, "da"); key <- if (identical(app$omic, "proteomics")) "differential_expression" else "differential_analysis"
+  e2e_click_da_run(app$driver, app$omic, timeout = 60000L)
+  if (identical(app$omic, "proteomics")) e2e_click_optional_input_id(app$driver, e2e_input_id("proteomics", "da", "acknowledge_qvalue_warning"), timeout = 30000L)
+  e2e_wait_for_step_status(app$driver, app$omic, key, "complete", timeout = 300000L)
+  out <- .apr_results(app, route)
+  cat("APR", app$label, route, "after the run: box", .apr_box(app), "| config.ini:", .apr_ini(app), "| rows", nrow(out), "\n"); out
+}
+.apr_compare <- function(a, b, what) {
+  id <- intersect(c("lipid_id", "metabolite_id", "Protein.Ids"), names(a))[[1L]]; key <- function(t) paste(t[[id]], if (is.null(t[["assay"]])) "" else t[["assay"]])
+  fc <- function(t) t[[intersect(c("logFC", "log2FC"), names(t))[[1L]]]]; p <- function(t) t[[intersect(c("raw_pvalue", "P.Value"), names(t))[[1L]]]]
+  both <- intersect(key(a), key(b)); i <- match(both, key(a)); j <- match(both, key(b))
+  cat("APR", what, ": rows", nrow(a), "and", nrow(b), "; in both", length(both), "; comparison", unique(a$comparison), "/", unique(b$comparison), "; max |fold change difference|", format(max(abs(fc(a)[i] - fc(b)[j]), na.rm = TRUE), digits = 3),
+    "; max |p difference|", format(max(abs(p(a)[i] - p(b)[j]), na.rm = TRUE), digits = 3), "\n")
+  invisible(max(abs(fc(a)[i] - fc(b)[j]), na.rm = TRUE))
+}
+.apr_omic <- function(lane_id) switch(sub("_.*", "", lane_id), prot = "proteomics", lipid = "lipidomics", metab = "metabolomics", trx = "transcriptomics")
+.apr_files <- function(app) { f <- list.files(app$base, recursive = TRUE, all.files = TRUE); f <- f[!grepl("[.]log$|/\\.", f)]; stats::setNames(unname(tools::md5sum(file.path(app$base, f))), f) }
+# groups, batches by replicate as text (b1, b2, b3), the comparison and the formula, saved
+.apr_batch_formula <- function(app, formula = "~ 0 + group + batch") {
+  design <- .uxd_read(app$source_dir, "design_matrix.tab"); batch <- stats::ave(seq_len(nrow(design)), design$group, FUN = seq_along) %% 3 + 1
+  .uxd_tab(app); .uxd_set(app, "main_tabs", "Assign Metadata")
+  for (value in 1:3) { e2e_set_selectize_values(app$driver, .uxd_builder(app, "selected_runs"), as.character(design$Run[batch == value]), timeout = 60000L)
+    .uxd_set(app, "batch_value", paste0("b", value)); .uxd_click(app, "assign_batch") }
+  .uxd_set(app, "main_tabs", "Formula"); .uxd_set(app, "formula_string", formula)
+}
+# expect_match reports instead of stopping a step
+expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, fixed = TRUE))) cat("APR did not say:", regexp, "\n"); invisible(object) }
+.apr_qc_norm <- function(app) {
+  if (identical(app$omic, "proteomics") && !grepl("dia", app$lane_id) && !exists("e2e_run_prot_protein_qc")) { # v0.9.0: no such step for LFQ and TMT
+    e2e_wait_for_step_status(app$driver, "proteomics", "quality_control", "complete", timeout = 180000L)
+    e2e_run_prot_normalization_export(app$driver, timeout = 240000L); e2e_wait_for_idle(app$driver, timeout = 240000L)
+  } else .uxm_qc_norm(app)
+  Sys.sleep(2); .apr_said(app, "after normalisation and export")
+}
+.apr_step <- function(app, what, code) { r <- tryCatch({ force(code); "ok" }, error = function(e) paste("FAILED:", substr(gsub("[[:space:]]+", " ", conditionMessage(e)), 1, 500))); cat("APR", app$label, "step", what, r, "\n"); identical(r, "ok") }
+.apr_run_all <- function(app, route) { .apr_qc_norm(app); .apr_load(app, route); .apr_da(app, route) }
+# import without waiting for success
+.apr_try_import <- function(app, folder) {
+  .uxd_tab(app)
+  e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "show_import_modal"), timeout = 120000L)
+  e2e_set_input_and_idle(app$driver, e2e_input_id(app$omic, "design", if (identical(app$omic, "proteomics")) "import_dir_text" else "import_dir"), folder, timeout = 60000L)
+  e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_import"), timeout = 120000L)
+  Sys.sleep(2); e2e_wait_for_idle(app$driver, timeout = 180000L); said <- .apr_said(app, paste("after importing", basename(folder)))
+  app$driver$get_js("(function(){var b=document.querySelector('.modal.in .modal-footer [data-dismiss], .modal.show .modal-footer [data-dismiss], .modal.show [data-bs-dismiss]'); if(b){b.click();} return true;})()"); Sys.sleep(1); said
+}
+.apr_confirm <- function(app) { for (id in c("confirm_design_resave")) e2e_click_optional_input_id(app$driver, e2e_input_id(app$omic, "design", id), timeout = 120000L); e2e_wait_for_idle(app$driver, timeout = 180000L) }
+.apr_save_any <- function(app, when) { .uxd_click(app, "save_results"); Sys.sleep(2); e2e_wait_for_idle(app$driver, timeout = 180000L); said <- .apr_said(app, when); .apr_confirm(app); Sys.sleep(2); .apr_said(app, paste(when, "(settled)")); said }
+# X (group A) and Y (group B) change groups on the Design page
+.apr_swap_groups <- function(app) {
+  design <- .uxd_read(app$source_dir, "design_matrix.tab"); groups <- unique(design$group); x <- which(design$group == groups[[1L]])[[3L]]; y <- which(design$group == groups[[2L]])[[3L]]
+  .uxd_set(app, "main_tabs", "Assign Metadata")
+  for (pair in list(c(x, y), c(y, x))) {
+    e2e_set_selectize_values(app$driver, .uxd_builder(app, "selected_runs"), as.character(design$Run[pair[[1L]]]), timeout = 60000L)
+    e2e_wait_for_input_id(app$driver, .uxd_builder(app, "replicate_start"), timeout = 60000L)
+    .uxd_set(app, "replicate_start", as.integer(gsub("[^0-9]", "", design$replicates[pair[[2L]]])))
+    e2e_set_selectize_values(app$driver, .uxd_builder(app, "factor1_select"), as.character(design$group[pair[[2L]]]), timeout = 60000L, multiple = FALSE)
+    .uxd_click(app, "assign_metadata")
+  }
+  want <- stats::setNames(as.character(design$group), design$Run); want[c(x, y)] <- want[c(y, x)]; cat("APR", app$label, "groups exchanged on the page:", names(want)[c(x, y)], "\n"); want
+}
+.apr_check_values <- function(what, now, before, map) { ok <- .apr_same_values(now, before, map); cat("APR", what, "values by sample name:", if (ok) "the same" else "DIFFERENT", "\n"); expect_true(ok, info = what) }
+.apr_check_groups <- function(what, dir, want) { d <- .uxd_read(dir, "design_matrix.tab"); ok <- setequal(d$Run, names(want)) && identical(unname(want[as.character(d$Run)]), as.character(d$group)); cat("APR", what, "groups by sample name:", if (ok) "as wanted" else "DIFFERENT", "\n"); expect_true(ok, info = what) }
+# Case 8: a folder opened in a new project and saved without a change
+.apr_case8 <- function(lane_id) test_that(paste("APR8", lane_id), {
+  skip_if_no_e2e_browser(); if (identical(lane_id, "prot_dia_limpa")) skip_if_not_installed("limpa")
+  lane <- read_e2e_manifest()[[lane_id]]; omic <- .apr_omic(lane_id); F1 <- file.path(tempdir(), paste0("apr8-F1-", lane_id)); typed <- NULL
+  a <- .apr_start(paste0("APR8A-", lane_id), omic, lane_id)
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .uxd_rename_and_swap(a); .uxd_save(a); .apr_copy(a, F1); if (omic != "transcriptomics") typed <- .apr_run_all(a, "typed") })
+  e2e_stop_driver(a$driver); m1 <- .apr_md5(F1)
+  b <- .apr_start(paste0("APR8B-", lane_id), omic, lane_id)
+  e2e_with_failure_artifacts(b$driver, b$label, {
+    .uxd_import(b, F1); .apr_said(b, "after the import"); .uxd_check_page(b, F1, "after the import"); m2 <- .apr_md5(b$source_dir)
+    cat("APR", b$label, "files that differ from the folder after the import:", paste(.apr_differs(m1, m2), collapse = ", "), "| kept:", paste(list.files(b$source_dir, pattern = "^earlier"), collapse = ", "), "\n")
+    .uxd_tab(b); .apr_save_any(b, "after saving unchanged"); m3 <- .apr_md5(b$source_dir); d <- .apr_differs(m1, m3)
+    cat("APR", b$label, "files that differ from the folder after the unchanged save:", paste(d, collapse = ", "), "| kept:", paste(list.files(b$source_dir, pattern = "^earlier"), collapse = ", "), "\n")
+    for (f in intersect(d, names(m1))) if (f %in% names(m3) && !grepl("RDS$", f)) { x <- readLines(file.path(F1, f), warn = FALSE); y <- readLines(file.path(b$source_dir, f), warn = FALSE); cat("APR", b$label, f, "lines", length(x), length(y), "\n   folder:", head(setdiff(x, y), 6), "\n   now:", head(setdiff(y, x), 6), "\n") }
+    run <- .uxd_read(F1, "design_matrix.tab")$Run; .apr_check_values(b$label, .apr_values(b$source_dir), .apr_values(F1), stats::setNames(as.character(run), run))
+    .uxd_check_page(b, F1, "after the unchanged save")
+    if (omic != "transcriptomics") .apr_compare(typed, .apr_run_all(b, "folder"), paste(b$label, "typed against folder"))
+  })
+})
+# Case 5: a folder opened in a new project, the design changed there, saved, and that folder opened in another project
+.apr_case5 <- function(lane_id) test_that(paste("APR5", lane_id), {
+  skip_if_no_e2e_browser(); if (identical(lane_id, "prot_dia_limpa")) skip_if_not_installed("limpa")
+  lane <- read_e2e_manifest()[[lane_id]]; omic <- .apr_omic(lane_id); F1 <- file.path(tempdir(), paste0("apr5-F1-", lane_id)); F2 <- file.path(tempdir(), paste0("apr5-F2-", lane_id)); changed <- NULL
+  a <- .apr_start(paste0("APR5A-", lane_id), omic, lane_id)
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .apr_copy(a, F1) }); e2e_stop_driver(a$driver); v1 <- .apr_values(F1); map <- want <- NULL
+  b <- .apr_start(paste0("APR5B-", lane_id), omic, lane_id)
+  e2e_with_failure_artifacts(b$driver, b$label, {
+    .uxd_import(b, F1); .uxd_check_page(b, F1, "after the import"); map <- .uxd_rename_and_swap(b); .apr_save_any(b, "after the rename and swap")
+    .apr_check_values(paste(b$label, "after rename and swap:"), .apr_values(b$source_dir), v1, map)
+    design1 <- .uxd_read(F1, "design_matrix.tab"); .apr_check_groups(paste(b$label, "after rename and swap:"), b$source_dir, stats::setNames(as.character(design1$group), map[as.character(design1$Run)]))
+    want <- .apr_swap_groups(b); .apr_save_any(b, "after the exchange of groups")
+    .apr_check_values(paste(b$label, "after the exchange of groups:"), .apr_values(b$source_dir), v1, map); .apr_check_groups(paste(b$label, "after the exchange of groups:"), b$source_dir, want)
+    .apr_copy(b, F2); .uxd_check_page(b, F2, "after the exchange of groups"); if (omic != "transcriptomics") changed <- .apr_run_all(b, "changed")
+  }); e2e_stop_driver(b$driver)
+  c <- .apr_start(paste0("APR5C-", lane_id), omic, lane_id)
+  e2e_with_failure_artifacts(c$driver, c$label, {
+    .uxd_import(c, F2); .uxd_check_page(c, F2, "reopened"); .apr_check_values(paste(c$label, "reopened:"), .apr_values(c$source_dir), v1, map); .apr_check_groups(paste(c$label, "reopened:"), c$source_dir, want)
+    if (omic != "transcriptomics") .apr_compare(changed, .apr_run_all(c, "reopened"), paste(c$label, "changed against reopened"))
+  })
+})
+# Texts: files that cannot be replaced, a folder that cannot be written
+.apr_case_lock <- function(lane_id) test_that(paste("APRL", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; omic <- .apr_omic(lane_id); F1 <- file.path(tempdir(), paste0("aprl-F1-", lane_id))
+  a <- .apr_start(paste0("APRL-", lane_id), omic, lane_id); sudo <- function(...) { s <- system2("sudo", c("-n", ...), stdout = TRUE, stderr = TRUE); cat("APR sudo", ..., ":", attr(s, "status") %||% 0L, s, "\n") }
+  on.exit({ sudo("chattr", "-R", "-i", a$source_dir); Sys.chmod(a$source_dir, "0755") }, add = TRUE)
+  e2e_with_failure_artifacts(a$driver, a$label, {
+    .apr_data(a, lane); .uxd_design(a, lane); .apr_copy(a, F1); state <- function(when, before) { now <- .apr_md5(a$source_dir); cat("APR", a$label, when, "files changed:", paste(.apr_differs(before, now), collapse = ", "), "| left over:", paste(list.files(a$source_dir, pattern = "^(design-write|earlier)"), collapse = ", "), "\n"); now }
+    d <- .uxd_read(F1, "design_matrix.tab"); names2 <- c(d$Run[d$group == unique(d$group)[1]][1], d$Run[d$group == unique(d$group)[2]][1]); d$group[match(names2, d$Run)] <- d$group[rev(match(names2, d$Run))]
+    utils::write.table(d, file.path(F1, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+    m <- .apr_md5(a$source_dir)
+    for (file in c("design_matrix.tab", grep("^data_cln", names(m), value = TRUE)[[1L]], "config.ini")) { path <- file.path(a$source_dir, file); sudo("chattr", "+i", path)
+      .apr_step(a, paste("import with", file, "locked"), .apr_try_import(a, F1)); m <- state(paste("import with", file, "locked:"), m)
+      .apr_step(a, paste("page with", file, "locked"), { .uxd_tab(a); t <- .uxd_table(a); cat("APR", a$label, "page groups:", paste(t$Run, t$group, collapse = "; "), "\n") }); sudo("chattr", "-i", path) }
+    want <- NULL; .apr_step(a, "exchange groups", want <- .apr_swap_groups(a)); path <- file.path(a$source_dir, "design_matrix.tab"); sudo("chattr", "+i", path)
+    .apr_step(a, "save while locked", .apr_save_any(a, "after saving while design_matrix.tab is locked")); m <- state("save while locked:", m); sudo("chattr", "-i", path)
+    Sys.chmod(a$source_dir, "0555"); .apr_step(a, "save in a read-only folder", .apr_save_any(a, "after saving in a read-only folder")); m <- state("save in a read-only folder:", m)
+    .apr_step(a, "import into a read-only folder", .apr_try_import(a, F1)); m <- state("import into a read-only folder:", m); Sys.chmod(a$source_dir, "0755")
+    .apr_step(a, "save again once writable", { .uxd_tab(a); .apr_save_any(a, "after saving once writable") }); m <- state("save once writable:", m); print(.uxd_read(a$source_dir, "design_matrix.tab")[, c("Run", "group")])
+  }); expect_true(TRUE)
+})
+# A formula-only save after normalisation, then normalised again, exported and loaded
+.apr_case_renorm <- function(lane_id) test_that(paste("APRN", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; omic <- .apr_omic(lane_id); a <- .apr_start(paste0("APRN-", lane_id), omic, lane_id)
+  e2e_with_failure_artifacts(a$driver, a$label, {
+    .apr_data(a, lane); .uxd_design(a, lane); .apr_batch_formula(a); .uxd_save(a); cat("APR", a$label, "config.ini:", .apr_ini(a), "\n"); .apr_qc_norm(a)
+    .uxd_tab(a); .uxd_set(a, "main_tabs", "Formula"); .uxd_set(a, "formula_string", "~ 0 + group"); .apr_save_any(a, "after the formula-only save"); cat("APR", a$label, "config.ini:", .apr_ini(a), "\n")
+    .apr_step(a, "normalise again and export", { if (omic == "proteomics") e2e_run_prot_normalization_export(a$driver, timeout = 240000L) else if (omic == "lipidomics") e2e_run_lipid_normalization_export(a$driver, timeout = 240000L) else e2e_run_metab_normalization_export(a$driver, timeout = 240000L); e2e_wait_for_idle(a$driver, timeout = 240000L); Sys.sleep(3) })
+    .apr_said(a, "after the second normalisation"); .apr_load(a, "renormalised"); expect_identical(.apr_box(a), "~ 0 + group"); got <- .apr_da(a, "renormalised"); expect_identical(.apr_box(a), "~ 0 + group")
+    .uxd_tab(a); .uxd_set(a, "main_tabs", "Formula"); .uxd_set(a, "formula_string", "~ 0 + group + batch"); .apr_save_any(a, "after returning to batch"); .apr_step(a, "with batch", { .uxm_tab(a, "da"); cat("APR", a$label, "box:", .apr_box(a), "\n"); with <- .apr_da(a, "with batch"); .apr_compare(got, with, paste(a$label, "without against with batch (should differ in p)")) })
+  })
+})
