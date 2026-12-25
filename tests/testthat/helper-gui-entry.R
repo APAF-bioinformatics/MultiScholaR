@@ -34,10 +34,11 @@ guiEntryOracleDir <- function() {
   if (nzchar(dir)) dir else testthat::test_path("..", "testdata", "gui-entry")
 }
 
-guiEntryFixtureDir <- function(lane) normalizePath(testthat::test_path("..", "testdata", "e2e", lane$fixture_dir), mustWork = TRUE)
+guiEntryFixtureDir <- function(lane) if (!is.null(lane$zz_dir)) lane$zz_dir else normalizePath(testthat::test_path("..", "testdata", "e2e", lane$fixture_dir), mustWork = TRUE)
 
 #' The lane's manifest entry (tests/testdata/e2e/manifest.json), read without the e2e helper's validation.
 guiEntryLane <- function(lane_id) {
+  if (exists("zzLanes") && !is.null(zzLanes[[lane_id]])) return(zzLanes[[lane_id]])
   raw <- jsonlite::read_json(testthat::test_path("..", "testdata", "e2e", "manifest.json"), simplifyVector = FALSE)
   lanes <- stats::setNames(raw$lanes, vapply(raw$lanes, `[[`, "", "lane_id"))
   if (is.null(lanes[[lane_id]])) stop("no e2e manifest lane: ", lane_id)
@@ -463,7 +464,7 @@ guiEntryInstallBrowserDouble <- function(log, env = parent.frame()) {
     updateSliderInput = function(session = shiny::getDefaultReactiveDomain(), inputId, label = NULL, value = NULL, min = NULL, max = NULL, step = NULL, timeFormat = NULL, timezone = NULL) queue_update(session, inputId, value),
     updateTabsetPanel = function(session = shiny::getDefaultReactiveDomain(), inputId, selected = NULL) queue_update(session, inputId, selected),
     showNotification = notify, removeNotification = quiet,
-    showModal = function(ui, session = shiny::getDefaultReactiveDomain()) { log$modals <- c(log$modals, 1L); invisible(NULL) },
+    showModal = function(ui, session = shiny::getDefaultReactiveDomain()) { log$modals <- c(log$modals, 1L); log$notes[[length(log$notes) + 1L]] <- list(type = "MODAL", message = gsub("<[^>]*>|\\s+", " ", paste(as.character(ui), collapse = " "))); invisible(NULL) },
     removeModal = quiet)
   do.call(testthat::local_mocked_bindings, c(bindings, list(.package = "shiny", .env = env)))
   # The package's own imports of these functions (importFrom(shiny, ...)) are bound in its imports environment.
@@ -493,7 +494,7 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
   omic <- lane$omic_type
   spec <- guiEntryServerSpec(omic)
   steps <- guiEntrySteps(lane)
-  root <- withr::local_tempdir(pattern = paste0("gui-entry-", lane_id, "-"))
+  root <- withr::local_tempdir(pattern = paste0("gui-entry-", lane_id, "-"), tmpdir = getOption("zz.tmpdir", tempdir()))
   root <- normalizePath(root)
   withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true", http_proxy = "http://127.0.0.1:9", https_proxy = "http://127.0.0.1:9",
     HTTP_PROXY = "http://127.0.0.1:9", HTTPS_PROXY = "http://127.0.0.1:9", no_proxy = "", NO_PROXY = "")
@@ -562,7 +563,7 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
       input = function(id) shiny::isolate(rootSession$input[[paste0(prefix, id)]]),
       choices = function(id) log$choices[[paste0(prefix, id)]] %||% character(),
       modals = function() log$modals,
-      workflow_data = workflow_data, session = session, inputs = inputs, tabs = spec$tabs)
+      paths = paths, spec = spec, root = rootSession, log = log, roots = roots, workflow_data = workflow_data, session = session, inputs = inputs, tabs = spec$tabs)
     manager <- function() shiny::isolate(workflow_data$state_manager)
     capture <- function(step, refusal_before = NULL) {
       session$flushReact()
@@ -592,7 +593,7 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
       before <- if (!identical(step$kind, "action")) list(head = tryCatch(shiny::isolate(manager()$current_state), error = function(e) NULL) %||% "<none>",
         history = guiEntryHistory(manager())) else NULL
       if (!is.null(step$tab)) api$set(stats::setNames(list(step$tab), spec$tabs))
-      if (!is.null(fault) && identical(fault$step, step$id)) fault$fn() else step$run(api)
+      if (!is.null(fault) && identical(fault$step, step$id)) fault$fn() else tryCatch(step$run(api), error = function(e) log$notes[[length(log$notes) + 1L]] <- list(type = "STEP-ERROR", message = conditionMessage(e)))
       capture(step, before)
     }
     shiny::isolate(closeDIAStateAdapter(workflow_data$state_manager))
@@ -664,6 +665,7 @@ guiEntryExpectLane <- function(lane_id, ceiling = 900) {
 # --------------------------------------------------------------------------------------------------------------------
 
 guiEntrySteps <- function(lane) {
+  if (is.function(lane$steps)) return(lane$steps(lane))
   switch(lane$omic_type,
     transcriptomics = guiEntryTrxSteps(lane),
     lipidomics = guiEntryOmicsSteps(lane, "lipid"),
