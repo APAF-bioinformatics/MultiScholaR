@@ -30,7 +30,7 @@ mod_integration_results_ui <- function(id) {
     shiny::fluidRow(shiny::column(12,
         shiny::h3(texts[["results_heading"]]),
         shiny::p(texts[["results_intro"]]),
-        testid(shiny::uiOutput(ns("results_status")), "integration-results-status"),
+        testid(shiny::uiOutput(ns("results_status"), role = "status"), "integration-results-status"),
         # KIT-152: the Results settings, built from their parameter table.
         shiny::h4(texts[["results_settings_heading"]]),
         testid(shiny::div(integrationModelSettingsUi(ns, integrationResultsParameterSpec(), texts, exclude = character(),
@@ -66,7 +66,7 @@ mod_integration_results_ui <- function(id) {
         shiny::h4(texts[["concordance_heading"]]),
         testid(shiny::uiOutput(ns("concordance_text")), "integration-results-concordance-text"),
         shiny::h5(texts[["factor_values_heading"]]),
-        testid(DT::DTOutput(ns("factor_values")), "integration-results-factor-values"),
+        testid(shiny::div(DT::DTOutput(ns("factor_values"))), "integration-results-factor-values"),
         # KIT-152: the factor pair plot.
         shiny::h4(texts[["pairs_heading"]]),
         shiny::p(texts[["pairs_intro"]]),
@@ -98,7 +98,7 @@ mod_integration_results_ui <- function(id) {
         shiny::p(shiny::em(texts[["results_provisional"]])),
         testid(shiny::actionButton(ns("save"), texts[["save_button"]], class = "btn-primary", icon = shiny::icon("save")),
             "integration-results-save"),
-        testid(shiny::uiOutput(ns("save_status")), "integration-results-saved")))
+        testid(shiny::uiOutput(ns("save_status"), role = "status"), "integration-results-saved")))
 }
 
 #' The Results tab's server (KIT-063).
@@ -139,12 +139,17 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                 class = "integration_results_refused"))
         })
         known_factors <- shiny::reactiveVal(NULL)
+        fresh_model <- FALSE
         usable <- function(value) !is.null(value) && !inherits(value, "integration_results_refused")
         # A new model (or none, after a new import): its results are not saved yet.
         shiny::observeEvent(workflow_data$integration_model, {
             saved$display <- NULL
             saved$error <- NULL
             workflow_data$integration_results <- NULL
+            # Audit N3: a new model shows all its factors; a choice made for the earlier one is not carried over.
+            fresh_model <<- TRUE
+            known_factors(NULL)
+            shiny::updateSelectInput(session, "param_factors_shown", selected = "all")
         }, ignoreNULL = FALSE, ignoreInit = TRUE)
         shiny::observe({
             value <- results()
@@ -157,7 +162,8 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                 known_factors(value$factors)
                 shiny::updateSelectInput(session, "param_factors_shown", choices = stats::setNames(c("all", value$factors),
                     c(texts[["choice_factors_shown_all"]], value$factors)),
-                    selected = if (is.null(value$settings_note)) shiny::isolate(input$param_factors_shown) %||% "all" else "all")
+                    selected = if (!fresh_model && is.null(value$settings_note)) shiny::isolate(input$param_factors_shown) %||% "all" else "all")
+                fresh_model <<- FALSE
             }
         })
         # The factor and data set the weights show: the chosen ones while they are the model's, else the first.
@@ -176,7 +182,8 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
                     texts = texts))
             }
             model <- workflow_data$integration_model
-            shiny::tagList(shiny::p(sprintf(texts[["results_model"]], format(model$trained_at, "%Y-%m-%d %H:%M"))),
+            shiny::tagList(integrationStaleModelUi(workflow_data, texts),
+                shiny::p(sprintf(texts[["results_model"]], format(model$trained_at, "%Y-%m-%d %H:%M"))),
                 if (!is.null(value$settings_note)) shiny::div(class = "alert alert-info", value$settings_note))
         })
         output$advisories <- shiny::renderUI({
@@ -194,7 +201,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::div(class = "alert alert-secondary", shiny::h4(texts[["limits_heading"]]), shiny::p(texts[["limits_lead"]]),
                 do.call(shiny::tags$ul, lapply(value$limitations, shiny::tags$li)))
         })
-        output$variance_plot <- shiny::renderPlot({
+        output$variance_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["variance_heading"]], ". The values are in the table below the picture."), {
             value <- results()
             shiny::req(usable(value))
             integrationPlotVariance(value, texts)
@@ -204,7 +211,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::req(usable(value))
             integrationResultsVarianceTable(value, texts)
         }, rownames = FALSE)
-        output$variance_total_plot <- shiny::renderPlot({
+        output$variance_total_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["variance_total_heading"]], "."), {
             value <- results()
             shiny::req(usable(value))
             integrationPlotVarianceTotal(value, texts)
@@ -266,13 +273,18 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             value <- results()
             shiny::req(usable(value), !is.null(value$pairing_association))
             reason <- value$pairing_association$reason[[1L]]
+            # UX review G3-34: where the pairing cannot be tested the reason stands alone, without an empty table.
+            if (all(value$pairing_association$status == "cannot_test")) {
+                return(shiny::tagList(shiny::h4(texts[["pairing_heading"]]), shiny::p(reason)))
+            }
             shiny::tagList(shiny::h4(texts[["pairing_heading"]]),
                 shiny::p(sprintf(texts[["pairing_intro"]], texts[[paste0("padjust_", value$parameters$p_adjust_method)]])),
                 if (!is.na(reason)) shiny::p(reason))
         })
         output$pairing_table <- shiny::renderTable({
             value <- results()
-            shiny::req(usable(value), !is.null(value$pairing_association))
+            shiny::req(usable(value), !is.null(value$pairing_association),
+                !all(value$pairing_association$status == "cannot_test"))
             integrationResultsPairingTable(value, texts)
         }, rownames = FALSE)
         output$claim <- shiny::renderUI({
@@ -283,7 +295,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::div(class = "alert alert-secondary", shiny::h5(texts[["claim_heading"]]),
                 lapply(lines[seq_len(sentences)], shiny::p), do.call(shiny::tags$ul, lapply(lines[-seq_len(sentences)], shiny::tags$li)))
         })
-        output$factors_plot <- shiny::renderPlot({
+        output$factors_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["association_heading"]], ". The test results are in the table below the picture."), {
             value <- results()
             shiny::req(usable(value))
             integrationPlotFactorsByGroup(value, texts)
@@ -306,7 +318,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::req(usable(value))
             shiny::p(sprintf(texts[["weights_intro"]], value$parameters$top_features))
         })
-        output$weights_plot <- shiny::renderPlot({
+        output$weights_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["weights_heading"]], ". The values are in the table below the picture."), {
             value <- results()
             shiny::req(usable(value))
             pick <- chosen(value)
@@ -318,7 +330,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             pick <- chosen(value)
             integrationResultsWeightsTable(value, pick$factor, pick$view, texts)
         }, rownames = FALSE)
-        output$correlation_plot <- shiny::renderPlot({
+        output$correlation_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["correlation_heading"]], ". The values are in the table below the picture."), {
             value <- results()
             shiny::req(usable(value))
             integrationPlotFactorCorrelation(value, texts)
@@ -329,7 +341,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             integrationResultsCorrelationTable(value, texts)
         }, rownames = FALSE)
         # KIT-152: the pair plot, the top features' scatter and heatmap, the maps.
-        output$pairs_plot <- shiny::renderPlot({
+        output$pairs_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["pairs_heading"]], ". The factor values are in the table above."), {
             value <- results()
             shiny::req(usable(value))
             integrationPlotFactorPairs(value, texts)
@@ -341,7 +353,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::tagList(shiny::p(sprintf(texts[["scatter_intro"]], value$parameters$top_features)),
                 shiny::p(sprintf(texts[["scatter_values"]], texts[[paste0("values_", scale)]])))
         })
-        output$scatter_plot <- shiny::renderPlot({
+        output$scatter_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["scatter_heading"]], "."), {
             value <- results()
             shiny::req(usable(value))
             pick <- chosen(value)
@@ -352,7 +364,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             shiny::req(usable(value))
             shiny::p(texts[[paste0("heatmap_intro_", value$parameters$heatmap_scaling)]])
         })
-        output$heatmap_plot <- shiny::renderPlot({
+        output$heatmap_plot <- shiny::renderPlot(alt = paste0("Figure: ", texts[["heatmap_heading"]], "."), {
             value <- results()
             shiny::req(usable(value))
             pick <- chosen(value)
@@ -371,7 +383,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
         })
         map_plot <- function(method) {
             force(method)
-            shiny::renderPlot({
+            shiny::renderPlot(alt = paste0("Figure: ", texts[["maps_heading"]], ", ", c(umap = "UMAP", tsne = "t-SNE")[[method]], "."), {
                 value <- results()
                 shiny::req(usable(value), !is.null(value$maps[[method]]$coordinates))
                 integrationPlotFactorMap(value, method, texts)
@@ -398,6 +410,8 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             saved$display <- c(display, list(saved_at = Sys.time()))
             workflow_data$integration_results <- list(model = model$reference$entity_id, tables_dir = display$tables_dir,
                 plots_dir = display$plots_dir, tables = display$tables, figures = display$figures, inputs = display$inputs, saved_at = saved$display$saved_at)
+            # UX review G1-23: results of an earlier table are saved, and do not tick the step.
+            if (isTRUE(shiny::isolate(workflow_data$integration_model_stale))) return()
             tab_status <- shiny::isolate(workflow_data$tab_status)
             tab_status$integration_results <- "complete"
             workflow_data$tab_status <- tab_status
@@ -409,8 +423,10 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
             }
             display <- saved$display
             if (is.null(display)) return(NULL)
+            note <- saveFigurePdfNote(display$figures)
             shiny::div(class = "alert alert-success", sprintf(texts[["save_done"]], format(display$saved_at, "%Y-%m-%d %H:%M"),
-                length(display$tables), display$tables_dir, length(display$figures), display$plots_dir))
+                length(display$tables), display$tables_dir, length(display$figures), display$plots_dir),
+                if (!is.null(note)) shiny::p(note))
         })
         results
     })

@@ -29,7 +29,16 @@
 
 #' The copy's gate: the session's owner has no export pending (today's `assertDIAExportReady(getDIAActiveManager())`).
 #' @noRd
-protSummaryCopyGate <- function() assertDIAExportReady(getDIAActiveManager())
+protSummaryCopyGate <- function() {
+  manager <- getDIAActiveManager()
+  tryCatch(assertDIAExportReady(manager), saved_entity_outputs_pending = function(e) {
+    # An export the user started did not finish: said in the page's words (the other pending outputs keep theirs).
+    if (!inherits(manager, "DIAStateAdapter") || is.null(manager$.context$export_pending)) stop(e)
+    rlang::abort(paste("the last session export did not finish, so nothing was copied. Press 'Export Filtered Data",
+      "Session' on the Normalization tab, then 'Copy to Publication Directory' again."),
+      class = "saved_entity_outputs_pending")
+  })
+}
 
 #' The integration input's manifest (KIT-061, D1 and D2): `<omic>/integration_input.json` under the project's
 #' integration folder, a fixed name with no label.
@@ -147,6 +156,7 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
   context <- workflowData$state_manager$.context
   owned <- context$owned_export
   texts <- protSessionAfterEnrichmentTexts()
+  if (isDIASessionOwnerPending(workflowData$state_manager)) return(texts$export_design)
   policy <- if (!is.null(owned$metadata_reference)) tryCatch(resolveDIAStateValue(context, owned$metadata_reference)$output_policy,
     error = function(e) NULL)
   if (!identical(policy, "native_first_v1")) return(texts$export_missing)
@@ -154,6 +164,46 @@ protSummaryRefreshArchive <- function(workflowData, sourceDir) {
     refreshDIANativeSummaryArchive(workflowData, sourceDir)
     NULL
   }, prot_norm_correlation_input_stale = function(e) texts$export_stale)
+}
+
+#' Before the publication copy: the session file is made, or brought up to date, when the project has none for the
+#' current table, so that the copy does not depend on the optional export button. The Summary's refresh is tried first
+#' (an earlier export of this application session), then the normalisation tab's own export
+#' (`export_session_for_copy`). A record that cannot be read is left as it is, so that the copy reports it. A failure is
+#' logged and the pending export the attempt made is dropped, so that it blocks neither the copy nor the analysis; the
+#' copy then names the session file as not copied.
+#' @param workflowData The workflow bus.
+#' @param sourceDir The project's source directory.
+#' @return NULL invisibly.
+#' @noRd
+protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
+  manager <- workflowData$state_manager
+  # A project started with "Import Existing Design" has a pending owner, for which no session file can be made: an
+  # export is not attempted, as a failed one would block the differential analysis.
+  if (!isDIANativeSession(manager) || isDIASessionOwnerPending(manager) || is.null(sourceDir)) return(invisible(NULL))
+  wanted <- function() diaNativeSessionFileState(manager, sourceDir) %in% c("missing", "older")
+  requests <- function() list.dirs(file.path(sourceDir, ".workflow-export"), recursive = FALSE)
+  published <- function() list.files(sourceDir, pattern = "[.]msdia[.]tar$|^native_export_complete_.*[.]json$")
+  attempt <- function(make) {
+    context <- manager$.context
+    pending <- context$export_pending
+    before <- requests()
+    earlier <- published()
+    tryCatch(make(), error = function(e) {
+      context$export_pending <- pending
+      unlink(setdiff(requests(), before), recursive = TRUE)
+      # An archive published before the failure that the latest pointer does not name would only be left behind.
+      new <- setdiff(published(), earlier)
+      latest <- tryCatch(jsonlite::read_json(file.path(sourceDir, "filtered_session_latest.json"))$archive,
+        error = function(e) "", warning = function(w) "")
+      if (length(new) && !any(new %in% latest)) unlink(file.path(sourceDir, new))
+      logger::log_warn(logger::skip_formatter(paste("Session file not made:", cli::ansi_strip(conditionMessage(e)))))
+    })
+  }
+  if (wanted()) attempt(function() protSummaryRefreshArchive(workflowData, sourceDir))
+  export <- workflowData$export_session_for_copy
+  if (wanted() && is.function(export)) attempt(export)
+  invisible(NULL)
 }
 
 #' The head's lineage (K061-1): the current state, then each record's `previous_state`, until a state without a
@@ -240,7 +290,9 @@ protIntegrationInputSource <- function(manager) {
   matrix <- readDIAExecutionComponents(manager, matrixSource,
     fields = c("protein_quant_table", "design_matrix"))@protein_quant_table
   design <- readDIAExecutionComponents(manager, reference, fields = "design_matrix")@design_matrix
-  samples <- setdiff(names(matrix), slots$protein_id_column)
+  all_runs <- setdiff(names(matrix), slots$protein_id_column)
+  samples <- omicsOrdinarySamples(all_runs, design, slots$sample_id)
+  whole_design <- design
   design <- design[match(samples, as.character(design[[slots$sample_id]])), , drop = FALSE]
   rownames(design) <- NULL
   matrix <- data.frame(feature_id = as.character(matrix[[slots$protein_id_column]]), matrix[samples],
@@ -272,6 +324,7 @@ protIntegrationInputSource <- function(manager) {
     # KIT-062: the biological sample's column, by the rule the other omics' writers use (INT-2).
     biological_sample_column = integrationInputBiologicalSampleColumn(design,
       slots$technical_replicate_id %||% NA_character_, slots$sample_id))
+  manifest$left_out_samples <- omicsLeftOutSamples(all_runs, whole_design, slots$sample_id, manifest$biological_sample_column)
   list(manifest = manifest, samples = design, matrix = matrix, corrected = corrected)
 }
 

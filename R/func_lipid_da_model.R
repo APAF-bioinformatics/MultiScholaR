@@ -11,7 +11,7 @@
 fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_col = "Run", group_id = NULL,
                                  technical_replicate_id = NULL, ruv_removed_k = 0L) {
     # Prepare design matrix with sample IDs as rownames
-    dm <- design_matrix
+    dm <- asOmicsDesignLabels(design_matrix)
     if (sample_id_col %in% colnames(dm)) {
         rownames(dm) <- dm[[sample_id_col]]
     }
@@ -350,6 +350,8 @@ prepareLipidDaAssayInput <- function(assay_data, assay_name, design_matrix, samp
         logger::log_warn(sprintf("   No matching samples for assay: %s, skipping", assay_name))
         return(NULL)
     }
+
+    assay_data[[lipid_id_col]] <- omicsIdsAsText(assay_data[[lipid_id_col]])
 
     # Extract numeric data and set rownames to lipid IDs
     expr_matrix <- as.matrix(assay_data[, sample_cols, drop = FALSE])

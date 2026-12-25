@@ -571,7 +571,12 @@ test_that("KIT-173 T11(e): N/A and an absent method print the base paragraph byt
         base <- goPropFormatter(goPropFixtureDir("report-base", sub("\\.rmd$", ".R", template)))
         head <- goPropHeadFormatter(template)
         for (numbers in list(goPropNumbers("N/A"), goPropNumbers(NULL), goPropNumbers("N/A", up = 1, down = 1))) {
-            expect_identical(as.character(head(numbers)), as.character(base(numbers)), info = template)
+            # The base's "Key findings" block named terms it did not take from the analysis; the report now lists the
+            # saved results' terms there (none here: `findings` is empty), so that block is taken out of the base text.
+            text <- function(x) trimws(gsub("\n{2,}", "\n\n", paste(as.character(x), collapse = "\n")))
+            expected <- sub("Key findings from the GO enrichment analysis(.|\n)*?Publication_tables[ \n]*folder[.]", "",
+                paste(as.character(base(numbers)), collapse = "\n"), perl = TRUE)
+            expect_identical(text(head(numbers)), text(expected), info = template)
         }
     }
 })

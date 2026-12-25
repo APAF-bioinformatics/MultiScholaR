@@ -66,6 +66,7 @@ mod_prot_qc_peptide_intensity_ui <- function(id) {
               width = "100%"
             ),
             shiny::helpText("Minimum groups that must meet the replicate threshold (default: 2)"),
+            shiny::helpText(PROTEIN_DIA_ONE_GROUP_SENTENCE),
             
             shiny::hr(),
             

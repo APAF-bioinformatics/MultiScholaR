@@ -44,7 +44,8 @@ test_that("KIT-382: every shinyFiles button in R/ has a path box that the script
     slot <- grepl("paste0\\(slot", regmatches(one, gregexpr(box_pattern, one, perl = TRUE))[[1L]])
     ifelse(slot, paste0("assay1", ids), ids)
   }), use.names = FALSE)
-  box_ids <- c(box_ids, "project_dir")
+  # The setup window writes these two boxes with a label of their own.
+  box_ids <- c(box_ids, "project_dir", "browse_earlier_typed")
   # 12 buttons today: five proteomics imports, the design folder and FASTA, the checkpoint, the DA session, the feature
   # table import and the wide design import's folder, and the project folder. A new chooser needs a box the rule finds.
   expect_gte(length(button_ids), 12L)
@@ -121,13 +122,13 @@ writeLines("a\tb", k382File)
 k382Folder <- tempfile("kit382dir")
 dir.create(k382Folder)
 
-test_that("KIT-382 (a): a chosen file fills the box, R takes it, the request is {kind, title}, and no shinyFiles window opens", {
+test_that("KIT-382 (a): a chosen file fills the box, R takes it, the request is {kind, title, types}, and no shinyFiles window opens", {
   k382Fake(k382File)
   k382Driver$click(selector = "#pick")
   expect_true(k382Wait(function() nzchar(k382Js("document.getElementById('pick_typed').value"))))
   expect_true(k382Wait(function() identical(k382Export("path"), k382Norm(k382File))))
   expect_identical(k382Js("document.getElementById('pick_typed').value"), k382Norm(k382File))
-  expect_identical(k382Js("JSON.stringify(window.__requests)"), "[{\"kind\":\"file\",\"title\":\"Select File\"}]")
+  expect_identical(k382Js("JSON.stringify(window.__requests)"), "[{\"kind\":\"file\",\"title\":\"Select File\",\"types\":[\"tsv\"]}]")
   expect_equal(k382Js("document.querySelectorAll('.sF-modal').length"), 0)
 })
 
@@ -136,7 +137,7 @@ test_that("KIT-382 (d): the other pairing forms and a chooser added after the pa
   k382Fake(k382File)
   k382Driver$click(selector = "#alt_file")
   expect_true(k382Wait(function() identical(k382Export("alt_path"), k382Norm(k382File))))
-  expect_identical(k382Js("JSON.stringify(window.__requests)"), "[{\"kind\":\"file\",\"title\":\"Choose Data File\"}]")
+  expect_identical(k382Js("JSON.stringify(window.__requests)"), "[{\"kind\":\"file\",\"title\":\"Choose Data File\",\"types\":[\"tsv\"]}]")
   # the project folder: `browse_dir` -> `project_dir`, a folder request
   k382Fake(k382Folder)
   k382Driver$click(selector = "#browse_dir")

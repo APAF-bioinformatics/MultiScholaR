@@ -12,7 +12,7 @@ buildProtImportProcessingModal <- function(ns, initialStatus = "Initializing..."
           )
         , shiny::tags$div(
             id = ns("processing_status_text")
-            , style = "font-size: 16px; color: #333;"
+            , role = "status", style = "font-size: 16px;"
             , initialStatus
           )
         , shiny::tags$div(
@@ -46,6 +46,8 @@ importProtImportDataByFormat <- function(
     , importPdTmt = importProteomeDiscovererTMTData
     , logError = logger::log_error
     , psmRollup = NULL
+    , unreadChannels = NULL
+    , repeatedPlexes = NULL
 ) {
   # KIT-102 P2: the reading is the core's importProteomicsData; this GUI-side name maps the inputs to its options.
   importProteomicsData(
@@ -57,6 +59,8 @@ importProtImportDataByFormat <- function(
         , use_lfq = input$maxquant_use_lfq
         , filter_contaminants = input$maxquant_filter_contaminants
         , psm_rollup = psmRollup
+        , unread_channels = unreadChannels
+        , repeated_plexes = repeatedPlexes
       )
     , readers = list(
         diann = importDiann
@@ -197,6 +201,10 @@ finalizeProtImportSetupState <- function(
     n_proteins = summary$n_proteins,
     n_peptides = summary$n_peptides
   )
+  # For the Data Summary: the quantity read (FragPipe, MaxQuant) and the TMT plexes.
+  workflowData$processing_log$setup_import$import_options <- summary$import_options
+  workflowData$processing_log$setup_import$tmt_plexes <- summary$tmt_plexes
+  workflowData$processing_log$setup_import$tmt_unused_plexes <- summary$tmt_unused_plexes
 
   invisible(workflowData$processing_log$setup_import)
 }
@@ -216,6 +224,7 @@ completeProtImportSuccessState <- function(
   # pending). Its notification is not used: the modal closes and the success text shows below, after the log lines.
   # KIT-250: while the organism dialog is open the import is not complete; Confirm completes it.
   waiting <- isTRUE(localData$waiting_for_organism_selection)
+  workflowData$import_stamp <- basename(tempfile("import-")) # G1-36: a new import is work that was not exported
   if (waiting) {
     updated_status <- workflowData$tab_status
     updated_status$setup_import <- "incomplete"
@@ -287,7 +296,8 @@ resetProtImportWorkflowStateOnError <- function(
 
   # A failed second import keeps the project as it was; only a failed first import is cleared.
   if (!is.null(earlierImport)) {
-    restoreProtImportState(workflowData, localData, earlierImport)
+    lost <- restoreProtImportState(workflowData, localData, earlierImport)
+    if (length(lost)) localData$import_error <- protImportEarlierKeptText(errorMessage, lost)
     return(invisible(shiny::isolate(workflowData$tab_status)))
   }
   invisible(clearProtImportWorkflowState(workflowData))
@@ -295,14 +305,32 @@ resetProtImportWorkflowStateOnError <- function(
 
 #' The text shown when a second import failed.
 #' @noRd
-protImportEarlierKeptText <- function(errorMessage) {
-  paste0("The new file was not imported: ", sub("[[:space:]]*[.]?[[:space:]]*$", "", errorMessage),
-    ". Your earlier import is unchanged.")
+protImportEarlierKeptText <- function(errorMessage, lost = character()) {
+  paste0("The new file was not imported: ", sub("[[:space:]]*[.]?[[:space:]]*$", "", errorMessage), ". ",
+    protImportEarlierStateText(lost))
+}
+
+#' What became of the earlier import: kept, or the files that could not be put back.
+#' @noRd
+protImportEarlierStateText <- function(lost = character()) {
+  if (!length(lost)) return("Your earlier import is unchanged.")
+  sprintf("Your earlier import could not be fully restored: %s could not be put back. Import the earlier data again.",
+    paste(basename(lost), collapse = ", "))
 }
 
 #' @noRd
 PROT_IMPORT_EARLIER_KEPT_ORGANISM_TEXT <- paste(
   "The new file was not imported: no organism was chosen. Your earlier import is unchanged.")
+
+#' Why an organism's taxonomy number cannot be used, or NULL. An empty box is allowed; with 'Mixed species FASTA'
+#' the organism is chosen in the window that follows.
+#' @noRd
+protImportTaxonProblem <- function(taxonId, mixedSpeciesFasta) {
+  if (isTRUE(mixedSpeciesFasta) || length(taxonId) != 1L || is.na(taxonId)) return(NULL)
+  if (taxonId >= 1 && taxonId == round(taxonId)) return(NULL)
+  sprintf("Taxonomy ID %s is not an NCBI taxonomy number. Enter the NCBI taxonomy number, for example 9606 for human.",
+    format(taxonId, scientific = FALSE))
+}
 
 #' Whether the project already holds an import (from a search file or a saved design folder).
 #' @noRd
@@ -376,19 +404,19 @@ restoreProtImportState <- function(workflowData, localData, snapshot) {
   if (!is.null(snapshot$type) && !identical(manager$workflow_type, snapshot$type)) {
     manager$setWorkflowType(snapshot$type)
   }
+  lost <- character()
   for (i in seq_along(snapshot$files)) {
     if (!snapshot$existed[[i]]) {
       unlink(snapshot$files[[i]])
-    } else if (!is.na(snapshot$copies[[i]])) {
-      file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)
-    } else {
-      logger::log_warn(paste("No safety copy could be made; the file is left as it is:", snapshot$files[[i]]))
+    } else if (is.na(snapshot$copies[[i]]) || !file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)) {
+      logger::log_warn(paste("The file could not be restored and is left as it is:", snapshot$files[[i]]))
+      lost <- c(lost, unname(snapshot$files[[i]]))
     }
   }
   dropProtImportSnapshotCopies(snapshot)
   # The design and differential analysis pages show the kept import again (`import_restored`).
   workflowData$import_restored <- (shiny::isolate(workflowData$import_restored) %||% 0L) + 1L
-  invisible(workflowData)
+  invisible(lost)
 }
 
 #' The workflow fields an import writes, cleared, and `setup_import` written `incomplete`: the error path's

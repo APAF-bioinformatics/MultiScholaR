@@ -1,0 +1,250 @@
+library(testthat)
+
+# The model fitted is the model asked for:
+#   - the formula typed or saved on the Design page is the analysis page's, on every route (session, saved folder, design
+#     file alone, reopened session), and a formula fitted after an edit is what the record files name;
+#   - batch, group and factor columns are labels in a model, whatever they look like ("01", 1, 2, 10, dates, TRUE/FALSE),
+#     while another column of a design file (age) stays a number.
+# Made-up data only. Fits are compared with a separate limma fit of the intended model on the same table.
+
+.uxm_batched <- "~ 0 + group + batch"
+
+.uxm_design <- function() {
+  data.frame(Run = paste0("S", 1:12), group = rep(c("KO", "WT"), each = 6L), batch = rep(c(1, 2, 10), 4L),
+    age = c(31, 45, 52, 38, 60, 41, 33, 47, 55, 36, 62, 43), replicates = c(1:6, 1:6), stringsAsFactors = FALSE)
+}
+
+.uxm_values <- function(n = 40L) {
+  set.seed(7)
+  design <- .uxm_design()
+  values <- matrix(stats::rnorm(n * 12L, 20, 0.3), n, 12L, dimnames = list(sprintf("F%02d", seq_len(n)), design$Run))
+  shift <- matrix(stats::rnorm(n * 3L, 0, 1.2), n, 3L)
+  values + outer(c(rep(1.5, 8L), rep(0, n - 8L)), as.numeric(design$group == "KO")) + shift[, match(design$batch, c(1, 2, 10))]
+}
+
+# limma's own route: the batch as a factor.
+.uxm_reference <- function(values, design, trend = TRUE, robust = TRUE) {
+  x <- stats::model.matrix(~ 0 + group + batch, data.frame(group = design$group, batch = factor(as.character(design$batch))))
+  fit <- limma::contrasts.fit(limma::lmFit(values, x), limma::makeContrasts(contrasts = "groupKO-groupWT", levels = colnames(x)))
+  list(x = x, fit = limma::eBayes(fit, trend = trend, robust = robust))
+}
+
+.uxm_folder <- function(design, config_formula = .uxm_batched, type = "LFQ", env = parent.frame()) {
+  folder <- withr::local_tempdir(.local_envir = env)
+  utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+  data <- data.frame(Protein.Ids = rep(c("P1", "P2"), each = nrow(design)), Run = rep(design$Run, 2L),
+    Intensity = seq_len(2L * nrow(design)))
+  utils::write.table(data, file.path(folder, "data_cln.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+  ini::write.ini(list(globalParameters = list(workflow_type = type),
+    deAnalysisParameters = list(formula_string = config_formula)), file.path(folder, "config.ini"))
+  folder
+}
+
+.uxm_load <- function(folder, env = parent.frame()) {
+  source_dir <- withr::local_tempdir(.local_envir = env)
+  file.copy(system.file("config", "config.ini", package = "MultiScholaR"), file.path(source_dir, "config.ini"))
+  workflow <- new.env(parent = emptyenv())
+  artifacts <- suppressMessages(loadProtDesignImportedConfigAndTables(workflow, list(source_dir = source_dir),
+    file.path(folder, "design_matrix.tab"), file.path(folder, "data_cln.tab"), file.path(folder, "contrast_strings.tab"),
+    readConfig = function(file) readConfigFile(file, create_workers = FALSE), showNotification = function(...) NULL))
+  list(workflow = workflow, artifacts = artifacts, source_dir = source_dir)
+}
+
+test_that("a saved proteomics folder opened in a new project keeps its formula, on all four routes", {
+  for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT")) {
+    loaded <- .uxm_load(.uxm_folder(.uxm_design(), type = type))
+    expect_identical(loaded$workflow$config_list$deAnalysisParameters$formula_string, .uxm_batched, info = type)
+  }
+})
+
+test_that("the proteomics design reader keeps labels as typed and numbers as numbers", {
+  design <- data.frame(Run = c("001", "002", "003", "004"), group = c("1", "2", "10", "1"),
+    factor1 = c("TRUE", "FALSE", "TRUE", "FALSE"), factor2 = c("2024-01-02", "2024-02-03", "2024-01-02", ""),
+    batch = c("01", "02", "10", ""), age = c(31, 45, 52, 38), replicates = c(1, 1, 1, 2))
+  read <- .uxm_load(.uxm_folder(design))$artifacts$importedDesign
+  for (column in c("Run", "group", "factor1", "factor2", "batch")) expect_type(read[[column]], "character")
+  expect_identical(read$batch, c("01", "02", "10", NA))
+  expect_identical(read$group, c("1", "2", "10", "1"))
+  expect_identical(read$factor1, design$factor1)
+  expect_identical(read$factor2, c("2024-01-02", "2024-02-03", "2024-01-02", NA))
+  expect_type(read$age, "double")
+  expect_type(read$replicates, "double")
+})
+
+test_that("a saved lipid or metabolite folder keeps labels as text", {
+  design <- .uxm_design()
+  design$batch <- rep(c("01", "02", "10"), 4L)
+  design$group <- rep(c("1", "2"), each = 6L)
+  folder <- .uxm_folder(design)
+  writeLines("A", file.path(folder, "assay_manifest.txt"))
+  table <- data.frame(id = c("a", "b"), matrix(1:24, 2L, dimnames = list(NULL, design$Run)))
+  utils::write.table(table, file.path(folder, "data_cln_A.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+  jsonlite::write_json(list(lipid_id_col = "id", metabolite_id_col = "id", sample_columns = design$Run),
+    file.path(folder, "column_mapping.json"), auto_unbox = TRUE)
+  for (omic in c("lipidomics", "metabolomics")) {
+    imported <- suppressMessages(readOmicsDesignImport(folder, omicGuiConfig(omic)))
+    expect_identical(imported$design_matrix$batch, design$batch, info = omic)
+    expect_identical(imported$design_matrix$group, design$group, info = omic)
+    expect_type(imported$design_matrix$age, "double")
+    expect_identical(imported$config_list$deAnalysisParameters$formula_string, .uxm_batched, info = omic)
+  }
+})
+
+test_that("a design file alone takes the formula its folder records", {
+  design <- .uxm_design()
+  folder <- .uxm_folder(design)
+  unlink(file.path(folder, "data_cln.tab"))
+  workflow <- new.env(parent = emptyenv())
+  workflow$config_list <- list(deAnalysisParameters = list(formula_string = "~ 0 + group"))
+  workflow$column_mapping <- list(lipid_id_col = "id", sample_columns = design$Run)
+  table <- data.frame(id = c("a", "b"), matrix(1:24, 2L, dimnames = list(NULL, design$Run)))
+  testthat::local_mocked_bindings(omicsDesignSessionData = function(...) list(runs = design$Run, data = list(A = table),
+    column_mapping = workflow$column_mapping))
+  results <- suppressMessages(buildOmicsDesignOnlyResults(workflow, omicGuiConfig("lipidomics"),
+    file.path(folder, "design_matrix.tab"), file.path(folder, "contrast_strings.tab")))
+  expect_identical(results$config_list$deAnalysisParameters$formula_string, .uxm_batched)
+  expect_identical(results$design_matrix$batch, rep(c("1", "2", "10"), 4L))
+})
+
+# A session file as v0.9.0 to v0.9.2 wrote it: the formula under `deAnalysisParameters`.
+test_that("a reopened lipid or metabolite session shows the formula it holds", {
+  for (omic in c("lipid", "metab")) {
+    fixture <- omicsDaCoreLikeFixture(omic, list(formula_string = .uxm_batched))
+    out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
+      fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load)))
+    expect_identical(out$status, "success", info = omic)
+    expect_identical(out$formula, .uxm_batched, info = omic)
+  }
+})
+
+test_that("a formula fitted or saved after the session file was written wins over the file's", {
+  for (omic in c("lipid", "metab")) {
+    fixture <- omicsDaCoreLikeFixture(omic, list(formula_string = "~ 0 + group"))
+    Sys.setFileTime(file.path(fixture$paths$source_dir, fixture$session_load$file), Sys.time() - 60)
+    writeLines(c("[deAnalysisParameters]", paste("formula_string =", .uxm_batched)),
+      file.path(fixture$paths$source_dir, "config.ini"))
+    out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
+      fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load)))
+    expect_identical(out$formula, .uxm_batched, info = omic)
+  }
+})
+
+test_that("the analysis page's box takes the formula at the first design save and keeps a later edit", {
+  bus <- shiny::reactiveValues(state_manager = NULL, design_formula_saved = NULL,
+    config_list = list(deAnalysisParameters = list(formula_string = "~ 0 + group")))
+  seen <- character()
+  testthat::local_mocked_bindings(updateTextAreaInput = function(session, inputId, value = NULL, ...) {
+    seen <<- c(seen, value)
+  }, .package = "shiny")
+  shiny::testServer(function(input, output, session) registerOmicDaDesignFormula(session, bus), {
+    session$flushReact()
+    bus$config_list <- list(deAnalysisParameters = list(formula_string = .uxm_batched))
+    session$flushReact()
+    bus$config_list <- list(deAnalysisParameters = list(formula_string = .uxm_batched), other = 1)
+    session$flushReact()
+  })
+  expect_identical(seen, c("~ 0 + group", .uxm_batched))
+})
+
+test_that("the fitted formula goes to the configuration and config.ini, changing nothing else there", {
+  source_dir <- withr::local_tempdir()
+  path <- file.path(source_dir, "config.ini")
+  file.copy(system.file("config", "config.ini", package = "MultiScholaR"), path)
+  before <- readLines(path)
+  workflow <- new.env(parent = emptyenv())
+  workflow$config_list <- list(deAnalysisParameters = list(formula_string = "~ 0 + group"))
+  recordFittedDaFormula(workflow, source_dir, .uxm_batched)
+  after <- readLines(path)
+  expect_identical(workflow$config_list$deAnalysisParameters$formula_string, .uxm_batched)
+  expect_length(after, length(before))
+  expect_identical(after[after != before], paste("formula_string =", .uxm_batched))
+})
+
+test_that("study_parameters' settings name the formula the analysis record says was fitted", {
+  record <- list(analyses = list(differential_abundance = list(parameters = list(list(name = "formula",
+    value = encodeWorkflowRecordValue(.uxm_batched))))))
+  sections <- list(deAnalysisParameters = list(formula_string = "~ 0 + group", x = 1),
+    daAnalysisUI = list(formula_string = "~ 0 + group"), aPlot = list(formula_string = "analysis_type ~ comparison"))
+  out <- setStudyParameterFormula(sections, studyParameterFittedFormula(record))
+  expect_identical(out$deAnalysisParameters, list(formula_string = .uxm_batched, x = 1))
+  expect_identical(out$daAnalysisUI$formula_string, .uxm_batched)
+  expect_identical(out$aPlot, sections$aPlot)
+  expect_identical(setStudyParameterFormula(sections, studyParameterFittedFormula(NULL)), sections)
+})
+
+# A project saved by an earlier version can hold a batch as a number: every fit takes it as a label.
+test_that("lipid, metabolite and protein fits take a batch held as a number as a label (limma's own result)", {
+  design <- .uxm_design()
+  values <- .uxm_values()
+  reference <- .uxm_reference(values, design)
+  for (fitter in list(lipid = fitLipidDaAssayModel, metab = fitMetabDaAssayModel)) {
+    fit <- suppressMessages(fitter(values, design, .uxm_batched, "Run"))
+    expect_identical(colnames(fit$design), colnames(reference$x))
+    expect_identical(nrow(fit$design) - qr(fit$design)$rank, 8L)
+    expect_equal(fit$coefficients, limma::lmFit(values, reference$x)$coefficients)
+  }
+  results <- suppressMessages(runTestsContrasts(values, "groupKO-groupWT", `rownames<-`(design, design$Run),
+    .uxm_batched, eBayes_trend = TRUE, eBayes_robust = TRUE))
+  fit <- results$fit.eb
+  expect_equal(unname(fit$df.residual[[1L]]), 8)
+  expect_equal(unname(fit$coefficients[, 1L]), unname(reference$fit$coefficients[, 1L]))
+  expect_equal(unname(fit$p.value[, 1L]), unname(reference$fit$p.value[, 1L]))
+})
+
+test_that("text labels and ~ 0 + group fit as before", {
+  design <- .uxm_design()
+  values <- .uxm_values()
+  text <- design
+  text$batch <- as.character(text$batch)
+  expect_identical(asOmicsDesignLabels(text), text)
+  a <- suppressMessages(fitLipidDaAssayModel(values, design, "~ 0 + group", "Run"))
+  b <- limma::lmFit(values, stats::model.matrix(~ 0 + group, design))
+  expect_equal(a$coefficients, b$coefficients)
+  expect_type(asOmicsDesignLabels(design)$age, "double")
+  # labels sort as text (1, 10, 2); the group columns, and so the comparisons, are unchanged by it.
+  expect_identical(colnames(stats::model.matrix(~ 0 + group + batch, asOmicsDesignLabels(design))),
+    c("groupKO", "groupWT", "batch10", "batch2"))
+})
+
+test_that("a formula naming no column of the design is refused with the reason", {
+  design <- .uxm_design()
+  checked <- validateOmicsDesignContrasts(design, data.frame(contrasts = "groupKO-groupWT"),
+    omicsDesignRules("lipidomics"), formulaString = "~ 0 + group + nosuch")
+  expect_false(checked$valid)
+  expect_match(paste(checked$errors, collapse = " "), "nosuch")
+})
+
+# The DIA-limpa route: limpa's own dpcDE on the quantified EList, against dpcDE on a factor batch built here.
+test_that("the DIA-limpa fit takes a batch held as a number as a label (limpa's own result)", {
+  skip_if_not_installed("limpa")
+  design <- .uxm_design()
+  design$tech_rep_group <- paste0("u", seq_len(nrow(design)))
+  rownames(design) <- design$Run
+  x <- .uxm_values()
+  counts <- matrix(2L, nrow(x), ncol(x), dimnames = dimnames(x))
+  elist <- methods::new("EList", list(E = x,
+    genes = data.frame(NPrec = rep(2L, nrow(x)), PropObs = rep(1, nrow(x)), row.names = rownames(x)),
+    other = list(standard.error = matrix(stats::runif(length(x), 0.1, 0.4), nrow(x), ncol(x), dimnames = dimnames(x)),
+      n.observations = counts)))
+  quant <- data.frame(Protein.Group = rownames(x), x, check.names = FALSE, row.names = NULL)
+  object <- methods::new("ProteinQuantitativeData", protein_quant_table = quant, protein_id_column = "Protein.Group",
+    protein_id_table = data.frame(Protein.Group = rownames(x)), design_matrix = design, sample_id = "Run",
+    group_id = "group", technical_replicate_id = "tech_rep_group",
+    args = list(limpa_dpc_quant_results = list(quantified_elist = elist, standard_errors = elist$other$standard.error,
+      n_observations = counts)))
+  result <- NULL
+  utils::capture.output(result <- suppressWarnings(suppressMessages(differentialAbundanceAnalysis(object,
+    contrasts_tbl = data.frame(contrasts = "KO_vs_WT=groupKO-groupWT"), formula_string = .uxm_batched,
+    da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, eBayes_trend = TRUE, eBayes_robust = TRUE,
+    args_row_id = "Protein.Group", qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue"))))
+  intended <- stats::model.matrix(~ 0 + group + batch,
+    data.frame(group = design$group, batch = factor(as.character(design$batch)), row.names = design$Run))
+  fit <- limpa::dpcDE(elist, intended, plot = FALSE)
+  fit <- limma::eBayes(limma::contrasts.fit(fit, limma::makeContrasts(contrasts = "groupKO-groupWT",
+    levels = colnames(intended))), trend = TRUE, robust = TRUE)
+  table <- result$contrasts_results_table
+  table <- table[match(rownames(x), table$Protein.Group), ]
+  expect_identical(result$da_model$model, "dpcDE")
+  expect_identical(result$da_model$da_residual_df$residual_df, 8L)
+  expect_equal(table$raw_pvalue, unname(fit$p.value[, 1L]))
+})

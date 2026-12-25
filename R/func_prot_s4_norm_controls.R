@@ -105,10 +105,15 @@ setMethod(
     # This ensures we have the grouping information needed for Pool/QC detection
     design_matrix_for_anova <- design_matrix |>
       column_to_rownames(sample_id) |>
-      dplyr::select(!!sym(ruv_grouping_variable))
+      # VAL-1257: with the sample types, so that they decide, not a group's name.
+      dplyr::select(!!sym(ruv_grouping_variable), dplyr::any_of(OMICS_SAMPLE_ROLE_COLUMN))
 
-    control_genes_index <- getNegCtrlProtAnovaHelper(normalised_frozen_protein_matrix_filt[, design_matrix |> dplyr::pull(!!sym(sample_id))],
-      design_matrix = design_matrix_for_anova,
+    # VAL-1257: pooled and QC samples take no part in choosing the controls.
+    left_out <- omicsExcludedRuns(design_matrix, sample_id)
+    ordinary <- setdiff(as.character(design_matrix[[sample_id]]), left_out)
+
+    control_genes_index <- getNegCtrlProtAnovaHelper(normalised_frozen_protein_matrix_filt[, ordinary],
+      design_matrix = design_matrix_for_anova[!rownames(design_matrix_for_anova) %in% left_out, , drop = FALSE],
       grouping_variable = ruv_grouping_variable,
       percentage_as_neg_ctrl = percentage_as_neg_ctrl,
       num_neg_ctrl = num_neg_ctrl,

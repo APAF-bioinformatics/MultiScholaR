@@ -17,6 +17,8 @@ createProtImportLocalData <- function(
     organism_unconfirmed = FALSE,
     import_error = NULL,
     detection_error = NULL,
+    format_missing = NULL,
+    format_problem = NULL,
     earlier_import = NULL,
     restart_pending = FALSE
   )
@@ -176,11 +178,15 @@ registerProtImportOutputs <- function(
     reqFn = shiny::req
 ) {
   output$format_detection <- renderUiFn({
-    buildFormatDetectionUiFn(
+    card_arguments <- list(
       detectedFormat = localData$detected_format,
       formatConfidence = localData$format_confidence,
       detectionError = localData$detection_error
     )
+    if (length(localData$format_missing)) card_arguments$missing <- localData$format_missing
+    if (!is.null(localData$format_problem)) card_arguments$problem <- localData$format_problem
+    if (!is.null(localData$psm_info)) card_arguments$psm <- TRUE
+    do.call(buildFormatDetectionUiFn, card_arguments)
   })
 
   output$format_specific_options <- renderUiFn({
@@ -216,14 +222,25 @@ registerProtImportOutputs <- function(
   })
 
   output$data_summary <- renderUiFn({
-    buildDataSummaryUiFn(
+    summary_arguments <- list(
       dataTbl = workflowData$data_tbl,
       setupImportLog = protImportSummaryLogAfterFilter(workflowData$processing_log$setup_import),
       organismPending = isTRUE(localData$waiting_for_organism_selection) || isTRUE(localData$organism_unconfirmed)
     )
+    # With several plexes, a saved design in which they coincide with the groups is said here.
+    if (length(summary_arguments$setupImportLog$tmt_plexes) > 1L && protImportBatchAliased(workflowData$design_matrix)) {
+      summary_arguments$batchAliased <- TRUE
+    }
+    do.call(buildDataSummaryUiFn, summary_arguments)
   })
 
   invisible(output)
+}
+
+#' Whether the saved design's batches cannot be separated from its groups.
+#' @noRd
+protImportBatchAliased <- function(design) {
+  tryCatch(identical(omicBatchDeclaration(as.data.frame(design), "group")$class, "aliased"), error = function(e) FALSE)
 }
 
 registerProtImportObservers <- function(
@@ -251,6 +268,8 @@ registerProtImportObservers <- function(
     confirmOrganismSelectionFn = confirmProtImportOrganismSelection,
     cancelOrganismSelectionFn = cancelProtImportOrganismSelection,
     updateStatusFn = updateProtImportProcessingStatus,
+    inspectChannelsFn = inspectPdTmtChannels,
+    removeModalFn = shiny::removeModal,
     importDataByFormatFn = importProtImportDataByFormat,
     recordImportedDataFn = recordProtImportImportedData,
     importDiannFn = importDIANNData,
@@ -288,6 +307,10 @@ registerProtImportObservers <- function(
     logWarn = logger::log_warn,
     messageFn = message
 ) {
+  # The Design page leaves its entries while the organism window is open.
+  if (is.environment(tryCatch(session$userData, error = function(e) NULL))) {
+    session$userData$prot_organism_window <- function() localData$waiting_for_organism_selection
+  }
   observeEventFn(input$capture_checkpoints, {
     updateCheckpointCaptureFn(
       captureCheckpoints = input$capture_checkpoints,
@@ -328,7 +351,10 @@ registerProtImportObservers <- function(
 
   # KIT-302 (VAL-593): the import is one function with two triggers. The Import button passes no roll-up options, so a
   # PSM export is refused by the reader; only the confirmation box's button passes the confirmed options.
-  runImport <- function(psmRollup = NULL, restart = function() invisible(NULL)) {
+  # The question about channels that cannot be read, or sample names repeated over F numbers; the import waits.
+  pending_channels <- new.env(parent = emptyenv())
+  runImport <- function(psmRollup = NULL, unreadChannels = NULL, repeatedPlexes = NULL,
+                        restart = function() invisible(NULL)) {
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
@@ -350,6 +376,32 @@ registerProtImportObservers <- function(
       if (!identical(input$organism_name, organism$organism_name)) {
         organism_state$app_name <- organism$organism_name
         shiny::updateTextInput(session, "organism_name", value = organism$organism_name)
+      }
+    }
+
+    # A taxonomy number is a positive whole number; -1 was accepted here and refused four pages later.
+    taxon_problem <- protImportTaxonProblem(organism$taxon_id, input$mixed_species_fasta)
+    if (!is.null(taxon_problem)) {
+      localData$import_error <- paste(taxon_problem, if (protImportHoldsImport(workflowData))
+        "Your earlier import is unchanged." else "Nothing was imported.")
+      return(invisible(NULL))
+    }
+
+    # G6-11: a DIA import publishes its tables with hard links; refused here, before anything is read or written.
+    if (protImportNeedsHardLinks(format, input$dia_route, experimentPaths$source_dir)) {
+      showNotificationFn(PROT_IMPORT_NO_HARD_LINKS_TEXT, type = "error", duration = NULL)
+      return(invisible(NULL))
+    }
+    clearProtHardLinkWarning(format, input$dia_route, session)
+
+    if (identical(format, "pd_tmt") && is.null(unreadChannels) && is.null(repeatedPlexes)) {
+      channels <- tryCatch(inspectChannelsFn(search_results_path), error = function(e) NULL)
+      if (!is.null(channels) && (channels$can_drop || channels$can_keep)) {
+        localData$import_error <- NULL
+        pending_channels$question <- list(psmRollup = psmRollup, n = length(channels$columns),
+          repeated = channels$repeated_plexes, restart = restart)
+        showModalFn(buildProtImportChannelModal(channels, session$ns))
+        return(invisible(NULL))
       }
     }
 
@@ -391,6 +443,8 @@ registerProtImportObservers <- function(
           messageFn = messageFn
         )
         if (!is.null(psmRollup)) read_arguments$psmRollup <- psmRollup
+        if (!is.null(unreadChannels)) read_arguments$unreadChannels <- unreadChannels
+        if (!is.null(repeatedPlexes)) read_arguments$repeatedPlexes <- repeatedPlexes
         data_import_result <- do.call(readDataWithStatusFn, read_arguments)
         # Audit M2: the earlier analysis is set aside only now that the new file has been read; a later refusal puts it
         # back, and the tabs are told only when the import is through.
@@ -552,6 +606,44 @@ registerProtImportObservers <- function(
     askBeforeImport(function(restart) runImport(psmRollup = rollup, restart = restart))
   })
 
+  # Nothing is left out, kept under a channel name, or read as separate plexes, without one of these answers.
+  answerChannels <- function(choice, repeats = NULL) {
+    question <- pending_channels$question
+    reqFn(!is.null(question))
+    repeated <- length(question$repeated) > 0L
+    # With both questions in one window, the channel buttons wait for the answer about the repeated names.
+    if (!is.null(choice) && repeated && question$n > 0L) {
+      repeats <- input$tmt_repeats
+      if (!isTRUE(repeats %in% c("different_samples", "same_samples"))) {
+        showNotificationFn("Say first what the columns with the same channel and sample name hold.", type = "warning")
+        return(invisible(NULL))
+      }
+    }
+    pending_channels$question <- NULL
+    removeModalFn()
+    kept <- function() if (protImportHoldsImport(workflowData)) "Your earlier import is unchanged." else "Nothing was imported."
+    if (identical(repeats, "same_samples")) {
+      localData$import_error <- paste(sprintf(paste0("Not imported: you said that %s hold the same samples measured ",
+        "several times. Combine them in Proteome Discoverer, so that each sample has one column, and export the table ",
+        "again."), paste(question$repeated, collapse = ", ")), kept())
+      return(invisible(NULL))
+    }
+    if (is.null(choice) && (is.null(repeats) || question$n > 0L)) {
+      localData$import_error <- paste(if (question$n > 0L) {
+        sprintf("Cancelled: %d channel column(s) cannot be read as they are.", question$n)
+      } else "Cancelled: the question about the repeated sample names was not answered.", kept())
+      return(invisible(NULL))
+    }
+    # The question before replacing an analysis was answered when the import was asked for.
+    runImport(psmRollup = question$psmRollup, unreadChannels = choice, repeatedPlexes = repeats,
+      restart = question$restart)
+  }
+  observeEventFn(input$tmt_keep_channels, answerChannels("keep_unnamed"))
+  observeEventFn(input$tmt_drop_channels, answerChannels("drop"))
+  observeEventFn(input$tmt_cancel_channels, answerChannels(NULL))
+  observeEventFn(input$tmt_repeats_different, answerChannels(NULL, "different_samples"))
+  observeEventFn(input$tmt_repeats_same, answerChannels(NULL, "same_samples"))
+
   observeEventFn(input$confirm_organism, {
     reqFn(input$selected_organism)
     reqFn(localData$organism_distribution)
@@ -574,6 +666,32 @@ registerProtImportObservers <- function(
   })
 
   invisible(TRUE)
+}
+
+# DRAFT wording for the owner. The project's folder is fixed once the analysis has started (KIT-351), hence the restart.
+PROT_IMPORT_NO_HARD_LINKS_TEXT <- paste("MultiScholaR cannot import DIA data into this project, because its disk",
+  "cannot create hard links (USB drives in exFAT or FAT32 format): nothing was imported. Close MultiScholaR, start it",
+  "again and make a new project on this computer's own disk.")
+
+#' G6-11. Take away the setup warning about hard links once an import that needs none is started.
+#' @noRd
+clearProtHardLinkWarning <- function(format, dia_route, session) {
+  type <- workflowTypeForImportFormat(format, dia_route = dia_route %||% "DIA")
+  if (!isTRUE(type %in% c("DIA", "DIA_LIMPA")) && is.function(session$sendNotification)) {
+    shiny::removeNotification("setup_folder_links", session = session)
+  }
+  invisible(NULL)
+}
+
+#' G6-11. Whether an import is a DIA import into a project whose disk cannot publish its tables.
+#' @param format Detected import format.
+#' @param dia_route The DIA route chosen.
+#' @param folder The project's source folder, or NULL.
+#' @param linksFn The check (an argument, so that tests can make it fail).
+#' @noRd
+protImportNeedsHardLinks <- function(format, dia_route, folder, linksFn = setupFolderHasHardLinks) {
+  type <- workflowTypeForImportFormat(format, dia_route = dia_route %||% "DIA")
+  type %in% c("DIA", "DIA_LIMPA") && length(folder) == 1L && dir.exists(folder) && !isTRUE(linksFn(folder))
 }
 
 #' The roll-up options the confirmation box shows, as the reader takes them (KIT-302).

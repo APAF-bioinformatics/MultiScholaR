@@ -182,7 +182,7 @@ test_that("(W2, D4, D7) the session load's refusals: a missing file, and the ass
 
 #' The managed factory's iframe (utils_workflow_omics_actions.R `workflowOmicsVolcanoPageFactory`) of a saved page.
 omicsDaCoreIframe <- function(manager, page, contrast) {
-    shiny::tags$iframe(srcdoc = rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, page)$bytes),
+    shiny::tags$iframe(srcdoc = daVolcanoPageDocument(rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, page)$bytes)),
         style = "width:100%;height:820px;border:0;", title = paste("Interactive volcano", contrast))
 }
 

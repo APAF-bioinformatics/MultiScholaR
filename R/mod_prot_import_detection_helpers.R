@@ -23,6 +23,8 @@ applyProtImportDetectedFormat <- function(
   localData$detected_format <- formatInfo$format
   localData$format_confidence <- formatInfo$confidence
   localData$detection_error <- NULL
+  localData$format_missing <- NULL
+  localData$format_problem <- NULL
 
   logInfo(sprintf("Detected format: %s (confidence: %s)", formatInfo$format, formatInfo$confidence))
 
@@ -38,6 +40,8 @@ resetProtImportFormatDetectionState <- function(
   localData$detected_format <- "unknown"
   localData$format_confidence <- 0
   localData$detection_error <- errorMessage
+  localData$format_missing <- NULL
+  localData$format_problem <- NULL
 
   invisible(list(
     format = "unknown"
@@ -70,6 +74,8 @@ runProtImportFormatDetection <- function(
     localData$format_confidence <- 1
     localData$psm_info <- psm_info
     localData$psm_rollup <- NULL
+    localData$format_missing <- NULL
+    localData$format_problem <- protImportRefusalReason(filePath, "pd_tmt")
     logInfo("Detected a Proteome Discoverer PSM export (peptide-spectrum matches).")
     return(invisible(list(format = "pd_tmt", confidence = 1)))
   }
@@ -91,11 +97,14 @@ runProtImportFormatDetection <- function(
       , filename = filename
     )
 
-    applyDetectedFormat(
+    applied <- applyDetectedFormat(
       localData = localData
       , formatInfo = format_info
       , logInfo = logInfo
     )
+    localData$format_missing <- protImportMissingColumns(headers, format_info$format)
+    localData$format_problem <- protImportRefusalReason(filePath, format_info$format, headers)
+    applied
   }, error = function(e) {
     resetDetectionState(
       localData = localData

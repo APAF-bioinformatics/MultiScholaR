@@ -300,3 +300,37 @@ test_that("KIT-135: the worker's integration export writes the same input beside
     expect_identical(worker$views, in_process$views)
     expect_identical(worker$samples, in_process$samples)
 })
+
+# VAL-1257: pooled and QC samples do not go into the input for combining omics.
+test_that("KIT-135: a sample marked pooled is left out of the integration input", {
+    object <- lipidDeclarationsObject()
+    runs <- as.character(object@design_matrix$Run)
+    pooled <- runs[[length(runs)]]
+    object@design_matrix$sample_role <- ifelse(runs == pooled, "pooled", "sample")
+    root <- withr::local_tempdir()
+    fixture <- lipidDeclarationsOwner(file.path(root, "owner"), object)
+    withr::defer(closeDIAStateAdapter(fixture$owner))
+    integrationOmicsNormalised(fixture)
+    run <- integrationOmicsSummarySave("lipidomics", fixture, root)
+    input <- readIntegrationInputWithMatrices(run$dir)
+    for (view in input$views) expect_identical(setdiff(names(view$matrix), "feature_id"), setdiff(runs, pooled))
+    expect_identical(vapply(input$manifest$left_out_samples, function(x) paste(x$run, x$sample_type), ""), paste(pooled, "pooled"))
+})
+
+test_that("UX G1-30: the metabolomics input names the sample it left out, and an input without marks names none", {
+    for (marked in c(TRUE, FALSE)) {
+        object <- metabDeclarationsObject()
+        runs <- as.character(object@design_matrix$Run)
+        if (marked) object@design_matrix$sample_role <- ifelse(runs == runs[[1L]], "qc", "sample")
+        root <- withr::local_tempdir()
+        fixture <- metabDeclarationsOwner(file.path(root, "owner"), object)
+        withr::defer(closeDIAStateAdapter(fixture$owner))
+        integrationOmicsQuiet(metabDeclarationsJourney(fixture))
+        input <- readIntegrationInput(integrationOmicsSummarySave("metabolomics", fixture, root)$dir)
+        left <- input$manifest$left_out_samples
+        if (marked) {
+            expect_identical(vapply(left, function(x) paste(x$run, x$sample_type), ""), paste(runs[[1L]], "qc"))
+            expect_false(runs[[1L]] %in% input$samples$Run)
+        } else expect_null(left)
+    }
+})

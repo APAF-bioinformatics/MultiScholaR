@@ -292,6 +292,33 @@ runOmicNormPreQc <- function(workflowData, experimentPaths, normData, addLog, ge
 #' @noRd
 omicNormRunButtonTexts <- function() list(busy = "Please wait: a step is still running...")
 
+#' The managed actions that save nothing and are asked for again, without an error, when the project moves on under them:
+#' the RUV choice diagnostics and the correlation tab's final PCA.
+#' @noRd
+workflowManagedQuietStale <- function(operation) grepl("(ruv[-_]diagnostics|_final_pca)$", operation)
+
+#' Buttons that save a change at the press (Finalize QC, the correlation filter's Apply and Skip) are greyed out while a
+#' step is running whose result that change would make outdated: the step would be refused and, inside a normalisation
+#' run, the run would stop. They stay usable while only a `workflowManagedQuietStale` action runs.
+#' @param omicType The binding's omic type.
+#' @param buttons The buttons' input ids in the calling module.
+#' @return NULL, invisibly.
+#' @noRd
+registerOmicCommitButtonState <- function(omicType, buttons) {
+    runner <- workflowOmicsManagedActions(omicType)
+    if (is.null(runner)) return(invisible(NULL))
+    shown <- new.env(parent = emptyenv())
+    shown$open <- TRUE
+    shiny::observe({
+        action <- if (is.function(runner$step$active)) runner$step$active()
+        open <- is.null(action) || workflowManagedQuietStale(action$operation)
+        if (identical(open, shown$open)) return()
+        shown$open <- open
+        for (button in buttons) shinyjs::toggleState(button, condition = open)
+    })
+    invisible(NULL)
+}
+
 #' KIT-261: under a managed session the Run button follows the omic's runner (a step of any of its tabs): disabled, with
 #' the busy label, while a step runs; enabled with its own label when none does. Sent only on a change (the first state
 #' is idle). Nothing is registered without a runner (in process); a runner without a step (a test double) counts as idle.
@@ -512,6 +539,8 @@ omicNormWarnRuvGrouping <- function(workflowData, column, mode, design = NULL, t
     }
     head <- omicNormRuvHeadDesign(shiny::isolate(workflowData$state_manager))
     table <- head$design %||% shiny::isolate(workflowData$design_matrix)
+    # VAL-1257: each pooled or QC sample is a replicate set of its own in the run.
+    if (is.data.frame(table)) table <- omicsOrdinaryRows(table)
     spans <- omicNormRuvGroupingSpansGroups(table, column, head$group_id %||% "group")
     if (!length(spans)) return(invisible(spans))
     text <- sprintf(omicNormRuvGroupingWarningText(), column, length(spans),
@@ -952,6 +981,7 @@ publishOmicNormExport <- function(manager, workflowData, normData, input, source
             result$exportArtifacts
         })
     })
+    markSessionExported(workflowData)
     addLog(paste("Exported comprehensive session data to:", artifacts$session_filepath))
     shiny::showNotification(sprintf("Session data exported successfully!\nSaved as: %s\nSee summary file for details.",
         artifacts$session_filename), type = "message", duration = 10)
@@ -1035,8 +1065,8 @@ omicNormGuardTexts <- function() {
             "Workflow Arguments' before copying or generating the report."),
         # KIT-243 (VAL-212 (2); part D): the Summary's refusals of a Save that does not describe the current analysis, and of
         # a differential analysis whose files were not all written (drafts for the owner's wording pass, VAL-41).
-        summary_save_stale = paste("The saved workflow parameters do not describe the current analysis: a step or the",
-            "differential analysis was run, reverted or changed after the analysis record (analysis_record.json) was last",
+        summary_save_stale = paste("The saved workflow parameters do not describe the current analysis: a step, the",
+            "differential analysis or the enrichment analysis was run, reverted or changed after the analysis record (analysis_record.json) was last",
             "saved, or it was saved by another version of MultiScholaR. Press 'Save Workflow Arguments' again, then copy the",
             "results or generate the report. If this message returns after saving, the analysis record could not be written:",
             "see the warning shown when saving."),

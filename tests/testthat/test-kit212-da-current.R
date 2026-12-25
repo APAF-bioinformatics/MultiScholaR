@@ -832,7 +832,7 @@ test_that("KIT-212 E8: lipid, the tab's results are cleared when a second run mo
     expect_identical(out$status, "pending", info = "E8 status")
 })
 
-test_that("KIT-212 E10: lipid, a loaded state name is forgotten once the head moves, and the DA runs on the head", {
+test_that("KIT-212 E10: lipid, a loaded state name is forgotten once the head moves, and the DA reads the head", {
     skip_if_not(workflowOwnerCapable())
     root <- withr::local_tempdir()
     seen <- k194Notes()
@@ -849,17 +849,13 @@ test_that("KIT-212 E10: lipid, a loaded state name is forgotten once the head mo
         out$name <- shiny::isolate(tab$current_state_name)
         run_da()
     })
-    manifest <- withWorkflowStateScope(owner, function() resolveWorkflowStateValue(owner$.context, owner$.context$snapshot$da_results))
-    source <- names(owner$.context$snapshot$states)[vapply(owner$.context$snapshot$states, function(reference)
-        identical(reference$entity_id, manifest$source$entity_id), logical(1))]
-    dirs <- k207Dirs(file.path(root, "e10-project"), "lipidomics")
-    rec <- k207Save(q$fx$workflow, "lipidomics", dirs)
-    cat(sprintf("KIT-212 E10 lipid\thead=%s\tname_after=%s\tda_source=%s\tsave_done=%d\tnotes=%s\n", k194Head(q$fx),
-        format(out$name %||% "<null>"), paste(source, collapse = ","), rec$done, paste(rec$notes, collapse = " | ")))
+    cat(sprintf("KIT-212 E10 lipid\thead=%s\tname_after=%s\tnotes=%s\n", k194Head(q$fx), format(out$name %||% "<null>"),
+        paste(seen$notes, collapse = " | ")))
     expect_identical(k194Head(q$fx), "lipid_normalized", info = "E10 head precondition")
     expect_null(out$name, info = "E10 the loaded name")
-    expect_identical(manifest$source$entity_id, getWorkflowStateReference(owner, "lipid_normalized")$entity_id, info = "E10 the DA's source")
-    expect_identical(rec$done, 1L, info = paste("E10 Save", paste(rec$notes, collapse = " | ")))
+    # The head has its correlation filter neither applied nor skipped again, so the DA is refused and publishes nothing.
+    expect_true(k194Noted(seen, "Not ready yet: finish the Normalization tab first"), info = "E10 the DA's refusal")
+    expect_null(owner$.context$snapshot$da_results, info = "E10 nothing published")
 })
 
 test_that("KIT-212 G14: lipid, the tab with the owner attached keeps the results its own DA published", {

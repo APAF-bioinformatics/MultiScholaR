@@ -170,9 +170,45 @@ workflowOmicsVolcanoPageFactory <- function(binding, runner, manager) {
         if (is.null(entry)) return(shiny::div(class = "alert alert-info", style = "margin: 20px;", "Preparing the interactive plot..."))
         if (!is.null(entry$message)) stop(entry$message, call. = FALSE)
         if (isTRUE(entry$unavailable)) return(NULL)
-        shiny::tags$iframe(srcdoc = rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, entry$page)$bytes),
+        shiny::tags$iframe(srcdoc = daVolcanoPageDocument(rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, entry$page)$bytes)),
             style = "width:100%;height:820px;border:0;", title = paste("Interactive volcano", selected_contrast))
     }
+}
+
+#' The texts said while a managed step holds the application (DRAFT wording for the owner): a press would be refused.
+#' @noRd
+workflowBusyTexts <- function() list(
+    figures = paste("The Normalization tab is still making its figures. This can take a minute or more. You can run the",
+        "differential analysis when they have finished."),
+    da = "The differential analysis is already running. Its result will appear on this page.",
+    step = "Another step is still running. You can run the differential analysis when it has finished.",
+    press = "Another step is still running, so nothing was done. Press the button again when it has finished.",
+    same = "This step is already running. Its result will appear when it has finished.")
+
+#' The managed step running on this session, of any tab and any omic, or NULL. Every step registers itself
+#' (`installWorkflowManagedStep`); read in a reactive context, the caller follows each step's start and end.
+#' @return `list(label, operation)` or NULL.
+#' @noRd
+workflowSessionRunningStep <- function(session) {
+    data <- if (!is.null(session) && is.environment(session$userData)) session$userData
+    if (is.null(data$workflow_steps_changed)) return(NULL)
+    data$workflow_steps_changed()
+    for (step in data$workflow_steps) {
+        action <- step$active()
+        if (!is.null(action)) return(list(label = step$label, operation = action$operation))
+    }
+    NULL
+}
+
+#' Why the differential analysis cannot be run while `running` (`workflowSessionRunningStep`) holds the application.
+#' @noRd
+workflowDaBusyText <- function(running) {
+    if (is.null(running)) return(NULL)
+    texts <- workflowBusyTexts()
+    operation <- as.character(running$operation %||% "")
+    if (identical(running$label, "DA publication") || grepl("(^|[_-])(da|DA)([_-]|$)", operation)) return(texts$da)
+    if (identical(operation, "normalization-qc-figures") || workflowManagedQuietStale(operation)) return(texts$figures)
+    texts$step
 }
 
 #' The omic's runner on the current session, or NULL when the tab runs in process.
@@ -802,12 +838,13 @@ runWorkflowOmicsManagedDa <- function(binding, runner, manager, source, settings
 #' The tab's report of a worker's DA export, in the words of the in-process write (`list(status, success, message)`).
 #' @noRd
 reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification, logInfo = logger::log_info, logWarn = logger::log_warn,
-    heatmaps = TRUE) {
+    heatmaps = TRUE, heatmaps_missing = FALSE) {
     if (isTRUE(export$success)) {
         logInfo("   All DA results written to disk successfully")
         # M03: lipidomics and metabolomics write their heatmaps with the results; transcriptomics does not (draft wording).
         notify(if (isTRUE(heatmaps)) "DA results saved to disk (tables, volcano plots, heatmaps)" else
             "DA results saved to disk (tables and volcano plots)", type = "message", duration = 5)
+        if (isTRUE(heatmaps_missing)) notify("No heatmap was saved: nothing passes the threshold, or it could not be drawn. The log gives the reason.", id = "da_heatmap_missing", type = "warning", duration = NULL)
         return(list(status = "completed", success = TRUE))
     }
     message <- export$message %||% "the export reported no success"

@@ -311,7 +311,8 @@ runProtNormRuvSkipAtRuvHead <- function(input, output, workflowData, normData, e
   texts <- protNormRuvSkipTexts()
   runner <- workflowOmicsManagedActions("proteomics")
   if (!is.null(runner) && !is.null(shiny::isolate(runner$step$active()))) {
-    showNotificationFn(texts$busy, type = "warning", duration = 10)
+    logger::log_warn("A press of the RUV-III Skip was refused: a step is running")
+    showNotificationFn(texts$busy, type = "warning", duration = NULL)
     return(invisible(FALSE))
   }
   analysed <- identical(workflowDaResultStatus(manager), "current") ||
@@ -1256,13 +1257,18 @@ runProtNormExportObserver <- function(
       sourceDir = source_dir
     )
 
+    markSessionExported(workflowData)
+    # Stays on the page until closed: it says where the one file that reopens the analysis is.
     showNotificationFn(
       sprintf(
-        "Filtered session data exported successfully!\nSaved as: %s\nSee summary file for details.",
-        export_result$exportArtifacts$sessionFilename
+        paste("Filtered session data exported successfully!\nSaved as: %s\nIn the folder %s; to continue later, open",
+          "this project and press 'Load Filtered Session' on the Differential Expression tab."),
+        export_result$exportArtifacts$sessionFilename,
+        dirname(export_result$exportArtifacts$sessionFilepath %||%
+          file.path(source_dir, export_result$exportArtifacts$sessionFilename))
       ),
       type = "message",
-      duration = 10
+      duration = NULL
     )
 
     messageFn("=== EXPORT FILTERED SESSION COMPLETED SUCCESSFULLY ===")

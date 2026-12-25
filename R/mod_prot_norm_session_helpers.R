@@ -5,6 +5,15 @@ canProtNormExportFilteredSession <- function(
   isTRUE(correlationFilteringComplete) && !is.null(correlationFilteredObj)
 }
 
+#' What an export button says when it is pressed before the correlation filter step (or again after a new
+#' normalisation run, which removes the filter's table).
+#' @return A string.
+#' @noRd
+protNormCorrelationStepText <- function() {
+  paste("Press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)' on the Normalization",
+    "tab first, then export.")
+}
+
 #' The refusal of a session export whose current table is not the normalisation tab's last result (KIT-206, VAL-134
 #' (1); parity with VAL-105 (2)): "Export Filtered Data Session", the Summary's archive refresh and the S4
 #' compatibility download. The head passes when it is the result itself, or when its table's components are the
@@ -57,6 +66,23 @@ assertProtNormExportHeadCurrent <- function(manager, result) {
       "made, so the exported session would not describe the current table. Press \"Run Normalization & RUV\" again, ",
       "apply or skip the correlation filter (on DIA with limpa, then the RUV covariates step), then export."),
       class = "prot_norm_correlation_input_stale")
+  })
+}
+
+#' The normalisation tab's session export as the Summary's copy uses it: the export button's own refusals and workflow,
+#' without its messages.
+#' @return The export workflow's value; an error that says why when the button would refuse.
+#' @noRd
+protNormExportSessionForCopy <- function(input, workflowData, normData, experimentPaths) {
+  withDIAStateScope(workflowData$state_manager, function() {
+    if (!canProtNormExportFilteredSession(normData$correlation_filtering_complete,
+      getDIAOwnedInput(normData, "correlation_filtered_obj"))) {
+      rlang::abort(protNormCorrelationStepText(), class = "prot_norm_export_too_early")
+    }
+    if (protNormRuvFailed(workflowData)) rlang::abort(protNormRuvFailedTexts()$export)
+    assertProtNormExportHeadCurrent(workflowData$state_manager, normData$correlation_filtered_obj)
+    runProtNormExportSessionWorkflow(workflowData = workflowData, normData = normData, input = input,
+      sourceDir = resolveProtNormExportSourceDir(experimentPaths))
   })
 }
 

@@ -112,6 +112,7 @@ protImportPanelUi <- function(ns, config) {
                           "Taxonomy ID:", 
                           value = 9606,  # Human default
                           min = 1),
+              shiny::helpText("Enter the NCBI taxonomy number, for example 9606 for human."),
               shiny::textInput(ns("organism_name"), 
                        "Organism Name:", 
                        value = "Homo sapiens")

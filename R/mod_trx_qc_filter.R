@@ -133,7 +133,8 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
         # assigned when the filter finishes; the revert's note has its own output.
         output$filter_results <- shiny::renderText({
             shiny::req(shown()$counts)
-            trxQcFilterText(shown()$counts)
+            pooled <- omicsPooledNoteLine(shiny::isolate(workflow_data$design_matrix)) # VAL-1253
+            paste0(trxQcFilterText(shown()$counts), if (nzchar(pooled)) "\n\n", pooled)
         })
         registerOmicQcRevertObserver(input, output, "revert_filter", workflow_data, "revert_note",
             function() shown(NULL), "Reverted the expression filter to")
@@ -142,15 +143,17 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
             shiny::req(shown()$metrics)
             DT::datatable(trxQcMetricsTable(shown()$metrics), options = list(dom = "tp", pageLength = 12), rownames = FALSE)
         })
-        output$filter_plot <- shiny::renderPlot({
+        output$filter_plot <- shiny::renderPlot(
+            alt = "Charts of the genes retained by each step, and of the reads and genes detected in each sample.", {
             shiny::req(shown()$metrics)
             print(trxQcFilteringFigure(shown()$counts, shown()$metrics))
         })
-        output$raw_pca <- shiny::renderPlot({
+        output$raw_pca <- shiny::renderPlot(alt = "PCA of the samples from the raw log counts. Each point is one sample.", {
             shiny::req(shown()$stats)
             print(trxPcaPlot(shown()$stats$pca, "PCA: raw logCPM"))
         })
-        output$raw_rle <- shiny::renderPlot({
+        output$raw_rle <- shiny::renderPlot(
+            alt = "Relative log expression of each sample from the raw log counts, one box per sample.", {
             shiny::req(shown()$stats)
             print(trxRlePlot(shown()$stats$rle, "RLE: raw logCPM"))
         })

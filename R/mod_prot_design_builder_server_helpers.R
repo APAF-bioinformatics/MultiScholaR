@@ -27,13 +27,28 @@ registerProtDesignInitialStateSyncObserver <- function(
     updateTextInputFn = shiny::updateTextInput,
     logInfoFn = logger::log_info,
     resultRv = NULL,
-    resetAllTick = function() NULL
+    resetAllTick = function() NULL,
+    keptOrdinary = NULL
 ) {
+    shown <- NULL
+    # The import module's organism window, when open (`registerProtImportObservers`).
+    windowOpen <- function() {
+        open <- if (is.list(session) || is.environment(session)) session$userData$prot_organism_window
+        is.function(open) && isTRUE(open())
+    }
     observer <- observeFn({
         withDIAStateScope(getDIAActiveManager(), function() {
         restored <- NULL
+        # While that window is open the new table may still be cancelled: the page is left as it is.
+        if (windowOpen()) return(invisible(NULL))
+        # A failed import puts the same table back: what is assigned but not yet saved on the Design page stays.
+        context <- if (inherits(getDIAActiveManager(), "DIAStateAdapter")) getDIAActiveManager()$.context
+        table_shown <- if (!is.null(context)) list(getDIAReactiveReference(dataTbl), resetAllTick())
+        if (!is.null(table_shown) && identical(table_shown, shown) && is.null(context$design_adoption_pending) &&
+            is.null(context$peptide_design_restore)) return(invisible(NULL))
         state <- initialState()
         reqFn(state)
+        shown <<- table_shown
         manager <- getDIAActiveManager()
         if (inherits(manager, "DIAStateAdapter")) {
             reference <- getDIAReactiveReference(dataTbl)
@@ -92,6 +107,8 @@ registerProtDesignInitialStateSyncObserver <- function(
         factors(state$factors)
         contrasts(state$contrasts)
         removedSamples(if (is.null(restored)) character(0) else restored$removed_samples)
+        # VAL-1253: other data may carry the same sample names, so their answers are asked again.
+        if (is.environment(keptOrdinary)) keptOrdinary$runs <- character()
 
         sortedRuns <- state$design_matrix$Run
         updateSelectizeInputFn(
@@ -128,7 +145,7 @@ registerProtDesignInitialStateSyncObserver <- function(
         })
     })
 
-    bindEventFn(observer, getDIAReactiveReference(dataTbl), resetAllTick())
+    bindEventFn(observer, getDIAReactiveReference(dataTbl), resetAllTick(), windowOpen())
 }
 
 createProtDesignBuilderState <- function(

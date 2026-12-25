@@ -12,12 +12,18 @@
 #'   `edgeR::filterByExpr` mask), `keep_var` (the zero-variance mask on the expression-filtered counts) and
 #'   `filtered_counts`. Refuses `trx_filter_empty` when no gene survives.
 #' @noRd
-trxExpressionFilter <- function(counts, group, protected = character()) {
+trxExpressionFilter <- function(counts, group, protected = character(), excluded = rep(FALSE, ncol(counts))) {
     validateTrxCounts(counts)
     requireOptionalPackage("edgeR", "the transcriptomics expression filter")
     dge_raw <- edgeR::DGEList(counts = counts, group = group)
     dge_raw <- edgeR::calcNormFactors(dge_raw, method = "TMM")
-    keep_expr <- edgeR::filterByExpr(dge_raw, group = group)
+    effective <- dge_raw$samples$lib.size * dge_raw$samples$norm.factors
+    # VAL-1253: pooled and QC samples are not counted by the filter's decision (they keep their TMM factors).
+    statistics <- list(effective_lib_size = effective,
+        min_sample_size = trxFilterMinSampleSize(group[!excluded]),
+        median_lib_size = stats::median(effective[!excluded]))
+    keep_expr <- if (any(excluded)) trxFilterKeepCounted(counts, excluded, effective, statistics) else
+        edgeR::filterByExpr(dge_raw, group = group)
     rescued_expr <- NULL
     if (length(protected)) {
         rescued_expr <- rownames(counts) %in% protected & !keep_expr
@@ -25,16 +31,14 @@ trxExpressionFilter <- function(counts, group, protected = character()) {
     }
     # drop = FALSE: a single surviving gene stays a matrix (the notebook would fail there); identical otherwise.
     filtered <- counts[keep_expr, , drop = FALSE]
-    gene_vars <- apply(filtered, 1, stats::var)
+    gene_vars <- apply(filtered[, !excluded, drop = FALSE], 1, stats::var)
     keep_var <- gene_vars > 0
     filtered <- filtered[keep_var, , drop = FALSE]
     if (!length(keep_var) || !any(keep_var)) {
         trxAbort("no gene survives the expression and zero-variance filters", c("trx_filter_empty", "trx_error"))
     }
-    effective <- dge_raw$samples$lib.size * dge_raw$samples$norm.factors
     # KIT-312: `rescued_expr` (the controls the mask would have removed) is present for a run with a list only.
-    c(list(effective_lib_size = effective, min_sample_size = trxFilterMinSampleSize(group),
-        median_lib_size = stats::median(effective), keep_expr = keep_expr, keep_var = keep_var, filtered_counts = filtered),
+    c(statistics, list(keep_expr = keep_expr, keep_var = keep_var, filtered_counts = filtered),
         if (!is.null(rescued_expr)) list(rescued_expr = rescued_expr))
 }
 
@@ -46,4 +50,16 @@ trxFilterMinSampleSize <- function(group) {
     m <- min(n[n > 0L])
     if (m > f$large.n) m <- f$large.n + (m - f$large.n) * f$min.prop
     m
+}
+
+#' `filterByExpr`'s rule (its defaults) on the counted samples only (VAL-1253: not the pooled or QC ones): a gene is kept
+#' when its CPM, on the effective library sizes, reaches 10 counts at the median library size in at least the minimum
+#' group size of samples, and it has at least 15 counts in all.
+#' @param statistics `min_sample_size` and `median_lib_size`.
+#' @noRd
+trxFilterKeepCounted <- function(counts, excluded, effective, statistics) {
+    counted <- counts[, !excluded, drop = FALSE]
+    cpm <- edgeR::cpm(counted, lib.size = effective[!excluded])
+    rowSums(cpm >= 10 / statistics$median_lib_size * 1e6) >= statistics$min_sample_size - 1e-14 &
+        rowSums(counted) >= 15 - 1e-14
 }

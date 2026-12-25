@@ -107,7 +107,8 @@ formatProtEnrichAnalysisMethodText <- function(methodInfo) {
     "[WARNING] CUSTOM ORGANISM\n",
     sprintf("Method: %s\n", methodInfo$method),
     sprintf("Organism: %s\n", methodInfo$species_name),
-    "Using UniProt GO annotations"
+    paste("Not one of g:Profiler's 13 organisms here. The Gene Ontology annotation is used, from your design or from",
+      "your own file, whatever number stands here. KEGG and Reactome are not tested.")
   )
 }
 

@@ -40,6 +40,7 @@ removeEmptyRows <- function(input_table, col_pattern, row_id) {
 #' @export
 #' @param input_table,samples_id_tbl,input_table_sample_id_column,sample_id_tbl_sample_id_column,replicate_group_column,protein_id_column,quantity_column,core_utilisation Runtime inputs used by this function; see the usage section for accepted values.
 #' @param protected_ids Optional. Protein identifiers kept whatever the rules decide (the user's supplied RUV controls), unless they have no value in any sample. Without it, no protein is exempt.
+#' @param min_groups Number of groups in which a protein needs at least two values to be kept (default 2).
 removeProteinsWithOnlyOneReplicateHelper <- function(
   input_table,
   samples_id_tbl,
@@ -49,10 +50,17 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
   protein_id_column = Protein.Ids,
   quantity_column = Protein.Normalised,
   core_utilisation,
-  protected_ids = NULL
+  protected_ids = NULL,
+  min_groups = 2L
 ) {
+  # VAL-1253: pooled and QC samples are not counted by the filter's decision; their values stay in the table.
+  id_name <- rlang::as_name(rlang::enquo(sample_id_tbl_sample_id_column))
+  excluded_runs <- omicsExcludedRuns(samples_id_tbl, id_name)
+  run_name <- rlang::as_name(rlang::enquo(input_table_sample_id_column))
+  counted_table <- if (length(excluded_runs)) input_table[!as.character(input_table[[run_name]]) %in% excluded_runs, ] else input_table
+
   # Count technical replicates locally unless a real multidplyr cluster is supplied.
-  prepared_table <- input_table |>
+  prepared_table <- counted_table |>
     left_join(samples_id_tbl, by = join_by({{ input_table_sample_id_column }} == {{ sample_id_tbl_sample_id_column }})) |>
     dplyr::filter(!is.na({{ quantity_column }})) |>
     group_by({{ replicate_group_column }}, {{ protein_id_column }})
@@ -69,13 +77,14 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
       ungroup()
   }
 
-  ## Need to have two or more replicates in at least two groups to be included
+  ## Need to have two or more replicates in at least `min_groups` groups to be included (G1-29: 2 unless the
+  ## Protein Intensity Filter's "Min Groups Required" was changed)
   proteins_in_two_or_more_groups_with_two_or_more_replicates <- num_tech_reps_per_sample_and_protein |>
     dplyr::filter(counts > 1) |>
     group_by({{ protein_id_column }}) |>
     summarise(num_groups = n()) |>
     ungroup() |>
-    dplyr::filter(num_groups > 1) |>
+    dplyr::filter(num_groups >= min_groups) |>
     dplyr::select(-num_groups) |>
     distinct()
 
@@ -93,7 +102,7 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
       ungroup() |>
       dplyr::count({{ protein_id_column }}, name = ".n_values")
     complete_proteins <- values_per_protein |>
-      dplyr::filter(.data$.n_values == dplyr::n_distinct(dplyr::pull(input_table, {{ input_table_sample_id_column }}))) |>
+      dplyr::filter(.data$.n_values == dplyr::n_distinct(dplyr::pull(counted_table, {{ input_table_sample_id_column }}))) |>
       dplyr::pull({{ protein_id_column }})
     rescued_ids <- as.character(dplyr::pull(rescued, {{ protein_id_column }}))
     kept_by_exemption <- qcKeptByExemption(rescued_ids, intersect(rescued_ids, as.character(complete_proteins)))
@@ -253,6 +262,7 @@ removeRowsWithMissingValuesPercentHelper <- function(
   # 4. Calculate Threshold
   # Extract vector directly to avoid data.frame overhead for simple stats
   valid_values <- abundance_long[[temporary_abundance_column]]
+  valid_values <- valid_values[!abundance_long[[sample_id_str]] %in% omicsExcludedRuns(design_matrix, sample_id_str)]
   valid_values <- valid_values[!is.na(valid_values) & !is.nan(valid_values) & !is.infinite(valid_values)]
 
   min_protein_intensity_threshold <- if (length(valid_values) > 0) {
@@ -260,6 +270,10 @@ removeRowsWithMissingValuesPercentHelper <- function(
   } else {
     0
   }
+
+  # VAL-1253: pooled and QC samples are not counted by the filter's decision.
+  excluded_runs <- omicsExcludedRuns(design_matrix, sample_id_str)
+  if (length(excluded_runs)) abundance_long <- abundance_long[!abundance_long[[sample_id_str]] %in% excluded_runs, , drop = FALSE]
 
   # 5. Count samples per group
   count_values_per_group <- abundance_long |>
@@ -385,6 +399,10 @@ roundedPercentNumerator <- function(cutoff_percent) 2 * round(1000 * cutoff_perc
 #' @noRd
 LOW_INTENSITY_GROUP_SEPARATOR <- "; "
 
+#' @noRd
+PROTEIN_DIA_ONE_GROUP_SENTENCE <- paste("DIA data: to keep proteins measured in one group only, 'Min Groups Required' must",
+  "be 1 on the peptide Intensity Filter tab and on the Protein Intensity Filter tab.")
+
 #' The DIA sentence of the tab's help, the report and NEWS (KIT-280, VAL-365 Q3; a draft for the owner's wording pass).
 #' @noRd
 PROTEIN_DIA_PEPTIDE_FILTER_SENTENCE <- paste(
@@ -415,9 +433,11 @@ lowIntensityGroupsByProtein <- function(protein_quant_table, design_matrix, prot
   if (!any(finite)) {
     return(none)
   }
-  threshold <- stats::quantile(values[finite], probs = percentile / 100, names = FALSE, type = 7)
+  counted <- !colnames(values) %in% omicsExcludedRuns(design_matrix, sample_id)
+  threshold <- stats::quantile(values[, counted][finite[, counted]], probs = percentile / 100, names = FALSE, type = 7)
   low <- finite & (values <= threshold)
   group <- as.character(design_matrix[[group_id]][match(colnames(values), as.character(design_matrix[[sample_id]]))])
+  group[colnames(values) %in% omicsExcludedRuns(design_matrix, sample_id)] <- NA_character_ # VAL-1253
   labels <- sort(unique(group[!is.na(group)]))
   if (!length(labels)) {
     return(none)

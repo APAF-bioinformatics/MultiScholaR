@@ -224,6 +224,10 @@ e2e_click_testid <- function(
     test_id,
     timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
 ) {
+  if (grepl("-import-process$", test_id)) {
+    e2e_wait_for_js(driver, script = sprintf("document.querySelector(%s + '.shiny-bound-input') !== null",
+      jsonlite::toJSON(e2e_selector(test_id), auto_unbox = TRUE)), timeout = timeout)
+  }
   e2e_call_driver_method(driver, "click", selector = e2e_selector(test_id))
   e2e_wait_for_idle(driver, timeout = timeout)
   invisible(driver)
@@ -509,6 +513,20 @@ e2e_set_input_and_idle <- function(
   invisible(driver)
 }
 
+# A file or a press sent to an import page whose inputs are not bound yet, or whose module server has not started, is
+# lost, and the step then stays "pending" until the test times out. The module's stepper is drawn by its server.
+e2e_wait_for_import_ready <- function(driver, input_id, timeout = 120000L) {
+  omic <- sub("_workflow-.*$", "", input_id)
+  script <- sprintf(paste0(
+    "(function(){var steps=document.getElementById(%s), input=document.getElementById(%s);",
+    "return !!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected() && steps && steps.children.length > 0",
+    " && input && input.classList.contains('shiny-bound-input')",
+    " && !document.documentElement.classList.contains('shiny-busy'));})()"),
+    jsonlite::toJSON(paste0(omic, "_workflow-workflow_progress"), auto_unbox = TRUE),
+    jsonlite::toJSON(input_id, auto_unbox = TRUE))
+  e2e_wait_for_js(driver, script = script, timeout = timeout)
+}
+
 e2e_upload_file <- function(
     driver,
     input_id,
@@ -518,6 +536,9 @@ e2e_upload_file <- function(
 ) {
   if (!file.exists(path)) {
     stop(sprintf("Upload file does not exist: %s", path), call. = FALSE)
+  }
+  if (grepl("^(proteomics|metabolomics|lipidomics|transcriptomics)_workflow-(setup_import|import)-", input_id)) {
+    e2e_wait_for_import_ready(driver, input_id, timeout = max(timeout, 120000L))
   }
   args <- list(path)
   names(args) <- input_id
@@ -935,6 +956,9 @@ e2e_complete_project_setup <- function(
   }
 
   e2e_click_testid(driver, "btn-start-analysis", timeout = timeout)
+  # The setup window is drawn after the press: typing waits until its boxes are shown and bound.
+  e2e_wait_for_js(driver, paste0("(function(){var e=document.getElementById('experiment_label');",
+    "return !!e && e.offsetParent !== null && !!window.jQuery(e).data('shinyInputBinding');})()"), timeout = timeout)
   e2e_set_input(driver, "experiment_label", experiment_label, timeout = timeout)
   e2e_set_input(driver, "project_dir", normalizePath(project_dir), timeout = timeout)
   e2e_click_testid(driver, "btn-confirm-setup", timeout = timeout)
@@ -2137,6 +2161,9 @@ e2e_get_download <- function(
     filename = NULL,
     ...
 ) {
+  # The button is shown before Shiny gives it an address; until then a download has nothing to ask for.
+  e2e_wait_for_js(driver, sprintf("(document.getElementById(%s) || {}).href ? true : false",
+    encodeString(output_id, quote = '"')), timeout = 30000L)
   path <- e2e_call_driver_method(driver, "get_download", output_id, ...)
   if (is.null(filename)) {
     return(path)

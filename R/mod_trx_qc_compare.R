@@ -118,18 +118,18 @@ mod_trx_qc_compare_server <- function(id, workflow_data, omic_type, experiment_l
             shiny::req(shown())
             "Left: before the step. Right: after the step."
         })
-        draw <- function(name, plot, title) {
+        draw <- function(name, plot, title, figure) {
             for (side in c("before", "after")) local({
                 side <- side
-                output[[paste0(name, "_", side)]] <- shiny::renderPlot({
+                output[[paste0(name, "_", side)]] <- shiny::renderPlot(alt = paste0(figure, " of the samples ", side, " the step."), {
                     shiny::req(shown())
                     print(plot(shown()[[side]][[name]], paste(title, side)))
                 })
             })
         }
-        draw("pca", trxPcaPlot, "PCA:")
-        draw("rle", trxRlePlot, "RLE:")
-        draw("density", trxDensityPlot, "Density:")
+        draw("pca", trxPcaPlot, "PCA:", "PCA")
+        draw("rle", trxRlePlot, "RLE:", "Relative log expression")
+        draw("density", trxDensityPlot, "Density:", "Density of the values")
         shown
     })
 }

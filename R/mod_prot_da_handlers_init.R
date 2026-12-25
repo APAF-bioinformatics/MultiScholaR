@@ -58,7 +58,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                       shiny::showNotification("No user-specified contrasts found. Auto-generating all possible contrasts.", type = "warning", duration = 5)
 
                       if (!is.null(current_s4$design_matrix)) {
-                        groups <- unique(current_s4$design_matrix$group)
+                        groups <- setdiff(unique(current_s4$design_matrix$group), omicsExcludedGroups(current_s4$design_matrix))
                         if (length(groups) >= 2) {
                           group_prefixed <- paste0("group", groups)
                           basic_contrasts <- combn(group_prefixed, 2, function(x) paste0(x[1], "-", x[2]), simplify = TRUE)
@@ -84,7 +84,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
 
                     # CRITICAL FIX: Validate and fix contrast format to match design matrix columns
                     if (!is.null(da_data$contrasts_available) && !is.null(current_s4$design_matrix)) {
-                      groups <- unique(current_s4$design_matrix$group)
+                      groups <- setdiff(unique(current_s4$design_matrix$group), omicsExcludedGroups(current_s4$design_matrix))
 
                       # Check if contrasts need "group" prefix (for formula ~ 0 + group)
                       current_contrasts <- da_data$contrasts_available
@@ -136,10 +136,14 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
   }
 
   # A later import that was refused or cancelled put the earlier one back: its differential analysis is shown again
-  # (the new import's own commits cleared it while the organism window was open).
+  # (the new import's own commits cleared it while the organism window was open). Results that an Undo had set aside
+  # stay away.
   shiny::observeEvent(workflow_data$import_restored, {
     results <- workflow_data$da_analysis_results_list
-    if (!is.null(results)) {
+    manager <- workflow_data$state_manager
+    current <- !identical(workflow_data$tab_status$differential_expression, "disabled") &&
+      (!usesWorkflowReferenceStates(manager) || identical(workflowDaResultStatus(manager), "current"))
+    if (!is.null(results) && current) {
       da_data$da_results_list <- results
       da_data$analysis_complete <- TRUE
     }
@@ -210,7 +214,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                 shiny::showNotification("No user-specified contrasts found. Auto-generating all possible contrasts.", type = "warning", duration = 5)
 
                 if (!is.null(current_s4$design_matrix)) {
-                  groups <- unique(current_s4$design_matrix$group)
+                  groups <- setdiff(unique(current_s4$design_matrix$group), omicsExcludedGroups(current_s4$design_matrix))
                   if (length(groups) >= 2) {
                     group_prefixed <- paste0("group", groups)
                     basic_contrasts <- combn(group_prefixed, 2, function(x) paste0(x[1], "-", x[2]), simplify = TRUE)

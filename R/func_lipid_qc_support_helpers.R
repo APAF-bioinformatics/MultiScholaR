@@ -66,7 +66,8 @@ resolveLipidDuplicateFeaturesByIntensity <- function(assay_tibble, id_col, sampl
         keepDuplicateResolutionRow() %>%
         dplyr::ungroup() %>%
         # Remove the temporary columns
-        dplyr::select(-avg_intensity, -"n_measured", -"avg_measured")
+        dplyr::select(-avg_intensity, -"n_measured", -"avg_measured") %>%
+        omicsArrangeById(id_col)
 
     # Report how many rows were removed
     rows_removed <- nrow(assay_tibble) - nrow(resolved_tibble)

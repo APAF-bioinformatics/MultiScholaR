@@ -79,7 +79,9 @@ omicNormOptionSections <- function(ns, norm) {
         export = list(shiny::br(), shiny::br(),
             testid(shiny::actionButton(ns(panels$export$button), panels$export$label %||% "Export Normalized Data",
                 class = "btn-success", width = "100%", icon = shiny::icon("download")), norm$testids[["export"]]),
-            shiny::helpText(panels$export$help %||% "Save normalized data for later analysis")),
+            shiny::helpText(panels$export$help %||% "Save normalized data for later analysis"),
+            shiny::helpText(paste("To continue on another day, use the export button above when normalisation is finished.",
+                "Without it, you start again from the import."))),
         # KIT-120: a download button; its handler is the omic's server's (proteomics' S4 compatibility file).
         s4_download = list(shiny::downloadButton(ns(panels$s4_download$button), panels$s4_download$label),
             shiny::helpText(panels$s4_download$help)))
@@ -995,7 +997,8 @@ omicNormRuvHeadBatchDeclaration <- function(manager) {
         reference <- getWorkflowStateReference(manager)
         if (is.null(reference)) return(NULL)
         spec <- readWorkflowStateMetadata(manager, reference)$data
-        design <- as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix))
+        # VAL-1257: the batch is judged on the ordinary samples, as the run judges it.
+        design <- omicsOrdinaryRows(as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix)))
         omicBatchDeclaration(design, spec$slots$group_id %||% "group")
     }), error = function(error) NULL)
 }
@@ -1023,7 +1026,7 @@ omicNormRuvHeadTechnicalReplicates <- function(manager) {
         reference <- getWorkflowStateReference(manager)
         if (is.null(reference)) return(FALSE)
         spec <- readWorkflowStateMetadata(manager, reference)$data
-        design <- as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix))
+        design <- omicsOrdinaryRows(as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix)))
         isTRUE(resolveProtTechnicalReplicateBlock(design, spec$slots$group_id %||% NA_character_,
             spec$slots$technical_replicate_id %||% NA_character_, check = FALSE)$technical)
     }), error = function(error) FALSE)
@@ -1654,10 +1657,13 @@ omicNormCorrelationSummary <- function(normData, workflowData, readMetadata) {
 omicNormFinalQcPlot <- function(normData, getPlotAesthetics, workflowData, config) {
     binding <- config$binding$binding
     sizes <- config$norm$final_pca
-    shiny::renderPlot({
+    shiny::renderPlot(alt = "Final quality control picture: a PCA of the samples, or a note saying why it is not shown yet.", {
         shiny::req(normData$correlation_filtering_complete || normData$ruv_complete)
         current_reference <- normData$correlation_filtered_obj %||% normData$ruv_corrected_obj %||% normData$post_norm_obj
         if (is.null(current_reference)) return(omicNormTextPlot("No data", 6))
+        # a table saved with no sample left cannot be drawn: said in words, never the reader's error
+        if (omicDaNoSamples(tryCatch(readWorkflowOmicsMetadata(binding, workflowData$state_manager, current_reference),
+            error = function(e) NULL))) return(omicNormTextPlot("No samples are left, so there is no picture.", 6))
         aesthetics <- getPlotAesthetics()
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
