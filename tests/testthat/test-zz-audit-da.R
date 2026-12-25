@@ -136,6 +136,15 @@ for (k in c(1, 2, 3, 4, 10)) local({ k <- k
   lanes[[paste("gl_trxnone", k, sep = "_")]] <<- function(n) { trxLane(n, ruv = "skip"); auditShrink(n, k); glimAsk(n, "counts", c("Sera_vs_RPMI", "Late_vs_RPMI")) }
 })
 
+auditNumbered <- function(base, lane_dir, seed) {
+  from <- normalizePath(testthat::test_path("..", "testdata", "e2e", lane_dir)); to <- file.path(tempdir(), paste0("num-", base)); dir.create(to, showWarnings = FALSE)
+  file.copy(list.files(from, full.names = TRUE), to, overwrite = TRUE)
+  for (f in c(seed, "proteins.fasta")) { x <- readLines(file.path(to, f)); ids <- unique(unlist(regmatches(x, gregexpr("P[0-9]{5}", x))))
+    new <- as.character(seq_along(ids) + 1000L); new[1:3] <- c("100000", "200000", "1000000"); for (i in seq_along(ids)) x <- gsub(ids[[i]], new[[i]], x, fixed = TRUE); writeLines(x, file.path(to, f)) }
+  to }
+numbered <- function(scen, base, lane_dir, seed, ...) { auditProtLane(scen, base, ...); auditLanes[[scen]]$audit_dir <- auditNumbered(scen, lane_dir, seed) }
+lanes$dia_num <- function(n) numbered(n, "prot_dia", "prot_dia", "report.tsv", bal(all8), c2, after = rerun)
+lanes$lfq_num <- function(n) numbered(n, "prot_lfq", "prot_lfq", "proteinGroups.txt", bal(all10), c2, after = rerun)
 for (s in scen) local({
   name <- s
   test_that(name, {
