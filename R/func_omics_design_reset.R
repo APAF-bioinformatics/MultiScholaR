@@ -142,14 +142,15 @@ removeOmicsDesignNote <- function(id) {
 #' when the bus holds none, then the signal the page follows. The loaded results are not changed.
 #' @noRd
 showOmicDaLoadedDesign <- function(workflowData, formula = NULL) {
-  shiny::isolate({
+  # read outside the session's domain: no dependency is taken
+  shiny::withReactiveDomain(NULL, shiny::isolate({
     manager <- workflowData$state_manager
     if (is.null(workflowData$design_matrix) && inherits(manager, "DIAStateAdapter")) {
       design <- readWorkflowHeadDesignForKeyCheck(manager)$design
       if (is.data.frame(design) && "group" %in% names(design)) workflowData$design_matrix <- design
     }
     workflowData$design_session_loaded <- list(at = Sys.time(), formula = formula)
-  })
+  }))
   invisible(NULL)
 }
 
@@ -200,7 +201,8 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
 #' taken away when a design is saved. A notice only.
 #' @noRd
 showOmicsDesignDataPending <- function(workflowData, notify = shiny::showNotification) {
-  if (is.null(shiny::isolate(workflowData$design_matrix))) return(invisible(FALSE))
+  design <- shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$design_matrix))
+  if (is.null(design)) return(invisible(FALSE))
   markOmicsDesignNote("design_data_not_in_use", TRUE)
   # DRAFT wording for the owner.
   notify(paste("The newly imported data are not in use yet. Quality Control, normalisation and later steps still work on",
