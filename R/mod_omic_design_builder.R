@@ -618,6 +618,15 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
 #' @param groupOrder The group order the import used (the recorded one or first appearance), or NULL.
 #' @noRd
 signalOmicsDesignImported <- function(signal, workflowData, groupOrder = NULL) {
+    # G1-07: the Setup summary describes the file imported before, not the other project's data that now replace it.
+    # A plain environment (no application session) is read as it is: `isolate()` needs a Shiny session.
+    read <- function(field) if (shiny::is.reactivevalues(workflowData)) shiny::isolate(workflowData[[field]]) else workflowData[[field]]
+    if (isTRUE(read("design_folder_foreign"))) {
+        log <- read("processing_log")
+        log$setup_import <- NULL
+        workflowData$processing_log <- log
+        workflowData$design_folder_foreign <- FALSE
+    }
     if (!is.function(signal)) return(invisible(NULL))
     signal(list(count = (shiny::isolate(signal())$count %||% 0L) + 1L,
         design_matrix = shiny::isolate(workflowData$design_matrix),

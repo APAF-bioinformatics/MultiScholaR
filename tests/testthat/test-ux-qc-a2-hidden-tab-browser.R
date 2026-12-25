@@ -54,7 +54,7 @@ test_that("A1: the Undo button names its step, asks first and undoes on confirma
     app_dir <- withr::local_tempdir()
     writeLines(c(
         sprintf("source_file <- %s", deparse(source_file)),
-        "keep <- c('DIA_QC_STEP_TITLES', 'DIA_QC_PEPTIDE_STEP_TITLES', 'qcUndoStepTitle', 'qcUndoPlan', 'qcUndoWhere', 'qcUndoLabel', 'qcUndoConfirmText', 'installQcUndoGuard')",
+        "keep <- c('DIA_QC_STEP_TITLES', 'DIA_QC_PEPTIDE_STEP_TITLES', 'qcUndoStepTitle', 'qcUndoPlan', 'qcUndoWhere', 'qcUndoLabel', 'qcUndoConfirmText', 'markStepsUndone', 'installQcUndoGuard')",
         "for (e in parse(source_file)) if (is.call(e) && is.name(e[[2]]) && as.character(e[[2]]) %in% keep) eval(e, globalenv())",
         "assign('diaStateHistory', function(manager) manager$history, envir = globalenv())",
         "ui <- shiny::fluidPage(shiny::actionButton('undo_btn', 'Undo last step'), shiny::textOutput('undone'))",

@@ -446,6 +446,7 @@ resetProtNormReactiveState <- function(
   normData$post_norm_filtering_plot <- NULL
   normData$filtering_summary_text <- NULL
   normData$ruv_optimization_result <- NULL
+  normData$ruv_optimization_table <- NULL
 
   workflowData$ruv_normalised_for_da_analysis_obj <- NULL
   workflowData$da_analysis_results_list <- NULL

@@ -84,6 +84,8 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
       requested <- protNormRuvDesignSelected(input, workflowData)
       stop("apply or skip the correlation filter first: it is still running or has not been applied. Then press \"Compute RUV-III Covariates\" again.")
     }
+    # G1-06: before the choice is read and before anything is stored, Apply and Skip alike.
+    withDIAStateScope(manager, function() assertDIARuvCovariatesCurrent(manager, normData))
     requested <- TRUE
     # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice gives the mode and the rules.
     choice <- omicNormRuvDesignChoice(omicNormRuvInput(input, workflowData), omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")
@@ -98,6 +100,7 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
       messageFn("*** RUV covariates skipped by the user (DIA with limpa) ***")
       normData$ruv_covariates_complete <- TRUE
       clearProtNormRuvCovariatesFailed(workflowData)
+      markProtNormStepDone(workflowData)
       text <- "RUV-III covariates skipped by the user; the DA model carries no W terms."
       output$ruv_covariates_summary <- renderTextFn(text)
       showNotificationFn("RUV-III covariates skipped. Ready for differential expression analysis.", type = "message", duration = 10)
@@ -261,6 +264,17 @@ clearProtNormRuvCovariatesFailed <- function(workflowData) {
   invisible(NULL)
 }
 
+#' G3-19: the step bar marks Normalisation done once the RUV-III step has run or was skipped.
+#' @noRd
+markProtNormStepDone <- function(workflowData) {
+  status <- shiny::isolate(workflowData$tab_status)
+  if (is.null(status$normalization)) return(invisible(NULL))
+  status$normalization <- "complete"
+  if (identical(status$differential_expression, "disabled")) status$differential_expression <- "pending"
+  workflowData$tab_status <- status
+  invisible(NULL)
+}
+
 #' The texts of the RUV step's Skip and of the correlation filter applied again after a RUV step (KIT-276; drafts for the
 #' owner's wording pass, VAL-41).
 #' @noRd
@@ -396,6 +410,7 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
                                         messageFn) {
   # KIT-306: the result is delivered, so a failed earlier request no longer stands.
   clearProtNormRuvCovariatesFailed(workflowData)
+  markProtNormStepDone(workflowData)
   updateProtNormRuvAuditTrail(ruvK = normData$best_k, controlGenesIndex = normData$control_genes_index,
     percentageAsNegCtrl = normData$ruv_optimization_result$best_percentage, modeLabel = mode,
     workflowData = workflowData, messageFn = messageFn)
@@ -826,6 +841,9 @@ runProtNormNormalizationWorkflow <- function(
   return(tryCatch({
     settings <- resolveProtNormReferenceSettings(input)
     if (identical(workflowData$state_manager$workflow_type, "DIA_LIMPA")) {
+      # G1-06: the results made from an undone table leave the history first.
+      withDIAStateScope(workflowData$state_manager, function()
+        returnDIALimpaToQcTable(workflowData$state_manager, normData))
       # KIT-182 (VAL-91 D1): a table to which quality control was applied after normalisation (a session saved before
       # the fix) is not designated.
       withDIAStateScope(workflowData$state_manager, function()

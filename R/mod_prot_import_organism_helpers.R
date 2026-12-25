@@ -335,6 +335,8 @@ confirmProtImportOrganismSelection <- function(
   # The earlier import is not needed any more once the new one is finished.
   dropProtImportSnapshotCopies(shiny::isolate(localData$earlier_import))
   localData$earlier_import <- NULL
+  if (isTRUE(shiny::isolate(localData$restart_pending))) announceOmicRestart(workflowData)
+  localData$restart_pending <- FALSE
   localData$waiting_for_organism_selection <- FALSE
   localData$organism_unconfirmed <- FALSE
   removeModal()
@@ -368,6 +370,7 @@ cancelProtImportOrganismSelection <- function(
   if (!is.null(earlier)) {
     restoreProtImportState(workflowData, localData, earlier)
     localData$earlier_import <- NULL
+    localData$restart_pending <- FALSE
     localData$organism_unconfirmed <- FALSE
     localData$import_error <- PROT_IMPORT_EARLIER_KEPT_ORGANISM_TEXT
     logInfo("Organism selection cancelled: the new import was dropped and the earlier one kept")

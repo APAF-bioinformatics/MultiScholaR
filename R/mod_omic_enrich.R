@@ -457,6 +457,17 @@ omicEnrichTabState <- function() {
   )
 }
 
+#' The enrichment tab back to its start (`omicEnrichTabState()`'s values).
+#' @noRd
+restartOmicEnrichState <- function(tab, ran) {
+  for (field in c("enrichment_results", "contrasts_available", "current_s4_object", "da_results_data", "gprofiler_results",
+      "clusterprofiler_results", "stringdb_results", "analysis_method", "organism_supported")) tab[[field]] <- NULL
+  tab$analysis_complete <- FALSE
+  tab$all_enrichment_results <- tab$current_contrast_results <- tab$enrichment_plots <- list()
+  ran(NULL)
+  invisible(tab)
+}
+
 #' The server's body: the reactive values, the method reactive, the observers and the outputs in today's order
 #' (mod_prot_enrich_server.R and its setup layer at 6129b546).
 #' @noRd
@@ -468,6 +479,8 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   # KIT-115 (A107-09): the cutoffs of the run whose results the tab shows (this session's Run, or the restored state's
   # provenance); NULL before either. The status text and the download describe that run, not the current inputs.
   ran <- shiny::reactiveVal(NULL)
+  # G1-07, G3-01: nothing of an earlier analysis is held.
+  onOmicAnalysisRestart(workflowData, function() restartOmicEnrichState(tab, ran), "enrichment_analysis")
   supported <- shiny::reactive(config[["organism"]]$supported())
   method <- createProtEnrichCurrentAnalysisMethodReactive(input = input, enrichmentData = tab,
     supportedOrganismsFn = supported, resolveAnalysisMethodFn = config[["organism"]]$method)

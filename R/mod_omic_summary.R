@@ -198,6 +198,28 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     # KIT-212 (VAL-172; implementation audit K212-I02): the DA the last successful Copy was made under, kept outside
     # `values` (whose fields the Summary captures record).
     copied <- new.env(parent = emptyenv())
+    # G1-07, G3-01: nothing saved, copied or reported for an earlier analysis counts.
+    onOmicAnalysisRestart(workflowData, function() {
+        values$workflow_args_saved <- values$files_copied <- values$report_generated <- FALSE
+        values$report_path <- NULL
+        copied$da <- NULL
+        output$session_summary <- shiny::renderText("Ready to save workflow parameters and generate report")
+        output$copy_status <- output$export_state_status <- shiny::renderText(NULL)
+        output$report_ready <- shiny::reactive(FALSE)
+        shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
+    }, "session_summary")
+    # An Undo leaves no integration input behind that the integration could take.
+    shiny::observeEvent(workflowData$analysis_undone, {
+        if (!"session_summary" %in% workflowData$analysis_undone$steps) return()
+        paths <- projectDirs[[omicType]]
+        directory <- paths$integration_dir %||% if (!is.null(paths$base_dir)) file.path(paths$base_dir, "integration")
+        removed <- tryCatch(length(removeOmicIntegrationInput(directory, omicType)) > 0L, error = function(e) {
+            shiny::showNotification(cli::ansi_strip(conditionMessage(e)), type = "warning", duration = NULL)
+            FALSE
+        })
+        if (removed) shiny::showNotification("The earlier integration input of this omic was removed.", type = "warning",
+            duration = 15)
+    }, ignoreInit = TRUE)
 
     output$template_status <- shiny::renderText({
         shiny::req(projectDirs)
@@ -507,6 +529,7 @@ omicSummaryGithub <- function(output, label, description, org, email, username, 
 #' @noRd
 registerOmicSummaryExportStep <- function(input, output, session, step, workflowData, experimentPaths, omicType) {
     shown <- shiny::reactiveVal(NULL)
+    onOmicAnalysisRestart(workflowData, function() shown(NULL), "session_summary") # G1-07, G3-01
     choice <- step$choice
     output[[choice$output]] <- shiny::renderUI({
         workflowData$tab_status

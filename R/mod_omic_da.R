@@ -129,6 +129,7 @@ registerOmicDaPreRunWarnings <- function(output, workflowData, omicType) {
 #' @noRd
 runOmicDaServer <- function(input, output, session, workflowData, experimentPaths, omicType, experimentLabel, da) {
     tab <- omicDaTabState()
+    onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab), da$status_key) # G1-07, G3-01
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
     registerOmicDaBusyGate(session, binding$omic_type)
@@ -690,6 +691,19 @@ omicDaRunCheck <- function(workflowData, da, binding, current, contrasts, input)
 # The run.
 # ------------------------------------------------------------------------------------------------
 
+#' Why there is nothing to run on. With data in the session the normalisation is what is missing; "load a session" is
+#' said only when there is none.
+#' @noRd
+omicDaNoSourceText <- function(workflowData, source) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    held <- if (is.null(manager)) character() else
+        tryCatch(as.character(unlist(manager$getHistory())), error = function(e) character())
+    if (identical(source$class, "TranscriptomicsAssayData") || !length(setdiff(held, "initial"))) return(source$no_data)
+    paste("There is no normalised table to analyse: normalisation has not been run, or Quality Control was changed after it.",
+        "On the Normalization tab press 'Run Normalization Pipeline', then apply or skip the correlation filter, then run",
+        "the analysis.")
+}
+
 #' The run button (mod_lipid_da_analysis_helpers.R:12-138 at 2269a45f): the refusals (no data, no contrasts), the
 #' running notice and the in-process preflight (before the notice when the group says `preflight_first`, D7), then the
 #' run.
@@ -706,8 +720,9 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
         # Lipids and metabolites before the correlation filter step: the press names that step, as the status does.
         # the step still to do stays until it is closed
         pending <- omicDaFilterPending(workflowData, binding)
-        shiny::showNotification(if (pending) da$texts[["status_waiting"]] else da$source$no_data, type = "error",
-            duration = if (pending) NULL else 5)
+        text <- if (pending) da$texts[["status_waiting"]] else omicDaNoSourceText(workflowData, da$source)
+        shiny::showNotification(text, type = "error",
+            duration = if (pending) NULL else if (identical(text, da$source$no_data)) 5 else 10)
         return(invisible(NULL))
     }
     if (identical(data$refusal, "filter_pending")) {
@@ -1039,6 +1054,14 @@ omicDaPluginTabState <- function() {
         current_col_clusters = NULL)
 }
 
+#' G1-07: the DA tab after the analysis was started again.
+#' @noRd
+restartOmicDaState <- function(tab) {
+    for (field in setdiff(names(shiny::isolate(shiny::reactiveValuesToList(tab))), "analysis_complete")) tab[[field]] <- NULL
+    tab$analysis_complete <- FALSE
+    invisible(tab)
+}
+
 #' The server of an omic whose group has plugins (mod_prot_da_server.R:9-57 at fe97aac1): its `init`, `load` and `run`
 #' plugins, each looked up by name when called (`omicGuiFunction`), with their signatures unchanged; the frame's
 #' registrations of the group's outputs between them, in the order the omic's server made them. Kernel placement is the
@@ -1048,6 +1071,7 @@ omicDaPluginTabState <- function() {
 runOmicDaPluginServer <- function(input, output, session, workflowData, experimentPaths, omicType, experimentLabel, da,
     selectedTab) {
     tab <- omicDaPluginTabState()
+    onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab), da$status_key) # G1-07, G3-01
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
     registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
     registerOmicDaPluginRunGate(session, tab, workflowData)

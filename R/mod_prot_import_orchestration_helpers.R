@@ -430,6 +430,7 @@ runProtImportProcessingSafely <- function(
       # A refused route change leaves the existing import as it is (nothing has been replaced yet).
       if (inherits(e, "workflow_route_fixed")) {
         logError(paste("Import refused:", e$message))
+        dropProtImportSnapshotCopies(earlier)
         removeModal()
         localData$import_error <- PROT_IMPORT_ROUTE_FIXED_TEXT
         localData$processing <- FALSE

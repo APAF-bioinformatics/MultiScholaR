@@ -19,7 +19,8 @@ createProtImportLocalData <- function(
     detection_error = NULL,
     format_missing = NULL,
     format_problem = NULL,
-    earlier_import = NULL
+    earlier_import = NULL,
+    restart_pending = FALSE
   )
 }
 
@@ -352,7 +353,8 @@ registerProtImportObservers <- function(
   # PSM export is refused by the reader; only the confirmation box's button passes the confirmed options.
   # The question about channels that cannot be read, or sample names repeated over F numbers; the import waits.
   pending_channels <- new.env(parent = emptyenv())
-  runImport <- function(psmRollup = NULL, unreadChannels = NULL, repeatedPlexes = NULL) {
+  runImport <- function(psmRollup = NULL, unreadChannels = NULL, repeatedPlexes = NULL,
+                        restart = function() invisible(NULL)) {
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
@@ -397,7 +399,7 @@ registerProtImportObservers <- function(
       if (!is.null(channels) && (channels$can_drop || channels$can_keep)) {
         localData$import_error <- NULL
         pending_channels$question <- list(psmRollup = psmRollup, n = length(channels$columns),
-          repeated = channels$repeated_plexes)
+          repeated = channels$repeated_plexes, restart = restart)
         showModalFn(buildProtImportChannelModal(channels, session$ns))
         return(invisible(NULL))
       }
@@ -444,6 +446,9 @@ registerProtImportObservers <- function(
         if (!is.null(unreadChannels)) read_arguments$unreadChannels <- unreadChannels
         if (!is.null(repeatedPlexes)) read_arguments$repeatedPlexes <- repeatedPlexes
         data_import_result <- do.call(readDataWithStatusFn, read_arguments)
+        # Audit M2: the earlier analysis is set aside only now that the new file has been read; a later refusal puts it
+        # back, and the tabs are told only when the import is through.
+        restarted <- isTRUE(restart())
         if (is.list(data_import_result) && !is.null(data_import_result$psm_rollup)) {
           recordProtImportPsmRollup(localData, data_import_result$psm_rollup, experimentPaths$source_dir, logInfo)
         }
@@ -556,6 +561,10 @@ registerProtImportObservers <- function(
           format = format,
           completeSuccessState = completeSuccessStateFn
         )
+        if (restarted) {
+          if (isTRUE(shiny::isolate(localData$waiting_for_organism_selection))) localData$restart_pending <- TRUE else
+            announceOmicRestart(workflowData)
+        }
 
         invisible(data_import_result)
         })
@@ -564,6 +573,18 @@ registerProtImportObservers <- function(
       localData = localData,
       logError = logError
     )
+  }
+  # G1-07: a file of another route is refused by the import itself (the analysis stays), so it is not asked about.
+  reimportGuard <- installReimportGuard(input, session, workflowData, omicGuiConfig("proteomics"),
+    observeEventFn = observeEventFn, announce = FALSE)
+  askBeforeImport <- function(proceed) {
+    format <- activeFormatReactive()
+    type <- workflowTypeForImportFormat(format, if (identical(format, "spectronaut")) {
+      if (identical(input$spectronaut_quantity %||% "pg", "pg")) "protein" else "peptide"
+    }, workflowDiaRouteType(input$dia_route %||% "DIA"))
+    if (!diaImportRouteFits(shiny::isolate(workflowData$state_manager), format, type))
+      return(proceed(function() invisible(NULL)))
+    reimportGuard(proceed)
   }
   # The folders whose files a failed second import puts back.
   localData$experiment_paths <- experimentPaths
@@ -575,13 +596,14 @@ registerProtImportObservers <- function(
         "import' in the box above to choose how they are combined."), type = "warning")
       return(invisible(NULL))
     }
-    runImport()
+    askBeforeImport(function(restart) runImport(restart = restart))
   })
 
   # KIT-302: the box's button confirms the roll-up and starts the import with the options shown in the box.
   observeEventFn(input$psm_confirm, {
     reqFn(!is.null(localData$psm_info))
-    runImport(psmRollup = readProtImportPsmRollupOptions(input))
+    rollup <- readProtImportPsmRollupOptions(input)
+    askBeforeImport(function(restart) runImport(psmRollup = rollup, restart = restart))
   })
 
   # Nothing is left out, kept under a channel name, or read as separate plexes, without one of these answers.
@@ -612,7 +634,9 @@ registerProtImportObservers <- function(
       } else "Cancelled: the question about the repeated sample names was not answered.", kept())
       return(invisible(NULL))
     }
-    runImport(psmRollup = question$psmRollup, unreadChannels = choice, repeatedPlexes = repeats)
+    # The question before replacing an analysis was answered when the import was asked for.
+    runImport(psmRollup = question$psmRollup, unreadChannels = choice, repeatedPlexes = repeats,
+      restart = question$restart)
   }
   observeEventFn(input$tmt_keep_channels, answerChannels("keep_unnamed"))
   observeEventFn(input$tmt_drop_channels, answerChannels("drop"))

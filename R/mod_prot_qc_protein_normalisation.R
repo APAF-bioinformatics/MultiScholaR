@@ -113,7 +113,7 @@ runProteinNormalisationApplyObserver <- function(workflowData, normMethod, outpu
   }, error = function(e) {
     errorMessage <- paste("Error in between-sample normalisation:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("protein_normalisation_working")
     list(status = "error", errorMessage = errorMessage)
   })
@@ -148,6 +148,7 @@ mod_prot_qc_protein_normalisation_server <- function(id, workflow_data, experime
   shiny::moduleServer(id, function(input, output, session) {
     normalisation_plot <- shiny::reactiveVal(NULL)
     normalisation_plot_identity <- shiny::reactiveVal("Between-sample normalisation summary")
+    dropOmicQcOnRestart(workflow_data, output, "protein_qc-normalisation", list(normalisation_plot), "protein_normalisation_results") # G3-01, G1-07
 
     managed_step <- installWorkflowManagedStep(session, input, workflow_data, "protein_between_sample_normalisation",
       publication = list(experiment_label = experiment_label, experiment_paths = experiment_paths, omic_type = omic_type),

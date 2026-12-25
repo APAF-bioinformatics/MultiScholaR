@@ -186,7 +186,7 @@ runPeptideImputationApplyObserver <- function(workflow_data,
   }, error = function(e) {
     errorMessage <- paste("Error applying missing value imputation:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("imputation_working")
 
     list(
@@ -241,6 +241,7 @@ mod_prot_qc_peptide_impute_server <- function(id, workflow_data, omic_type, expe
     
     imputation_plot <- shiny::reactiveVal(NULL)
     imputation_plot_identity <- shiny::reactiveVal("Missing value imputation summary")
+    dropOmicQcOnRestart(workflow_data, output, "peptide_qc-imputation", list(imputation_plot), "imputation_results") # G3-01, G1-07
 
     # KIT-014: the managed worker when the session carries a managed application (KIT-008 pattern), else the
     # same registered declaration in process.
