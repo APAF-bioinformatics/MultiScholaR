@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux-fix2 enrich lane: the lane tests after fixing the download test inputs (test-only commit)",
+  "label": "ux-fix2 enrich nits tests",
+  "package_commit": "41c6b8864a08f64ec5b2145630bb2c7986f70c1d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-enrich.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

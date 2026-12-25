@@ -1,0 +1,21 @@
+{
+  "requested_by": "ux-fix2 enrich lane: download note and load wording tests on the code before them",
+  "label": "ux-fix2 enrich failfirst 10",
+  "package_commit": "d991e16c3a5eaacac8f94d1cd1928def20bb0241",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-enrich.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
