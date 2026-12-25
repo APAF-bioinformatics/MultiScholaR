@@ -11,7 +11,7 @@
 fitMetabDaAssayModel <- function(data, design_matrix, formula_string, sample_id_col = "Run", group_id = NULL,
                                  technical_replicate_id = NULL, ruv_removed_k = 0L) {
     # Prepare design matrix with sample IDs as rownames
-    dm <- design_matrix
+    dm <- asOmicsDesignLabels(design_matrix)
     if (sample_id_col %in% colnames(dm)) {
         rownames(dm) <- dm[[sample_id_col]]
     }
@@ -102,8 +102,9 @@ applyMetabDaContrasts <- function(fit, contrast_strings, treat_lfc_cutoff = NA, 
     # This catches the common bug where contrasts are saved without the
     # 'group' prefix (e.g., "Treatment-Control" instead of "groupTreatment-groupControl")
     # =====================================================================
-    available_levels <- colnames(design_m)
-    for (cs in contrast_strings) {
+    checked <- omicsSafeContrasts(contrast_strings, colnames(design_m))
+    available_levels <- checked$levels
+    for (cs in checked$contrasts) {
         # Extract terms from contrast string (split on - or +)
         terms <- unlist(strsplit(cs, "[-+]"))
         terms <- trimws(terms)
@@ -129,10 +130,7 @@ applyMetabDaContrasts <- function(fit, contrast_strings, treat_lfc_cutoff = NA, 
 
     # Create contrast matrix
     logger::log_info("   Creating contrast matrix...")
-    contr.matrix <- limma::makeContrasts(
-        contrasts = contrast_strings,
-        levels = colnames(design_m)
-    )
+    contr.matrix <- makeOmicsContrasts(contrast_strings, colnames(design_m))
 
     # Run limma analysis
     logger::log_info("   Running contrasts.fit...")

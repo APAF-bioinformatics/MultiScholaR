@@ -222,10 +222,9 @@ loadProtDesignImportedConfigAndTables <- function(
     dataClnFile,
     contrastFile,
     readConfig = readProtGuiConfig,
-    # VAL-1184 D1: the run names ("Run") are read as text, never as numbers.
+    # VAL-1184 D1: the run names ("Run") are read as text, never as numbers; so are the batch, group and factor columns.
     readTabular = function(path) recoverSparseNumericColumns(suppressWarnings(
-        vroom::vroom(path, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
-            show_col_types = FALSE), classes = "vroom_mismatched_column_name"), path, what = "Column"),
+        vroom::vroom(path, col_types = omicsDesignColTypes(), show_col_types = FALSE), classes = "vroom_mismatched_column_name"), path, what = "Column"),
     systemFileFn = system.file,
     fileExists = file.exists,
     fileCopy = file.copy,
@@ -278,6 +277,9 @@ loadProtDesignImportedConfigAndTables <- function(
       as.character(sessionType)[1L], savedType, savedType))
   }
   workflowData$config_list$globalParameters$workflow_type <- savedType
+  # The saved folder's formula is the design's; the project's config.ini (a new project's default) does not replace it.
+  workflowData$config_list <- setOmicsDesignFormula(workflowData$config_list,
+    readOmicsDesignFolderFormula(dirname(designFile)))
   logger::log_info(paste("Workflow type read from the saved folder's config.ini:", savedType))
 
   logger::log_info("Loading imported design/data/contrast artifacts from disk.")
@@ -586,6 +588,9 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     successMessage = successMessage,
     successNotificationId = successNotificationId
   )
+  # The project's config.ini holds the imported formula, so a reopened project finds it.
+  writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list), create = TRUE)
+  countOmicsDesignFormula(workflowData, resolveOmicsDesignFormula(shiny::isolate(workflowData$config_list)))
   # KIT-412: after a background UniProt lookup this runs when it ends, in today's order.
   afterProtDesignPostCheckpoint(pending, function() {
     if (didCut) completeOmicsDesignCut(workflowData, "proteomics", experimentPaths)
@@ -1146,6 +1151,7 @@ carryProtDesignLimited <- function(workflowData, experimentPaths, importArtifact
     if (!is.null(detected$formula)) {
       notify(carryOmicsDesignFormula(workflowData, "proteomics", detected$formula[["to"]], "differential_expression"),
         type = "message")
+      writeOmicsDaFormulaIni(experimentPaths$source_dir, shiny::isolate(workflowData$config_list))
     }
     invisible(TRUE)
   }, error = function(e) {

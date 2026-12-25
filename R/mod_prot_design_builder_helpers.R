@@ -114,6 +114,7 @@ runProtDesignBuilderSaveFlow <- function(
     # KIT-247 (VAL-239, OD-1 (D)): a changed design confirmed over later steps sets them aside.
     rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
       workflowData$config_list, workflowData$ruv_control_list)
+    countOmicsDesignFormula(workflowData, resolveOmicsDesignFormula(shiny::isolate(workflowData$config_list)))
     didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
     # KIT-177: the values the design step set to missing, named and counted.
     notifyProtDesignLog2Counts(workflowData)

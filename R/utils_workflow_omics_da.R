@@ -140,7 +140,10 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             # KIT-075: the owner's own export carries the state's reference and its slots (`state_metadata`); a session
             # file from an older build carries the object.
             args <- if (!isS4(object) && !is.null(session_data$state_metadata)) session_data$state_metadata$args else object@args
-            formula <- args$daAnalysisParameters$formula_string
+            # The design saves the formula under `deAnalysisParameters`; `daAnalysisParameters` is kept for older files.
+            saved <- args$daAnalysisUI$formula_string %||% args$deAnalysisParameters$formula_string %||%
+                args$daAnalysisParameters$formula_string
+            formula <- reopenedDaFormula(saved, path, source_dir)
             if (!is.null(formula) && nzchar(formula)) {
                 tab$formula_from_s4 <- formula
                 out$formula <- formula

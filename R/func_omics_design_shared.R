@@ -58,6 +58,44 @@ omicsDesignScalarString <- function(value) {
 }
 
 # ------------------------------------------------------------------------------------------------
+# The design's label columns: batch, group, the factors and the technical-replicate unit are labels in a
+# model, never measurements, whatever they look like (1, 2, 3; dates; TRUE/FALSE). Any other column of a
+# design file (a numeric covariate such as age) keeps its type.
+# ------------------------------------------------------------------------------------------------
+
+#' The label columns of a design table.
+#' @noRd
+OMICS_DESIGN_LABEL_COLUMNS <- c("group", "factor1", "factor2", "factor3", "batch", "tech_rep_group")
+
+#' The column types a design file is read with: the run names and the label columns as the text typed ("01"
+#' stays "01", empty is missing), every other column guessed.
+#' @noRd
+omicsDesignColTypes <- function() {
+    labels <- c("Run", OMICS_DESIGN_LABEL_COLUMNS)
+    do.call(vroom::cols, c(stats::setNames(rep(list(vroom::col_character()), length(labels)), labels),
+        list(.default = vroom::col_guess())))
+}
+
+#' The columns a model takes as labels: the label columns and the replicate number, which names a replicate and never
+#' measures anything (numbered 1 to 3 in every group, `+ replicates` in a formula is the paired design). The design
+#' file reader keeps `replicates` as numbers, which the builder counts with. Any other column is used as written.
+#' @noRd
+OMICS_DESIGN_MODEL_LABEL_COLUMNS <- c(OMICS_DESIGN_LABEL_COLUMNS, "replicates")
+
+#' A design table as a model takes it: a label column held as a number, a date or TRUE/FALSE (a project saved
+#' by an earlier version) is turned into text. Text and factor columns are returned as they are.
+#' @param design A design table.
+#' @return The design table.
+#' @noRd
+asOmicsDesignLabels <- function(design) {
+    for (column in intersect(OMICS_DESIGN_MODEL_LABEL_COLUMNS, names(design))) {
+        values <- design[[column]]
+        if (!is.character(values) && !is.factor(values)) design[[column]] <- as.character(values)
+    }
+    design
+}
+
+# ------------------------------------------------------------------------------------------------
 # C2: the formula.
 # ------------------------------------------------------------------------------------------------
 
@@ -316,6 +354,63 @@ omicsDesignContrastTerms <- function(contrastString) {
     unique(terms[nzchar(terms)])
 }
 
+#' The model's columns as names limma accepts, and the comparisons written over them. A batch such as '2024-01-05' or
+#' 'day 1', or an interaction term, gives a column that is not a valid R name. Columns that all are valid are returned as
+#' they came, with the comparisons untouched.
+#' @param contrasts Comparisons over the real column names, `expression` or `name=expression`.
+#' @param columns The model matrix's column names.
+#' @return `list(contrasts, levels)`.
+#' @noRd
+omicsSafeContrasts <- function(contrasts, columns) {
+    safe <- make.names(columns, unique = TRUE)
+    safe[columns == "(Intercept)"] <- "(Intercept)"
+    if (identical(safe, columns)) return(list(contrasts = contrasts, levels = columns))
+    expressions <- sub("^[^=]+=", "", contrasts)
+    # The longest name first, so that a name never replaces part of another.
+    for (i in order(nchar(columns), decreasing = TRUE)) {
+        if (identical(safe[[i]], columns[[i]])) next
+        literal <- gsub("([][{}()+*^$.|?\\\\])", "\\\\\\1", columns[[i]])
+        expressions <- gsub(paste0("(?<![[:alnum:]_.])", literal, "(?![[:alnum:]_.])"), safe[[i]], expressions, perl = TRUE)
+    }
+    list(contrasts = expressions, levels = safe)
+}
+
+#' `limma::makeContrasts` over the model's columns, whatever they are called: the matrix carries the real column names and
+#' the comparisons as they were given.
+#' @inheritParams omicsSafeContrasts
+#' @noRd
+makeOmicsContrasts <- function(contrasts, columns) {
+    safe <- omicsSafeContrasts(contrasts, columns)
+    matrix <- limma::makeContrasts(contrasts = safe$contrasts, levels = safe$levels)
+    if (!identical(safe$levels, columns)) dimnames(matrix) <- list(Levels = columns, Contrasts = unname(contrasts))
+    matrix
+}
+
+#' The design's groups named in a comparison that cannot be written in one (a space, '-' or another symbol).
+#' @noRd
+omicsDesignUncomparableGroups <- function(designMatrix, contrast) {
+    groups <- unique(as.character(designMatrix$group))
+    groups <- groups[!is.na(groups) & make.names(paste0("group", groups)) != paste0("group", groups)]
+    Filter(function(group) grepl(group, contrast, fixed = TRUE), groups)
+}
+
+#' Why a model formula cannot be used, in plain words: it is not a formula, or it names a column the design has not.
+#' @noRd
+omicsDesignFormulaProblem <- function(formulaString, designMatrix, label, detail) {
+    start <- sprintf("%s design: the model formula '%s' cannot be used", label, formulaString)
+    parsed <- tryCatch(stats::as.formula(formulaString), error = function(e) NULL)
+    if (is.null(parsed)) {
+        return(paste0(start, ": it is not a complete formula. Check the '~', '+' signs and brackets, ",
+            "for example ~ 0 + group + batch."))
+    }
+    missing <- setdiff(all.vars(parsed), c(names(designMatrix), "."))
+    if (length(missing)) {
+        return(sprintf("%s: the design has no column named %s. Use the design's columns, for example ~ 0 + group.",
+            start, paste0("'", missing, "'", collapse = ", ")))
+    }
+    paste0(start, ": ", detail)
+}
+
 #' C1. The contrasts against the design's model matrix under the formula.
 #' @return A list: `valid`, `errors`, `warnings`, `contrasts_tbl` (normalised, or NULL),
 #'   `model_terms`, `model_matrix`.
@@ -338,11 +433,10 @@ validateOmicsDesignContrasts <- function(designMatrix, contrastsTbl, rules, form
     if (length(errors) == 0L) {
         tryCatch({
             formulaObj <- stats::as.formula(formulaString)
-            modelFrame <- stats::model.frame(formulaObj, designMatrix, na.action = stats::na.pass)
+            modelFrame <- stats::model.frame(formulaObj, asOmicsDesignLabels(designMatrix), na.action = stats::na.pass)
             modelMatrix <- stats::model.matrix(formulaObj, modelFrame)
         }, error = function(err) {
-            errors <<- c(errors, sprintf("%s DA formula cannot produce a model matrix: %s", rules$label,
-                conditionMessage(err)))
+            errors <<- c(errors, omicsDesignFormulaProblem(formulaString, designMatrix, rules$label, conditionMessage(err)))
         })
     }
     if (length(errors) == 0L && !is.null(normalisedContrasts) && nrow(normalisedContrasts) > 0L) {
@@ -355,8 +449,11 @@ validateOmicsDesignContrasts <- function(designMatrix, contrastsTbl, rules, form
                 errors <- c(errors, sprintf("%s DA contrast '%s' has no model terms.", rules$label, contrast))
             }
             if (length(missingTerms) > 0L) {
-                errors <- c(errors, sprintf("%s DA contrast '%s' references terms absent from the model matrix: %s",
-                    rules$label, contrast, paste(missingTerms, collapse = ", ")))
+                named <- omicsDesignUncomparableGroups(designMatrix, contrast)
+                errors <- c(errors, if (length(named)) sprintf(paste("the group name '%s' cannot be used in a comparison.",
+                    "Rename the group using only letters, numbers, '_' or '.', then save again."), named[[1L]]) else
+                    sprintf("%s DA contrast '%s' references terms absent from the model matrix: %s",
+                        rules$label, contrast, paste(missingTerms, collapse = ", ")))
             }
         }
     }

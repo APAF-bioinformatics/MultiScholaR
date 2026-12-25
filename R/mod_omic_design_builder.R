@@ -540,6 +540,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
                                                 configList, state, adapter, builderTexts, replicateTestid,
                                                 setResult, designImported = NULL) {
     adapter$on_start(input, session, dataTbl, initialState, state)
+    registerOmicsDesignFormulaSync(session, configList)
     registerOmicsDesignImportAdoption(session, initialState, state, adapter, designImported)
     proxyDataTable <- DT::dataTableProxy("data_table")
     registerOmicsDesignSelectionInputs(input, session, state)
@@ -578,9 +579,29 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             shiny::showNotification(finalResult, type = "error", duration = NULL)
             return(NULL)
         }
+        # An empty formula would be written empty while the comparisons and the analysis page assume another one.
+        if (!is.null(input$formula_string) && !nzchar(trimws(input$formula_string))) {
+            shiny::showNotification(paste("The design was not saved: the model formula is empty. Enter one, for example",
+                "~ 0 + group, and save again."), type = "error", duration = NULL)
+            return(NULL)
+        }
         setResult(finalResult)
         shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
     })))
+    invisible(NULL)
+}
+
+#' The formula box follows the configuration's formula when that changes (a formula fitted after an edit on the analysis
+#' page, or an import), so that saving the design again does not bring back the earlier one.
+#' @noRd
+registerOmicsDesignFormulaSync <- function(session, configList) {
+    shown <- new.env(parent = emptyenv())
+    shiny::observe({
+        formula <- configList()[["deAnalysisParameters"]][["formula_string"]]
+        if (!omicsDesignScalarString(formula) || identical(formula, shown$formula)) return(invisible(NULL))
+        shown$formula <- formula
+        shiny::updateTextInput(session, "formula_string", value = formula)
+    })
     invisible(NULL)
 }
 

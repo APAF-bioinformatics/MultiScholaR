@@ -505,11 +505,16 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
         contrasts <- if (is.null(da$contrast_entries)) contrastsTbl else da$contrast_entries(contrastsTbl)
         manager <- workflowData$state_manager
         source <- getWorkflowStateReference(manager, tab$current_state_name)
+        # The formula fitted is recorded for the configuration and config.ini (not transcriptomics, whose model is derived).
+        fitted <- function() if (isTRUE(da$model$editable)) {
+            recordFittedDaFormula(workflowData, experimentPaths$source_dir, settings$formula_string)
+        }
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
             if (is.function(da$model$formula)) settings$formula_string <- da$model$formula(manager, source)
             da$run$managed(binding, runner, manager, source, settings, contrasts, experiment_paths = experimentPaths,
                 deliver = function(results, export) {
+                    fitted()
                     completeOmicDaRun(results, tab, workflowData, session, experimentPaths, da, binding,
                         export = if (is.function(da$run$export_report)) da$run$export_report(export) else export)
                 },
@@ -524,6 +529,7 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
             return(list(status = "dispatched"))
         }
         results <- da$run$in_process(manager, source, settings, contrasts)$results
+        fitted()
         completeOmicDaRun(results, tab, workflowData, session, experimentPaths, da, binding)
         list(status = "success", results = results)
     }, error = function(e) {
@@ -578,8 +584,18 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     logger::log_info("   DA analysis completed successfully")
     # KIT-076: a failed contrast fails alone; the run says so instead of a table that is silently missing.
     if (length(results$failed_contrasts) > 0) {
-        shiny::showNotification(sprintf("%s failed for: %s", omicDaTerm(da, TRUE), paste(names(results$failed_contrasts), collapse = ", ")),
-            type = "warning", duration = NULL)
+        # VAL-1258: a comparison the model cannot estimate is named with its reason; other failures by name
+        refused <- vapply(results$failed_contrasts, function(errors) {
+            all(startsWith(as.character(unlist(errors)), "The comparison "))
+        }, logical(1))
+        if (any(refused)) {
+            shiny::showNotification(paste(unique(as.character(unlist(results$failed_contrasts[refused]))), collapse = " "),
+                type = "warning", duration = NULL)
+        }
+        if (any(!refused)) {
+            shiny::showNotification(sprintf("%s failed for: %s", omicDaTerm(da, TRUE),
+                paste(names(results$failed_contrasts)[!refused], collapse = ", ")), type = "warning", duration = NULL)
+        }
     }
     choices <- list()
     long <- results[[long_table]]

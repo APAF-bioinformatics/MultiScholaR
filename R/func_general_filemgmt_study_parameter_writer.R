@@ -123,6 +123,14 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     s4_params <- studyParameterUsedValues(s4_params, recorded, limpa_method)
     config_list <- studyParameterUsedValues(config_list, recorded, limpa_method)
 
+    # Every formula printed is the one the analysis record says was fitted: the settings the object and the
+    # configuration carry can be the design's, edited since on the analysis page. Local copies only.
+    if (!identical(omic_type, "transcriptomics")) {
+        fitted <- studyParameterFittedFormula(analysis_record)
+        s4_params <- setStudyParameterFormula(s4_params, fitted)
+        config_list <- setStudyParameterFormula(config_list, fitted)
+    }
+
     # Extract RUV optimization results from workflow_data if available
     ruv_optimization_result <- NULL
     if (!is.null(workflow_data)) {
@@ -1100,6 +1108,26 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             stop("Failed to write study parameters file: ", e$message)
         }
     )
+}
+
+#' The formula of the analysis record's differential analysis, or NULL.
+#' @noRd
+studyParameterFittedFormula <- function(analysis_record) {
+    parameters <- analysis_record$analyses$differential_abundance$parameters
+    parameter <- Find(function(entry) identical(entry$name, "formula"), parameters)
+    formula <- decodeWorkflowRecordValue(parameter$value)
+    if (omicsDesignScalarString(formula)) formula
+}
+
+#' The parameter sections with `formula` in every differential-analysis `formula_string`; unchanged when NULL.
+#' @noRd
+setStudyParameterFormula <- function(sections, formula) {
+    if (is.null(formula)) return(sections)
+    for (name in intersect(names(sections), c("deAnalysisParameters", "daAnalysisUI", "differentialAbundanceAnalysis",
+        "differentialAbundanceAnalysisHelper"))) {
+        if (!is.null(sections[[name]]$formula_string)) sections[[name]]$formula_string <- formula
+    }
+    sections
 }
 
 #' The value text of one analysis-record parameter in study_parameters.txt (KIT-213, VAL-169 (1)). A parameter that

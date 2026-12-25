@@ -192,7 +192,7 @@ daAnalysisWrapperFunction <- function(
     }
 
     # Create design matrix for dpcDA
-    design_matrix_for_dpcde <- model.matrix(as.formula(formula_string), theObject@design_matrix)
+    design_matrix_for_dpcde <- model.matrix(as.formula(formula_string), asOmicsDesignLabels(theObject@design_matrix))
 
 
     # Run dpcDE using the synchronized EList
