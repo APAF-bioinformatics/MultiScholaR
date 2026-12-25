@@ -734,6 +734,16 @@ importOmicsTables <- function(request, config) {
     }
     assays <- assembleOmicsImportAssays(request$assay1_name, request$assay1_data, assay2_file,
         assay2_name, import, reader_format, id_col, annotation_col, request$assay2_data)
+    # The chosen identifier and annotation columns keep the text of their file, whatever the choice was at the read.
+    for (i in seq_along(assays)) {
+        typed <- assays[[i]][[id_col %||% ""]]
+        assays[[i]] <- omicsImportIdsAsWritten(assays[[i]], list(request$assay1_file, assay2_file)[[i]],
+            c(id_col, annotation_col))
+        # An ID column that was also counted as a sample, and whose numbers would merge two IDs, is not a sample.
+        if (is.numeric(typed) && anyDuplicated(typed) && length(unique(assays[[i]][[id_col]])) > length(unique(typed))) {
+            request$sample_columns <- setdiff(request$sample_columns, id_col)
+        }
+    }
     if (identical(rules$samples, "all_but_id")) {
         table <- assays[[1L]]
         # G1-10: without a gene-name column the gene IDs are the names.

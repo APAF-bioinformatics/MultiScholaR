@@ -196,7 +196,8 @@ importMetabMSDIALData <- function(
     ))
     
     result <- list(
-        data = as.data.frame(data)
+        data = omicsImportIdsAsWritten(as.data.frame(data), filepath,
+            setdiff(unlist(detected_columns[c("metabolite_id", "annotation")]), sample_columns), skip_rows)
         , headers = headers
         , detected_columns = detected_columns
         , sample_columns = sample_columns

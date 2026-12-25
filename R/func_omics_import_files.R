@@ -413,6 +413,36 @@ omicsImportOneColumnAbort <- function() {
         "omics_import_unreadable")
 }
 
+#' Identifiers and names are labels. Where the read made numbers (or TRUE/FALSE) of such a column, it is read again as
+#' the text written in the file, so that 1.10 and 1.1, or two long identifiers, stay two features. Cells read as missing
+#' stay missing.
+#' @param data The table read from `path`, or one that may no longer match it (then it is returned as it is).
+#' @param columns The identifier and annotation columns; absent ones are ignored.
+#' @param skip_rows As for `readOmicsImportTable()`.
+#' @noRd
+omicsImportIdsAsWritten <- function(data, path, columns, skip_rows = 0L) {
+    columns <- intersect(as.character(unlist(columns)), names(data))
+    typed <- columns[vapply(columns, function(x) is.numeric(data[[x]]) || is.logical(data[[x]]), logical(1))]
+    if (!length(typed) || !omicsImportScalarString(path) || !file.exists(path)) return(data)
+    layout <- omicsImportTextLayout(path)
+    delim <- attr(data, "spec")$delim %||% layout$delim %||% "\t"
+    read <- function(...) {
+        vroom::vroom(path, delim = delim, skip = if (skip_rows > 0) skip_rows else layout$skip, altrep = FALSE,
+            progress = FALSE, show_col_types = FALSE, col_types = vroom::cols(.default = vroom::col_character()),
+            locale = vroom::locale(encoding = layout$encoding), ...)
+    }
+    positions <- match(typed, names(read(n_max = 0L)))
+    if (anyNA(positions)) return(data)
+    text <- read(col_select = dplyr::all_of(sort(positions)))
+    if (nrow(text) != nrow(data)) return(data)
+    for (i in seq_along(typed)) {
+        written <- text[[match(positions[[i]], sort(positions))]]
+        written[is.na(data[[typed[[i]]]])] <- NA_character_
+        data[[typed[[i]]]] <- written
+    }
+    data
+}
+
 #' Read a lipid or metabolite feature table: the file check, the layout, then `vroom`, the cells read as missing
 #' because they were text (KIT-417) and the sparse columns (KIT-410).
 #' @param path The file.
