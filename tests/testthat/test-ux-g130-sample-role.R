@@ -329,7 +329,7 @@ test_that("(re-audit R3) a group that holds pool, QC or blank is asked about, wh
     asked <- suggestOmicsSampleRole(paste0("run", seq_along(groups)), groups)
     expect_identical(asked, c("qc", "pooled", "pooled", "pooled", "qc", "pooled", "blank", "qc", "qc", "qc"))
     expect_identical(suggestOmicsSampleRole(c("PooledSample1", "SamplePool_1", "sQC_2", "QC1a", "Solvent_1")),
-        c("pooled", "pooled", "qc", "qc", "blank"))
+        c("pooled", "pooled", "qc", "qc", "solvent"))
     ordinary <- c("Sample_1", "Control_1", "KO_2", "Solventless_1", "Spooled_1", "Liverpool_1", "SQCase", "Treated")
     expect_identical(suggestOmicsSampleRole(ordinary), rep("sample", length(ordinary)))
     # A group named so changes nothing by itself: every sample is saved as ordinary until the user answers.
@@ -426,4 +426,46 @@ test_that("(re-audit low) pooled samples inside an ordinary group do not count t
     refused <- expect_error(trxDaTestRefusal(NULL, NULL, list(da_test = "wilcoxon", formula_string = "~ 0 + group"), contrasts),
         class = "da_rank_test_refused")
     expect_match(conditionMessage(refused), "samples in a group", fixed = TRUE)
+})
+
+test_that("(third audit N2) a bare solvent name is asked about and no type is suggested", {
+    expect_identical(suggestOmicsSampleRole(c("Solvent", "Solvent_1", "DMSO_solvent")), rep("solvent", 3L))
+    expect_identical(suggestOmicsSampleRole(c("SolventBlank", "Solvent_blank_2")), rep("blank", 2L))
+    d <- data.frame(Run = c("DMSO_solvent", "Pool_1", "A1", "A2"), group = c("A", "A", "A", "A"))
+    suggested <- omicsSuggestedSampleRoles(d)
+    expect_identical(suggested, c(DMSO_solvent = "solvent", Pool_1 = "pooled"))
+    expect_identical(omicsAnswerSampleRoles(d, suggested, keep = FALSE)$sample_role, c("sample", "pooled", NA, NA))
+    shown <- function(d) paste(omicsBuilderSampleRoleLines(d, character()), collapse = " ")
+    expect_match(shown(d), "Pooled: Pool_1", fixed = TRUE)
+    expect_match(shown(d), "can be a blank or a vehicle control: DMSO_solvent. No type is suggested", fixed = TRUE)
+    only <- d[-2L, ]
+    expect_false(grepl("Suggested by their names", shown(only), fixed = TRUE))
+    none <- data.frame(contrast_name = character(), numerator = character(), denominator = character())
+    question <- function(d) as.character(omicsSampleRoleQuestion(shiny::NS("x"), d, omicsSuggestedSampleRoles(d), none))
+    expect_false(grepl("sample_roles_use", question(only), fixed = TRUE))
+    expect_true(grepl("sample_roles_keep", question(only), fixed = TRUE))
+    expect_true(grepl("sample_roles_use", question(d), fixed = TRUE))
+    expect_false(grepl("Blank: ", question(d), fixed = TRUE))
+})
+
+test_that("(third audit N3) the sample types are not a design column of the diagnostics", {
+    design <- data.frame(Run = c("a", "b"), group = c("A", "B"), sample_role = c("sample", "sample"), site = c("x", "y"))
+    expect_setequal(names(ruvDiagDesignColumns(design, "group", sample_column = "Run")$values), c("group", "site"))
+})
+
+test_that("(third audit N4) a sample said to be ordinary is not asked about again when it changes group", {
+    start <- data.frame(Run = c("s1", "s2"), group = c("A", "A"), sample_role = c("sample", "sample"))
+    kept <- new.env(parent = emptyenv())
+    state <- list(design_matrix = shiny::reactiveVal(start), removed_samples = shiny::reactiveVal(character()),
+        contrasts = shiny::reactiveVal(NULL), kept_ordinary = kept)
+    shiny::testServer(function(input, output, session) registerOmicsSampleRoleObservers(input, output, session, state), {
+        session$flushReact()
+        session$setInputs(sample_role_runs = "s1", sample_role_type = "sample")
+        session$setInputs(set_sample_role = 1L)
+        moved <- shiny::isolate(state$design_matrix())
+        moved$group <- "Pool"
+        state$design_matrix(moved)
+        session$flushReact()
+        expect_identical(shiny::isolate(state$design_matrix())$sample_role, c("sample", NA))
+    })
 })
