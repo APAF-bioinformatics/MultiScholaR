@@ -67,6 +67,11 @@ test_that("proteomics opened for the first time: every QC Undo button and Run ar
     js <- function(code) driver$get_js(code, timeout = 20000)
     undo <- "Array.from(document.querySelectorAll('button[id^=\"proteomics_workflow-\"][id*=\"-revert_\"]:not([id$=\"_confirm\"])'))"
     e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
+    Sys.sleep(30)
+    cat("PROBE", js(sprintf("JSON.stringify(%s.map(b => [b.id, b.disabled, b.textContent.trim(), b.className]))", undo)), "\n")
+    cat("PROBE run", js("JSON.stringify(Array.from(document.querySelectorAll('[id*=run_da_analysis]')).map(b => [b.id, b.disabled, b.className]))"), "\n")
+    logs <- as.data.frame(e2e_call_driver_method(driver, "get_logs"))
+    cat(paste(utils::head(grep("UNDOPROBE|rror", logs$message, value = TRUE), 120L), collapse = "\n"), "\n")
     driver$wait_for_js(sprintf("%s.length > 0 && %s.every(b => b.disabled)", undo, undo), timeout = 60000)
     ids <- unlist(js(sprintf("%s.map(b => b.id)", undo)))
     cat("Undo buttons on the QC page:", length(ids), "\n")
