@@ -148,7 +148,6 @@ applyProtImportResultToWorkflow <- function(
   workflowType <- if (identical(format, "diann") && identical(manager_type, "DIA_LIMPA")) "DIA_LIMPA" else workflowTypeForImportFormat(format, dataImportResult$data_type)
   workflowData$state_manager$setWorkflowType(workflowType)
   workflowData$fasta_file_path <- fastaPath
-  endSessionFilledOptions(workflowData)
 
   invisible(workflowType)
 }

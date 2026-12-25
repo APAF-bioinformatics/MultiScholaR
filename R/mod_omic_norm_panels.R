@@ -542,16 +542,9 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
     if (!is.null(normData)) shiny::observeEvent(normData$ruv_restore, {
         values <- normData$ruv_restore$values
         for (id in names(values)) session$sendInputMessage(id, list(value = values[[id]]))
-        normData$session_filled <- values
         # Used up once the saved design shows: a later choice of design gets its own default rule.
         if (is.null(values$ruv_design) || identical(shiny::isolate(input$ruv_design), values$ruv_design)) normData$ruv_restore <- NULL
     }, priority = -10)
-    if (!is.null(normData)) shiny::observeEvent(workflowData$new_data_at, {
-        resetSessionFilledInputs(input, normData$session_filled)
-        normData$session_filled <- NULL
-        normData$ruv_restore <- NULL
-        normData$itsd_restore <- NULL
-    })
     shiny::observeEvent(input$ruv_design, {
         table <- shown_table()$table
         option <- Find(\(option) identical(option$id, input$ruv_design), table$options)

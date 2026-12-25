@@ -327,8 +327,6 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     normData$ruv_run_inputs <- metadata$ruv_run_inputs
     restore <- metadata$ruv_run_inputs
     restore$min_pearson_correlation_threshold <- metadata$correlation_threshold %||% restore$min_pearson_correlation_threshold
-    if (isTRUE(metadata$normalization_method %in% omicGuiProteomicsNorm()$panels$between_sample$methods))
-      restore$norm_method <- metadata$normalization_method
     if (length(restore)) normData$ruv_restore <- list(values = restore, at = Sys.time())
     normData$plot_refresh_trigger <- normData$plot_refresh_trigger + 1L
     # KIT-216 (I04): the selector is preset only with one of its own choices (a DIA-with-limpa archive states the

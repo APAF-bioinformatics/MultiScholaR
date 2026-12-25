@@ -158,11 +158,6 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         shiny::observeEvent(input$save_heatmap, saveOmicDaHeatmap(input, tab, experimentPaths, da))
     }
     registerOmicDaTableOutputs(output, input, tab, da, binding)
-    shiny::observeEvent(workflowData$new_data_at, {
-        resetSessionFilledInputs(input, tab$session_filled)
-        tab$session_filled <- NULL
-        tab$formula_from_s4 <- NULL
-    })
     # KIT-212 (VAL-172 (4); E-8): the tab follows the head, as proteomics' does.
     shiny::observeEvent(workflowData$state_update_trigger, omicDaFollowHead(workflowData, tab, da))
     # KIT-277 (R01): a formula-only design Save sets the box of a tab whose box is its own.
@@ -194,7 +189,6 @@ registerOmicDaTestRecommendation <- function(input, session, workflowData) {
             workflowData$session_da_test <- NULL
             if (identical(value, restored)) {
                 state$chosen <- TRUE
-                state$loaded_test <- restored
                 return(invisible(NULL))
             }
         }
@@ -229,16 +223,6 @@ registerOmicDaTestRecommendation <- function(input, session, workflowData) {
         if (identical(recommended$test, daTestMethod(shiny::isolate(input$da_test)))) return(invisible(NULL))
         state$sent <- recommended$test
         shiny::updateSelectInput(session, "da_test", selected = recommended$test)
-    })
-    # A test a loaded session put back goes with its data: the default again, and the recommendation follows.
-    shiny::observeEvent(workflowData$new_data_at, {
-        if (isTRUE(state$user) || !identical(input$da_test, state$loaded_test)) return(invisible(NULL))
-        state$loaded_test <- NULL
-        state$chosen <- FALSE
-        default <- daTestMethods()[[1L]]
-        if (identical(input$da_test, default)) return(invisible(NULL))
-        state$sent <- default
-        shiny::updateSelectInput(session, "da_test", selected = default)
     })
     invisible(state)
 }
@@ -842,11 +826,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         shiny::updateSelectInput(session, "heatmap_assay", choices = res$assay_choices)
         shiny::updateSelectInput(session, "table_assay", choices = res$table_assay_choices)
     }
-    if (!is.null(res$formula)) {
-        shiny::updateTextAreaInput(session, "formula_string", value = res$formula)
-        tab$session_filled$formula_string <- res$formula
-    }
-    if (identical(res$status, "success")) workflowData$session_control_list <- workflowData$ruv_control_list
+    if (!is.null(res$formula)) shiny::updateTextAreaInput(session, "formula_string", value = res$formula)
     shiny::removeNotification("loading_session")
     if (identical(res$status, "success")) clearOmicDaResults(workflowData, tab, da)
     if (identical(res$status, "success")) {

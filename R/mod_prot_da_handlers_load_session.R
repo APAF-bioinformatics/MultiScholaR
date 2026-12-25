@@ -166,7 +166,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
                 "formula_string",
                 value = formula_from_s4
               )
-              da_data$session_filled$formula_string <- formula_from_s4
             }
           }
 
@@ -330,9 +329,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             shiny::updateNumericInput(session, "da_q_val_thresh", value = results$parameters$qvalue)
             shiny::updateSelectInput(session, "da_significance_method", selected = daResultsSignificanceMethod(results))
             shiny::updateNumericInput(session, "treat_lfc_cutoff", value = results$parameters$lfc)
-            da_data$session_filled <- list(formula_string = results$parameters$formula,
-              da_q_val_thresh = results$parameters$qvalue,
-              da_significance_method = daResultsSignificanceMethod(results), treat_lfc_cutoff = results$parameters$lfc)
             } else {
               da_data$da_results_list <- NULL
               da_data$analysis_complete <- FALSE

@@ -549,8 +549,6 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
     organismName = organismName
   )
 
-  # What a loaded session filled in goes before the folder's own values are set.
-  endSessionFilledOptions(workflowData)
   # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
   if (!is.null(importedArtifacts$importedControlList)) workflowData$ruv_control_list <- importedArtifacts$importedControlList
   workflowData$prot_design_log2_counts <- NULL
