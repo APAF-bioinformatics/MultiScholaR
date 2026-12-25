@@ -1,0 +1,25 @@
+{
+ "requested_by": "ux-fix2 design lane: the B4 tests on b29781f9, expected to fail",
+ "label": "uxfix2-design-d-failfirst",
+ "package_commit": "982922a543d89f31adb86ab5dcc6cc38ac1c12c8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-design-saved-folder.R",
+  "test-ux-fix2-design.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
