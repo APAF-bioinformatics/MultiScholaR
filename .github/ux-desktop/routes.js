@@ -12,7 +12,7 @@ const { sleep, log, shot, key, WIN } = L;
 const ROUTE = process.argv[2];
 const E2E = path.resolve(L.HERE, '..', '..', 'tests', 'testdata', 'e2e');
 const LANES = JSON.parse(fs.readFileSync(path.join(E2E, 'manifest.json'), 'utf8')).lanes;
-const LANE_ID = { 'ab-lipid': 'lipid_canonical', 'ab-lipid2': 'lipid_canonical', 'ab-late': 'lipid_canonical', 'ab-trx': 'trx_screen', 'ab-metab': 'metab_lc', 'ab-dia': 'prot_dia', 'ab-dia2': 'prot_dia', 'ab-lfq': 'prot_lfq', 'pr-gap-trx': 'trx_screen', 'pr-gap-lipid': 'lipid_canonical', 'pr-gap-metab': 'metab_lc', 'pr-gapn-lipid': 'lipid_canonical', 'pr-gapn-metab': 'metab_lc', 'pr-gapn-dia': 'prot_dia', 'pr-gapn-lfq': 'prot_lfq', 'pr-gapn-tmt': 'prot_tmt', 'pr-gapn-limpa': 'prot_dia_limpa', 'pr-gapl-lipid': 'lipid_canonical', 'pr-gapl-metab': 'metab_lc', 'pr-gapl-dia': 'prot_dia', 'pr-gapl-lfq': 'prot_lfq', 'pr-gapl-tmt': 'prot_tmt', 'pr-gapl-limpa': 'prot_dia_limpa', 'pr-load': 'metab_lc', 'pr-q-trx': 'trx_screen', 'pr-q-lipid': 'lipid_canonical', 'pr-lost': 'trx_screen', 'pr-hash': 'trx_screen', 'pr-trx-a': 'trx_screen', 'pr-trx-b': 'trx_screen', 'pr-trx-count': 'trx_screen', 'pr-lipid-a': 'lipid_canonical', 'pr-lipid-b': 'lipid_canonical', 'pr-metab-a': 'metab_lc', 'pr-metab-b': 'metab_lc', 'pr-dia': 'prot_dia', 'pr-lfq': 'prot_lfq', 'pr-tmt': 'prot_tmt', 'pr-limpa': 'prot_dia_limpa', 'nr-trx': 'trx_screen', 'nr-metab': 'metab_lc', 'nr-lipid': 'lipid_canonical', dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
+const LANE_ID = { 'ab-limpa': 'prot_dia_limpa', 'ab-lipid': 'lipid_canonical', 'ab-lipid2': 'lipid_canonical', 'ab-late': 'lipid_canonical', 'ab-trx': 'trx_screen', 'ab-metab': 'metab_lc', 'ab-dia': 'prot_dia', 'ab-dia2': 'prot_dia', 'ab-lfq': 'prot_lfq', 'pr-gap-trx': 'trx_screen', 'pr-gap-lipid': 'lipid_canonical', 'pr-gap-metab': 'metab_lc', 'pr-gapn-lipid': 'lipid_canonical', 'pr-gapn-metab': 'metab_lc', 'pr-gapn-dia': 'prot_dia', 'pr-gapn-lfq': 'prot_lfq', 'pr-gapn-tmt': 'prot_tmt', 'pr-gapn-limpa': 'prot_dia_limpa', 'pr-gapl-lipid': 'lipid_canonical', 'pr-gapl-metab': 'metab_lc', 'pr-gapl-dia': 'prot_dia', 'pr-gapl-lfq': 'prot_lfq', 'pr-gapl-tmt': 'prot_tmt', 'pr-gapl-limpa': 'prot_dia_limpa', 'pr-load': 'metab_lc', 'pr-q-trx': 'trx_screen', 'pr-q-lipid': 'lipid_canonical', 'pr-lost': 'trx_screen', 'pr-hash': 'trx_screen', 'pr-trx-a': 'trx_screen', 'pr-trx-b': 'trx_screen', 'pr-trx-count': 'trx_screen', 'pr-lipid-a': 'lipid_canonical', 'pr-lipid-b': 'lipid_canonical', 'pr-metab-a': 'metab_lc', 'pr-metab-b': 'metab_lc', 'pr-dia': 'prot_dia', 'pr-lfq': 'prot_lfq', 'pr-tmt': 'prot_tmt', 'pr-limpa': 'prot_dia_limpa', 'nr-trx': 'trx_screen', 'nr-metab': 'metab_lc', 'nr-lipid': 'lipid_canonical', dia: 'prot_dia', limpa: 'prot_dia_limpa', lfq: 'prot_lfq', tmt: 'prot_tmt', metab: 'metab_lc', lipid: 'lipid_canonical', trx: 'trx_screen',
   'dia-stuck': 'prot_dia', 'lfq-stuck': 'prot_lfq', 'dia-path': 'prot_dia',
   'path-space': 'prot_dia', 'path-accent': 'prot_dia',
   'dia-re': 'prot_dia', 'limpa-re': 'prot_dia_limpa', 'lfq-re': 'prot_lfq', 'tmt-re': 'prot_tmt', 'metab-re': 'metab_lc', 'lipid-re': 'lipid_canonical',
@@ -1015,6 +1015,28 @@ Object.assign(PLAN, {
 // The repair of the queue gap: the three lipid sequences and the RNA one.
 Object.assign(PLAN, { 'ab-lipid': ['queuedcut 8000', 'queuedcut 14000', 'dropq 8000', 'dropq 12000', 'dropq 10000'],
   'ab-lipid2': ['applyqskip 300', 'applyqskip 1500', 'applyapply 0'], 'ab-trx': ['finrun 300', 'quickfin 0'] });
+// DIA with limpa: "Compute RUV-III Covariates" (and its choice of no RUV) pressed while the correlation filter runs.
+CASES.covbusy = async function (r, n) {
+  await qc(); await toNorm(); await runAndWait(); await corrTab(); await sleep(8000); await settle();
+  await page.set(nid('min_pearson_correlation_threshold'), 0.4);
+  const cov = ID(nid('apply_ruv_covariates'));
+  const force = `(()=>{const e=document.querySelector(${JSON.stringify(cov)});if(!e)return 'absent';const d=e.disabled||e.classList.contains('disabled');e.disabled=false;e.classList.remove('disabled');e.click();return d?'greyed':'pressed'})()`;
+  const summary = () => page.eval(`(document.getElementById('${nid('ruv_covariates_summary')}')||{}).innerText||''`);
+  const during = async () => {
+    await clearNotices(); await watchNotes();
+    const x = await clickNow(ID(nid('apply_correlation_filter'))); await sleep(n); const y = await page.eval(force);
+    await finishNotes(r);
+    return { filter: x, covariates: y, notes: r.notes, summary: await summary(), grey: undefined };
+  };
+  const after = async () => { await clearNotices(); await watchNotes(); const x = await clickNow(cov); await finishNotes(r); return { press: x, notes: r.notes, summary: await summary() }; };
+  await sampler();
+  r.duringCovariates = await during(); shot(`ab-${r.k}-during`);
+  r.covariatesAfter = await after(); shot(`ab-${r.k}-after`);
+  await page.set(nid('ruv_design'), 'none'); await sleep(3000); await settle();
+  r.duringNoRuv = await during(); shot(`ab-${r.k}-during-none`);
+  r.noRuvAfter = await after(); shot(`ab-${r.k}-after-none`);
+};
+PLAN['ab-limpa'] = ['covbusy 1500'];
 async function probeRoute() {
   let k = 0;
   for (const item of PLAN[ROUTE]) {
