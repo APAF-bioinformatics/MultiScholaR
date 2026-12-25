@@ -16,7 +16,7 @@ for (omic in c("lipidomics", "metabolomics")) for (x in zz4Designs) test_that(pa
     contrasts <- data.frame(contrasts = "groupB-groupA", friendly_names = "B vs A", full_format = "B_vs_A=groupB-groupA", stringsAsFactors = FALSE); da <- list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0)
     ruv <- kit129Quiet(runWorkflowOmicsReferenceRuv(binding, fixture$owner, x[[2]], list())); first <- kit129Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, fixture$owner, ruv$reference, da, contrasts))
     without <- workflowRuvDesignSummary(buildWorkflowAnalysisRecord(fixture$owner))
-    state <- withWorkflowStateScope(fixture$owner, function() readWorkflowExecutionComponents(fixture$owner, ruv$reference, fields = binding$fields))
+    state <- withWorkflowStateScope(fixture$owner, function() readWorkflowExecutionComponents(fixture$owner, ruv$reference, fields = binding$fields)); held <- vapply(state@args, isSavedWorkflowReference, logical(1)); cat("saved references in args:", names(state@args)[held], "\n"); state@args[held] <- lapply(state@args[held], function(v) resolveWorkflowStateValue(fixture$owner$.context, v))
     root <- withr::local_tempdir(); paths <- h2Project(case, file.path(root, "a")); file <- rdsFile(case, root, object = state, edit = function(value) { value$design_matrix <- state@design_matrix; value$assay_names <- names(methods::slot(state, case$slot)); value$ruv_mode <- x[[2]]$ruv_design; value$ruv_complete <- TRUE; value })
     loaded <- h2Load(case, paths, file); cat("load:", loaded$result$status, substr(loaded$notes, 1, 300), "\n"); owner <- loaded$workflow$state_manager
     second <- kit129Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, owner, getWorkflowStateReference(owner), da, contrasts))
