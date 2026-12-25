@@ -20,8 +20,8 @@ zzTwiceProt <- function(lane_id) {
     zzWaitNote(d, "Normali[sz]ation.*(complete|finished|stage ready)|RUV.*complete|Error", 600, "the normalisation"); Sys.sleep(5); e2e_wait_for_idle(d, timeout = 240000L); zzNotes(d, "normalised")
     e2e_set_input_and_idle(d, id("norm", "norm_qc_tabs"), "Correlation Filtering", timeout = 60000L); e2e_set_input_and_idle(d, id("norm", "min_pearson_correlation_threshold"), 0.4, timeout = 60000L)
     zzClear(d); e2e_click_input_id(d, id("norm", "apply_correlation_filter"), timeout = 240000L)
-    zzWaitNote(d, "[Cc]orrelation filter.*(complete|finished)|Error|not ", 600, "the correlation filter"); Sys.sleep(8); e2e_wait_for_idle(d, timeout = 240000L); zzNotes(d, "filtered")
-    if (identical(lane_id, "prot_dia_limpa")) { zzClear(d); e2e_click_input_id(d, id("norm", "apply_ruv_covariates"), timeout = 240000L); zzWaitNote(d, "RUV-III.*(applied|skipped)|Error", 600, "the RUV covariates"); Sys.sleep(8); e2e_wait_for_idle(d, timeout = 240000L); zzNotes(d, "covariates") }
+    if (identical(lane_id, "prot_dia_limpa")) e2e_wait_for_r6_state(d, "proteomics", "correlation_filtered", timeout = 600000L) else zzWaitNote(d, "[Cc]orrelation filter.*(complete|finished)|Error|not ", 600, "the correlation filter"); Sys.sleep(8); e2e_wait_for_idle(d, timeout = 240000L); zzNotes(d, "filtered")
+    if (identical(lane_id, "prot_dia_limpa")) { zzClear(d); e2e_click_input_id(d, id("norm", "apply_ruv_covariates"), timeout = 240000L); e2e_wait_for_r6_state(d, "proteomics", "ruv_covariates", timeout = 600000L); Sys.sleep(8); e2e_wait_for_idle(d, timeout = 240000L); zzNotes(d, "covariates") }
   }
   da <- function(tag) {
     e2e_switch_workflow_tab(d, "proteomics", "differential_expression"); unlink(zzDaFiles(p$da_output_dir)); zzClear(d)
