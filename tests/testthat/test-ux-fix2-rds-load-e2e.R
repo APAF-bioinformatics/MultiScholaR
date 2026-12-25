@@ -58,8 +58,13 @@ library(testthat)
     e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
     e2e_click_da_run(driver, omic, timeout = 240000L)
     e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = 240000L)
-    file <- report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label),
+    report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label),
       experiment_label = label, case_id = paste0(label, "-report"), description = "rds journey", timeout = 240000L)
+    # The report the app wrote (the download's own file carries no .docx ending).
+    found <- list.files(file.path(e2e_project_base_dir(root, label), "results_summary", omic), "report.*[.]docx$",
+      full.names = TRUE, recursive = TRUE)
+    if (!length(found)) found <- list.files(root, "[.]docx$", full.names = TRUE, recursive = TRUE)
+    file <- found[grepl(label, found, fixed = TRUE)][which.max(file.mtime(found[grepl(label, found, fixed = TRUE)]))]
     body <- officer::docx_summary(officer::read_docx(file))
     lines <- trimws(body$text[!is.na(body$text) & nzchar(trimws(body$text))])
     lines <- gsub(paste(labels, collapse = "|"), "<project>", lines)
