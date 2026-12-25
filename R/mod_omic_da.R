@@ -1186,6 +1186,8 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     })
     if (identical(res$status, "success")) workflowData$session_control_list <- workflowData$ruv_control_list
     shiny::removeNotification("loading_session")
+    if (!is.null(res$formula_note)) shiny::showNotification(res$formula_note, type = "message", duration = 15)
+    if (!is.null(res$results_not_shown)) shiny::showNotification(res$results_not_shown, type = "warning", duration = NULL)
     if (identical(res$status, "success")) clearOmicDaResults(workflowData, tab, da)
     if (identical(res$status, "success")) {
         markSessionExported(workflowData) # the loaded work is the file's

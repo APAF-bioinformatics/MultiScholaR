@@ -2065,8 +2065,7 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     # What opening tolerates (a formula saved later, an annotation looked up again) is the project's newer file: it
     # stays, and is never moved aside for the session's older one.
     differs[differs] <- vapply(targets[differs], function(entry) {
-        !diaNativeFormulaOnlyChange(entry$source, entry$target, settings, timed) &&
-            !diaNativeSameAnnotation(entry$source, entry$target)
+        !omicsSessionToleratedChange(entry$source, entry$target, settings, timed)
     }, logical(1))
     relative <- vapply(targets, function(entry) {
         paste(entry$area, substring(entry$target, nchar(entry$root) + 2L), sep = "/")
@@ -2151,6 +2150,13 @@ protSessionDesignRecord <- function(manager) {
 protSessionAsideText <- function(aside) {
     if (is.null(aside)) return(NULL)
     sprintf("Files that are not part of this data were moved aside into %s.", aside$folder)
+}
+
+#' TRUE when a project's file differs from a session's only in a way every omic's load tolerates: a formula saved
+#' later in `config.ini` (`diaNativeFormulaOnlyChange`), or an annotation looked up again. The project's file stays.
+#' @noRd
+omicsSessionToleratedChange <- function(archived, target, settings = NULL, timed = TRUE) {
+    diaNativeFormulaOnlyChange(archived, target, settings, timed) || diaNativeSameAnnotation(archived, target)
 }
 
 #' TRUE when a project's `config.ini` differs from its archived copy only in what the app writes when a formula or the

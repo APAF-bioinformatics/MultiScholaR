@@ -640,10 +640,11 @@ checkTrxSessionLinks <- function(roots, targets) {
 #' replaced analysis but do not by themselves make the project differ.
 #' @return `list(different, derived)`, full paths.
 #' @noRd
-trxSessionProjectFiles <- function(roots, targets) {
+trxSessionProjectFiles <- function(roots, targets, settings = NULL) {
     files <- trxSessionFolderFiles(roots)
     same <- vapply(names(files), function(path) {
-        !is.null(targets[[path]]) && identical(describeDIANativeFile(path), describeDIANativeFile(targets[[path]]$source))
+        !is.null(targets[[path]]) && (identical(describeDIANativeFile(path), describeDIANativeFile(targets[[path]]$source)) ||
+            omicsSessionToleratedChange(targets[[path]]$source, path, settings))
     }, logical(1))
     derived <- files %in% paste0("source/", c("study_parameters.txt", "analysis_record.json", "filtered_session_summary.txt"))
     list(different = names(files)[!same & !derived], derived = names(files)[!same & derived])
@@ -656,7 +657,7 @@ trxSessionLoadRule <- function(imported, metadata, workflowData, paths) {
     roots <- trxSessionRoots(paths)
     targets <- trxSessionTargets(imported, roots)
     checkTrxSessionLinks(roots, targets)
-    found <- trxSessionProjectFiles(roots, targets)
+    found <- trxSessionProjectFiles(roots, targets, metadata$config_list)
     manager <- shiny::isolate(workflowData$state_manager)
     # A new owner's history holds "initial" only: it has no work yet.
     history <- if (inherits(manager, "DIAStateAdapter")) setdiff(unlist(manager$getHistory()), "initial")
@@ -749,7 +750,8 @@ setAsideOmicsSessionFiles <- function(files, source_dir) {
 #' @param paths The omic's project folders.
 #' @return `list(moved, folder, rollback)`; `rollback()` puts the project back.
 #' @noRd
-restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type = "transcriptomics", saved = Sys.time()) {
+restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type = "transcriptomics", saved = Sys.time(),
+    settings = NULL) {
     roots <- trxSessionRoots(paths)
     if (is.null(roots$source)) cli::cli_abort("the project has no source folder", class = "saved_entity_scope")
     targets <- trxSessionTargets(imported, roots)
@@ -775,7 +777,7 @@ restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type =
     }
     if (replace) {
         files <- trxSessionFolderFiles(roots)
-        found <- trxSessionProjectFiles(roots, targets)
+        found <- trxSessionProjectFiles(roots, targets, settings)
         for (path in c(found$different, found$derived)) set_aside(path, files[[path]])
         # The copies the Summary and the integration made of the replaced results, and the figures Copy takes elsewhere.
         outside <- omicsSessionOutsideFiles(paths, omic_type, saved)
@@ -784,7 +786,8 @@ restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type =
     for (entry in targets) {
         expected <- describeDIANativeFile(entry$source)
         if (file.exists(entry$target)) {
-            if (identical(describeDIANativeFile(entry$target), expected)) next
+            if (identical(describeDIANativeFile(entry$target), expected) ||
+                omicsSessionToleratedChange(entry$source, entry$target, settings)) next
             set_aside(entry$target, file.path(entry$area, substring(entry$target, nchar(entry$root) + 2L)))
         }
         dir.create(dirname(entry$target), recursive = TRUE, showWarnings = FALSE)
@@ -870,7 +873,8 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     metadata <- resolveDIAStateValue(manager$.context, manager$.context$native_metadata_reference)
     settings <- trxSessionDaSettings(manager, omic_type)
     other_project <- !identical(readTrxSessionProject(paths$source_dir), metadata$project_identity)
-    restored <- restoreTrxSessionFiles(imported, paths, replace, omic_type, metadata$export_timestamp %||% Sys.time())
+    restored <- restoreTrxSessionFiles(imported, paths, replace, omic_type, metadata$export_timestamp %||% Sys.time(),
+        metadata$config_list)
     manager$.context$experiment_paths <- paths
     previous <- shiny::isolate(workflowData$state_manager)
     fields <- unique(c("state_manager", "data_tbl", "data_cln", "ruv_normalised_for_da_analysis_obj", "config_list",
@@ -980,6 +984,8 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
         tab$current_state_name <- NULL
         contrasts <- loaded$metadata$bus$contrasts_tbl
         tab$contrasts_available <- contrasts
+        # Lipidomics and metabolomics have a formula box: what it takes is decided below, not by the run that was saved.
+        if (!identical(omic_type, "transcriptomics")) loaded$settings$formula_string <- NULL
         for (id in names(loaded$settings)) session$sendInputMessage(id, list(value = loaded$settings[[id]]))
         tab$session_filled <- loaded$settings[setdiff(names(loaded$settings), "da_test")]
         message <- paste(c(omicsSessionLoadedText(omic_type, loaded$metadata$export_timestamp,
@@ -1008,11 +1014,15 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             }
             args <- withWorkflowStateScope(manager, function() readWorkflowStateMetadata(manager,
                 getWorkflowStateReference(manager))$data$slots$args)
-            formula <- args$daAnalysisParameters$formula_string
-            if (!is.null(formula) && nzchar(formula)) {
-                tab$formula_from_s4 <- formula
-                out$formula <- formula
+            reopened <- reopenOmicsArchiveFormula(workflowData, loaded$metadata, args, source_dir)
+            out$ask_formula <- reopened$choice
+            out$formula_note <- reopened$note
+            out$results_not_shown <- reopened$results_not_shown
+            if (omicsDesignScalarString(reopened$formula)) {
+                tab$formula_from_s4 <- reopened$formula
+                out$formula <- reopened$formula
             }
+            markTrxSessionExported(workflowData, session)
         }
         out
     }, error = function(error) {
@@ -1022,6 +1032,35 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
             if (inherits(error, "saved_entity_write")) trxSessionRefusalTexts()$write else
                 paste("The session could not be loaded, and the open project is unchanged. Reason:", message))
     })
+}
+
+#' The formula a loaded lipidomics or metabolomics archive takes, by the rule every load follows: the one last analysed
+#' or last saved, whichever is later (`reopenedDaFormula`). The bus takes it. Stored results fitted with another formula
+#' are taken out of the opened state, as in proteomics.
+#' @return `list(formula, choice, note, results_not_shown)`; the last two are sentences, or NULL.
+#' @noRd
+reopenOmicsArchiveFormula <- function(workflowData, metadata, args, sourceDir) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    context <- manager$.context
+    results <- if (!is.null(context$snapshot$da_results)) resolveDIAStateValue(context, context$snapshot$da_results)
+    object <- args$daAnalysisParameters$formula_string
+    saved <- metadata$config_list$deAnalysisParameters$formula_string %||% object %||% results$parameters$formula
+    reopened <- reopenedDaFormula(saved, metadata$export_timestamp, sourceDir)
+    out <- list(formula = reopened$formula, choice = reopened$choice)
+    if (omicsDesignScalarString(reopened$formula)) {
+        workflowData$config_list <- setOmicsDesignFormula(shiny::isolate(workflowData$config_list), reopened$formula)
+        out$note <- omicsDaFormulaRestoreNote(reopened$formula, saved, object, sourceDir, metadata$export_timestamp)
+    }
+    squeeze <- function(x) gsub("\\s", "", x %||% "")
+    if (!is.null(results) && !identical(squeeze(reopened$formula), squeeze(results$parameters$formula))) {
+        withWorkflowStateScope(manager, function() dropDIAStoredDaResults(manager))
+        status <- shiny::isolate(workflowData$tab_status)
+        status$differential_analysis <- "pending"
+        workflowData$tab_status <- status
+        context$trx_saved_generation <- context$head$entity_id
+        out$results_not_shown <- diaSessionResultsNotShownText()
+    }
+    out
 }
 
 #' Ask before a load sets files of the project aside, and load on agreement.
