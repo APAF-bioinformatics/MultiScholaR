@@ -1,0 +1,64 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: r4-noann-lipid",
+  "package_commit": "d5749796c9200a48d1493a6d53e29f88fa60b530",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-noann",
+        "lipid_canonical",
+        "none"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-noann-lipid_canonical-none"
+      },
+      "out": "ux-out/audit-noann-lipid_canonical-none",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-noann",
+        "lipid_canonical",
+        "noid"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-noann-lipid_canonical-noid"
+      },
+      "out": "ux-out/audit-noann-lipid_canonical-noid",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-noann",
+        "lipid_canonical",
+        "nosamples"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-noann-lipid_canonical-nosamples"
+      },
+      "out": "ux-out/audit-noann-lipid_canonical-nosamples",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
