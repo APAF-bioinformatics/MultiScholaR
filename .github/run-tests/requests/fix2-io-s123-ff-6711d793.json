@@ -1,0 +1,23 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: fail-first: S1 S2 app tests on staging",
+ "label": "fix2-io-s123-ff-6711d793",
+ "package_commit": "6711d793611fddfd8dda3ebaa2c29b7bfb13a7e0",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-s123-ff.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
