@@ -1,0 +1,30 @@
+{
+  "requested_by": "ux fix2 session lane: new-data tests without the load record (fail-first); synthetic data",
+  "label": "ux2k-ff2",
+  "package_commit": "88c541f495dcce122cdd685f3c08ca772d44d293",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-newdata-dia.R",
+    "test-e2e-ux-fix2-session-newdata-limpa.R",
+    "test-e2e-ux-fix2-session-newdata-lfq.R",
+    "test-e2e-ux-fix2-session-newdata-tmt.R",
+    "test-e2e-ux-fix2-session-newdata-lipid.R",
+    "test-e2e-ux-fix2-session-newdata-metab.R",
+    "test-e2e-ux-fix2-session-newdata-rna.R"
+  ],
+  "shards": 7,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
