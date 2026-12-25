@@ -1,0 +1,31 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: numeric-ID lipid and metabolite journey, head",
+ "label": "fix2-io-order-head-cdaab395",
+ "package_commit": "cdaab39562f4123ba603a12cd35c5ad2c6f5ca0e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "e2e-order.R",
+   "args": [],
+   "env": {},
+   "out": "out-order",
+   "out_pattern": "\\.rds$",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
