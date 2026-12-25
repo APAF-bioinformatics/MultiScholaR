@@ -1,0 +1,59 @@
+{
+ "requested_by": "Audit of the differential analysis repairs, second round: synthetic studies through the module servers",
+ "label": "audit-da-b-glimw-base-2",
+ "package_commit": "55f349918f4d3ab3edea41e3e000f0c4f9961ba4",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/run.R",
+   "args": [
+    "gl_lipid_none_1",
+    "gl_lipid_none_2",
+    "gl_lipid_none_3",
+    "gl_lipid_none_4",
+    "gl_lipid_none_10",
+    "glgap_lipid_none_3",
+    "glgap_lipid_none_10",
+    "gl_lipid_cyclicloess_1",
+    "gl_lipid_cyclicloess_2",
+    "gl_lipid_cyclicloess_3",
+    "gl_lipid_cyclicloess_4",
+    "gl_lipid_cyclicloess_10",
+    "glgap_lipid_cyclicloess_3",
+    "glgap_lipid_cyclicloess_10",
+    "gl_lipid_quantile_3",
+    "gl_metab_none_1",
+    "gl_metab_none_2",
+    "gl_metab_none_3",
+    "gl_metab_none_4",
+    "gl_metab_none_10",
+    "glgap_metab_none_3",
+    "glgap_metab_none_10",
+    "gl_metab_cyclicloess_1",
+    "gl_metab_cyclicloess_2",
+    "gl_metab_cyclicloess_3",
+    "gl_metab_cyclicloess_4",
+    "gl_metab_cyclicloess_10",
+    "glgap_metab_cyclicloess_3",
+    "glgap_metab_cyclicloess_10",
+    "gl_metab_quantile_3"
+   ],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
