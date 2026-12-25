@@ -1,0 +1,25 @@
+{
+  "requested_by": "report audit: undone steps and earlier settings",
+  "label": "audrep probe30",
+  "package_commit": "230e8c9283e091d9114bb3c9a6597831667cd537",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-r4-real.R",
+    "test-audit-r3-renders.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
