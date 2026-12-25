@@ -1,0 +1,26 @@
+{
+ "requested_by": "qcnorm",
+ "label": "qcnorm round 4: entry lanes on ab68eada",
+ "package_commit": "ab68eada412fae696cc2ab5d6c7b1532dc10a052",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-gui-entry-lipidomics.R",
+  "test-gui-entry-metabolomics.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
