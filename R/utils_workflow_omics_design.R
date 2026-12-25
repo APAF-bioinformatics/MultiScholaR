@@ -639,12 +639,12 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     workflowData$column_mapping <- imported$column_mapping
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
+    # What a loaded session filled in goes before the folder's own values are set.
+    endSessionFilledOptions(workflowData)
     # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
     if (!is.null(imported$ruv_control_list)) workflowData$ruv_control_list <- imported$ruv_control_list
     # KIT-075: the owner is bound before the tables are held by reference.
     bindWorkflowOmicsOwnerAtImport(workflowData, route, workflowData$data_format)
-    # What a loaded session recorded of its run belongs to the data it came with.
-    workflowData$session_norm_tab <- NULL
     setWorkflowOmicsBusTables(workflowData, "data_tbl", imported$assay_list)
     setWorkflowOmicsBusTables(workflowData, "data_cln", imported$assay_list)
     workflowData$design_matrix <- workflowData$design_matrix |>
