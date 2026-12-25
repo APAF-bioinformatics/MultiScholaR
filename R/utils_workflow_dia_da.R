@@ -615,7 +615,9 @@ runDIAReferenceDaAnalysis <- function(settings, da_data, workflow, paths, contra
         route <- diaActiveRoute(manager)
         results <- list()
         for (parameters in request$steps) {
-            run <- computeDIAReferenceDaContrast(manager, request$source, parameters, route)$run
+            computed <- computeDIAReferenceDaContrast(manager, request$source, parameters, route)
+            run <- computed$run
+            noteDIADaContrastFit(context, run$value, computed$base_fit)
             if (identical(run$status, "computed")) {
                 snapshot <- context$snapshot
                 snapshot$da_dependencies[[run$reference$entity_id]] <- collectDIANativeReferences(run$value)
@@ -762,6 +764,7 @@ computeDIAReferenceDaContrast <- function(manager, source, parameters, route) {
     # KIT-129 integration item 1: a source of a new RUV design runs the declaration naming its method, on both paths.
     method <- workflowSourceRuvDaMethod(manager, source)
     if (!is.null(method)) parameters$ruv_da_method <- method
+    context$da_base_fit_reference <- NULL # only this call's fit is handed back
     run <- runSavedOperation(manager, diaContrastOperation(route, method), source, parameters)
     list(run = run, base_fit = if (identical(run$status, "computed")) context$da_base_fit_reference)
 }
@@ -785,8 +788,9 @@ acceptDIADaManifest <- function(manager, manifest, results) {
     manifest$results <- results
     clearDIAStepProvenance(manager) # KIT-025 audit PH-01: the contrasts commit no state
     snapshot <- context$snapshot
-    # KIT-035: the model that ran, from the base fit's recorded factors (provenance; not part of any identity).
-    fit_factors <- context$da_base_fit_reference$metadata$factors
+    # KIT-035: the model that ran, from the base fit's recorded factors (provenance; not part of any identity). The fit is
+    # the one noted when these tables were computed, so a result used again never takes the fields of another analysis's fit.
+    fit_factors <- context$da_fit_by_tables[[diaDaTablesKey(manifest$results[[1L]])]]$metadata$factors
     # KIT-053: the kernel's own account of the model (limma or dpcDE with the W terms) first; the limma base fit's
     # factors beside it (NULL on the dpcDE branch, which fits no saved base fit).
     kernel_model <- manifest$results[[1L]]$model %||% list(model = "limma")
@@ -803,12 +807,40 @@ acceptDIADaManifest <- function(manager, manifest, results) {
                 variant = fit_factors$replicate_variant, consensus_correlation = fit_factors$consensus_correlation,
                 threshold = fit_factors$replicate_threshold, rule = fit_factors$replicate_rule,
                 n_units = fit_factors$replicate_units, n_measurements = fit_factors$replicate_measurements)))
+    # The same tables as the head's analysis (run again, nothing recomputed): the model that made them is the one already
+    # recorded. A reopened session holds no base fit to name it again, and another run may have left its own fit here.
+    earlier <- diaDaModelOfSameResults(context, snapshot$da_results, manifest)
+    if (!is.null(earlier)) manifest$model <- earlier
     manifest_reference <- saveDIAStateValue(context, manifest, "da-result-references", codec = "rds")
     snapshot$da_results <- manifest_reference
     snapshot$da_dependencies[[manifest_reference$entity_id]] <- collectDIANativeReferences(
         list(manifest$source, manifest$results))
     publishDIAStateHead(context, snapshot)
     manifest
+}
+
+#' The saved tables of one contrast's value, as one key.
+#' @noRd
+diaDaTablesKey <- function(value) paste(c("tables", sort(unname(vapply(collectDIANativeReferences(value),
+    function(reference) reference$entity_id, character(1))))), collapse = ":")
+
+#' Note the base fit a contrast was computed with, for the session, beside its tables; nothing when the call fitted none.
+#' @noRd
+noteDIADaContrastFit <- function(context, value, base_fit) {
+    if (!is.null(base_fit)) context$da_fit_by_tables[[diaDaTablesKey(value)]] <- base_fit
+    invisible(NULL)
+}
+
+#' The model record of the head's DA manifest when `manifest` holds exactly its tables of its source; else NULL.
+#' @noRd
+diaDaModelOfSameResults <- function(context, previous, manifest) {
+    if (!isSavedWorkflowReference(previous)) return(NULL)
+    earlier <- resolveWorkflowStateValue(context, previous)
+    tables <- function(x) sort(unname(vapply(collectDIANativeReferences(x$results), function(reference) reference$entity_id,
+        character(1))))
+    if (!identical(earlier$source$entity_id, manifest$source$entity_id) ||
+        !identical(names(earlier$results), names(manifest$results)) || !identical(tables(earlier), tables(manifest))) return(NULL)
+    earlier$model
 }
 
 #' The DA contrast on the managed worker (`DA-contrast-output`, KIT-112 D3): the compute half on the request's named

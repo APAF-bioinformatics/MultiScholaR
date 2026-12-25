@@ -1369,7 +1369,8 @@ ReportFailureText <- function(numbers) {
 ReportBlockClause <- function(numbers, per_assay = TRUE) {
   reason <- numbers$report_facts$block_reason
   if (!ReportKnown(reason)) reason <- numbers$da_block_reason
-  if (!ReportKnown(reason)) return("")
+  if (!ReportKnown(reason)) return(if (isTRUE(numbers$record_present))
+    MultiScholaR:::reportTechRepUnrecordedText(numbers$report_facts$design$ids) else "")
   # KIT-434 (B1; DRAFT wording): the reason of a multi-assay record joins the assays' reasons; a joined reason never reads as
   # "block used": each part is tested on its own.
   parts <- trimws(strsplit(as.character(reason), ";", fixed = TRUE)[[1L]])

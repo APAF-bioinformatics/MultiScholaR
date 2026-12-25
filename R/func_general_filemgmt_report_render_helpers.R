@@ -398,8 +398,11 @@ reportEnrichmentFindings <- function(tables_dir, max_terms = 10L, omic_type = "p
         sheets <- openxlsx::getSheetNames(path)
         value <- openxlsx::read.xlsx(path, sheet = "Enrichment_Index")
         # A table the copy could not read has its row in the index and no sheet.
-        if (is.null(value) || !"Sheet" %in% names(value)) data.frame() else
+        if (is.null(value) || !"Sheet" %in% names(value)) data.frame() else {
+            # The note below the index table is read as rows too.
+            value <- value[grepl("^Enrich_Sheet[0-9]+$", value$Sheet), , drop = FALSE]
             cbind(value, read = value$Sheet %in% sheets)
+        }
     }, error = function(e) NULL)
     # Brackets and colons as character references: backslashed brackets are read as an equation, and "GO:BP" as a link.
     escape <- function(text) {

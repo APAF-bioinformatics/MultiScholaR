@@ -459,9 +459,12 @@ test_that("(R5 item 5, A108-04) the copy reports a failed combined workbook for 
         expect_null(out$error)
         expect_identical(out$failed, list(save_failure, read_failure))
         expect_identical(out$optional, if (is.null(required)) list() else list(optional))
-        expect_identical(notes$shown, paste("[error 10] The copy is incomplete: the combined results workbook failed:", text))
+        # declared edit (export audit L2): the other files the copy lacks are named beside the failed workbook
+        other <- if (is.null(required)) "" else ". 1 file could not be copied: Heatmaps."
+        expect_identical(notes$shown,
+            paste0("[error 10] The copy is incomplete: the combined results workbook failed: ", text, other))
         expect_identical(omicSummaryCopyStatusText(out),
-            paste("The copy is incomplete: the combined results workbook failed:", text, "[FAIL]"))
+            paste0("The copy is incomplete: the combined results workbook failed: ", text, other, " [FAIL]"))
     }
     # Without a workbook failure the status lines are today's.
     expect_identical(omicSummaryCopyStatusText(list(failed = list(), optional = list())),

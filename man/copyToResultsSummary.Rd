@@ -13,7 +13,8 @@ copyToResultsSummary(
   force = FALSE,
   current_rmd = NULL,
   project_dirs_object_name = "project_dirs",
-  enrichment_files = NULL
+  enrichment_files = NULL,
+  not_made = character(0)
 )
 }
 \arguments{
@@ -36,6 +37,9 @@ the function will attempt to detect and save the currently active .Rmd file in R
 table is put in the enrichment workbook), or a character vector of file names: only those files of the folder are
 copied and read into the workbook; the others stay on disk and are listed in the returned record
 \code{enrichment_not_current}.}
+
+\item{not_made}{Character vector of display-name prefixes of files this analysis was not asked to make: one that is
+not there is logged as not made and is not a failure. None by default.}
 }
 \value{
 Invisible list of failed copies for error handling. With \code{enrichment_files} and at least one file of the

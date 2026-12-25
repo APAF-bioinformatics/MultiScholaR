@@ -699,7 +699,8 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             fallbackWritten <- tryCatch({
                 writeLines(paste("Study Parameters", "================", "", paste("Workflow Name:", label),
                     paste("Description:", description), paste("Timestamp:", Sys.time()),
-                    "Note: Some parameters could not be saved due to serialization issues", sep = "\n"), basicParamsFile)
+                    "Note: the settings are not listed here because 'Save Workflow Arguments' was not pressed.", sep = "\n"),
+                    basicParamsFile)
                 TRUE
             }, error = function(e) {
                 logger::log_error(logger::skip_formatter(paste("Failed to create basic study_parameters.txt:", conditionMessage(e))))
@@ -719,10 +720,17 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             onDisk <- if (isTRUE(dir.exists(paths$pathway_dir %||% ""))) list.files(paths$pathway_dir, recursive = TRUE)
             if (!length(setdiff(onDisk, enrichmentFiles))) enrichmentFiles <- NULL
         }
-        failures <- tryCatch(if (is.null(enrichmentFiles)) copyFn(omic_type = omicType, experiment_label = label,
-            contrasts_tbl = contrastsTbl, design_matrix = designMatrix, force = TRUE) else copyFn(omic_type = omicType,
-            experiment_label = label, contrasts_tbl = contrastsTbl, design_matrix = designMatrix, force = TRUE,
-            enrichment_files = enrichmentFiles), finally = reclaimWorkflowSummaryCopyMemory())
+        # A report's settings in the publication folder that are of this analysis stay: the placeholder says less.
+        ownReport <- if (!isTRUE(argsSaved)) workflowSummaryHeldReportSettings(workflowData$state_manager, paths)
+        notMade <- workflowSummaryNotDue(workflowData, omicType)
+        copy <- function(...) copyFn(omic_type = omicType, experiment_label = label, contrasts_tbl = contrastsTbl,
+            design_matrix = designMatrix, force = TRUE, ...)
+        failures <- tryCatch(do.call(copy, c(list(), if (!is.null(enrichmentFiles)) list(enrichment_files = enrichmentFiles),
+            if (length(notMade)) list(not_made = notMade))), finally = {
+                reclaimWorkflowSummaryCopyMemory()
+                if (!is.null(ownReport)) ownReport()
+            })
+        failures <- workflowSummaryDueFailures(failures, workflowData, omicType)
         required <- list()
         optional <- list()
         failed <- list()
@@ -754,7 +762,8 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         left <- if (!is.null(notCurrent)) paste0(" ", workflowEnrichmentNotCopiedText(notCurrent, omicType))
         if (length(failed) > 0L) {
             notify(paste0("The copy is incomplete: the combined results workbook failed: ",
-                workflowSummaryWorkbookFailureText(failed), left), "error", 10)
+                workflowSummaryWorkbookFailureText(failed),
+                if (length(optional) > 0L) paste0(". ", omicSummaryNotCopiedText(optional)), left), "error", 10)
             logger::log_error(logger::skip_formatter(paste("Combined results workbook failed:",
                 workflowSummaryWorkbookFailureText(failed))))
         } else if (!is.null(notCurrent)) {
@@ -773,6 +782,27 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         list(fallbackWritten = fallbackWritten, required = list(), optional = list(), failed = list(), contrastsTbl = NULL,
             designMatrix = NULL, error = conditionMessage(e))
     })
+}
+
+#' The files the analysis never asked for: the transcriptomics RUVIII before-and-after figure is made by the RUVIII
+#' export, so it is missing only when that export of a RUV-corrected analysis was run.
+#' @return Display-name prefixes of `copyToResultsSummary`'s files; none for another omic.
+#' @noRd
+workflowSummaryNotDue <- function(workflowData, omicType) {
+    manager <- workflowData$state_manager
+    if (!identical(omicType, "transcriptomics") || !usesWorkflowReferenceStates(manager)) return(character(0))
+    requires <- trxSummaryIntegrationRequires(workflowData)
+    export <- if (!is.null(requires)) manager$.context$snapshot$exports[[requires]]
+    if (!is.null(export) && workflowRecordExportIsCurrent(manager$.context$snapshot, export)) return(character(0))
+    "RUVIII Before and After"
+}
+
+#' The copy's failures without the files that were never due (`workflowSummaryNotDue`).
+#' @noRd
+workflowSummaryDueFailures <- function(failures, workflowData, omicType) {
+    notDue <- workflowSummaryNotDue(workflowData, omicType)
+    if (!length(notDue) || !is.list(failures)) return(failures)
+    Filter(function(failure) !any(startsWith(as.character(failure$display_name %||% "")[1L], notDue)), failures)
 }
 
 #' Whether one of the copy's failure records concerns a combined results workbook (A108-04): a DA or enrichment table
@@ -905,43 +935,168 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
             list(path = NULL, template = template, templateSource = NULL, bundleError = NULL)
         } else {
             progress(0.5, "Rendering report...")
-            done <- workflowSummaryReportSettings(config, workflowData, paths, omicType, label, description, catFn = catFn)
+            done <- workflowSummaryReportSettings(config, workflowData, paths, omicType, label, description, catFn = catFn,
+                notify = notify)
+            if (is.null(done)) {
+                return(list(path = NULL, template = template, templateSource = templateSource, bundleError = NULL))
+            }
             on.exit(done(), add = TRUE)
             workflowSummaryRenderReport(config, workflowData, paths, omicType, label, template, templateSource, notify,
-                progress, renderFn, exportRecordFn)
+                progress, renderFn, exportRecordFn, noRecord = isTRUE(attr(done, "noRecord")))
         }
     })
 }
 
-#' The settings and the analysis record of the current analysis for a report made without "Save Workflow Arguments". The
-#' record is removed again after the report, so that it does not count as a Save. A failure is logged: the report is then
-#' made from what the project holds.
-#' @return A function that removes what was only there for the report.
+#' The settings and the analysis record of the current analysis for a report made without "Save Workflow Arguments". After
+#' the report the record is removed again, so that it does not count as a Save, and the settings file in the source folder
+#' is put back as it was (or removed, when there was none), so that a later copy does not publish the settings of an
+#' earlier analysis; the publication folder keeps the report's copy. When the settings could not be written, the page
+#' says so and no report is made: it would be made without the current settings. When only the analysis record could not
+#' be made, the report is made without it: the marker `.report_without_record` tells the templates, and the returned
+#' function carries the attribute `noRecord`.
+#' @return A function that removes what was only there for the report, or NULL when the report must not be made.
 #' @noRd
 workflowSummaryReportSettings <- function(config, workflowData, paths, omicType, label, description,
-    createFn = createWorkflowArgsFromConfig, recordFn = writeWorkflowAnalysisRecord, catFn = cat) {
+    createFn = createWorkflowArgsFromConfig, recordFn = writeWorkflowAnalysisRecord, catFn = cat,
+    notify = function(...) NULL) {
     nothing <- function() invisible(NULL)
     manager <- workflowData$state_manager
     if (!usesWorkflowReferenceStates(manager) || is.null(paths$source_dir)) return(nothing)
     record <- file.path(paths$source_dir, "analysis_record.json")
     # A record here is a Save's, and the guards above have accepted it as current.
     if (file.exists(record)) return(nothing)
+    own <- file.path(paths$source_dir, "study_parameters.txt")
+    earlier <- if (file.exists(own)) tempfile("study-parameters-")
+    if (!is.null(earlier) && !file.copy(own, earlier, copy.date = TRUE)) earlier <- NA_character_
+    written <- FALSE
+    noRecord <- FALSE
+    marker <- file.path(paths$source_dir, ".report_without_record")
     tryCatch({
         state <- workflowSummaryFinalState(config, workflowData, omicType, catFn)
         settings <- createFn(workflow_name = label, description = description, source_dir_path = paths$source_dir,
             final_s4_object = state$finalS4Object, contrasts_tbl = state$contrastsTbl, workflow_data = workflowData,
             omic_type = omicType)
-        if (workflowSummaryRecords(config, workflowData)) recordFn(manager, record)
+        if (workflowSummaryRecords(config, workflowData)) {
+            tryCatch(recordFn(manager, record), error = function(e) {
+                logger::log_warn(logger::skip_formatter(paste("The analysis record for the report was not made:",
+                    cli::ansi_strip(conditionMessage(e)))))
+                unlink(record) # a part-written record is not a record
+                noRecord <<- TRUE
+                file.create(marker)
+            })
+        }
+        written <- TRUE
         # The copy of the settings in the publication folder is the one of the report.
         copied <- paths$study_report_dir %||% file.path(paths$results_summary_dir %||% "", "Study_report")
         if (is.character(settings) && file.exists(settings) && dir.exists(copied)) {
-            file.copy(settings, file.path(copied, "study_parameters.txt"), overwrite = TRUE)
+            if (isTRUE(file.copy(settings, file.path(copied, "study_parameters.txt"), overwrite = TRUE))) {
+                workflowSummaryNoteReportSettings(manager, paths$source_dir, file.path(copied, "study_parameters.txt"))
+            }
         }
     }, error = function(e) {
         logger::log_warn(logger::skip_formatter(paste("Settings for the report not written:",
             cli::ansi_strip(conditionMessage(e)))))
     })
-    function() unlink(record)
+    restore <- function() {
+        unlink(c(record, marker))
+        if (is.null(earlier)) {
+            unlink(own)
+        } else if (!is.na(earlier)) {
+            if (!identical(unname(tools::md5sum(earlier)), unname(tools::md5sum(own)))) {
+                suppressWarnings(file.copy(earlier, own, overwrite = TRUE, copy.date = TRUE))
+            }
+            unlink(earlier)
+        }
+        invisible(NULL)
+    }
+    if (written && (!file.exists(own) || workflowSummaryFileWritable(own))) {
+        if (noRecord) attr(restore, "noRecord") <- TRUE
+        return(restore)
+    }
+    restore()
+    # R's message is in the session's language: the file itself is asked whether it can be written. The message itself
+    # is in the log.
+    notify(paste("The report was not made:", if (!workflowSummaryFileWritable(own)) {
+        paste0("the settings file study_parameters.txt in ", paths$source_dir, " could not be written. If it is open ",
+            "in another program, close it and make the report again.")
+    } else {
+        paste("the current settings could not be written.", workflowSummaryFailureHint())
+    }), "error", NULL)
+    NULL
+}
+
+#' The line a report made without its analysis record carries at its top, and the page shows. DRAFT WORDING FOR THE OWNER.
+#' @noRd
+workflowSummaryNoRecordText <- function() paste("This report was made without the analysis record, because the record",
+    "could not be made. Some settings are given as not recorded: check them against study_parameters.txt.")
+
+#' Whether a new file can be written in a folder (a test file, removed at once).
+#' @noRd
+workflowSummaryFolderWritable <- function(folder) {
+    probe <- tempfile(".write-test-", tmpdir = folder)
+    written <- suppressWarnings(file.create(probe))
+    if (written) unlink(probe)
+    written
+}
+
+#' Put one bold line at the top of a Word report. Whatever the template, also a project's own copy of an older one.
+#' @param path The report. @param note The line.
+#' @return TRUE when added; FALSE for a file that is not a Word report.
+#' @noRd
+workflowSummaryAddReportNote <- function(path, note) {
+    if (!grepl("[.]docx$", path, ignore.case = TRUE)) return(FALSE)
+    folder <- tempfile("report-note-")
+    on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+    utils::unzip(path, exdir = folder)
+    part <- file.path(folder, "word", "document.xml")
+    if (!file.exists(part)) return(FALSE)
+    text <- paste(readLines(part, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+    escaped <- gsub("<", "&lt;", gsub("&", "&amp;", note, fixed = TRUE), fixed = TRUE)
+    paragraph <- paste0('<w:p><w:r><w:rPr><w:b/></w:rPr><w:t xml:space="preserve">', escaped, "</w:t></w:r></w:p>")
+    added <- sub("(<w:body>)", paste0("\\1", paragraph), text)
+    if (identical(added, text)) return(FALSE)
+    writeLines(enc2utf8(added), part, useBytes = TRUE)
+    zip::zip(normalizePath(path), list.files(folder, recursive = TRUE, all.files = TRUE), root = folder)
+    TRUE
+}
+
+#' Note which analysis the settings a report put in the publication folder belong to.
+#' @noRd
+workflowSummaryNoteReportSettings <- function(manager, sourceDir, published) {
+    tryCatch(jsonlite::write_json(list(md5 = unname(tools::md5sum(published)),
+        identity = workflowSummaryCurrentIdentity(manager)), file.path(sourceDir, ".report_settings.json"),
+        auto_unbox = TRUE, digits = I(17), null = "null"), error = function(e) logger::log_warn(logger::skip_formatter(
+            paste("The report's settings could not be noted:", conditionMessage(e)))))
+}
+
+#' The current analysis as `workflowSummarySaveStatus` compares it.
+#' @noRd
+workflowSummaryCurrentIdentity <- function(manager) workflowSummarySaveIdentity(withWorkflowStateScope(manager,
+    function() buildWorkflowAnalysisRecord(manager)))
+
+#' A report's settings held in the publication folder for the current analysis.
+#' @return A function that puts them back after a copy, or NULL when the folder holds none of this analysis.
+#' @noRd
+workflowSummaryHeldReportSettings <- function(manager, paths) {
+    if (!usesWorkflowReferenceStates(manager) || is.null(paths$source_dir)) return(NULL)
+    note <- file.path(paths$source_dir, ".report_settings.json")
+    published <- file.path(paths$study_report_dir %||% file.path(paths$results_summary_dir %||% "", "Study_report"),
+        "study_parameters.txt")
+    if (!file.exists(note) || !file.exists(published)) return(NULL)
+    same <- tryCatch({
+        noted <- jsonlite::read_json(note, simplifyVector = FALSE)
+        identical(noted$md5, unname(tools::md5sum(published))) && identical(workflowSummarySaveIdentity(list(
+            steps = noted$identity$steps, analyses = list(differential_abundance = noted$identity$differential_abundance))),
+            workflowSummaryCurrentIdentity(manager))
+    }, error = function(e) FALSE)
+    if (!same) return(NULL)
+    held <- readBin(published, "raw", file.size(published))
+    function() {
+        dir.create(dirname(published), recursive = TRUE, showWarnings = FALSE)
+        # A file another program holds cannot be put back: the copy's own list of files not copied says so.
+        tryCatch(suppressWarnings(writeBin(held, published)), error = function(e) logger::log_warn(logger::skip_formatter(
+            paste("The report's settings could not be put back in the publication folder:", conditionMessage(e)))))
+    }
 }
 
 #' Whether a rendered report holds the note a template writes in place of a part that failed.
@@ -961,10 +1116,11 @@ workflowSummaryReportHasError <- function(path) {
 #' The render and the record bundle (`renderWorkflowSummaryReport`'s second half).
 #' @noRd
 workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, label, template, templateSource, notify,
-    progress, renderFn, exportRecordFn) {
+    progress, renderFn, exportRecordFn, noRecord = FALSE) {
     bundleError <- NULL
     exportBundle <- function() {
-        if (!workflowSummaryRecords(config, workflowData)) return(invisible(NULL))
+        # Without a record there is nothing to export; the report says so itself.
+        if (noRecord || !workflowSummaryRecords(config, workflowData)) return(invisible(NULL))
         # KIT-031: the analysis record bundle (JSON, Word, Excel) beside the report; a failure is shown and leaves the
         # report as generated (the KIT-029 pattern).
         progress(0.9, "Exporting the analysis record...")
@@ -982,6 +1138,16 @@ workflowSummaryRenderReport <- function(config, workflowData, paths, omicType, l
                 "error", NULL)
             rendered <- NULL
         } else if (!is.null(rendered) && file.exists(rendered)) {
+            if (noRecord) {
+                added <- tryCatch(workflowSummaryAddReportNote(rendered, workflowSummaryNoRecordText()), error = function(e) {
+                    logger::log_warn(logger::skip_formatter(paste("The note on the missing analysis record was not added:",
+                        conditionMessage(e))))
+                    FALSE
+                })
+                notify(paste0(workflowSummaryNoRecordText(), if (!added) " The report file does not carry this line.",
+                    if (!workflowSummaryFolderWritable(paths$source_dir)) paste0(" The folder ", paths$source_dir,
+                        " could not be written to.")), "warning", NULL)
+            }
             if (!isTRUE(config$report$record_after_success)) exportBundle()
             notify("Report generated successfully!", "message", 5)
             if (isTRUE(config$report$record_after_success)) exportBundle()
