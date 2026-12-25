@@ -1,0 +1,30 @@
+{
+  "requested_by": "designio-b: files that use stand-in sessions, after the repair",
+  "label": "designio-m10-files-a35b0151",
+  "package_commit": "a35b0151f81b467c6eede62fb0563b6c2900f5d3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-module-ci-lipid-da.R",
+    "test-module-ci-metab-da.R",
+    "test-omic-da-head-fallback.R",
+    "test-omics-norm-state-guards.R",
+    "test-omic-da-module.R",
+    "test-ux-fix2-design-formula.R",
+    "test-ux-da-enrich-wording-1222.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
