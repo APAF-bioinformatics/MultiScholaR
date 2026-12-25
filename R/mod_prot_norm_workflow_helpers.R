@@ -74,8 +74,6 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
                                              showNotificationFn = shiny::showNotification, messageFn = message) {
   manager <- workflowData$state_manager
   if (!identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")) return(invisible(NULL))
-  # The covariates and the choice of no RUV are refused while a step runs, as every step button is (not queued).
-  if (workflowPressRefused(own = "ruv_covariates")) return(invisible(NULL))
   # KIT-306 (VAL-498): `requested` from the press on (after the correlation precondition, so the design section's input refusals
   # count; the Skip branch resets it); a failure then settles the marker by the head (`settleProtNormRuvRequest`).
   requested <- FALSE
