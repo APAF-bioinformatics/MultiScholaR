@@ -775,11 +775,13 @@ test_that("KIT-266 E20: GUI audit A111-01 on limpa: the final figure has the lay
         flush()
         session$setInputs(apply_ruv_covariates = 1)
         flush()
-        # The correlation re-apply is in flight when the covariates button is pressed.
+        # The covariates button pressed while the correlation re-apply is in flight is refused; pressed again after it, it runs.
         probe$hold <- TRUE
         session$setInputs(apply_correlation_filter = 2)
         session$setInputs(apply_ruv_covariates = 2)
         probe$hold <- FALSE
+        flush()
+        session$setInputs(apply_ruv_covariates = 3)
         flush()
         final$size <- k266PngSize(k266Composite(fixture)[[1L]])
         final$operations <- vapply(probe$actions, `[[`, "", "operation")

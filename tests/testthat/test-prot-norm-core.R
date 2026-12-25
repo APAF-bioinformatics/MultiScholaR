@@ -1745,7 +1745,7 @@ protNormAuditManaged <- function(fixture, probe, drive) {
     invisible(log)
 }
 
-test_that("GUI audit A111-01: a correlation click queued behind a normalisation re-run runs on that re-run's final", {
+test_that("GUI audit A111-01: a correlation click made during a normalisation re-run is refused, then runs on its final", {
     skip_if_not(workflowOwnerCapable())
     fixture <- protNormCoreOwner()
     probe <- new.env()
@@ -1766,13 +1766,19 @@ test_that("GUI audit A111-01: a correlation click queued behind a normalisation 
         probe$hold <- TRUE
         session$setInputs(ruv_mode = "manual")
         session$setInputs(run_normalization = 2)
+        # A press that saves is refused while a saving step runs: it is not queued behind the re-run.
+        log$notes <- character()
         session$setInputs(apply_correlation_filter = 2)
         expect_length(probe$actions, 7L)
+        expect_true(any(grepl("is still running, so nothing was done", log$notes, fixed = TRUE)))
         probe$hold <- FALSE
         for (i in 1:3) {
             session$elapse(100)
             session$flushReact()
         }
+        expect_length(probe$actions, 10L)
+        session$setInputs(apply_correlation_filter = 3)
+        session$flushReact()
         final <- shiny::isolate(norm$ruv_normalized_obj)$entity_id
         expect_false(identical(final, previous))
         expect_identical(vapply(probe$actions, `[[`, "", "operation"), c("normalization-ruv", figures, figures, "pearson-pairs",
@@ -1784,7 +1790,7 @@ test_that("GUI audit A111-01: a correlation click queued behind a normalisation 
     })
 })
 
-test_that("GUI audit A111-01: RUV covariates queued behind a correlation re-apply run on that re-apply's result (DIA_LIMPA)", {
+test_that("GUI audit A111-01: RUV covariates pressed during a correlation re-apply are refused, then run on its result (DIA_LIMPA)", {
     skip_if_not(workflowOwnerCapable())
     skip_if_not_installed("limpa")
     skip_if_not_installed("mixOmics")
@@ -1808,11 +1814,14 @@ test_that("GUI audit A111-01: RUV covariates queued behind a correlation re-appl
         # The correlation re-apply is in flight when the covariates button is pressed.
         probe$hold <- TRUE
         session$setInputs(apply_correlation_filter = 2)
+        # A press that saves is refused while a saving step runs: it is not queued behind the re-apply.
+        log$notes <- character()
         session$setInputs(apply_ruv_covariates = 2)
+        expect_true(any(grepl("is still running, so nothing was done", log$notes, fixed = TRUE)))
         # KIT-122 (re-frozen: the actions' positions and operations only): each step's QC figures are a worker action.
         figures <- "normalization-qc-figures"
         # KIT-266 (declared edit): the pass-through's three actions (the pre figures, the source's, the combined figure)
-        # and the RUV step's combined figure; the re-apply's combined figure runs from its own chain before the waiting
+        # and the RUV step's combined figure; the re-apply's combined figure runs from its own chain before the next
         # covariates press, whose own follows its stage figures: 10 at the hold, 16 in all.
         expect_length(probe$actions, 10L)
         probe$hold <- FALSE
@@ -1820,6 +1829,9 @@ test_that("GUI audit A111-01: RUV covariates queued behind a correlation re-appl
             session$elapse(100)
             session$flushReact()
         }
+        expect_length(probe$actions, 13L)
+        session$setInputs(apply_ruv_covariates = 3)
+        session$flushReact()
         expect_identical(vapply(probe$actions, `[[`, "", "operation"), c(figures, figures, figures, "pearson-pairs",
             "pearson-selection", figures, "protein_ruv_covariates", figures, figures, "pearson-pairs", "pearson-selection",
             figures, figures, "protein_ruv_covariates", figures, figures))

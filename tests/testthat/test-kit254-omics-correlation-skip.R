@@ -531,7 +531,7 @@ for (name in c("lipid", "metab")) {
             info = paste("E12 precondition: the first press held", name, paste(names(m$probe$inputs), collapse = " ")))
         # The second press changes nothing (it was queued before): one run of the filter, and the page says why.
         expect_length(pairs, 1L)
-        expect_true(paste0("[warning] ", workflowBusyTexts()$press) %in% seen$notes, info = paste("E12 notice", name))
+        expect_true(paste0("[warning] ", workflowBusyTexts()$same) %in% seen$notes, info = paste("E12 notice", name))
         kit254ExpectHead(m$fx, "_correlation_filtered", paste("E12", name))
     })
 }

@@ -62,7 +62,20 @@ test_that("Apply, Skip and Reset of proteomics change nothing while a step runs"
     refused(pressed(runProtNormResetObserver(bus(), flags(), list())))
 })
 
-test_that("Finalize QC changes nothing while a step runs, and a second click on it says nothing", {
+test_that("Compute RUV-III Covariates and its choice of no RUV change nothing while a step runs", {
+    workflow <- list(state_manager = c(manager(), workflow_type = "DIA_LIMPA"), config_list = list())
+    ready <- utils::modifyList(flags(), list(correlation_filtering_complete = TRUE))
+    for (mode in c("covariates", "skip")) {
+        press <- function(operation) pressed(runProtNormRuvCovariatesObserver(list(ruv_mode = mode), list(), workflow, ready,
+            list(), "proteomics", "x", touch, touch), operation)
+        refused(press("lipid_log2"))
+        second <- press("protein_ruv_covariates")
+        expect_identical(second$touched, 0L)
+        expect_identical(second$notices, workflowBusyTexts()$same)
+    }
+})
+
+test_that("Finalize QC changes nothing while a step runs, and a second click on it says it is running", {
     testthat::local_mocked_bindings(assertOmicQcHeadNotNormalised = touch, commitWorkflowOmicsStoreStep = touch)
     config <- list(binding = list(binding = list(prefix = "trx")), qc = list())
     refused(pressed(runOmicQcFinalize(bus(), "transcriptomics", NULL, list(), config)))
@@ -72,7 +85,8 @@ test_that("Finalize QC changes nothing while a step runs, and a second click on 
     notices <- character()
     testthat::local_mocked_bindings(showNotification = function(ui, ...) notices <<- c(notices, ui), .package = "shiny")
     shiny::withReactiveDomain(session, runOmicQcFinalize(bus(), "transcriptomics", NULL, list(), config))
-    expect_identical(c(length(notices), touched$count), c(0L, 0L))
+    expect_identical(notices, workflowBusyTexts()$same)
+    expect_identical(touched$count, 0L)
 })
 
 test_that("Revert, the design's imports and Save Design change nothing while a step runs", {
