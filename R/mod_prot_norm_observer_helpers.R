@@ -59,6 +59,7 @@ registerProtNormServerObservers <- function(
   })
 
   observeEventFn(input$run_normalization, {
+    if (workflowPressRefused(own = "^normalization-ruv$")) return(invisible(NULL))
     runNormalizationWorkflowFn(
       input = input,
       workflowData = workflowData,
@@ -199,6 +200,7 @@ registerProtNormServerObservers <- function(
   })
 
   observeEventFn(input$export_filtered_session, {
+    if (workflowPressRefused()) return(invisible(NULL))
     runExportObserverFn(
       input = input,
       workflowData = workflowData,

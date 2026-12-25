@@ -59,6 +59,7 @@ mod_integration_record_server <- function(id, workflow_data, paths, texts = inte
         shiny::observeEvent(workflow_data$integration_results, saved$unsaved <- FALSE, ignoreInit = TRUE)
 
         shiny::observeEvent(input$save, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
             saved$error <- NULL
             manager <- workflow_data$state_manager
             if (is.null(manager) || is.null(workflow_data$integration_model)) {

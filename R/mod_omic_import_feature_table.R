@@ -1132,6 +1132,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             text_cells_read_as_missing = local_data$assay1_import_result$text_cells_read_as_missing)
     }
     shiny::observeEvent(input$process_import, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         stop_with <- function(text) shiny::showNotification(text, type = "error", duration = NULL)
         # Process never does nothing without saying why.
         if (is.null(local_data$assay1_data)) return(stop_with("Choose a file first."))

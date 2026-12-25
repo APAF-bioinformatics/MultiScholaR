@@ -129,6 +129,7 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
       "peptide_checkpoint_typed", chooserDefaultVolumes, "tar")
   }
   shiny::observeEvent(input$save_peptide_checkpoint, {
+    if (workflowPressRefused(session)) return(invisible(NULL))
     tryCatch({
       published <- saveDIAPeptideCheckpoint(workflow_data, session, experiment_paths)
       markSessionExported(workflow_data, session) # G1-36: the checkpoint opens this work again
@@ -167,7 +168,10 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
       logger::log_error(paste("Peptide checkpoint open failed:", conditionMessage(error)))
     })
   }
-  shiny::observeEvent(input$open_peptide_checkpoint, open_checkpoint())
+  shiny::observeEvent(input$open_peptide_checkpoint, {
+    if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
+    open_checkpoint()
+  })
   # The on-disk DIA state manager is attached at import (initializeDIANativeImport, KIT-011); the
   # capacity-trial session of the PERF era is gone.
 

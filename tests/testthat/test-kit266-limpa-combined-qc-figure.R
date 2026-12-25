@@ -601,8 +601,11 @@ test_that("KIT-266 E13 (caption): the limpa template's Figure 1 caption names th
         lines <- readLines(system.file("reports", "proteomics", file, package = "MultiScholaR"), warn = FALSE, encoding = "UTF-8")
         grep("^```\\{r QC_metrics,", lines, value = TRUE)
     }
-    expect_match(caption("DIANN_limpa_report.rmd"), paste0('fig.cap="Figure 1: QC metrics across normalisation stages. On DIA with limpa ',
+    # The filter is named unless the record says it was skipped; then the caption is the plain one.
+    expect_match(caption("DIANN_limpa_report.rmd"), paste0('else "Figure 1: QC metrics across normalisation stages. On DIA with limpa ',
         'the first two columns are before the sample-correlation filter, and a third column, when the figure has one, is after it."'), fixed = TRUE)
+    expect_match(caption("DIANN_limpa_report.rmd"), paste0('fig.cap=if (MultiScholaR:::reportFilterSkipped(get0("report_source_dir", ',
+        'ifnotfound = NULL))) "Figure 1: QC metrics across normalisation stages." else'), fixed = TRUE)
     # The caption names only columns the figure has: it has two or three, never a named left, centre or right one.
     expect_false(grepl("left column|centre column|right column", caption("DIANN_limpa_report.rmd")))
     for (file in c("LFQ_report.rmd", "TMT_report.rmd", "DIANN_report.rmd")) {
@@ -778,11 +781,13 @@ test_that("KIT-266 E20: GUI audit A111-01 on limpa: the final figure has the lay
         flush()
         session$setInputs(apply_ruv_covariates = 1)
         flush()
-        # The correlation re-apply is in flight when the covariates button is pressed.
+        # The covariates button pressed while the correlation re-apply is in flight is refused; pressed again after it, it runs.
         probe$hold <- TRUE
         session$setInputs(apply_correlation_filter = 2)
         session$setInputs(apply_ruv_covariates = 2)
         probe$hold <- FALSE
+        flush()
+        session$setInputs(apply_ruv_covariates = 3)
         flush()
         final$size <- k266PngSize(k266Composite(fixture)[[1L]])
         final$operations <- vapply(probe$actions, `[[`, "", "operation")

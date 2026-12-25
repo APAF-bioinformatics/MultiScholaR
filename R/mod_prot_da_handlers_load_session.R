@@ -434,6 +434,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
     if (file.exists(pointer)) pointer else file.path(experiment_paths$source_dir, "filtered_session_data_latest.rds")
   }
   shiny::observeEvent(input$load_filtered_session, {
+    if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
     if (!is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
     if (is.null(session_chooser) && !upload_arrived()) return(invisible(NULL))
     source_dir <- experiment_paths$source_dir
@@ -447,6 +448,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
   })
   shiny::observeEvent(input$confirm_load_session, {
     shiny::removeModal()
+    if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
     load_session()
   })
 }

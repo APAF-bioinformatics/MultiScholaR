@@ -795,6 +795,7 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
         da_significance_method = if (isTRUE(da$significance_choice)) daSignificanceMethod(input$da_significance_method))
     # KIT-407 (VAL-925): the test of an omic that offers the choice (a setting only then, so the other omics' are as they were).
     if (isTRUE(da$test_choice)) settings$da_test <- daTestMethod(input$da_test)
+    if (workflowPressRefused(shiny::getDefaultReactiveDomain(), own = "(^|[_-])da([_-]|$)")) return(invisible(NULL))
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     omicDaForgetNotTested(session)
     data <- omicDaRunData(tab, workflowData, da, binding)
@@ -1062,6 +1063,7 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
         TRUE
     }
     shiny::observeEvent(input$load_filtered_session, {
+        if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
         choice <- chosen()
         # KIT-380: a refused typed path loads nothing.
         if (!isTRUE(choice$ok)) return(invisible(NULL))
@@ -1087,6 +1089,7 @@ registerOmicDaSessionLoad <- function(input, session, workflowData, tab, experim
     })
     shiny::observeEvent(input$confirm_load_session, {
         shiny::removeModal()
+        if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
         if (identical(load(asked$path)$status, "success")) clearOmicDaResults(workflowData, tab, da)
     })
 }

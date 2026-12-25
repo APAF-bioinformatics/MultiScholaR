@@ -205,12 +205,14 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
 
     shiny::observeEvent(input$save_workflow_args, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         shiny::req(input$experiment_label)
         omicSummarySave(output, values, input$experiment_label, input$description, projectDirs, omicType, workflowData,
             config)
     })
 
     shiny::observeEvent(input$copy_to_publication, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         shiny::req(input$experiment_label)
         copied_result <- omicSummaryCopy(output, values, input$experiment_label, input$description, projectDirs, omicType,
             workflowData, config)
@@ -219,6 +221,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     }, ignoreInit = TRUE)
 
     shiny::observeEvent(input$generate_report, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         # KIT-212 (K212-I02): a DA run since the last Copy makes the copied files another analysis's; Copy is asked for again.
         if (isTRUE(values$files_copied) && !identical(copied$da, omicSummaryDaReference(workflowData))) values$files_copied <- FALSE
         # KIT-101 F-11: a refused report says why before the gate stops it.
@@ -240,6 +243,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
 
     shiny::observeEvent(input$push_to_github, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         # KIT-245 (b), audit I04: the installed application offers no push, whatever inputs a client sends.
         if (nzchar(Sys.getenv("MSR_BUNDLE"))) return(invisible(NULL))
         shiny::req(input$enable_github, input$github_org, input$github_email, input$github_username, input$project_id)
@@ -250,6 +254,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
 
     shiny::observeEvent(input$export_session_state, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         if (!nzchar(input$experiment_label %||% "")) {
             output$export_state_status <- shiny::renderText("Enter an experiment label before exporting the session state.")
             return(invisible(NULL))
@@ -341,17 +346,18 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     copied <- shiny::withProgress(message = "Copying files to publication directory...",
         copyWorkflowSummaryResults(config, workflowData, projectDirs, omicType, label, description,
             argsSaved = values$workflow_args_saved, notify = omicSummaryNotify))
+    retired <- omicSummaryRetireReport(output, values)
     if (!is.null(copied$error)) {
         # An earlier copy of this session does not stand for this one: the report is asked for after a copy that works.
         values$files_copied <- FALSE
-        output$copy_status <- shiny::renderText(paste("Error:", copied$error))
+        output$copy_status <- shiny::renderText(paste(c(paste("Error:", copied$error), retired), collapse = "\n"))
         return(invisible(copied))
     }
     values$files_copied <- TRUE
     values$files_copied_status <- omicSummaryCopyStatusWord(copied)
     # What the copy lacks because it was never made, which is not a failed file.
-    status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType)),
-        collapse = "\n")
+    status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType),
+        retired), collapse = "\n")
     output$copy_status <- shiny::renderText(status)
     saved <- omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]])
     output$session_summary <- shiny::renderText({
@@ -363,6 +369,20 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
         )
     })
     invisible(copied)
+}
+
+#' A report made before a copy belongs to what that copy replaces: the copy moves the publication directory to a backup
+#' folder, and may follow a new analysis. Its download button goes, and the copy status asks for the report again.
+#' @return NULL without an earlier report; else one line for the copy status.
+#' @noRd
+omicSummaryRetireReport <- function(output, values) {
+    path <- values$report_path
+    if (is.null(path)) return(NULL)
+    values$report_path <- NULL
+    output$report_ready <- shiny::reactive({ FALSE })
+    shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
+    paste0(if (!file.exists(path)) "The report made before this copy is now in the backup folder of the earlier results. ",
+        "Generate the report again.")
 }
 
 #' KIT-339 (T05): the files that could not be copied, counted and named (DRAFT wording).
@@ -515,6 +535,7 @@ registerOmicSummaryExportStep <- function(input, output, session, step, workflow
             selected = choice$selected), if (!available) do.call(shiny::helpText, as.list(choice$unavailable)))
     })
     shiny::observeEvent(input[[step$button$input]], {
+        if (workflowPressRefused(session, own = "_export$")) return(invisible(NULL))
         shiny::req(workflowData$state_manager)
         runWorkflowSummaryExportStep(step, workflowData, experimentPaths, input[[choice$input]] %||% choice$selected,
             done = shown, binding = omicGuiConfig(omicType)$binding$binding, failed = function(error) {

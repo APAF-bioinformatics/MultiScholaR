@@ -1027,9 +1027,12 @@ askOmicDaSessionReplace <- function(session, message, load, replaces = TRUE) {
     previous <- session$userData$session_replace_observer
     if (!is.null(previous)) previous$destroy()
     session$userData$session_replace_observer <- shiny::observeEvent(session$input$confirm_replace_session, {
+        # A refused press leaves the question open, so this goes only once the press is taken.
+        if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
+        session$userData$session_replace_observer$destroy()
         shiny::removeModal()
         load()
-    }, ignoreInit = TRUE, once = TRUE)
+    }, ignoreInit = TRUE)
     shiny::showModal(shiny::modalDialog(
         title = if (replaces) "Replace this project's files?" else "Load this session?", shiny::tags$p(message),
         footer = shiny::tagList(shiny::modalButton("Cancel"),

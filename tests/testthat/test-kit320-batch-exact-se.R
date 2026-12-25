@@ -522,3 +522,43 @@ test_that("G2 the label and the limpa report sentence", {
         outcomes = list(ruv_se_method = "exact_per_comparison")))), record_path, auto_unbox = TRUE)
     expect_identical(workflowRecordReportParameters(record_path, list(), list())$ruvcov_se_method, "exact_per_comparison")
 })
+
+# The record's formula is the one the test fitted, and the settings file says nothing of a differential model before one ran.
+for (omic in c("lipidomics", "metabolomics")) {
+    test_that(paste(omic, "records the fitted formula: batch alone, batch with a factor, no batch"), {
+        skip_if_not_installed("ruv")
+        env <- environment()
+        binding <- omicsDeclarationBindings()[[omic]]
+        term <- "The batch entered in the design is a term of the differential model."
+        record_of <- function(fixture) {
+            json <- file.path(withr::local_tempdir(.local_envir = env), "analysis_record.json")
+            writeWorkflowAnalysisRecord(fixture$owner, json)
+            jsonlite::read_json(json, simplifyVector = FALSE)
+        }
+        cases <- list(
+            alone = list(parameters = kit320BatchParameters, formula = "~ 0 + group + batch", batch = TRUE),
+            factor = list(parameters = utils::modifyList(kit320BatchParameters, list(ruv_design = "groups_all_features_batch",
+                ruv_k = 1L, ruv_k_rule = "user")), formula = "~ 0 + group + batch", batch = TRUE),
+            none = list(parameters = list(ruv_design = "none", ruv_grouping_variable = "group", ruv_k = NULL, ruv_k_rule = NULL,
+                ruv_k_seed = NULL), formula = "~ 0 + group", batch = FALSE))
+        for (name in names(cases)) {
+            case <- cases[[name]]
+            info <- paste(omic, name)
+            fixture <- kit320OwnerFixture(omic, env)
+            ruv <- kit320Quiet(runWorkflowOmicsReferenceRuv(binding, fixture$owner, case$parameters, list()))
+            before <- paste(workflowRuvDesignStudyLines(record_of(fixture)), collapse = "\n")
+            expect_no_match(before, term, fixed = TRUE, info = info)
+            expect_no_match(before, "in the differential model fitted", fixed = TRUE, info = info)
+            kit320Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, fixture$owner, ruv$reference, kit320DaSettings, fixture$contrasts))
+            record <- record_of(fixture)
+            model <- record$analyses$differential_abundance$model
+            expect_identical(model$formula_used, case$formula, info = info)
+            after <- paste(workflowRuvDesignStudyLines(record), collapse = "\n")
+            expect_identical(grepl(term, after, fixed = TRUE), case$batch, info = info)
+            # the report prints the recorded formula once, and an older record (without the batch in it) reads the same
+            declared <- reportDeclaredRuv(record$steps, model)
+            expect_identical(reportBatchFormula(model$formula_used, declared), case$formula, info = info)
+            expect_identical(reportBatchFormula("~ 0 + group", declared), case$formula, info = info)
+        }
+    })
+}

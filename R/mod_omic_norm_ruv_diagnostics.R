@@ -774,8 +774,8 @@ requestOmicNormRuvDiagnostics <- function(stage, route, workflowData, normData, 
     dropped <- function() normData$ruv_diagnostics_head <- NULL
     runner <- route$runner()
     if (!is.null(runner)) {
-        runner$run(lapply(parts, function(part) omicsManagedProduct(route$operation, request(part),
-            function(result) deliver(result$display))), failed = failed, dropped = dropped)
+        runner$run(workflowPictureActions(lapply(parts, function(part) omicsManagedProduct(route$operation, request(part),
+            function(result) deliver(result$display)))), failed = failed, dropped = dropped)
         return(invisible(TRUE))
     }
     compute <- function(parts) for (part in parts) tryCatch({

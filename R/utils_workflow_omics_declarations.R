@@ -1998,6 +1998,7 @@ omicsDaOperation <- function(binding) {
         product_type = paste0(binding$prefix, "-da-references"), output_class = NULL,
         fixed = list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
+            fitted_args <- object@args
             result <- binding$run_da(object, parameters)
             labels_record <- omicsDesignLabelsRecord(object@design_matrix, parameters$formula)
             object <- NULL
@@ -2021,7 +2022,7 @@ omicsDaOperation <- function(binding) {
             # KIT-128: the assays the kernel could not compute, as it names them.
             if (length(result$failed_assays)) accepted$failed_assays <- result$failed_assays
             # KIT-201 (D3): the TREAT moderation the DA ran under (the replay rule marker).
-            accepted$model <- c(list(model = "limma", formula_used = parameters$formula, eBayes_trend = TRUE,
+            accepted$model <- c(list(model = "limma", formula_used = omicsDaFittedFormula(parameters$formula, fitted_args), eBayes_trend = TRUE,
                 eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)), workflowTreatModerationRecord(),
                 labels_record,
                 omicsDaBlockRecord(list(list(
@@ -2033,6 +2034,15 @@ omicsDaOperation <- function(binding) {
                     })))))
             accepted
         })
+}
+
+#' The model formula the lipid and metabolite test fits: the formula as typed, and the batch where the state's RUV
+#' declaration carries it (a batch design, or an earlier approach with a declared batch), named once.
+#' @param formula The typed formula. @param args The tested state's `args`.
+#' @noRd
+omicsDaFittedFormula <- function(formula, args) {
+    batch <- args$ruvFactorsDeclaration$ruv_batch_column %||% args$ruvBatchDeclaration$ruv_batch_column
+    if (is.null(batch)) formula else protRuvBatchFormula(formula, batch)
 }
 
 #' The DA model record's replicate fields (KIT-128), as the proteomics record names them: `block_reason` (the rule's
@@ -2773,6 +2783,11 @@ runWorkflowOmicsReferenceOperation <- function(manager, declaration, parameters,
         run <- runSavedOperation(manager, declaration, source, parameters, dependencies)
         final <- workflowCheckpointFromSource(readWorkflowStateMetadata(manager, run$value$final)$data, run, source)
         final$products[[paste0(declaration$name, "_science")]] <- run$reference
+        # A result saved for the same input values is reused with the record of the run that computed it, so the state
+        # this run was made from, and what that was made from, are recorded too (a second identical normalisation,
+        # KIT-194's guard).
+        final$dependencies <- unique(c(final$dependencies, readWorkflowStateMetadata(manager, source)$data$dependencies,
+            list(source)))
         commitWorkflowReferenceState(manager, state_name, final, config, description)
         list(run = run, reference = getWorkflowStateReference(manager), value = run$value,
             object = if (hydrate) manager$getState(state_name) else NULL)
@@ -3424,7 +3439,8 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
     # KIT-095: the model record is the binding's (`da_model`); lipid and metab keep the limma one.
     # KIT-201 (D3): lipid and metab also record the TREAT moderation the DA ran under (the replay rule marker).
     model <- if (is.function(binding$da_model)) binding$da_model(parameters) else c(list(model = "limma",
-        formula_used = parameters$formula, eBayes_trend = TRUE, eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)),
+        formula_used = omicsDaFittedFormula(parameters$formula, readWorkflowStateMetadata(manager, source)$data$slots$args),
+        eBayes_trend = TRUE, eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)),
         workflowTreatModerationRecord())
     # Transcriptomics derives its own model (`da_model`); its batch was a label already.
     if (!is.function(binding$da_model)) model <- c(model, omicsDesignLabelsRecord(metadata$design_matrix, parameters$formula))

@@ -533,6 +533,7 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
         importDir()
     })
     shiny::observeEvent(input$confirm_import, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         # KIT-380: the box's text is read when Import is clicked, so a path pasted in the same moment is the one used.
         if (testMode) shiny::req(input$import_dir) else if (!isTRUE(syncTypedDir())) return(invisible(NULL))
         importPath <- importDir()
@@ -635,6 +636,7 @@ showOmicsDesignFileChoice <- function(session, importPath, candidates) {
 registerOmicsDesignFileChoice <- function(input, session, workflow_data, experiment_paths, qc_trigger, config,
                                           design_imported = NULL) {
     shiny::observeEvent(input$confirm_design_file, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         shiny::req(input$design_choice_dir, input$design_file_choice)
         shiny::removeModal()
         runOmicsDesignOnlyImport(workflow_data, experiment_paths, input$design_choice_dir, qc_trigger, config, session,
