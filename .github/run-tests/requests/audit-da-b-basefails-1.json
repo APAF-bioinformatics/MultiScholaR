@@ -1,0 +1,33 @@
+{
+ "requested_by": "Audit of the differential analysis repairs, second round: every test file at the head",
+ "label": "audit-da-b-basefails-1",
+ "package_commit": "47ae2d9bbb70fa5ec422e56ed3f0895a8d59f1f5",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit214-sample-columns.R",
+  "test-workflow-ruv-pearson-diagnostic.R",
+  "test-general-filemgmt-load-dependencies-shared.R",
+  "test-workflow-gui-diagnostic.R",
+  "test-kit202-intensity-filter-samples.R",
+  "test-optional-packages.R",
+  "test-workflow-sleep-guard.R",
+  "test-workflow-checkpoint-harness.R",
+  "test-workflow-perf101-diagnostic.R",
+  "test-workflow-saved-exports.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
