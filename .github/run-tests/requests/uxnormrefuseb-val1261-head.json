@@ -1,0 +1,23 @@
+{
+  "requested_by": "UX normrefuse-b VAL-1261: head side (fail-first and one-Apply fingerprint)",
+  "label": "uxnormrefuseb-val1261-head",
+  "package_commit": "56e81b0181cd1b5ac3b082bbdf6ba923d23f3a3c",
+  "base_commit": "none",
+  "tools_ref": "56e81b0181cd1b5ac3b082bbdf6ba923d23f3a3c",
+  "tests": [
+    "test-omics-norm-state-guards.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
