@@ -326,6 +326,16 @@ run_case <- function() {
       if (argument == "report") step("save design after refusal", { save_design(x, "refused"); state_check(x, "design-after-refusal") })
       step("still save", summarise(x, "still", TRUE)); step("still da", analyse(x, "still")); step("still summary", summarise(x, "still2", FALSE)); da_tables(x, "still")
     },
+    "audit-figures" = {
+      pca <- function(label) {
+        go(x, tabs$norm); js(x, "(function(){var a=Array.from(document.querySelectorAll('a[data-toggle=tab],a[data-bs-toggle=tab]')).filter(function(a){return a.checkVisibility()&&a.innerText.trim()==='PCA';})[0];if(a){a.click();}return !!a;})()")
+        settle(x, 60, 8000); shot(x, paste0(label, "-pca"), paste("the PCA tab,", label))
+      }
+      first_run(x, "first", "skip", FALSE); boxes(x, "first"); pca("first")
+      step("undo", { for (i in 1:3) { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), paste("undo", i)) } }); probe(x, "undone")
+      boxes(x, "after-import"); pca("undone")
+      step("second import", second_import(x, "other")); probe(x, "imported"); boxes(x, "redo"); pca("imported")
+    },
     "audit-load" = {
       first_run(x, "first", "skip", FALSE)
       if (grepl("undo", argument)) step("undo", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo_until(x, id("qc", last_qc[[3L]]), last_qc[[4L]], "undo", 6L) })
