@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audm-prot-dia-relabel",
+  "label": "audm-prot-dia-relabel",
+  "package_commit": "6370cef0365e0220ba14bcd95d1c8e064a02b0ae",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUH": "proteomics:prot_dia:relabel",
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
