@@ -59,6 +59,10 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) for
     file.create(Sys.getenv("UXB1_VERSION"))
     .uxb_session(project, function(app) {
       .uxb_prepare(project, app)
+      .uxb_run(project, app, .uxb_last)
+      # what v0.9.2 itself gave for the two formulas
+      cat("UXB1", app$label, "old app's values of the two formulas equal:",
+        isTRUE(all.equal(project$results[[.uxb_first]], project$results[[.uxb_last]], check.attributes = FALSE)), "\n")
       .uxb_summary(project, app)
     }, old = TRUE)
     version <- readLines(Sys.getenv("UXB1_VERSION"))
@@ -73,7 +77,7 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) for
       cat("UXB1", app$label, "published design equals fitted:", identical(published, project$fitted), "|",
         paste(names(published), published, sep = "=", collapse = " "), "\n")
       expect_identical(published, project$fitted)
-      .uxb_check(project, app, .uxb_first)
+      .uxb_check(project, app, .uxb_last)
     })
   })
 })
