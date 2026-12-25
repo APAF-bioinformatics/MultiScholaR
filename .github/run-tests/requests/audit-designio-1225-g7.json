@@ -1,0 +1,25 @@
+{
+ "requested_by": "Independent seventh check: a project of v0.9.2 whose sample names were exchanged after the session, analysed again; staging, for comparison",
+ "label": "audit-designio-1225-g7",
+ "package_commit": "8cc590a1df6ce36b71ff335f0e1555690d4015dc",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr11-exch-dia.R",
+  "test-e2e-apr11-exch-lfq.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
