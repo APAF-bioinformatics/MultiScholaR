@@ -1,0 +1,31 @@
+{
+ "requested_by": "coordinator: download wait in the browser test helper",
+ "label": "merged-1225-m5",
+ "package_commit": "dd083a42220fec6888dc33f979b6925cbee77bde",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-browser-harness.R",
+  "test-e2e-metabolomics-lc-gc.R",
+  "test-e2e-lipidomics-canonical.R",
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-proteomics-dia-limpa.R",
+  "test-e2e-proteomics-enrichment.R",
+  "test-e2e-trx-journey.R",
+  "test-e2e-ux-export-buttons.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
