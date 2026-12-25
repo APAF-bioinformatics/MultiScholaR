@@ -1,0 +1,21 @@
+{
+  "requested_by": "UX normrefuse-b: queue-gap tests; head column = 8c87e71f (fail-first), base column = repaired",
+  "label": "uxnormrefuseb-gap2-failfirst",
+  "package_commit": "7cac258a02ca38fdc57a89dbeaaae418f53f0e43",
+  "base_commit": "ee84b1859880e9573887cdc6888f48b9a5c33bdd",
+  "tools_ref": "7cac258a02ca38fdc57a89dbeaaae418f53f0e43",
+  "tests": [
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
