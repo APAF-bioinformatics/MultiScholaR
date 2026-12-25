@@ -1,0 +1,22 @@
+{
+  "requested_by": "Re-audit of sample types: the Save question (probe printed nothing before)",
+  "label": "auditsrb-dialog-793c8bb58",
+  "package_commit": "793c8bb580445c651419206b9897ac08890d3b24",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-srb-builder.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
