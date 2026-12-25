@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX normrefuse-c: the press-refused file after the test repairs",
+ "label": "uxnormrefusec-press-1226",
+ "package_commit": "1eb43393731985a9ac4b5b5e0cb938a7b76b9d70",
+ "base_commit": "none",
+ "tools_ref": "1eb43393731985a9ac4b5b5e0cb938a7b76b9d70",
+ "tests": [
+  "test-ux-normrefuse-press-refused.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
