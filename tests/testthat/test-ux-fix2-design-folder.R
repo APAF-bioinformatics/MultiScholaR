@@ -687,3 +687,25 @@ test_that("a cut-off design save is reported as put back only for files that wer
   expect_false(isTRUE(recovered))
   expect_match(attr(recovered, "unfinished"), "no earlier design files")
 })
+
+test_that("a run of the formula config.ini already holds records when, in a project of an earlier version", {
+  folder <- withr::local_tempdir()
+  path <- file.path(folder, "config.ini")
+  archived <- withr::local_tempfile()
+  first <- "~ 0 + group + replicates"
+  writeLines(c("[deAnalysisParameters]", paste("formula_string =", first)), path)
+  file.copy(path, archived)
+  saved <- list(export_timestamp = Sys.time() - 60, da_ui_params = list(q_value_threshold = 0.05),
+    config_list = list(deAnalysisParameters = list(formula_string = first)))
+  args <- list(daAnalysisUI = list(formula_string = "~ 0 + group"))
+  bus <- new.env()
+  bus$config_list <- saved$config_list
+  recordFittedDaFormula(bus, folder, first)
+  expect_false(is.null(readOmicsDaFormulaTime(folder)))
+  expect_identical(reopenedProtDaFormula(saved, args, folder)$formula, first)
+  # the session of that version still opens beside the file, and a second run of it leaves the file as it is
+  expect_true(diaNativeFormulaOnlyChange(archived, path))
+  before <- readLines(path)
+  recordFittedDaFormula(bus, folder, first)
+  expect_identical(readLines(path), before)
+})

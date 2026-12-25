@@ -202,7 +202,13 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
   if (entered || is.null(saved)) return(invisible(FALSE))
   # A column the save works out again; the page does not show it.
   saved$design_matrix$tech_rep_group <- NULL
-  if (!is.null(adapter$read_data(state$data_cln))) {
+  # Data imported before the session was loaded were replaced by it and can no longer be read: the page holds none.
+  held <- tryCatch(adapter$read_data(state$data_cln), saved_entity_scope = function(e) {
+    state$data_cln(NULL)
+    if (is.function(state$sample_names)) state$sample_names(NULL)
+    NULL
+  })
+  if (!is.null(held)) {
     refused <- resetOmicsDesignBuilder("last_save", imported, saved, state, adapter, updateFormula)
     if (is.character(refused)) {
       notify(sub("The last save was not restored:", "The saved design was not filled in:", refused, fixed = TRUE),
