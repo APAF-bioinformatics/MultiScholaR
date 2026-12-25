@@ -1,0 +1,19 @@
+{
+  "requested_by": "Re-check of the session repairs: new imports and second runs after a load; synthetic data",
+  "label": "auc4-chooser-metab",
+  "package_commit": "bb362f90db0b5eed045012061c3a077b6efd5e76",
+  "base_commit": "none",
+  "tests": [
+    "test-zz5-chooser-metab.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  }
+}
