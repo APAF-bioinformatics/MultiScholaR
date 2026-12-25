@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: the same lanes on the previous head, fail-first",
+  "label": "uxfix2-design-e-datesff2",
+  "package_commit": "846311e80aa1662b131fb5226f4a92cfb996d26e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-dates.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-dates.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: corrected design with dates app lanes on design-e",
+  "label": "uxfix2-design-e-dates2",
+  "package_commit": "2d7ee04766353c553176879aaac5958d77dc0510",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-dates.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-dates.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
