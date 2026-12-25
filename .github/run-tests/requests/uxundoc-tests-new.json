@@ -1,0 +1,31 @@
+{
+ "requested_by": "UX repair lane undo, re-audit repairs",
+ "label": "undo-c: new tests on the head",
+ "package_commit": "0790a3ee8310c92b1d832ffc895510508c0d4f7f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-undo-1224c.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
