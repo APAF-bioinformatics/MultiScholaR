@@ -1,0 +1,64 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: r3base-unreadable",
+  "package_commit": "ae28c3da3895ad165c43dd793278a5fdaf53649f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-unreadable",
+        "metab_lc",
+        "binary"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-unreadable-metab_lc-binary"
+      },
+      "out": "ux-out/audit-unreadable-metab_lc-binary",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 20
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-unreadable",
+        "metab_lc",
+        "xlsx"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-unreadable-metab_lc-xlsx"
+      },
+      "out": "ux-out/audit-unreadable-metab_lc-xlsx",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 20
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-unreadable",
+        "metab_lc",
+        "latin1"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-unreadable-metab_lc-latin1"
+      },
+      "out": "ux-out/audit-unreadable-metab_lc-latin1",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
