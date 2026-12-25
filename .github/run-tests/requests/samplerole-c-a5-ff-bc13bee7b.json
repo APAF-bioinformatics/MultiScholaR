@@ -1,0 +1,25 @@
+{
+  "requested_by": "qcrules agent: fifth audit",
+  "label": "samplerole c a5 ff bc13bee7b",
+  "package_commit": "bc13bee7b0bf5f111f952cb8ae35bdf0fc917333",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit368-builder-adopts-import.R",
+    "test-ux-g130-sample-role.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
