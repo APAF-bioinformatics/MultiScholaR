@@ -426,7 +426,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
         }, height = function() {
             table <- if (!is.null(state$run)) integrationEnrichmentPlotTable(state$run$run$value)
             as.integer(72 * integrationEnrichmentPlotHeight(if (is.null(table)) 0L else nrow(table)))
-        }, alt = texts[["enrich_plot_heading"]])
+        })
         shiny::observeEvent(input$save, {
             if (workflowPressRefused(session)) return(invisible(NULL))
             state$saved <- NULL
