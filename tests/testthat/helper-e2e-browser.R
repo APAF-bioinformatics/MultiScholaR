@@ -2158,6 +2158,9 @@ e2e_get_download <- function(
     filename = NULL,
     ...
 ) {
+  # The button is shown before Shiny gives it an address; until then a download has nothing to ask for.
+  e2e_wait_for_js(driver, sprintf("(document.getElementById(%s) || {}).href ? true : false",
+    encodeString(output_id, quote = '"')), timeout = 30000L)
   path <- e2e_call_driver_method(driver, "get_download", output_id, ...)
   if (is.null(filename)) {
     return(path)
