@@ -1,5 +1,6 @@
 # AUDIT PROBE (branches audit-designio-1225*, never merged): helpers copied from the lane's two app tests, and the auditor's own.
 .uxm_formula <- "~ 0 + group + batch"
+.apr_no_uniprot <- FALSE
 .uxm_said <- function(app, when) {
   said <- app$driver$get_js(paste0("Array.from(document.querySelectorAll('.shiny-notification, .modal-body, ",
     "[id$=summary-session_summary]')).map(function(e) { return e.innerText; }).join(' | ')"))
@@ -638,7 +639,7 @@
 .apr_start <- function(case_id, omic, lane_id, envir = parent.frame()) {
   app <- .uxd_start(case_id, omic, envir); app$lane_id <- lane_id
   app$base <- dirname(dirname(app$source_dir)); app$paths <- list(source_dir = app$source_dir, results_dir = file.path(app$base, "results", omic), base_dir = app$base)
-  if (identical(omic, "proteomics")) { p <- .apr_prot_paths(app); app$paths <- p; guiEntryInstallUniprotCache(p) }
+  if (identical(omic, "proteomics")) { p <- .apr_prot_paths(app); app$paths <- p; if (!isTRUE(.apr_no_uniprot)) guiEntryInstallUniprotCache(p) }
   app
 }
 .apr_data <- function(app, lane) {
@@ -1145,11 +1146,11 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
   b <- .apr_reopen(s, "-open"); on.exit(e2e_stop_driver(b$driver), add = TRUE); .apr_step(b, "open", { Sys.sleep(5); e2e_wait_for_idle(b$driver, timeout = 120000L); .uxd_tab(b); .apr_said(b, "after opening"); cat("APR", b$label, "files that differ from the earlier set:", paste(.apr_differs(m, .apr_md5(b$source_dir)), collapse = ", "), "| left:", paste(list.files(b$source_dir, "^design-write|control_list"), collapse = ", "), "\n"); .apr_try_import(b, b$source_dir); cat("APR", b$label, "page:", .apr_page(b), "\n") }); expect_true(TRUE)
 })
 # Q2: the protein intensity filter is undone and applied with other limits after the export; the design is saved unchanged; the first session is loaded
-.apr_case_qc <- function(lane_id) test_that(paste("APRC", lane_id), {
-  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin("APRC", lane_id, environment()); s <- list(); d <- a$driver; qc <- function(i) e2e_input_id("proteomics", "qc", i)
+.apr_case_qc <- function(lane_id) test_that(paste("APRC2", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin("APRC2", lane_id, environment()); s <- list(); d <- a$driver; qc <- function(i) e2e_input_id("proteomics", "qc", i)
   e2e_with_failure_artifacts(d, a$label, {
     .apr_data(a, lane); .uxd_design(a, lane); .uxd_save(a); .apr_qc_norm(a); .apr_step(a, "undo and apply again", { e2e_switch_workflow_tab(d, "proteomics", "quality_control")
-      for (x in list(c("Protein Replicate Filter", "replicate_filter-revert_protein_replicate_filter"), c("Protein Replicate Filter", "replicate_filter-revert_protein_replicate_filter"), c("Duplicate Removal", "duplicate_removal-revert_duplicate_removal"), c("Protein Intensity Filter", "intensity_filter-revert_protein_intensity_filter"))) { e2e_set_input_and_idle(d, qc("protein_qc-protein_filter_tabs"), x[[1L]], timeout = 60000L); e2e_click_input_id(d, qc(paste0("protein_qc-", x[[2L]])), timeout = 60000L); Sys.sleep(4); e2e_wait_for_idle(d, timeout = 120000L); d$get_js("(function(){var b=document.querySelector('.modal.in .modal-footer .btn-primary, .modal.show .modal-footer .btn-primary, .modal.in .modal-footer .btn-warning, .modal.show .modal-footer .btn-warning, .modal.in .modal-footer .btn-danger, .modal.show .modal-footer .btn-danger'); if(b) b.click(); return !!b;})()"); Sys.sleep(4); e2e_wait_for_idle(d, timeout = 120000L); .apr_heard(a, x[[1L]]) }
+      for (x in list(c("Protein Replicate Filter", "replicate_filter-revert_protein_replicate_filter"), c("Protein Replicate Filter", "replicate_filter-revert_protein_replicate_filter"), c("Duplicate Removal", "duplicate_removal-revert_duplicate_removal"), c("Protein Intensity Filter", "intensity_filter-revert_protein_intensity_filter"), c("Protein Intensity Filter", "intensity_filter-revert_protein_intensity_filter"))) { e2e_set_input_and_idle(d, qc("protein_qc-protein_filter_tabs"), x[[1L]], timeout = 60000L); e2e_click_input_id(d, qc(paste0("protein_qc-", x[[2L]])), timeout = 60000L); Sys.sleep(4); e2e_wait_for_idle(d, timeout = 120000L); d$get_js("(function(){var b=document.querySelector('.modal.in .modal-footer .btn-primary, .modal.show .modal-footer .btn-primary, .modal.in .modal-footer .btn-warning, .modal.show .modal-footer .btn-warning, .modal.in .modal-footer .btn-danger, .modal.show .modal-footer .btn-danger'); if(b) b.click(); return !!b;})()"); Sys.sleep(4); e2e_wait_for_idle(d, timeout = 120000L); .apr_heard(a, x[[1L]]) }
       e2e_set_input_and_idle(d, qc("protein_qc-intensity_filter-proteins_intensity_cutoff_percentile"), 25, timeout = 60000L); e2e_click_input_id(d, qc("protein_qc-intensity_filter-apply_protein_intensity_filter"), timeout = 60000L); Sys.sleep(10); e2e_wait_for_idle(d, timeout = 180000L); .apr_heard(a, "applied with 25") })
     s$nosave <- .apr_snapshot(a, "nosave"); .apr_plain_save(a, "Save Design after the other limits"); s$save <- .apr_snapshot(a, "save") }); e2e_stop_driver(d)
   for (n in names(s)) .apr_open(s[[n]], function(b) { i <- readLines(file.path(b$source_dir, "config.ini"), warn = FALSE); cat("APR", b$label, "config.ini cutoff:", grep("proteins_intensity_cutoff_percentile", i, value = TRUE), "\n"); .apr_step(b, "run", .apr_run(b, "as loaded")) }); expect_true(TRUE)
@@ -1190,4 +1191,15 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
   .apr_step(b, "corrected folder imported", { .apr_watch(b); .apr_try_import_keep(b, folder); .apr_confirm(b); Sys.sleep(6); e2e_wait_for_idle(b$driver, timeout = 240000L); .apr_heard(b, "corrected folder imported"); cat("APR", b$label, "files changed by the import:", paste(.apr_differs(m, .apr_md5(b$source_dir)), collapse = ", "), "\n"); s2 <- .apr_snapshot(b, "saved")
     .uxm_tab(b, "da"); .apr_heard(b, "(earlier)"); e2e_click_da_load_session(b$driver, b$omic); Sys.sleep(25); e2e_wait_for_idle(b$driver, timeout = 240000L); .apr_heard(b, "Load pressed after the import"); .apr_step(b, "run after the load", .apr_who(b, .apr_run(b, "after the load"), known, "after the load, first values")) }); e2e_stop_driver(b$driver)
   if (!is.null(s2)) .apr_open(s2, function(c) .apr_who(c, .apr_run(c, "as loaded"), known, "project opened again: first values")); expect_true(TRUE)
+})
+
+# I: in a reopened project the project's own design folder is imported unchanged; then the session is loaded, at once and after another opening
+.apr_rds <- function(a, b) { x <- readRDS(a); y <- readRDS(b); cat("APR annotation table: same values", identical(as.list(as.data.frame(x)), as.list(as.data.frame(y))), "| rows", nrow(x), nrow(y), "| columns", length(x), length(y), "| attributes", paste(names(attributes(x)), collapse = ","), "/", paste(names(attributes(y)), collapse = ","), "| compare:", paste(utils::head(all.equal(x, y), 4), collapse = "; "), "\n") }
+.apr_case_own <- function(lane_id) test_that(paste("APRI", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin("APRI", lane_id, environment()); s <- NULL; known <- list(); s2 <- NULL
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .uxd_save(a); .apr_qc_norm(a); .uxm_tab(a, "da"); known$first <- .apr_run(a, "first"); s <- .apr_snapshot(a, "first") }); e2e_stop_driver(a$driver)
+  b <- .apr_reopen(s, "-own"); m <- .apr_md5(b$source_dir); keep <- file.path(tempdir(), "annotation-before.RDS"); u <- file.path(b$source_dir, "uniprot_dat_cln.RDS"); if (file.exists(u)) file.copy(u, keep, overwrite = TRUE)
+  .apr_step(b, "own folder imported", { .apr_watch(b); .apr_try_import_keep(b, b$source_dir); .apr_confirm(b); Sys.sleep(6); e2e_wait_for_idle(b$driver, timeout = 240000L); cat("APR", b$label, "files changed by the import:", paste(.apr_differs(m, .apr_md5(b$source_dir)), collapse = ", "), "\n"); if (file.exists(u) && file.exists(keep)) .apr_rds(keep, u); .apr_tabs_now(b, "after the import"); cat("APR", b$label, "Design page:", .apr_page(b), "\n"); s2 <- .apr_snapshot(b, "saved")
+    .uxm_tab(b, "da"); .apr_heard(b, "(earlier)"); e2e_click_da_load_session(b$driver, b$omic); Sys.sleep(25); e2e_wait_for_idle(b$driver, timeout = 240000L); .apr_heard(b, "Load pressed after the import"); .apr_step(b, "run after the load", .apr_who(b, .apr_run(b, "after the load"), known, "after the load")) }); e2e_stop_driver(b$driver)
+  if (!is.null(s2)) .apr_open(s2, function(c) .apr_who(c, .apr_run(c, "as loaded"), known, "project opened again")); expect_true(TRUE)
 })
