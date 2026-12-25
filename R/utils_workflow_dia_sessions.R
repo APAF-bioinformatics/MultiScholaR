@@ -1761,6 +1761,13 @@ restoreDIANativeLegacyArtifacts <- function(value, manager, paths, root, previou
     }
     staged <- stageOmicsRdsDesignFiles(list(design = value$design_matrix, contrasts = if (NROW(contrasts)) contrasts))
     file.copy(staged, file.path(source, names(staged)))
+    # A project's file that says the same, however it was written, is kept as it is and asks nothing.
+    for (name in names(staged)) {
+        target <- if (!is.null(paths$source_dir)) file.path(paths$source_dir, name)
+        if (!is.null(target) && file.exists(target) && !dir.exists(target) && omicsSameDesignFile(target, staged[[name]])) {
+            file.copy(target, file.path(source, name), overwrite = TRUE)
+        }
+    }
     dependencies <- list()
     for (area in c("source", "protein_qc")) {
         directory <- if (area == "source") source else protein

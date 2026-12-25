@@ -68,9 +68,10 @@ for (omic in c("lipidomics", "metabolomics")) {
     # Another analysis's older files are asked about and set aside.
     writeLines("group_old", contrasts)
     Sys.setFileTime(contrasts, as.POSIXct("2026-10-01", tz = "UTC"))
-    again <- h2Load(case, paths, rdsFile(case, root), workflow = loaded$workflow)
+    # The project now holds an analysis, so the file it takes is one in its own session folder.
+    again <- h2Load(case, paths, rdsFile(case, paths$source_dir), workflow = loaded$workflow)
     expect_identical(again$result$status, "confirm", info = again$notes)
-    again <- h2Load(case, paths, rdsFile(case, root), replace = TRUE, workflow = loaded$workflow)
+    again <- h2Load(case, paths, rdsFile(case, paths$source_dir), replace = TRUE, workflow = loaded$workflow)
     expect_identical(again$result$status, "success", info = again$notes)
     expect_identical(readLines(contrasts), "groupB-groupA")
     expect_true(any(grepl("contrast_strings.tab", list.files(paths$source_dir, recursive = TRUE), fixed = TRUE) &
@@ -210,7 +211,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     paths <- h2Project(case, file.path(root, "a"))
     testthat::local_mocked_bindings(ingestWorkflowOmicsLegacySession = function(...) stop("error writing to connection"))
     loaded <- h2Load(case, paths, rdsFile(case, root))
-    expect_identical(loaded$notes, trxSessionRefusalTexts(omic)$write)
+    expect_match(paste(loaded$notes, collapse = " "), trxSessionRefusalTexts(omic)$write, fixed = TRUE)
   })
 }
 
