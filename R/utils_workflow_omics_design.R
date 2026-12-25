@@ -665,7 +665,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         writeOmicsDaFormulaIni(sourceDir, imported$config_list, create = TRUE)
     }
     workflowData$column_mapping <- imported$column_mapping
-    workflowData$design_renames <- imported$design_renames
+    workflowData$design_renames <- imported$design_renames %||% omicsDesignRenameRecord(imported$column_mapping)
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
     # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).

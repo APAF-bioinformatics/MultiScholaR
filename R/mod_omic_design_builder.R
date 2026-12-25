@@ -623,6 +623,15 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     })
     shiny::observeEvent(input$confirm_reset, {
         scope <- input$reset_scope
+        # These scopes start again from the imported data, which a reopened session does not hold.
+        if (scope %in% c("all", "last_save", "sample_names") &&
+                adapter$scope(function() is.null(adapter$read_data(state$data_cln)))) {
+            shiny::removeModal()
+            # DRAFT wording for the owner.
+            shiny::showNotification(paste("Nothing was reset. This session holds no imported data. Import the data on",
+                "the Setup & Import tab first."), type = "error", duration = NULL)
+            return(invisible(NULL))
+        }
         refused <- adapter$scope(function() resetOmicsDesignBuilder(scope,
             function() adapter$imported(initialState, dataTbl, configList, columnMapping), state$saved_design(), state,
             adapter, function(value) shiny::updateTextInput(session, "formula_string", value = value)))
@@ -637,7 +646,8 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         if (is.null(adapter$read_data(state$data_cln))) {
             # DRAFT wording for the owner.
             showOmicsDesignRefusal(omicsDesignRefusedText(paste("This session holds no imported data. Import the data",
-                "on the Setup & Import tab, then save the design.")))
+                "on the Setup & Import tab first, then make your changes and save the design: changes made here now",
+                "are not kept through the import.")))
             return(NULL)
         }
         # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
