@@ -157,14 +157,16 @@ omicsDesignProjectRecord <- function(design, sourceDir) {
 }
 
 #' A loaded wide-omics session's design for the Design page: the loaded state's own design table, put on the bus only
-#' when the bus holds none, then the signal the page follows. The loaded results are not changed.
+#' when the bus holds none. A design the bus holds without its rename record (the load may have put it there) gets the
+#' record too. Then the signal the page follows. The loaded results are not changed.
 #' @noRd
 showOmicDaLoadedDesign <- function(workflowData, formula = NULL, sourceDir = NULL) {
   # read outside the session's domain: no dependency is taken
   shiny::withReactiveDomain(NULL, shiny::isolate({
     manager <- workflowData$state_manager
-    if (is.null(workflowData$design_matrix) && inherits(manager, "DIAStateAdapter")) {
-      design <- readWorkflowHeadDesignForKeyCheck(manager)$design
+    unrecorded <- is.null(workflowData$design_matrix) || is.null(workflowData$design_renames)
+    if (unrecorded && inherits(manager, "DIAStateAdapter")) {
+      design <- workflowData$design_matrix %||% readWorkflowHeadDesignForKeyCheck(manager)$design
       if (is.data.frame(design) && "group" %in% names(design)) {
         workflowData$design_renames <- omicsDesignProjectRecord(design, sourceDir)
         workflowData$design_matrix <- design
