@@ -170,7 +170,7 @@ runProtDesignBuilderSaveFlow <- function(
     logOmicsDesignSaveError(e)
     if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
     shiny::showNotification(if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(e),
-      type = "error", duration = 15)
+      id = "design_save_failed", type = "error", duration = 15)
     if (stored) FALSE else structure(FALSE, not_stored = TRUE)
   })
 }
@@ -216,8 +216,18 @@ runProtDesignBuilderObserverShell <- function(
     logInfo("Received results from design matrix builder module. Now saving to workflow and disk.")
 
     # A save that fails before the session holds the design puts the bus and the files back as they were.
-    kept <- keepOmicsDesignSave(workflowData, experimentPaths$source_dir)
+    kept <- tryCatch(keepOmicsDesignSave(workflowData, experimentPaths$source_dir), omics_design_refused = function(e) {
+      showProtDesignSaveRefusal(conditionMessage(e))
+      NULL
+    })
+    if (is.null(kept)) return(FALSE)
     on.exit(kept$drop(), add = TRUE)
+    # the earlier files could not be put back: this replaces the save-failure text
+    putBack <- function() {
+      back <- kept$restore()
+      if (!isTRUE(back)) shiny::showNotification(omicsDesignFilesMismatchText(attr(back, "folder")),
+        id = "design_save_failed", type = "error", duration = NULL)
+    }
     saved <- tryCatch({
       hydrateBuilderResults(
         results = results,
@@ -238,10 +248,10 @@ runProtDesignBuilderObserverShell <- function(
       }
       saved
     }, error = function(e) {
-      kept$restore()
+      putBack()
       stop(e)
     })
-    if (isTRUE(attr(saved, "not_stored"))) kept$restore()
+    if (isTRUE(attr(saved, "not_stored"))) putBack()
     saved
   })
   # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.

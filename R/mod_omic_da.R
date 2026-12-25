@@ -1088,7 +1088,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     shiny::removeNotification("loading_session")
     if (identical(res$status, "success")) {
         markSessionExported(workflowData) # the loaded work is the file's
-        showOmicDaLoadedDesign(workflowData, res$formula, experimentPaths$source_dir)
+        showOmicDaLoadedDesign(workflowData, res$formula, res[["design_renames"]])
         shiny::showNotification("Session loaded successfully!", type = "message", duration = 3)
     } else {
         shiny::showNotification(if (isTRUE(res$unchanged)) paste("The saved session could not be loaded. Your open analysis is unchanged.",

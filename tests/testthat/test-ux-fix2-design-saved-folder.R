@@ -406,29 +406,24 @@ test_that("no omic says the design was saved when the save is refused (formula w
   }
 })
 
-# B6: a reopened lipidomics or metabolomics project lists its design; the same data are then imported again. The design
-# is laid on them through the record the project's own manifest.json holds for that very design, never by name alone.
+# B6, B7: a reopened lipidomics or metabolomics project lists its design; the same data are then imported again. The
+# design is laid on them through the record the loaded session carries for it, never by name alone and never through
+# the project folder, which may since hold a corrected design with the same table.
 uxB6Design <- function(run, group) {
   data.frame(Run = run, group = group, factor1 = group, factor2 = NA_character_, factor3 = NA_character_,
     batch = NA_character_, replicates = seq_along(run), tech_reps = NA_integer_, stringsAsFactors = FALSE)
 }
 
-# A project folder holding `design` and a manifest recording `renames` (NULL: a manifest without a record).
-uxB6Project <- function(design, renames) {
-  dir <- withr::local_tempdir(.local_envir = parent.frame())
-  utils::write.table(design, file.path(dir, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
-  manifest <- list(design_matrix_path = "design_matrix.tab")
-  if (!is.null(renames)) manifest$sample_renames <- as.list(renames)
-  jsonlite::write_json(manifest, file.path(dir, "manifest.json"), auto_unbox = TRUE)
-  dir
+uxB6Record <- function(renames) {
+  list(renames = stats::setNames(as.character(renames), names(renames) %||% character(0)), from_original = TRUE)
 }
 
 # The reopened project: the session is loaded (the bus holds no design), then the imported table has `samples`.
-uxB6Reopened <- function(loaded, sourceDir, samples) {
+uxB6Reopened <- function(loaded, record, samples) {
   testthat::local_mocked_bindings(readWorkflowHeadDesignForKeyCheck = function(manager) list(design = loaded))
   workflow <- new.env()
   workflow$state_manager <- structure(list(), class = "DIAStateAdapter")
-  showOmicDaLoadedDesign(workflow, NULL, sourceDir)
+  showOmicDaLoadedDesign(workflow, NULL, record)
   workflow$column_mapping <- list(sample_columns = samples)
   said <- character()
   list(workflow = workflow, shown = omicsDesignPrefillDesign(workflow, function(text, ...) said <<- c(said, text)),
@@ -442,10 +437,10 @@ test_that("B6: names swapped between groups come back on the imported samples th
   original <- uxB6Design(samples, c("WT", "WT", "KO", "KO"))
   swapped <- original
   swapped$Run <- c("KO_1", "WT_2", "WT_1", "KO_2")
-  dir <- uxB6Project(swapped, c(WT_1 = "KO_1", KO_1 = "WT_1"))
-  after <- uxB6Reopened(swapped, dir, samples)
+  record <- uxB6Record(c(WT_1 = "KO_1", KO_1 = "WT_1"))
+  after <- uxB6Reopened(swapped, record, samples)
   expect_identical(uxB6Groups(after$shown), uxB6Groups(original))
-  expect_identical(after$workflow$design_renames$renames, c(WT_1 = "KO_1", KO_1 = "WT_1"))
+  expect_identical(after$workflow$design_renames, record)
   expect_identical(after$said, character(0))
   # the next save is compared with the design as it was loaded, not with the one laid on the new data
   expect_identical(after$workflow$design_matrix, swapped)
@@ -454,51 +449,31 @@ test_that("B6: names swapped between groups come back on the imported samples th
 test_that("B6: a plain rename and a removed sample are matched by value", {
   samples <- c("WT_1", "WT_2", "KO_1", "KO_2")
   saved <- uxB6Design(c("control_one", "KO_1", "KO_2"), c("WT", "KO", "KO"))
-  dir <- uxB6Project(saved, c(WT_1 = "control_one"))
-  after <- uxB6Reopened(saved, dir, samples)
+  after <- uxB6Reopened(saved, uxB6Record(c(WT_1 = "control_one")), samples)
   expect_identical(uxB6Groups(after$shown), uxB6Groups(uxB6Design(c("WT_1", "KO_1", "KO_2"), c("WT", "KO", "KO"))))
 })
 
-test_that("B6: without a record of that very design nothing is filled in, and the page says so", {
+test_that("B6, B7: a session that carries no record fills nothing in, and the page says so", {
   samples <- c("WT_1", "WT_2", "KO_1", "KO_2")
   design <- uxB6Design(samples, c("WT", "WT", "KO", "KO"))
-  none <- stats::setNames(character(0), character(0))
-  other <- design
-  other$group <- c("WT", "KO", "WT", "KO")
-  folders <- list(missing_record = uxB6Project(design, NULL), other_design = uxB6Project(other, c(WT_1 = "KO_1")),
-    no_folder = NULL)
-  for (case in names(folders)) {
-    after <- uxB6Reopened(design, folders[[case]], samples)
-    expect_null(after$shown, label = case)
-    expect_match(after$said, "does not record which sample", fixed = TRUE, label = case)
-  }
+  after <- uxB6Reopened(design, NULL, samples)
+  expect_null(after$shown)
+  expect_match(after$said, "does not record which sample", fixed = TRUE)
   # a record of no renames is a record: the names are the imported ones
-  expect_identical(uxB6Reopened(design, uxB6Project(design, none), samples)$shown$Run, samples)
+  expect_identical(uxB6Reopened(design, uxB6Record(character(0)), samples)$shown$Run, samples)
   expect_null(omicsDesignSavedOnTables(design, NULL, list(sample_columns = samples)))
 })
 
 test_that("B6: the load takes the record with the design only when it puts the design on the bus", {
   design <- uxB6Design(c("WT_1", "KO_1"), c("WT", "KO"))
-  held <- list(renames = c(a = "WT_1"), from_original = TRUE)
+  held <- uxB6Record(c(a = "WT_1"))
   testthat::local_mocked_bindings(readWorkflowHeadDesignForKeyCheck = function(manager) stop("not read"))
   workflow <- new.env()
   workflow$state_manager <- structure(list(), class = "DIAStateAdapter")
   workflow$design_matrix <- design
   workflow$design_renames <- held
-  showOmicDaLoadedDesign(workflow, NULL, uxB6Project(design, c(b = "KO_1")))
+  showOmicDaLoadedDesign(workflow, NULL, uxB6Record(c(b = "KO_1")))
   expect_identical(workflow$design_renames, held)
-})
-
-test_that("B6: a design the load left on the bus without its record gets the project's record", {
-  design <- uxB6Design(c("KO_1", "WT_2", "WT_1", "KO_2"), c("WT", "WT", "KO", "KO"))
-  testthat::local_mocked_bindings(readWorkflowHeadDesignForKeyCheck = function(manager) stop("not read"))
-  workflow <- new.env()
-  workflow$state_manager <- structure(list(), class = "DIAStateAdapter")
-  workflow$design_matrix <- design
-  showOmicDaLoadedDesign(workflow, NULL, uxB6Project(design, c(WT_1 = "KO_1", KO_1 = "WT_1")))
-  expect_identical(workflow$design_renames$renames, c(WT_1 = "KO_1", KO_1 = "WT_1"))
-  expect_true(workflow$design_renames$from_original)
-  expect_identical(workflow$design_matrix, design)
 })
 
 # Data imported before "Load Filtered Session" are replaced by the loaded session; the builder's reference to them can no

@@ -193,6 +193,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
                 list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
             workflow_data$design_matrix <- design
         }
+        out$design_renames <- session_data$design_renames
         contrasts <- session_data$contrasts_tbl
         if (!is.null(contrasts) && nrow(contrasts) > 0) {
             workflow_data$contrasts_tbl <- contrasts

@@ -318,12 +318,13 @@ omicsDesignProcessingModal <- function() {
 
 #' A failed save, as today: logged, the modal removed, then the error notification.
 #' @noRd
-omicsDesignSaveFailed <- function(message, cond = NULL) {
+omicsDesignSaveFailed <- function(message, cond = NULL, stored = FALSE) {
     # KIT-351 (K351-10): the one plain text is shown; the message, class and call are in the log.
     if (is.null(cond)) cond <- simpleError(message)
     logOmicsDesignSaveError(cond)
     shiny::removeModal()
-    showOmicsDesignRefusal(omicsDesignSaveFailureText(cond))
+    showOmicsDesignRefusal(if (!is.null(cond$files_not_restored)) omicsDesignFilesMismatchText(cond$files_not_restored)
+        else if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(cond))
     invisible(NULL)
 }
 
@@ -400,9 +401,10 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
             omicsDesignSaveFailed(conditionMessage(e), e)
         })
     if (is.null(committed)) return(invisible(NULL))
-    rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
-        workflowData$config_list, workflowData$ruv_control_list)
+    # From here the design is stored: a failure says so.
     tryCatch({
+        rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
+            workflowData$config_list, workflowData$ruv_control_list)
         didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, config$design$state_name)
         if (!is.null(qcTrigger)) qcTrigger(TRUE)
         status <- workflowData$tab_status
@@ -420,7 +422,7 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
             shiny::showNotification(sprintf("Technical replicates: %d runs summed into %d samples.",
                 length(unlist(summed)), length(summed)), type = "message", duration = NULL)
         }
-    }, error = function(e) omicsDesignSaveFailed(e$message, e))
+    }, error = function(e) omicsDesignSaveFailed(e$message, e, stored = TRUE))
     invisible(TRUE)
 }
 

@@ -165,6 +165,8 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
     # KIT-312 (ticket 3.3, audit I-03): the design tab's supplied RUV control list is saved with the session (only when
     # there is one, so a session without a list is the list it was).
     if (length(workflowData$ruv_control_list)) session$ruv_control_list <- workflowData$ruv_control_list
+    # Which imported sample each name of the exported design is: only the session's own record is true for its design.
+    if (!is.null(workflowData$design_renames)) session$design_renames <- workflowData$design_renames
     # KIT-326: the k a RUV-III run with a declared design removed, per assay (that run leaves `ruv_optimization_results` empty, so
     # the export summary read "RUV skipped or not applied" after a correction). Only when there is one.
     applied <- Filter(function(assay) isTRUE(assay$applied), normData$ruv_design_result$assays)
