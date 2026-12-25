@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX normrefuse-b: KIT-254 E12 expectation and press-refused on the final tree",
+  "label": "uxnormrefuseb-e12-affected",
+  "package_commit": "d8dff071119cdeee26599275142ea2c8b3adbaac",
+  "base_commit": "none",
+  "tools_ref": "d8dff071119cdeee26599275142ea2c8b3adbaac",
+  "tests": [
+    "test-kit254-omics-correlation-skip.R",
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
