@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX audit fix lane da: app journey on da-b again (Chrome did not start on the runner)",
+  "label": "ux2da-names-appbase3",
+  "package_commit": "19b37f203347a408d5f87494824771417979e54a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-da-app-prot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
