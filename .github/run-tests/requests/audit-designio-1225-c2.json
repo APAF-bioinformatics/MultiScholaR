@@ -1,0 +1,39 @@
+{
+ "requested_by": "Independent re-check of the design folder and session side, change only: the remaining lanes on the head",
+ "label": "audit-designio-1225-c2",
+ "package_commit": "f91e780fc136140e34fc005a486a4d2bfc95e184",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr3-g-prot-dia.R",
+  "test-e2e-apr3-g-prot-dia-limpa.R",
+  "test-e2e-apr3-g-prot-tmt.R",
+  "test-e2e-apr3-g-prot-lfq.R",
+  "test-e2e-apr3-g-lipid-canonical.R",
+  "test-e2e-apr3-g-metab-lc.R",
+  "test-e2e-apr3-b-prot-dia.R",
+  "test-e2e-apr3-b-prot-dia-limpa.R",
+  "test-e2e-apr3-b-prot-tmt.R",
+  "test-e2e-apr3-b-prot-lfq.R",
+  "test-e2e-apr3-s-prot-dia.R",
+  "test-e2e-apr3-s-prot-dia-limpa.R",
+  "test-e2e-apr3-q-prot-dia.R",
+  "test-e2e-apr3-r-prot-lfq.R",
+  "test-e2e-apr3-r-metab-lc.R",
+  "test-e2e-apr3-t-dia-limpa.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
