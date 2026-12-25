@@ -1,0 +1,24 @@
+{
+  "requested_by": "designio-d left-overs",
+  "label": "designio-d-groups-head",
+  "package_commit": "c6d99174fd24101e8bd6978f1442ad4fbfe9d501",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-d-groups.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
