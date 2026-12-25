@@ -78,6 +78,21 @@ diaNativeTextTable <- function(path) {
     table
 }
 
+#' A sentence about a session exported later in this project, or "" when none is known.
+#' @param sourceDir The project's source directory.
+#' @param exported When the refused session was exported.
+#' @noRd
+diaNativeLaterSessionText <- function(sourceDir, exported) {
+    if (length(exported) != 1L || length(sourceDir) != 1L) return("")
+    pattern <- "^filtered_session(_data)?_([0-9]{8}_[0-9]{6}).*[.](msdia[.]tar|rds)$"
+    files <- list.files(sourceDir, pattern = pattern)
+    times <- as.POSIXct(sub(pattern, "\\2", files), format = "%Y%m%d_%H%M%S")
+    later <- !is.na(times) & times > as.POSIXct(exported) + 60
+    if (!any(later)) return("")
+    sprintf("A later session of this project exists (%s): it may be the one to load. ",
+        files[later][[which.max(times[later])]])
+}
+
 #' The project must still be the one the session was saved with. A session that recorded a digest of the project's
 #' design, data table and comparisons opens only beside the same ones. A session of an earlier version recorded none: it
 #' opens unless none of its samples is in this project (`alignDIAEarlierSessionDesign` then deals with a design that
@@ -153,30 +168,40 @@ alignDIAEarlierSessionDesign <- function(view, sourceDir) {
     replaced <- c(if (designDiffers) designFile, if (contrastsDiffer) contrastFile)
     replaced <- replaced[file.exists(replaced)]
     kept <- NULL
-    cannot <- function() {
+    cannot <- function(reason) {
         cli::cli_abort(paste("The design in the project folder differs from the session's and could not be replaced by",
-            "it (is the folder or a file read-only, or the disk full?), so the session was not opened."),
-            class = "saved_entity_conflict")
+            "it, so the session was not opened. {reason}"), class = "saved_entity_conflict")
     }
     if (length(replaced)) {
         kept <- file.path(sourceDir, paste0("earlier_design_", format(Sys.time(), "%Y%m%d-%H%M%S")))
         kept <- make.unique(c(list.files(sourceDir, full.names = TRUE), kept), sep = "-")
         kept <- kept[[length(kept)]]
-        if (!dir.create(kept) || !all(file.copy(replaced, kept))) cannot()
+        if (!dir.create(kept) || !all(file.copy(replaced, kept))) {
+            unlink(kept, recursive = TRUE)
+            cannot(paste("The project folder could not be written: allow writing to it and free some disk space, then",
+                "try again. The design files were left as they were."))
+        }
     }
-    if (designDiffers && !file.copy(written, designFile, overwrite = TRUE)) cannot()
-    if (contrastsDiffer) {
-        if (!isTRUE(tryCatch({
-            writeOmicsDesignContrastsFile(sourceDir, view$contrasts_tbl)
-            TRUE
-        }, error = function(e) FALSE))) cannot()
-    }
+    # both files are replaced, or neither
+    others <- setdiff(omicsDesignSetNames(sourceDir), c(if (designDiffers) "design_matrix.tab",
+        if (contrastsDiffer) "contrast_strings.tab"))
+    others <- c(others, if (file.exists(file.path(sourceDir, "config.ini"))) "config.ini")
+    tryCatch(replaceOmicsDesignSet(sourceDir, function(folder) {
+        if (designDiffers && !file.copy(written, file.path(folder, "design_matrix.tab"))) {
+            stop("The design file could not be written; the earlier design files were left as they were.")
+        }
+        if (contrastsDiffer) writeOmicsDesignContrastsFile(folder, view$contrasts_tbl)
+    }, keep = others), error = function(error) {
+        if (!is.null(kept)) unlink(kept, recursive = TRUE)
+        cannot(conditionMessage(error))
+    })
     keptText <- if (!is.null(kept)) sprintf(" The files that were there are kept in its folder '%s'.", basename(kept)) else
         ""
     what <- if (length(named)) paste("differs from the session's design in its", paste(named, collapse = " and ")) else
         "or comparisons differ from the session's"
+    newer <- if ("sample names" %in% named) " The project's data file still holds the newer sample names." else ""
     c(notices, paste0("The project's design file ", what, ". The session's design is in use and was written to the",
-        " project folder.", keptText, " You can save the design again on the Design page."))
+        " project folder.", newer, keptText, " You can save the design again on the Design page."))
 }
 
 #' The analysis step a project file of a session belongs to.
@@ -236,9 +261,12 @@ dropDIAStoredDaResults <- function(manager) {
 
 #' The notice of a session opened without its results.
 #' @noRd
-diaSessionResultsNotShownText <- function() {
+diaSessionResultsNotShownText <- function(earlier = FALSE) {
     paste("The session opened without differential analysis results: the project's analysis is not the one saved in the",
         "session (it was run after the session was saved, or its formula, comparisons or thresholds differ).",
-        "Run the differential analysis",
-        "again, then press 'Save Workflow Arguments', before copying the results or generating the report.")
+        if (isTRUE(earlier)) paste("This session was saved by an earlier version, so running the analysis alone does",
+            "not update it. To end this: run Quality Control and the normalisation again, export a new session from the",
+            "Normalization tab, run the differential analysis, then press 'Save Workflow Arguments'.") else
+            paste("Run the differential analysis",
+                "again, then press 'Save Workflow Arguments', before copying the results or generating the report."))
 }

@@ -1699,15 +1699,7 @@ writeDIADesignTable <- function(manager, reference, path, write_fn = NULL) {
     temporary <- tempfile(".data-cln-", tmpdir = dirname(path))
     on.exit(unlink(temporary), add = TRUE)
     output_owner <- list2env(list(path = temporary, advised_bytes = 0), parent = emptyenv())
-    # The design's cleaned table is read again as a design input: an empty name stays empty and a whole number is
-    # written as digits (not 1e+05), so that a save that changes nothing writes the same table.
-    design_data <- identical(basename(path), "data_cln.tab")
-    if (design_data) withr::local_options(scipen = 999L)
     consume <- function(data, offset, row_names) {
-        if (design_data) {
-            text <- vapply(data, is.character, logical(1))
-            data[text] <- lapply(data[text], function(column) replace(column, is.na(column), ""))
-        }
         if (is.null(write_fn)) {
             utils::write.table(data, file = temporary, sep = "\t", row.names = FALSE, quote = FALSE,
                 col.names = offset == 0L, append = offset != 0L)

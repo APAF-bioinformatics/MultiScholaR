@@ -574,9 +574,15 @@ writeProtImportedDesignFiles <- function(workflowData, experimentPaths, importAr
   # read outside the session's domain: no dependency is taken
   held <- shiny::withReactiveDomain(NULL, shiny::isolate(list(config = workflowData$config_list,
     controls = workflowData$ruv_control_list)))
-  writeOmicsImportedDesignFiles(experimentPaths$source_dir, importArtifacts$designFile, design,
+  written <- writeOmicsImportedDesignFiles(experimentPaths$source_dir, importArtifacts$designFile, design,
     importedArtifacts$importedContrasts, configList = held$config, controlList = held$controls,
     workflowType = workflowType)
+  # the project's data table now is the file this table was read from
+  if (isTRUE(written)) {
+    rememberOmicsDesignTableFile(shiny::isolate(workflowData$state_manager), experimentPaths$source_dir,
+      importedArtifacts$importedDataCln)
+  }
+  invisible(written)
 }
 
 #' The import's commit (KIT-247: `runProtDesignImportConfirmationFlow` decides first); `cut` sets the previous design's
