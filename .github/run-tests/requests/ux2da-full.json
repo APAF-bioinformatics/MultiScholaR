@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX audit fix lane da: full suite on the final head against staging",
+  "label": "ux2da-full",
+  "package_commit": "02d9955c3fe153d0b01904f6894b0fdb3be9ceff",
+  "base_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

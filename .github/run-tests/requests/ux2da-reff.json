@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX audit fix lane da: the new tests on the previous head (must fail there)",
+  "label": "ux2da-reff",
+  "package_commit": "74de58a79329dacc2f7ac1ffe4ff3d2143d6ad2e",
+  "base_commit": "4a2c216f2fa3c4c8430f1f33e0fe3c094af6228a",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-da-reaudit.R",
+    "test-ux-fix2-da-sample-names.R",
+    "test-kit202-intensity-filter-samples.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
