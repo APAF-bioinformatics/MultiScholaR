@@ -1046,3 +1046,15 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
     .apr_step(a, "folder, confirmed", { .apr_try_import_keep(a, F); .apr_confirm(a); Sys.sleep(5); .apr_heard(a, "folder of another type, confirmed"); .apr_said(a, "after confirming"); type("after the import"); .apr_tabs_now(a, "after the import"); .apr_qc_page(a, "after the import") }) }); e2e_stop_driver(a$driver)
   b <- .apr_reopen(a, "-again"); on.exit(e2e_stop_driver(b$driver), add = TRUE); b$lane_id <- to; .apr_step(b, "the project opened again, its own folder", { .apr_watch(b); .apr_try_import(b, b$source_dir); .apr_heard(b, "own folder"); .apr_tabs_now(b, "after its own folder"); got <- .apr_run_all(b, "opened again"); if (!is.null(old)) .apr_compare(old, got, paste(b$label, "against a", to, "project")) }); expect_true(TRUE)
 })
+# F: a finished project (arguments, copy, report), another analysis after it, and Load pressed in the same session
+.apr_changed <- function(a, before, when) { f <- list.files(a$base, recursive = TRUE); now <- stats::setNames(unname(tools::md5sum(file.path(a$base, f))), f); if (!is.null(before)) { d <- .apr_differs(before, now); d <- grep("[.]dia-|[.]msdia|latest[.]json|cache/", d, value = TRUE, invert = TRUE); cat("APR", a$label, when, "files changed:", length(d), ":", paste(utils::head(grep("results_summary", d, value = TRUE, invert = TRUE), 25), collapse = ", "), "\n") }; invisible(now) }
+.apr_case_after <- function(lane_id) test_that(paste("APRF", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin("APRF", lane_id, environment()); s <- list(); known <- list()
+  e2e_with_failure_artifacts(a$driver, a$label, {
+    .apr_data(a, lane); .uxd_design(a, lane); .apr_batch_formula(a, "~ 0 + group"); .uxd_save(a); .apr_qc_norm(a); .uxm_tab(a, "da"); known$group <- .apr_run(a, "group"); m <- .apr_changed(a, NULL, "")
+    .apr_step(a, "summary", { e2e_run_prot_summary_report(a$driver, lane, a$base, basename(a$base), case_id = a$label); .apr_heard(a, "summary") }); m <- .apr_changed(a, m, "after the summary steps"); s$finished <- .apr_snapshot(a, "finished")
+    .uxm_tab(a, "da"); .apr_run(a, "the same analysis again"); m <- .apr_changed(a, m, "after the same analysis again"); s$again <- .apr_snapshot(a, "again")
+    .apr_set_box(a, "~ 0 + group + batch"); known$batch <- .apr_run(a, "batch", known$group); m <- .apr_changed(a, m, "after an analysis with batch"); s$changed <- .apr_snapshot(a, "changed")
+    .apr_save_args(a, "after the run with batch"); .apr_heard(a, "(earlier)"); .uxm_tab(a, "da"); e2e_click_da_load_session(a$driver, a$omic); Sys.sleep(25); e2e_wait_for_idle(a$driver, timeout = 240000L); .apr_heard(a, "Load pressed in the same session"); cat("APR", a$label, "same session LOADED: box", .apr_box(a), "| config.ini:", .apr_ini(a), "\n") }); e2e_stop_driver(a$driver)
+  for (n in names(s)) .apr_open(s[[n]], function(b) .apr_which(b, .apr_run(b, "as loaded"), known, "as loaded")); expect_true(TRUE)
+})
