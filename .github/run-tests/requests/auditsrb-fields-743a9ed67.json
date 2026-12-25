@@ -1,0 +1,22 @@
+{
+  "requested_by": "Re-audit of sample types: which field of the RUV result differs from base without marks",
+  "label": "auditsrb-fields-743a9ed67",
+  "package_commit": "743a9ed670f4ee4be88ed40ce16f0a9ff2ba5b8d",
+  "base_commit": "be89b6c8e86426bab53eef9ab7306174fb9f31fd",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-srb-fields.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
