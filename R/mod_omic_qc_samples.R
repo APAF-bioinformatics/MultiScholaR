@@ -154,7 +154,7 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
         DT::formatStyle(table, "Flagged", target = "row", backgroundColor = DT::styleEqual(flagged, rep("#fff3cd", length(flagged))),
             color = DT::styleEqual(flagged, rep("#1a1a1a", length(flagged))))
     })
-    output$sample_heatmap <- shiny::renderPlot({
+    output$sample_heatmap <- shiny::renderPlot(alt = "Heatmap of the correlation between samples.", {
         shiny::req(shown())
         print(omicsSampleQcHeatmap(shown()$correlation, shown()$groups))
     })

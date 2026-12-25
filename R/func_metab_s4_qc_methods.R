@@ -111,6 +111,8 @@ setMethod(
 
             # KIT-202 (VAL-118 (1)): the design's samples of this assay, less the id column (every numeric column under
             # the earlier rule of a record made before); an absent or non-numeric design sample is refused.
+            assay_table <- omicsEarlierRuleTable(assay_table, c(metabolite_id_col, theObject@annotation_id_column),
+                "intensity_filter_samples")
             sample_cols <- omicsIntensityFilterSampleColumns(names(assay_table),
                 names(assay_table)[sapply(assay_table, is.numeric)], design_samples, metabolite_id_col, assay_name_for_msg)
 
@@ -956,6 +958,7 @@ resolveMetabDuplicateAssayData <- function(
     , resolveDuplicateFeaturesByIntensityFn = resolveDuplicateFeaturesByIntensity
     , logWarnFn = logger::log_warn
     , designSamples = NULL
+    , annotationCol = NULL
 ) {
     statsList <- list()
 
@@ -978,7 +981,7 @@ resolveMetabDuplicateAssayData <- function(
         }
 
         if (!is.null(designSamples)) {
-            input <- omicsDuplicateResolutionInput(assayData, sampleCols, designSamples, metaboliteIdCol, assayName)
+            input <- omicsDuplicateResolutionInput(assayData, sampleCols, designSamples, metaboliteIdCol, assayName, annotationCol)
             assayData <- input$table
             sampleCols <- input$columns
         }

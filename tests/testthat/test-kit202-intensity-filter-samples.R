@@ -480,3 +480,33 @@ test_that("KIT-202 T7: retention time, m/z and the id kept by the workbook are n
   out <- k202Method(k202Object("workbook"), 10, 0.25)
   expect_identical(k202Kept(out$object), 1:8)
 })
+
+# A record saved before identifiers were read as text holds them as numbers in its stored state. That state, not an
+# object rebuilt from the file, is what its replay starts from: the earlier rule must give the base's values there too.
+k202StoredNumbers <- function(object) {
+  assays <- k202Assays(object)
+  for (name in names(assays)) assays[[name]] <- omicsNumbersAgain(assays[[name]],
+    c(k202IdColumn(object), object@annotation_id_column))
+  methods::slot(object, k202Binding(object)$data_slot, check = FALSE) <- assays
+  object
+}
+
+for (name in names(k202T1)) {
+  test_that(sprintf("KIT-202 T6 (vi) (%s): an old stored state, identifiers as numbers, gives the base's values", name), {
+    object <- k202StoredNumbers(k202Object(name))
+    expect_true(is.numeric(k202Assays(object)[[1L]][[k202IdColumn(object)]]))
+    withr::local_options(k202Earlier)
+    expected <- k202T1[[name]]
+    out <- k202Method(object, 10, expected$proportion)
+    expect_equal(unname(out$thresholds[["LCMS_Pos"]]), expected$base$threshold)
+    expect_identical(k202Kept(out$object), expected$base$kept)
+    skip_if_not(workflowOwnerCapable())
+    for (variant in c("partitioned", "whole")) {
+      run <- k202Step(object, 10, expected$proportion, variant)
+      expect_identical(run$kept, expected$base$kept, info = variant)
+    }
+    root <- withr::local_tempdir()
+    replayed <- k202Replay(k202ReplayOwner(root, object, expected$proportion, earlier = TRUE), root, object)
+    expect_identical(replayed$mismatches, character())
+  })
+}

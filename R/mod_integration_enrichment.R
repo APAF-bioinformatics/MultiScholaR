@@ -416,7 +416,7 @@ mod_integration_enrichment_server <- function(id, workflow_data, paths, texts = 
                 if (unplaced > 0L) shiny::p(shiny::em(sprintf(texts[["enrich_plot_unplaced"]], unplaced))))
         })
         # The height follows the bars, as the saved file's does.
-        output$plot <- shiny::renderPlot({
+        output$plot <- shiny::renderPlot(alt = "Bar chart of the enriched terms. The values are in the table on this page.", {
             run <- state$run
             shiny::req(!is.null(run))
             plot <- integrationEnrichmentPlot(run$run$value, texts)

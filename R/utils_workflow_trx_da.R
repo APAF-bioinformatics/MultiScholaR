@@ -197,6 +197,10 @@ trxDaTestNoticeTags <- function(workflowData, test, formula = trxDaReadFormula(w
     recommended <- trxDaRecommendation(workflowData, formula)
     if (is.null(recommended)) return(NULL)
     content <- trxDaNoticeContent(recommended, test)
+    # G2-29: the usual small study is told why the default is selected.
+    if (identical(recommended$reason, "few") && identical(daTestMethod(test), daTestMethods()[[1L]]))
+        content <- list(role = "note", lines = paste("The app selected the edgeR test because at least one comparison has fewer than",
+            TRX_DA_TEST_NOTICE_MIN_GROUP, "samples in its smaller group. This test suits small studies."))
     if (!length(content$lines)) return(NULL)
     shiny::tags$div(class = "da-test-notice", role = content$role, lapply(content$lines, function(line) shiny::tags$p(line)))
 }

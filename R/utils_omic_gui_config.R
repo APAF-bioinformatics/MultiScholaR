@@ -2562,8 +2562,9 @@ omicGuiFeatureDa <- function(prefix, values) {
         run = list(managed = runWorkflowOmicsManagedDa, in_process = values$run_in_process),
         source = values$source, session_load = values$session_load,
         preflight_first = values$preflight_first,
-        texts = c(status_ready = "Data loaded. Ready to run analysis.",
-            status_waiting = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+        texts = c(status_ready = "Ready. Press 'Run Differential Abundance' to test {tested}.",
+            status_waiting = paste("Not ready yet: finish the Normalization tab first (run it, then apply or skip the",
+                "correlation filter)."),
             contrasts_none = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab."),
         download = list(stem = values$download, extension = "csv"))
 }
@@ -3134,7 +3135,8 @@ omicGuiLipidDa <- function() {
             no_data = "No lipidomics data loaded. Please load a filtered session first."),
         session_load = list(file = "lipid_filtered_session_data_latest.rds", assay_rule = "setequal",
             assay_omic_type = "lipidomics",
-            assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]"),
+            assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
+            assay_check_first = TRUE),
         preflight_first = FALSE,
         download = "lipidomics_da_results_"))
     # KIT-106 W2 moved the preflight to the core (func_omics_design_shared.R); wired at the W2 merge.
@@ -3352,7 +3354,7 @@ omicGuiMetabDa <- function() {
             no_data = "No metabolomics data loaded. Please load a filtered session first."),
         session_load = list(file = "metab_filtered_session_data_latest.rds", assay_rule = "identical",
             assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
-            # KIT-106 W2 (D7, from W1's captures): metab checks the assays before the session is adopted; lipid after.
+            # KIT-106 W2 (D7, from W1's captures): the assays are checked before the session is adopted (lipid too).
             assay_check_first = TRUE),
         preflight_first = TRUE,
         download = "metabolomics_da_results_"))
@@ -3363,7 +3365,9 @@ omicGuiMetabDa <- function() {
         if (is.null(formulaString)) return(list(valid = TRUE))
         validateMetabDesignDaPreflight(designMatrix = currentS4@design_matrix, assayList = currentS4@metabolite_data,
             contrastsTbl = contrastsTbl, formulaString = formulaString, sampleIdCol = currentS4@sample_id,
-            groupCol = currentS4@group_id, requireContrasts = TRUE)
+            groupCol = currentS4@group_id, requireContrasts = TRUE,
+            # G2-05: a numeric identifier column is not a sample column.
+            columnMapping = list(metabolite_id_col = currentS4@metabolite_id_column, annotation_col = currentS4@annotation_id_column))
     }
     da
 }
@@ -3637,8 +3641,9 @@ omicGuiTrxDa <- function() {
             no_data = "Run the normalisation first: the differential analysis runs on the normalised data."),
         preflight_first = FALSE,
         texts = c(title = "Differential Expression", run_button = "Run Differential Expression",
-            status_ready = "Ready. The analysis runs on the normalised counts.",
-            status_waiting = "Ready. The analysis runs on the normalised counts.",
+            status_ready = paste("Ready. Press 'Run Differential Expression' to test {tested}. The test uses your filtered read",
+                "counts and allows for sequencing depth (TMM factors)."),
+            status_waiting = "Not ready: run the normalisation first.",
             contrasts_none = "No contrasts defined.\nDefine contrasts in the design tab."),
         download = list(stem = "transcriptomics_da_results_", extension = "csv"))
 }

@@ -176,7 +176,7 @@ styleWorkflowDiaQcPlot <- function(product, style) {
 #' @return Explicit rendered-asset envelope.
 #' @noRd
 renderWorkflowDiaQcProduct <- function(product, style, format, dimensions,
-    dpi = 150, savePlotFn = ggplot2::ggsave) {
+    dpi = 150, savePlotFn = saveFigureFile) {
   if (!format %in% c("png", "pdf") || !is.integer(dimensions) ||
       length(dimensions) != 2L || anyNA(dimensions) || any(dimensions < 1L) ||
       !is.numeric(dpi) || length(dpi) != 1L || !is.finite(dpi) || dpi <= 0) {
@@ -414,6 +414,9 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
             # the value, so that the record and the tab name them (the limpa route's capture).
             removed <- character()
             controls_removed <- NULL
+            # A state saved before identifiers were read as text holds them as numbers, which the later joins refuse.
+            object@protein_quant_table <- omicsIdColumnsAsText(object@protein_quant_table, object@protein_id_column)
+            object@protein_id_table <- omicsIdColumnsAsText(object@protein_id_table, c(object@protein_id_column, PROT_ID_COLUMNS))
             normalized <- withCallingHandlers(normaliseBetweenSamplesFn(object, normalisation_method = parameters$norm_method),
                 omics_normalisation_sample_removed = function(w) {
                     removed <<- unique(c(removed, w$sample))

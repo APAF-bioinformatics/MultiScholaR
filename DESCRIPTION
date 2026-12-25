@@ -206,6 +206,7 @@ Collate:
     'func_prot_da_results_long_format.R'
     'func_prot_da_results_summary.R'
     'func_prot_da_results_methods.R'
+    'func_prot_da_value_columns.R'
     'func_prot_da_volcano_glimma.R'
     'func_prot_da_volcano_static.R'
     'func_prot_da_volcano_write.R'
