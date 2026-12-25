@@ -1381,12 +1381,14 @@ test_that("Revert stops at the saved design, and the processing history follows 
     seen <- k194Notes()
     val1261Press(fx, 20, 0.5)
     testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+    # The page's bus is reactive (the fixture's is a plain environment), so that a head change is seen.
+    bus <- shiny::reactiveValues(state_manager = fx$owner, config_list = fx$workflow$config_list, tab_status = list())
     kit172Quiet(utils::capture.output(shiny::testServer(mod_omic_qc_finalize_server, args = list(
-        workflow_data = fx$workflow, omic_type = fx$omic, experiment_label = "val1261", config = fx$config), {
+        workflow_data = bus, omic_type = fx$omic, experiment_label = "val1261", config = fx$config), {
         session$flushReact()
         expect_match(output$state_history$html, "Intensity filter applied")
         selectWorkflowStateReference(fx$owner, raw)
-        fx$workflow$state_update_trigger <- Sys.time()
+        bus$state_update_trigger <- Sys.time()
         session$flushReact()
         expect_false(grepl("Intensity filter applied", output$state_history$html))
     })))
