@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 .rds app journeys: the report sentences compared by their own wording (the test matched captions too widely)",
+  "label": "ux2c-rds-app5",
+  "package_commit": "378c3bf6052ed2e6f164ad7d73aa4c7d456d44ec",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
