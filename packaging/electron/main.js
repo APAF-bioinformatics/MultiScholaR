@@ -663,6 +663,7 @@ const PAGE_STATE = `new Promise((resolve) => {
   const read = (stillBusy) => {
     const state = window.msrDesktop || {};
     resolve({ running: stillBusy || Object.keys(state.running || {}).length > 0, unsaved: state.unsaved || [],
+      analysed: !!state.analysed,
       projectDir: state.projectDir || null });
   };
   if (!busy()) read(false);

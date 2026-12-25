@@ -331,3 +331,33 @@ test_that("G1-36: a differential analysis leaves an exported proteomics table ex
   bus$state_manager <- manager
   expect_length(desktopUnsavedWork(list(proteomics = bus), session$userData$exported_work), 0L)
 })
+
+test_that("G6-11: Continue with Integration alone refuses a new and an existing project without file locks", {
+  local_mocked_bindings(setupLockWorks = function(...) FALSE, setup_shiny_logger = function() invisible(NULL),
+    setupOnWindows = function() FALSE)
+  local_mocked_bindings(log_info = function(...) invisible(NULL), log_warn = function(...) invisible(NULL),
+    log_error = function(...) invisible(NULL), .package = "logger")
+  base <- withr::local_tempdir()
+  dir.create(file.path(base, "old"))
+  withr::with_options(list(multischolar.test_mode = TRUE), shiny::testServer(app_server, {
+    session$setInputs(selected_omics = "integration")
+    session$setInputs(start_analysis = 1)
+    session$setInputs(experiment_label = "new", project_dir = base)
+    session$setInputs(confirm_setup = 1)
+    expect_match(folder_problem(), "cannot work in this folder: files in it cannot be locked")
+    expect_null(values$project_base_dir)
+    session$setInputs(experiment_label = "old")
+    session$setInputs(confirm_setup = 2)
+    expect_match(folder_problem(), "cannot open this project here")
+    expect_null(values$project_base_dir)
+  }))
+})
+
+test_that("G1-36: the page is told whether a differential analysis was run; Integration does not count", {
+  none <- list(tab_status = list(setup_import = "complete"))
+  expect_false(desktopAnalysisRun(list()))
+  expect_false(desktopAnalysisRun(list(lipidomics = none, integration = list())))
+  expect_false(desktopAnalysisRun(list(integration = list(tab_status = list(differential_analysis = "complete")))))
+  expect_true(desktopAnalysisRun(list(lipidomics = list(tab_status = list(differential_analysis = "complete")))))
+  expect_true(desktopAnalysisRun(list(proteomics = list(tab_status = list(differential_expression = "complete")))))
+})

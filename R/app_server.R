@@ -929,9 +929,10 @@ app_server <- function(input, output, session) {
       return()
     }
 
-    # G6-11: a project that cannot run is refused before any work is done. Every omic locks files in its project; only
-    # proteomics (DIA) needs hard links. Integration has not been tried on such a folder and is not judged.
-    folder_verdict <- if (any(c("proteomics", "lipidomics", "metabolomics", "transcriptomics") %in% values$selected_omics)) {
+    # G6-11: a project that cannot run is refused before any work is done. Every omic and Integration lock files in
+    # their project; only proteomics (DIA) needs hard links.
+    folder_verdict <- if (any(c("proteomics", "lipidomics", "metabolomics", "transcriptomics",
+      "integration") %in% values$selected_omics)) {
       setupFolderVerdict(project_dir, file.path(project_dir, label),
         linksFn = if ("proteomics" %in% values$selected_omics) setupFolderHasHardLinks else function(folder) TRUE)
     }
