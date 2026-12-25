@@ -1,0 +1,40 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: mixed encoding, warning, card text; affected files beside d8424ffe",
+ "label": "fix2-io-mix-aecb7e5d",
+ "package_commit": "aecb7e5df040eff95a8f00b5e6403eeb06279bc9",
+ "base_commit": "d8424ffe693b8982c9586e8ac708ec93ab09b736",
+ "tools_ref": "",
+ "tests": [
+  "test-kit260-itsd-default-pattern.R",
+  "test-kit380-chooser-paths.R",
+  "test-kit410-parity.R",
+  "test-kit417-text-sample-columns.R",
+  "test-kit420-maf-sample-columns.R",
+  "test-module-ci-lipid-import.R",
+  "test-module-ci-metab-import.R",
+  "test-module-ci-trx-app.R",
+  "test-module-ci-trx-import.R",
+  "test-ux-fix2-import-1224.R",
+  "test-ux-fix2-import-omics-app.R",
+  "test-ux-fix2-import-omics-audit.R",
+  "test-ux-fix2-import-omics-ids.R",
+  "test-ux-fix2-import-omics.R",
+  "test-ux-fix2-import-omics-tables.R",
+  "test-workflow-omics-import.R",
+  "test-workflow-server-shared.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
