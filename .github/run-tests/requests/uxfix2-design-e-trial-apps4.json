@@ -1,0 +1,27 @@
+{
+  "requested_by": "design lane: reopened-session and dates app lanes on the trial with the rename-record repair",
+  "label": "uxfix2-design-e-trial-apps4",
+  "package_commit": "2825186dfedb7713e1b6fe08dc1e5cedeca2fb81",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-e2e-ux-fix2-design-dates.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

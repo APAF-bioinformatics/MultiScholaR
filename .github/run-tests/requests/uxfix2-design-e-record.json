@@ -1,0 +1,27 @@
+{
+  "requested_by": "design lane: saved-folder tests on design-e",
+  "label": "uxfix2-design-e-record",
+  "package_commit": "838967a5e0b3754feaec01b3e3df1dbcf5fb8fa8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-saved-folder.R",
+    "test-omics-module-globals.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
