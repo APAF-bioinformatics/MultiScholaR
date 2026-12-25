@@ -1,0 +1,26 @@
+{
+  "requested_by": "UX normrefuse-b: repaired tests on the merged head",
+  "label": "uxnormrefuseb-merged-quick2",
+  "package_commit": "e78b35055c8963c6812281a30eed6b208350dcc3",
+  "base_commit": "none",
+  "tools_ref": "e78b35055c8963c6812281a30eed6b208350dcc3",
+  "tests": [
+    "test-omics-norm-state-guards.R",
+    "test-ux-normrefuse-press-refused.R",
+    "test-lipid-01k-qc-intensity-shared.R",
+    "test-prot-norm-core.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
