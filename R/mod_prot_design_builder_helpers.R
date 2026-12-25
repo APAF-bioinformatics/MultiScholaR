@@ -1,5 +1,9 @@
 persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) {
   # The saved design is one set of files: replaced whole, or left whole (`replaceOmicsDesignSet`).
+  # The same groups keep the order on record (a reopened page lists them in another order). Read from the project's
+  # folder: the set is written into a temporary one.
+  recorded <- readOmicsDesignGroupOrder(sourceDir)
+  if (setequal(recorded, results$group_order %||% results$group_levels)) results$group_order <- recorded
   replaceOmicsDesignSet(sourceDir, function(folder) {
     writeProtDesignSetFiles(results, workflowData, folder)
   }, keep = if (!"ruv_control_list" %in% names(results)) OMICS_DESIGN_CONTROL_LIST_FILE,
@@ -20,9 +24,6 @@ writeProtDesignSetFiles <- function(results, workflowData, sourceDir) {
   writeOmicsDesignContrastsFile(sourceDir, results$contrasts_tbl)
 
   manifestPath <- file.path(sourceDir, "manifest.json")
-  # The same groups keep the order on record (a reopened page lists them in another order).
-  recorded <- readOmicsDesignGroupOrder(sourceDir)
-  if (setequal(recorded, results$group_order %||% results$group_levels)) results$group_order <- recorded
   manifestData <- c(list(
     data_path = "data_cln.tab",
     design_matrix_path = "design_matrix.tab",
