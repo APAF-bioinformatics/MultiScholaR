@@ -1,0 +1,23 @@
+{
+  "requested_by": "ux fix2 proteomics session rule: reopen journeys in the app, four lanes",
+  "label": "ux2p-app2",
+  "package_commit": "5621478886a01f5188c7d4c1f93aea529b8084ae",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-prot-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
