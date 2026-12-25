@@ -435,6 +435,53 @@ run_case <- function() {
       step("confirm other", offer("other-confirm", other_seed("other"), TRUE)); look("other-confirmed")
       step("design", stages$design(x)); look("other-designed")
     },
+    # the whole undo stack with what came in after it: undo each step after the correlation filter and after the analysis, cancelled and refused imports after an undo, a new file after a report
+    "audit-final" = {
+      steps <- function(label) {
+        probe(x, paste0(label, "-top"))
+        for (page in if (omic != "proteomics") list(NULL) else if (limpa) list(list("protein", "Peptide Count Filter", "protein_qc-peptide_count-revert_peptide_count"), list("peptide", "Q-Value Filter", "peptide_qc-qvalue_filter-revert_qvalue")) else
+          if (lane$workflow_type == "DIA") list(last_qc, list("peptide", "Q-Value Filter", "peptide_qc-qvalue_filter-revert_qvalue")) else list(last_qc, list("protein", "Accession Cleanup", "protein_qc-cleanup-revert_accession_cleanup"))) {
+          if (is.null(page)) page <- list("", if (omic == "transcriptomics") "Expression Filter" else "Intensity Filter", if (omic == "transcriptomics") "filter-revert_filter" else "intensity-revert_filter")
+          qc_tab(x, page[[1L]], page[[2L]]); undo_until(x, id("qc", page[[3L]]), NULL, paste0(label, "-", if (startsWith(page[[1L]], "pep")) "p" else "q"), 20L)
+        }
+        shot(x, paste0(label, "-floor"), "every step undone")
+      }
+      twice <- function(label) if (feature_omic) {
+        qc_tab(x, "", if (omic == "transcriptomics") "Expression Filter" else "Intensity Filter")
+        press(x, id("qc", if (omic == "transcriptomics") "filter-apply_filter" else "intensity-apply_filter"), paste(label, "Apply Filter a second time"), 300); probe(x, paste0(label, "-second-apply"))
+      }
+      step("qc", stages$qc(x)); twice("qc"); step("corr", { normalise(x, "apply", "corr"); if (limpa) covariates(x, "corr") }); twice("normalised")
+      step("undo after correlation", steps("uc")); state_check(x, "uc-floor")
+      first_run(x, "a", "apply"); state_check(x, "a"); da_tables(x, "a")
+      step("undo after analysis", steps("ud")); state_check(x, "ud-floor"); files(x, "ud-floor")
+      first_run(x, "b", "apply"); state_check(x, "b"); da_tables(x, "b")
+      step("undo one", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo(x, id("qc", last_qc[[3L]]), "undo one") }); state_check(x, "one")
+      step("cancel", { go(x, import_tab); with_seed(other_seed("other"), try(h$e2e_upload_lane_inputs(x$driver, lane))); settle(x, 120); press(x, import_button(x), "cancel: import button", 300); close_window(x, "cancel") }); state_check(x, "cancelled")
+      if (omic == "proteomics") {
+        step("organism cancel", { set(x, id("import", "mixed_species_fasta"), TRUE); press(x, import_button(x), "organism: import button", 300); press(x, id("import", "reimport_confirm"), "organism: start again", 600); press(x, id("import", "cancel_organism"), "organism: Cancel", 300) }); state_check(x, "organism-cancelled")
+      }
+      step("refused", with_seed(other_seed("broken"), {
+        go(x, import_tab); try(h$e2e_upload_lane_inputs(x$driver, lane)); settle(x, 120)
+        press(x, import_button(x), "broken file: import button", 300); press(x, id("import", "reimport_confirm"), "broken file: start again", 600)
+      })); state_check(x, "refused")
+      step("redo one", { if (limpa) covariates(x, "c") else if (omic == "transcriptomics") normalise(x, "skip", "c") else correlation(x, "apply", "c") })
+      step("c da", analyse(x, "c")); step("c enrichment", enrich(x, "c")); step("c summary", summarise(x, "c", TRUE)); state_check(x, "c"); da_tables(x, "c")
+      if (omic == "proteomics") { go(x, import_tab); set(x, id("import", "mixed_species_fasta"), FALSE) }
+      step("new file", second_import(x, "other")); state_check(x, "new-file"); files(x, "new-file")
+      step("new design", stages$design(x)); first_run(x, "d", "apply"); state_check(x, "d"); da_tables(x, "d")
+    },
+    # DIA without the Q-value filter, analysed to the report, then the Q-value filter
+    "audit-lateq" = {
+      step("qc without the Q-value filter", {
+        qc_tab(x, "peptide", "Precursor Rollup"); press(x, id("qc", "peptide_qc-rollup-apply_rollup"), "rollup", 600); press(x, id("qc", "peptide_qc-rollup-rollup_without_qvalue"), "rollup: go on", 600)
+        qc_tab(x, "protein", "IQ Protein Rollup"); press(x, id("qc", "protein_qc-rollup-apply_iq_rollup"), "IQ rollup", 600); probe(x, "iq")
+        h$e2e_run_prot_protein_qc_steps(x$driver, h$e2e_prot_protein_qc_steps(x$driver, 300000L), 300000L)
+      }); probe(x, "qc")
+      step("normalise", normalise(x, "skip", "first")); step("da", analyse(x, "first")); step("enrichment", enrich(x, "first")); step("summary", summarise(x, "first", TRUE)); state_check(x, "first")
+      step("late filter", { qc_tab(x, "peptide", "Q-Value Filter"); press(x, id("qc", "peptide_qc-qvalue_filter-apply_qvalue_filter"), "late Q-value filter", 600); shot(x, "late-q", "Q-value filter applied late") }); state_check(x, "after-import")
+      go(x, tabs$da); shot(x, "late-da", "differential page after the late filter"); note("da page", text_of(x, id("da", "da_status")))
+      step("late da", analyse(x, "late")); step("late summary", summarise(x, "late", TRUE)); state_check(x, "redo")
+    },
     # as audit-fasta, with groups the cleanup resolves by the FASTA file; the steps set aside are done again, and compared with a new project on the changed file
     "audit-ranks" = {
       first_run(x, "first", "skip", FALSE); state_check(x, "first"); files(x, "first"); da_tables(x, "first")
