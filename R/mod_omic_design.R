@@ -102,6 +102,9 @@ mod_omic_design_ui <- function(id, config) {
             "Design applies uniformly across all assay modes (LCMS_Pos, LCMS_Neg, GCMS, etc.). ",
             "Sample assignments and contrasts are shared."),
         shiny::conditionalPanel(condition = paste0("output['", ns("data_available"), "']"),
+            # The saved design is listed after a load; an .rds brings no imported tables, and the page says so.
+            shiny::conditionalPanel(condition = paste0("output['", ns("rds_design_only"), "']"),
+                shiny::div(class = "alert alert-info", shiny::icon("info-circle"), omicsDesignRdsLoadedText())),
             omicsDesignControlListUi(ns, config),
             omicsDesignBuilderSlotUi(ns, config),
             shiny::hr(),
@@ -178,6 +181,9 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     output$rds_loaded <- shiny::reactive(isTRUE(workflow_data$session_norm_tab$ruv_inputs$from_rds) ||
         isTRUE(workflow_data$rds_session_loaded))
     shiny::outputOptions(output, "rds_loaded", suspendWhenHidden = FALSE)
+    output$rds_design_only <- shiny::reactive(is.null(workflow_data$data_tbl) &&
+        (isTRUE(workflow_data$session_norm_tab$ruv_inputs$from_rds) || isTRUE(workflow_data$rds_session_loaded)))
+    shiny::outputOptions(output, "rds_design_only", suspendWhenHidden = FALSE)
     output$design_matrix_exists <- shiny::reactive({
         !is.null(workflow_data$design_matrix)
     })
