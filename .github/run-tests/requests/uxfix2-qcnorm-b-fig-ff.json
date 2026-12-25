@@ -1,0 +1,25 @@
+{
+ "requested_by": "qcnorm",
+ "label": "fail-first figure standards on 41012cfd2",
+ "package_commit": "45134d0f4753f6442bf166bb488542cc3d9e7667",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-g116c-standards-same-everywhere.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
