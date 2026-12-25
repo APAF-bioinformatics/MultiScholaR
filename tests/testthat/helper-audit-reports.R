@@ -28,3 +28,13 @@ aud_app <- function(case_id, omic, env = parent.frame()) {
   e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
   list(driver = driver, root = root, base = e2e_project_base_dir(root, case_id))
 }
+# renders a project of the application with the first analysis' settings file put back
+r3_stale <- function(paths, tag, template, omic) {
+  stopifnot(file.copy(system.file("reports", omic, template, package = "MultiScholaR"), file.path(paths$source_dir, template), overwrite = TRUE))
+  had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE); old <- if (had) get("project_dirs", envir = .GlobalEnv)
+  on.exit(if (had) assign("project_dirs", old, envir = .GlobalEnv) else rm("project_dirs", envir = .GlobalEnv))
+  assign("project_dirs", stats::setNames(list(paths), omic), envir = .GlobalEnv)
+  out <- NULL
+  log <- utils::capture.output(suppressWarnings(suppressMessages(out <- RenderReport(omic, "stale", rmd_filename = template, output_format = "word_document"))))
+  if (is.null(out)) cat(c("AUD STALE RENDER FAILED", utils::tail(log, 20)), sep = "\n") else aud_print(out, paths$source_dir, tag)
+}
