@@ -835,7 +835,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
             parameter_alias_resolution = list(displayed = aliases, configured = aliases,
                 resolved = aliases, executed = aliases))
         qc <- list(min_peptides_per_protein = peptides, min_peptidoforms_per_protein = forms, timestamp = stamp)
-        text <- paste("Protein Identification Evidence Filter Applied Successfully\n",
+        text <- paste("Protein Evidence Applied Successfully\n",
             "========================================================\n", sprintf("Proteins remaining: %d\n", proteins),
             sprintf("Min distinct peptides per protein: %d\n", peptides),
             sprintf("Min distinct peptidoforms per protein: %d\n", forms), "State saved as: 'protein_peptide_filtered'\n")
@@ -865,7 +865,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
         qc <- list(min_peptides_per_sample = parameters$peptides_per_sample_cutoff, samples_removed = removed,
             samples_removed_count = length(removed), samples_before_count = length(runs) + length(removed),
             samples_after_count = length(runs), filter_summary = summary, timestamp = stamp)
-        text <- paste("Sample Quality Filter Applied Successfully\n", "=========================================\n",
+        text <- paste("Sample Quality Applied Successfully\n", "=========================================\n",
             sprintf("Proteins remaining: %d\n", proteins), sprintf("Samples remaining: %d\n", length(runs)),
             sprintf("Samples removed: %d\n", length(removed)),
             sprintf("Min distinct protein-group/stripped-peptide identities per sample: %d\n", parameters$peptides_per_sample_cutoff),
@@ -901,7 +901,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
             sprintf("Exclusion source: %s\n", audit$exclusion_source))
         if (!is.na(audit$imputed_rows)) lines <- c(lines, sprintf("Rows imputed: %d\n", audit$imputed_rows))
         if (skipped) lines <- c(lines, sprintf("Skip reason: %s.\n", qcSkipReasonText(audit$skip_reason)))
-        text <- paste(if (skipped) "Missing Value Imputation Skipped\n" else "Missing Value Imputation Applied Successfully\n",
+        text <- paste(if (skipped) "Imputation Skipped\n" else "Imputation Applied Successfully\n",
             "============================================\n", sprintf("Proteins remaining: %d\n", proteins),
             sprintf("Max proportion missing: %.1f\n", parameters$proportion_missing_values), paste(lines, collapse = ""),
             "State saved as: 'imputed'\n", "\nReady for peptide-to-protein rollup step.")
@@ -910,7 +910,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
         # KIT-047: the DIA_LIMPA log2 matrix; the compute's config is the step's record.
         config <- parameters
         qc <- c(config[setdiff(names(config), "outcomes")], list(timestamp = stamp))
-        text <- paste("Log2 Peptide Matrix Calculated Successfully\n", "===========================================\n",
+        text <- paste("Log2 Matrix Calculated Successfully\n", "===========================================\n",
             sprintf("Proteins remaining: %d\n", proteins), sprintf("Peptides (matrix rows): %d\n", config$peptides),
             sprintf("Samples (matrix columns): %d\n", config$samples), sprintf("Quantity column: %s\n", config$quantity_column),
             sprintf("Values <= 0 set to NA: %d\n", config$nonpositive_set_to_na),
@@ -1695,7 +1695,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
             sprintf("Parallel cores used: %d\n", 1L),
             sprintf("Output file: %s\n", basename(output_file)),
             "State saved as: 'protein_replicate_filtered'\n",
-            sprintf("\nQuality control is complete: %d proteins remain. Next: open the Normalization tab.", protein_count)),
+            paste0("\n", qcProteinCompleteSentence(manager, protein_count, state_name))),
         field = "filteredS4", qc_name = NULL, qc = NULL, outputFile = output_file, proteinCount = protein_count)
     }
     if (variant == "whole") {

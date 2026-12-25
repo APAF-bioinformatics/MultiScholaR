@@ -422,6 +422,7 @@ ExtractStudyParametersNew <- function(study_params) {
     # KIT-260 (OD-3 (a)): the note the study-parameters file carries when the stored pattern matched names through
     # the alternatives the corrected MS-DIAL default removed.
     itsd_note = itsd_info$"Note" %||% NA,
+    itsd_used_per_assay = itsd_info$"Standards Used Per Assay" %||% NA,
 
     # Log Transformation
     log_transform_applied = parse_yes_no(log_transform_info$"Applied", NA),
@@ -552,6 +553,9 @@ FormatMethodDetails <- function(numbers) {
     "Whether internal standard normalisation was applied is not recorded for this analysis."
   } else {
     "Internal standard normalisation was not applied."
+  }
+  if (!is.null(numbers$itsd_used_per_assay) && !is.na(numbers$itsd_used_per_assay)) {
+    itsd_text <- paste0(itsd_text, " Internal standards used per assay: ", numbers$itsd_used_per_assay, ".")
   }
 
   # Multi-assay text
@@ -1613,6 +1617,10 @@ results_data <- tryCatch({
 # Method Details
 
 `r results_data$content$method_details`
+
+```{r qc-steps-not-applied, echo=FALSE, results='asis'}
+cat(MultiScholaR:::qcStepsReportSentence(file.path(report_source_dir, "analysis_record.json")))
+```
 
 # Results
 

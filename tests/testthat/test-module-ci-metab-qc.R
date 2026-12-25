@@ -108,9 +108,8 @@ test_that("MCI-014.3 ITSD matrix covers absent, valid, multi-assay, no-match, an
   expect_true(all(c("LCMS_Pos", "GCMS") %in% unique(valid$long_data$assay)))
 
   no_match <- module_ci_metab_qc_object(layout = "gc", include_itsd = TRUE)
-  fallback <- analyze(no_match, "^NO_MATCH$")
-  expect_identical(fallback$pattern, "^NO_MATCH$")
-  expect_true(fallback$total >= 2L)
+  # S-5: the pattern only, as the run; no other patterns are tried.
+  expect_error(analyze(no_match, "^NO_MATCH$"), class = "omics_itsd_none_found")
 
   testthat::skip(paste("quarantined: Q-76 (KIT-104 W6) the malformed object (an id column the assay lacks) cannot be",
     "committed to the owner the core analysis reads (the class's validity refuses it), so this case only ran on",
@@ -272,6 +271,9 @@ metabQcClickBeforeStart <- function(button) {
     session$flushReact()
     out$at_start <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
     click(2L)
+    if (startsWith(button, "s4_finalize") && omicQcNoFilterApplied(owner, "metabolomics")) {
+      session$setInputs(`qc-s4_finalize-finalize_without_filter` = 1L) # G1-32: the question is answered
+    }
     out$after_click <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
   }))))
   as.list(out)

@@ -211,6 +211,7 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                 qvalue <- daQValThresh
                 lfc <- lfcCutoff
                 page_length <- as.integer(tableMaxRows %||% 25L)
+                if (is.na(page_length)) page_length <- 25L # an emptied "Rows per page" box
                 # The owner is resolved here, in the render; the page requests run outside any reactive domain.
                 manager <- getDIAActiveManager()
                 first <- readDIAResultPage(manifest, contrast, significance, qvalue, lfc, limit = max(1L, min(page_length, 10000L)),
@@ -250,7 +251,7 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                     }
 
                     # Limit rows
-                    if (nrow(current_results) > tableMaxRows) {
+                    if (isTRUE(nrow(current_results) > tableMaxRows)) {
                         current_results <- current_results[1:tableMaxRows, ]
                     }
 

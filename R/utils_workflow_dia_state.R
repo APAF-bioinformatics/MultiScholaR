@@ -860,11 +860,20 @@ truncateDIAStepProvenance <- function(snapshot) {
 #' been computed from the table the run replaces. Their state records stay in the store. Every other route and state:
 #' `history` as it is.
 #' @param workflow_type The owner's workflow type.
+#' A Q-value filter commit keeps the imported table and itself (G1-32).
 #' @param history The history after the legacy commit rule (a name is added only when new).
 #' @param state_name The committed state.
 #' @return `history`, of the same type (list or character).
 #' @noRd
 workflowHistoryAfterCommit <- function(workflow_type, history, state_name) {
+    # G1-32: the Q-value filter works on the imported table, so the steps done since the import leave with its commit.
+    if (identical(state_name, "qvalue_filtered") && isTRUE(workflow_type %in% c("DIA", "DIA_LIMPA"))) {
+        imported <- match("raw_data_s4", unlist(history))
+        if (!is.na(imported)) {
+            kept <- c(as.character(unlist(history))[seq_len(imported)], state_name)
+            return(if (is.list(history)) as.list(kept) else kept)
+        }
+    }
     classic <- list(normalized = c("ruv_corrected", "correlation_filtered"),
         ruv_corrected = c("normalized", "correlation_filtered"), correlation_filtered = character())
     supersedes <- list(DIA_LIMPA = list(correlation_filtered = c("ruv_covariates", "ruv_corrected"),
@@ -2718,7 +2727,7 @@ runDIAReferenceQvalue <- function(workflow, qvalue, global_qvalue, proteotypic,
         global_pg_qvalue_threshold = global_pg, proteotypic_only = isTRUE(proteotypic),
         confidence_provenance_mode = mode)
     validateWorkflowActionParameters(entry$name, parameters, workflowExecutionPolicy(FALSE), resolved = FALSE)
-    value <- computeDIAReferenceQvalue(manager, getDIAStateReference(manager), parameters,
+    value <- computeDIAReferenceQvalue(manager, workflowActionInputReference(entry$name, manager), parameters,
         variant = entry$default_variant, now_fn = now_fn)
     finishDIAReferenceQvalueStep(workflow, value, now_fn = now_fn)
 }
@@ -3049,7 +3058,13 @@ finishDIAReferenceQvalueStep <- function(workflow, value, now_fn = Sys.time) {
     prior <- shiny::isolate(workflow$filtering_progress)
     prior_slots <- if (methods::is(prior, "FilteringProgress")) stats::setNames(
         lapply(methods::slotNames(prior), \(name) methods::slot(prior, name)), methods::slotNames(prior)) else NULL
-    product <- list(filteringSummary = value$summary, resultText = value$text, priorProgress = prior_slots,
+    # G1-32: the steps done since the import leave the history with this commit, so the result names them.
+    history <- as.character(unlist(context$snapshot$state_history))
+    redo <- vapply(setdiff(history, c("raw_data_s4", value$state_name)), qcUndoStepTitle, character(1))
+    redo <- unname(redo[!is.na(redo)])
+    text <- if (!length(redo)) value$text else paste0(value$text, "\nThe filter was applied to the imported table. ",
+        "Apply these steps again: ", paste(redo, collapse = ", "), ".")
+    product <- list(filteringSummary = value$summary, resultText = text, priorProgress = prior_slots,
         qcParams = qc_params)
     if (as.numeric(object.size(product)) > 67108864) {
         cli::cli_abort("Q-value progress exceeds product limits", class = "saved_entity_limit")

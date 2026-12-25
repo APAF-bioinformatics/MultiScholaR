@@ -85,7 +85,8 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     }
     if (any(c("aesthetics", "ruv_iii") %in% panels)) shiny::observe(omicNormDesignChoices(session, workflowData))
     # KIT-129 W2: the RUV design section's observers, for every omic; none while its gate is off.
-    registerOmicNormRuvDesign(input, session, workflowData, norm$ruv_design, output, normData, norm$assay_slots)
+    registerOmicNormRuvDesign(input, session, workflowData, norm$ruv_design, output, normData, norm$assay_slots,
+        norm$panels$actions$run_label)
     # KIT-316: the RUV choice diagnostics' requests of the frame's omics (an omic with its own server makes its own).
     if (is.null(norm$server)) registerOmicNormRuvDiagnosticsRequests(input, selectedTab, workflowData, experimentPaths, normData, addLog, config)
     # KIT-120: an omic with its own server (`norm$server`, a module function's name; proteomics) registers its actions and its other outputs
@@ -109,19 +110,34 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     # KIT-172: the sentence of a project whose record used a log2 offset.
     if ("log2" %in% panels) output$log2_recorded_offset <- omicNormRecordedOffsetUi(workflowData, normData, config$binding$binding$prefix)
     if ("itsd" %in% tabs) output$itsd_selection_ui <- omicNormItsdSelectionUi(normData, session$ns)
+    if ("itsd" %in% panels) output$itsd_outcome <- omicNormItsdOutcomeUi(normData)
     registerOmicNormRuvQcOutput(output, omicNormRuvQcUiRenderer(normData, session$ns))
     registerOmicNormStageGrid(output, normData, experimentPaths, norm, norm$qc_dir %||% config$binding$binding$qc_dir_role)
     if ("itsd" %in% tabs) {
         shiny::observe(omicNormItsdTables(output, workflowData, normData, config))
         registerOmicNormItsdSelectionTracking(input, normData)
     }
+    run_pipeline <- function() runOmicNormPipeline(input, workflowData, experimentPaths, normData, addLog, getPlotAesthetics, config)
     shiny::observeEvent(input$run_normalization, if (is.null(norm$run$handler)) {
-        runOmicNormPipeline(input, workflowData, experimentPaths, normData, addLog, getPlotAesthetics, config)
+        # S-5: with None and an assay without standards, ask first.
+        ask <- omicNormItsdQuestion(input, workflowData, normData, config)
+        if (is.null(ask)) run_pipeline() else shiny::showModal(omicNormItsdQuestionModal(ask, session$ns))
     } else {
         runOmicNormHandler(input, workflowData, experimentPaths, normData, addLog, config)
     })
+    shiny::observeEvent(input$run_without_standards, {
+        shiny::removeModal()
+        run_pipeline()
+    })
     # KIT-261: under a managed session the Run button shows that a step of the omic is running.
     if ("actions" %in% panels) registerOmicNormRunButtonState(session, config$binding$binding$omic_type, norm$panels$actions$run_label)
+    if ("actions" %in% panels && !identical(config$binding$binding$omic_type, "proteomics")) {
+        output$norm_next_step <- shiny::renderUI({
+            if (!isTRUE(normData$normalization_complete)) return(NULL)
+            shiny::helpText(omicNormNextStepText(config$binding$binding$omic_type, isTRUE(normData$correlation_filtering_complete),
+                shiny::isolate(input$norm_method), omicNormSizeText(workflowData, config)))
+        })
+    }
     shiny::observeEvent(input$reset_normalization, if (is.null(norm$reset)) {
         resetOmicNorm(workflowData, normData, addLog, config)
     } else {
@@ -131,6 +147,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     if ("correlation_filter" %in% tabs) {
         output$correlation_filter_summary <- omicNormCorrelationSummary(normData, workflowData, config$binding$read_metadata)
         output$final_qc_plot <- omicNormFinalQcPlot(normData, getPlotAesthetics, workflowData, config)
+        output$final_qc_heading <- shiny::renderText(omicNormFinalQcHeading(normData))
         shiny::observeEvent(input$apply_correlation_filter, applyOmicNormCorrelation(input, workflowData, normData, addLog, config))
         shiny::observeEvent(input$skip_correlation_filter, skipOmicNormCorrelation(workflowData, normData, addLog, config))
     }
@@ -504,6 +521,35 @@ omicNormWarnRuvGrouping <- function(workflowData, column, mode, design = NULL, t
     invisible(spans)
 }
 
+#' The question before a run with method None, ITSD ticked and an assay with no internal standard (S-5): the assays'
+#' sentence, or NULL to run. A table that cannot be counted is left to the run, which refuses in its own words.
+#' @noRd
+omicNormItsdQuestion <- function(input, workflowData, normData, config) {
+    if (!isTRUE(input$apply_itsd) || !identical(input$norm_method, "none")) return(NULL)
+    binding <- config$binding$binding
+    manager <- workflowData$state_manager
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    counts <- tryCatch({
+        start <- omicNormRunStart(binding, manager, normData)
+        selected <- omicsManualItsdFeatureIds(normData$itsd_selections, normData$itsd_candidate_ids)
+        omicsItsdCountBeforeRun(binding, manager, if (!is.null(start)) getWorkflowStateReference(manager, start), selected)
+    }, error = function(error) {
+        logger::log_warn(paste("Could not count the internal standards before the run:", conditionMessage(error)))
+        NULL
+    })
+    none <- names(counts)[counts == 0L]
+    if (!length(none)) return(NULL)
+    paste(sprintf("%s has no internal standard, so with None its samples are not made comparable.", none), collapse = " ")
+}
+
+#' @noRd
+omicNormItsdQuestionModal <- function(text, ns) {
+    shiny::modalDialog(title = "No internal standard", shiny::p(text),
+        shiny::p("To make them comparable, go back and choose Cyclic Loess or Quantile, or tick the standards in 'ITSD Selection'."),
+        footer = shiny::tagList(shiny::modalButton("Go back"),
+            shiny::actionButton(ns("run_without_standards"), "Run anyway", class = "btn-warning")))
+}
+
 #' The normalisation pipeline: the managed sequence with a runner (KIT-078), else the in-process twin under the progress
 #' display (KIT-105 D6, D9); then the tab's completion.
 #' @noRd
@@ -544,6 +590,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     if (omicNormSkipEntry(choice, normData, binding$omic_type)) ruv_mode <- "skip"
     omicNormWarnRuvGrouping(workflowData, input$ruv_grouping_variable, ruv_mode, choice$ruv_design,
         addLog = addLog)
+    normData$itsd_outcome <- NULL # G1-16: the page says what this run did
     # KIT-305: a run that asked for RUV and stopped puts the tab's normalisation status back to pending, so the DA tab (which
     # reads it) refuses the uncorrected head.
     # KIT-305 (VAL-497): and puts the "RUV failed in this run" marker on the shared state, which the Summary's saves read. A
@@ -628,6 +675,7 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         normData$ruv_corrected_obj <- NULL
         normData$correlation_filtered_obj <- NULL
         normData$ruv_optimization_results <- list()
+        normData$itsd_outcome <- NULL
         if (!is.null(normData$post_filter_obj) && !held) {
             addLog("Reset: the starting table is no longer current; nothing was brought back")
             shiny::showNotification(omicNormResetNothingText(), type = "warning", duration = NULL)
@@ -698,6 +746,32 @@ omicsRuvFailedSummaryText <- function() {
         "before saving.")
 }
 
+#' G3-21: the line under the Run button after a run, naming the next step.
+#' @param omic_type The omic. @param filtered Whether the correlation filter was applied or skipped.
+#' @param method The normalisation method, or NULL. @param size `<n> lipids in <m> samples`, or NULL.
+#' @return One string.
+#' @noRd
+omicNormNextStepText <- function(omic_type, filtered, method = NULL, size = NULL) {
+    if (identical(omic_type, "transcriptomics")) {
+        return("Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.")
+    }
+    if (isTRUE(filtered)) return("Step 2 of 2 done. Next: open the differential analysis tab.")
+    method <- switch(as.character(method %||% ""), cyclicloess = "Cyclic Loess", quantile = "Quantile", method)
+    paste0("Step 1 of 2 done: ", paste(c(size, "normalised"), collapse = " "), if (length(method) && nzchar(method))
+        paste(" with", method), ". Look at the PCA, then finish with step 2 in 'Correlation Filtering' (apply or skip).")
+}
+
+#' The table's size for that line, or NULL when it cannot be read.
+#' @noRd
+omicNormSizeText <- function(workflowData, config) {
+    binding <- config$binding$binding
+    tryCatch({
+        shell <- readWorkflowOmicsShell(binding, workflowData$state_manager, measures = "features")
+        sprintf("%d %ss in %d samples", as.integer(omicQcFeatureTotal(shell, binding)), binding$feature_noun,
+            nrow(shell@design_matrix))
+    }, error = function(e) NULL)
+}
+
 #' The tab's completion after a correlation step: `quality_control` and `normalization` complete.
 #' @noRd
 completeOmicNormTab <- function(workflowData) {
@@ -734,6 +808,16 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     # KIT-254: whether this press returned the history to the run's result; a failure after it clears the tab's fields.
     pressed <- new.env(parent = emptyenv())
     pressed$cut <- FALSE
+    # A threshold that would leave no sample changes nothing: the head and the tab's fields as they were at the press.
+    keep <- function() {
+        pressed$snapshot <- manager$.context$snapshot
+    }
+    undo <- function(error) {
+        if (!isTRUE(pressed$cut)) return(invisible(NULL))
+        if (omicsCorrelationRefused(error)) {
+            publishWorkflowStateHead(manager$.context, pressed$snapshot)
+        } else clearOmicNormCorrelation(normData)
+    }
     tryCatch({
         # KIT-194: only the last run's result, or a correlation-step state made from it (7.4).
         assertOmicNormHeadIsResult(binding, manager, normData)
@@ -758,31 +842,35 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             # action reads what that action left; KIT-194 A02's idiom).
             start <- function() {
                 assertOmicNormHeadIsResult(binding, manager, normData)
+                keep()
                 pressed$cut <- omicNormCorrelationStart(manager, normData, addLog)
             }
             config$norm$correlation$managed(binding, runner, input$ruv_grouping_variable, threshold, workflowData$config_list, finish,
                 function(error) {
-                    if (isTRUE(pressed$cut)) clearOmicNormCorrelation(normData)
+                    undo(error)
                     addLog(paste("ERROR in correlation filtering:", conditionMessage(error)))
                     logger::log_error(paste("Correlation filtering error:", conditionMessage(error)))
                     shiny::removeNotification("corr_working")
                     # D7 (KIT-105 W5): metab's tab also shows the worker's failure.
-                    if (isTRUE(config$norm$managed_correlation_notify)) {
-                        shiny::showNotification(paste("Error:", conditionMessage(error)), type = "error")
+                    if (isTRUE(config$norm$managed_correlation_notify) && !inherits(error, "workflow_step_reported")) {
+                        shiny::showNotification(paste("Error:", conditionMessage(error)), type = "error",
+                            duration = if (omicsCorrelationRefused(error)) 30 else 5)
                     }
                 }, start)
             return(invisible(TRUE))
         }
+        keep()
         pressed$cut <- omicNormCorrelationStart(manager, normData, addLog)
         config$norm$correlation$in_process(binding, manager, input$ruv_grouping_variable, threshold,
             workflowData$config_list, finish)
         invisible(TRUE)
     }, error = function(e) {
-        if (isTRUE(pressed$cut)) clearOmicNormCorrelation(normData)
+        undo(e)
         addLog(paste("ERROR in correlation filtering:", e$message))
         logger::log_error(paste("Correlation filtering error:", e$message))
         shiny::removeNotification("corr_working")
-        shiny::showNotification(paste("Error:", e$message), type = "error")
+        shiny::showNotification(paste("Error:", e$message), type = "error",
+            duration = if (omicsCorrelationRefused(e)) 30 else 5)
         invisible(FALSE)
     })
 }
@@ -834,7 +922,7 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
     if (!committed) return(invisible(FALSE))
     completeOmicNormTab(workflowData)
     addLog("Correlation filtering skipped - ready for DE analysis")
-    shiny::showNotification("Normalization complete! Proceeding to DE analysis.", type = "message")
+    shiny::showNotification("Normalisation complete. Next: open the differential analysis tab.", type = "message")
     if (!before) set_flags(reference, TRUE)
     invisible(TRUE)
 }
@@ -842,6 +930,16 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
 # ------------------------------------------------------------------------------------------------
 # The export.
 # ------------------------------------------------------------------------------------------------
+
+#' The heading over the final PCA. A skipped filter holds the run's own result as the filtered table.
+#' @noRd
+omicNormFinalQcHeading <- function(normData) {
+    if (!isTRUE(normData$correlation_filtering_complete)) return("Your samples now (not filtered yet)")
+    if (identical(normData$correlation_filtered_obj, normData$ruv_corrected_obj %||% normData$post_norm_obj)) {
+        return("Your samples (filter skipped: all kept)")
+    }
+    "Your samples after the filter"
+}
 
 #' The export's directory: the source directory, else the export directory (created when missing).
 #' @noRd
@@ -1132,7 +1230,9 @@ omicNormStepName <- function(binding, state) {
     own <- paste0(binding$prefix, "_")
     suffix <- if (startsWith(state, own)) substring(state, nchar(own) + 1L) else ""
     if (!suffix %in% names(titles)) return(sprintf("\"%s\"", state))
-    sprintf("\"%s\" (shown as %s)", titles[[suffix]], state)
+    # Lipidomics and metabolomics show the history in plain words; name the step as it is shown there.
+    shown <- if (binding$prefix %in% c("lipid", "metab")) omicQcStepLabel(state) else state
+    sprintf("\"%s\" (shown as %s)", titles[[suffix]], shown)
 }
 
 #' A refusal's text: its first sentence, then where to Revert to (or, with no step left, the A07 text).

@@ -1151,7 +1151,7 @@ savedDaW1Frozen <- function() list(
         outputs = list(protein_dpc_quant = NULL, protein_normalised = NULL, peptide_count_filtered = NULL, correlation_filtered = c(correlation = TRUE), 
                 ruv_covariates = c(da = TRUE)),
         products = c("dia-contrast-references:7600ecce9724c804", "dia-pearson-pairs:395f760e43d30337", "dia-pearson-selection:95e69eee8d9dd164", 
-            "dia-ruv-covariates:3c66b6a44afcfbfa", "dia_normalization_pca:a57248e6a375d610", "rendered_asset"),
+            "dia-ruv-covariates:3c66b6a44afcfbfa", "dia_normalization_pca:359508e88e75c5f5", "rendered_asset"),
         entities = c("checkpoint:correlation_filtered" = 1L, "checkpoint:da-result-references" = 1L, "checkpoint:initial" = 1L, 
             "checkpoint:owned_args:limpa_dpc_quant_results" = 2L, "checkpoint:owner:pearson-filtered-science" = 1L, 
             "checkpoint:owner:ruv-adjusted-science" = 1L, "checkpoint:owner:ruv-covariates-science" = 1L, "checkpoint:peptide_count_filtered" = 1L, 

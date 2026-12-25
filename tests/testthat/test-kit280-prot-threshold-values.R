@@ -542,7 +542,7 @@ test_that("T10b: the percentile control says it marks values and does not remove
     html <- as.character(mod_prot_qc_protein_intensity_ui("k280"))
     expect_true(grepl("Low-intensity marking percentile (%)", html, fixed = TRUE))
     expect_true(grepl("marking does not remove proteins", html, fixed = TRUE))
-    expect_true(grepl("measured at 1 %", html, fixed = TRUE))
+    expect_true(grepl("Treat a significant result that rests on a marked value with caution", html, fixed = TRUE))
     expect_true(grepl("only an absent value counts as missing", html, fixed = TRUE))
     expect_true(grepl(k280DiaSentence, html, fixed = TRUE))
 })

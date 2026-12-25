@@ -82,7 +82,7 @@ k235Cases <- list(
     S_metab = list(omic = "metab", workflow = "metabolomics", make = function() k235Metab(FALSE)))
 
 #' The study-parameters lines the writer produces for a case (its '*' shape)
-k235WriterLines <- function(case) {
+k235WriterLines <- function(case, object = NULL) {
     spec <- k235Cases[[case]]
     dir <- withr::local_tempdir(pattern = "kit235-writer-")
     had_config <- exists("config_list", envir = .GlobalEnv, inherits = FALSE)
@@ -92,7 +92,7 @@ k235WriterLines <- function(case) {
         add = TRUE)
     path <- NULL
     invisible(utils::capture.output(path <- createWorkflowArgsFromConfig(workflow_name = spec$workflow,
-        source_dir_path = dir, final_s4_object = spec$make(),
+        source_dir_path = dir, final_s4_object = if (is.null(object)) spec$make() else object,
         contrasts_tbl = data.frame(contrast = "A_vs_B", stringsAsFactors = FALSE)), type = "output"))
     readLines(path, warn = FALSE, encoding = "UTF-8")
 }
@@ -265,5 +265,21 @@ test_that("KIT-235 T6: '\u2022' and '-' files print the base text, and the same 
             }
             expect_identical(k235Text(head$content$method_details), head_star, info = info)
         }
+    }
+})
+
+test_that("M2: the finished lipid and metabolite reports state the internal standards used per assay", {
+    for (case in c("M", "L2")) {
+        object <- k235Cases[[case]]$make()
+        assays <- if (case == "M") c("assay_pos", "assay_neg") else "assay_main"
+        counts <- stats::setNames(as.list(seq_along(assays)), assays)
+        object@args$ITSDNormalization <- list(applied = TRUE, method_type = "median", itsd_aggregation = "sum",
+            removed_itsd = TRUE, itsd_counts_per_assay = counts,
+            applied_per_assay = stats::setNames(as.list(rep(TRUE, length(assays))), assays),
+            itsd_features_per_assay = stats::setNames(as.list(paste0("IS_", seq_along(assays))), assays))
+        got <- k235Run(k235Cases[[case]]$omic, k235WriterLines(case, object))
+        k235ExpectMethods(got, case)
+        expect_true(k235Has(got$content$method_details, paste0("Internal standards used per assay: ",
+            paste(assays, seq_along(assays), collapse = "; "), ".")), info = case)
     }
 })

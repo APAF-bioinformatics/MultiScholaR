@@ -162,6 +162,10 @@ if (no_record) {
 }
 ```
 
+```{r qc-steps-not-applied, echo=FALSE, results='asis'}
+cat(MultiScholaR:::qcStepsReportSentence(file.path(report_source_dir, "analysis_record.json")))
+```
+
 # Results
 
 ## Normalisation

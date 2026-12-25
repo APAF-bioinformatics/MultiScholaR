@@ -284,7 +284,8 @@ for (omic in c("lipidomics", "metabolomics")) local({
       # KIT-105 W5: the shared frame's ITSD tables under metab's configuration, the observer's body called directly.
       expect_no_error(suppressWarnings(omicNormItsdTables(output, fixture$workflow, norm, omicGuiConfig("metabolomics"))))
     }
-    expect_length(ls(output), 0L)
+    # G1-16: each assay's table says it could not be read (before, nothing was drawn).
+    expect_identical(sort(ls(output)), sort(paste0("itsd_table_", gsub("[^A-Za-z0-9]", "_", tolower(assays)))))
   })
 
   test_that(sprintf("KIT-082: the %s worker's filtering metrics, PCA, session file and integration object equal the whole object's", omic), {
