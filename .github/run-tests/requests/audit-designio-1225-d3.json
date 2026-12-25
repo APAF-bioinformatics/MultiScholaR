@@ -1,0 +1,42 @@
+{
+ "requested_by": "Independent re-check of the design folder and session side at 392756fb: the cases that failed before, own project again, projects of earlier versions",
+ "label": "audit-designio-1225-d3",
+ "package_commit": "1ba30526464432e77e4b8f6d4b841b4438f7ae17",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr3-b-prot-lfq.R",
+  "test-e2e-apr3-b-prot-lfq-fragpipe.R",
+  "test-e2e-apr3-b-prot-tmt.R",
+  "test-e2e-apr3-b-prot-dia.R",
+  "test-e2e-apr3-b-prot-dia-limpa.R",
+  "test-e2e-apr3-s-prot-dia-limpa.R",
+  "test-e2e-apr3-s-prot-lfq.R",
+  "test-e2e-apr3-f-prot-lfq.R",
+  "test-e2e-apr3-f-prot-dia.R",
+  "test-e2e-apr3-q-prot-lfq.R",
+  "test-e2e-apr3-g-prot-dia-limpa.R",
+  "test-e2e-apr3-g-lipid-canonical.R",
+  "test-e2e-apr3-g-metab-lc.R",
+  "test-e2e-apr3-n-limpa.R",
+  "test-e2e-apr3-old-stag-prot-dia.R",
+  "test-e2e-apr3-old-stag-prot-lfq.R",
+  "test-e2e-apr3-old-v092-prot-dia.R",
+  "test-e2e-apr3-old-v092-prot-lfq.R",
+  "test-e2e-apr3-old-v090-prot-lfq.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
