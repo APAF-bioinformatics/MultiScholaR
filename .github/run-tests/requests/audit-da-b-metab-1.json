@@ -1,0 +1,37 @@
+{
+ "requested_by": "Audit of the differential analysis repairs, second round: synthetic studies through the module servers",
+ "label": "audit-da-b-metab-1",
+ "package_commit": "4e65f9b4812c81e4fe62accaaf3a2471f98a0722",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/run.R",
+   "args": [
+    "metab_text",
+    "metab_num",
+    "metab_numnone",
+    "metab_textnone",
+    "metab_zeros",
+    "metab_small",
+    "metab_one",
+    "metab_stale"
+   ],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
