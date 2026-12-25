@@ -38,11 +38,13 @@ for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT")) local({
     provider <- function() resolveDIAOwnedValue(reference())
     attr(provider, "dia_reference") <- reference
     args <- list(data_tbl = provider, config_list = shiny::reactive(workflow$config_list),
-      column_mapping = shiny::reactive(workflow$column_mapping), design_imported = signal)
+      column_mapping = shiny::reactive(workflow$column_mapping), config = omicGuiConfig("proteomics"),
+      design_imported = signal)
     testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL),
       removeNotification = function(...) invisible(NULL), removeModal = function(...) invisible(NULL), .package = "shiny")
 
-    shiny::testServer(mod_prot_design_builder_server, args = args, {
+    # the shared builder the proteomics module wraps (the wrapper may set up an output of its own first)
+    shiny::testServer(mod_omic_design_builder_server, args = args, {
       suppressMessages(shiny::isolate({
         workflow$state_manager <- createDIASessionOwner(workflow, paths, session)
         session$flushReact()
