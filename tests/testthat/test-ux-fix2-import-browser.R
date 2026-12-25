@@ -379,6 +379,10 @@ test_that("audit in the app: repeated plexes are asked about; a late failure kee
   ux2Say("probe held: %s", driver$get_js("Array.from(document.querySelectorAll('.action-button.msr-pressed,.action-button:disabled')).map(b => b.id).join(' ')"))
   ux2Say("probe table: %s", substr(ux2Text(driver, builder("data_table")), 1L, 600L))
   ux2Say("probe notes: %s", paste(driver$get_js("Array.from(document.querySelectorAll('.shiny-notification')).map(n => n.textContent).join(' || ')"), collapse = " "))
+  for (wait in c(5, 20, 60)) {
+    Sys.sleep(wait)
+    ux2Say("probe table after %s s more: %s", wait, substr(ux2Text(driver, builder("data_table")), 1L, 400L))
+  }
   expect_match(page(), "ZZBATCH", fixed = TRUE)
   listed <- function() sort(list.files(paths$source_dir, all.files = TRUE, no.. = TRUE))
   before <- listed()
