@@ -1,0 +1,20 @@
+{
+  "requested_by": "ux fix2 proteomics session rule: fail-first on the merged start point",
+  "label": "ux2p-ff1",
+  "package_commit": "41eb3359cd9ad7bc52cb326c4ec1fa27a3eb6ca6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-prot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
