@@ -1,0 +1,17 @@
+{
+  "requested_by": "Re-audit of the .rds session route: projects made by the testers version in the app; synthetic data",
+  "label": "auc2-old",
+  "package_commit": "0da1488b59f1fc01366774eb1fbe6a9c058bf2dd",
+  "base_commit": "none",
+  "tests": [
+    "test-zz3-old-lipid.R",
+    "test-zz3-old-metab.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
