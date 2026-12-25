@@ -32,7 +32,13 @@ library(testthat)
   if (reimport) tag <- paste0(tag, "-new")
   labels <- c(a = paste0("RDS-", tag, "-a"), b = paste0("RDS-", tag, "-b"), n = paste0("RDS-", tag, "-n"),
     m = paste0("RDS-", tag, "-m"))
-  plain <- normalise
+  # A loaded Normalization tab keeps the run's RUV options: the plain run chooses no RUV itself.
+  usual <- normalise
+  plain <- function(driver, timeout) {
+    e2e_switch_workflow_tab(driver, omic, "norm", timeout = timeout)
+    e2e_set_input_and_idle(driver, input("norm", "ruv_design"), "none", timeout = timeout)
+    usual(driver, timeout = timeout)
+  }
   paths <- lapply(labels, function(label) project_paths(root, label))
   if (ruv) {
     normalise <- function(driver, timeout) {
@@ -62,8 +68,14 @@ library(testthat)
     e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
     e2e_click_da_run(driver, omic, timeout = 240000L)
     e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = 240000L)
-    report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label),
-      experiment_label = label, case_id = paste0(label, "-report"), description = "rds journey", timeout = 240000L)
+    # A report that fails says why only in the window's log.
+    tryCatch(report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label),
+      experiment_label = label, case_id = paste0(label, "-report"), description = "rds journey", timeout = 240000L),
+      error = function(error) {
+        cat("\n---- window log after a failed report ----",
+          utils::tail(utils::capture.output(print(driver$get_logs())), 150), sep = "\n")
+        stop(error)
+      })
     # The report the app wrote (the download's own file carries no .docx ending).
     found <- list.files(file.path(e2e_project_base_dir(root, label), "results_summary", omic), "report.*[.]docx$",
       full.names = TRUE, recursive = TRUE)
@@ -189,6 +201,14 @@ library(testthat)
       same_analysis(finish(driver, labels[["b"]]), without, "load, then a new import")
     })
     window(labels[["b"]], TRUE, function(driver) {
+      # A reopened project holds no data until its latest session is loaded.
+      e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
+      e2e_click_testid(driver, paste0(prefix, "-da-load-session"), timeout = 240000L)
+      Sys.sleep(5)
+      for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
+        "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(input("da", button), auto_unbox = TRUE)))
+      e2e_wait_for_step_status(driver, omic, "differential_analysis", "pending", timeout = 240000L)
+      e2e_wait_for_idle(driver, timeout = 240000L)
       same_analysis(finish(driver, labels[["b"]]), without, "load, new import, closed and opened again")
     })
     window(labels[["a"]], TRUE, function(driver) {
