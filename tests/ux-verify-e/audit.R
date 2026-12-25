@@ -195,7 +195,7 @@ run_case <- function() {
   if (grepl("managed", argument)) managed$on <- TRUE
   if (identical(case, "audit-old")) app_tree <<- old_tree("v0.9.2")
   if (nzchar(Sys.getenv("UXVE_KEEP"))) x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
-  if (!case %in% c("audit-reopen", "audit-foreign", "audit-refuse")) step("prepare", prepare(x))
+  if (!case %in% c("audit-reopen", "audit-foreign", "audit-refuse", "audit-noann")) step("prepare", prepare(x))
   switch(case,
     "audit-base" = { first_run(x, "first", if (grepl("apply", argument)) "apply" else "skip"); tree(x, "first"); boxes(x, "first") },
     "audit-same" = {
@@ -386,6 +386,42 @@ run_case <- function() {
       try(shot(x, "after-upload", "after the upload")); probe(x, "after-upload")
       press(x, import_button(x), "import button", 300); press(x, id("import", "reimport_confirm"), "start again", 600)
       try(shot(x, "after-confirm", "after the confirmation")); probe(x, "after-confirm")
+    },
+    # a design folder saved from data without an annotation column, or with an emptied entry of column_mapping.json, opened in a new project
+    "audit-noann" = {
+      y <- context("aud_donor"); step("donor setup", { start(y); stages$setup(y) })
+      if (argument == "none") step("donor import without annotation", {
+        if (omic == "transcriptomics") h$e2e_upload_file(y$driver, id("import", "assay1_file_std"), h$e2e_lane_seed_path(lane)) else h$e2e_upload_lane_inputs(y$driver, lane)
+        settle(y, 60); set(y, id("import", "annotation_col"), ""); set(y, id("import", "annotation_col_custom"), ""); settle(y, 60)
+        press(y, import_button(y), "import without annotation", 300); shot(y, "donor-import", "import without an annotation column"); probe(y, "donor-import")
+      }) else step("donor import", stages$import(y))
+      step("donor design", stages$design(y)); probe(y, "donor-design")
+      folder <- dirname(list.files(y$project_root, "^assay_manifest\\.txt$", recursive = TRUE, full.names = TRUE))[[1L]]
+      if (argument == "none") { first_run(y, "donor", "skip", FALSE); da_tables(y, "donor") }
+      stop_app(y)
+      file <- file.path(folder, "column_mapping.json"); mapping <- jsonlite::read_json(file); note("mapping", paste(readLines(file), collapse = " "))
+      key <- if (omic == "metabolomics") "metabolite_id_col" else "lipid_id_col"
+      drop <- switch(argument, noid = key, nosamples = "sample_columns", noannotation = "annotation_col", character())
+      if (length(drop)) { mapping[[drop]] <- structure(list(), names = character()); jsonlite::write_json(mapping, file, auto_unbox = TRUE); note("mapping changed", paste(readLines(file), collapse = " ")) }
+      step("new project", { start(x); stages$setup(x) })
+      step("open the folder", foreign_import(x, folder, "opened")); probe(x, "opened")
+      if (argument == "none") { first_run(x, "again", "skip", FALSE); da_tables(x, "again") } else { step("qc", stages$qc(x)); probe(x, "opened-qc") }
+    },
+    # every protein step undone, then only the duplicate and replicate steps applied again: what do the parameters and the report say?
+    "audit-settings" = {
+      words <- function(label) {
+        for (f in list.files(x$project_root, "^(study_parameters\\.txt|analysis_record\\.json|config\\.ini)$", recursive = TRUE, full.names = TRUE))
+          if (grepl("scripts", f)) file.copy(f, file.path(out, paste0("words-", label, "-", basename(f), if (grepl("txt$", f)) "" else ".txt")), overwrite = TRUE)
+        for (f in list.files(file.path(x$project_root), "_report_.*\\.docx$", recursive = TRUE, full.names = TRUE)[1L])
+          if (!is.na(f)) rmarkdown::pandoc_convert(normalizePath(f), to = "plain", output = file.path(normalizePath(out), paste0("words-", label, "-report.txt")), options = "--wrap=none")
+      }
+      first_run(x, "first"); words("first")
+      step("undo", { for (one in list(c("Protein Replicate Filter", "replicate_filter-revert_protein_replicate_filter"), c("Duplicate Removal", "duplicate_removal-revert_duplicate_removal"),
+        c("Protein Intensity Filter", "intensity_filter-revert_protein_intensity_filter"), c("Accession Cleanup", "cleanup-revert_accession_cleanup"))) {
+        qc_tab(x, "protein", one[[1L]]); undo(x, id("qc", paste0("protein_qc-", one[[2L]])), paste("undo", one[[1L]])) } }); probe(x, "undone")
+      step("again", { qc_tab(x, "protein", "Duplicate Removal"); press(x, id("qc", "protein_qc-duplicate_removal-apply_duplicate_removal"), "duplicates again", 600)
+        qc_tab(x, "protein", "Protein Replicate Filter"); press(x, id("qc", last_qc[[5L]]), "replicates again", 600); probe(x, "again-qc") })
+      step("normalise", normalise(x, "skip", "again")); step("export", export(x, "again")); step("da", analyse(x, "again")); step("summary", summarise(x, "again", TRUE)); words("again"); probe(x, "again")
     },
     "audit-load" = {
       first_run(x, "first", "skip", FALSE)
