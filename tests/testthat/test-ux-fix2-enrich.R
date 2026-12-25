@@ -610,7 +610,8 @@ test_that("N1, a session without a normalised table is still sent to the saved s
 })
 
 # The note as the download writes it, from the module itself.
-downloadedNote <- function(source_dir, bus = shiny::reactiveValues()) {
+downloadedNote <- function(source_dir, bus = shiny::reactiveValues(),
+                           boxes = list(organism_taxid = "9606", up_cutoff = 0, down_cutoff = 0, q_cutoff = 0.05)) {
   config <- omicGuiConfig("proteomics")$enrichment
   paths <- list(source_dir = source_dir, pathway_dir = file.path(source_dir, "pathway_enrichment"))
   note <- NULL
@@ -618,7 +619,7 @@ downloadedNote <- function(source_dir, bus = shiny::reactiveValues()) {
     runOmicEnrichServer(input, output, session, "x", bus, paths, config, shiny::reactiveVal("enrichment_analysis"))
   }, {
     # The tab's own boxes, which the application fills from the start.
-    session$setInputs(organism_taxid = "9606", up_cutoff = 0, down_cutoff = 0, q_cutoff = 0.05)
+    if (length(boxes)) do.call(session$setInputs, boxes)
     out <- withr::local_tempdir()
     utils::unzip(output$download_enrichment_results, exdir = out)
     note <<- paste(unlist(lapply(list.files(out, recursive = TRUE, full.names = TRUE), readLines, warn = FALSE)),
@@ -647,4 +648,16 @@ test_that("N2: 'Load Filtered Session' is offered with what it brings back", {
   writeLines("x", file.path(dir, "filtered_session_data_latest.rds"))
   expect_match(omicEnrichNoDaText(dir), paste("Loading brings the data back as saved at the last export from the",
     "Normalization tab, without changes made since."), fixed = TRUE)
+})
+
+test_that("the download note needs nothing from the boxes: no organism, no cutoffs, no comparison", {
+  skip_if_not_installed("zip")
+  emptied <- list(organism_taxid = "", up_cutoff = NA_real_, down_cutoff = NA_real_, q_cutoff = NA_real_,
+    selected_contrast = "")
+  for (boxes in list(list(), list(organism_taxid = ""), emptied)) {
+    note <- downloadedNote(withr::local_tempdir(), boxes = boxes)
+    expect_no_match(note, "Error creating download", fixed = TRUE)
+    expect_match(note, "No enrichment analysis has finished on this page", fixed = TRUE)
+    expect_match(note, "Run the analysis up to the differential analysis", fixed = TRUE)
+  }
 })

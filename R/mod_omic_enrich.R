@@ -566,7 +566,8 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
       used <- ran()
       writeProtEnrichResultsDownloadArchive(file = file, selectedContrast = input$selected_contrast,
         significanceRule = used$significance_rule %||% "qvalue",
-        methodInfo = run_method(used) %||% method(), organismTaxid = used$organism_taxid %||% input$organism_taxid,
+        # Without a run an empty organism box leaves the method unnamed; the download is still written.
+        methodInfo = run_method(used) %||% tryCatch(method(), shiny.silent.error = function(e) list()), organismTaxid = used$organism_taxid %||% input$organism_taxid,
         upCutoff = used$up_cutoff %||% input$up_cutoff, downCutoff = used$down_cutoff %||% input$down_cutoff,
         qCutoff = used$q_cutoff %||% input$q_cutoff, gprofilerResults = tab$gprofiler_results,
         clusterprofilerResults = tab$clusterprofiler_results, stringdbResults = tab$stringdb_results,
