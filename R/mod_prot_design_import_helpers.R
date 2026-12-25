@@ -259,7 +259,7 @@ loadProtDesignImportedConfigAndTables <- function(
   }
 
   logger::log_info("Loading config.ini from project.")
-  workflowData$config_list <- readConfig(file = configPath)
+  workflowData$config_list <- readOmicsDesignFile(configPath, readConfig(file = configPath))
 
   # KIT-353: the saved folder's own config.ini records the workflow type the design builder wrote, and that is the type
   # the saved data belongs to; it wins over the session's configuration (a fresh session's has none).
@@ -287,7 +287,7 @@ loadProtDesignImportedConfigAndTables <- function(
   logger::log_info(paste("Workflow type read from the saved folder's config.ini:", savedType))
 
   logger::log_info("Loading imported design/data/contrast artifacts from disk.")
-  importedDesign <- readTabular(designFile)
+  importedDesign <- readOmicsDesignFile(designFile, readTabular(designFile))
   # KIT-359: the supplied RUV control list and the group order the folder records (a folder that records none: NULL).
   importedControlList <- readOmicsDesignControlList(dirname(designFile))
   groupOrder <- omicsDesignGroupOrder(importedDesign, readOmicsDesignGroupOrder(dirname(designFile)),
@@ -303,8 +303,8 @@ loadProtDesignImportedConfigAndTables <- function(
   }
   list(
     importedDesign = importedDesign,
-    importedDataCln = readTabular(dataClnFile),
-    importedContrasts = readProtDesignImportedContrasts(contrastFile),
+    importedDataCln = readOmicsDesignFile(dataClnFile, readTabular(dataClnFile)),
+    importedContrasts = readOmicsDesignFile(contrastFile, readProtDesignImportedContrasts(contrastFile)),
     importedControlList = importedControlList,
     importedGroupOrder = groupOrder$levels
   )
@@ -352,6 +352,9 @@ resolveProtDesignImportArtifacts <- function(
   } else {
     logger::log_info("No FASTA file provided - accession cleanup will be skipped if aa_seq_tbl_final.RDS not found")
   }
+
+  folder <- omicsDesignFolderOmicCheck(importPath, "proteomics")
+  if (!is.null(folder$refusal)) return(list(ok = FALSE, errorMessage = folder$refusal))
 
   designFile <- file.path(importPath, "design_matrix.tab")
   dataClnFile <- file.path(importPath, "data_cln.tab")

@@ -322,6 +322,7 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
         unchanged = function() {
             written <- results
             written$data_cln <- resolveWorkflowOwnedValue(results$data_cln, manager)
+            written$omic_type <- config$shell$omic_type
             tryCatch(writeOmicsDesignArtifacts(experimentPaths$source_dir, written, workflowData$column_mapping,
                 results$config_list), error = notifyOmicsDesignNotWritten)
             runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = results$contrasts_tbl,
@@ -608,6 +609,13 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     checkFirst <- isTRUE(importConfig$check_files_first)
     if (!checkFirst) shiny::removeModal()
     check <- checkOmicsDesignImportFiles(importPath)
+    # Another omic's folder is refused before anything in the open project changes (a dialog still open stays open).
+    folder <- omicsDesignFolderOmicCheck(importPath, config$shell$omic_type)
+    if (!is.null(folder$refusal)) {
+        logger::log_error(folder$refusal)
+        shiny::showNotification(folder$refusal, type = "error", duration = 15)
+        return(invisible(NULL))
+    }
     if (isTRUE(check$design_only)) {
         # KIT-350: a design file without saved analysis data is applied to the data imported in this session.
         # The dialog stays open when there is no data to apply it to, as it does for any other missing file.
@@ -652,6 +660,9 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     tryCatch({
         imported <- importConfig$reader(importPath, config, experimentPaths$source_dir)
         imported <- keepOmicsDesignFormula(imported, importPath, workflowData, config)
+        for (note in c(folder$note, imported$mapping_note)) {
+            shiny::showNotification(note, type = "warning", duration = 30)
+        }
         # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
         manager <- workflowData$state_manager
         stateName <- config$design$state_name

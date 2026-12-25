@@ -99,7 +99,8 @@ trxDesignAlignment <- function(shell) {
     tryCatch({
         tables <- shell@count_data
         if (length(tables) != 1L || !is.data.frame(tables[[1L]])) {
-            trxAbort("count_data must hold exactly one count table", c("trx_counts_invalid", "trx_error"))
+            trxAbort(sprintf("A transcriptomics design needs exactly one count table (one line in assay_manifest.txt); found %d",
+                length(tables)), c("trx_counts_invalid", "trx_error"))
         }
         ids <- c(shell@gene_id_column, shell@annotation_id_column)
         if (!all(ids %in% names(tables[[1L]]))) {

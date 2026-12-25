@@ -182,7 +182,7 @@ writeOmicsDesignSetFiles <- function(sourceDir, results, columnMapping, configLi
     paths$manifest <- file.path(sourceDir, "manifest.json")
     jsonlite::write_json(c(list(data_path = "assay_manifest.txt", design_matrix_path = "design_matrix.tab",
         contrast_strings_path = "contrast_strings.tab", column_mapping_path = "column_mapping.json"),
-        omicsDesignGroupOrderEntry(results)), paths$manifest, auto_unbox = TRUE, pretty = TRUE)
+        omicsDesignGroupOrderEntry(results), omicsDesignOmicEntry(results)), paths$manifest, auto_unbox = TRUE, pretty = TRUE)
     # KIT-359: the supplied RUV control list is recorded with the design.
     writeOmicsDesignControlList(sourceDir, results)
     if (!is.null(configList)) {
@@ -377,6 +377,7 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
     # KIT-075: the builder's result carries the tables' reference; they are read for this action.
     held <- results$data_cln
     results$data_cln <- resolveWorkflowOwnedValue(held, workflowData$state_manager)
+    results$omic_type <- config$shell$omic_type
     if (is.null(sourceDir) || !dir.exists(sourceDir)) {
         omicsDesignRefuse("Could not find source directory to save files.")
     }
@@ -585,7 +586,8 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     prot <- identical(design$commit, "prot_hook")
     session <- omicsDesignSessionData(workflowData, config)
     if (is.null(session)) omicsDesignRefuse(omicsDesignImportText("no_data"))
-    designMatrix <- readOmicsDesignTable(designFile, labels = !identical(config$shell$omic_type, "transcriptomics"))
+    designMatrix <- readOmicsDesignFile(designFile,
+        readOmicsDesignTable(designFile, labels = !identical(config$shell$omic_type, "transcriptomics")))
     if (!"Run" %in% names(designMatrix)) {
         omicsDesignRefuse("The design file needs a 'Run' column (the sample names) and a 'group' column.")
     }
@@ -742,7 +744,7 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
     fail <- function(message) rlang::abort(message, class = "omics_design_import_failed")
     configList <- if (file.exists(files$config)) {
         logger::log_info("Loading config.ini from import directory.")
-        readConfigFile(file = files$config)
+        readOmicsDesignFile(files$config, readConfigFile(file = files$config))
     } else if (file.exists(file.path(sourceDir, "config.ini"))) {
         logger::log_info("Loaded config.ini from source_dir.")
         readConfigFile(file = file.path(sourceDir, "config.ini"))
@@ -750,30 +752,37 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         logger::log_warn("No config.ini found. Using empty config.")
         list()
     }
-    designMatrix <- readOmicsDesignTable(files$design, labels = !identical(config$shell$omic_type, "transcriptomics"))
-    assayNames <- readLines(files$manifest)
+    designMatrix <- readOmicsDesignFile(files$design,
+        readOmicsDesignTable(files$design, labels = !identical(config$shell$omic_type, "transcriptomics")))
+    assayNames <- readOmicsDesignFile(files$manifest, readLines(files$manifest))
     assayNames <- assayNames[nzchar(assayNames)]
     if (length(assayNames) == 0) fail("assay_manifest.txt is empty. No assays to load.")
     assayList <- list()
     for (assayName in assayNames) {
         assayFile <- file.path(importPath, paste0("data_cln_", assayName, ".tab"))
         if (!file.exists(assayFile)) fail(sprintf("Assay data file not found: %s", assayFile))
-        assayList[[assayName]] <- readOmicsDesignTable(assayFile)
+        assayList[[assayName]] <- readOmicsDesignFile(assayFile, readOmicsDesignTable(assayFile))
     }
+    mappingNote <- NULL
     columnMapping <- if (file.exists(files$column_mapping)) {
         # A choice left empty is written as `{}` and read back as an empty list: it is no choice.
-        Filter(function(value) length(value) > 0L,
-            jsonlite::read_json(files$column_mapping, simplifyVector = TRUE))
+        Filter(function(value) length(value) > 0L, readOmicsDesignFile(files$column_mapping,
+            jsonlite::read_json(files$column_mapping, simplifyVector = TRUE)))
     } else {
         logger::log_warn("column_mapping.json not found. Inferring from data structure.")
-        inferOmicsDesignImportMapping(assayList, designMatrix, config)
+        inferred <- inferOmicsDesignImportMapping(assayList, designMatrix, config)
+        mappingNote <- checkInferredOmicsDesignMapping(inferred, assayList, config$design$id_mapping_key)
+        inferred
     }
     # Renames a folder records were applied to its tables when it was saved; applying them again would swap values.
     columnMapping$sample_renames <- NULL
-    list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames, assay_list = assayList,
-        column_mapping = columnMapping, contrasts_tbl = readOmicsDesignImportContrasts(files$contrasts),
+    imported <- list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames,
+        assay_list = assayList, column_mapping = columnMapping,
+        contrasts_tbl = readOmicsDesignFile(files$contrasts, readOmicsDesignImportContrasts(files$contrasts)),
         design_file = files$design, ruv_control_list = readOmicsDesignControlList(importPath),
         group_order = readOmicsDesignGroupOrder(importPath))
+    imported$mapping_note <- mappingNote
+    imported
 }
 
 #' C10. Commit an imported design, as today's imports: the omic's preflight when
@@ -820,11 +829,15 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         if (!is.null(refusal)) omicsDesignRefuse(sprintf("Invalid %s design import: %s", design$label_lower, refusal))
     }
     # The object is built before the bus is written: a folder that cannot be read whole leaves the page as it was.
+    absent <- setdiff(c("group", "replicates"), names(imported$design_matrix))
+    if (length(absent)) omicsDesignRefuse(sprintf(paste("Invalid %s design import: design_matrix.tab has no column",
+        "named %s. Add it, or save the design again in MultiScholaR and import that folder."), design$label_lower,
+        paste(absent, collapse = " or ")))
     designMatrix <- imported$design_matrix |>
         dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
-    object <- design$build_object(omicsDesignImportedLevels(design, list(data_cln = imported$assay_list,
-        design_matrix = designMatrix, config_list = imported$config_list), imported$column_mapping,
-        imported$group_order), imported$column_mapping)
+    object <- buildImportedOmicsDesignObject(function() design$build_object(omicsDesignImportedLevels(design,
+        list(data_cln = imported$assay_list, design_matrix = designMatrix, config_list = imported$config_list),
+        imported$column_mapping, imported$group_order), imported$column_mapping), design$label_lower)
     workflowData$config_list <- imported$config_list
     workflowData$column_mapping <- imported$column_mapping
     workflowData$design_matrix <- imported$design_matrix

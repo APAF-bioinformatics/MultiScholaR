@@ -2,6 +2,9 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Design import: a folder saved from another kind of data (for example an RNA folder into a lipidomics project) is refused, naming both, before anything in the project changes. An older folder that records none is imported, and the app says what it could not check.
+ * Design import: for a folder without `column_mapping.json` the app shows which columns it took from the tables, and refuses the folder when it finds no sample columns or no identifier column.
+ * Design import: a file that cannot be read, or tables that do not fit the design, are refused in plain words that name the file. R's own message goes to the log.
  * Proteomics: Load Filtered Session restores the model formula in force when the session was saved, not one the data still holds from the first design save, and says so when the two differ.
  * Proteomics: a saved session opens again after a differential analysis was run. A run with an unchanged formula no longer rewrites `config.ini`, and a changed formula line there no longer counts as a conflict.
  * Transcriptomics: the analysis page describes the model that is fitted, and names columns of an imported formula that it does not use.

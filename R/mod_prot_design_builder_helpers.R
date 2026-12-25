@@ -24,7 +24,7 @@ writeProtDesignSetFiles <- function(results, workflowData, sourceDir) {
     data_path = "data_cln.tab",
     design_matrix_path = "design_matrix.tab",
     contrast_strings_path = "contrast_strings.tab"
-  ), omicsDesignGroupOrderEntry(results))
+  ), omicsDesignGroupOrderEntry(results), list(omic_type = "proteomics"))
   jsonlite::write_json(manifestData, manifestPath, auto_unbox = TRUE, pretty = TRUE)
   # KIT-359: the supplied RUV control list is recorded with the design.
   writeOmicsDesignControlList(sourceDir, results)
