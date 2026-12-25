@@ -159,9 +159,17 @@ norm_view <- function(x, label) {
 }
 foreign_import <- function(x, label) {
   other <- file.path(tempdir(), paste0("other-project-", label), "scripts", omic)
-  source_dir <- dirname(list.files(x$project_root, pattern = "^design_matrix[.]tab$", recursive = TRUE, full.names = TRUE)[[1L]])
+  saved <- dirname(list.files(x$project_root, pattern = "^(data_cln[.]tab|assay_manifest[.]txt)$", recursive = TRUE, full.names = TRUE))
+  source_dir <- grep(paste0("scripts/", omic, "$"), saved, value = TRUE)[[1L]]
   dir.create(other, recursive = TRUE, showWarnings = FALSE)
   file.copy(list.files(source_dir, full.names = TRUE), other, recursive = TRUE)
+  # Another design: the first and last sample exchange their groups.
+  design_file <- file.path(other, "design_matrix.tab")
+  d <- utils::read.delim(design_file, check.names = FALSE, colClasses = "character")
+  ends <- c(1L, nrow(d))
+  d[ends, -1L] <- d[rev(ends), -1L]
+  utils::write.table(d, design_file, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
+  note("foreign folder", list(from = source_dir, files = list.files(other), design = utils::head(d, 3L)))
   go(x, design_tab)
   visible <- function(end) js(x, sprintf("(function(){var e=Array.from(document.querySelectorAll('[id$=\"%s\"]')).filter(function(e){return e.checkVisibility();})[0];return e?e.id:null;})()", end))
   press(x, visible("show_import_modal"), "open Import Existing Design", 60)
