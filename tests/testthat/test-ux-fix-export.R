@@ -383,8 +383,8 @@ test_that("a session file R cannot read is refused in plain words (lipidomics an
     out <- loadWorkflowOmicsDaSession(list(omic_type = "lipidomics"), workflow, new.env(),
         list(source_dir = root), list(file = "lipid_filtered_session_data_latest.rds"))
     expect_identical(out$status, "error")
-    expect_identical(out$message, paste("the saved session file could not be read. On the Normalization tab, press",
-        "'Export Normalized Data' again, then load it."))
+    # One refusal for every load of a session file (the session branch's, kept at the merge).
+    expect_identical(out$message, trxSessionRefusalTexts("lipidomics")$damaged)
 })
 
 test_that("the proteomics copy lists no heat map when none was saved, and copies a saved one", {

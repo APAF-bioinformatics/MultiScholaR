@@ -106,8 +106,16 @@ test_that("a session loads into an empty project, which then holds its identity"
     loaded <- uxpOpen(paths, uxpHeld(fixture))
     expect_identical(loaded$status, "loaded", info = loaded$message)
     expect_identical(list.files(paths$source_dir, "^replaced_by_session_load_"), character())
-    expect_identical(readLines(file.path(paths$source_dir, "session_project_id.txt"), n = 1L),
-        readLines(file.path(fixture$paths$source_dir, "session_project_id.txt"), n = 1L))
+    # The project keeps an identity of its own and names, on a second line, the project whose analysis it took.
+    lines <- readLines(file.path(paths$source_dir, "session_project_id.txt"))
+    source_id <- readLines(file.path(fixture$paths$source_dir, "session_project_id.txt"), n = 1L)
+    expect_false(identical(lines[[1L]], source_id))
+    expect_true(startsWith(lines[[2L]], source_id))
+    # So it takes the same session again after it has normalised again, asking first.
+    table <- list.files(paths$protein_qc_dir, "normalised_results.*[.]tsv$", full.names = TRUE)[[1L]]
+    write("another run", table, append = TRUE)
+    again <- uxpOpen(paths, uxpHeld(fixture))
+    expect_identical(again$status, "asked", info = again$message)
 })
 
 test_that("a project with another analysis and an extra figure refuses the session and changes nothing", {

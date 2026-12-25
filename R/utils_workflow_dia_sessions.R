@@ -2053,7 +2053,9 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
         entry$area %in% c("protein_qc", "peptide_qc", "da") && grepl("[.]tsv$", entry$target) &&
             isTRUE(file.size(entry$target) > 0)
     }, logical(1)) & !differs
-    own <- own || !is.null(identity) && identical(readTrxSessionProject(paths$source_dir), identity) || any(evidence)
+    # The project's own identity, the project this analysis was taken from (the second line), or the same result tables.
+    own <- own || !is.null(identity) && identical(readTrxSessionProject(paths$source_dir), identity) ||
+        omicsSessionLoadedFrom(paths$source_dir, identity, targets) || any(evidence)
     if (!empty && !own) {
         # An `.rds` records no project identity, so only that much can be said of it.
         if (rds && is.null(identity)) {
