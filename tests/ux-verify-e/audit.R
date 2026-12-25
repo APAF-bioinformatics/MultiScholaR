@@ -146,7 +146,7 @@ unreadable_import <- function(x, label) {
 # every sub-tab of the normalisation page, and what each one shows on screen
 norm_view <- function(x, label) {
   go(x, tabs$norm)
-  count <- js(x, "(function(){window.__subs=Array.from(document.querySelectorAll('a[data-toggle=tab], a[data-bs-toggle=tab]')).filter(function(a){var u=a.closest('ul');return u&&/norm/.test(u.id||u.getAttribute('data-tabsetid')&&(u.closest('[id*=norm]')||{}).id||(u.closest('[id*=norm]')||{}).id||'');}).filter(function(a){return a.checkVisibility();});return window.__subs.length;})()")
+  count <- js(x, "(function(){window.__subs=Array.from(document.querySelectorAll('a[data-toggle=tab], a[data-bs-toggle=tab]')).filter(function(a){return a.checkVisibility()&&!/Setup|Design Matrix|Quality Control|^ *Normalization *$|Differential|Enrichment|Summary/.test(a.innerText);});return window.__subs.length;})()")
   seen <- list()
   for (i in seq_len(min(as.integer(count), 14L))) {
     name <- js(x, sprintf("(function(){var a=window.__subs[%d];if(!a||!a.checkVisibility()){return null;}a.click();return a.innerText.trim();})()", i - 1L))
