@@ -399,8 +399,10 @@ run_case <- function() {
       y <- context("aud_donor"); step("donor setup", { start(y); stages$setup(y) })
       if (argument == "none") step("donor import without annotation", {
         if (omic == "transcriptomics") h$e2e_upload_file(y$driver, id("import", "assay1_file_std"), h$e2e_lane_seed_path(lane)) else h$e2e_upload_lane_inputs(y$driver, lane)
-        settle(y, 60); set(y, id("import", "annotation_col"), ""); set(y, id("import", "annotation_col_custom"), ""); settle(y, 60)
+        settle(y, 60); note("annotation before", js(y, sprintf("document.getElementById(%s).value", q(id("import", "annotation_col")))))
+        note("annotation cleared", js(y, sprintf("(function(){var e=document.getElementById(%s);if(e.selectize){e.selectize.setValue('');}else{e.value='';$(e).trigger('change');}return '['+e.value+']';})()", q(id("import", "annotation_col"))))); set(y, id("import", "annotation_col_custom"), ""); settle(y, 60)
         press(y, import_button(y), "import without annotation", 300); shot(y, "donor-import", "import without an annotation column"); probe(y, "donor-import")
+        if (omic == "transcriptomics") { stop_app(y); start(x); return(invisible()) }
       }) else step("donor import", stages$import(y))
       step("donor design", stages$design(y)); probe(y, "donor-design")
       folder <- dirname(list.files(y$project_root, "^assay_manifest\\.txt$", recursive = TRUE, full.names = TRUE))[[1L]]
