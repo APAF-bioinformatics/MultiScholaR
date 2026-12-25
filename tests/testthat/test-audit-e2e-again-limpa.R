@@ -11,7 +11,7 @@ aud_again <- function(lane_id, second_ruv = "skip") {
   normalise <- function(method, ruv, correlation) {
     e2e_switch_workflow_tab(driver, "proteomics", "normalization")
     e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = T)
-    if (!limpa) e2e_set_input_and_idle(driver, norm("ruv_mode"), ruv, timeout = T)
+    e2e_set_input_and_idle(driver, norm("ruv_mode"), ruv, timeout = T)
     e2e_set_input_and_idle(driver, norm("norm_method"), method, timeout = T)
     e2e_click_testid(driver, "prot-norm-run", timeout = T)
     Sys.sleep(20); e2e_wait_for_idle(driver, timeout = T)
@@ -20,10 +20,10 @@ aud_again <- function(lane_id, second_ruv = "skip") {
       e2e_set_input_and_idle(driver, norm("min_pearson_correlation_threshold"), 0.5, timeout = T)
       e2e_click_input_id(driver, norm("apply_correlation_filter"), timeout = T)
     } else e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = T)
-    e2e_wait_for_r6_state(driver, "proteomics", "correlation_filtered", timeout = T)
+    e2e_wait_for_r6_state(driver, "proteomics", "correlation_filtered", timeout = T); e2e_wait_for_idle(driver, timeout = T)
     if (limpa && correlation) {
       e2e_click_input_id(driver, norm("apply_ruv_covariates"), timeout = T)
-      e2e_wait_for_r6_state(driver, "proteomics", "ruv_covariates", timeout = T)
+      e2e_wait_for_r6_state(driver, "proteomics", "ruv_covariates", timeout = T); e2e_wait_for_idle(driver, timeout = T)
     }
   }
   da <- function(cutoff) {
@@ -32,7 +32,7 @@ aud_again <- function(lane_id, second_ruv = "skip") {
     if (cutoff > 0) e2e_set_input_and_idle(driver, e2e_input_id("proteomics", "da", "treat_lfc_cutoff"), cutoff, timeout = T)
     e2e_click_da_run(driver, "proteomics")
     e2e_click_optional_input_id(driver, e2e_input_id("proteomics", "da", "acknowledge_qvalue_warning"), timeout = 30000L)
-    Sys.sleep(15); e2e_wait_for_idle(driver, timeout = T)
+    Sys.sleep(15); cat("AUDNOTE| da", cutoff, "|", notes(driver), "\n"); e2e_wait_for_idle(driver, timeout = T)
     e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = T)
   }
   report <- function(d, tag) {
@@ -88,4 +88,4 @@ aud_again <- function(lane_id, second_ruv = "skip") {
   })
   expect_true(TRUE)
 }
-test_that("again", aud_again("prot_dia_limpa", "skip"))
+test_that("again", aud_again("prot_dia_limpa", "covariates"))
