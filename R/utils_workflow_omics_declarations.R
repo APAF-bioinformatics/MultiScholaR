@@ -2382,6 +2382,7 @@ omicsLoadedRuvStep <- function(binding, record) {
     declared <- args$ruvFactorsDeclaration
     if (is.null(declared$ruv_design)) return(NULL)
     factors <- args$ruv_factors %||% list()
+    cat("\nDIAG factors:\n"); utils::str(factors); cat("DIAG declared k:\n"); utils::str(declared$k)
     each <- function(name) lapply(factors, `[[`, name)
     saved <- c(declared[intersect(names(declared), c("ruv_design", "ruv_k_rule", "ruv_k_seed", "ruv_replicate_structure",
         "ruv_grouping_variable", "ruv_batch_column"))], list(best_k = declared$k, factors = factors,
