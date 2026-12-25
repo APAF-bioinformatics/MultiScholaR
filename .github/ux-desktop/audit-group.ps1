@@ -22,6 +22,11 @@ switch ($Group) {
     Go setuponly sharenew lfq @{UX_PROJ='\\localhost\auditshare'}
     Copy-Item -Recurse "$env:UX_WORK\projects\dia" "$env:RUNNER_TEMP\shared\copied\dia"
     Go oncopy sharecopy dia @{UX_PROJ='\\localhost\auditshare\copied'; UX_SHORT='1'; UX_MINUTES='20'} }
+  'n-share2' {
+    New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shared\old" | Out-Null; New-SmbShare -Name auditshare -Path "$env:RUNNER_TEMP\shared" -FullAccess Everyone | Out-Null
+    icacls "$env:RUNNER_TEMP\shared" /grant 'Everyone:(OI)(CI)F' | Out-Null
+    Go lockexist lockexist lfq @{UX_SHARE='\\localhost\auditshare'; UX_MINUTES='44'}
+    Go integration intshare integration @{UX_PROJ='\\localhost\auditshare\int'; UX_TRAINONLY='1'; UX_MINUTES='20'} }
   'n-share' {
     New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\shared\old" | Out-Null; New-SmbShare -Name auditshare -Path "$env:RUNNER_TEMP\shared" -FullAccess Everyone | Out-Null
     icacls "$env:RUNNER_TEMP\shared" /grant 'Everyone:(OI)(CI)F' | Out-Null

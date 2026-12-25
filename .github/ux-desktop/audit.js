@@ -790,6 +790,10 @@ M.integration = async () => {
   await tab('import'); await pressButton('integration-import-commit'); await desk('integration imported');
   await tab('alignment'); await pressButton('integration-alignment-confirm'); await desk('table confirmed');
   await tab('model'); await pressButton('integration-model-run', false); await sleep(2500); await desk('training'); shot('int-training');
+  if (process.env.UX_TRAINONLY) {
+    for (let i = 0; i < 6; i++) { await sleep(10000); await desk(`after ${i * 10 + 12} s`); await page.notes(`training ${i}`); log('model tab', await page.eval("(()=>{const p=document.querySelector('#integration_workflow-integration_tabs')?.closest('div')?.querySelector('.tab-pane.active');return p?p.innerText.replace(/\\s+/g,' ').slice(0,1800):null})()").catch((e) => e.message)); }
+    shot('intshare-model'); log('R log', rlogLines().slice(-40).map((l) => l.slice(0, 300))); log('left', L.tree(BASE, 4000).filter((f) => /lock|tmp|multischolar-check/i.test(f)).slice(0, 20)); await closeAsk('one', false); return;
+  }
   await closeAsk('training');
   await settle(900000, 6000); await page.notes('trained'); await desk('trained'); shot('int-trained');
   await closeAsk('trained');
@@ -891,6 +895,7 @@ async function saveAllHere() {
 
 
 // each omic: a new project on the local disk (accepted?), its copy on the share (refused?), a new one on the share (refused?)
+const copyTree = (a, b) => { fs.mkdirSync(b, { recursive: true }); for (const e of fs.readdirSync(a, { withFileTypes: true })) { const x = path.join(a, e.name); const y = path.join(b, e.name); if (e.isDirectory()) copyTree(x, y); else fs.writeFileSync(y, fs.readFileSync(x)); } };
 M.lockexist = async () => {
   const share = process.env.UX_SHARE; const local = path.join(L.WORK, 'projects', 'Donn\u00e9es \u6587\u4ef6 & (1)'); fs.mkdirSync(local, { recursive: true });
   const windowText = () => page.eval("Array.from(document.querySelectorAll('.modal.in .modal-content, .shiny-notification')).map(e=>e.innerText.trim().replace(/\\s+/g,' ').slice(0,900))");
@@ -901,7 +906,7 @@ M.lockexist = async () => {
     use(lid);
     await step(`local ${omic}`, async () => { await start(); await tile(); const ms = await go(local, omic); await page.waitFor(`document.querySelector('[data-testid="${short}-tab-${omic === 'proteomics' ? 'setup' : 'import'}"]')`, 120000, 'the omic page'); await settle(120000); log('LOCAL', omic, { ms, notes: await windowText(), files: list(path.join(local, omic)).length }); shot(`local-${omic}`); });
     L.killAll(); await sleep(3000);
-    fs.cpSync(path.join(local, omic), path.join(share, 'old', omic), { recursive: true });
+    copyTree(path.join(local, omic), path.join(share, 'old', omic));
     const before = list(share);
     await step(`share ${omic}`, async () => { await start(); await tile();
       for (const [kind, dir, name] of [['EXISTING', path.join(share, 'old'), omic], ['NEW', path.join(share, 'old'), `new-${omic}`]]) {
