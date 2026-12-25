@@ -1,0 +1,25 @@
+{
+  "requested_by": "Independent audit of ux-fix-model-1224 (model formula and batch labels)",
+  "label": "audm5-stg-orders",
+  "package_commit": "96cd745a83f969111d21959863863bc422b91151",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zzaudo-prot-lfq.R",
+    "test-zzaudo-prot-dia-limpa.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
