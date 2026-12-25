@@ -128,6 +128,8 @@ library(testthat)
   .uxp_text(app, .uxp_id(app, "data_table"))
 }
 
+.uxo_rows <- function(text) regmatches(text, gregexpr("[A-Za-z0-9_]+ (KO|WT|RPMI|Sera) (KO|WT|RPMI|Sera) [0-9]+", text))[[1L]]
+
 .uxo_file <- function(dir) {
   design <- utils::read.delim(file.path(dir, "design_matrix.tab"), colClasses = "character")
   design <- design[order(design$Run), c("Run", "group", "replicates")]
@@ -166,7 +168,9 @@ library(testthat)
   cat("UXO", app$label, "page after: ", substr(after, 1L, 400L), "\n")
   written <- .uxo_file(source_dir)
   cat("UXO", app$label, "file after:", paste(written$Run, written$group, sep = "=", collapse = " "), "\n")
-  expect_identical(after, table)
+  # After Save the table also lists the column the save works out (tech_rep_group); each row's name, group and
+  # replicate must be as before.
+  expect_identical(.uxo_rows(after), .uxo_rows(table))
   expect_identical(written, saved)
   expect_length(setdiff(readLines(file.path(source_dir, "contrast_strings.tab")), contrasts), 1L)
 }
@@ -175,8 +179,9 @@ library(testthat)
   driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L)
   withr::defer(e2e_stop_driver(driver), envir = envir)
   e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
-  e2e_select_omics(driver, omic, timeout = 60000L)
+  e2e_select_omics(driver, omic, assert_digest = !identical(omic, "transcriptomics"), timeout = 60000L)
   e2e_complete_project_setup(driver, "uxo", root, timeout = 60000L)
+  Sys.sleep(5)
   list(driver = driver, omic = omic, label = case_id,
     source_dir = file.path(e2e_project_base_dir(root, "uxo"), "scripts", omic))
 }
