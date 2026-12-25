@@ -1,0 +1,23 @@
+{
+  "requested_by": "UX normrefuse-b VAL-1261: fail-first with the repaired RNA test",
+  "label": "uxnormrefuseb-val1261-ff2",
+  "package_commit": "93c2b0e9720fac29ff70f3b00737be59d25194d9",
+  "base_commit": "none",
+  "tools_ref": "93c2b0e9720fac29ff70f3b00737be59d25194d9",
+  "tests": [
+    "test-omics-norm-state-guards.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
