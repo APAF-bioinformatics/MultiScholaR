@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: fail-first: new button-state tests on the merged head 26f8e968",
+ "label": "fix2-io-bsff-518095ba",
+ "package_commit": "518095bac41cddc67598a94d1f592664a637a2da",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-button-state.R",
+  "test-ux-fix2-import-omics-tables.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
