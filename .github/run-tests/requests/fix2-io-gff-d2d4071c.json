@@ -1,0 +1,24 @@
+{
+ "requested_by": "UX fix round two, import-omics fourth round G1: new tests on the earlier commit",
+ "label": "fix2-io-gff-d2d4071c",
+ "package_commit": "d2d4071c2b9f39dbfb9ac129137156cc5f095015",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-import-omics-audit.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
