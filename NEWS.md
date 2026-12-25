@@ -5,7 +5,7 @@
  * Reports state the accession cleanup's delimiter, method and protein-group counts from the analysis record, and a settings group with the same title as a section no longer empties that section.
  * Reports say a zero was read as missing only for the import that did that; an older log2(x + 1) import is described as such, and RUVs genes are called filtered only when the expression filter ran.
  * DIA reports name samples left out at the protein roll-up, and without a record no longer state the roll-up method or the batch-effect checks as facts.
- * Lipidomics and metabolomics reports state the empirical Bayes settings the analysis ran with, say when internal standard normalisation is not recorded, and metabolomics reports give the number of significant metabolites.
+ * Lipidomics and metabolomics reports state the empirical Bayes settings the analysis ran with, say when internal standard normalisation is not recorded, and metabolomics reports give the number of significant metabolites. For that, Copy to Publication Directory for metabolomics now also copies the significant-metabolite counts and their figure.
  * Reports no longer print NA, "(not recorded)%" or "a adjusted", and names with square brackets are printed as they are.
  * DRAFT WORDING FOR THE OWNER (report, differential abundance). Reports name the abundance matrix the model was fitted to; none calls it adjusted when nothing was corrected.
  * Reports no longer say a normalised matrix was used when RUV-III was not applied, and the lipidomics and metabolomics step counts leave out a normalisation step that applied no method.
