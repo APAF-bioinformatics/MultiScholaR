@@ -244,8 +244,8 @@ runOmicNormPreQc <- function(workflowData, experimentPaths, normData, addLog, ge
         if (is.null(current)) return(invisible(FALSE))
         if (length(current$assay_names) > 0 && is.null(normData$assay_names)) normData$assay_names <- current$assay_names
         aesthetics <- getPlotAesthetics()
-        runner$run(list(omicsManagedProduct(paste0(binding$prefix, "_qc_figures"), list(stage = "post_filter",
-            grouping_variable = aesthetics$color_var, shape_variable = aesthetics$shape_var), function(result) done())),
+        runner$run(workflowPictureActions(list(omicsManagedProduct(paste0(binding$prefix, "_qc_figures"), list(stage = "post_filter",
+            grouping_variable = aesthetics$color_var, shape_variable = aesthetics$shape_var), function(result) done()))),
             failed = function(error) addLog(paste("Error generating Pre-QC:", conditionMessage(error))))
         return(invisible(TRUE))
     }
@@ -763,7 +763,7 @@ omicNormCorrelationNotice <- function(binding, manager, reference) {
 #' `<prefix>_correlation_filtered` (KIT-031, KIT-072); on the worker under a managed session (KIT-078).
 #' @noRd
 applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, config) {
-    if (workflowPressRefused()) return(invisible(FALSE))
+    if (workflowPressRefused(own = "pearson|correlation")) return(invisible(FALSE))
     shiny::req(workflowData$state_manager)
     omicNormStoppedNotice(normData)
     shiny::req(normData$ruv_complete || normData$normalization_complete)

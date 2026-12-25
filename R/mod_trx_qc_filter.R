@@ -126,6 +126,9 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
                 shiny::showNotification("Please import the count data before applying the expression filter.", type = "warning")
                 return(invisible(NULL))
             }
+            if (omicQcFinalising(session, transcriptomicsDeclarationBinding$prefix)) {
+                return(workflowShowRefusal(workflowPressRefusalText("Finalize QC step")))
+            }
             runTrxQcExpressionFilter(workflow_data, shown, output)
         })
         # The shared revert (mod_omic_qc.R): the previous state selected, the display cleared.
