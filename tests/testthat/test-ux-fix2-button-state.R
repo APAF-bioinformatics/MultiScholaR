@@ -65,10 +65,12 @@ test_that("the co-regulation factor and top N boxes' state is sent again when th
     })
 })
 
-test_that("proteomics Run is off before any data, and every QC Undo button on the first opening of QC", {
+# One proteomics route in the app: Run before any data; every QC Undo button on the first opening of QC after Save Design,
+# and again after the only applied step has been undone.
+button_state_journey <- function(lane_id, buttons, tabs, tab, action, state) {
     skip_if_no_e2e_browser()
-    case_id <- "ux-fix2-button-state"
-    lane <- read_e2e_manifest()[["prot_dia"]]
+    case_id <- paste0("ux-fix2-button-state-", lane_id)
+    lane <- read_e2e_manifest()[[lane_id]]
     root <- tempfile("button-state-")
     dir.create(root)
     driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L,
@@ -81,19 +83,24 @@ test_that("proteomics Run is off before any data, and every QC Undo button on th
         e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
         guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, case_id))
         js <- function(code) driver$get_js(code, timeout = 20000)
+        qc <- function(input) e2e_input_id("proteomics", "qc", input)
         # Waits for every element the selector finds to be off, and says which are on when they are not.
-        off <- function(selector, least) {
+        off <- function(selector, least, when) {
             all <- sprintf("Array.from(document.querySelectorAll('%s'))", selector)
             try(driver$wait_for_js(sprintf("%s.length >= %d && %s.every(b => b.disabled)", all, least, all),
                 timeout = 60000), silent = TRUE)
-            found <- js(sprintf("%s.length", all))
-            expect_gte(found, least)
-            expect_identical(as.character(unlist(js(sprintf("%s.filter(b => !b.disabled).map(b => b.id)", all)))),
-                character())
-            found
+            expect_gte(js(sprintf("%s.length", all)), least)
+            on <- unlist(js(sprintf("%s.filter(b => !b.disabled).map(b => b.id + ': ' + b.textContent.trim())", all)))
+            expect_identical(as.character(on), character(), info = when)
+        }
+        undo <- "button[id^=\"proteomics_workflow-\"][id*=\"-revert_\"]:not([id$=\"_confirm\"])"
+        undo_off <- function(when) {
+            off(undo, buttons, when)
+            labels <- unlist(js(sprintf("Array.from(document.querySelectorAll('%s')).map(b => b.textContent.trim())", undo)))
+            expect_identical(unique(labels), "Nothing to undo on this tab", info = when)
         }
         e2e_switch_workflow_tab(driver, "proteomics", "differential_expression", timeout = 120000L)
-        off("button[id^=\"proteomics_workflow-\"][id$=\"-run_da_analysis\"]", 1L)
+        off("button[id^=\"proteomics_workflow-\"][id$=\"-run_da_analysis\"]", 1L, "Run before any data")
 
         e2e_switch_workflow_tab(driver, "proteomics", "setup_import", timeout = 120000L)
         e2e_upload_lane_inputs(driver, lane)
@@ -104,9 +111,29 @@ test_that("proteomics Run is off before any data, and every QC Undo button on th
 
         # The QC page is drawn here for the first time.
         e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
-        undo <- "button[id^=\"proteomics_workflow-\"][id*=\"-revert_\"]:not([id$=\"_confirm\"])"
-        cat("Undo buttons on the QC page:", off(undo, 10L), "\n")
-        labels <- unlist(js(sprintf("Array.from(document.querySelectorAll('%s')).map(b => b.textContent.trim())", undo)))
-        expect_identical(unique(labels), "Nothing to undo on this tab")
+        undo_off("first opening after Save Design")
+
+        e2e_set_input_and_idle(driver, qc(tabs[[1L]]), tabs[[2L]], timeout = 60000L)
+        e2e_set_input_and_idle(driver, qc(tabs[[3L]]), tab, timeout = 60000L)
+        e2e_click_input_id(driver, qc(action[[1L]]), timeout = 60000L)
+        e2e_wait_for_r6_state(driver, "proteomics", state, timeout = 180000L)
+        revert <- sprintf("document.getElementById('%s')", qc(action[[2L]]))
+        driver$wait_for_js(sprintf("!%s.disabled", revert), timeout = 60000)
+        e2e_click_input_id(driver, qc(action[[2L]]), timeout = 60000L)
+        e2e_click_input_id(driver, qc(paste0(action[[2L]], "_confirm")), timeout = 60000L)
+        undo_off("after the only step was undone")
     })
+}
+
+test_that("DIA: Run before data, and QC Undo after Save Design and after the last undo, are off", {
+    button_state_journey("prot_dia", 10L, c("qc_tabs_lfq", "Peptide QC", "peptide_qc-peptide_filter_tabs"), "Q-Value Filter",
+        c("peptide_qc-qvalue_filter-apply_qvalue_filter", "peptide_qc-qvalue_filter-revert_qvalue"), "qvalue_filtered")
 })
+
+for (route in list(c("TMT", "prot_tmt"), c("LFQ", "prot_lfq"))) {
+    test_that(sprintf("%s: Run before data, and QC Undo after Save Design and after the last undo, are off", route[[1L]]), {
+        button_state_journey(route[[2L]], 4L, c("qc_tabs_tmt", "Protein QC", "protein_qc-protein_filter_tabs"),
+            "Accession Cleanup", c("protein_qc-cleanup-apply_accession_cleanup", "protein_qc-cleanup-revert_accession_cleanup"),
+            "protein_accession_cleaned")
+    })
+}
