@@ -1089,6 +1089,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
                 action$reservation <- rlang::error_cnd("workflow_execution_busy",
                     message = if (is.null(running)) workflowBusyTexts()$press else workflowPressRefusalText(workflowStepName(running)))
             }
+            if (busy) workflowNoteRefusal(session)
             # One notice however often the button is pressed, taken away when no step runs.
             shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15,
                 id = if (busy) "workflow_press_refused")
@@ -1220,7 +1221,9 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         data$workflow_steps_changed(shiny::isolate(data$workflow_steps_changed()) + 1L)
         # A refusal is no longer true once no step runs: it is taken away then.
         if (is.null(data$workflow_refusal_watch)) data$workflow_refusal_watch <- shiny::observe({
-            if (is.null(workflowSessionRunningStep(session))) shiny::removeNotification("workflow_press_refused")
+            if (!is.null(workflowSessionRunningStep(session)) || !isTRUE(data$workflow_refusal_shown)) return()
+            data$workflow_refusal_shown <- FALSE
+            shiny::removeNotification("workflow_press_refused")
         })
     }
     step

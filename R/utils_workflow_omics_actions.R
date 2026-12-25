@@ -259,7 +259,14 @@ workflowPressRefusalText <- function(label) {
 #' A refusal stays on screen until it is closed, and a repeated one replaces it.
 #' @noRd
 workflowShowRefusal <- function(text) {
+    workflowNoteRefusal(shiny::getDefaultReactiveDomain())
     shiny::showNotification(text, id = "workflow_press_refused", type = "warning", duration = NULL)
+}
+
+#' Remembers that a refusal is on screen, so that only then is one taken away.
+#' @noRd
+workflowNoteRefusal <- function(session) {
+    if (!is.null(session) && is.environment(session$userData)) session$userData$workflow_refusal_shown <- TRUE
 }
 
 #' Said when a queued step is dropped because the one before it failed.
