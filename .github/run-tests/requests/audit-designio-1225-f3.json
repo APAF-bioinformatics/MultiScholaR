@@ -1,0 +1,28 @@
+{
+ "requested_by": "Independent sixth check of the design folder and session side: the same sequences on staging",
+ "label": "audit-designio-1225-f3",
+ "package_commit": "4c6bed8d27a2deeac96b1b13afeed42de6ec5574",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-apr6-time.R",
+  "test-e2e-apr6-old-v092-dated-lfq.R",
+  "test-e2e-apr6-old-v092-late-lfq.R",
+  "test-e2e-apr6-old-v092-swap-lfq.R",
+  "test-e2e-apr6-old-v092-two-lfq.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

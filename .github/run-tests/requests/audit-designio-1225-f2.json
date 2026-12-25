@@ -1,0 +1,37 @@
+{
+ "requested_by": "Independent sixth check of the design folder and session side: repeated runs, unchanged saves, time and memory",
+ "label": "audit-designio-1225-f2",
+ "package_commit": "153e40390f2e39dd49727b75696e0179fda2d8b8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-apr6-time.R",
+  "test-e2e-apr6-diff-lfq.R",
+  "test-e2e-apr6-diff-limpa.R",
+  "test-e2e-apr6-f32.R",
+  "test-e2e-apr6-files-lfq.R",
+  "test-e2e-apr6-files-limpa.R",
+  "test-e2e-apr6-keep-dia.R",
+  "test-e2e-apr6-keep-frag.R",
+  "test-e2e-apr6-keep-tmt.R",
+  "test-e2e-apr6-n2-frag.R",
+  "test-e2e-apr6-own-dia.R",
+  "test-e2e-apr6-own-lfq.R",
+  "test-e2e-apr6-own-parquet.R",
+  "test-e2e-apr6-own-tmt.R"
+ ],
+ "shards": 14,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

@@ -1,0 +1,43 @@
+{
+ "requested_by": "Independent sixth check of the design folder and session side: sessions of earlier versions opened by the repaired version",
+ "label": "audit-designio-1225-f1",
+ "package_commit": "153e40390f2e39dd49727b75696e0179fda2d8b8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr6-old-stag-num-dia.R",
+  "test-e2e-apr6-old-stag-num-lfq.R",
+  "test-e2e-apr6-old-stag-over-lfq.R",
+  "test-e2e-apr6-old-stag-swap-dia.R",
+  "test-e2e-apr6-old-stag-swap-lfq.R",
+  "test-e2e-apr6-old-stag-text-dia.R",
+  "test-e2e-apr6-old-stag-text-lfq.R",
+  "test-e2e-apr6-old-v092-dated-lfq.R",
+  "test-e2e-apr6-old-v092-late-lfq.R",
+  "test-e2e-apr6-old-v092-num-dia.R",
+  "test-e2e-apr6-old-v092-num-lfq.R",
+  "test-e2e-apr6-old-v092-over-lfq.R",
+  "test-e2e-apr6-old-v092-saved-frag.R",
+  "test-e2e-apr6-old-v092-saved-limpa.R",
+  "test-e2e-apr6-old-v092-saved-tmt.R",
+  "test-e2e-apr6-old-v092-swap-dia.R",
+  "test-e2e-apr6-old-v092-swap-lfq.R",
+  "test-e2e-apr6-old-v092-text-dia.R",
+  "test-e2e-apr6-old-v092-text-lfq.R",
+  "test-e2e-apr6-old-v092-two-lfq.R"
+ ],
+ "shards": 20,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
