@@ -138,6 +138,14 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           workflow_data$design_renames <- session_data$design_renames
           workflow_data$config_list <- session_data$config_list
           workflow_data$design_session_loaded <- list(at = Sys.time())
+          # The session's design and data are what a later design save is compared with: without this, data imported
+          # after the load would be compared with itself. A file without its data counts any import as new.
+          session_table <- session_data$data_cln
+          if (is.null(session_table) && !grepl("[.]rds$", latest_session_file, ignore.case = TRUE)) {
+            session_table <- shiny::isolate(workflow_data$data_cln)
+          }
+          rememberOmicsDesignCommit(workflow_data$state_manager, session_data$design_matrix, session_table,
+            controlList = shiny::isolate(workflow_data$ruv_control_list))
 
           # Step 4: Update DA module state
           shiny::incProgress(0.15, detail = "Updating DA module...")
