@@ -1,0 +1,25 @@
+{
+  "requested_by": "UX normrefuse-b: the repeated-plexes app test on my head, waiting longer for the design table",
+  "label": "uxnormrefuseb-batch-mine",
+  "package_commit": "18b7e4357bc1dfe474997c8fc4cdbe999081ee57",
+  "base_commit": "none",
+  "tools_ref": "18b7e4357bc1dfe474997c8fc4cdbe999081ee57",
+  "tests": [
+    "test-ux-fix2-import-browser.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
