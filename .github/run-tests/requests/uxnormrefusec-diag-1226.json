@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX normrefuse-c: diagnostic of what the double-press test counts",
+ "label": "uxnormrefusec-diag-1226",
+ "package_commit": "ece0e2c810c11820c3d6079f0611047da70e0066",
+ "base_commit": "",
+ "tools_ref": "ece0e2c810c11820c3d6079f0611047da70e0066",
+ "tests": [
+  "test-ux-normrefuse-press-refused.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
