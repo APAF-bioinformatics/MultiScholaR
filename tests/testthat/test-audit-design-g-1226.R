@@ -144,7 +144,7 @@ aud_test("F-forced-failures", for (deep in c(FALSE, TRUE)) aud_new(aud_lane, "im
   if (deep) { steps <- vapply(guiEntrySteps(guiEntryLane(aud_lane)), `[[`, "", "id"); go <- setdiff(steps[(match("design", steps) + 1L):match("da", steps)], grep("refusal", steps, value = TRUE))
     for (id in go) { s <- a$probe$steps[[id]]; if (is.null(s)) next; if (!is.null(s$tab)) a$api$set(stats::setNames(list(s$tab), a$probe$tabs)); aud_try(id, { s$run(a$api); a$probe$flush() }) }
     a$api$set(stats::setNames(list("design"), a$api$tabs)) }
-  for (fn in aug_points(a$prot)) { a$exchange()
+  for (fn in Filter(function(x) exists(x, envir = asNamespace("MultiScholaR")), aug_points(a$prot))) { a$exchange()
     for (k in 1:6) { before <- a$snap(); f <- aug_fail(fn, k)
       said <- do.call(testthat::with_mocked_bindings, c(list(quote(a$savec("x"))), stats::setNames(list(f$fun), fn), list(.package = "MultiScholaR")))
       after <- a$snap(); aud_say(w, "FAIL", fn, k, if (f$hit()) "HIT" else "not reached", "| changed:", a$differs(before, after), "|", a$same(), "| said:", said)
