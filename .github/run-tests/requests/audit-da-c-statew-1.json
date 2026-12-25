@@ -1,0 +1,38 @@
+{
+ "requested_by": "Audit of the differential analysis repairs, third round: synthetic studies through the module servers",
+ "label": "audit-da-c-statew-1",
+ "package_commit": "278911b1376cfd2b1a8d9c7e350e5d9823341f46",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "audit/run.R",
+   "args": [
+    "lipid_small",
+    "lipid_old",
+    "metab_old",
+    "lipid_pend",
+    "metab_pend",
+    "gl_lipid_quantile_3",
+    "lipid_onegroup",
+    "metab_nogroup",
+    "lipid_nosample"
+   ],
+   "env": {},
+   "out": "audit-out",
+   "timeout_minutes": 150
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
