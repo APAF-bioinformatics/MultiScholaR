@@ -1058,6 +1058,7 @@ CASES.refilter = async function (r) {
   r.revert = await press(REVERTF(), 'revert');
   r.after = await press(APPLYF(), 'after-revert');
   await L.stop(); await start(); await setup(); await settle(120000, 4000);
+  shot(`ab-${r.k}-reopened-before-import`); await importData(); await design(); shot(`ab-${r.k}-reopened-imported`);
   await goTab('qc'); await sleep(3000); await settle(120000, 4000);
   r.reopened = await press(APPLYF(), 'reopened');
 };
