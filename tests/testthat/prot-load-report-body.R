@@ -42,11 +42,16 @@ plr_journey <- function(lane_id) {
     e2e_wait_for_idle(driver, timeout = 600000L)
     report(driver, lane = lane, project_base_dir = e2e_project_base_dir(root, label), experiment_label = label,
       case_id = paste0(label, "-report"), description = "load journey", timeout = 600000L)
-    found <- list.files(file.path(e2e_project_base_dir(root, label)), "[.]docx$", full.names = TRUE, recursive = TRUE)
+    # Every report the app wrote (the main report and the supplementary record), each named once.
+    found <- list.files(file.path(e2e_project_base_dir(root, label), "results_summary"), "[.]docx$",
+      full.names = TRUE, recursive = TRUE)
     if (!length(found)) stop("no report .docx in ", label)
-    file <- found[which.max(file.mtime(found))]
-    body <- officer::docx_summary(officer::read_docx(file))
-    lines <- trimws(body$text[!is.na(body$text) & nzchar(trimws(body$text))])
+    found <- found[order(gsub(label, "", basename(found)))]
+    cat("\n---- report files, ", label, " ----", basename(found), sep = "\n  ")
+    lines <- unlist(lapply(found, function(file) {
+      body <- officer::docx_summary(officer::read_docx(file))
+      trimws(body$text[!is.na(body$text) & nzchar(trimws(body$text))])
+    }))
     lines <- gsub(paste(labels, collapse = "|"), "<project>", lines)
     lines <- gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>", lines)
     lines <- gsub("/[^ ]*/", "<dir>/", lines)
@@ -65,6 +70,10 @@ plr_journey <- function(lane_id) {
         Sys.sleep(0.5)
       }
     }
+    driver$get_js(paste0("window.__seen=[]; new MutationObserver(function(){document.querySelectorAll(",
+      "'.shiny-notification-content-text,.shiny-notification-message,.shiny-progress-notification,.modal-body').forEach(",
+      "function(e){var t=e.innerText.trim(); if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(",
+      "document.body,{childList:true,subtree:true,characterData:true}); true"))
     e2e_click_da_load_session(driver, "proteomics")
     said <- ""
     until <- Sys.time() + 600
@@ -77,6 +86,11 @@ plr_journey <- function(lane_id) {
       said <- .plr_text(driver, ".shiny-notification")
     }
     cat("\n---- said ----\n", said, "\n")
+    cat("\n---- everything shown ----", as.character(driver$get_js("window.__seen.join('\\n~ ')")), sep = "\n")
+    if (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE)) {
+      log <- as.character(unlist(driver$get_logs()$message))
+      cat("\n---- app log ----", utils::tail(grep("LOAD|[Ee]rror|[Ww]arn|session", log, value = TRUE), 60), sep = "\n")
+    }
     if (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE)) stop("the load did not finish: ", said)
     e2e_wait_for_idle(driver, timeout = 600000L)
   }
@@ -123,14 +137,19 @@ plr_journey <- function(lane_id) {
       if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 180000L) else
         e2e_run_prot_protein_qc(driver, timeout = 120000L)
       e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
-      e2e_run_prot_normalization_export(driver, timeout = 900000L)
+      # The shared helper switches RUV off; here the page's own default stays, so that the run has RUV.
+      export <- e2e_run_prot_normalization_export
+      environment(export) <- list2env(list(e2e_set_input_and_idle = function(driver, id, value, ...)
+        if (!grepl("ruv_mode$", id)) e2e_set_input_and_idle(driver, id, value, ...)), parent = environment(export))
+      export(driver, timeout = 900000L)
     }
     e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L)
     without <<- finish(driver, "a")
   })
   expect_false(is.null(without))
   if (is.null(without)) return(invisible(NULL))
-  cat("\n---- report without a load ----", without$lines, sep = "\n")
+  cat("\n---- report without a load ----", grep("RUV|[Uu]nwanted|formula|[Dd]egrees of freedom|MultiScholaR|q-value|threshold",
+    without$lines, value = TRUE), sep = "\n")
   source <- paths$a$source_dir
   cat("\n---- A's session folder ----", list.files(source), sep = "\n  ")
   outside <- file.path(root, "outside")
