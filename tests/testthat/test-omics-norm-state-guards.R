@@ -339,6 +339,20 @@ k194TrxPress <- function(project, button, config = omicGuiConfig("transcriptomic
     invisible(NULL)
 }
 
+#' "Revert" on the Expression Filter sub-tab until the filter is out of the history.
+k194TrxRevert <- function(project) {
+    owner <- project$owner
+    kit172Quiet(utils::capture.output(shiny::testServer(mod_trx_qc_filter_server, args = list(workflow_data = project$workflow,
+        omic_type = "transcriptomics", experiment_label = "kit194"), {
+        press <- 0L
+        while (press < 40L && "trx_expression_filtered" %in% unlist(owner$getHistory())) {
+            press <- press + 1L
+            session$setInputs(revert_filter = press)
+        }
+    })))
+    invisible(NULL)
+}
+
 # ------------------------------------------------------------------------------------------------
 # F1: the lineage predicate, the adoption marker and the derivation (written here; base has none).
 # ------------------------------------------------------------------------------------------------
@@ -573,22 +587,27 @@ for (class in c("lipid", "metab")) {
             refused(paste0(prefix, "_log2"), paste0(prefix, "_log2"))
             # A QC table: the steps run (both commits).
             selectWorkflowStateReference(k194Owner(fx), paste0(prefix, "_qc_complete"))
-            qc_reference <- k194Ref(fx)
+            # VAL-1261: the filter is in the history, so Apply Filter runs only after Revert.
+            k194Revert(fx, until = paste0(prefix, "_raw_data_s4"), times = 40L)
             for (step in list(c("apply", "_intensity_filtered"), c("resolve", "_duplicates_resolved"), c("finalize", "_qc_complete"))) {
                 seen$notes <- character()
                 k194QcPress(fx, step[[1L]], runner)
                 expect_identical(k194Head(fx), paste0(prefix, step[[2L]]), info = paste("T1 allowed", route, step[[1L]], paste(seen$notes, collapse = " | ")))
             }
+            qc_reference <- k194Ref(fx)
             kit172Quiet(commitWorkflowOmicsStoreStep(k194Owner(fx), paste0(prefix, "_reset"), paste0(prefix, "_reset"),
                 fx$workflow$config_list, "Reset to pre-normalization state", source = qc_reference))
+            k194Revert(fx, until = paste0(prefix, "_raw_data_s4"), times = 40L)
             k194QcPress(fx, "apply", runner)
             expect_identical(k194Head(fx), paste0(prefix, "_intensity_filtered"), info = paste("T1 allowed after Reset", route))
+            k194QcPress(fx, "resolve", runner)
+            k194QcPress(fx, "finalize", runner)
             if (identical(route, "managed")) {
                 # A02: a press queued behind a running action is judged when it starts. The press is made at a QC table,
                 # a normalisation then commits, and the queued filter starts on its result.
                 rec$hold <- TRUE
                 seen$notes <- character()
-                k194QcPress(fx, "apply", runner)
+                k194QcPress(fx, "resolve", runner)
                 expect_length(rec$queued, 1L)
                 k194Run(fx, nd, k194Input())
                 k194ExpectRun(fx, nd, "T1 A02")
@@ -636,12 +655,13 @@ test_that("KIT-194 T2: transcriptomics' Expression Filter and Finalize QC refuse
         }
     }
     selectWorkflowStateReference(owner, "trx_qc_complete")
+    k194TrxRevert(project) # VAL-1261: the filter is in the history
     k194TrxPress(project, "apply")
     expect_identical(owner$current_state, "trx_expression_filtered", info = paste("T2 allowed", paste(seen$notes, collapse = " | ")))
     # Managed (A02, B02): a press queued at a QC table, judged when it starts on the normalised table.
     selectWorkflowStateReference(owner, "trx_qc_complete")
     rec <- k194Runner(project$workflow, hold = TRUE)
-    k194TrxPress(project, "apply", runner = rec$runner)
+    k194TrxPress(project, "finalize", runner = rec$runner)
     expect_length(rec$queued, 1L)
     k194TrxRun(project, omicNormReactiveState(), list(ruv_mode = "manual", ruv_k = 2L, ruv_percentage = 10), seen)
     expect_identical(owner$current_state, "trx_ruvs", info = "T2 managed precondition")
@@ -1359,14 +1379,12 @@ test_that("VAL-1261: transcriptomics, a second Apply Filter is refused until Rev
         fixture$owner
     }
     counts <- function(manager) trxAssayInputs(readTrxWorkflowState(manager, getWorkflowStateReference(manager)))$counts
-    drive <- function(manager, code) {
-        bus <- shiny::reactiveValues(state_manager = manager, config_list = list(), qc_params = list())
-        suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(mod_trx_qc_filter_server,
-            args = list(workflow_data = bus, omic_type = "transcriptomics", experiment_label = "val1261"), code))))
-    }
+    args <- function(manager) list(workflow_data = shiny::reactiveValues(state_manager = manager, config_list = list(),
+        qc_params = list()), omic_type = "transcriptomics", experiment_label = "val1261")
+    quiet <- function(code) suppressWarnings(suppressMessages(utils::capture.output(code)))
     manager <- owner()
     single <- owner()
-    drive(manager, {
+    quiet(shiny::testServer(mod_trx_qc_filter_server, args = args(manager), {
         session$setInputs(apply_filter = 1L)
         first <- list(history = as.character(unlist(manager$getHistory())), head = getWorkflowStateReference(manager)$entity_id)
         seen$notes <- character()
@@ -1377,7 +1395,7 @@ test_that("VAL-1261: transcriptomics, a second Apply Filter is refused until Rev
         session$setInputs(revert_filter = 1L)
         session$setInputs(apply_filter = 3L)
         expect_identical(manager$current_state, "trx_expression_filtered")
-    })
-    drive(single, session$setInputs(apply_filter = 1L))
+    }))
+    quiet(shiny::testServer(mod_trx_qc_filter_server, args = args(single), session$setInputs(apply_filter = 1L)))
     expect_identical(counts(manager), counts(single))
 })
