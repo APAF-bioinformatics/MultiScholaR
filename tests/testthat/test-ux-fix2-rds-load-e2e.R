@@ -203,3 +203,6 @@ library(testthat)
   compare(own_run, without, "own project")
 }
 
+test_that("E2E-RDS lipidomics: an .rds load gives the report and settings of the run", {
+  .rds_journey("lipidomics", "lipid_canonical", ruv = FALSE)
+})
