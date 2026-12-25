@@ -243,20 +243,27 @@ test_that("an unreadable file leaves nothing of the earlier file to be imported 
     withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
     for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
         config <- omicGuiConfig(omic)
-        input_id <- if (identical(omic, "transcriptomics")) "search_results_standard" else "assay1_file_std"
         messages <- character()
+        imported <- character()
         testthat::local_mocked_bindings(showNotification = function(ui, ..., type = "default") {
             messages <<- c(messages, paste(as.character(ui), collapse = ""))
             invisible(NULL)
         }, .package = "shiny")
+        testthat::local_mocked_bindings(
+            installReimportGuard = function(...) function(proceed) proceed(function() TRUE),
+            resolveOmicsImportColumn = function(...) "Feature_ID",
+            resolveOmicsImportSampleColumns = function(...) c("S1", "S2"),
+            processOmicImportFeatureTable = function(workflowData, request, ...) {
+                imported <<- c(imported, request$assay1_file)
+                invisible(NULL)
+            })
         suppressWarnings(suppressMessages(shiny::testServer(module, args = list(id = "card", config = config), {
-            do.call(session$setInputs, stats::setNames(list(upload(good)), input_id))
-            expect_false(is.null(local_data$assay1_data), info = omic)
-            do.call(session$setInputs, stats::setNames(list(upload(bad)), input_id))
-            expect_null(local_data$assay1_data, info = omic)
-            expect_null(local_data$assay1_import_result, info = omic)
-            session$setInputs(process_import = 1)
+            session$setInputs(assay1_file_std = upload(good), process_import = 1)
+            expect_identical(length(imported), 1L, info = omic)
+            session$setInputs(assay1_file_std = upload(bad), process_import = 2)
         })))
+        expect_identical(imported, good, info = omic)
+        expect_false(any(grepl("vroom", messages[startsWith(messages, "Nothing was imported")])), info = omic)
         expect_match(messages[[length(messages)]], "Nothing was imported: the chosen file could not be read", fixed = TRUE,
             info = omic)
     }
