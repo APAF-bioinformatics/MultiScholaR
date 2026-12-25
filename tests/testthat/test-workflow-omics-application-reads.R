@@ -223,6 +223,9 @@ for (omic in c("lipidomics", "metabolomics")) local({
     writeWorkflowOmicsDaDownload(binding, owner, manifest, tab$download_columns, streamed)
     written <- tempfile(fileext = ".csv")
     utils::write.csv(long, written, row.names = FALSE)
+    local({ a <- readLines(streamed); b <- readLines(written); i <- which(a[seq_len(min(length(a), length(b)))] != b[seq_len(min(length(a), length(b)))])
+      cat("\nDIAG lines", length(a), length(b), "same set", setequal(a, b), "differing", length(i), "\n"); cat("DIAG header", a[1], b[1], sep = "\n")
+      for (k in head(i, 3)) cat("DIAG", k, a[k], b[k], sep = "\n") })
     expect_identical(digest::digest(file = streamed, algo = "sha256"), digest::digest(file = written, algo = "sha256"))
     # Through each omic's handler builder, the managed list writes that file.
     tab$write_download <- function(file) writeWorkflowOmicsDaDownload(binding, owner, manifest, tab$download_columns, file)
