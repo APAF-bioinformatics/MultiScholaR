@@ -1203,3 +1203,84 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
     .uxm_tab(b, "da"); .apr_heard(b, "(earlier)"); e2e_click_da_load_session(b$driver, b$omic); Sys.sleep(25); e2e_wait_for_idle(b$driver, timeout = 240000L); .apr_heard(b, "Load pressed after the import"); .apr_step(b, "run after the load", .apr_who(b, .apr_run(b, "after the load"), known, "after the load")) }); e2e_stop_driver(b$driver)
   if (!is.null(s2)) .apr_open(s2, function(c) .apr_who(c, .apr_run(c, "as loaded"), known, "project opened again")); expect_true(TRUE)
 })
+
+# ==== fifth check (de951f91) ====
+.apr_doc_md5 <- function(b) { f <- list.files(file.path(b$base, "results_summary"), "[.]docx$", recursive = TRUE, full.names = TRUE); stats::setNames(unname(tools::md5sum(f)), f) }
+.apr_act <- function(b, action, when, words) { .uxm_tab(b, "summary"); .apr_heard(b, "(earlier)"); e2e_click_summary_action(b$driver, b$omic, action); for (i in 1:45) { Sys.sleep(4); e2e_wait_for_idle(b$driver, timeout = 300000L); if (grepl(words, paste(b$driver$get_js("(window.aprLog||[]).join(' ')"), ""), ignore.case = TRUE)) break }; Sys.sleep(2); .apr_heard(b, paste(when, action)) }
+# Save (optional), Copy, Report with the package's own report template; what each says, which fit the copied tables hold, what a new report says
+.apr_sum_all <- function(b, known, when, save = TRUE) {
+  .uxm_tab(b, "summary"); e2e_set_input_and_idle(b$driver, e2e_input_id(b$omic, "summary", "experiment_label"), basename(b$base), timeout = 60000L); e2e_set_input_and_idle(b$driver, e2e_input_id(b$omic, "summary", "description"), "made-up data", timeout = 60000L)
+  template <- read_e2e_manifest()[[b$lane_id]]$report_template; file.copy(system.file("reports", "proteomics", template, package = "MultiScholaR"), file.path(b$source_dir, template), overwrite = TRUE)
+  if (save) .apr_step(b, paste(when, "Save"), .apr_save_args(b, when)); docs <- .apr_doc_md5(b)
+  .apr_step(b, paste(when, "Copy"), .apr_act(b, "copy_publication", when, "copied|copy error|rror")); .apr_pub(b, known, when)
+  .apr_step(b, paste(when, "Report"), .apr_act(b, "generate_report", when, "generated|rror|please copy")); now <- .apr_doc_md5(b); new <- names(now)[!now %in% docs]
+  cat("APR", b$label, when, "NEW REPORT:", if (length(new)) paste(basename(new), collapse = ", ") else "none", "\n"); for (x in new) { m <- unlist(strsplit(.apr_docx(x), " ## ", fixed = TRUE)); m <- m[grepl("~ ?0|formula|q-value|FDR|threshold", m, ignore.case = TRUE)]; cat("APR", b$label, when, "REPORT SAYS:", paste(substr(utils::head(unique(m), 10), 1, 300), collapse = " || "), "\n") }
+  .apr_record_formula(b, when) }
+.apr_load_now <- function(b, known, when) { .uxm_tab(b, "da"); .apr_heard(b, "(earlier)"); e2e_click_da_load_session(b$driver, b$omic); for (i in 1:40) { Sys.sleep(3); if (grepl("loaded successfully|Error|Which model formula", paste(b$driver$get_js("(window.aprLog||[]).join(' ')"), ""))) break }; e2e_wait_for_idle(b$driver, timeout = 240000L); Sys.sleep(3); .apr_heard(b, paste(when, "Load pressed")); cat("APR", b$label, when, "box:", .apr_box(b), "\n"); .apr_shown(b, known, paste(when, "shown")) }
+
+# P: the normal order (run, Save, Copy, Report), the project opened again: are the user's own results kept?
+.apr_case_keep <- function(lane_id) test_that(paste("APRP5", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin("APRP5", lane_id, environment()); known <- list(); s <- list()
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .uxd_save(a); .apr_qc_norm(a); .uxm_tab(a, "da"); known$first <- .apr_run(a, "first"); .apr_sum_all(a, known, "first session"); s$done <- .apr_snapshot(a, "done")
+    .apr_load_now(a, known, "same session after Report") }); e2e_stop_driver(a$driver)
+  .apr_open(s$done, function(b) { .apr_shown(b, known); .apr_sum_all(b, known, "reopened, no Run", save = FALSE); s$copied <<- .apr_snapshot(b, "copied") })
+  if (!is.null(s$copied)) .apr_open(s$copied, function(b) { .apr_shown(b, known); .apr_who(b, .apr_run(b, "the same analysis again"), known, "the same analysis again"); s$again <<- .apr_snapshot(b, "again"); .apr_load_now(b, known, "same session after the new run"); .apr_who(b, .apr_run(b, "and again"), known, "and again"); .apr_sum_all(b, known, "after the new run"); s$saved <<- .apr_snapshot(b, "saved"); .apr_load_now(b, known, "same session after the new Save") })
+  for (n in intersect(c("again", "saved"), names(s))) .apr_open(s[[n]], function(b) { .apr_shown(b, known); if (n == "saved") .apr_sum_all(b, known, "opened after the new Save, no Run", save = FALSE) }); expect_true(TRUE)
+})
+# N2 on another type: run group, Save, Copy, Report, run batch; the same session and a reopened one
+.apr_case_mixed3 <- function(lane_id) test_that(paste("APRM5", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin("APRM5", lane_id, environment()); known <- list(); s <- list()
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .apr_batch_formula(a, "~ 0 + group"); .uxd_save(a); .apr_qc_norm(a); .uxm_tab(a, "da"); known$group <- .apr_run(a, "group"); .apr_sum_all(a, known, "group run")
+    .uxm_tab(a, "da"); .apr_set_box(a, "~ 0 + group + batch"); known$batch <- .apr_run(a, "batch", known$group); s$mixed <- .apr_snapshot(a, "mixed"); .apr_sum_all(a, known, "same session, batch run, not saved", save = FALSE) }); e2e_stop_driver(a$driver)
+  if (!is.null(s$mixed)) .apr_open(s$mixed, function(b) { .apr_shown(b, known); .apr_who(b, .apr_disk(file.path(b$base, "results", b$omic, "da_proteins")), known, "files in results/da_proteins"); .apr_sum_all(b, known, "reopened, no Run")
+    .uxm_tab(b, "da"); .apr_who(b, .apr_run(b, "run as loaded"), known, "run as loaded"); .apr_sum_all(b, known, "reopened, run as loaded"); s$rerun <<- .apr_snapshot(b, "rerun"); .apr_load_now(b, known, "same session after the new run and Save") })
+  if (!is.null(s$rerun)) .apr_open(s$rerun, function(b) { .apr_shown(b, known); .apr_sum_all(b, known, "opened again, no Run", save = FALSE) }); expect_true(TRUE)
+})
+# W: other ways to a report that names a model the results were not fitted with
+.apr_case_ways <- function(lane_id) test_that(paste("APRW5", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin("APRW5", lane_id, environment()); known <- list(); s <- list()
+  q <- function(b, v) .apr_step(b, paste("q-value set to", v), e2e_set_input_and_idle(b$driver, e2e_input_id("proteomics", "da", "da_q_val_thresh"), v, timeout = 60000L))
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .apr_batch_formula(a, "~ 0 + group"); .uxd_save(a); .apr_qc_norm(a); .uxm_tab(a, "da"); known$group <- .apr_run(a, "group"); s$run <- .apr_snapshot(a, "run")
+    .apr_set_box(a, "~ 0 + group + batch"); .apr_sum_all(a, known, "1. formula changed in the box, not run"); .uxm_tab(a, "da"); .apr_set_box(a, "~ 0 + group"); q(a, 0.2); .apr_sum_all(a, known, "2. q-value changed on the page, not run"); s$q <- .apr_snapshot(a, "q"); .uxm_tab(a, "da"); q(a, 0.05)
+    .apr_formula_save(a, "~ 0 + group + batch"); .apr_sum_all(a, known, "3. formula saved on the Design page, not run"); s$design <- .apr_snapshot(a, "design") }); e2e_stop_driver(a$driver)
+  b <- .apr_reopen(s$run, "-noload"); .apr_step(b, "4. project opened, nothing loaded", { .apr_watch(b); .apr_sum_all(b, known, "4. project opened, nothing loaded") }); e2e_stop_driver(b$driver)
+  for (n in c("q", "design")) .apr_open(s[[n]], function(b) { .apr_shown(b, known); .apr_sum_all(b, known, paste("5. opened after", n, ", no Run")) })
+  .apr_open(s$run, function(b) { .apr_shown(b, known); known2 <- known; .uxm_tab(b, "da"); .apr_set_box(b, "~ 0 + group + batch"); known2$batch <- .apr_run(b, "batch", known$group); .apr_load_now(b, known2, "6. the saved session loaded again after the batch run"); .apr_sum_all(b, known2, "6. after that load, no Run") }); expect_true(TRUE)
+})
+# O: own folder imported in a reopened project and Save Design pressed with nothing changed; `kind`: plain, ext (design with dates, numbers, an empty column), parquet (a report.parquet whose Genes is empty for some proteins)
+.apr_case_own2 <- function(lane_id, kind = "plain") test_that(paste("APRO5", lane_id, kind), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin(paste0("APRO5", kind), lane_id, environment()); known <- list(); s <- list()
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane)
+    if (kind == "parquet") { t <- utils::read.delim(e2e_lane_seed_path(lane), check.names = FALSE, quote = ""); t$Genes[t$Protein.Group == t$Protein.Group[[1L]]] <- ""; t$Precursor.Lib.Index <- 99990L + as.integer(factor(t$Precursor.Id)); p <- file.path(tempdir(), "report.parquet"); arrow::write_parquet(t, p)
+      .apr_step(a, "parquet report imported", { e2e_upload_file(a$driver, e2e_input_id("proteomics", "import", "search_results_standard"), p); e2e_wait_for_idle(a$driver, timeout = 120000L); e2e_click_process_import(a$driver, "proteomics"); Sys.sleep(15); e2e_wait_for_step_status(a$driver, "proteomics", "setup_import", "complete", timeout = 180000L); .apr_heard(a, "parquet import") }) }
+    .uxd_design(a, lane); .uxd_save(a)
+    if (kind == "ext") { d <- .uxd_read(a$source_dir, "design_matrix.tab"); n <- nrow(d); d$age <- (300 + 7 * seq_len(n)) / 10; d$visit <- as.character(as.Date("2026-03-01") + seq_len(n)); d$collected <- sprintf("%02d:%02d", 8 + seq_len(n), 5 * seq_len(n)); d$stamp <- paste(d$visit, "00:00:00"); d$notes <- ""; d$dose <- sprintf("%.1f", seq_len(n)); d$sex <- "F"
+      f <- file.path(tempdir(), "extdesign"); dir.create(f); utils::write.table(d, file.path(f, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE, na = ""); file.copy(file.path(a$source_dir, "contrast_strings.tab"), f); .apr_try_import_keep(a, f); .apr_confirm(a); Sys.sleep(5); .apr_heard(a, "design with extra columns imported"); cat("APR", a$label, "design file:", paste(readLines(file.path(a$source_dir, "design_matrix.tab"), n = 2L), collapse = " // "), "\n") }
+    .apr_qc_norm(a); .uxm_tab(a, "da"); known$first <- .apr_run(a, "first"); .apr_save_args(a, "first"); m <- .apr_md5(a$source_dir); .apr_plain_save(a, "Save Design, nothing changed"); cat("APR", a$label, "files changed by Save Design:", paste(.apr_differs(m, .apr_md5(a$source_dir)), collapse = ", "), "\n"); s$one <- .apr_snapshot(a, "one"); .apr_load_now(a, known, "same session after Save Design") }); e2e_stop_driver(a$driver)
+  .apr_open(s$one, function(b) .apr_shown(b, known))
+  b <- .apr_reopen(s$one, "-own"); .apr_step(b, "own folder, then Save Design", { .apr_watch(b); m <- .apr_md5(b$source_dir); .apr_try_import_keep(b, b$source_dir); .apr_confirm(b); Sys.sleep(6); e2e_wait_for_idle(b$driver, timeout = 240000L); .apr_heard(b, "own folder imported"); .apr_plain_save(b, "Save Design in the reopened project"); now <- .apr_md5(b$source_dir); cat("APR", b$label, "files changed by the import and Save Design:", paste(.apr_differs(m, now), collapse = ", "), "\n")
+    for (x in c("data_cln.tab", "design_matrix.tab")) { o <- readLines(file.path(s$one$source_dir, x), warn = FALSE); }; s$two <- .apr_snapshot(b, "two"); .apr_load_now(b, known, "after the own folder and Save Design") }); e2e_stop_driver(b$driver)
+  if (!is.null(s$two)) .apr_open(s$two, function(b) .apr_shown(b, known)); expect_true(TRUE)
+})
+# T: a refused session in a reopened project; the message's advice followed to the end
+.apr_case_advice <- function(lane_id) test_that(paste("APRT5", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin("APRT5", lane_id, environment()); s <- list(); known <- list()
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .uxd_save(a); .apr_qc_norm(a); .uxd_tab(a); .apr_swap_groups(a); .apr_plain_save(a, "groups exchanged"); s$swapped <- .apr_snapshot(a, "swapped") }); e2e_stop_driver(a$driver)
+  .apr_open(s$swapped, function(b) { .apr_tabs_now(b, "after the refusal"); cat("APR", b$label, "Design page:", .apr_page(b), "\n"); .apr_step(b, "own folder imported", { .apr_try_import_keep(b, b$source_dir); .apr_confirm(b); Sys.sleep(6); e2e_wait_for_idle(b$driver, timeout = 240000L); .apr_heard(b, "own folder imported"); .apr_tabs_now(b, "after the import") })
+    .apr_step(b, "QC, normalisation, export", .apr_qc_norm(b)); .apr_heard(b, "QC, normalisation, export"); .apr_load_now(b, known, "after the new export"); known$new <<- .apr_run(b, "new run"); .apr_sum_all(b, known, "new run"); s$new <<- .apr_snapshot(b, "new") })
+  if (!is.null(s$new)) .apr_open(s$new, function(b) .apr_shown(b, known)); expect_true(TRUE)
+})
+# R: a project an earlier version made (samples renamed on its Design page, or its run saved) opened with this version
+.apr_fixture2 <- function(version, lane_id, kind) {
+  to <- file.path(tempdir(), paste0("fx-", version, "-", kind, "-", lane_id)); pkg <- file.path(tempdir(), paste0("src-", version)); out <- file.path(tempdir(), paste0("made-", version, "-", kind, "-", lane_id)); dir.create(out)
+  if (!dir.exists(pkg)) withr::with_envvar(c(GIT_LFS_SKIP_SMUDGE = "1"), system2("git", c("clone", "-q", "--depth", "1", "--branch", .apr_branch[[version]], "https://github.com/APAF-bioinformatics/MultiScholaR.git", pkg)))
+  script <- tempfile(fileext = ".R"); writeLines(c("a <- commandArgs(trailingOnly = TRUE)", "suppressMessages(pkgload::load_all(a[[1L]], quiet = TRUE, export_all = TRUE, helpers = TRUE))", "testthat::test_file(a[[2L]], reporter = 'summary', stop_on_failure = FALSE)"), script)
+  said <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", script, pkg, file.path(pkg, "tests", "testthat", paste0("test-e2e-apr-ren-", kind, "-", gsub("_", "-", lane_id), ".R")), out), stdout = TRUE, stderr = TRUE))
+  cat("APR made by", version, kind, ":", "\n"); cat(paste0("   ", substr(grep("APR", said, value = TRUE), 1, 700)), sep = "\n"); if (!any(grepl("project holds", said))) cat(utils::tail(said, 30), sep = "\n")
+  made <- file.path(out, "apr", lane_id); for (hidden in rev(list.files(made, pattern = "^DOT[.]", recursive = TRUE, include.dirs = TRUE))) file.rename(file.path(made, hidden), file.path(made, dirname(hidden), sub("^DOT", "", basename(hidden)))); file.rename(made, to); to
+}
+.apr_case_earlier <- function(version, lane_id, kind) test_that(paste("APRR5", version, lane_id, kind), {
+  skip_if_no_e2e_browser(); fx <- .apr_fixture2(version, lane_id, kind); label <- list.files(file.path(fx, "project"))[[1L]]; root <- file.path(tempdir(), paste0("open-", version, "-", kind, "-", lane_id)); dir.create(root); file.copy(file.path(fx, "project", label), root, recursive = TRUE, copy.date = TRUE)
+  s <- list(omic = "proteomics", lane_id = lane_id, label = paste("APRR5", version, lane_id, kind, sep = "-"), base = file.path(root, label), source_dir = file.path(root, label, "scripts", "proteomics")); guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, label)); known <- list(); old <- .apr_old_da(fx); if (!is.null(old)) known$old <- old
+  .apr_open(s, function(b) { .apr_shown(b, known); .apr_who(b, .apr_run(b, "as loaded"), known, "as loaded") }); expect_true(TRUE)
+})
