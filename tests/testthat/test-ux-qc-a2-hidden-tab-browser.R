@@ -58,8 +58,8 @@ test_that("A1: the Undo button names its step, asks first and undoes on confirma
         "for (e in parse(source_file)) if (is.call(e) && is.name(e[[2]]) && as.character(e[[2]]) %in% keep) eval(e, globalenv())",
         "assign('diaStateHistory', function(manager) manager$history, envir = globalenv())",
         # No step runs here, and what an undo marks on the other tabs is tested with the real owner.
-        "workflowPressRefused <- function(...) FALSE",
-        "markStepsUndone <- function(...) invisible(NULL)",
+        "assign('workflowPressRefused', function(...) FALSE, envir = globalenv())",
+        "assign('markStepsUndone', function(...) invisible(NULL), envir = globalenv())",
         "ui <- shiny::fluidPage(shiny::actionButton('undo_btn', 'Undo last step'), shiny::textOutput('undone'))",
         "server <- function(input, output, session) {",
         "  workflow <- shiny::reactiveValues(state_manager = list(history = c('raw_data_s4', 'qvalue_filtered', 'intensity_filtered', 'sample_filtered')))",
