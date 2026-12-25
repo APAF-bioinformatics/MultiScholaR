@@ -1,0 +1,50 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: r3-refuse-omics",
+  "package_commit": "ca72d8b63f994aa70c969ee2b22857c9acad3860",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-refuse",
+        "trx_screen",
+        "binary"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-refuse-trx_screen-binary"
+      },
+      "out": "ux-out/audit-refuse-trx_screen-binary",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-refuse",
+        "metab_lc",
+        "binary"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-refuse-metab_lc-binary"
+      },
+      "out": "ux-out/audit-refuse-metab_lc-binary",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 80
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
