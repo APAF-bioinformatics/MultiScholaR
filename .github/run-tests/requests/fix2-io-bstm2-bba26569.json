@@ -1,0 +1,25 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: trial merge: kit247 took 3325 s on the base and passed the 3600 s limit on the head (no result); longer limit, and the corrected button-state test",
+ "label": "fix2-io-bstm2-bba26569",
+ "package_commit": "bba265696c72134bcba4e2b7cd1168a7029c7d64",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit247-design-resave.R",
+  "test-ux-fix2-button-state.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
