@@ -1,0 +1,23 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: probe idle wait, designio-d",
+ "label": "fix2-io-idle-b-1ad8262b",
+ "package_commit": "1ad8262b2eb538d33d2d6234b47810f702c40d83",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-idle-probe.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
