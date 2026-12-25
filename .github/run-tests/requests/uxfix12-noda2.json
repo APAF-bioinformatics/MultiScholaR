@@ -1,0 +1,35 @@
+{
+  "requested_by": "Report without DA: the files changed after the full run",
+  "label": "uxfix12-noda2",
+  "package_commit": "6a0578e9cba96f97f0f4ae6ee9fcca4e682c25f0",
+  "base_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix-report-enrichment.R",
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-kit272-prot-box-panel-text.R",
+    "test-ux-fix3-rendered-reports.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-e2e-ux-report-probe.R": 90,
+    "test-e2e-trx-journey.R": 60,
+    "test-e2e-proteomics-dia.R": 60,
+    "test-e2e-proteomics-dia-limpa.R": 60,
+    "test-e2e-proteomics-tmt-lfq.R": 60
+  },
+  "extra_packages": [
+    "sva",
+    "lobstr",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
