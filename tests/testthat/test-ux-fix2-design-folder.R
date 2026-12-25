@@ -495,3 +495,80 @@ test_that("a saved design records its omic in manifest.json", {
     expect_identical(jsonlite::read_json(file.path(.uxom_folder(omic), "manifest.json"))$omic_type, omic)
   }
 })
+
+# A saved session beside the project's files, a set cut short or cut off, and two sets that hold the same design.
+
+test_that("a set with a file cut short is not written, and the reason is said", {
+  folder <- withr::local_tempdir()
+  writeLines("old design", file.path(folder, "design_matrix.tab"))
+  error <- tryCatch(replaceOmicsDesignSet(folder, function(staged) {
+    cat("Run\tgroup\nS1\tA", file = file.path(staged, "design_matrix.tab"))
+  }), error = identity)
+  expect_s3_class(error, "omics_design_set_not_written")
+  expect_match(conditionMessage(error), "disk is full", fixed = TRUE)
+  expect_identical(readLines(file.path(folder, "design_matrix.tab")), "old design")
+})
+
+test_that("a move cut off by closing the app is undone", {
+  folder <- withr::local_tempdir()
+  work <- file.path(folder, "design-write-x")
+  dir.create(file.path(work, "before"), recursive = TRUE)
+  writeLines("old design", file.path(work, "before", "design_matrix.tab"))
+  writeLines("manifest.json", file.path(work, "moving"))
+  writeLines("new design", file.path(folder, "design_matrix.tab"))
+  writeLines("new manifest", file.path(folder, "manifest.json"))
+  expect_true(recoverOmicsDesignSet(folder))
+  expect_identical(readLines(file.path(folder, "design_matrix.tab")), "old design")
+  expect_false(file.exists(file.path(folder, "manifest.json")))
+  expect_false(dir.exists(work))
+  expect_false(recoverOmicsDesignSet(folder))
+})
+
+test_that("empty and NA cells, an empty JSON entry and the recorded omic do not make a design differ", {
+  one <- withr::local_tempfile(fileext = ".tab")
+  two <- withr::local_tempfile(fileext = ".tab")
+  writeLines(c("Run\tfactor2", "S1\tNA"), one)
+  writeLines(c("Run\tfactor2", "S1\t"), two)
+  expect_true(omicsDesignSameFile(one, two))
+  writeLines(c("Run\tfactor2", "S1\tx"), two)
+  expect_false(omicsDesignSameFile(one, two))
+  one <- withr::local_tempfile(fileext = ".json")
+  two <- withr::local_tempfile(fileext = ".json")
+  writeLines("{\"a\":1,\"annotation_col\":{}}", one)
+  writeLines("{\"a\":1,\"omic_type\":\"lipidomics\"}", two)
+  expect_true(omicsDesignSameFile(one, two))
+})
+
+test_that("a session is refused beside a changed design or comparisons, and opens beside the same ones", {
+  folder <- withr::local_tempdir()
+  design <- data.frame(Run = c("a", "b", "c"), group = c("KO", "WT", "WT"), batch = c(NA, "1", ""), replicates = 1:3)
+  view <- list(design_matrix = design[1:2, ], contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
+  expect_true(assertDIASessionDesignCurrent(view, folder))
+  utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+  writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+  expect_true(assertDIASessionDesignCurrent(view, folder))
+  writeLines("groupWT-groupKO", file.path(folder, "contrast_strings.tab"))
+  expect_error(assertDIASessionDesignCurrent(view, folder), "list of comparisons", class = "saved_entity_conflict")
+  writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+  design$group <- c("WT", "KO", "WT")
+  utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
+  expect_error(assertDIASessionDesignCurrent(view, folder), "Export the session again", class = "saved_entity_conflict")
+})
+
+test_that("files an analysis writes again do not count against a saved session; data and settings do", {
+  for (path in c("da/x.tsv", "publication_graphs/Volcano_Plots/a.png", "source/study_parameters.txt",
+      "source/analysis_record.json")) expect_true(diaNativeAnalysisOutput(path), info = path)
+  for (path in c("protein_qc/normalised_results_cln_with_replicates.tsv", "source/config.ini",
+      "source/qc_params.RDS", "publication_graphs/filtering_qc/a.png")) expect_false(diaNativeAnalysisOutput(path), info = path)
+  source_dir <- withr::local_tempdir()
+  path <- file.path(source_dir, "config.ini")
+  copy <- withr::local_tempfile()
+  writeLines(c("[deAnalysisParameters]", "formula_string = ~ 0 + group", "", "[other]", "x = 1"), path)
+  file.copy(path, copy)
+  stampOmicsDaFormulaTime(path)
+  write(c("", "[ruvParameters]", "best_k = 2"), path, append = TRUE)
+  expect_true(diaNativeFormulaOnlyChange(copy, path))
+  # a section the archive already holds is a setting, and a changed one still refuses
+  write(c("", "[ruvParameters]", "best_k = 1"), copy, append = TRUE)
+  expect_false(diaNativeFormulaOnlyChange(copy, path))
+})

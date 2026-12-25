@@ -153,14 +153,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
                   "formula_string",
                   value = formula_from_s4
                 )
-                if (!is.null(object_formula) && !identical(gsub("\\s", "", formula_from_s4), gsub("\\s", "", object_formula))) {
-                  # DRAFT wording
-                  taken_from <- if (identical(formula_from_s4, saved_formula)) "the saved session" else
-                    "the project's config.ini, saved later than the session"
-                  shiny::showNotification(sprintf("Model formula restored from %s: %s (the session's data also holds %s, which is not used).",
-                    taken_from, formula_from_s4, object_formula),
-                    type = "message", duration = 15)
-                }
+                note <- omicsDaFormulaRestoreNote(formula_from_s4, saved_formula, object_formula, source_dir,
+                  session_data$export_timestamp)
+                if (!is.null(note)) shiny::showNotification(note, type = "message", duration = 15)
               }
               if (is.null(reopened$choice)) {
                 use_formula(reopened$formula)
