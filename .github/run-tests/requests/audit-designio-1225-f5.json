@@ -1,0 +1,28 @@
+{
+ "requested_by": "Independent sixth check of the design folder and session side: design-only changes in projects of earlier versions, and the settings lines that differ",
+ "label": "audit-designio-1225-f5",
+ "package_commit": "89f5de08206caa28f9b2848ea2b325557c7e8682",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr7-f32.R",
+  "test-e2e-apr7-only-stag-swap-lfq.R",
+  "test-e2e-apr7-only-v092-late-lfq.R",
+  "test-e2e-apr7-only-v092-swap-dia.R",
+  "test-e2e-apr7-only-v092-swap-lfq.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
