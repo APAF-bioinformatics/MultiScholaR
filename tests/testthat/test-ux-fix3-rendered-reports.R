@@ -66,7 +66,7 @@ ux3_study <- function(kind, ruv, itsd, method, settings = character(), itsd_remo
 
 ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cyclicloess", steps = NULL,
                        record = !scenario %in% c("norecord", "failedrecord", "readonly"), settings = character(), da = TRUE,
-                       itsd_removed = "Yes", rich = FALSE, study = ux3_study) {
+                       itsd_removed = "Yes", rich = FALSE, study = ux3_study, model = NULL) {
     spec <- ux3_templates[[kind]]
     omic <- spec[[1L]]
     root <- tempfile("ux3-")
@@ -105,8 +105,8 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
             step
         })
         if (scenario == "undone") steps <- steps[!grepl(ux3_optional, names(steps))]
-        analyses <- list(differential_abundance = list(model = list(model = if (kind == "trx") "edgeR_QL" else "limma", eBayes_trend = TRUE,
-            eBayes_robust = TRUE, treat_applied = FALSE)))
+        analyses <- list(differential_abundance = list(model = model %||% list(model = if (kind == "trx") "edgeR_QL" else "limma",
+            eBayes_trend = TRUE, eBayes_robust = TRUE, treat_applied = FALSE)))
         if (!da) analyses <- NULL
         if (scenario == "refused") {
             reason <- "the difference between KO and WT cannot be separated from the batch"
@@ -475,6 +475,19 @@ test_that("a readable record without a differential analysis decides, whatever f
     expect_false(MultiScholaR:::reportHasDa(root, paths, "proteomics"))
 })
 
+test_that("comparisons that could not be estimated are no result, and a failure without an assay keeps its reason", {
+    root <- withr::local_tempdir()
+    paths <- list(da_output_dir = root)
+    writeLines(paste0('{"analyses": {"differential_abundance": {"model": {"not_estimable": [{"comparison": "A_vs_B", ',
+        '"reason": "no samples"}]}, "results": []}}}'), file.path(root, "analysis_record.json"))
+    expect_false(MultiScholaR:::reportHasDa(root, paths, "proteomics"))
+    writeLines(paste0('{"analyses": {"differential_abundance": {"model": {}, "results": [], "failures": [',
+        '{"contrast": "A_vs_B", "error": "too few values"}]}}}'), file.path(root, "analysis_record.json"))
+    text <- MultiScholaR:::reportNoDaText(root)
+    expect_match(text, "The comparison A_vs_B was not tested: too few values", fixed = TRUE)
+    expect_no_match(text, "NA")
+})
+
 for (kind in names(ux3_templates)) local({
     kind <- kind
     test_that(paste("a run in which every comparison was refused is no result and names each with its reason:", kind), {
@@ -648,4 +661,59 @@ for (kind in c("dia", "limpa", "lfq", "tmt")) local({
         text <- render("RUV", ux3_in_force(kind, ruv = TRUE))
         expect_false(grepl("RUV-III batch correction was not applied|RUV-III was not run", text), info = kind)
     })
+})
+
+# A RUV design that ran: the last RUV step and the model of the differential analysis, as the record holds them, beside
+# a study_parameters.txt that still holds an earlier run's sentence.
+ux3_design_run <- function(kind, k) {
+    lipid <- kind %in% c("lipid", "metab")
+    operation <- switch(kind, limpa = "protein_ruv_covariates", lipid = "lipid_ruv", metab = "metab_ruv", "normalization-ruv")
+    per_assay <- list(LCMS_Pos = k, LCMS_Neg = 0L)
+    outcomes <- c(list(ruv_design = "groups_all_features", ruv_k_rule = "num_sv_be", ruv_applied = k > 0L,
+        ruv_replicate_structure = "group", ruv_grouping_variable = "group",
+        ruv_not_applied_reason = if (k == 0L) "the rule found no factor"),
+        if (lipid) list(ruv_k_per_assay = per_assay) else list(ruv_k = k, k = if (k > 0L) k))
+    steps <- ux3_steps(kind)
+    steps$ruv <- ux3_step("ruv_step", outcomes)
+    steps$ruv$operation <- operation
+    factors <- paste0("W", seq_len(k))
+    formula <- if (lipid) "~ 0 + group" else paste(c("~ 0 + group", factors), collapse = " + ")
+    model <- list(model = if (kind == "limpa") "dpcDE" else "limma", formula_used = formula, eBayes_trend = TRUE,
+        eBayes_robust = TRUE, treat_applied = FALSE)
+    if (!lipid) model <- c(model, list(w_terms = as.list(factors), k = k, ruv_mode = if (k > 0L) "covariates" else "none",
+        tested_matrix = if (k > 0L) "uncorrected" else "normalised"))
+    study <- function(...) c(ux3_study(...), "", "Unwanted variation (RUV):", "-------------------------",
+        "* Methods text: Stale sentence of an earlier run.")
+    paste(ux3_render(kind, "all", steps = steps, model = model, study = study, rich = lipid), collapse = " ")
+}
+
+test_that("each report tells a RUV design that found no factor from one that was applied and from no RUV", {
+    applied <- "Unwanted variation was estimated with"
+    none_found <- "could not be applied (the rule found no factor); no correction was made."
+    for (kind in setdiff(names(ux3_templates), "trx")) {
+        lipid <- kind %in% c("lipid", "metab")
+        never <- paste(ux3_render(kind, "all"), collapse = " ")
+        zero <- ux3_design_run(kind, 0L)
+        two <- ux3_design_run(kind, 2L)
+        for (text in list(never, zero, two)) expect_no_match(text, "Stale sentence", info = kind)
+        expect_no_match(never, "could not be applied", info = kind)
+        expect_no_match(never, applied, info = kind)
+        expect_match(zero, none_found, fixed = TRUE, info = kind)
+        expect_no_match(zero, "RUV-III was not run", info = kind)
+        expect_no_match(zero, "RUV factors as covariates|plus each assay|RUV-III corrected abundance", info = kind)
+        expect_match(two, applied, fixed = TRUE, info = kind)
+        expect_no_match(two, "could not be applied|RUV-III corrected abundance|with no RUV factors", info = kind)
+        if (kind == "limpa") {
+            expect_match(two, "2 RUV-III factor(s) of unwanted variation (W) entered", fixed = TRUE)
+            expect_match(two, "group + W1 + W2", fixed = TRUE)
+        } else if (lipid) {
+            expect_match(zero, "with no RUV factors (none was estimated", fixed = TRUE, info = kind)
+            expect_match(two, "plus each assay", fixed = TRUE, info = kind)
+            expect_match(two, "LCMS_Pos: 2 factors; LCMS_Neg: 0 factors", fixed = TRUE, info = kind)
+        } else {
+            expect_match(zero, "with no RUV factors (none was estimated", fixed = TRUE, info = kind)
+            expect_match(two, "uncorrected abundance matrix", fixed = TRUE, info = kind)
+            expect_match(two, "group + W1 + W2", fixed = TRUE, info = kind)
+        }
+    }
 })
