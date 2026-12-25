@@ -1,0 +1,26 @@
+{
+ "requested_by": "Independent re-audit of the design folder: the Design page of a project opened again",
+ "label": "audit-designio-1225-b7",
+ "package_commit": "87ae0014279c964ff2b410a9d287dd7a088a3a51",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr-again-lipid-canonical.R",
+  "test-e2e-apr-again-prot-dia.R",
+  "test-e2e-apr-again-prot-lfq.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
