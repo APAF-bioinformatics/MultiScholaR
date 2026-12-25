@@ -116,6 +116,7 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
     remove_after_start <- qcClickAfterStart(input, "remove_samples")
     shiny::observeEvent(input$remove_samples, {
         if (!remove_after_start()) return(invisible(NULL))
+        if (workflowPressRefused(session, own = "remove_samples")) return(invisible(NULL))
         shiny::req(workflow_data$state_manager)
         chosen <- input$samples_to_remove
         if (!length(chosen)) {

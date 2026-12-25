@@ -513,7 +513,7 @@ for (name in names(kit254Configs)) {
 }
 
 for (name in c("lipid", "metab")) {
-    test_that(paste("KIT-254 E12:", name, "managed: an Apply queued behind a running Apply reads the run's result"), {
+    test_that(paste("KIT-254 E12:", name, "managed: an Apply pressed while an Apply runs is refused"), {
         skip_if_not(workflowOwnerCapable())
         root <- withr::local_tempdir()
         seen <- kit254Notes()
@@ -523,19 +523,16 @@ for (name in c("lipid", "metab")) {
             press("apply_correlation_filter", list(min_pearson_correlation_threshold = kit254T[[name]][["hi"]]))
             probe$held <- !is.null(shiny::isolate(probe$runner$step$active()))
             press("apply_correlation_filter", list(min_pearson_correlation_threshold = kit254T[[name]][["lo"]]))
-            probe$queued <- length(probe$inputs)
             probe$hold <- FALSE
             probe$settled <- kit254Settle(session, probe)
         })
         pairs <- kit254PairsInputs(m$fx, m$probe)
-        expect_true(isTRUE(m$probe$held) && isTRUE(m$probe$settled) && length(pairs) == 2L,
-            info = paste("E12 precondition: the first press held, the second queued", name, paste(names(m$probe$inputs), collapse = " ")))
+        expect_true(isTRUE(m$probe$held) && isTRUE(m$probe$settled),
+            info = paste("E12 precondition: the first press held", name, paste(names(m$probe$inputs), collapse = " ")))
+        # The second press changes nothing (it was queued before): one run of the filter, and the page says why.
+        expect_length(pairs, 1L)
+        expect_true(paste0("[warning] ", workflowBusyTexts()$same) %in% seen$notes, info = paste("E12 notice", name))
         kit254ExpectHead(m$fx, "_correlation_filtered", paste("E12", name))
-        final <- kit254Final(m$nd)
-        runs <- kit254Runs(m$fx)
-        kit254Line("E12", name, paste("source_is_result", identical(pairs[[2L]], final$entity_id)), paste("removed", paste(kit254Removed(runs), collapse = ",")))
-        expect_identical(pairs[[2L]], final$entity_id, info = paste("E12 source", name))
-        expect_identical(runs, kit254LoRuns[[name]], info = paste("E12 design", name))
     })
 }
 
