@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2: frozen entry lanes after excluding the new Design-tab flag",
+  "label": "ux2p-gui2",
+  "package_commit": "28e7667aacac192574f7943f7d8d3a31774e235e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
