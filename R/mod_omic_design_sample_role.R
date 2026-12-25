@@ -165,8 +165,10 @@ omicsRenameRemembered <- function(state, design, renameMap) {
 #' An imported "sample" is remembered as an answer only where the sample's name or group already suggests a type.
 #' @noRd
 omicsRememberImported <- function(state, design) {
-    if (!omicsDesignDeclaresRoles(design)) return(invisible(NULL))
     runs <- as.character(design$Run)
+    # An import brings back the design's own names, so a name given by a rename since is forgotten.
+    if (is.environment(state$kept_ordinary)) state$kept_ordinary$runs <- intersect(state$kept_ordinary$runs, runs)
+    if (!omicsDesignDeclaresRoles(design)) return(invisible(NULL))
     group <- if ("group" %in% names(design)) as.character(design$group) else rep(NA_character_, nrow(design))
     said <- omicsSampleRoleValues(design[[OMICS_SAMPLE_ROLE_COLUMN]]) %in% "sample"
     omicsRememberOrdinary(state, runs[said & suggestOmicsSampleRole(runs, group) != "sample"])

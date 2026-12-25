@@ -286,7 +286,7 @@ omicsDesignDiaLongAdapter <- function() {
             registerProtDesignInitialStateSyncObserver(input, session, initialState, dataTbl,
                 designMatrix = state$design_matrix, dataClnReactive = state$data_cln, groups = state$groups,
                 factors = state$factors, contrasts = state$contrasts, removedSamples = state$removed_samples,
-                resultRv = state$result, resetAllTick = state$reset_all_tick)
+                resultRv = state$result, resetAllTick = state$reset_all_tick, keptOrdinary = state$kept_ordinary)
             registerProtDesignCheckpointReader(input, session, state)
         },
         scope = function(operation) withDIAStateScope(getDIAActiveManager(), operation),

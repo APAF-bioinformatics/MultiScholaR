@@ -793,7 +793,7 @@ omicQcDataSummaryUi <- function(shell, config) {
     # KIT-214 (E-8): the design's samples of the first assay, not its numeric columns.
     samples <- if (length(assays) > 0) omicsDesignSampleColumnsOf(names(assays[[1]]), design[[shell@sample_id]],
         methods::slot(shell, binding$id_slot)) else character(0)
-    groups <- if (nrow(design) > 0 && shell@group_id %in% names(design)) length(unique(design[[shell@group_id]])) else NA
+    groups <- if (nrow(design) > 0 && shell@group_id %in% names(design)) omicsGroupCountText(design, shell@group_id) else NA
     row <- function(label, value) shiny::tags$tr(shiny::tags$td(shiny::strong(label)), shiny::tags$td(value))
     shiny::tagList(shiny::tags$table(class = "table table-condensed", style = "margin-bottom: 0;", shiny::tags$tbody(
         row("Number of Assays:", length(assays)),
@@ -819,7 +819,7 @@ omicQcMetadataSummaryUi <- function(meta, config) {
     shiny::tags$table(class = "table table-condensed", style = "margin-bottom: 0;", shiny::tags$tbody(
         row(texts[["finalize_total_label"]], format(sum(meta$assay_rows), big.mark = ",")),
         row("Number of Samples:", nrow(design)),
-        row("Experimental Groups:", length(unique(design[[meta$slots$group_id]]))),
+        row("Experimental Groups:", omicsGroupCountText(design, meta$slots$group_id)),
         row(texts[["finalize_id_label"]], meta$slots[[binding$id_slot]]),
         row("Sample ID Column:", meta$slots$sample_id)))
 }

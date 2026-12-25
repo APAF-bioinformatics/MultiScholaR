@@ -165,6 +165,18 @@ omicsExcludedGroups <- function(design, roles = omicsDesignSampleRoles(design)) 
     setdiff(unique(group[named & roles != "sample"]), unique(group[named & roles == "sample"]))
 }
 
+#' The number of experimental groups as the summaries show it: the plain count, or, where some groups hold no ordinary
+#' sample, how many of them are not compared.
+#' @param design A design table. @param group_id Its group column.
+#' @noRd
+omicsGroupCountText <- function(design, group_id) {
+    group <- design[[group_id]]
+    total <- length(unique(group))
+    out <- length(omicsExcludedGroups(data.frame(group = as.character(group)), omicsDesignSampleRoles(design)))
+    if (!out) return(total)
+    sprintf("%d, of which %d pooled or QC (not compared)", total, out)
+}
+
 #' Which contrasts name one of `groups`. The contrasts are written over group names, with or without the `group` prefix
 #' and a `name=` in front. A group name may itself hold a hyphen or a space, so the longest of `all` the design's group
 #' names is read first and taken out of the text before the shorter ones are looked for.
