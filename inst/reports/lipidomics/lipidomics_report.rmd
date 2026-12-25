@@ -1631,7 +1631,7 @@ Main <- function() {
   )
   # No differential analysis result (refused, never run, or removed by a new import, an undo or a new normalisation).
   if (!get0("da_present", ifnotfound = TRUE)) {
-    report_content$content$de_details <- MultiScholaR:::reportNoDaText()
+    report_content$content$de_details <- MultiScholaR:::reportNoDaText(current_project_paths$source_dir)
     report_content$content$de_summary <- ""
     report_content$content$pathway_enrichment <- ""
   }

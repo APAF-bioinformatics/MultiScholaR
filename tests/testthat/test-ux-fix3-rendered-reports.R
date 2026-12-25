@@ -108,6 +108,14 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
         analyses <- list(differential_abundance = list(model = list(model = if (kind == "trx") "edgeR_QL" else "limma", eBayes_trend = TRUE,
             eBayes_robust = TRUE, treat_applied = FALSE)))
         if (!da) analyses <- NULL
+        if (scenario == "refused") {
+            reason <- "the difference between KO and WT cannot be separated from the batch"
+            line <- paste0("The comparison KO_vs_WT was not tested: ", reason, ".")
+            analyses <- list(differential_abundance = list(operation = paste0(omic, "_da_contrast"),
+                model = list(model = "limma", not_estimable = list(list(comparison = "KO_vs_WT", reason = reason))),
+                results = list(), failures = list(list(contrast = "KO_vs_WT", assay = "LCMS_Pos", error = line),
+                    list(contrast = "Other", assay = "LCMS_Pos", error = "no residual degrees of freedom"))))
+        }
         jsonlite::write_json(Filter(length, list(steps = unname(steps), analyses = analyses)),
             file.path(paths$source_dir, "analysis_record.json"), auto_unbox = TRUE, null = "null", digits = NA)
     }
@@ -462,4 +470,18 @@ test_that("a readable record without a differential analysis decides, whatever f
     expect_true(MultiScholaR:::reportHasDa(root, paths, "proteomics"))
     writeLines('{"analyses": {}}', file.path(root, "analysis_record.json"))
     expect_false(MultiScholaR:::reportHasDa(root, paths, "proteomics"))
+})
+
+for (kind in names(ux3_templates)) local({
+    kind <- kind
+    test_that(paste("a run in which every comparison was refused is no result and names each with its reason:", kind), {
+        skip_if_not(rmarkdown::pandoc_available())
+        lines <- ux3_render(kind, "refused", da = FALSE)
+        expect_true(length(lines) > 0L, info = paste(c(kind, attr(lines, "log")), collapse = "\n"))
+        text <- paste(lines, collapse = " ")
+        expect_true(grepl("No differential analysis result is in this project", text, fixed = TRUE), info = kind)
+        expect_match(text, "comparison KO_vs_WT was not tested: the difference between KO and WT cannot be separated", info = kind)
+        expect_match(text, "comparison Other (assay LCMS_Pos) was not tested: no residual degrees of freedom", fixed = TRUE, info = kind)
+        for (claim in ux3_da_claims) expect_false(grepl(claim, text, perl = TRUE), info = paste(kind, "has", claim))
+    })
 })
