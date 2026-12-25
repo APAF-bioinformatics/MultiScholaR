@@ -310,7 +310,7 @@ run_case <- function() {
         for (f in list.files(bad, "^data_cln.*\\.tab$", full.names = TRUE)) writeLines(c("a\tb", "1\t2"), f)
         foreign_import(x, bad, "foreign-broken")
       }); state_check(x, "foreign-broken")
-      if (omic == "proteomics") {
+      if (omic == "proteomics" && argument != "report") {
         step("broken fasta", {
           go(x, import_tab); bad <- file.path(tempdir(), "broken.fasta"); writeLines(c("this is not a FASTA file", "1,2,3"), bad)
           h$e2e_upload_file(x$driver, id("import", "fasta_file_standard"), bad); settle(x, 60)
@@ -323,6 +323,7 @@ run_case <- function() {
         press(x, import_button(x), "broken file: import button", 300); press(x, id("import", "reimport_confirm"), "broken file: start again", 600)
         shot(x, "broken-file", "a file that cannot be read")
       })); state_check(x, "broken-file")
+      if (argument == "report") step("save design after refusal", { save_design(x, "refused"); state_check(x, "design-after-refusal") })
       step("still save", summarise(x, "still", TRUE)); step("still da", analyse(x, "still")); step("still summary", summarise(x, "still2", FALSE)); da_tables(x, "still")
     },
     "audit-load" = {
