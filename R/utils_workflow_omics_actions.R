@@ -42,6 +42,13 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
     # GUI audit A111-01: actions given as a function are resolved when they start, not when they are queued, so a click
     # that waited reads what the action before it left (in process the click is handled after that run).
     resolve <- function(actions) if (is.function(actions)) actions() else actions
+    is_picture <- function(waiting) isTRUE(attr(waiting$actions, "workflow_picture"))
+    # The queue is a plain list, so a saving step that starts to wait is announced to what reads the running step.
+    enqueue <- function(waiting) {
+        run$queued <- c(run$queued, waiting)
+        changed <- session$userData$workflow_steps_changed
+        if (!is_picture(waiting[[1L]]) && is.function(changed)) changed(shiny::isolate(changed()) + 1L)
+    }
     advance <- function() {
         queued <- run$queued
         if (!length(queued) || !is.null(shiny::isolate(step$active()))) return(invisible(NULL))
@@ -64,6 +71,9 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
                 }
                 queued <- run$queued
                 run$queued <- NULL
+                # Its own notice: a refusal is taken away once no step runs, and this is said when the step has just ended.
+                if (any(!vapply(queued, is_picture, logical(1)))) shiny::showNotification(workflowDroppedText(),
+                    id = "workflow_step_dropped", type = "warning", duration = NULL)
                 if (is.function(run$failed)) run$failed(error)
                 # KIT-082: what was waiting is dropped and told, so that a display does not wait for ever. The failure is not
                 # theirs, so a display asks again (`dropped`).
@@ -84,16 +94,17 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
             # actions are that retry, and the first request's callbacks finish it. Anything else waits its turn.
             operations <- function(list) vapply(list, function(action) action$operation, character(1))
             resolved <- resolve(actions)
-            if (length(resolved) && !identical(operations(resolved), operations(run$actions))) run$queued <- c(run$queued, waiting)
+            if (length(resolved) && !identical(operations(resolved), operations(run$actions))) enqueue(waiting)
             return(start())
         }
         # The tab's button can be pressed while another tab's action runs (the pre-normalisation figures, opening the tab).
         if (!is.null(shiny::isolate(step$active()))) {
-            run$queued <- c(run$queued, waiting)
+            enqueue(waiting)
             return(invisible(NULL))
         }
         begin(resolve(actions), done, failed, dropped)
     }
+    step$queued_saves <- function() any(!vapply(run$queued, is_picture, logical(1)))
     #' A failed publication waiting for its retry.
     runner$retrying <- function() !is.null(shiny::isolate(step$pending())) && length(run$actions) > 0L
     runner$progress <- function(message) {
@@ -139,7 +150,8 @@ workflowOmicsDisplay <- function(runner, key, operation, parameters, read = func
         runner$requested <- setdiff(runner$requested, key)
         runner$displays[[".asked"]] <- (runner$displays[[".asked"]] %||% 0L) + 1L
     })
-    shiny::isolate(runner$run(list(omicsManagedProduct(operation, parameters, function(result) runner$displays[[key]] <- read(result))),
+    shiny::isolate(runner$run(workflowPictureActions(list(omicsManagedProduct(operation, parameters,
+        function(result) runner$displays[[key]] <- read(result)))),
         failed = function(error) {
             runner$failures[[key]] <- conditionMessage(error)
             again()
@@ -193,12 +205,81 @@ workflowSessionRunningStep <- function(session) {
     data <- if (!is.null(session) && is.environment(session$userData)) session$userData
     if (is.null(data$workflow_steps_changed)) return(NULL)
     data$workflow_steps_changed()
+    quiet <- NULL
     for (step in data$workflow_steps) {
         action <- step$active()
-        if (!is.null(action)) return(list(label = step$label, operation = action$operation))
+        if (is.null(action)) next
+        running <- list(label = step$label, operation = action$operation)
+        if (!workflowManagedQuietStale(running$operation %||% "")) return(running)
+        # A step that saves and waits behind a picture holds the application as if it were running.
+        if (is.function(step$queued_saves) && step$queued_saves()) return(list(label = step$label, operation = "queued"))
+        quiet <- quiet %||% running
     }
-    NULL
+    quiet
 }
+
+#' The server's half of the greyed buttons (`registerOmicCommitButtonState`): a press that would change the data, the
+#' project or the session while a managed step runs, made before the page greyed the button or on a button that is not
+#' greyed, is told so and must change nothing. A `workflowManagedQuietStale` step does not refuse it.
+#' A step that saves and is queued behind a quiet one refuses too (`workflowSessionRunningStep`).
+#' @param session The session.
+#' @param any_step Whether a quiet step refuses too (loading a session replaces what every step reads).
+#' @param own A pattern of the pressed button's own operations: its second press is told that it is already running.
+#' @return TRUE when the press is refused.
+#' @noRd
+workflowPressRefused <- function(session = shiny::getDefaultReactiveDomain(), any_step = FALSE, own = NULL) {
+    running <- shiny::isolate(workflowSessionRunningStep(session))
+    if (is.null(running) || (!any_step && workflowManagedQuietStale(running$operation %||% ""))) return(FALSE)
+    text <- if (!is.null(own) && grepl(own, running$operation %||% "")) workflowBusyTexts()$same else
+        workflowPressRefusalText(workflowStepName(running))
+    workflowShowRefusal(text)
+    TRUE
+}
+
+#' The name of the running step for a message: an omic's runner has one label for all its steps, so the operation names it.
+#' @noRd
+workflowStepName <- function(running) {
+    label <- running$label
+    operation <- as.character(running$operation %||% "")
+    if (!length(label) || !grepl("^(proteomics|lipidomics|metabolomics|transcriptomics|integration) step$", label)) return(label)
+    names <- c("figures|composite_figure|final_pca|diagnostics|metrics" = "figure drawing", "(^|[_-])da([_-]|$)" = "differential analysis",
+        "pearson|correlation" = "correlation filter", "ruv_covariates" = "RUV-III covariates step",
+        "_export" = "export", "normali[sz]|log2|itsd|tmm" = "normalisation", "ruv" = "RUV step",
+        "duplicate" = "duplicate removal", "filter" = "filter")
+    found <- names[vapply(names(names), grepl, logical(1), x = operation)]
+    if (!length(found)) return(label)
+    sub("step$", found[[1L]], label)
+}
+
+#' The refusal of a press, naming the step waited for by its label.
+#' @noRd
+workflowPressRefusalText <- function(label) {
+    if (!length(label) || !nzchar(label[[1L]])) return(workflowBusyTexts()$press)
+    sprintf("The %s is still running, so nothing was done. Press the button again when it has finished.", label[[1L]])
+}
+
+#' A refusal stays on screen until it is closed, and a repeated one replaces it.
+#' @noRd
+workflowShowRefusal <- function(text) {
+    workflowNoteRefusal(shiny::getDefaultReactiveDomain())
+    shiny::showNotification(text, id = "workflow_press_refused", type = "warning", duration = NULL)
+}
+
+#' Remembers that a refusal is on screen, so that only then is one taken away.
+#' @noRd
+workflowNoteRefusal <- function(session) {
+    if (!is.null(session) && is.environment(session$userData)) session$userData$workflow_refusal_shown <- TRUE
+}
+
+#' Said when a queued step is dropped because the one before it failed.
+#' @noRd
+workflowDroppedText <- function() {
+    paste("A step that was waiting did not run, because the step before it did not finish. Press its button again.")
+}
+
+#' Marks actions that only draw: they save nothing, so their wait in the queue refuses no press.
+#' @noRd
+workflowPictureActions <- function(actions) structure(actions, workflow_picture = TRUE)
 
 #' Why the differential analysis cannot be run while `running` (`workflowSessionRunningStep`) holds the application.
 #' @noRd

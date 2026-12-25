@@ -592,12 +592,15 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     }))
     # VAL-1253: nothing is removed or left out on a name alone, so Save asks first where a name suggests a type.
     shiny::observeEvent(input$save_results, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         design <- state$design_matrix()
         suggested <- omicsSuggestedSampleRoles(design, state$removed_samples())
         if (!length(suggested)) return(save())
         shiny::showModal(omicsSampleRoleQuestion(session$ns, design, suggested, state$contrasts(), state$removed_samples(), state$omic_type))
     })
     answer <- function(keep) {
+        # The answer saves the design: refused while a step runs, with the question left open.
+        if (workflowPressRefused(session)) return(invisible(NULL))
         design <- state$design_matrix()
         suggested <- omicsSuggestedSampleRoles(design, state$removed_samples())
         shiny::removeModal()

@@ -256,7 +256,8 @@ test_that("MCI-014.6 browser smoke exposes every metabolomics QC tab control", {
 metabQcClickBeforeStart <- function(button) {
   workflow <- module_ci_metab_qc_workflow()
   owner <- workflow$state_manager
-  selectWorkflowStateReference(owner, "metab_raw_data_s4")
+  # Revert stops at the saved design, so its buttons get a later step to take back.
+  if (!grepl("revert", button)) selectWorkflowStateReference(owner, "metab_raw_data_s4")
   workflow$state_manager <- NULL
   out <- new.env(parent = emptyenv())
   suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(function(input, output, session) {
@@ -283,14 +284,15 @@ test_that("KIT-101 F-24: a metab QC apply or revert click made before the QC sub
   design <- c("initial", "metab_raw_data_s4")
   after_click <- list(
     `intensity-apply_filter` = list(history = c(design, "metab_intensity_filtered"), qc = "pending"),
-    `intensity-revert_filter` = list(history = "initial", qc = "pending"),
+    `intensity-revert_filter` = list(history = design, qc = "pending"),
     `duplicates-resolve_duplicates` = list(history = c(design, "metab_duplicates_resolved"), qc = "pending"),
-    `duplicates-revert_duplicates` = list(history = "initial", qc = "pending"),
+    `duplicates-revert_duplicates` = list(history = design, qc = "pending"),
     `s4_finalize-finalize_qc` = list(history = c(design, "metab_qc_complete"), qc = "complete")
   )
   for (button in names(after_click)) {
     out <- metabQcClickBeforeStart(button)
-    expect_identical(out$at_start, list(history = design, qc = "pending"), info = button)
+    before <- if (grepl("revert", button)) c(design, "metab_intensity_filtered") else design
+    expect_identical(out$at_start, list(history = before, qc = "pending"), info = button)
     # A click after the start runs as before.
     expect_identical(out$after_click, after_click[[button]], info = button)
   }

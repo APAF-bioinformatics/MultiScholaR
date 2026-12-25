@@ -247,9 +247,11 @@ mod_prot_qc_peptide_rollup_server <- function(id, workflow_data, omic_type, expe
     }
     # G1-32 (S-8): on DIA, asked before going on without the Q-value limit.
     shiny::observeEvent(input$apply_rollup, {
+      if (workflowPressRefused(session, own = "^precursor_rollup$")) return(invisible(NULL))
       if (qcQvalueLimitApplied(session, workflow_data, "rollup_without_qvalue")) apply_rollup()
     })
     shiny::observeEvent(input$rollup_without_qvalue, {
+      if (workflowPressRefused(session, own = "^precursor_rollup$")) return(invisible(NULL))
       shiny::removeModal()
       apply_rollup()
     })

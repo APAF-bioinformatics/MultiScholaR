@@ -108,6 +108,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
         quiet <- function(expr) withCallingHandlers(expr, integration_few_samples = function(warning) invokeRestart("muffleWarning"))
 
         shiny::observeEvent(input$run, {
+            if (workflowPressRefused(session, own = "integration")) return(invisible(NULL))
             model$error <- NULL
             confirmed <- workflow_data$integration_alignment
             manager <- workflow_data$state_manager

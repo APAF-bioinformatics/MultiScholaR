@@ -23,6 +23,15 @@ test_that("A1: the Undo button names what its own tab undoes", {
         "Undo last step (IQ Protein Rollup)")
 })
 
+test_that("the undo stops at the saved design: the empty initial state is not offered", {
+    for (design in c("raw_data_s4", "protein_s4_initial")) {
+        manager <- uxFakeManager(c("initial", design))
+        expect_identical(qcUndoLabel(manager), "Nothing to undo on this tab")
+        expect_null(qcUndoConfirmText(manager))
+    }
+    expect_identical(qcUndoLabel(uxFakeManager(c("initial", "raw_data_s4", "qvalue_filtered"))), "Undo last step (Q-Value Filter)")
+})
+
 test_that("A1: the confirmation names and counts every state the undo discards", {
     manager <- uxFakeManager(uxHistory)
     expect_identical(qcUndoConfirmText(manager), paste0("Undo Sample Quality? The table goes back to how it was after ",
