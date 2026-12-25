@@ -1,0 +1,32 @@
+{
+  "requested_by": "Independent audit of ux-fix-model-1224 (model formula and batch labels)",
+  "label": "audm6b-old-prot-lfq",
+  "package_commit": "c73e10c3fb0d497b2fc0eb41e4f39c3586d09dc1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/audit/old-browser.R",
+      "args": [
+        "prot_lfq",
+        "projectpick,oldreplicates"
+      ],
+      "env": {},
+      "timeout_minutes": 200
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
