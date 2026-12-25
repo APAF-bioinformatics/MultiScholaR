@@ -354,6 +354,17 @@ for (route in c("typed", "folder")) local({
         e2e_upload_file(driver, input("import", "assay1_file_std"), path)
         e2e_wait_for_idle(driver, timeout = 60000L)
         e2e_set_input_and_idle(driver, input("import", "sanitize_names"), FALSE, timeout = 60000L)
+        # A click on the button before the file is read does nothing, so it is waited for.
+        ready <- sprintf(paste0("(function(){var b=document.querySelector('[data-testid=\\\"metab-import-process\\\"]'),",
+            "i=document.getElementById('%s'); return !!(b && !b.disabled && i && i.value",
+            " && document.querySelectorAll('#%s input').length > 0);})()"),
+            input("import", "metabolite_id_col"), input("import", "sample_tick"))
+        waited <- tryCatch(driver$wait_for_js(ready, timeout = 120000), error = function(e) e)
+        if (inherits(waited, "error")) {
+            stop("The import page did not become ready: ", driver$get_js(paste0(
+                "JSON.stringify({button: (document.querySelector('[data-testid=\"metab-import-process\"]') || {}).disabled,",
+                " notices: Array.from(document.querySelectorAll('.shiny-notification, .alert')).map(e => e.innerText)})")))
+        }
         e2e_click_process_import(driver, "metabolomics")
         e2e_wait_for_step_status(driver, "metabolomics", "setup_import", "complete", timeout = 120000L)
         source_dir <- file.path(e2e_project_base_dir(root, label), "scripts", "metabolomics")
