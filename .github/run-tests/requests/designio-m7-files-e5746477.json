@@ -1,0 +1,33 @@
+{
+  "requested_by": "designio-b: the previously failing files after the repair",
+  "label": "designio-m7-files-e5746477",
+  "package_commit": "e5746477926bb357c7ef3291c06077c32a73fdbe",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit410-parity.R",
+    "test-omic-da-module.R",
+    "test-omic-design-module.R",
+    "test-omic-summary-module.R",
+    "test-prot-04a-design-module-characterization.R",
+    "test-ux-fix2-design-folder.R",
+    "test-ux-fix2-design-formula.R",
+    "test-ux-fix-model.R",
+    "test-ux-fix-model-replay.R",
+    "test-ux-da-enrich-wording-1222.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
