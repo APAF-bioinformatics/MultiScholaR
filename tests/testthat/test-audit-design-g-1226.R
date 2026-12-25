@@ -128,7 +128,7 @@ aug_kit <- function(a) {
   a$same <- function() { h <- a$head(); b <- a$bus(); d <- a$disk(); paste0("bus=file ", identical(b, d), ", fit=bus ", if (identical(names(h), names(b))) identical(h, b) else paste("by units", paste(names(table(h)), table(h), collapse = "/"))) }
   a$savec <- function(when) { a$save(when); try(a$click_tab("confirm_design_resave"), silent = TRUE); a$probe$flush(); substr(paste(a$probe$notes(), collapse = " || "), 1L, 330L) }
   g <- a$groups; a$x <- g[[1L]][[1L]]; a$y <- g[[2L]][[1L]]; a$flip <- 0L
-  a$exchange <- function() { a$flip <- a$flip + 1L; n <- names(a$groups); to <- if (a$flip %% 2L) rev(n[1:2]) else n[1:2]; a$assign(a$x, to[[1L]]); a$assign(a$y, to[[2L]]) }
+  a$exchange <- function() { a$flip <- a$flip + 1L; n <- names(a$groups); to <- if (a$flip %% 2L) rev(n[1:2]) else n[1:2]; a$assign(a$x, to[[1L]], start = 50L + a$flip); a$assign(a$y, to[[2L]], start = 50L + a$flip) }
   a
 }
 aug_fail <- function(fn, k) { real <- get(fn, envir = asNamespace("MultiScholaR")); n <- 0L; hit <- FALSE
@@ -175,3 +175,9 @@ aud_test("D-dates", for (how in c("design only", "whole folder", "own folder", "
   h <- tryCatch({ m <- shiny::isolate(a$api$workflow_data$state_manager); o <- withDIAStateScope(m, function() m$getState()); d <- as.data.frame(o@design_matrix); z <- stats::setNames(as.character(d$group), as.character(d$Run)); z[order(names(z))] }, error = function(e) conditionMessage(e))
   aud_say("DATES", how, "END last state's design | n", length(h), "| as asked:", identical(h, want[names(want) %in% names(h)]), "|", a$same())
 }))
+
+# P: the save fails after the design file was written, and that file can no longer be written over; then a file that cannot be set aside
+aud_test("P-cannot-put-back", aud_new(aud_lane, "import", function(a) { a$fill(); a$save("first"); aug_kit(a); p <- file.path(a$probe$paths$source_dir, "design_matrix.tab")
+  a$exchange(); before <- a$snap(); testthat::with_mocked_bindings(a$savec("P"), writeOmicsDesignContrastsFile = function(...) { Sys.chmod(p, "0444"); stop("AUDIT forced failure") }, .package = "MultiScholaR")
+  aud_say("PUT BACK FAILS | changed:", a$differs(before, a$snap()), "|", a$same()); Sys.chmod(p, "0644"); a$savec("P2"); aud_say("PUT BACK FAILS, saved again |", a$same())
+  a$exchange(); before <- a$snap(); m <- file.path(a$probe$paths$source_dir, "manifest.json"); Sys.chmod(m, "0000"); a$savec("P3"); Sys.chmod(m, "0644"); aud_say("NOT SET ASIDE | changed:", a$differs(before, a$snap()), "|", a$same()) }))
