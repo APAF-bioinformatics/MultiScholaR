@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-h: report from a session in an empty project",
+  "label": "designio-h-ff",
+  "package_commit": "f1e8412ae3c702f62f58e3512804d485852d8b63",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-h-dia.R",
+    "test-e2e-ux-fix2-designio-h-limpa.R",
+    "test-e2e-ux-fix2-designio-h-tmt.R",
+    "test-e2e-ux-fix2-designio-h-lfq.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 170,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
