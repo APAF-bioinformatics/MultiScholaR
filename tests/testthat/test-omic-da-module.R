@@ -5463,8 +5463,7 @@ test_that("KIT-112 W3 (F112-02): a click while the runner's action runs is refus
     expect_identical(captures$held$notes, c(omicDaK112Working, omicDaK112RunnerNotes[[1L]]))
     click <- captures$click
     expect_identical(click$operations, character(0))
-    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL da_refused] The differential analysis is already running. Its result will appear on this page.",
-        "remove da_working"))
+    expect_identical(click$notes, "[warning NULL da_refused] The differential analysis is already running. Its result will appear on this page.")
     expect_identical(click$requests, 1L)
     expect_identical(click$history, "<unchanged>")
     expect_identical(click$states, "<unchanged>")
@@ -5489,8 +5488,7 @@ test_that("KIT-112 W3 (F112-02): a click while the publication runs is refused b
     expect_identical(captures$run$operations, c("DA-contrast-output", "da_publication"))
     click <- captures$click
     expect_identical(click$operations, character(0))
-    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL da_refused] The differential analysis is already running. Its result will appear on this page.",
-        "remove da_working"))
+    expect_identical(click$notes, "[warning NULL da_refused] The differential analysis is already running. Its result will appear on this page.")
     # Nothing committed: the changed q-value's arguments are not on the head.
     expect_identical(click$requests, 1L)
     expect_identical(click$history, "<unchanged>")

@@ -134,7 +134,7 @@ withSharedMetabQcShinyMocks <- function(captured,
       captured$module_id <- id
       invisible(NULL)
     },
-    reactiveVal = function(value = NULL) {
+    reactiveVal = function(value = NULL, label = NULL) {
       stored <- value
       function(new_value) {
         if (missing(new_value)) {
