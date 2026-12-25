@@ -724,6 +724,8 @@ omicsRdsReplacedFiles <- function(paths, omic_type, saved) {
 #' @return `list(folder, rollback)`.
 #' @noRd
 setAsideOmicsSessionFiles <- function(files, source_dir) {
+    # A figure of the run folder is listed twice where that folder is also one of the session's: it moves once.
+    files <- files[!duplicated(normalizePath(names(files), winslash = "/", mustWork = FALSE))]
     folder <- newTrxSessionReplacedFolder(source_dir)
     moved <- character()
     rollback <- function() {
@@ -778,10 +780,11 @@ restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type =
     if (replace) {
         files <- trxSessionFolderFiles(roots)
         found <- trxSessionProjectFiles(roots, targets, settings)
-        for (path in c(found$different, found$derived)) set_aside(path, files[[path]])
-        # The copies the Summary and the integration made of the replaced results, and the figures Copy takes elsewhere.
-        outside <- omicsSessionOutsideFiles(paths, omic_type, saved)
-        for (path in names(outside)) set_aside(path, outside[[path]])
+        # And the copies the Summary and the integration made of the replaced results, and the figures Copy takes
+        # elsewhere. A file in both lists moves once.
+        aside <- c(files[c(found$different, found$derived)], omicsSessionOutsideFiles(paths, omic_type, saved))
+        aside <- aside[!duplicated(normalizePath(names(aside), winslash = "/", mustWork = FALSE))]
+        for (path in names(aside)) set_aside(path, aside[[path]])
     }
     for (entry in targets) {
         expected <- describeDIANativeFile(entry$source)
