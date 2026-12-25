@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-g: Save at 1 million rows",
+  "label": "designio-g-time-head",
+  "package_commit": "d35e1a6f1d750b91476c33d57b80e535b74972fd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/uxb1/time-save.R",
+      "timeout_minutes": 100
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
