@@ -6,7 +6,7 @@ test_that("audit trx page lines", {
   env$.uxd_start <- function(case_id, omic, envir = parent.frame()) { n <<- n + 1L; if (n == 2L) { f <- file.path(tempdir(), paste0("uxd-saved-trx_screen-", Sys.getpid()))
       d <- utils::read.delim(file.path(f, "design_matrix.tab"), check.names = FALSE); d$donor <- ave(seq_len(nrow(d)), d$group, FUN = seq_along); d$age <- 20 + seq_len(nrow(d)); utils::write.table(d, file.path(f, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
       x <- readLines(file.path(f, "config.ini")); x[grepl("^\\s*formula_string\\s*=", x)] <- "formula_string = ~ 0 + group + donor + age"; writeLines(x, file.path(f, "config.ini")) }
-    app <- start0(case_id, omic, envir = envir); if (n == 2L) keep <<- app; app }
+    app <- start0(case_id, omic, envir = envir); e2e_wait_for_selector(app$driver, "trx-tab-import", timeout = tm); e2e_wait_for_idle(app$driver, timeout = tm); Sys.sleep(5); if (n == 2L) keep <<- app; app }
   keep <- NULL
   env$.uxd_check_page <- function(app, folder, when) tryCatch({ d <- app$driver; o <- "transcriptomics"; say <- function(l) { e2e_switch_workflow_tab(d, o, "de", timeout = tm); Sys.sleep(5); aud("trx |", l, "| lines:", gsub("\\s+", " ", d$get_js("Array.from(document.querySelectorAll('[id$=da_residual_df_lines],[id$=residual_df_line]')).map(function(e){return e.id+': '+e.innerText}).join(' || ')"))); aud("trx |", l, "| page text with formula:", substr(gsub("\\s+", " ", d$get_js("Array.from(document.querySelectorAll('.tab-pane.active')).slice(-1).map(function(e){return e.innerText}).join(' ')")), 1, 1500)) }
     aud("trx | import said:", gsub("\\s+", " ", d$get_js("Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' || ')")))
