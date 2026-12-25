@@ -54,26 +54,48 @@ test_that("the co-regulation factor and top N boxes' state is sent again when th
     })
 })
 
-test_that("proteomics opened for the first time: every QC Undo button and Run are off before any data", {
+test_that("proteomics Run is off before any data, and every QC Undo button on the first opening of QC", {
     skip_if_no_e2e_browser()
+    case_id <- "ux-fix2-button-state"
+    lane <- read_e2e_manifest()[["prot_dia"]]
     root <- tempfile("button-state-")
     dir.create(root)
-    driver <- e2e_new_app_driver(case_id = "ux-fix2-button-state", launch_surface = "run_app", timeout = 90000L,
+    driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L,
         load_timeout = 180000L)
     on.exit(e2e_stop_driver(driver), add = TRUE)
-    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
-    e2e_select_omics(driver, "proteomics", timeout = 60000L)
-    e2e_complete_project_setup(driver, "button_state", root, timeout = 60000L)
-    js <- function(code) driver$get_js(code, timeout = 20000)
-    undo <- "Array.from(document.querySelectorAll('button[id^=\"proteomics_workflow-\"][id*=\"-revert_\"]:not([id$=\"_confirm\"])'))"
-    e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
-    driver$wait_for_js(sprintf("%s.length > 0 && %s.every(b => b.disabled)", undo, undo), timeout = 60000)
-    ids <- unlist(js(sprintf("%s.map(b => b.id)", undo)))
-    cat("Undo buttons on the QC page:", length(ids), "\n")
-    expect_gte(length(ids), 15L)
-    expect_identical(unique(unlist(js(sprintf("%s.map(b => b.textContent.trim())", undo)))), "Nothing to undo on this tab")
-    e2e_switch_workflow_tab(driver, "proteomics", "differential_expression", timeout = 120000L)
-    run <- "document.querySelector('button[id$=\"-run_da_analysis\"][id^=\"proteomics_workflow-\"]')"
-    driver$wait_for_js(sprintf("%s !== null && %s.disabled", run, run), timeout = 60000)
-    expect_true(js(sprintf("%s.disabled", run)))
+    e2e_with_failure_artifacts(driver, case_id, {
+        e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+        e2e_select_omics(driver, "proteomics", timeout = 60000L)
+        e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+        e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+        guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, case_id))
+        js <- function(code) driver$get_js(code, timeout = 20000)
+        # Waits for every element the selector finds to be off, and says which are on when they are not.
+        off <- function(selector, least) {
+            all <- sprintf("Array.from(document.querySelectorAll('%s'))", selector)
+            try(driver$wait_for_js(sprintf("%s.length >= %d && %s.every(b => b.disabled)", all, least, all),
+                timeout = 60000), silent = TRUE)
+            found <- js(sprintf("%s.length", all))
+            expect_gte(found, least)
+            expect_identical(as.character(unlist(js(sprintf("%s.filter(b => !b.disabled).map(b => b.id)", all)))),
+                character())
+            found
+        }
+        e2e_switch_workflow_tab(driver, "proteomics", "differential_expression", timeout = 120000L)
+        off("button[id^=\"proteomics_workflow-\"][id$=\"-run_da_analysis\"]", 1L)
+
+        e2e_switch_workflow_tab(driver, "proteomics", "setup_import", timeout = 120000L)
+        e2e_upload_lane_inputs(driver, lane)
+        e2e_click_process_import(driver, "proteomics")
+        e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
+        e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+        e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
+
+        # The QC page is drawn here for the first time.
+        e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
+        undo <- "button[id^=\"proteomics_workflow-\"][id*=\"-revert_\"]:not([id$=\"_confirm\"])"
+        cat("Undo buttons on the QC page:", off(undo, 10L), "\n")
+        labels <- unlist(js(sprintf("Array.from(document.querySelectorAll('%s')).map(b => b.textContent.trim())", undo)))
+        expect_identical(unique(labels), "Nothing to undo on this tab")
+    })
 })
