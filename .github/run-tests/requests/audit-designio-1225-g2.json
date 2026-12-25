@@ -1,0 +1,25 @@
+{
+ "requested_by": "Independent seventh check: a session loaded, the design saved with nothing changed, the session loaded again; the repaired version",
+ "label": "audit-designio-1225-g2",
+ "package_commit": "95cf2e5924e7a4e1a89d2bdbc6f82d47b9f77c60",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr9-dia-parquet-own.R",
+  "test-e2e-apr9-dia-parquet-raw.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
