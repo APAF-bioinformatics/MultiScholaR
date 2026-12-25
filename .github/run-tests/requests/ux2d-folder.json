@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: saved design folder formula after a session load, in the app; synthetic data",
+  "label": "ux2d-folder",
+  "package_commit": "c84840ec6bd887cd4fdd9f978674f5dacd733bb3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-d-folder-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
