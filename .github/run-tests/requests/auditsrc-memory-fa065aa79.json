@@ -1,0 +1,26 @@
+{
+  "requested_by": "Fourth audit of sample types: remembered ordinary answers",
+  "label": "auditsrc-memory-fa065aa79",
+  "package_commit": "fa065aa795da2bff0e9d28d5080cc06fea00926b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-src-memory.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 110,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
