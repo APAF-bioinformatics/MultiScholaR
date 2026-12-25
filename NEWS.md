@@ -7,6 +7,7 @@
  * Proteomics: a saved session also opens after another analysis run, a Summary save or a design save that changed only the formula. It is refused, saying to export again, when the data, the quality control settings, the design or the comparisons changed.
  * Proteomics: a saved session opens without its old results, and says so, when the project's analysis was run after the session was saved; run it again before copying the results or generating the report.
  * Proteomics: a session saved by an earlier version opens with its own design and says what it cannot check; where the project's design file differs, the session's design is written back and the earlier file kept.
+ * Proteomics: a session loaded into a project without a design file now writes its design and comparisons there, so the report and the copied results can be made.
  * A design save no longer damages list settings in `config.ini`; saving an imported design folder again with nothing changed leaves its data table as it is.
  * Design folder: a save cut short by a full disk or by closing the app no longer leaves a mixed or truncated set.
  * Design import: a folder saved from another kind of data (for example an RNA folder into a lipidomics project) is refused, naming both, before anything in the project changes. An older folder that records none is imported, and the app says what it could not check.

@@ -1360,7 +1360,9 @@ adoptDIAGUIReferenceOwner <- function(manager, workflow_data, session) {
 adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, experiment_paths = NULL) {
     manager <- imported$manager
     adopted <- FALSE
+    added <- character()
     on.exit(if (!adopted) {
+        discardDIANativeGuiFiles(added)
         extracted <- dirname(manager$.context$store$directory)
         closeDIAStateAdapter(manager)
         removeDIAReplacedSessionFolder(extracted, NULL, list(source_dir = source_dir))
@@ -1390,8 +1392,12 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
         assertDIASessionDesignCurrent(view, experiment_paths$source_dir)
         manager$.context$session_results_differ <- diaNativeResultsDiffer(imported, experiment_paths)
         manager$.context$session_without_record <- is.null(view$project_inputs)
-        restoreDIANativeGuiFiles(imported, experiment_paths, view$config_list, timed = !is.null(view$project_inputs),
-            exported = view$export_timestamp)
+        added <- restoreDIANativeGuiFiles(imported, experiment_paths, view$config_list,
+            timed = !is.null(view$project_inputs), exported = view$export_timestamp)
+        # a session with a record writes only what the project lacks; an earlier one is brought to its design below
+        if (!is.null(view$project_inputs)) {
+            added <- c(added, addDIAMissingSessionDesign(view, experiment_paths$source_dir))
+        }
         manager$.context$session_notices <- alignDIAEarlierSessionDesign(view, experiment_paths$source_dir)
     }
     manager$.context$experiment_paths <- experiment_paths
