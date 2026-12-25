@@ -341,11 +341,14 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     copied <- shiny::withProgress(message = "Copying files to publication directory...",
         copyWorkflowSummaryResults(config, workflowData, projectDirs, omicType, label, description,
             argsSaved = values$workflow_args_saved, notify = omicSummaryNotify))
+    earlier <- values$report_path
     retired <- omicSummaryRetireReport(output, values)
+    values$copy_status_text <- NULL
     if (!is.null(copied$error)) {
+        if (!is.null(retired) && file.exists(earlier)) retired <- paste(retired, "The earlier report is still in the results folder.")
         # An earlier copy of this session does not stand for this one: the report is asked for after a copy that works.
         values$files_copied <- FALSE
-        output$copy_status <- shiny::renderText(paste(c(paste("Error:", copied$error), retired), collapse = "\n"))
+        omicSummaryShowCopyStatus(output, values, paste(c(paste("Error:", copied$error), retired), collapse = "\n"))
         return(invisible(copied))
     }
     values$files_copied <- TRUE
@@ -353,7 +356,7 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     # What the copy lacks because it was never made, which is not a failed file.
     status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType),
         retired), collapse = "\n")
-    output$copy_status <- shiny::renderText(status)
+    omicSummaryShowCopyStatus(output, values, status)
     saved <- omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]])
     output$session_summary <- shiny::renderText({
         paste(
@@ -364,6 +367,13 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
         )
     })
     invisible(copied)
+}
+
+#' Show the copy status and keep it, so that its request for a new report can be taken out once that report is made.
+#' @noRd
+omicSummaryShowCopyStatus <- function(output, values, status) {
+    values$copy_status_text <- status
+    output$copy_status <- shiny::renderText(status)
 }
 
 #' A report made before a copy belongs to what that copy replaces: the copy moves the publication directory to a backup
@@ -466,6 +476,11 @@ omicSummaryReport <- function(output, values, label, description, projectDirs, o
     if (!is.null(status) && "session_summary" %in% names(status)) {
         status[["session_summary"]] <- "complete"
         workflowData$tab_status <- status
+    }
+    asked <- "Generate the report again."
+    if (isTRUE(grepl(asked, values$copy_status_text, fixed = TRUE))) {
+        lines <- trimws(sub(asked, "", strsplit(values$copy_status_text, "\n", fixed = TRUE)[[1L]], fixed = TRUE))
+        omicSummaryShowCopyStatus(output, values, paste(lines[nzchar(lines)], collapse = "\n"))
     }
     output$report_ready <- shiny::reactive({ TRUE })
     shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)

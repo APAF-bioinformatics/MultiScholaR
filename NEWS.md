@@ -2,6 +2,8 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Differential analysis, all omics: when a later run is refused or fails, the earlier results stay and the status area says, until the next successful run, why, and which formula and q-value threshold the results shown are from. A comparison that names a term the model does not have is named in the reason.
+ * Settings file before any differential analysis: the RUV section says what will be in the model and prints no standard errors or test. Summary copy: a refused copy says the earlier report is still in the results folder, and the request for a new report goes once one is made.
  * Lipidomics and metabolomics: the analysis record now gives the formula that was fitted, with the batch when it was in the model, and the settings file no longer says the batch is a term of the differential model before a differential analysis has run.
  * Summary tab: after "Copy to Publication Directory" the earlier report's download button is removed and the page asks for the report again (it pointed at a file the copy had moved to the backup folder). The limpa report no longer places a figure stage before or after a sample-correlation filter that was skipped, and one factor is printed as "1 factor".
  * Reports describe the RUV design that was run: the RNA report no longer describes the grid search of earlier versions for a new design; lipid and metabolite reports print the batch in the model formula; the batch alone in the model is no longer worded as a correction that failed; DIA, LFQ and TMT reports no longer say "batch correction" where the uncorrected values were tested with the factors in the model.

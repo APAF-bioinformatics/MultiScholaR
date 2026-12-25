@@ -162,6 +162,9 @@ library(testthat)
     deadline <- Sys.time() + 240
     while (!shown() && Sys.time() < deadline) Sys.sleep(1)
     expect_true(shown())
+    # the request for a new report goes once that report is made
+    expect_no_match(.uxf_copy_status(driver, "proteomics", "backup folder", timeout = 60000L), "Generate the report again",
+      fixed = TRUE)
     again <- e2e_get_download(driver, e2e_input_id("proteomics", "summary", "download_report"),
       artifact_dir = e2e_case_artifact_dir(case_id), filename = paste0("again-", lane$report_template))
     e2e_assert_file_nonempty(again)

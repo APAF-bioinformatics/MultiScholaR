@@ -321,6 +321,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               workflow_data$da_analysis_results_list <- NULL
             }
           }
+          setDaRunState(da_data, "refusal", NULL)
           workflow_data$state_update_trigger <- Sys.time()
         })
 

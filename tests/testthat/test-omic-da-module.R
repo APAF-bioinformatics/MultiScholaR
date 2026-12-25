@@ -4718,6 +4718,26 @@ omicDaW1Frozen[["trx_managed"]] <- list(
         errors = character(0)))
 # OMIC_DA_FROZEN_END
 
+# A refused run leaves its line under the status; these are the frozen captures' steps after one.
+omicDaRefusedLines <- list(
+    lipid_refusals = list(run_no_data = "No lipidomics data loaded. Please load a filtered session first"),
+    metab_refusals = list(run_no_data = "No metabolomics data loaded. Please load a filtered session first"),
+    trx_refusals = list(run_no_data = "Run the normalisation first: the differential analysis runs on the normalised data",
+        run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
+    lipid_no_contrasts = list(run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
+    metab_no_contrasts = list(run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
+    lipid_invalid_preflight = list(run_invalid = paste("Lipidomics DA contrast 'groupMISSING-groupWT' references terms absent",
+        "from the model matrix: groupMISSING")),
+    metab_invalid_preflight = list(run_invalid = paste("Metabolomics DA contrast 'groupMISSING-groupWT' references terms absent",
+        "from the model matrix: groupMISSING")),
+    prot_refusals = list(run_no_data = "Error in DA analysis: no filtered protein data is loaded"))
+for (case in names(omicDaRefusedLines)) {
+    for (step in names(omicDaRefusedLines[[case]])) {
+        omicDaW1Frozen[[case]][[step]]$values[["da_status"]] <- paste0(omicDaW1Frozen[[case]][[step]]$values[["da_status"]],
+            "\n\nThe last run was refused: ", omicDaRefusedLines[[case]][[step]], ".")
+    }
+}
+
 expectOmicDaW1Case <- function(case) {
     seen <- omicDaW1Case(case)$captures
     frozen <- omicDaW1Frozen[[case]]
@@ -5600,4 +5620,89 @@ test_that("GUI audit A112-03: a managed run whose contrast fell back to BH shows
     # No fallback, no warning, on either path.
     expect_identical(shown(omicDaK112Drive(omicDaK112Steady)$captures), 0L)
     expect_identical(shown(omicDaK112Drive(omicDaK112Steady, managed = FALSE)$captures), 0L)
+})
+
+# ------------------------------------------------------------------------------------------------
+# A run that gives no result after one that did: the earlier results stay, and the status says whose they are until the
+# next successful run.
+# ------------------------------------------------------------------------------------------------
+
+omicDaRefusedRun <- function(case, env = parent.frame()) {
+    spec <- omicDaW1CaseSpec(case, env)
+    run <- spec$steps$run
+    kept <- new.env(parent = emptyenv())
+    bad <- function(ctx) {
+        bus <- ctx$bus()
+        kept$contrasts <- shiny::isolate(bus$contrasts_tbl)
+        refused <- kept$contrasts[1L, , drop = FALSE]
+        refused$contrasts <- "groupMissing-groupNone"
+        if ("friendly_names" %in% names(refused)) refused$friendly_names <- "Missing_vs_None"
+        if ("full_format" %in% names(refused)) refused$full_format <- "Missing_vs_None=groupMissing-groupNone"
+        bus$contrasts_tbl <- refused
+        ctx$set(run_da_analysis = 2L)
+    }
+    good <- function(ctx) {
+        bus <- ctx$bus()
+        bus$contrasts_tbl <- kept$contrasts
+        ctx$set(run_da_analysis = 3L)
+    }
+    before <- spec$steps[seq_len(match("run", names(spec$steps)))]
+    omicDaW1Drive(spec$setup, c(before, list(refused = bad, again = good)))$captures
+}
+
+for (case in c("lipid_main", "metab_main", "trx_main", "prot_main")) {
+    local({
+        name <- case
+        test_that(paste("a refused run keeps the earlier results and says so until the next successful run:", name), {
+            skip_if_not_installed("Glimma")
+            captures <- omicDaRefusedRun(name)
+            status <- function(step) paste(captures[[step]]$values[["da_status"]], collapse = "\n")
+            line <- "The last run was refused: "
+            expect_no_match(status("run"), line, fixed = TRUE)
+            expect_match(status("refused"), "Analysis Complete", fixed = TRUE)
+            expect_match(status("refused"), line, fixed = TRUE)
+            expect_match(status("refused"), "The results shown are from the earlier analysis (", fixed = TRUE)
+            expect_match(status("refused"), "q-value threshold 0.05", fixed = TRUE)
+            expect_identical(captures$refused$values[["da_status"]] == captures$run$values[["da_status"]], FALSE)
+            expect_no_match(status("again"), line, fixed = TRUE)
+        })
+    })
+}
+
+test_that("a refused first run gives the reason alone, and a session load forgets it", {
+    captures <- omicDaW1Case("lipid_invalid_preflight")$captures
+    status <- paste(captures$run_invalid$values[["da_status"]], collapse = "\n")
+    expect_match(status, "The last run was refused: Lipidomics DA contrast 'groupMISSING-groupWT'", fixed = TRUE)
+    expect_no_match(status, "earlier analysis", fixed = TRUE)
+})
+
+test_that("a comparison naming a term the model lacks is named in the reason", {
+    contrasts <- data.frame(contrasts = c("groupB-groupA", "groupC-groupA"), friendly_names = c("B vs A", "C vs A"),
+        stringsAsFactors = FALSE)
+    reason <- daRunReason("object 'groupC' not found", contrasts, "~ 0 + group")
+    expect_match(reason, "the comparison C vs A needs 'groupC', and the model (formula ~ 0 + group) has no term of that name",
+        fixed = TRUE)
+    expect_identical(daRunReason("object 'x' not found", contrasts), "object 'x' not found")
+    expect_identical(daRunReason("disk full", contrasts), "disk full")
+})
+
+test_that("the line about a refused run goes when the data it was about changes", {
+    bus <- shiny::reactiveValues(state_manager = NULL, state_update_trigger = NULL)
+    signature <- list("store", "history", "tables")
+    testthat::local_mocked_bindings(daRunSignature = function(workflowData) signature, .package = "MultiScholaR")
+    shiny::testServer(function(input, output, session) {
+        tab <- omicDaTabState()
+        registerDaRunRefusalReset(tab, bus)
+        session$userData$tab <- tab
+    }, {
+        tab <- session$userData$tab
+        noteDaRunRefusal(tab, bus, "no contrasts")
+        bus$state_update_trigger <- 1
+        session$flushReact()
+        expect_false(is.null(daRunState(tab)$refusal))
+        signature <<- list("store", "another history", "tables")
+        bus$state_update_trigger <- 2
+        session$flushReact()
+        expect_null(daRunState(tab)$refusal)
+    })
 })

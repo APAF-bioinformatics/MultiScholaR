@@ -773,3 +773,18 @@ test_that("(W5, D8) the copy's DA workbook is built one sheet at a time: its hea
         label = sprintf("the heap left after the copy (%.1f MB)", measured$copy[["residue"]]),
         expected.label = sprintf("one sheet's data (%.1f MB)", measured$one_sheet))
 })
+
+test_that("a refused copy says the earlier report is still there, and a made report takes the request for one away", {
+    earlier <- withr::local_tempfile()
+    writeLines("report", earlier)
+    values <- new.env(parent = emptyenv())
+    values$report_path <- earlier
+    output <- new.env(parent = emptyenv())
+    testthat::local_mocked_bindings(copyWorkflowSummaryResults = function(...) list(error = "nothing was copied"),
+        .package = "MultiScholaR")
+    testthat::local_mocked_bindings(withProgress = function(expr, ...) expr, renderText = function(expr, ...) expr,
+        reactive = function(x, ...) x, outputOptions = function(...) invisible(NULL), .package = "shiny")
+    omicSummaryCopy(output, values, "label", "description", list(lipidomics = list()), "lipidomics", list(), list())
+    expect_identical(output$copy_status,
+        "Error: nothing was copied\nGenerate the report again. The earlier report is still in the results folder.")
+})

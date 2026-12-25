@@ -407,9 +407,15 @@ workflowRuvDesignSummary <- function(record) {
 workflowRuvDesignStudyLines <- function(record) {
     summary <- if (!is.null(record)) workflowRuvDesignSummary(record)
     if (is.null(summary)) return(character())
-    # The report's rule: with no differential analysis yet, nothing is said of a differential model.
+    # With no differential analysis yet: no standard errors or test of one, the model is named as to come, and the
+    # methods sentence says nothing of it (the report's rule).
     if (is.null(record$analyses$differential_abundance)) {
-        at <- summary$rows$field == omicGuiRuvRecordTexts()[["methods"]]
+        texts <- omicGuiRuvRecordTexts()
+        summary$rows <- summary$rows[!summary$rows$field %in% c(texts[["se"]], texts[["test"]]), , drop = FALSE]
+        at <- summary$rows$field == texts[["approach"]]
+        summary$rows$value[at] <- sub("is (also )?in the differential model", "will \\1be in the differential model",
+            summary$rows$value[at])
+        at <- summary$rows$field == texts[["methods"]]
         summary$rows$value[at] <- reportRuvDesignWithoutDa(summary$rows$value[at])
     }
     heading <- paste0(omicGuiRuvRecordTexts()[["section"]], ":")
