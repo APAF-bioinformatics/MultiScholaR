@@ -65,7 +65,7 @@ ux3_study <- function(kind, ruv, itsd, method, settings = character()) c("Study 
     "  Delimiter: ;", "", "Contrasts:", "----------", "  KO_vs_WT=groupKO-groupWT")
 
 ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cyclicloess", steps = NULL,
-                       record = !identical(scenario, "norecord"), settings = character()) {
+                       record = !identical(scenario, "norecord"), settings = character(), da = TRUE) {
     spec <- ux3_templates[[kind]]
     omic <- spec[[1L]]
     root <- tempfile("ux3-")
@@ -78,6 +78,9 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
     paths$publication_tables_dir <- file.path(paths$results_summary_dir, "Publication_tables")
     for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
     writeLines(ux3_study(kind, ruv, itsd, method, settings), file.path(paths$source_dir, "study_parameters.txt"))
+    # the result table a differential analysis writes (a project without a record is an older one that has results)
+    if (da) file.create(file.path(paths$da_output_dir,
+        if (identical(kind, "trx")) "de_results_KO_vs_WT.csv" else "da_proteins_long_annot.xlsx"))
     runs <- paste0(rep(c("KO_", "WT_"), each = 3L), 1:3)
     utils::write.table(data.frame(Run = runs, group = rep(c("KO", "WT"), each = 3L), replicates = rep(1:3, 2L),
         tech_rep_group = runs), file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", quote = FALSE,
@@ -96,7 +99,8 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
         if (scenario == "undone") steps <- steps[!grepl(ux3_optional, names(steps))]
         analyses <- list(differential_abundance = list(model = list(model = if (kind == "trx") "edgeR_QL" else "limma", eBayes_trend = TRUE,
             eBayes_robust = TRUE, treat_applied = FALSE)))
-        jsonlite::write_json(list(steps = unname(steps), analyses = analyses),
+        if (!da) analyses <- NULL
+        jsonlite::write_json(Filter(length, list(steps = unname(steps), analyses = analyses)),
             file.path(paths$source_dir, "analysis_record.json"), auto_unbox = TRUE, null = "null", digits = NA)
     }
     template <- system.file("reports", omic, spec[[2L]], package = "MultiScholaR")
@@ -306,3 +310,33 @@ test_that("a run without RUV-III, normalisation, imputation or filters prints no
         }
     }
 })
+
+# A project without a differential analysis (every comparison refused, never run, or removed by a new import, an undo or a
+# new normalisation): no result table and no DA block in the record.
+ux3_da_claims <- c("Differential (abundance|expression)[^.]*(was|were) (tested|performed)", "lmFit", "edgeR quasi",
+    "adjusted p-value", "[Vv]olcano", "[Ee]nrichment", "[Ss]ignificant(ly)? (differentially|terms|proteins|lipids|metabolites)", "called significant",
+    "empirical Bayes", "fold-change threshold",
+    "contrast table", "differential expression model", "differential expression results")
+
+for (kind in names(ux3_templates)) for (record in c(TRUE, FALSE)) {
+    if (kind == "trx" && !record) next
+    local({
+        kind <- kind
+        record <- record
+        label <- paste(kind, if (record) "with a record" else "without a record")
+        test_that(paste("a project without a differential analysis claims none:", label), {
+            lines <- ux3_render(kind, "all", record = record, da = FALSE)
+            expect_true(length(lines) > 0L, info = paste(c(label, attr(lines, "log")), collapse = "\n"))
+            text <- paste(lines, collapse = " ")
+            expect_true(grepl("No differential analysis result is in this project", text, fixed = TRUE), info = label)
+            for (claim in ux3_da_claims) {
+                expect_false(grepl(claim, text, perl = TRUE), info = paste(label, "has", claim, ":",
+                    paste(grep(claim, lines, value = TRUE, perl = TRUE), collapse = " / ")))
+            }
+        })
+        test_that(paste("a project with result tables keeps the differential analysis text:", label), {
+            text <- paste(ux3_render(kind, "all", record = record), collapse = " ")
+            expect_false(grepl("No differential analysis result is in this project", text, fixed = TRUE), info = label)
+        })
+    })
+}

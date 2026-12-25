@@ -69,6 +69,8 @@ report_results_summary_dir    <- current_project_paths$results_summary_dir
 report_qc_figures_dir         <- current_project_paths$qc_figures_dir
 report_publication_figures_dir<- current_project_paths$publication_figures_dir
 report_publication_tables_dir <- current_project_paths$publication_tables_dir
+# Whether this project holds a differential analysis result: without one, nothing is said about a test or a result.
+da_present <- MultiScholaR:::reportHasDa(current_project_paths$source_dir, current_project_paths, params$omic_type)
 
 # Basic validation (more can be added if needed)
 if (!dir.exists(report_source_dir)) stop(glue::glue("Report source directory not found: {report_source_dir}"))
@@ -578,7 +580,7 @@ FormatMethodDetailsTMT <- function(numbers) {
       )
     }
     
-    if (tolower(numbers$enrichment_filter_enabled %||% "no") == "yes" &&
+    if (get0("da_present", ifnotfound = TRUE) && tolower(numbers$enrichment_filter_enabled %||% "no") == "yes" &&
         !is.na(numbers$enrichment_filter_proteins_before)) {
       mixed_species_text <- paste0(mixed_species_text,
         " For enrichment analysis, additional organism filtering was applied, ",
@@ -1561,6 +1563,12 @@ Main <- function() {
     table = analysis_results$table,
     numbers = analysis_results$numbers
   )
+  # No differential analysis result (refused, never run, or removed by a new import, an undo or a new normalisation).
+  if (!get0("da_present", ifnotfound = TRUE)) {
+    report_content$content$de_details <- MultiScholaR:::reportNoDaText()
+    report_content$content$de_summary <- ""
+    report_content$content$go_enrichment <- ""
+  }
   return(report_content)
 }
 
@@ -1644,7 +1652,7 @@ if (nzchar(qc_placeholder_text)) cat("\n\n", qc_placeholder_text, "\n\n", sep = 
 
 `r results_data$content$de_summary`
 
-```{r NumSigDE_Plot, echo=FALSE, out.width="100%", fig.align='center'}
+```{r NumSigDE_Plot, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, out.width="100%", fig.align='center'}
 num_sig_dir <- file.path(report_publication_figures_dir, "NumSigDaMolecules")
 if(dir.exists(num_sig_dir)) {
   all_sig_files <- list.files(num_sig_dir, pattern = "\\.png$", full.names = TRUE)
@@ -1664,12 +1672,12 @@ if(dir.exists(num_sig_dir)) {
 }
 ```
 
-```{r NumSigDE Caption, echo=FALSE, results='asis'}
+```{r NumSigDE Caption, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, results='asis'}
 if (length(list.files(file.path(report_publication_figures_dir, "NumSigDaMolecules"),
     pattern = "[.]png$", ignore.case = TRUE))) cat("*Figure 2: Number of significant differentially expressed proteins for each comparison.*\n\n")
 ```
 
-```{r grid_layout, echo=FALSE, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
+```{r grid_layout, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
 # Use NEW path variable and grep method
 volcano_plots_dir <- file.path(report_publication_figures_dir, "Volcano_Plots")
 if(dir.exists(volcano_plots_dir)) {
@@ -1685,7 +1693,7 @@ if(dir.exists(volcano_plots_dir)) {
 }
 ```
 
-```{r Volcano Plot Caption, echo=FALSE, results='asis'}
+```{r Volcano Plot Caption, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, results='asis'}
 if (length(list.files(file.path(report_publication_figures_dir, "Volcano_Plots"),
     pattern = "[.](png|jpg|jpeg)$", ignore.case = TRUE))) cat("*Figure 3: Volcano plots of differentially expressed proteins one per comparison.*\n\n")
 ```
@@ -1699,9 +1707,10 @@ if (length(list.files(file.path(report_publication_figures_dir, "Volcano_Plots")
 # KIT-219: the flag reads the publication folder only: Copy puts there the files of the current enrichment, and the
 # Report refuses a folder that holds others.
 enrichment_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots")
-enrichment_ran <- dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
+enrichment_ran <- get0("da_present", ifnotfound = TRUE) && dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
 # A run that saved no plot (no significant term) is still a run: the record's enrichment step says so.
 enrichment_recorded <- MultiScholaR:::reportEnrichmentRecorded(get0("report_source_dir", ifnotfound = NULL))
+if (get0("da_present", ifnotfound = TRUE)) {
 cat("# GO Enrichment Analysis
 
 ")
@@ -1710,6 +1719,7 @@ if (enrichment_ran || enrichment_recorded) cat(results_data$content$go_enrichmen
 ") else cat("No enrichment result of the current differential analysis is included.
 
 ")
+}
 ```
 
 ```{r GO Enrichment Plots, echo=FALSE, eval=enrichment_ran, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
