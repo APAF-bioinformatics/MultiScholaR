@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: load then new import in the app, one case per family; synthetic data",
+  "label": "ux2d-app",
+  "package_commit": "f949f627b60a145fe9c967691e618369155afe0b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-d-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
