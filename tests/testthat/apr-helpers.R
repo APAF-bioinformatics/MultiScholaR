@@ -1389,3 +1389,12 @@ expect_match <- function(object, regexp, ...) { if (!any(grepl(regexp, object, f
     .apr_step(b, "own folder, unchanged save, analysis again", { m <- .apr_md(b); .apr_imp(b, b$source_dir, "own folder"); .apr_save_any(b, "own, unchanged save"); cat("APR", b$label, "own folder saved unchanged, bytes as before:", identical(m, .apr_md(b)), "\n"); .apr_qc_norm(b); .uxm_tab(b, "da"); known$second <- .apr_run(b, "second"); .apr_save_args(b, "second"); s$two <- .apr_snapshot(b, "two") }); e2e_stop_driver(b$driver); if (!is.null(s$two)) again(s$two, "own", known) }
   expect_true(TRUE)
 })
+# ---- seventh round, third part: names changed after an import of the own folder, no session loaded in between ----
+.apr_case_names10 <- function(lane_id) test_that(paste("APRV10", lane_id), {
+  skip_if_no_e2e_browser(); lane <- read_e2e_manifest()[[lane_id]]; a <- .apr_begin("APRV10", lane_id, environment()); s <- list()
+  e2e_with_failure_artifacts(a$driver, a$label, { .apr_data(a, lane); .uxd_design(a, lane); .uxd_save(a); .apr_oracle(a, "first save"); s$one <- .apr_snapshot(a, "one") }); e2e_stop_driver(a$driver)
+  b <- .apr_reopen(s$one, "-names"); .apr_watch(b)
+  .apr_step(b, "two samples renamed", { m <- .apr_md(b); .apr_imp(b, b$source_dir, "own folder"); run <- as.character(.uxd_read(b$source_dir, "design_matrix.tab")$Run); for (k in 1:2) .uxd_rename(b, run[[k]], paste0("new_", run[[k]])); .apr_save_any(b, "renamed"); .apr_oracle(b, "renamed", m); m <- .apr_md(b); for (k in 1:2) .uxd_rename(b, paste0("new_", run[[k]]), run[[k]]); .apr_save_any(b, "renamed back"); .apr_oracle(b, "renamed back", m) })
+  .apr_step(b, "names of two samples exchanged", { m <- .apr_md(b); .apr_imp(b, b$source_dir, "own folder again"); .uxd_rename_and_swap(b); .apr_save_any(b, "names exchanged"); .apr_oracle(b, "names exchanged", m) }); e2e_stop_driver(b$driver)
+  expect_true(TRUE)
+})
