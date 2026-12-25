@@ -1,0 +1,49 @@
+{
+ "requested_by": "UX repair lane undo, re-audit repairs",
+ "label": "undo-c: omic import tests on the final head",
+ "package_commit": "c415c50f3761129ec76f3db95a0b4f8bdf75532f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ci-impact-e2e.R",
+  "test-e2e-test-mode-integration.R",
+  "test-kit380-chooser-paths.R",
+  "test-kit417-text-sample-columns.R",
+  "test-lipid-00b-import-module-seams.R",
+  "test-lipid-00c-import-module-characterization.R",
+  "test-metab-00b-import-helper-shared.R",
+  "test-metab-00b-import-module-helper-characterization.R",
+  "test-metab-00c-import-module-seams.R",
+  "test-metab-00d-import-module-characterization.R",
+  "test-module-ci-lipid-import.R",
+  "test-module-ci-metab-import.R",
+  "test-module-ci-prot-import.R",
+  "test-module-ci-trx-app.R",
+  "test-module-ci-trx-import.R",
+  "test-reference-mapping-gui.R",
+  "test-ux-undo-1224c.R",
+  "test-workflow-server-shared.R",
+  "test-workflow-ui-shared.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
