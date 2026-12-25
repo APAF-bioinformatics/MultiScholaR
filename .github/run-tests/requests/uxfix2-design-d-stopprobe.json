@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: probe, page stops when a session is loaded after an import (lipid, metab)",
+  "label": "uxfix2-design-d-stopprobe",
+  "package_commit": "aeb75db641348817bb52a0e73815c2645c0d03de",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-probe.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
