@@ -1,0 +1,29 @@
+{
+ "requested_by": "Independent re-check of the design folder and session side: projects of earlier versions opened with the head",
+ "label": "audit-designio-1225-c7",
+ "package_commit": "a5e872c4ece54b27c0794d2e131994d98812f6c8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr3-old-v090-prot-lfq.R",
+  "test-e2e-apr3-old-v090-prot-dia.R",
+  "test-e2e-apr3-old-v092-prot-lfq.R",
+  "test-e2e-apr3-old-v092-prot-dia.R",
+  "test-e2e-apr3-old-stag-prot-lfq.R",
+  "test-e2e-apr3-old-stag-prot-dia.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
