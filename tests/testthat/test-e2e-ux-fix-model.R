@@ -256,6 +256,9 @@ library(testthat)
     if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(second$paths)
     .uxm_tab(second, "design")
     e2e_click_input_id(second$driver, e2e_input_id(omic, "design", "show_import_modal"), timeout = 120000L)
+    e2e_wait_for_input_id(second$driver, e2e_input_id(omic, "design",
+      if (identical(omic, "proteomics")) "import_dir_text" else "import_dir"), timeout = 120000L)
+    Sys.sleep(3)
     e2e_set_input_and_idle(second$driver, e2e_input_id(omic, "design",
       if (identical(omic, "proteomics")) "import_dir_text" else "import_dir"), saved, timeout = 60000L)
     e2e_click_input_id(second$driver, e2e_input_id(omic, "design", "confirm_import"), timeout = 120000L)
@@ -325,6 +328,9 @@ test_that("UXM MaxQuant LFQ: the typed formula is fitted with batches as labels,
       } else {
         .uxm_tab(app, "design")
         e2e_click_input_id(app$driver, e2e_input_id("proteomics", "design", "show_import_modal"), timeout = 120000L)
+        e2e_wait_for_input_id(app$driver, e2e_input_id("proteomics", "design",
+          if (identical("proteomics", "proteomics")) "import_dir_text" else "import_dir"), timeout = 120000L)
+        Sys.sleep(3)
         e2e_set_input_and_idle(app$driver, e2e_input_id("proteomics", "design", "import_dir_text"), saved, timeout = 60000L)
         e2e_click_input_id(app$driver, e2e_input_id("proteomics", "design", "confirm_import"), timeout = 120000L)
         e2e_wait_for_idle(app$driver, timeout = 120000L)
