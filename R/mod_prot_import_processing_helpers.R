@@ -330,7 +330,7 @@ snapshotProtImportState <- function(workflowData, localData, experimentPaths = N
   owner <- inherits(manager, "DIAStateAdapter")
   fields <- setdiff(unique(c(PROT_IMPORT_KEPT_FIELDS, names(omicGuiConfig("proteomics")$shell$bus), OMIC_RESTART_DERIVED,
     "design_matrix", "contrasts_tbl", "ruv_control_list", "ruv_correction_selected", "ruv_run_failed")),
-    c("analysis_restart", "analysis_undone", "state_update_trigger"))
+    c("analysis_restart", "analysis_undone", "state_update_trigger", "import_restored"))
   files <- c(
     if (!is.null(experimentPaths$source_dir)) file.path(experimentPaths$source_dir,
       c("aa_seq_tbl_final.RDS", "fasta_metadata.RDS", "psm_rollup_counts.tsv", "config.ini")),
@@ -340,6 +340,8 @@ snapshotProtImportState <- function(workflowData, localData, experimentPaths = N
     copy <- tempfile("kept-import-")
     if (file.copy(path, copy)) copy else NA_character_
   }, character(1))
+  # Whether each file was there is kept apart from its copy: a file that could not be copied is left as it is.
+  existed <- vapply(files, file.exists, logical(1))
   list(
     fields = lapply(stats::setNames(nm = fields),
       function(field) shiny::isolate(workflowData[[field]])),
@@ -348,7 +350,7 @@ snapshotProtImportState <- function(workflowData, localData, experimentPaths = N
     notes = if (owner) lapply(stats::setNames(nm = PROT_IMPORT_KEPT_NOTES), function(note) manager$.context[[note]]),
     local = lapply(stats::setNames(nm = c("psm_rollup", "organism_distribution", "organism_mapping")),
       function(field) shiny::isolate(localData[[field]])),
-    files = files, copies = copies
+    files = files, copies = copies, existed = existed
   )
 }
 
@@ -375,10 +377,17 @@ restoreProtImportState <- function(workflowData, localData, snapshot) {
     manager$setWorkflowType(snapshot$type)
   }
   for (i in seq_along(snapshot$files)) {
-    if (is.na(snapshot$copies[[i]])) unlink(snapshot$files[[i]]) else
+    if (!snapshot$existed[[i]]) {
+      unlink(snapshot$files[[i]])
+    } else if (!is.na(snapshot$copies[[i]])) {
       file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)
+    } else {
+      logger::log_warn(paste("No safety copy could be made; the file is left as it is:", snapshot$files[[i]]))
+    }
   }
   dropProtImportSnapshotCopies(snapshot)
+  # The design and differential analysis pages show the kept import again (`import_restored`).
+  workflowData$import_restored <- (shiny::isolate(workflowData$import_restored) %||% 0L) + 1L
   invisible(workflowData)
 }
 

@@ -43,7 +43,7 @@ heldBus1224 <- function(manager) {
 
 kept1224 <- function(workflow) {
     values <- shiny::isolate(shiny::reactiveValuesToList(workflow))
-    values <- values[setdiff(names(values), c("state_manager", "state_update_trigger"))]
+    values <- values[setdiff(names(values), c("state_manager", "state_update_trigger", "import_restored"))]
     values <- values[!vapply(values, is.null, logical(1))]
     values[sort(names(values))]
 }
