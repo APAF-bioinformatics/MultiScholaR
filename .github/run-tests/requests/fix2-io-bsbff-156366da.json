@@ -1,0 +1,24 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: fail-first: the browser check on the merged head 26f8e968",
+ "label": "fix2-io-bsbff-156366da",
+ "package_commit": "156366da1470309d5f7951bed5e3a68b3e7c31e8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-button-state.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 30,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
