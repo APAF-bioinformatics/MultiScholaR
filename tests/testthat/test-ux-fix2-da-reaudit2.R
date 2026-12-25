@@ -84,7 +84,7 @@ test_that("the run handler names the empty table before the RUV step, and after 
   expect_identical(press(manager), "No samples.")
   manager$current_state <- "protein_dpc_quant"
   expect_identical(press(manager), "No data is loaded yet. Finish the Normalization tab, then come back here.")
-  expect_match(omicGuiConfig("dia")$da$texts[["status_not_ready"]], "No data is loaded yet", fixed = TRUE)
+  expect_match(omicGuiConfig("proteomics")$da$texts[["status_not_ready"]], "No data is loaded yet", fixed = TRUE)
 })
 
 test_that("values before normalisation are kept when one side holds the identifier as a number", {
