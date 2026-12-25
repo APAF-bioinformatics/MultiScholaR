@@ -941,6 +941,7 @@ guiEntryProtSteps <- function(lane) {
   import_inputs <- function(api) {
     api$defaults(mod_prot_import_ui, "setup_import")
     api$defaults(function(id) buildProtImportFormatSpecificOptionsUi(lane$import_tool, shiny::NS(id)), "setup_import")
+    if (isTRUE(getOption("audit.raw"))) api$set(list(`setup_import-sanitize_names` = FALSE))
     api$upload("setup_import-search_results_standard", file.path(api$inputs$dir, lane$seed_file))
     api$upload("setup_import-fasta_file_standard", file.path(api$inputs$dir, lane$fasta_file))
     api$set(list(`setup_import-format_override` = lane$import_tool))

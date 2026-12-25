@@ -217,8 +217,8 @@ numbered <- function(scen, base, lane_dir, seed, ...) { auditProtLane(scen, base
 oldP <- function(n) { f <- auditLanes[[n]]$steps; auditLanes[[n]]$steps <- function(lane) { x <- f(lane); i <- which(vapply(x, `[[`, "", "id") == "norm"); append(x, list(auditStep("old_ids", "normalization", function(api) auditPut(api, auditNumericIds))), i - 1L) } }
 lanes$dia_num <- function(n) numbered(n, "prot_dia", "prot_dia", "report.tsv", bal(all8), c2, after = rerun)
 lanes$limpa_num <- function(n) numbered(n, "prot_dia_limpa", "prot_dia_limpa", "report.tsv", bal(all8), c2, qc = list(norm_method = "cyclicloess"))
-lanes$lfq_num <- function(n) numbered(n, "prot_lfq", "prot_lfq", "proteinGroups.txt", bal(all10), c2, after = rerun)
-lanes$lfq_old <- function(n) { numbered(n, "prot_lfq", "prot_lfq", "proteinGroups.txt", bal(all10), c2); oldP(n) }
+lanes$lfq_num <- function(n) numbered(n, "prot_lfq", "prot_lfq_maxquant", "proteinGroups.txt", bal(all10), c2, after = rerun)
+lanes$lfq_old <- function(n) { numbered(n, "prot_lfq", "prot_lfq_maxquant", "proteinGroups.txt", bal(all10), c2); oldP(n) }
 lanes$dia_old <- function(n) { numbered(n, "prot_dia", "prot_dia", "report.tsv", bal(all8), c2); oldP(n) }
 trxMore <- function(n, gone) { trxLane(n); f <- auditLanes[[n]]$steps
   auditLanes[[n]]$steps <- function(lane) { x <- f(lane); i <- which(vapply(x, `[[`, "", "id") == "qc_finalize"); s <- names(utils::read.delim(file.path(lane$audit_dir, "counts.tsv"), check.names = FALSE, nrows = 1))[-(1:2)]
@@ -250,6 +250,31 @@ for (k in c(1, 2, 3, 4, 10)) local({ k <- k
   lanes[[paste("gl_trxd", k, sep = "_")]] <<- function(n) { trxLane(n, design_id = "none"); auditShrink(n, k); glimAsk(n, "counts", c("Sera_vs_RPMI", "Late_vs_RPMI")) }
   lanes[[paste("gl_trxnone", k, sep = "_")]] <<- function(n) { trxLane(n, ruv = "skip"); auditShrink(n, k); glimAsk(n, "counts", c("Sera_vs_RPMI", "Late_vs_RPMI")) }
 })
+
+# ---- third round: sample names ----
+nameSets <- list(
+  nodigit = list(WT = c("plain", "control", "ctrl a", "mock", "base"), KO = c("treated", "treat", "treat b", "drug", "dosed")),
+  mixed = list(WT = c("plain", "s1", "s10", "s.1", "wt 2"), KO = c("s2", "KO", "s_2", "ko late", "x2")),
+  number = list(WT = c("1", "10", "2", "30", "4"), KO = c("3", "20", "11", "5", "100")))
+auditNamed <- function(scen, base, lane_dir, seed, set, raw, shape = "bal", after = NULL, qc = NULL, skip = "^$") {
+  names5 <- nameSets[[set]]; k <- if (grepl("dia", base)) 4L else 5L
+  old <- c(paste0("WT_", seq_len(k)), paste0("KO_", seq_len(k))); new <- c(names5$WT[seq_len(k)], names5$KO[seq_len(k)])
+  design <- if (shape == "bal") data.frame(sample = new, group = rep(c("WT", "KO"), each = k)) else
+    data.frame(sample = new, group = c(rep("WT", k), rep("KO", if (k == 4L) 2L else 3L), rep("RES", 2L)))
+  if (!raw) { map <- janitor::make_clean_names(new); design$sample <- map }
+  from <- normalizePath(testthat::test_path("..", "testdata", "e2e", lane_dir)); to <- file.path(tempdir(), paste0("name-", scen)); dir.create(to, showWarnings = FALSE)
+  file.copy(list.files(from, full.names = TRUE), to, overwrite = TRUE)
+  x <- readLines(file.path(to, seed)); for (i in seq_along(old)) x <- gsub(old[[i]], paste0("@", i, "@"), x, fixed = TRUE)
+  for (i in seq_along(new)) x <- gsub(paste0("@", i, "@"), new[[i]], x, fixed = TRUE)
+  writeLines(x, file.path(to, seed)); options(audit.raw = raw)
+  auditProtLane(scen, base, design, if (shape == "bal") c2 else c3, after = after, qc = qc, skip = skip); auditLanes[[scen]]$audit_dir <- to
+}
+dropOne <- function(dump) list(auditStep("drop", "da", function(api) auditPut(api, function(o) { s <- as.character(o@design_matrix[[o@sample_id]]); auditSubset(o, setdiff(s, s[[1L]])) })),
+  auditStep("press_drop", "da", function(api) { api$set(stats::setNames(list(8L), paste0(p, "run_da_analysis"))); api$set(stats::setNames(list(8L), paste0(p, "acknowledge_qvalue_warning"))) }), dump("dropped"))
+for (b in list(c("dia", "prot_dia", "prot_dia", "report.tsv"), c("limpa", "prot_dia_limpa", "prot_dia_limpa", "report.tsv"), c("lfq", "prot_lfq", "prot_lfq_maxquant", "proteinGroups.txt"),
+  c("fragpipe", "prot_lfq_fragpipe", "prot_lfq_fragpipe", "combined_protein.tsv"), c("tmt", "prot_tmt", "prot_tmt_pd", "pd_tmt_peptides.tsv")))
+  for (s in names(nameSets)) for (r in c(TRUE, FALSE)) for (sh in c("bal", "un")) local({ b <- b; s <- s; r <- r; sh <- sh
+    lanes[[paste("nm", b[[1]], s, if (r) "raw" else "clean", sh, sep = "_")]] <<- function(n) auditNamed(n, b[[2]], b[[3]], b[[4]], s, r, sh, after = if (sh == "bal") dropOne) })
 
 for (s in scen) local({
   name <- s
