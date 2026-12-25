@@ -1,0 +1,21 @@
+{
+  "requested_by": "ux-fix2 enrich lane: run-conditions tests on the code before them",
+  "label": "ux-fix2 enrich failfirst 8",
+  "package_commit": "123063528eb22d727fe00bad47947253bba2f146",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-enrich.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

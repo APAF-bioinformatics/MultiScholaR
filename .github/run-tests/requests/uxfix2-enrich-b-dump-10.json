@@ -1,0 +1,37 @@
+{
+  "requested_by": "ux-fix2 enrich lane: captures after the run-conditions merge, and the page at each normalisation step",
+  "label": "ux-fix2 enrich frozen dump 10",
+  "package_commit": "0c1273e7e624f03a2f0e6a9b5ae359406a9a2587",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/dump-frozen.R",
+      "args": [],
+      "env": {},
+      "out": "ux-out",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "tests/ux-capture/step-run.R",
+      "args": [],
+      "env": {},
+      "out": "ux-out",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
