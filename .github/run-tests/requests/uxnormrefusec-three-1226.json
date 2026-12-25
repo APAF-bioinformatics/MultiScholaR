@@ -1,0 +1,27 @@
+{
+ "requested_by": "UX normrefuse-c: KIT-261 after its repair, and the two app files that differed in round 51804127499",
+ "label": "uxnormrefusec-three-1226",
+ "package_commit": "21881681b0a57701345acd68fd5f7ea57e0ecd08",
+ "base_commit": "0287227bd0318adbd821c1ef370cb3e7458620b3",
+ "tools_ref": "21881681b0a57701345acd68fd5f7ea57e0ecd08",
+ "tests": [
+  "test-kit261-norm-run-button.R",
+  "test-ux-fix2-import-omics-app.R",
+  "test-e2e-ux-fix-model.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
