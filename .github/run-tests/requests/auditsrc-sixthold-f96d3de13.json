@@ -1,0 +1,26 @@
+{
+  "requested_by": "independent audit of ux-fix2-samplerole-c-1224: builder memory after import, reset and restore",
+  "label": "auditsrc-sixthold-f96d3de13",
+  "package_commit": "f96d3de13c4fb8376fde03619a70909867846a35",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-src-restore.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 110,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
