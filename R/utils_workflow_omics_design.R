@@ -1110,6 +1110,34 @@ reopenedDaFormula <- function(saved, savedTime, sourceDir) {
     list(formula = NULL, choice = list(session = saved, project = recorded))
 }
 
+#' The formula of a reopened proteomics session: the one last analysed or last saved, whichever is later. A project file
+#' rewritten from the Summary tab could hold the first export's configuration under a new time, so the formula the data
+#' itself records (`daAnalysisUI`, set by a run and by a formula-only design save) decides where the other records show
+#' it is the later one: `config.ini` agrees with it; or the file was rewritten from the Summary tab (`da_ui_params`); or
+#' `config.ini` records no save time (a project of an earlier version, which did not record a run there).
+#' @param session_data The session file's values.
+#' @param args The arguments of the session's data (`object@args`, or the saved state's metadata).
+#' @param sourceDir The project's source directory, or NULL.
+#' @return `list(formula, choice, session)`: as `reopenedDaFormula()`, and the session file's own formula.
+#' @noRd
+reopenedProtDaFormula <- function(session_data, args, sourceDir) {
+    ran <- args$daAnalysisUI$formula_string
+    object <- ran %||% args$deAnalysisParameters$formula_string
+    held <- session_data$config_list$deAnalysisParameters$formula_string
+    recorded <- readOmicsDesignFolderFormula(sourceDir)
+    same <- function(a, b) omicsDesignScalarString(a) && omicsDesignScalarString(b) &&
+        identical(gsub("\\s", "", a), gsub("\\s", "", b))
+    taken <- function(formula) list(formula = formula, choice = NULL, session = formula)
+    if (same(object, recorded)) return(taken(object))
+    stamped <- !is.null(readOmicsDaFormulaTime(sourceDir))
+    preferRan <- !is.null(ran) && (!is.null(session_data$da_ui_params) ||
+        (!stamped && (is.null(recorded) || same(recorded, held))))
+    if (preferRan && !stamped && same(recorded, held)) return(taken(ran))
+    saved <- if (preferRan) ran else held %||% object
+    if (is.null(saved) && is.null(recorded)) return(list(formula = NULL, choice = NULL, session = NULL))
+    c(reopenedDaFormula(saved, session_data$export_timestamp, sourceDir), list(session = saved))
+}
+
 #' Ask which of two model formulas to use: the dialog stays until one is chosen.
 #' @param input,session The module's.
 #' @param choice `list(session =, project =)`.

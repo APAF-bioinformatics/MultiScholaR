@@ -139,10 +139,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           loaded_args <- if (isSavedWorkflowReference(session_data$current_s4_object))
             readDIAStateMetadata(workflow_data$state_manager, session_data$current_s4_object)$data$slots$args else
             session_data$current_s4_object@args
-          # The session's configuration holds the formula in force when it was saved; the object may still hold the
-          # first design save's (a formula-only save, then a new normalisation).
           object_formula <- loaded_args$daAnalysisUI$formula_string %||% loaded_args$deAnalysisParameters$formula_string
-          saved_formula <- session_data$config_list$deAnalysisParameters$formula_string %||% object_formula
+          reopened <- reopenedProtDaFormula(session_data, loaded_args, source_dir)
+          saved_formula <- reopened$session
           if (!is.null(saved_formula)) {
               use_formula <- function(formula_from_s4) {
                 workflow_data$config_list <- setOmicsDesignFormula(shiny::isolate(workflow_data$config_list), formula_from_s4)
@@ -163,7 +162,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
                     type = "message", duration = 15)
                 }
               }
-              reopened <- reopenedDaFormula(saved_formula, session_data$export_timestamp, source_dir)
               if (is.null(reopened$choice)) {
                 use_formula(reopened$formula)
               } else {

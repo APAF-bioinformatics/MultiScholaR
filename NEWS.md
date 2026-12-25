@@ -2,6 +2,8 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Proteomics: a project saved from the Summary tab after the model formula was changed reopens with the formula last analysed or saved, also for files already saved that way.
+ * Differential analysis: a column name with a space no longer replaces the degrees of freedom with a parse error; `cut(age, 2)` or `I(age > 40)` is described as categories, and `age + log2(age)` names both uses. The transcriptomics page names unused configuration columns before normalisation too.
  * Design import: a folder saved from another kind of data (for example an RNA folder into a lipidomics project) is refused, naming both, before anything in the project changes. An older folder that records none is imported, and the app says what it could not check.
  * Design import: for a folder without `column_mapping.json` the app shows which columns it took from the tables, and refuses the folder when it finds no sample columns or no identifier column.
  * Design import: a file that cannot be read, or tables that do not fit the design, are refused in plain words that name the file. R's own message goes to the log.

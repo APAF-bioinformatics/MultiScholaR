@@ -777,3 +777,34 @@ test_that("a lipid or metabolite folder with no formula keeps the project's own 
   expect_length(said, 2L)
   expect_match(said[[1L]], "records no model formula", fixed = TRUE)
 })
+
+# A reopened proteomics session takes the formula last analysed or last saved. A file rewritten from the Summary tab can
+# hold the first export's configuration under a new time (`da_ui_params` marks such a file).
+test_that("a reopened proteomics session takes the formula run or saved last, not the first export's", {
+  first <- "~ 0 + group + batch"
+  last <- "~ 0 + group"
+  project <- function(formula, stamped) {
+    folder <- withr::local_tempdir(.local_envir = parent.frame())
+    ini::write.ini(list(deAnalysisParameters = list(formula_string = formula)), file.path(folder, "config.ini"))
+    if (stamped) stampOmicsDaFormulaTime(file.path(folder, "config.ini"), Sys.time() - 60)
+    folder
+  }
+  session <- function(held, run = FALSE) c(list(config_list = list(deAnalysisParameters = list(formula_string = held)),
+    export_timestamp = Sys.time()), if (run) list(da_ui_params = list(formula_string = last)))
+  ran <- list(daAnalysisUI = list(formula_string = last), deAnalysisParameters = list(formula_string = first))
+  saved_only <- list(deAnalysisParameters = list(formula_string = last))
+  cases <- list(
+    "run, then saved from Summary" = list(session(first, TRUE), ran, project(last, TRUE)),
+    "saved, then saved from Summary" = list(session(first), saved_only, project(last, TRUE)),
+    "an earlier version: run, then saved from Summary" = list(session(first, TRUE), ran, project(first, FALSE)),
+    "an earlier version: run, then exported" = list(session(first), ran, project(first, FALSE)),
+    "an earlier version, reopened and saved from Summary" = list(session(first), ran, project(first, FALSE)),
+    "normalised again after a saved formula" = list(session(last),
+      list(deAnalysisParameters = list(formula_string = first)), project(last, TRUE)))
+  for (name in names(cases)) {
+    case <- cases[[name]]
+    reopened <- reopenedProtDaFormula(case[[1L]], case[[2L]], case[[3L]])
+    expect_null(reopened$choice, info = name)
+    expect_identical(reopened$formula, last, info = name)
+  }
+})

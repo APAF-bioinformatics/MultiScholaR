@@ -222,3 +222,40 @@ test_that("reasons that end in a full stop are joined without one before the sem
   expect_identical(joinDaReasons(c("A was not tested: x.", "B was not tested: y.")),
     "A was not tested: x; B was not tested: y.")
 })
+
+test_that("a column with a space in its name keeps its degrees of freedom and is described", {
+  design <- .uxfm_design()
+  design[["Patient age"]] <- c(31, 44, 52, 38, 61, 47)
+  formula <- "~ 0 + group + `Patient age`"
+  record <- daModelResidualDf(design, formula)
+  expect_identical(record$status, "ok", info = record$reason)
+  expect_identical(record$residual_df, 3L)
+  expect_match(daPlannedColumnUseLines(design, formula), "'Patient age' is used as a number: the model fits",
+    fixed = TRUE)
+  expect_match(daPlannedColumnUseLines(design, "~ 0 + group + log2(`Patient age`)"),
+    "'Patient age' is used as a number, through log2(`Patient age`)", fixed = TRUE)
+})
+
+test_that("categories made from a number and a number used twice are described as the model has them", {
+  design <- .uxfm_design()
+  design$age <- c(31, 44, 52, 38, 61, 47)
+  for (form in c("cut(age, 2)", "I(age > 40)")) {
+    said <- daPlannedColumnUseLines(design, paste("~ 0 + group +", form))
+    expect_match(said, sprintf("'age' is used through %s in the model formula, as categories", form), fixed = TRUE)
+    expect_false(grepl("each number is its own level", said, fixed = TRUE), info = form)
+  }
+  expect_match(daPlannedColumnUseLines(design, "~ 0 + group + age + log2(age)"),
+    "'age' is used as a number, as it is and through log2(age)", fixed = TRUE)
+})
+
+test_that("unused configuration columns are named before the normalisation has made a model", {
+  bus <- shiny::reactiveValues(design_matrix = .uxfm_design(), state_manager = NULL,
+    config_list = list(deAnalysisParameters = list(formula_string = "~ 0 + group + Donor + age")))
+  shiny::testServer(function(input, output, session) {
+    registerOmicDaPreRunWarnings(output, bus, "transcriptomics", input, fitted = function(manager) NULL)
+  }, {
+    session$flushReact()
+    expect_match(output$da_residual_df_lines$html, "also names 'Donor', 'age'. This analysis does not use them",
+      fixed = TRUE)
+  })
+})

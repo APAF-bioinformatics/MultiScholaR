@@ -131,16 +131,18 @@ omicDaRuvAssociationTags <- function(lines) {
 }
 
 #' The line for a configuration formula that names columns the fitted model does not use, or none. DRAFT wording.
-#' @param configList The configuration. @param fitted The formula fitted, or NULL before it is known.
+#' @param configList The configuration. @param fitted The formula fitted, or NULL before the normalisation has made
+#' it: the columns other than the groups and the batch are then named.
 #' @noRd
 omicDaUnusedColumnsLine <- function(configList, fitted) {
-    if (is.null(fitted)) return(character())
+    before <- is.null(fitted)
+    if (before) fitted <- "~ 0 + group + batch"
     named <- tryCatch(all.vars(stats::as.formula(resolveOmicsDesignFormula(configList))), error = function(e) character())
     unused <- setdiff(named, all.vars(stats::as.formula(fitted)))
     if (!length(unused)) return(character())
     sprintf(paste("The model formula in the project's configuration also names %s. This analysis does not use %s:",
-        "it fits the model shown under Model."), paste(sprintf("'%s'", unused), collapse = ", "),
-        if (length(unused) > 1L) "them" else "it")
+        "%s."), paste(sprintf("'%s'", unused), collapse = ", "), if (length(unused) > 1L) "them" else "it",
+        if (before) "it builds its own model from the normalisation" else "it fits the model shown under Model")
 }
 
 #' The two warnings above the run button, for every omic that shows the differential analysis page.

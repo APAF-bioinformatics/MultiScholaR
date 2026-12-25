@@ -1877,6 +1877,9 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
     metadata$r6_current_state_name <- manager$current_state
     metadata$r6_state_history <- manager$state_history
     metadata$da_ui_params <- workflow$da_ui_params
+    # The first export's configuration is re-used: the formula is the one analysed or saved last, as the bus holds it.
+    metadata$config_list <- setOmicsDesignFormula(metadata$config_list,
+        shiny::isolate(workflow$config_list)$deAnalysisParameters$formula_string)
     metadata$export_timestamp <- Sys.time()
     # KIT-108 F104-01 (D5): a store exported before KIT-108 holds no template; it is filled as the report step resolves
     # it. A stored value is kept.

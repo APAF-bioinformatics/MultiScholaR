@@ -253,14 +253,22 @@ daResidualDfColumnUse <- function(record, design, formula, used = asOmicsDesignL
 daNumberColumnUse <- function(columns, used, formula) {
     frame <- stats::model.frame(formula, as.data.frame(used), na.action = stats::na.pass)
     variables <- names(frame)
-    reads <- lapply(variables, function(variable) all.vars(str2lang(variable)))
+    # the variables as the model's own terms hold them: a name with a space is not read back from its text
+    reads <- lapply(as.list(attr(attr(frame, "terms"), "variables"))[-1L], all.vars)
     lapply(columns, function(column) {
-        # a name that is not a syntactic R name is its own variable
-        of_column <- variables[variables == column | vapply(reads, function(read) column %in% read, NA)]
+        of_column <- variables[vapply(reads, function(read) column %in% read, NA)]
         as_number <- of_column[vapply(of_column, function(variable) is.numeric(frame[[variable]]), NA)]
-        form <- setdiff(as_number, c(column, paste0("`", column, "`")))
+        plain <- c(column, paste0("`", column, "`"))
+        form <- setdiff(as_number, plain)
+        direct <- length(form) > 0L && any(as_number %in% plain)
+        if (!length(as_number)) {
+            # `factor(plate)` is the column as labels; anything else (`cut(age, 2)`, `I(age > 40)`) makes its own groups
+            same <- unlist(lapply(c("factor", "as.factor", "as.character", "ordered", "as.ordered"),
+                function(wrapper) sprintf("%s(%s)", wrapper, plain)))
+            form <- setdiff(of_column, c(plain, same))
+        }
         c(list(column = column, use = if (length(as_number)) "number" else "labels"),
-            if (length(form)) list(form = paste(form, collapse = ", ")))
+            if (length(form)) list(form = paste(form, collapse = ", ")), if (direct) list(direct = TRUE))
     })
 }
 
@@ -306,8 +314,12 @@ daModelNoteLines <- function(entry) {
             if (length(repeated) > 1L) "" else "s", if (length(repeated) > 1L) "they were" else "it was")
     }
     c(left_out, vapply(entry$number_columns, function(item) {
-        if (!is.null(item$form)) {
-            sprintf("'%s' is used as a number, through %s in the model formula.", item$column, item$form)
+        if (!is.null(item$form) && identical(item$use, "labels")) {
+            sprintf("'%s' is used through %s in the model formula, as categories and not as a number.", item$column,
+                item$form)
+        } else if (!is.null(item$form)) {
+            sprintf("'%s' is used as a number, %sthrough %s in the model formula.", item$column,
+                if (isTRUE(item$direct)) "as it is and " else "", item$form)
         } else if (identical(item$use, "labels")) {
             sprintf("'%s' holds numbers and is used as labels: each number is its own level.", item$column)
         } else {
