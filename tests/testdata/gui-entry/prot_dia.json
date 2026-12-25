@@ -1,6 +1,6 @@
 {
   "lane": "prot_dia",
-  "source_sha": "3450af769440f4dfd8779effd7d7d3b1fe82faba",
+  "source_sha": "0c1273e7e624f03a2f0e6a9b5ae359406a9a2587",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
   "frozen": "2026-12-25",
@@ -4235,7 +4235,7 @@
         "proteomics_workflow-enrichment_analysis-clusterprofiler_summary_stats": "No clusterProfileR results available.",
         "proteomics_workflow-enrichment_analysis-contrasts_display": "No contrasts available.\nComplete differential expression\nanalysis first.",
         "proteomics_workflow-enrichment_analysis-download_enrichment_results": "<download>",
-        "proteomics_workflow-enrichment_analysis-enrichment_status": "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. On the Differential Expression tab, press 'Run DA Analysis'. Then come back to this tab and press 'Run Enrichment Analysis'.",
+        "proteomics_workflow-enrichment_analysis-enrichment_status": "There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off. First, on the Normalization tab, press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)'. After that, press 'Run DA Analysis' on the Differential Expression tab. Then come back to this tab and press 'Run Enrichment Analysis'.",
         "proteomics_workflow-enrichment_analysis-gprofiler_plot": "<req>",
         "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 0d4a07d6c799091f4ffb5599776586a0a562cb1b8ebe148b359df3930319390f",
         "proteomics_workflow-enrichment_analysis-gprofiler_summary_stats": "No gprofiler2 results available.",
