@@ -107,7 +107,7 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
         if (scenario == "undone") steps <- steps[!grepl(ux3_optional, names(steps))]
         analyses <- list(differential_abundance = list(model = model %||% list(model = if (kind == "trx") "edgeR_QL" else "limma",
             eBayes_trend = TRUE, eBayes_robust = TRUE, treat_applied = FALSE)))
-        if (!da) analyses <- NULL
+        if (!da || scenario == "stopped") analyses <- NULL
         if (scenario == "refused") {
             reason <- "the difference between KO and WT cannot be separated from the batch"
             line <- paste0("The comparison KO_vs_WT was not tested: ", reason, ".")
@@ -772,4 +772,44 @@ test_that("the protein count after RUV does not call factors in the model a batc
         expect_match(in_model, "Their uncorrected values were tested, with the factors in the model.", fixed = TRUE, info = kind)
         expect_no_match(in_model, "Following RUV-III batch correction", info = kind)
     }
+})
+
+test_that("the limpa report does not place a figure stage after a sample-correlation filter that was skipped", {
+    run <- function(skipped) {
+        steps <- ux3_steps("limpa")
+        at <- which(vapply(steps, function(step) identical(step$state, "correlation_filtered"), logical(1)))
+        steps[[at]]$outcomes$skipped <- skipped
+        steps$protein_dpc_quant$outcomes$engine <- "fastlimpadpc"
+        steps$ruv <- ux3_step("ruv_step", list(ruv_design = "groups_all_features", ruv_applied = TRUE, k = 1L, ruv_k = 1L,
+            ruv_mode = "covariates"))
+        steps$ruv$operation <- "protein_ruv_covariates"
+        paste(ux3_render("limpa", "all", steps = steps), collapse = " ")
+    }
+    applied <- run(FALSE)
+    skipped <- run(TRUE)
+    expect_match(applied, "Figure 1 shows four", fixed = TRUE)
+    expect_match(applied, "after the sample-correlation filter", fixed = TRUE)
+    expect_match(skipped, "Figure 1 shows four", fixed = TRUE)
+    expect_match(skipped, "filter was not applied", fixed = TRUE)
+    expect_no_match(skipped, "(after|before) the sample-correlation filter")
+})
+
+test_that("one factor in an assay is printed in the singular", {
+    text <- ux3_design_run("metab", 1L)
+    expect_match(text, "LCMS_Pos: 1 factor;", fixed = TRUE)
+    expect_no_match(text, "\\b1 factors\\b")
+})
+
+# A run that stops because every comparison is refused saves no differential analysis block, while a table of an earlier
+# run can still be in the results folder.
+for (kind in names(ux3_templates)) local({
+    kind <- kind
+    test_that(paste("a stopped run beside an earlier result table is reported as no result:", kind), {
+        skip_if_not(rmarkdown::pandoc_available())
+        lines <- ux3_render(kind, "stopped")
+        expect_true(length(lines) > 0L, info = paste(c(kind, attr(lines, "log")), collapse = "\n"))
+        text <- paste(lines, collapse = " ")
+        expect_match(text, "No differential analysis result is in this project", fixed = TRUE, info = kind)
+        for (claim in ux3_da_claims) expect_false(grepl(claim, text, perl = TRUE), info = paste(kind, "has", claim))
+    })
 })

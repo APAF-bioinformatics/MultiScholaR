@@ -368,17 +368,18 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
     copied <- shiny::withProgress(message = "Copying files to publication directory...",
         copyWorkflowSummaryResults(config, workflowData, projectDirs, omicType, label, description,
             argsSaved = values$workflow_args_saved, notify = omicSummaryNotify))
+    retired <- omicSummaryRetireReport(output, values)
     if (!is.null(copied$error)) {
         # An earlier copy of this session does not stand for this one: the report is asked for after a copy that works.
         values$files_copied <- FALSE
-        output$copy_status <- shiny::renderText(paste("Error:", copied$error))
+        output$copy_status <- shiny::renderText(paste(c(paste("Error:", copied$error), retired), collapse = "\n"))
         return(invisible(copied))
     }
     values$files_copied <- TRUE
     values$files_copied_status <- omicSummaryCopyStatusWord(copied)
     # What the copy lacks because it was never made, which is not a failed file.
-    status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType)),
-        collapse = "\n")
+    status <- paste(c(omicSummaryCopyStatusText(copied), workflowSummaryNotMadeText(projectDirs[[omicType]], omicType),
+        retired), collapse = "\n")
     output$copy_status <- shiny::renderText(status)
     saved <- omicSummaryArgsSaved(values, workflowData, projectDirs[[omicType]])
     output$session_summary <- shiny::renderText({
@@ -390,6 +391,20 @@ omicSummaryCopy <- function(output, values, label, description, projectDirs, omi
         )
     })
     invisible(copied)
+}
+
+#' A report made before a copy belongs to what that copy replaces: the copy moves the publication directory to a backup
+#' folder, and may follow a new analysis. Its download button goes, and the copy status asks for the report again.
+#' @return NULL without an earlier report; else one line for the copy status.
+#' @noRd
+omicSummaryRetireReport <- function(output, values) {
+    path <- values$report_path
+    if (is.null(path)) return(NULL)
+    values$report_path <- NULL
+    output$report_ready <- shiny::reactive({ FALSE })
+    shiny::outputOptions(output, "report_ready", suspendWhenHidden = FALSE)
+    paste0(if (!file.exists(path)) "The report made before this copy is now in the backup folder of the earlier results. ",
+        "Generate the report again.")
 }
 
 #' KIT-339 (T05): the files that could not be copied, counted and named (DRAFT wording).
