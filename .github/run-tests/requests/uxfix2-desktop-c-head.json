@@ -1,0 +1,35 @@
+{
+  "requested_by": "UX round two, desktop lane: re-audit items",
+  "label": "uxfix2-desktop-c-head",
+  "package_commit": "2d29b4ace31fefe7ca674e882f547f6707eb86d9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-desktop.R",
+    "test-e2e-browser-harness.R",
+    "test-app-shell-shared.R",
+    "test-kit351-save-design-session.R",
+    "test-kit373-setup-busy.R",
+    "test-kit374-path-warning.R",
+    "test-ux-fix-import-1222.R",
+    "test-ux-fix2-shell.R",
+    "test-kit234-workbooks-withdrawn.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-e2e-test-mode-integration.R": 120,
+    "test-prot-norm-core.R": 120
+  },
+  "extra_packages": [
+    "chromote",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
