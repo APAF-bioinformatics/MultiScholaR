@@ -247,6 +247,7 @@ for (k in c(1, 2, 3, 4, 10)) local({ k <- k
   for (o in c("lipidomics", "metabolomics")) for (m in c("none", "cyclicloess")) local({ omic <- o; meth <- m
     lanes[[paste("glgap", substr(omic, 1, 5), meth, k, sep = "_")]] <<- function(n) { wideLane(n, omic, "text", norm = meth); auditShrink(n, k, TRUE); glimAsk(n, c("LCMS_Pos", "LCMS_Neg"), c("KO_vs_WT", "RES_vs_WT")) } })
   lanes[[paste("gl_trx", k, sep = "_")]] <<- function(n) { trxLane(n); auditShrink(n, k); glimAsk(n, "counts", c("Sera_vs_RPMI", "Late_vs_RPMI")) }
+  lanes[[paste("gl_trxd", k, sep = "_")]] <<- function(n) { trxLane(n, design_id = "none"); auditShrink(n, k); glimAsk(n, "counts", c("Sera_vs_RPMI", "Late_vs_RPMI")) }
   lanes[[paste("gl_trxnone", k, sep = "_")]] <<- function(n) { trxLane(n, ruv = "skip"); auditShrink(n, k); glimAsk(n, "counts", c("Sera_vs_RPMI", "Late_vs_RPMI")) }
 })
 
