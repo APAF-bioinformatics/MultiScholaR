@@ -1,0 +1,12 @@
+{
+  "requested_by": "Re-check of the session repairs: a second load with a combined figure present; synthetic data",
+  "label": "auc4-twice",
+  "package_commit": "0c36623f47720d173f29ba9887520e55775b1934",
+  "base_commit": "none",
+  "tests": [
+    "test-zz10-twice.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "check": false
+}
