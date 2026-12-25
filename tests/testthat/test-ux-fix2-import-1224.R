@@ -541,3 +541,26 @@ test_that("re-audit: the Design page is left as it is while the organism window 
   run()
   expect_identical(built, 2L)
 })
+
+test_that("merge: the duplicate refusal names every collision as the headings say it, in plain advice", {
+  headings <- c("Abundance: F1: 126, K1", "Abundance: F2: 126, K1")
+  path <- tempfile("same-channel-", fileext = ".txt")
+  writeLines(c(paste(c("Accession", headings), collapse = "\t"), "P1\t1\t2"), path)
+  message <- conditionMessage(tryCatch(importProteomeDiscovererTMTData(path, repeated_plexes = "different_samples"),
+    error = identity))
+  expect_identical(message, paste0("Two or more columns have the same channel and sample name: 126, K1 (F1, F2). ",
+    "If they are the same sample measured several times, combine them in Proteome Discoverer and export the table ",
+    "again. If they are different samples, give them different names there."))
+
+  # Without F numbers nothing is put in brackets; a column without one beside an F number is said.
+  expect_match(pdTmtDuplicateText(c("Abundance: 126, K1", "Abundance.126_K1"), rep("126_K1", 2L), rep(NA, 2L)),
+    "sample name: 126, K1. If they are", fixed = TRUE)
+  expect_match(pdTmtDuplicateText(c("Abundance: F1: 126, K1", "Abundance.126_K1"), rep("126_K1", 2L), c("F1", NA)),
+    "126, K1 (F1, a column without an F number). ", fixed = TRUE)
+
+  # A long list is cut after five, with the number that is not listed.
+  channels <- c("126", "127N", "127C", "128N", "128C", "129N", "129C")
+  many <- sprintf("Abundance: F%d: %s, S", rep(1:2, each = 7L), rep(channels, 2L))
+  expect_match(pdTmtDuplicateText(many, rep(paste0(channels, "_S"), 2L), rep(c("F1", "F2"), each = 7L)),
+    "128C, S (F1, F2); and 2 more. If they are", fixed = TRUE)
+})
