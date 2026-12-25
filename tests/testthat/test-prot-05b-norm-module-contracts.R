@@ -2737,8 +2737,11 @@ test_that("runProtNormExportObserver sequences prereq check and export success p
   expect_equal(calls$export$sourceDir, "/tmp/source")
   expect_null(calls$notify)
   expect_match(notification$message, "filtered_session_data_test.rds", fixed = TRUE)
+  expect_match(notification$message, "In the folder /tmp/source;", fixed = TRUE)
+  expect_match(notification$message, "Load Filtered Session", fixed = TRUE)
   expect_equal(notification$type, "message")
-  expect_equal(notification$duration, 10)
+  # The notice stays on the page: it says where the session file is.
+  expect_null(notification$duration)
   expect_true(any(grepl("COMPLETED SUCCESSFULLY", messages, fixed = TRUE)))
   expect_equal(result$exportArtifacts$sessionFilename, "filtered_session_data_test.rds")
 })

@@ -35,9 +35,22 @@ workflowOmicsInProcessVolcanoPageFactory <- function(binding, manager, experimen
             list(contrast = selected_contrast, assay = selected_assay, qvalue = as.numeric(da_q_val_thresh)), experiment_paths)
         if (!is.null(display$message)) stop(display$message, call. = FALSE)
         if (is.null(display$page)) return(NULL)
-        htmltools::tags$iframe(srcdoc = rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, display$page)$bytes),
+        htmltools::tags$iframe(srcdoc = daVolcanoPageDocument(rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, display$page)$bytes)),
             style = "width:100%;height:820px;border:0;", title = paste("Interactive volcano", selected_contrast))
     }
+}
+
+#' Read a saved session file; a file R cannot read is refused in plain words instead of `readRDS`'s "unknown input
+#' format".
+#' @param path The file.
+#' @param refusal The sentence shown.
+#' @return The file's object.
+#' @noRd
+readSavedSessionFile <- function(path, refusal) {
+    tryCatch(readRDS(path), error = function(e) {
+        logger::log_warn(logger::skip_formatter(paste("Session file not readable:", path, conditionMessage(e))))
+        rlang::abort(refusal, class = "saved_session_unreadable")
+    })
 }
 
 #' The DA tab's session load (lipid's mod_lipid_da_session_helpers.R:1-690 and metab's mod_metab_da_observer_helpers.R
@@ -71,7 +84,8 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
     tryCatch({
         # KIT-071: the owner's own export reopens the owner (the head's state, no file read); any other file is read.
         session_data <- resolveWorkflowOmicsOwnedSession(workflow_data$state_manager, path)
-        if (is.null(session_data)) session_data <- readRDS(path)
+        if (is.null(session_data)) session_data <- readSavedSessionFile(path, paste("the saved session file could not be",
+            "read. On the Normalization tab, press 'Export Normalized Data' again, then load it."))
         logger::log_info(sprintf("   Loaded session from: %s", path))
         object <- session_data$current_s4_object
         assay_names <- session_data$assay_names

@@ -301,6 +301,10 @@ setupModalUi <- function(label, project_dir) {
           id = "new_folder_help",
           "MultiScholaR creates a new folder, named with the experiment label, inside the folder you choose. You do not need to create it."
         ),
+        # G6-11 (DRAFT)
+        shiny::p(
+          "Choose a folder on this computer's own disk. USB drives, network folders and synchronised folders (OneDrive, Dropbox) can make steps fail."
+        ),
         shiny::h4("Use the folder of an earlier project"),
         shiny::fluidRow(
           shiny::column(
@@ -421,18 +425,118 @@ windowsLongPathsEnabled <- function(readFn = function() {
   isTRUE(length(value) == 1L && !is.na(value) && suppressWarnings(as.numeric(value)) == 1)
 }
 
-#' KIT-374. The default "Directory Path". On Windows it is `<profile>/MultiScholaR`: a short folder the user can always
-#' create, outside the OneDrive-redirected Documents folder that `~` means to R on Windows. An empty profile path, and any
-#' other system, keep `normalizePath("~")`.
+#' KIT-374. The default "Directory Path": `<profile>/MultiScholaR`, a short folder the user can always create; on Windows
+#' outside the OneDrive-redirected Documents folder that `~` means to R there, and on Linux not the bare home folder
+#' (G6-11). An empty profile path keeps `normalizePath("~")`.
 #' @param windows Whether the Windows rules apply.
 #' @param home The user's profile folder.
 #' @noRd
 setupDefaultProjectDir <- function(windows = setupOnWindows(), home = fs::path_home()) {
   home <- as.character(home)
-  if (windows && length(home) == 1L && !is.na(home) && nzchar(home)) {
-    return(file.path(gsub("\\\\", "/", home), "MultiScholaR"))
+  if (length(home) == 1L && !is.na(home) && nzchar(home)) {
+    if (windows) home <- gsub("\\\\", "/", home)
+    return(file.path(home, "MultiScholaR"))
   }
   normalizePath("~", winslash = "/")
+}
+
+#' G6-11. Runs a check inside a folder of its own in a project folder, and removes that folder again.
+#' @param folder An existing folder.
+#' @param check Function of the probe folder.
+#' @return What `check` returns, or NA when the probe folder cannot be made.
+#' @noRd
+setupProbeFolder <- function(folder, check) {
+  probe <- file.path(folder, ".multischolar-check")
+  suppressWarnings(dir.create(probe))
+  if (!dir.exists(probe)) return(NA)
+  on.exit(unlink(probe, recursive = TRUE, force = TRUE))
+  unlink(file.path(probe, c("a", "b", "lock")))
+  check(probe)
+}
+
+#' G6-11. Whether a file can be locked, tried in a process of its own: a network folder that refuses the lock keeps the
+#' file open until its process ends, and the probe folder could not be removed.
+#' @param path The lock file.
+#' @param runFn The runner (tests pass a stub).
+#' @return FALSE when the lock was refused; TRUE when it was taken or could not be tried.
+#' @noRd
+setupLockWorks <- function(path, runFn = processx::run) {
+  code <- paste("lock <- tryCatch(filelock::lock(commandArgs(TRUE)[[1L]], timeout = 0), error = function(e) NULL);",
+    "quit(status = if (is.null(lock)) 3L else 0L)")
+  result <- tryCatch(runFn(file.path(R.home("bin"), "Rscript"), c("--vanilla", "-e", code, path),
+    env = backgroundTaskEnvironment(), error_on_status = FALSE, timeout = 30), error = function(error) NULL)
+  !identical(result$status, 3L)
+}
+
+#' G6-11. Why a new proteomics project cannot be made in a folder: files cannot be written there, or cannot be locked,
+#' which running a step needs. A plain test write succeeds on a folder that refuses the lock, so the lock is tried.
+#' @param folder An existing folder.
+#' @param lockFn Whether a file can be locked (an argument, so that tests can make it fail).
+#' @return NULL, or why the folder cannot be used.
+#' @noRd
+setupFolderProblem <- function(folder, lockFn = setupLockWorks) {
+  result <- setupProbeFolder(folder, function(probe) {
+    if (!tryCatch({
+      writeLines("MultiScholaR folder check", file.path(probe, "a"))
+      TRUE
+    }, error = function(e) FALSE, warning = function(w) FALSE)) return("files cannot be written in it")
+    if (!isTRUE(lockFn(file.path(probe, "lock")))) {
+      return("files in it cannot be locked, which running a step needs (network folders often cannot)")
+    }
+    ""
+  })
+  if (is.na(result)) return("files cannot be created in it")
+  if (nzchar(result)) result else NULL
+}
+
+#' G6-11. Whether a folder's disk has hard links, which publishing the tables of a DIA import needs (fastduckdb).
+#' exFAT and FAT32 disks have none.
+#' @param folder An existing folder.
+#' @param linkFn The operation (an argument, so that tests can make it fail).
+#' @return FALSE when a link could not be made in a folder that takes files; TRUE otherwise.
+#' @noRd
+setupFolderHasHardLinks <- function(folder, linkFn = file.link) {
+  result <- setupProbeFolder(folder, function(probe) {
+    source <- file.path(probe, "a")
+    if (!tryCatch({
+      writeLines("MultiScholaR folder check", source)
+      TRUE
+    }, error = function(e) FALSE, warning = function(w) FALSE)) return(TRUE)
+    isTRUE(tryCatch(suppressWarnings(linkFn(source, file.path(probe, "b"))), error = function(e) FALSE))
+  })
+  !identical(result, FALSE)
+}
+
+#' G6-11. What Continue says about an analysis's project folder. A folder that refuses the file lock cannot run any omic
+#' (seen on a Windows network share: each omic's server failed to start), so a new project there is not made and an
+#' existing one is not opened. An existing project with another problem opens with a warning; its own folder is judged,
+#' a new one by the folder it will be made in.
+#' @param project_dir The folder chosen.
+#' @param base_dir The project's folder.
+#' @param problemFn,linksFn The two checks (arguments, so that tests can make them fail).
+#' @return `list(refusal, warnings)`: a refusal for Continue (or NULL), and what to warn about.
+#' @noRd
+setupFolderVerdict <- function(project_dir, base_dir, problemFn = setupFolderProblem,
+                               linksFn = setupFolderHasHardLinks) {
+  existing <- dir.exists(base_dir)
+  folder <- if (existing) base_dir else project_dir
+  problem <- problemFn(folder)
+  if (!is.null(problem) && existing && grepl("cannot be locked", problem, fixed = TRUE)) {
+    return(list(refusal = paste0("MultiScholaR cannot open this project here: files in its folder cannot be locked, which ",
+      "MultiScholaR needs (network folders often cannot). Copy the project to this computer's own disk and open it ",
+      "there."), warnings = character()))
+  }
+  if (!is.null(problem) && !existing) {
+    return(list(refusal = paste0("MultiScholaR cannot work in this folder: ", problem,
+      ". Choose a folder on this computer's own disk."), warnings = character()))
+  }
+  list(refusal = NULL, warnings = c(
+    lock = if (!is.null(problem)) paste0("This project's folder may not work: ", problem,
+      ". If a step fails, copy the project to this computer's own disk."),
+    links = if (!isTRUE(linksFn(folder))) paste("This disk cannot create hard links (USB drives in exFAT or FAT32 format, and",
+      "some network folders): new DIA and DIA with limpa imports do not work on it. LFQ and TMT imports run. An",
+      "exported DIA session can be loaded and analysed here, but peptide quality control does not work. For DIA",
+      "data, copy the project to this computer's own disk, or make a new one there.")))
 }
 
 #' KIT-374. Create a folder (a function, so tests can make it fail).
@@ -525,6 +629,7 @@ app_server <- function(input, output, session) {
     initialized_omics = character(), # Track which modules have been spun up
     reopened = FALSE # G1-35: the project folder was opened with "Use Existing Project"
   )
+  registerDesktopState(session, values) # G1-36: what the desktop window asks about before it closes
 
   # KIT-373: when each setup started, so the log (the file testers send) shows where the time goes after "Continue".
   # The logger stamps whole seconds, so each line also carries the seconds since Continue to 0.1 s.
@@ -811,7 +916,7 @@ app_server <- function(input, output, session) {
     on_windows <- setupOnWindows()
     default_dir <- setupDefaultProjectDir(windows = on_windows)
     path_key <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
-    is_default_dir <- on_windows && identical(path_key(project_dir), path_key(default_dir))
+    is_default_dir <- identical(path_key(project_dir), path_key(default_dir))
     if (is_default_dir && !dir.exists(project_dir) && !setupCreateFolder(project_dir)) {
       showFolderProblem(setupDefaultFolderFailedText(project_dir))
       return()
@@ -821,6 +926,17 @@ app_server <- function(input, output, session) {
     if (!dir.exists(project_dir)) {
       showFolderProblem(paste0("The folder ", project_dir,
         " does not exist. Choose an existing folder with Browse, or correct the path."))
+      return()
+    }
+
+    # G6-11: a project that cannot run is refused before any work is done. Every omic locks files in its project; only
+    # proteomics (DIA) needs hard links. Integration has not been tried on such a folder and is not judged.
+    folder_verdict <- if (any(c("proteomics", "lipidomics", "metabolomics", "transcriptomics") %in% values$selected_omics)) {
+      setupFolderVerdict(project_dir, file.path(project_dir, label),
+        linksFn = if ("proteomics" %in% values$selected_omics) setupFolderHasHardLinks else function(folder) TRUE)
+    }
+    if (!is.null(folder_verdict$refusal)) {
+      showFolderProblem(folder_verdict$refusal)
       return()
     }
 
@@ -881,6 +997,11 @@ app_server <- function(input, output, session) {
       removeModal()
       # Using a reactiveVal to trigger the setup process
       setup_action("create_new")
+    }
+    # G6-11: after the question about an existing project, so that it comes first.
+    for (name in names(folder_verdict$warnings)) {
+      showNotification(folder_verdict$warnings[[name]], type = "warning", duration = NULL,
+        id = paste0("setup_folder_", name))
     }
   })
 

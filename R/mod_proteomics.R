@@ -127,6 +127,7 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
   shiny::observeEvent(input$save_peptide_checkpoint, {
     tryCatch({
       published <- saveDIAPeptideCheckpoint(workflow_data, session, experiment_paths)
+      markSessionExported(workflow_data, session) # G1-36: the checkpoint opens this work again
       checkpoint_status(paste("Checkpoint saved:", published$archive_path))
     }, error = function(error) {
       checkpoint_status(paste("Checkpoint save failed:", conditionMessage(error)))
@@ -148,6 +149,7 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
       status$design_matrix <- "complete"
       status$quality_control <- "in_progress"
       workflow_data$tab_status <- status
+      markSessionExported(workflow_data, session) # the opened work is the file's
       shiny::updateTabsetPanel(session, "workflow_tabs", selected = "qc")
       checkpoint_status(paste("Checkpoint opened:", state))
     }, error = function(error) {

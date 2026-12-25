@@ -100,6 +100,8 @@ app_ui <- function(request) {
         shiny::tags$script(shiny::HTML(workflowPeptideSampleAckScript())),
         # KIT-351: a visible notice above Shiny's grey overlay when the connection is lost.
         shiny::tags$script(shiny::HTML(disconnectNoticeScript())),
+        # G1-36: what the desktop window asks about before it closes.
+        shiny::tags$script(shiny::HTML(desktopShellScript())),
         # KIT-382: Browse opens the system's own file or folder window in the desktop app (window.msrShell).
         shiny::tags$script(shiny::HTML(chooserShellScript()))
       ),
@@ -887,7 +889,7 @@ app_ui <- function(request) {
       function toggleDarkMode() {
         document.body.classList.toggle('dark-mode');
         var isDark = document.body.classList.contains('dark-mode');
-        localStorage.setItem('darkMode', isDark ? 'true' : 'false');
+        saveDarkMode(isDark);
         // Update icon
         var icon = document.querySelector('#dark_mode_toggle i');
         if (icon) {
@@ -895,15 +897,23 @@ app_ui <- function(request) {
         }
       }
 
+      // G6-07: a cookie, because the desktop app's address (the port) changes at each start and localStorage
+      // belongs to one address. Cookies are shared by every port of one host.
+      function saveDarkMode(isDark) {
+        localStorage.setItem('darkMode', isDark ? 'true' : 'false');
+        document.cookie = 'msrDarkMode=' + (isDark ? 'true' : 'false') + '; max-age=31536000; path=/; SameSite=Strict';
+      }
+
       // Apply saved preference on page load
       document.addEventListener('DOMContentLoaded', function() {
-        var savedMode = localStorage.getItem('darkMode');
+        var cookie = document.cookie.match(/(?:^|; )msrDarkMode=(true|false)/);
+        var savedMode = cookie ? cookie[1] : localStorage.getItem('darkMode');
         // Default to dark mode if no preference saved (user prefers dark)
         if (savedMode === 'true' || savedMode === null) {
           document.body.classList.add('dark-mode');
           var icon = document.querySelector('#dark_mode_toggle i');
           if (icon) icon.className = 'fa fa-sun';
-          if (savedMode === null) localStorage.setItem('darkMode', 'true');
+          if (savedMode === null) saveDarkMode(true);
         }
       });
 

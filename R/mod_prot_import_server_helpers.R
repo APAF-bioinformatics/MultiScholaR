@@ -387,6 +387,13 @@ registerProtImportObservers <- function(
       return(invisible(NULL))
     }
 
+    # G6-11: a DIA import publishes its tables with hard links; refused here, before anything is read or written.
+    if (protImportNeedsHardLinks(format, input$dia_route, experimentPaths$source_dir)) {
+      showNotificationFn(PROT_IMPORT_NO_HARD_LINKS_TEXT, type = "error", duration = NULL)
+      return(invisible(NULL))
+    }
+    clearProtHardLinkWarning(format, input$dia_route, session)
+
     if (identical(format, "pd_tmt") && is.null(unreadChannels) && is.null(repeatedPlexes)) {
       channels <- tryCatch(inspectChannelsFn(search_results_path), error = function(e) NULL)
       if (!is.null(channels) && (channels$can_drop || channels$can_keep)) {
@@ -658,6 +665,32 @@ registerProtImportObservers <- function(
   })
 
   invisible(TRUE)
+}
+
+# DRAFT wording for the owner. The project's folder is fixed once the analysis has started (KIT-351), hence the restart.
+PROT_IMPORT_NO_HARD_LINKS_TEXT <- paste("MultiScholaR cannot import DIA data into this project, because its disk",
+  "cannot create hard links (USB drives in exFAT or FAT32 format): nothing was imported. Close MultiScholaR, start it",
+  "again and make a new project on this computer's own disk.")
+
+#' G6-11. Take away the setup warning about hard links once an import that needs none is started.
+#' @noRd
+clearProtHardLinkWarning <- function(format, dia_route, session) {
+  type <- workflowTypeForImportFormat(format, dia_route = dia_route %||% "DIA")
+  if (!isTRUE(type %in% c("DIA", "DIA_LIMPA")) && is.function(session$sendNotification)) {
+    shiny::removeNotification("setup_folder_links", session = session)
+  }
+  invisible(NULL)
+}
+
+#' G6-11. Whether an import is a DIA import into a project whose disk cannot publish its tables.
+#' @param format Detected import format.
+#' @param dia_route The DIA route chosen.
+#' @param folder The project's source folder, or NULL.
+#' @param linksFn The check (an argument, so that tests can make it fail).
+#' @noRd
+protImportNeedsHardLinks <- function(format, dia_route, folder, linksFn = setupFolderHasHardLinks) {
+  type <- workflowTypeForImportFormat(format, dia_route = dia_route %||% "DIA")
+  type %in% c("DIA", "DIA_LIMPA") && length(folder) == 1L && dir.exists(folder) && !isTRUE(linksFn(folder))
 }
 
 #' The roll-up options the confirmation box shows, as the reader takes them (KIT-302).

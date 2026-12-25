@@ -700,6 +700,7 @@ jobs:
           node --test packaging/electron/choose-path.test.js || status=1
           # N1: run by the application's Electron, whose fs.rmSync differs from Node's.
           (cd packaging/electron && ELECTRON_RUN_AS_NODE=1 npx --no-install electron temp-folder.test.js) || status=1
+          node --test packaging/electron/messages.test.js || status=1
           lifecycle_pass "test setting off" "" off "" --expect-package-commit "${MSR_PACKAGE_COMMIT:-}" --fault-cases --dialog-cases || status=1
           lifecycle_pass "test setting on" 1 on "" || status=1
           lifecycle_pass "test setting off, ELECTRON_RUN_AS_NODE=1" "" off 1 --expect-run-as-node-variable 1 || status=1

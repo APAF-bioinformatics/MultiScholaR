@@ -347,6 +347,7 @@ Collate:
     'utils_test_mode.R'
     'utils_chooser_paths.R'
     'utils_workflow_restart.R'
+    'utils_desktop_shell.R'
     'utils_workflow_state.R'
     'utils_workflow_saved_entities.R'
     'utils_workflow_execution.R'
