@@ -385,11 +385,12 @@ guiEntryOutputValue <- function(value, roots, name = NULL) {
 #' KIT-101 revision 2.2 (F-13): the store's raw file count varied by one to three between runs (files the store stages
 #' and releases); the store is now captured as its committed entries only, an entity directory with its `commit.json`,
 #' counted per masked entity path (store and request ids masked), so the capture is a deterministic list.
-guiEntryArtifacts <- function(base_dir, roots) {
+#' @param keep_identity TRUE for a lipidomics or metabolomics capture rooted below the omic's own folder.
+guiEntryArtifacts <- function(base_dir, roots, keep_identity = FALSE) {
   files <- sort(list.files(base_dir, recursive = TRUE, all.files = TRUE, no.. = TRUE))
   # VAL-1254: the file that says which project a folder is. The lipidomics and metabolomics oracles hold it; the
   # proteomics and transcriptomics oracles were frozen before those routes wrote it.
-  files <- files[basename(files) != "session_project_id.txt" | grepl("(^|/)(lipidomics|metabolomics)/", files)]
+  files <- files[keep_identity | basename(files) != "session_project_id.txt" | grepl("(^|/)(lipidomics|metabolomics)/", files)]
   store <- grepl("(^|/)\\.multischolar(/|$)|(^|/)\\.workflow|\\.duckdb|\\.qs2$|\\.wal$", files)
   commits <- grep("(^|/)\\.workflow-entities/entities/[^/]+/commit\\.json$", files[store], value = TRUE)
   # F-22: a store or request id's whole random suffix is masked (a hex run shorter than 10 escaped the text mask).

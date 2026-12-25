@@ -379,7 +379,7 @@ omicNormDrive <- function(omic, steps) {
             encoded <- stats::setNames(vapply(pngs, base64enc::base64encode, ""), basename(pngs))
             out_names <- sub("^norm-", "", sort(names(session$.__enclos_env__$private$outs)))
             others <- setdiff(out_names[!grepl("^(final_qc_plot|cancor_plot_)", out_names)], c(omicNormImageIds, omicNormLabelIds))
-            files <- names(guiEntryArtifacts(source_dir, root))
+            files <- names(guiEntryArtifacts(source_dir, root, keep_identity = omic %in% c("lipid", "metab")))
             record <- list(
                 history = as.character(manager$getHistory()),
                 tab_status = vapply(workflow$tab_status, as.character, ""),

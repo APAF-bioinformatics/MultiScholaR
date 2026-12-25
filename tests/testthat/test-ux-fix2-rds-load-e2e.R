@@ -3,13 +3,14 @@ library(testthat)
 # VAL-1254, re-audit of the `.rds` route, in the real app with the shipped report template: project A runs the journey and
 # the report; a new, empty project B loads A's `.rds`, runs the differential analysis and the report; A, reopened, loads
 # its own `.rds`; B loads A's `.rds` again. The tables, the settings the export records and what the report says must be
-# those without a load.
+# those without a load. A new import after a load is another analysis: its report and study_parameters.txt are those of
+# the same analysis made without a load.
 
 .rds_text <- function(driver, selector) as.character(driver$get_js(sprintf(
   "Array.from(document.querySelectorAll(%s)).map(function(e){return e.innerText;}).join('\\n')",
   jsonlite::toJSON(selector, auto_unbox = TRUE))))
 
-.rds_journey <- function(omic, lane_id, ruv) {
+.rds_journey <- function(omic, lane_id, ruv, reimport = FALSE) {
   skip_if_no_e2e_browser()
   testthat::skip_if_not_installed("officer")
   if (ruv) withr::local_envvar(MULTISCHOLAR_E2E_RUV_PANEL = "1")
@@ -28,7 +29,10 @@ library(testthat)
   tag <- paste0(prefix, if (ruv) "-ruv")
   root <- file.path(tempdir(), paste0("E2E-RDS-", tag, "-", Sys.getpid()))
   dir.create(root, recursive = TRUE, showWarnings = FALSE)
-  labels <- c(a = paste0("RDS-", tag, "-a"), b = paste0("RDS-", tag, "-b"))
+  if (reimport) tag <- paste0(tag, "-new")
+  labels <- c(a = paste0("RDS-", tag, "-a"), b = paste0("RDS-", tag, "-b"), n = paste0("RDS-", tag, "-n"),
+    m = paste0("RDS-", tag, "-m"))
+  plain <- normalise
   paths <- lapply(labels, function(label) project_paths(root, label))
   if (ruv) {
     normalise <- function(driver, timeout) {
@@ -69,11 +73,13 @@ library(testthat)
     lines <- trimws(body$text[!is.na(body$text) & nzchar(trimws(body$text))])
     lines <- gsub(paste(labels, collapse = "|"), "<project>", lines)
     lines <- gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>", lines)
-    p <- paths[[if (identical(label, labels[["a"]])) "a" else "b"]]
+    p <- paths[[names(labels)[labels == label]]]
     files <- list.files(p$da_output_dir, pattern = "[.]tsv$", recursive = TRUE)
     parameters <- readLines(file.path(p$source_dir, "study_parameters.txt"), warn = FALSE)
     list(lines = gsub("/[^ ]*/", "<dir>/", lines), tables = stats::setNames(unname(tools::md5sum(file.path(p$da_output_dir, files))), files),
-      ruv = grep("RUV|nwanted", parameters, value = TRUE))
+      ruv = grep("RUV|nwanted", parameters, value = TRUE),
+      parameters = gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>",
+        gsub("/[^ ]*/", "<dir>/", gsub(paste(labels, collapse = "|"), "<project>", parameters))))
   }
   # Choose a file, press Load and answer the question.
   load_rds <- function(driver, file) {
@@ -135,6 +141,81 @@ library(testthat)
     value <- readRDS(file.path(p$source_dir, paste0(prefix, "_filtered_session_data_latest.rds")))
     value[c("normalization_method", "itsd_applied", "itsd_aggregation", "ruv_mode", "log_offset", "correlation_threshold",
       "ruv_grouping_variable")]
+  }
+
+  # Import, design, quality control and normalisation in an open window.
+  analyse <- function(driver, normalise) {
+    e2e_switch_workflow_tab(driver, omic, "import", timeout = 240000L)
+    e2e_upload_lane_inputs(driver, lane)
+    e2e_click_process_import(driver, omic)
+    e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 120000L)
+    design(driver, lane, timeout = 180000L)
+    e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
+    qc_finalize(driver, timeout = 120000L)
+    e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 120000L)
+    normalise(driver, timeout = 240000L)
+    e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 240000L)
+    e2e_wait_for_idle(driver, timeout = 240000L)
+  }
+  # One window: opened, used and closed.
+  window <- function(label, reopen, use) {
+    driver <- start(label, reopen)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+    e2e_with_failure_artifacts(driver, paste0(label, if (reopen) "-again"), use(driver))
+  }
+  same_analysis <- function(run, without, what) {
+    for (part in c("lines", "parameters", "tables")) {
+      same <- identical(run[[part]], without[[part]])
+      cat("\nCOMPARED |", what, "|", part, "| without a load:", length(without[[part]]), "| identical:", same, "\n")
+      if (!same) cat("  only without:", setdiff(without[[part]], run[[part]]), "  only after:",
+        setdiff(run[[part]], without[[part]]), sep = "\n  ")
+      judge(paste(what, part), same)
+    }
+  }
+  if (reimport) {
+    exported <- file.path(root, "from-a.rds")
+    window(labels[["a"]], FALSE, function(driver) {
+      analyse(driver, normalise)
+      file.copy(file.path(paths$a$source_dir, paste0(prefix, "_filtered_session_data_latest.rds")), exported)
+    })
+    without <- NULL
+    window(labels[["n"]], FALSE, function(driver) {
+      analyse(driver, plain)
+      without <<- finish(driver, labels[["n"]])
+    })
+    window(labels[["b"]], FALSE, function(driver) {
+      load_rds(driver, exported)
+      analyse(driver, plain)
+      same_analysis(finish(driver, labels[["b"]]), without, "load, then a new import")
+    })
+    window(labels[["b"]], TRUE, function(driver) {
+      same_analysis(finish(driver, labels[["b"]]), without, "load, new import, closed and opened again")
+    })
+    window(labels[["a"]], TRUE, function(driver) {
+      load_rds(driver, file.path(paths$a$source_dir, paste0(prefix, "_filtered_session_data_latest.rds")))
+      analyse(driver, plain)
+      same_analysis(finish(driver, labels[["a"]]), without, "own .rds, then a new import")
+    })
+    # The normalisation changed after a load, with no new import: the run is refused and the report stays that of the
+    # loaded analysis, or it runs and the report and study_parameters.txt name the new method and not the file's.
+    window(labels[["m"]], FALSE, function(driver) {
+      load_rds(driver, exported)
+      loaded <- finish(driver, labels[["m"]])
+      e2e_switch_workflow_tab(driver, omic, "norm", timeout = 240000L)
+      e2e_set_input_and_idle(driver, input("norm", "norm_method"), "quantile", timeout = 240000L)
+      driver$get_js("document.querySelectorAll('.shiny-notification-close').forEach(function(e){e.click();}); true")
+      e2e_click_testid(driver, paste0(prefix, "-norm-run"), timeout = 240000L)
+      e2e_wait_for_idle(driver, timeout = 240000L)
+      said <- .rds_text(driver, ".shiny-notification")
+      cat("\n---- normalisation run after a load ----\n", said, "\n")
+      after <- finish(driver, labels[["m"]])
+      if (grepl("Normalization pipeline complete", said, fixed = TRUE)) {
+        cat("\nCOMPARED | new normalisation after a load | parameters |", after$parameters, sep = "\n  ")
+        judge("new method in study_parameters.txt", any(grepl("Method: *quantile", after$parameters)))
+      } else same_analysis(after, loaded, "refused normalisation after a load")
+    })
+    expect_identical(differences, character())
+    return(invisible(NULL))
   }
 
   first <- start(labels[["a"]])
@@ -251,4 +332,10 @@ test_that("E2E-RDS metabolomics: an .rds load gives the report and settings of t
 })
 test_that("E2E-RDS metabolomics with RUV: an .rds load gives the report and settings of the run", {
   .rds_journey("metabolomics", "metab_combined", ruv = TRUE)
+})
+test_that("E2E-RDS lipidomics: a new import after an .rds load with RUV is reported as the new analysis", {
+  .rds_journey("lipidomics", "lipid_canonical", ruv = TRUE, reimport = TRUE)
+})
+test_that("E2E-RDS metabolomics: a new import after an .rds load with RUV is reported as the new analysis", {
+  .rds_journey("metabolomics", "metab_combined", ruv = TRUE, reimport = TRUE)
 })

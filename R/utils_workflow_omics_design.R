@@ -643,6 +643,8 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     if (!is.null(imported$ruv_control_list)) workflowData$ruv_control_list <- imported$ruv_control_list
     # KIT-075: the owner is bound before the tables are held by reference.
     bindWorkflowOmicsOwnerAtImport(workflowData, route, workflowData$data_format)
+    # What a loaded session recorded of its run belongs to the data it came with.
+    workflowData$session_norm_tab <- NULL
     setWorkflowOmicsBusTables(workflowData, "data_tbl", imported$assay_list)
     setWorkflowOmicsBusTables(workflowData, "data_cln", imported$assay_list)
     workflowData$design_matrix <- workflowData$design_matrix |>
