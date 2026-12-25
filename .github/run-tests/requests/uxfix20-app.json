@@ -1,0 +1,26 @@
+{
+ "requested_by": "Reports: app journeys (probe)",
+ "label": "uxfix20-app",
+ "package_commit": "4b18a20dbb9fc1c41655904f074062ec214fa8bd",
+ "base_commit": "4b18a20dbb9fc1c41655904f074062ec214fa8bd",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-probe-prot.R",
+  "test-e2e-probe-omics.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "lobstr",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
