@@ -2701,7 +2701,7 @@ test_that("(VAL-1257 M1) lipidomics and metabolomics: a set of pooled runs does 
     real <- kit129OmicsObject
     mode <- list(set = TRUE, replicates = FALSE)
     pooled_object <- function(omic = "lipidomics", ..., technical = FALSE) {
-        kit129OmicsPools(real(omic, ..., technical = technical), mode$set, mode$replicates)
+        kit129OmicsPools(real(omic, ..., technical = technical || mode$replicates), mode$set, mode$replicates)
     }
     environment(kit129OmicsOwner) <- list2env(list(kit129OmicsObject = pooled_object), parent = environment(kit129OmicsOwner))
     environment(kit129OmicsRunPath) <- list2env(list(kit129OmicsOwner = kit129OmicsOwner), parent = environment(kit129OmicsRunPath))
@@ -2822,6 +2822,7 @@ test_that("(VAL-1257 N1) an ordinary group called Pool takes part in the control
         object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
         object@design_matrix$group <- ifelse(object@design_matrix$group == "treated", name, "control")
         object@design_matrix$sample_role <- "sample"
+        rownames(object@design_matrix) <- NULL
         kit129Quiet(getNegCtrlProtAnova(object, ruv_grouping_variable = "group", percentage_as_neg_ctrl = 20,
             ruv_qval_cutoff = 0.05, ruv_fdr_method = "BH"))
     }
