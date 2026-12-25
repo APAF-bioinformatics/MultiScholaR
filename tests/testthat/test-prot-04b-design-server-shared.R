@@ -223,8 +223,8 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 w6ProtDesignFrozen <- list(
   # KIT-389 (DRAFT line in the control-features box): re-frozen once; digest from run-tests 49196506392 (was b41bce0ea349...).
   # UX review A7/A19/A38 (design package): help and label wording, reset text; digests from run-tests 50937314277.
-  frame = "c324bc0f5f99cc00dc6c8578ca30b4711c49d81750915706276635ab31b0b9e4",
-  builder = "2232901cc0d8fedcf4e38b5ee5abe9f70db1e4adc40e353db76b6663874fdf09",
+  frame = "db8f9427403a9869d33cdee6d626a1839c520381f44acc30334af3d8a9e2311c",
+  builder = "e79bf6a6c2bcde7f121df5b129f900580df2018d6ff8e2d9e9806da8205c873b",
   reset_modal = "51e68310ef77ed1bb6978392e1a1481aa0d295ba3dbf32afd2f766f8121b7cd0",
   # 2026-12-25 (UX audit, lane design): reset choices and design-page texts changed; frame and builder re-frozen.
   # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.

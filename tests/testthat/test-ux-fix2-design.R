@@ -515,3 +515,324 @@ test_that("a transcriptomics study_parameters.txt prints the fitted formula", {
   expect_true(any(grepl("~ 0 + group + W_1", written, fixed = TRUE)))
   expect_false(any(grepl("~ 0 + replicates", written, fixed = TRUE)))
 })
+
+# B3 and M3 (re-audit of 696b3b4b): the saved names go back to the samples through the project's record, never by name.
+# A sample is identified by its VALUES: sample i holds i * 1000 + 1:4, plus 100000 in a changed file.
+
+uxFix2Orig <- function(values) paste0("s", (values %% 100000) %/% 1000)
+
+# One row per sample as the builder shows it: the imported sample whose values it holds, its name and its group.
+uxFix2Identity <- function(design, values_of) {
+  design <- as.data.frame(design)
+  rows <- data.frame(orig = vapply(as.character(design$Run), function(run) uxFix2Orig(values_of(run)[[1L]]), ""),
+    name = as.character(design$Run), group = as.character(design$group))
+  rows <- rows[order(rows$orig), ]
+  rownames(rows) <- NULL
+  rows
+}
+
+# The saved names and groups per imported sample s1..s6 after `steps`.
+uxFix2Expected <- function(steps, names = TRUE, groups = TRUE) {
+  now <- stats::setNames(paste0("s", 1:6), paste0("s", 1:6))
+  for (step in steps) now[now == names(step)] <- unname(step)
+  data.frame(orig = paste0("s", 1:6), name = if (names) unname(now) else paste0("s", 1:6),
+    group = if (groups) rep(c("A", "B"), each = 3L) else rep(NA_character_, 6L))
+}
+
+uxFix2Reader <- function(workflow) {
+  if (exists("omicsDesignSavedState")) return(omicsDesignSavedState(workflow))
+  shiny::isolate(list(design_matrix = workflow$design_matrix, contrasts_tbl = workflow$contrasts_tbl,
+    config_list = workflow$config_list))
+}
+
+uxFix2Prefill <- function(workflow) {
+  if (exists("omicsDesignPrefillDesign")) return(omicsDesignPrefillDesign(workflow, function(...) NULL))
+  workflow$design_matrix
+}
+
+uxFix2Changed <- function(tables) lapply(tables, function(table) {
+  table[-1L] <- lapply(table[-1L], function(column) column + 100000)
+  table
+})
+
+# A wide-omic session: the first save through the real commit, then `transition`, then Undo or not, then save.
+uxFix2WideJourney <- function(omic, kind, transition, undo) {
+  wide <- uxFix2Wide(omic)
+  steps <- uxFix2Renames[[kind]]
+  paths <- module_ci_lipid_design_paths()
+  config <- omicGuiConfig(omic)
+  settings <- module_ci_lipid_design_config("~ 0 + group")
+  data <- shiny::reactiveVal(wide$data)
+  workflow <- shiny::reactiveValues(column_mapping = wide$mapping, config_list = settings, design_matrix = NULL,
+    contrasts_tbl = NULL)
+  result <- list()
+  run <- function(code) {
+    shiny::testServer(uxFix2Server(omic), args = list(data_tbl = function() data(),
+      config_list = shiny::reactive(settings), column_mapping = shiny::reactive(workflow$column_mapping),
+      existing_design_matrix = shiny::reactive(uxFix2Prefill(workflow))), {
+      session$userData[[paste0("omics_design_saved_", omic)]] <- function() uxFix2Reader(workflow)
+      session$flushReact()
+      session$setInputs(formula_string = "~ 0 + group")
+      code(session, shiny::isolate(function() session$returned()), design_matrix, data_cln_reactive)
+    })
+  }
+  # What the commit keeps on the bus.
+  keep <- function(saved) {
+    if (exists("omicsDesignRenameRecord")) {
+      mapping <- shiny::isolate(workflow$column_mapping)
+      if (!is.null(saved$sample_renames)) mapping <- omicsDesignRenamedMapping(mapping, unlist(saved$sample_renames))
+      workflow$design_renames <- omicsDesignRenameRecord(mapping)
+    }
+    if (!is.null(saved$sample_renames)) {
+      workflow$column_mapping <- omicsDesignRenamedMapping(shiny::isolate(workflow$column_mapping),
+        unlist(saved$sample_renames))
+    }
+    workflow$design_matrix <- saved$design_matrix
+  }
+  after <- function(session, returned, design_matrix, data_cln_reactive) {
+    if (undo) uxFix2Reset(session, "last_save", 1L)
+    values <- function(run) shiny::isolate(data_cln_reactive())$assay[[run]]
+    result$shown <<- uxFix2Identity(shiny::isolate(design_matrix()), values)
+    session$setInputs(save_results = 2L)
+    saved <- shiny::isolate(returned())
+    result$saved <<- if (!is.null(saved)) uxFix2Identity(saved$design_matrix, function(run) saved$data_cln$assay[[run]])
+  }
+  run(function(session, returned, design_matrix, data_cln_reactive) {
+    uxFix2Assign(session)
+    uxFix2Rename(session, steps)
+    session$setInputs(save_results = 1L)
+    saved <- shiny::isolate(returned())
+    keep(saved)
+    result$folder <<- file.path(paths$source_dir, "saved")
+    dir.create(result$folder, showWarnings = FALSE)
+    writeOmicsDesignArtifacts(result$folder, saved, shiny::isolate(workflow$column_mapping), settings)
+    if (transition == "same file") {
+      workflow$column_mapping <- wide$mapping
+      session$flushReact()
+      after(session, returned, design_matrix, data_cln_reactive)
+    }
+    if (transition == "changed file") {
+      workflow$column_mapping <- wide$mapping
+      data(uxFix2Changed(wide$data))
+      session$flushReact()
+      after(session, returned, design_matrix, data_cln_reactive)
+    }
+  })
+  # A reopened session keeps the mapping and the imported tables; wide omics do not restore the design table.
+  if (transition == "restart") {
+    workflow$design_matrix <- NULL
+    workflow$design_renames <- NULL
+    run(after)
+  }
+  if (transition == "saved folder") {
+    opened <- readOmicsDesignImport(result$folder, config)
+    data(opened$assay_list)
+    workflow$column_mapping <- opened$column_mapping
+    workflow$design_renames <- opened$design_renames
+    workflow$design_matrix <- opened$design_matrix
+    run(after)
+  }
+  result
+}
+
+test_that("M3 and B3, wide omics: after any way back, each sample keeps its own values, name and group", {
+  for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+    for (kind in names(uxFix2Renames)) {
+      for (transition in c("restart", "same file", "changed file", "saved folder")) {
+        for (undo in c(FALSE, TRUE)) {
+          info <- paste(omic, kind, transition, if (undo) "undo" else "no undo")
+          got <- uxFix2WideJourney(omic, kind, transition, undo)
+          steps <- uxFix2Renames[[kind]]
+          # A new import without Undo shows the imported names; a reopened project has names and no groups.
+          # A reopened wide project has no saved design table: Undo there is "All changes", the imported names.
+          imported <- (transition == "changed file" && !undo) || (transition == "restart" && undo)
+          want <- uxFix2Expected(steps, names = !imported, groups = transition != "restart")
+          expect_identical(got$shown, want, info = info)
+          if (transition != "restart") expect_identical(got$saved, want, info = info)
+        }
+      }
+    }
+  }
+})
+
+uxFix2Long <- function(quantity, offset = 0) {
+  table <- data.frame(Run = rep(paste0("s", 1:6), each = 4L), Protein.Ids = paste0("p", rep(1:4, 6L)),
+    Precursor.Id = paste0("q", rep(1:4, 6L)))
+  table[[quantity]] <- rep(1:6, each = 4L) * 1000 + 1:4 + offset
+  table
+}
+
+# A DIA state owner over the long table, as the app holds it (`load` gives it a new table).
+uxFix2ProtOwner <- function(quantity, envir = parent.frame()) {
+  owner <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(.local_envir = envir), "ux-fix2", "DIA"),
+    WorkflowState$new(audit_enabled = FALSE))
+  owner$.context$reference_states <- TRUE
+  withr::defer(closeDIAStateAdapter(owner), envir = envir)
+  mapping <- list(run_col = "Run", protein_col = "Protein.Ids", quantity_col = quantity)
+  settings <- list(deAnalysisParameters = list(formula_string = "~ 0 + group"))
+  load <- function(offset = 0) {
+    table <- prepareDIAParserTable(uxFix2Long(quantity, offset))
+    reference <- prepareDIAGUIReferences(owner, list(data_tbl = table, data_cln = table, data_type = "peptide",
+      column_mapping = mapping, config_list = settings))$data_tbl
+    owner$.context$design_adoption_pending <- NULL
+    reference
+  }
+  list(manager = owner, load = load, mapping = mapping, settings = settings)
+}
+
+# The same for proteomics (long tables; LFQ and DIA name the quantity differently).
+uxFix2ProtJourney <- function(quantity, kind, transition, undo, record = TRUE) {
+  steps <- uxFix2Renames[[kind]]
+  owner <- uxFix2ProtOwner(quantity)
+  settings <- owner$settings
+  mapping <- owner$mapping
+  data <- shiny::reactiveVal(owner$load())
+  provider <- function() resolveDIAOwnedValue(data(), owner$manager)
+  attr(provider, "dia_reference") <- data
+  workflow <- shiny::reactiveValues(column_mapping = mapping, config_list = settings, design_matrix = NULL,
+    contrasts_tbl = NULL)
+  result <- list()
+  run <- function(code) {
+    shiny::testServer(mod_prot_design_builder_server, args = list(data_tbl = provider,
+      config_list = shiny::reactive(settings), column_mapping = shiny::reactive(mapping)), {
+      session$userData$dia_capacity_manager <- owner$manager
+      session$userData$omics_design_saved_proteomics <- function() uxFix2Reader(workflow)
+      session$flushReact()
+      session$setInputs(formula_string = "~ 0 + group")
+      code(session, shiny::isolate(function() session$returned()), design_matrix, data_cln_reactive)
+    })
+  }
+  identity <- function(design, table) {
+    table <- as.data.frame(resolveDIAOwnedValue(table, owner$manager))
+    uxFix2Identity(design, function(run) table[[quantity]][table$Run == run])
+  }
+  after <- function(session, returned, design_matrix, data_cln_reactive) {
+    events <- uxFix2CaptureEvents()
+    if (undo) uxFix2Reset(session, "last_save", 1L)
+    result$events <<- events$events
+    result$shown <<- identity(shiny::isolate(design_matrix()), shiny::isolate(data_cln_reactive()))
+    session$setInputs(save_results = 2L)
+    saved <- shiny::isolate(returned())
+    result$saved <<- if (!is.null(saved)) identity(saved$design_matrix, saved$data_reference %||% saved$data_cln)
+  }
+  run(function(session, returned, design_matrix, data_cln_reactive) {
+    uxFix2Assign(session)
+    uxFix2Rename(session, steps)
+    session$setInputs(save_results = 1L)
+    saved <- shiny::isolate(returned())
+    workflow$design_matrix <- saved$design_matrix
+    if (record && exists("omicsDesignRenameRecord")) {
+      workflow$design_renames <- omicsDesignRenameRecord(mapping, saved$sample_renames)
+    }
+    if (transition == "same file") after(session, returned, design_matrix, data_cln_reactive)
+    if (transition == "changed file") {
+      data(owner$load(100000))
+      session$flushReact()
+      after(session, returned, design_matrix, data_cln_reactive)
+    }
+  })
+  if (transition == "restart") run(after)
+  result
+}
+
+test_that("B3 and M3, proteomics: Undo gives the saved names to the samples that had them, or says why not", {
+  for (quantity in c("Intensity", "Precursor.Quantity")) {
+    for (kind in names(uxFix2Renames)) {
+      for (transition in c("restart", "same file", "changed file")) {
+        for (undo in c(FALSE, TRUE)) {
+          info <- paste(quantity, kind, transition, if (undo) "undo" else "no undo")
+          got <- uxFix2ProtJourney(quantity, kind, transition, undo)
+          # Without Undo, a rebuilt builder shows the imported names and no groups: nothing is laid on by name.
+          rebuilt <- transition != "same file" && !undo
+          want <- uxFix2Expected(uxFix2Renames[[kind]], names = !rebuilt, groups = !rebuilt)
+          expect_identical(got$shown, want, info = info)
+          if (!rebuilt) expect_identical(got$saved, want, info = info)
+        }
+      }
+    }
+  }
+})
+
+test_that("B3: without a record, Undo is refused and nothing changes", {
+  for (kind in c("swap", "three_way")) {
+    for (transition in c("restart", "changed file")) {
+      got <- uxFix2ProtJourney("Intensity", kind, transition, TRUE, record = FALSE)
+      expect_identical(got$shown, uxFix2Expected(uxFix2Renames[[kind]], names = FALSE, groups = FALSE),
+        info = paste(kind, transition))
+      expect_true(any(grepl("Open the saved design folder", got$events, fixed = TRUE)), info = paste(kind, transition))
+      expect_null(got$saved, info = paste(kind, transition))
+    }
+  }
+})
+
+test_that("M3: a saved design that cannot be matched to the data is not filled in, and it is said", {
+  workflow <- new.env(parent = emptyenv())
+  workflow$design_matrix <- data.frame(Run = c("a", "b"), group = c("A", "B"))
+  workflow$design_renames <- list(renames = character(0), from_original = FALSE)
+  workflow$column_mapping <- list(sample_columns = c("a", "b"))
+  said <- character()
+  expect_null(omicsDesignPrefillDesign(workflow, function(ui, ...) said <<- c(said, ui)))
+  expect_match(said, "The saved design was not filled in", fixed = TRUE)
+})
+
+test_that("the design folder records which sample each name is, and reading it gives the record back", {
+  wide <- uxFix2Wide("lipidomics")
+  saved <- uxFix2Save("lipidomics", wide$data, wide$mapping, function(session) {
+    uxFix2Assign(session)
+    uxFix2Rename(session, uxFix2Renames$swap)
+  })
+  folder <- withr::local_tempdir()
+  writeOmicsDesignArtifacts(folder, saved, omicsDesignRenamedMapping(wide$mapping, saved$sample_renames),
+    saved$config_list)
+  record <- omicsDesignFolderRenames(folder)
+  expect_identical(record$renames[c("s1", "s4")], c(s1 = "s4", s4 = "s1"))
+  opened <- readOmicsDesignImport(folder, omicGuiConfig("lipidomics"))
+  expect_identical(opened$design_renames, record)
+  # A folder written without the record: the imported names are not known.
+  manifest <- jsonlite::read_json(file.path(folder, "manifest.json"))
+  manifest$sample_renames <- NULL
+  jsonlite::write_json(manifest, file.path(folder, "manifest.json"), auto_unbox = TRUE)
+  opened <- readOmicsDesignImport(folder, omicGuiConfig("lipidomics"))
+  expect_false(opened$design_renames$from_original)
+  expect_true(opened$column_mapping$folder_unknown)
+})
+
+test_that("a rename to a column's name is refused in any letter case, and in proteomics", {
+  design <- data.frame(Run = c("a", "b"), stringsAsFactors = FALSE)
+  expect_match(omicsDesignColumnNameRefusal(design, c(a = "LIPIDNAME"), c("LipidName", "a", "b")),
+    "name of another column", fixed = TRUE)
+  owner <- uxFix2ProtOwner("Intensity")
+  reference <- shiny::reactiveVal(owner$load())
+  provider <- function() resolveDIAOwnedValue(reference(), owner$manager)
+  attr(provider, "dia_reference") <- reference
+  seen <- uxFix2CaptureEvents()
+  shiny::testServer(mod_prot_design_builder_server, args = list(data_tbl = provider,
+    config_list = shiny::reactive(owner$settings), column_mapping = shiny::reactive(owner$mapping)), {
+    session$userData$dia_capacity_manager <- owner$manager
+    session$flushReact()
+    session$setInputs(sample_to_rename = "s1", new_sample_name = "Protein.Ids", rename_sample = 1L)
+    expect_true("s1" %in% design_matrix()$Run)
+  })
+  expect_true(any(grepl("name of another column", seen$events, fixed = TRUE)))
+})
+
+test_that("transcriptomics: no formula is mentioned, and group1-group2 comparisons of older projects are read", {
+  declared <- list(options = list(list(id = "none"), list(id = "batch_in_model")))
+  expect_identical(omicNormRuvBatchUseNote(declared, "none", formula = FALSE),
+    "You entered a batch, but the approach selected here does not use it.")
+  entries <- trxDaContrastEntries(data.frame(full_format = c("x=group1-group2", "y=group2-group1")),
+    c("group1", "group2"))
+  expect_identical(entries, trxContrastsTable(c("x=groupgroup1-groupgroup2", "y=groupgroup2-groupgroup1")))
+})
+
+test_that("a transcriptomics study_parameters.txt with no analysis prints no typed formula", {
+  testthat::local_mocked_bindings(usesDIAReferenceStates = function(...) TRUE,
+    buildWorkflowAnalysisRecord = function(...) list())
+  folder <- withr::local_tempdir()
+  workflow_data <- shiny::reactiveValues(
+    state_manager = structure(new.env(), class = "DIAStateAdapter"),
+    config_list = list(deAnalysisParameters = list(formula_string = "~ 0 + replicates")))
+  utils::capture.output(path <- shiny::isolate(createWorkflowArgsFromConfig("uxfix2b", source_dir_path = folder,
+    workflow_data = workflow_data, omic_type = "transcriptomics")))
+  expect_false(any(grepl("~ 0 + replicates", readLines(path), fixed = TRUE)))
+})
