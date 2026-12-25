@@ -372,6 +372,8 @@ test_that("no omic says the design was saved when the save is refused (formula w
   success <- "saved successfully|Design saved|Comparisons saved"
   for (lane_id in c("prot_lfq", "lipid_canonical", "metab_lc", "trx_screen")) {
     for (case in c("formula", "read-only")) {
+      # RNA's design does not use the formula: such a save is not refused.
+      if (lane_id == "trx_screen" && case == "formula") next
       info <- paste(lane_id, case)
       uxFix2Lane(lane_id, "import", function(a) {
         design <- guiEntryReadDesign(a$api)
