@@ -62,7 +62,7 @@ test_that("Apply, Skip and Reset of proteomics change nothing while a step runs"
     refused(pressed(runProtNormResetObserver(bus(), flags(), list())))
 })
 
-test_that("Finalize QC changes nothing while a step runs, and a second click on it says nothing", {
+test_that("Finalize QC changes nothing while a step runs, and a second click on it says it is running", {
     testthat::local_mocked_bindings(assertOmicQcHeadNotNormalised = touch, commitWorkflowOmicsStoreStep = touch)
     config <- list(binding = list(binding = list(prefix = "trx")), qc = list())
     refused(pressed(runOmicQcFinalize(bus(), "transcriptomics", NULL, list(), config)))
@@ -72,7 +72,8 @@ test_that("Finalize QC changes nothing while a step runs, and a second click on 
     notices <- character()
     testthat::local_mocked_bindings(showNotification = function(ui, ...) notices <<- c(notices, ui), .package = "shiny")
     shiny::withReactiveDomain(session, runOmicQcFinalize(bus(), "transcriptomics", NULL, list(), config))
-    expect_identical(c(length(notices), touched$count), c(0L, 0L))
+    expect_identical(notices, workflowBusyTexts()$same)
+    expect_identical(touched$count, 0L)
 })
 
 test_that("Revert, the design's imports and Save Design change nothing while a step runs", {
