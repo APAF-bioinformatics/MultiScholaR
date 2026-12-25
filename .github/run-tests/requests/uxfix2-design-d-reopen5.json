@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: design-d final head, reopened page app: unchanged save writes no different file",
+  "label": "uxfix2-design-d-reopen5",
+  "package_commit": "97a2d650ac03701710aee153c92c8a5ea5f41367",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
