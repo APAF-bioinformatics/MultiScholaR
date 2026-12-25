@@ -1,0 +1,36 @@
+{
+ "requested_by": "UX repair lane undo",
+ "label": "trial 1226b: QC without a filter in the app",
+ "package_commit": "248b811c322e65e9cb42499b1f29e1cb01e7d5c8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix-model.R",
+  "test-e2e-lipidomics-canonical.R",
+  "test-e2e-ux-export-buttons.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120,
+  "test-kit277-resave-carried-through.R": 90
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
