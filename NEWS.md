@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * A report whose analysis record holds only refused comparisons now says that no differential analysis result is in the project and names each comparison that was not tested, with its reason.
  * A report of a project without a differential analysis result now says so, and no longer describes a test, a model, thresholds or enrichment.
  * A report no longer prints a default number of RUV-III components, or another default value, for a step that was not run, and says that the batch-effect checks are not recorded when they are not.
  * Reports state the accession cleanup's delimiter, method and protein-group counts from the analysis record, and a settings group with the same title as a section no longer empties that section.
@@ -1104,7 +1105,6 @@
    control only is not delivered, because the analysis did not use it. The tables are written from the project's current
    differential analysis when Copy runs, so projects from earlier builds receive them at their next Copy without a re-run,
    and nothing is delivered when no differential analysis has been run or when it is not current. The quantification's
- * A report whose analysis record holds only refused comparisons now says that no differential analysis result is in the project and names each comparison that was not tested, with its reason.
    per-protein, per-sample standard errors and which values were imputed are also inputs of the model (in limpa 1.4.2 the
    standard errors enter as a predictor of the precision trend and the observation counts flag imputed values for the
    residual degrees-of-freedom correction; a reproduction also needs the technical-replicate block, the contrasts and the
