@@ -119,8 +119,9 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         config_list <- config_list[!seq_along(config_list) %in% which(names(config_list) %in% limpa)]
     }
     recorded <- c(s4_params, config_list)
-    s4_params <- studyParameterUsedValues(s4_params, recorded)
-    config_list <- studyParameterUsedValues(config_list, recorded)
+    limpa_method <- studyParameterRecordOutcome(analysis_record, "protein_between_sample_normalisation", "norm_method")
+    s4_params <- studyParameterUsedValues(s4_params, recorded, limpa_method)
+    config_list <- studyParameterUsedValues(config_list, recorded, limpa_method)
 
     # Extract RUV optimization results from workflow_data if available
     ruv_optimization_result <- NULL
