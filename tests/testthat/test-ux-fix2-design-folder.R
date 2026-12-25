@@ -853,3 +853,47 @@ test_that("a run of the formula config.ini already holds records when, in a proj
   recordFittedDaFormula(bus, folder, first)
   expect_identical(readLines(path), before)
 })
+
+test_that("a project without design files gets the session's own, and opens a second time", {
+  folder <- withr::local_tempdir()
+  design <- data.frame(Run = c("01", "02"), group = c("KO", "WT"), replicates = 1:2, tech_rep_group = c("KO_1", "WT_2"))
+  view <- list(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"),
+    project_inputs = list(design = "a digest of the source project's file", contrasts = "another"))
+  expect_true(assertDIASessionDesignCurrent(view, folder))
+  added <- addDIAMissingSessionDesign(view, folder)
+  expect_identical(basename(added), c("design_matrix.tab", "contrast_strings.tab"))
+  expect_identical(diaNativeTextTable(added[[1L]])$Run, design$Run)
+  expect_identical(readLines(added[[2L]]), "groupKO-groupWT")
+  expect_length(list.files(folder, pattern = "^design-write-|^earlier_design_"), 0L)
+  # the written files are not the ones the record was made from, but they are the session's own
+  expect_true(assertDIASessionDesignCurrent(view, folder))
+  expect_length(addDIAMissingSessionDesign(view, folder), 0L)
+  # a design that really differs is still refused, and is not replaced
+  utils::write.table(transform(design, group = c("WT", "KO")), added[[1L]], sep = "\t", row.names = FALSE, quote = FALSE)
+  expect_error(assertDIASessionDesignCurrent(view, folder), "design in this project", class = "saved_entity_conflict")
+  expect_length(addDIAMissingSessionDesign(view, folder), 0L)
+  writeLines("groupWT-groupKO", added[[2L]])
+  expect_error(assertDIASessionDesignCurrent(view, folder), "list of comparisons", class = "saved_entity_conflict")
+})
+
+test_that("an earlier session into an empty project writes its design with the one notice of an earlier version", {
+  folder <- withr::local_tempdir()
+  view <- list(design_matrix = data.frame(Run = c("a", "b"), group = c("KO", "WT")),
+    contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
+  said <- alignDIAEarlierSessionDesign(view, folder)
+  expect_length(said, 1L)
+  expect_true(all(file.exists(file.path(folder, c("design_matrix.tab", "contrast_strings.tab")))))
+})
+
+test_that("a project holding the session's own design opens whatever its digest, and a differing one is refused", {
+  folder <- withr::local_tempdir()
+  design <- data.frame(Run = c("01", "02"), group = c("KO", "WT"), replicates = 1:2, tech_rep_group = c("KO_1", "WT_2"))
+  view <- list(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"),
+    project_inputs = list(design = "a digest of the source project's file", contrasts = "another"))
+  file <- file.path(folder, "design_matrix.tab")
+  utils::write.table(design, file, sep = "\t", row.names = FALSE, quote = FALSE)
+  writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+  expect_true(assertDIASessionDesignCurrent(view, folder))
+  utils::write.table(transform(design, group = c("WT", "KO")), file, sep = "\t", row.names = FALSE, quote = FALSE)
+  expect_error(assertDIASessionDesignCurrent(view, folder), "design in this project", class = "saved_entity_conflict")
+})
