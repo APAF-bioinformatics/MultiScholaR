@@ -155,6 +155,8 @@ test_that("(a) parity: trx refuses a misaligned design at finalise, with no comm
 # (tabs, peptide_DIA, protein_DIA/TMT/LFQ); ids, id_counts and outputs are unchanged.
 # UX wrap-up (2026-12-24): re-frozen from run 51422410939 after "Revert" became "Undo last step" and the replicate filter's
 # control sentence changed; ids, id_counts and outputs are unchanged.
+# VAL-1257 (2026-12-25): the lipid and metabolite intensity filter's share help now says that pooled, QC, blank and empty
+# samples are left out; re-frozen from run 51729010070 (lipid_qc, metab_qc tabs; lipid_intensity, metab_intensity).
 omicQcFrozen <- list(
     # The tab's own UI (the well panel, title and `dynamic_qc_tabs` slot).
     static = c(lipid_qc = "8961d9dce8d1c7b7cc0e567d3178fcf5ce894824e37c7e3975ab0d10de268878",
@@ -163,8 +165,8 @@ omicQcFrozen <- list(
         prot_qc = "d63c209d7d09e7c861a4fb8d8ce551dba62601f4a438acf37cd6026a71c38e28"),
     # The tabset the server renders into `dynamic_qc_tabs`. KIT-335 (VAL-822): lipid_qc and metab_qc (and the two intensity
     # sub-tabs below) re-frozen from the runner (48149706965, then 48168435746 after the help text rewrite): the percentile slider starts at 1, the two help lines describe the group-aware share.
-    tabs = c(lipid_qc = "e151d51f785a44f29883e80251cb67beb5820a822e35fbf759a75a7b8b3baa72",
-        metab_qc = "3eea63f43a9686be00a21fd8c49a0f635ef331ae0c583f5db4508529581e8ff4",
+    tabs = c(lipid_qc = "c95d9fb674e10d6ef73742cf5f582f48e795bc2b2c5a819b78edcb6e5cae50e8",
+        metab_qc = "cdd24d5698c743e10668f2b598a8640b0d074050e8216baa8b2d6236bb3d7454",
         trx_qc = "788f7435c573dd3d2988918f1a81ae89a9f2edfaabb054137e925ee17e2d5696",
         prot_DIA = "475c9def2d85c488449251a58998666d49d2d23befe9ff4148f17cec460b60f8",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
@@ -173,11 +175,11 @@ omicQcFrozen <- list(
         prot_TMT = "33ec074635a73f804e9ae432277358ce9f36b0c9cde02a4a7ac149b1bee8810f",
         prot_LFQ = "33ec074635a73f804e9ae432277358ce9f36b0c9cde02a4a7ac149b1bee8810f"),
     # The exported sub-tab and group UIs.
-    subtabs = c(lipid_intensity = "b18b5b537e24b95e60f5036c99ccca56304d04276f88170e31d1773879930fe8",
+    subtabs = c(lipid_intensity = "63962af3ab32b20d8ba29dc8c7c1329a1537f8a2268da2fe5ad5f4672726a9e6",
         lipid_duplicates = "c88cc0cdacba66e19b7e6457d0223b520c7f8745b60312cf1f06640b2271de02",
         lipid_itsd = "170b43b378bba78675dc709af69a3e2c9b681d2009cf5204ace141219eb06a3c",
         lipid_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
-        metab_intensity = "c8b14ce838d9470199f3e937e5b7c20e96becfe870caf700517b7561380b3153",
+        metab_intensity = "7a7e3b135ddda7e15ca3bebac186993b7501d235e08fc337f8a9ccdaa679c2f2",
         metab_duplicates = "66efd831f2ccd79b8c23087be763115fd43f0fbfae068f187ead5173a36e722c",
         metab_itsd = "61e1573dea276708607283f90aa59e24b65875df19c1505efb0d4f4baee18eee",
         metab_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",

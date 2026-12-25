@@ -469,3 +469,120 @@ test_that("(third audit N4) a sample said to be ordinary is not asked about agai
         expect_identical(shiny::isolate(state$design_matrix())$sample_role, c("sample", NA))
     })
 })
+
+# The fourth audit: what the pages count, and what is remembered about an answer.
+g130Pooled <- function() {
+    design <- data.frame(Run = c(sprintf("S%02d", 1:12), paste0("P", 1:3)), group = rep(c("A", "B", "Pool"), c(6L, 6L, 3L)),
+        batch = c(rep(c("b1", "b2"), 6L), rep("b3", 3L)), stringsAsFactors = FALSE)
+    design$sample_role <- rep(c("sample", "pooled"), c(12L, 3L))
+    design
+}
+
+test_that("(fourth audit P1a) the page judges the batch on the ordinary samples", {
+    head <- NULL
+    testthat::local_mocked_bindings(withWorkflowStateScope = function(manager, operation) operation(),
+        getWorkflowStateReference = function(manager, state_name = NULL) "reference",
+        readWorkflowStateMetadata = function(manager, reference = NULL) list(data = list(
+            components = list(design_matrix = "design"), slots = list(group_id = "group"))),
+        materializeWorkflowTable = function(context, reference, ...) head, .package = "MultiScholaR")
+    withr::local_options(MultiScholaR.ruv_design_panel = NULL)
+    adapter <- structure(new.env(), class = "DIAStateAdapter")
+    # pools alone in a batch of their own
+    head <- g130Pooled()
+    expect_identical(omicNormRuvHeadBatchDeclaration(adapter)[c("class", "n_levels")], list(class = "estimable", n_levels = 2L))
+    # batch confounded with the groups among the ordinary samples, the pools in both batches
+    head$batch <- c(rep(c("b1", "b2"), each = 6L), "b1", "b2", "b1")
+    expect_identical(omicNormRuvHeadBatchDeclaration(adapter)$class, "aliased")
+})
+
+test_that("(fourth audit P1b, P1c) the planned and the design page's degrees of freedom do not count pooled samples", {
+    design <- g130Pooled()
+    ordinary <- design[1:12, ]
+    result <- list(design = "groups_all_features", legacy = FALSE, assays = list(all = list(applied = TRUE, k = 1L)))
+    planned <- function(d) as.character(omicNormRuvPlannedDfTags(result, list(design = d, group_id = "group"),
+        omicGuiRuvTexts("features")))
+    expect_identical(planned(design), planned(ordinary))
+    expect_match(paste(planned(design), collapse = " "), "\\b9\\b")
+    for (features in c("features", "lipids", "metabolites")) {
+        page <- function(d) as.character(daPlannedResidualDfTags(d, "~ 0 + group", features))
+        expect_identical(page(design), page(ordinary), info = features)
+        expect_match(paste(page(design), collapse = " "), "\\b10\\b", info = features)
+    }
+})
+
+test_that("(fourth audit P1) pooled samples in a set with an ordinary value do not warn about the RUV grouping", {
+    design <- g130Pooled()
+    design$replicates <- c(1:12, 1:3)
+    seen <- character()
+    spans <- omicNormWarnRuvGrouping(list(state_manager = NULL, design_matrix = design), "replicates", "automatic",
+        showNotificationFn = function(text, ...) seen <<- c(seen, text))
+    expect_identical(spans, character(0))
+    expect_identical(seen, character(0))
+})
+
+test_that("(fourth audit P1) an RNA group with one ordinary and one pooled sample has too few samples", {
+    runs <- paste0("S", 1:5)
+    assays <- list(counts = cbind(data.frame(GeneID = c("G1", "G2"), GeneName = c("N1", "N2")),
+        as.data.frame(matrix(1:10, nrow = 2L, dimnames = list(NULL, runs)))))
+    mapping <- list(lipid_id_col = "GeneID", annotation_col = "GeneName", sample_columns = runs)
+    suppressMessages(shiny::testServer(mod_omic_design_builder_server, args = list(data_tbl = function() assays,
+        config_list = shiny::reactive(list(deAnalysisParameters = list(formula_string = "~ 0 + group"))),
+        column_mapping = shiny::reactive(mapping), config = omicGuiConfig("transcriptomics")), {
+        session$flushReact()
+        for (group in c("Ctrl", "Trt")) {
+            session$setInputs(new_factor = group)
+            session$setInputs(add_factor = match(group, c("Ctrl", "Trt")))
+        }
+        session$setInputs(selected_runs = runs[1:3], factor1_select = "Ctrl", factor2_select = "",
+            factor3_select = "", replicate_start = 1L, assign_metadata = 1L)
+        session$setInputs(selected_runs = runs[4:5], factor1_select = "Trt", assign_metadata = 2L)
+        session$setInputs(sample_role_runs = "S5", sample_role_type = "pooled", set_sample_role = 1L)
+        session$setInputs(formula_string = "~ 0 + group", save_results = 1L)
+        checked <- trxDesignCheck(result_rv(), mapping)
+        expect_false(checked$valid)
+        expect_match(checked$errors, "fewer than two samples: Trt", fixed = TRUE)
+    }))
+})
+
+test_that("(fourth audit P2) the memory is cleared with new data and follows a rename", {
+    wide <- function(values) list(counts = cbind(data.frame(GeneID = c("G1", "G2"), GeneName = c("N1", "N2")),
+        as.data.frame(matrix(values, nrow = 2L, dimnames = list(NULL, c("Pool_1", "A1", "A2"))))))
+    data <- shiny::reactiveVal(wide(1:6))
+    mapping <- list(lipid_id_col = "GeneID", annotation_col = "GeneName", sample_columns = c("Pool_1", "A1", "A2"))
+    suppressMessages(shiny::testServer(mod_omic_design_builder_server, args = list(data_tbl = data,
+        config_list = shiny::reactive(list(deAnalysisParameters = list(formula_string = "~ 0 + group"))),
+        column_mapping = shiny::reactive(mapping), config = omicGuiConfig("transcriptomics")), {
+        session$flushReact()
+        session$setInputs(sample_role_runs = "Pool_1", sample_role_type = "sample", set_sample_role = 1L)
+        expect_identical(state$kept_ordinary$runs, "Pool_1")
+        session$setInputs(sample_to_rename = "Pool_1", new_sample_name = "X", rename_sample = 1L)
+        expect_identical(state$kept_ordinary$runs, "X")
+        data(wide(7:12))
+        session$flushReact()
+        expect_identical(state$kept_ordinary$runs, character(0))
+    }))
+    # S1 was answered and becomes X; S2 takes the name S1 without an answer
+    kept <- new.env()
+    kept$runs <- "Pool_1"
+    design <- data.frame(Run = c("X", "Pool_1"), group = c("A", "A"), sample_role = c("sample", "sample"))
+    out <- omicsRenameRemembered(list(kept_ordinary = kept), design, c(Pool_1 = "X", Pool_2 = "Pool_1"))
+    expect_identical(kept$runs, "X")
+    expect_identical(out$sample_role, c("sample", NA))
+})
+
+test_that("(fourth audit P2) an import is remembered only where a name or group suggests a type", {
+    kept <- new.env()
+    design <- data.frame(Run = c("A1", "Pool_1", "A2", "Pool_2"), group = c("A", "A", "QC", "A"),
+        sample_role = c("sample", "sample", "sample", NA))
+    omicsRememberImported(list(kept_ordinary = kept), design)
+    expect_identical(kept$runs, c("Pool_1", "A2"))
+})
+
+test_that("(fourth audit) the import note asks about a solvent name without a type", {
+    note <- omicsImportedSampleRoleNote(data.frame(Run = c("Solvent_1", "Pool_1"), group = c("A", "A")))
+    expect_identical(note, paste("By their names these samples look pooled, QC, blank or empty: Pool_1. The imported design",
+        "does not mark them, so they are analysed as before. To apply it, open the Design page, check the list and press",
+        "Save Design. These names say solvent, which can be a blank or a vehicle control: Solvent_1. No type is suggested",
+        "for them. The imported design does not mark them, so they are analysed as before. To give one a type, open the",
+        "Design page, set it and press Save Design."))
+})
