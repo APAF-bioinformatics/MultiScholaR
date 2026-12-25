@@ -24,7 +24,7 @@ writeProtDesignSetFiles <- function(results, workflowData, sourceDir) {
     data_path = "data_cln.tab",
     design_matrix_path = "design_matrix.tab",
     contrast_strings_path = "contrast_strings.tab"
-  ), omicsDesignGroupOrderEntry(results), list(omic_type = "proteomics"))
+  ), omicsDesignGroupOrderEntry(results), list(omic_type = "proteomics"), omicsDesignManifestRenames(shiny::isolate(workflowData$design_renames)))
   jsonlite::write_json(manifestData, manifestPath, auto_unbox = TRUE, pretty = TRUE)
   # KIT-359: the supplied RUV control list is recorded with the design.
   writeOmicsDesignControlList(sourceDir, results)
@@ -52,6 +52,8 @@ writeProtDesignSetFiles <- function(results, workflowData, sourceDir) {
 }
 
 hydrateProtDesignBuilderResults <- function(results, workflowData) {
+  workflowData$design_renames <- omicsDesignRenameRecord(shiny::isolate(workflowData$column_mapping),
+    results$sample_renames)
   workflowData$design_matrix <- results$design_matrix
   # KIT-312 (section C): the supplied RUV control list is a design-tab field.
   if ("ruv_control_list" %in% names(results)) workflowData$ruv_control_list <- omicsDesignControlIds(results$ruv_control_list)
@@ -63,10 +65,37 @@ hydrateProtDesignBuilderResults <- function(results, workflowData) {
 
 #' A20. The save's success text: a design saved with no comparison says so (DRAFT wording for the owner).
 #' @noRd
-protDesignSaveSuccessMessage <- function(contrastsTbl) {
-  if (NROW(contrastsTbl) > 0L) return("Design matrix and contrasts saved successfully!")
+protDesignSaveSuccessMessage <- function(contrastsTbl, design = NULL) {
+  if (NROW(contrastsTbl) > 0L && !is.null(design)) return(omicsDesignSavedMessage(design, contrastsTbl))
+  if (NROW(contrastsTbl) > 0L) return("Design matrix and comparisons saved successfully!")
   paste("Design saved without comparisons. The differential analysis will then compare every pair of groups;",
     "to choose the comparisons yourself, add them in the Contrasts tab and save again.")
+}
+
+#' Why a proteomics design cannot be saved, or NULL: no source directory, or a comparison naming a term the formula
+#' does not produce (KIT-118, P-10, as lipid and metab check at save; the sample alignment half of that preflight does
+#' not apply, because the builder lists the data's own runs).
+#' @noRd
+protDesignSaveRefusal <- function(results, experimentPaths) {
+  sourceDir <- experimentPaths$source_dir
+  if (is.null(sourceDir) || !dir.exists(sourceDir)) {
+    return("Could not find the source directory to save files. Check experiment paths.")
+  }
+  preflight <- validateOmicsDesignContrasts(
+    designMatrix = results$design_matrix, contrastsTbl = results$contrasts_tbl,
+    rules = list(label = "Proteomics"),
+    formulaString = resolveOmicsDesignFormula(results$config_list), allowEmpty = TRUE
+  )
+  if (isTRUE(preflight$valid)) return(NULL)
+  paste("Invalid proteomics design:", joinDaReasons(preflight$errors))
+}
+
+#' A refused proteomics save: logged, the Processing window closed (KIT-351, K351-01) and the reason shown.
+#' @noRd
+showProtDesignSaveRefusal <- function(msg) {
+  logger::log_error(msg)
+  if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
+  showOmicsDesignRefusal(omicsDesignRefusedText(msg))
 }
 
 runProtDesignBuilderSaveFlow <- function(
@@ -78,29 +107,9 @@ runProtDesignBuilderSaveFlow <- function(
     cut = FALSE
 ) {
   sourceDir <- experimentPaths$source_dir
-  if (is.null(sourceDir) || !dir.exists(sourceDir)) {
-    msg <- "Could not find the source directory to save files. Check experiment paths."
-    logger::log_error(msg)
-    # KIT-351 (K351-01): a refusal closes the Processing window too.
-    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(msg, type = "error", duration = 15)
-    return(FALSE)
-  }
-
-  # KIT-118 (P-10): the contrasts are checked against the design's model matrix before anything is
-  # written, as lipid and metab do at save (`validateOmicsDesignSave`): a contrast naming a term the
-  # formula does not produce is refused here, not later at differential abundance. The sample
-  # alignment half of that preflight does not apply: the builder lists the data's own runs.
-  preflight <- validateOmicsDesignContrasts(
-    designMatrix = results$design_matrix, contrastsTbl = results$contrasts_tbl,
-    rules = list(label = "Proteomics"),
-    formulaString = resolveOmicsDesignFormula(results$config_list), allowEmpty = TRUE
-  )
-  if (!isTRUE(preflight$valid)) {
-    msg <- paste("Invalid proteomics design:", joinDaReasons(preflight$errors))
-    logger::log_error(msg)
-    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(msg, type = "error", duration = 15)
+  msg <- protDesignSaveRefusal(results, experimentPaths)
+  if (!is.null(msg)) {
+    showProtDesignSaveRefusal(msg)
     return(FALSE)
   }
 
@@ -134,7 +143,7 @@ runProtDesignBuilderSaveFlow <- function(
       experimentPaths = experimentPaths,
       session = session,
       qcTrigger = qcTrigger,
-      successMessage = protDesignSaveSuccessMessage(results$contrasts_tbl),
+      successMessage = protDesignSaveSuccessMessage(results$contrasts_tbl, results$design_matrix),
       debugQcTrigger = TRUE
     )
     # KIT-412: after a background UniProt lookup these run when it ends, in today's order.
@@ -164,7 +173,8 @@ runProtDesignBuilderObserverShell <- function(
     showProcessingModal = NULL,
     hydrateBuilderResults = hydrateProtDesignBuilderResults,
     runBuilderSaveFlow = runProtDesignBuilderSaveFlow,
-    logInfo = logger::log_info
+    logInfo = logger::log_info,
+    saveRefusal = protDesignSaveRefusal
 ) {
   if (is.null(showProcessingModal)) {
     showProcessingModal <- function() {
@@ -185,6 +195,12 @@ runProtDesignBuilderObserverShell <- function(
   }
 
   commit <- function(cut) runOmicsDesignGuardedSave(function() {
+    # G3-04: checked before the session is given the design, so that a refused one is nowhere.
+    refusal <- saveRefusal(results, experimentPaths)
+    if (!is.null(refusal)) {
+      showProtDesignSaveRefusal(refusal)
+      return(invisible(NULL))
+    }
     showProcessingModal()
     logInfo("Received results from design matrix builder module. Now saving to workflow and disk.")
 
@@ -223,6 +239,8 @@ runProtDesignBuilderObserverShell <- function(
   }
   runOmicsDesignResaveGate(session, verdict, later, commit = commit, unchanged = function() {
     applyOmicsDesignUnchanged(workflowData, results, "differential_expression", quiet = !is.null(formula))
+    workflowData$design_renames <- omicsDesignRenameRecord(shiny::isolate(workflowData$column_mapping),
+      results$sample_renames)
     sourceDir <- experimentPaths$source_dir
     if (!is.null(sourceDir) && dir.exists(sourceDir)) {
       tryCatch(persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir),

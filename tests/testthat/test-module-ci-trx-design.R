@@ -40,7 +40,7 @@ test_that("MCI-027.1 the builder keeps the counts file's run order and names; th
   expect_identical(fixture$workflow$tab_status$design_matrix, "complete")
   expect_true(isTRUE(commit$qc))
   messages <- vapply(commit$notes, `[[`, "", "message")
-  expect_true("Design matrix and contrasts saved successfully!" %in% messages)
+  expect_true(any(startsWith(messages, "Design matrix and comparisons saved successfully!")))
   object <- trxDesignStateObject(owner)
   expect_s4_class(object, "TranscriptomicsAssayData")
   expect_identical(object@args$group_levels, c("RPMI", "Sera"))

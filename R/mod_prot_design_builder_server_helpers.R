@@ -28,7 +28,8 @@ registerProtDesignInitialStateSyncObserver <- function(
     logInfoFn = logger::log_info,
     resultRv = NULL,
     resetAllTick = function() NULL,
-    keptOrdinary = NULL
+    keptOrdinary = NULL,
+    onRebuild = function() invisible(NULL)
 ) {
     shown <- NULL
     # The import module's organism window, when open (`registerProtImportObservers`).
@@ -109,6 +110,7 @@ registerProtDesignInitialStateSyncObserver <- function(
         removedSamples(if (is.null(restored)) character(0) else restored$removed_samples)
         # VAL-1253: other data may carry the same sample names, so their answers are asked again.
         if (is.environment(keptOrdinary)) keptOrdinary$runs <- character()
+        onRebuild()
 
         sortedRuns <- state$design_matrix$Run
         updateSelectizeInputFn(

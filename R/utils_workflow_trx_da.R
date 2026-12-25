@@ -187,7 +187,7 @@ trxDaRecommendation <- function(workflowData, formula = trxDaReadFormula(workflo
     tryCatch({
         sizes <- table(as.character(omicsOrdinaryRows(meta$design_matrix)[[meta$slots$group_id]])) # VAL-1257
         trxDaRecommendedTest(stats::setNames(as.integer(sizes), names(sizes)),
-            if (!is.null(contrasts) && nrow(contrasts)) trxDaContrastEntries(contrasts), formula)
+            if (!is.null(contrasts) && nrow(contrasts)) trxDaContrastEntries(contrasts, names(sizes)), formula)
     }, error = function(error) {
         logger::log_warn(sprintf("   no test is recommended: %s", conditionMessage(error)))
         NULL
@@ -301,7 +301,7 @@ trxDaTestRefusal <- function(manager, source, settings, contrasts) {
     if (!identical(daTestMethod(settings$da_test), "wilcoxon")) return(invisible(NULL))
     meta <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, source)
     sizes <- table(as.character(omicsOrdinaryRows(meta$design_matrix)[[meta$slots$group_id]])) # VAL-1257
-    lines <- trxDaRankTestRefusals(stats::setNames(as.integer(sizes), names(sizes)), trxDaContrastEntries(contrasts),
+    lines <- trxDaRankTestRefusals(stats::setNames(as.integer(sizes), names(sizes)), trxDaContrastEntries(contrasts, names(sizes)),
         settings$formula_string)
     if (length(lines)) {
         stop(structure(class = c("da_rank_test_refused", "error", "condition"),
@@ -338,15 +338,26 @@ trxDaReadMetadata <- function(workflowData) {
 
 #' The contrasts the binding reads: the builder's `name=expression` entries (its `full_format`).
 #' @noRd
-trxDaContrastEntries <- function(contrastsTbl) {
+trxDaContrastEntries <- function(contrastsTbl, groups = NULL) {
     entries <- if ("full_format" %in% names(contrastsTbl)) contrastsTbl$full_format else contrastsTbl$contrasts
-    trxContrastsTable(as.character(entries))
+    # A group whose own name starts with "group" looks prefixed: the design's groups say which reading is meant.
+    entries <- vapply(as.character(entries), function(entry) {
+        head <- if (grepl("=", entry, fixed = TRUE)) sub("=.*$", "=", entry) else ""
+        sides <- omicsDesignContrastGroups(sub("^[^=]*=", "", entry), groups)
+        if (is.null(sides)) entry else paste0(head, "group", sides[[1L]], "-group", sides[[2L]])
+    }, "", USE.NAMES = FALSE)
+    # G1-05: a design saved while the formula box took any text holds bare comparisons ("KO-WT"), which the fixed model
+    # does not know; they are read as the same groups' coefficients.
+    # Only the builder's own unspaced `A-B` is bare; an expression written with spaces, brackets or sums is left as it is.
+    entries <- sub("^((?:[^=]*=)?)(?!group)([^-=+*/() ]+)-(?!group)([^-=+*/() ]+)$", "\\1group\\2-group\\3",
+        as.character(entries), perl = TRUE)
+    trxContrastsTable(entries)
 }
 
 #' The contrast entry of a contrast name (the tab's selectors show names; the results are keyed by entry).
 #' @noRd
 trxDaContrastEntry <- function(workflowData, name) {
-    entries <- trxDaContrastEntries(workflowData$contrasts_tbl)
+    entries <- trxDaContrastEntries(workflowData$contrasts_tbl, workflowData$design_matrix$group)
     hit <- entries$contrasts[entries$friendly_names == name]
     if (length(hit)) hit[[1L]] else name
 }

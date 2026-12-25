@@ -588,7 +588,7 @@ test_that("C8 the commit is today's for lipid and metab: bus, artifact bytes, st
             }
             committed <- commitOmicsDesign(new$workflow, new$payload, new$paths$source_dir, omicsDesignTestConfig(omic))
         })
-        expect_identical(seen$notes, "Design matrix and contrasts saved successfully!", info = omic)
+        expect_identical(seen$notes, "Design matrix and comparisons saved successfully!", info = omic)
         expect_s4_class(committed$object, if (identical(omic, "lipidomics")) "LipidomicsAssayData" else "MetaboliteAssayData")
         old_bus <- omicsDesignBus(old$workflow)
         new_bus <- omicsDesignBus(new$workflow)
@@ -691,7 +691,7 @@ test_that("C8 the artifacts are today's seven files, without contrasts or a colu
     expect_identical(readLines(file.path(dir, "contrast_strings.tab")), results$contrasts_tbl$contrasts)
     expect_identical(jsonlite::read_json(file.path(dir, "manifest.json")), list(data_path = "assay_manifest.txt",
         design_matrix_path = "design_matrix.tab", contrast_strings_path = "contrast_strings.tab",
-        column_mapping_path = "column_mapping.json"))
+        column_mapping_path = "column_mapping.json", sample_renames = stats::setNames(list(), character(0))))
     bare <- withr::local_tempdir()
     results$contrasts_tbl <- results$contrasts_tbl[0, ]
     writeOmicsDesignArtifacts(bare, results, NULL, NULL)
@@ -855,7 +855,8 @@ test_that("C10 the reader infers the column mapping as today, by the omic's id k
         config <- omicsDesignTestConfig(omic)
         imported <- readOmicsDesignImport(root, config, NULL)
         key <- config$design$id_mapping_key
-        expect_identical(names(imported$column_mapping), c(key, "annotation_col", "sample_columns", "is_pattern"))
+        expect_identical(names(imported$column_mapping), c(key, "annotation_col", "sample_columns", "is_pattern",
+            "folder_unknown"))
         expect_identical(imported$column_mapping$sample_columns, imported$design_matrix$Run)
         expect_identical(imported$design_file, file.path(root, "design_matrix.tab"))
         expect_identical(imported$assay_names, c("LCMS_Pos", "GCMS"))

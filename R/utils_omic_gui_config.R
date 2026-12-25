@@ -3773,6 +3773,10 @@ omicGuiTrxDesign <- function() {
             function(...) invisible(NULL), preflight = TRUE, class = "TranscriptomicsAssayData",
             record_design_file = TRUE, check_files_first = TRUE, preflight_contrasts = FALSE)))
     design$testids <- character()
+    # G1-05 (S-7): the model is fixed and shown read-only (DRAFT wording for the owner).
+    design$fixed_model_text <- paste("In transcriptomics the model is set for you: one average per group, plus the",
+        "unwanted-variation factors, the batch, or both, if you choose them on the Normalization tab. The Differential",
+        "Expression tab shows the exact model.")
     # KIT-401 (DRAFT): the Technical Replicates tab's paragraph; transcriptomics only (an optional key).
     design$tech_rep_note <- paste("RNA-seq has two kinds of technical replicate.",
         "(1) The same library sequenced on more than one lane or run: mark these here; their counts are added together",

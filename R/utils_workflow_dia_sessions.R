@@ -1204,8 +1204,20 @@ sanitizeProtImportTable <- function(table, run_col, make_clean_names = janitor::
     if (is.null(run_col) || !run_col %in% names(table)) return(list(data = table, count = NULL))
     original <- unique(as.character(table[[run_col]]))
     mapping <- stats::setNames(make_clean_names(original), original)
-    table[[run_col]] <- mapping[as.character(table[[run_col]])]
-    list(data = table, count = length(original))
+    # G3-22: unnamed, or the old names travel on the column and the design page shows them in its selection boxes.
+    table[[run_col]] <- unname(mapping[as.character(table[[run_col]])])
+    changed <- which(unname(mapping) != original)
+    list(data = table, count = length(original),
+        example = if (length(changed)) c(original[[changed[[1L]]]], mapping[[changed[[1L]]]]))
+}
+
+#' What the import says about sample names it sanitised: one changed name as an example, or nothing when no name
+#' changed (DRAFT wording for the owner).
+#' @param example `c(imported name, name now)`, or NULL when no name changed.
+#' @noRd
+protImportSanitizedText <- function(example) {
+    if (is.null(example)) return(NULL)
+    sprintf("Names were simplified at import, for example %s is now %s.", example[[1L]], example[[2L]])
 }
 
 #' Describe import results without retaining the source table in the summary.
@@ -1413,7 +1425,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     workflow_data$state_manager <- attachDIAStateSession(manager, session, workflow_data)
     for (field in c("data_tbl", "data_cln")) workflow_data[[field]] <- imported$extra_references[[field]]
     # KIT-312 (section C): the design tab's supplied RUV control list is saved with the session
-    for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping", "ruv_control_list")) {
+    for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping", "ruv_control_list",
+        "design_renames")) {
         workflow_data[[field]] <- imported$metadata[[field]]
     }
     # The protein counts study_parameters.txt states; a later Save would otherwise leave them out.
@@ -2203,7 +2216,8 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
         final_protein_count = summary$proteins, final_sample_count = summary$samples)
     for (field in c("fasta_metadata", "accession_cleanup_results", "ruv_optimization_result",
         "qc_params", "protein_counts", "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln",
-        "data_format", "data_type", "column_mapping", "ruv_control_list")) metadata[field] <- list(workflow_data[[field]])
+        "data_format", "data_type", "column_mapping", "ruv_control_list",
+        "design_renames")) metadata[field] <- list(workflow_data[[field]])
     list(metadata = metadata, references = extra)
 }
 
@@ -2440,7 +2454,7 @@ saveDIAPeptideCheckpoint <- function(workflow_data, session, paths) {
         for (field in c("config_list", "contrasts_tbl", "design_matrix", "fasta_metadata",
             "accession_cleanup_results", "ruv_optimization_result", "qc_params", "protein_counts",
             "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln", "data_format",
-            "data_type", "column_mapping")) snapshot[[field]] <- workflow_data[[field]]
+            "data_type", "column_mapping", "design_renames")) snapshot[[field]] <- workflow_data[[field]]
         snapshot$state_manager <- manager
         snapshot$data_tbl <- prepared$data_tbl
         snapshot$data_cln <- prepared$data_cln
@@ -2529,7 +2543,8 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths) {
     fields <- c("state_manager", "data_tbl", "data_cln", "config_list", "design_matrix",
         "contrasts_tbl", "qc_params", "aa_seq_tbl_final", "uniprot_dat_cln", "data_format",
         "data_type", "column_mapping", "fasta_metadata", "accession_cleanup_results",
-        "native_session_restored", "state_update_trigger")
+        "native_session_restored", "state_update_trigger",
+        "design_renames")
     previous_values <- stats::setNames(lapply(fields, function(field) workflow_data[[field]]), fields)
     previous_session_owner <- session$userData$dia_capacity_manager
     restored_files <- character()
@@ -2551,7 +2566,7 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths) {
     # The design and annotation payloads are owned by the bus only (KIT-013 item 1).
     for (field in c("config_list", "design_matrix", "contrasts_tbl", "qc_params",
         "aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping",
-        "fasta_metadata", "accession_cleanup_results")) workflow_data[[field]] <- metadata[[field]]
+        "fasta_metadata", "accession_cleanup_results", "design_renames")) workflow_data[[field]] <- metadata[[field]]
     workflowExecutionBoundary("peptide_checkpoint_after_metadata")
     restoreDIANativeOrganism(workflow_data, manager)
     workflow_data$native_session_restored <- Sys.time()

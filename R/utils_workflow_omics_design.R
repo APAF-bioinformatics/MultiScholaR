@@ -175,14 +175,18 @@ writeOmicsDesignSetFiles <- function(sourceDir, results, columnMapping, configLi
     writeLines(assayNames, paths$assay_manifest)
     logger::log_info(sprintf("Saved assay manifest with %d assays: %s", length(assayNames),
         paste(assayNames, collapse = ", ")))
+    record <- omicsDesignRenameRecord(columnMapping)
     if (!is.null(columnMapping)) {
         paths$column_mapping <- file.path(sourceDir, "column_mapping.json")
+        # The folder's tables carry the new names; the renames belong to the session, whose imported tables do not.
+        columnMapping[c("sample_renames", "folder_renames", "folder_unknown")] <- NULL
         jsonlite::write_json(columnMapping, paths$column_mapping, auto_unbox = TRUE)
     }
     paths$manifest <- file.path(sourceDir, "manifest.json")
     jsonlite::write_json(c(list(data_path = "assay_manifest.txt", design_matrix_path = "design_matrix.tab",
         contrast_strings_path = "contrast_strings.tab", column_mapping_path = "column_mapping.json"),
-        omicsDesignGroupOrderEntry(results), omicsDesignOmicEntry(results)), paths$manifest, auto_unbox = TRUE, pretty = TRUE)
+        omicsDesignGroupOrderEntry(results), omicsDesignOmicEntry(results), omicsDesignManifestRenames(record)), paths$manifest,
+        auto_unbox = TRUE, pretty = TRUE)
     # KIT-359: the supplied RUV control list is recorded with the design.
     writeOmicsDesignControlList(sourceDir, results)
     if (!is.null(configList)) {
@@ -459,12 +463,18 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
         omicsDesignRefuse("Could not find source directory to save files.")
     }
     columnMapping <- workflowData$column_mapping
+    # G2-12: the mapping names the sample columns as the design saves them.
+    if (!is.null(results$sample_renames)) {
+        columnMapping <- omicsDesignRenamedMapping(columnMapping, unlist(results$sample_renames))
+    }
     preflight <- design$validate(results, columnMapping)
     if (!isTRUE(preflight$valid)) {
         omicsDesignRefuse(paste(sprintf("Invalid %s design:", design$label_lower),
             paste(preflight$errors, collapse = "; ")))
     }
+    workflowData$design_renames <- omicsDesignRenameRecord(columnMapping)
     workflowData$design_matrix <- results$design_matrix
+    if (!is.null(results$sample_renames)) workflowData$column_mapping <- columnMapping
     # KIT-312 (section C): the supplied RUV control list is a design-tab field (a result without one leaves the bus's).
     if ("ruv_control_list" %in% names(results)) workflowData$ruv_control_list <- omicsDesignControlIds(results$ruv_control_list)
     bindWorkflowOmicsOwnerAtImport(workflowData, route, workflowData$data_format)
@@ -643,6 +653,8 @@ omicsDesignSessionData <- function(workflowData, config) {
     assayList <- shiny::isolate(getWorkflowOmicsBusTables(workflowData, "data_tbl"))
     if (is.null(assayList) || length(assayList) == 0L) return(NULL)
     columnMapping <- shiny::isolate(workflowData$column_mapping)
+    renames <- omicsDesignRecordedRenames(assayList, columnMapping)
+    if (length(renames)) assayList <- renameOmicsDesignAssayColumns(assayList, renames)
     list(runs = omicsDesignSampleColumns(assayList, columnMapping, config), data = assayList,
         column_mapping = columnMapping)
 }
@@ -858,9 +870,12 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
             file.path(importPath, paste0("data_cln_", assayName, ".tab")),
             c(columnMapping[[config$import$id_mapping_key]], columnMapping$annotation_col))
     }
-    # Renames a folder records were applied to its tables when it was saved; applying them again would swap values.
-    columnMapping$sample_renames <- NULL
-    imported <- list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames,
+    # A folder's tables already carry the names its design was saved with: a rename record in it is not applied again.
+    folder <- omicsDesignFolderMapping(columnMapping, importPath,
+        c(unlist(lapply(assayList, names), use.names = FALSE), unlist(columnMapping$sample_columns, use.names = FALSE)))
+    columnMapping <- folder$mapping
+    record <- folder$record
+    imported <- list(design_renames = record, config_list = configList, design_matrix = designMatrix, assay_names = assayNames,
         assay_list = assayList, column_mapping = columnMapping,
         contrasts_tbl = readOmicsDesignFile(files$contrasts, readOmicsDesignImportContrasts(files$contrasts)),
         design_file = files$design, ruv_control_list = readOmicsDesignControlList(importPath),
@@ -938,6 +953,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     workflowData$config_list <- imported$config_list
     workflowData$column_mapping <- imported$column_mapping
     contrasts <- omicsOfferedContrasts(contrasts, imported$design_matrix, settled$left_out)
+    workflowData$design_renames <- imported$design_renames
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
     # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
@@ -1077,6 +1093,8 @@ compareOmicsDesignResult <- function(manager, results, stateName, current) {
 #' look unchanged.
 #' @noRd
 rememberOmicsDesignCommit <- function(manager, design, data, config = NULL, controlList = NULL) {
+    clearOmicsDesignDataPending()
+    clearOmicsDesignRefusal()
     # KIT-277 (C03): the record also holds the saved formula, so that a later save of the same design is compared with it.
     # KIT-312 (section C): and the supplied RUV control list.
     if (inherits(manager, "DIAStateAdapter")) {
@@ -1425,6 +1443,8 @@ omicsDesignContrastsChanged <- function(new, old) {
 #' @noRd
 applyOmicsDesignUnchanged <- function(workflowData, results, daStatusKey, notify = shiny::showNotification,
                                       quiet = FALSE) {
+    clearOmicsDesignDataPending()
+    clearOmicsDesignRefusal()
     changed <- omicsDesignContrastsChanged(results$contrasts_tbl, workflowData$contrasts_tbl)
     workflowData$contrasts_tbl <- results$contrasts_tbl
     workflowData$config_list <- results$config_list
@@ -1471,7 +1491,7 @@ runOmicsDesignResaveGate <- function(session, verdict, later, commit, unchanged,
         assign(omicsDesignResaveKey(session), function() unchanged(), envir = session$userData)
         showModal(shiny::modalDialog(title = "Save the changed settings?",
             shiny::p(omicsDesignLimitedText(limited)),
-            footer = shiny::tagList(shiny::modalButton("Cancel"),
+            footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel"),
                 shiny::actionButton(session$ns("confirm_design_resave"), "Save", class = "btn-warning")),
             easyClose = FALSE))
         return(invisible("limited"))
@@ -1485,7 +1505,7 @@ runOmicsDesignResaveGate <- function(session, verdict, later, commit, unchanged,
     assign(omicsDesignResaveKey(session), function() commit(cut = TRUE), envir = session$userData)
     showModal(shiny::modalDialog(title = "Save the changed design?",
         shiny::p(omicsDesignResaveConfirmText()),
-        footer = shiny::tagList(shiny::modalButton("Cancel"),
+        footer = shiny::tagList(shiny::actionButton(session$ns("cancel_design_resave"), "Cancel"),
             shiny::actionButton(session$ns("confirm_design_resave"), "Save", class = "btn-warning")),
         easyClose = FALSE))
     invisible(verdict)
@@ -1508,6 +1528,12 @@ registerOmicsDesignResaveConfirmation <- function(session) {
         shiny::removeModal()
         # KIT-351 (D1): an error in the confirmed save is shown and logged; it does not end the session.
         if (is.function(pending)) runOmicsDesignGuardedSave(pending)
+    }, ignoreInit = TRUE)
+    # G3-03: a cancelled save says so.
+    shiny::observeEvent(session$input$cancel_design_resave, {
+        assign(key, NULL, envir = session$userData)
+        shiny::removeModal()
+        shiny::showNotification(omicsDesignRefusedText("Your earlier save is unchanged."), type = "warning")
     }, ignoreInit = TRUE)
     invisible(NULL)
 }

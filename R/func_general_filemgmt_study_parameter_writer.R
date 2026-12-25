@@ -125,8 +125,20 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
 
     # Every formula printed is the one the analysis record says was fitted: the settings the object and the
     # configuration carry can be the design's, edited since on the analysis page. Local copies only.
-    if (!identical(omic_type, "transcriptomics")) {
-        fitted <- studyParameterFittedFormula(analysis_record)
+    # Transcriptomics' record holds the fitted formula with the fitted model, not among the settings.
+    fitted <- if (identical(omic_type, "transcriptomics")) {
+        as.character(unlist(analysis_record$analyses$differential_abundance$model$formula_used))
+    } else studyParameterFittedFormula(analysis_record)
+    # Transcriptomics fits the omic's own model: with no analysis yet, a formula typed in an older project is not
+    # printed at all.
+    if (identical(omic_type, "transcriptomics") && !omicsDesignScalarString(fitted)) {
+        for (name in c("deAnalysisParameters", "daAnalysisUI", "differentialAbundanceAnalysis",
+            "differentialAbundanceAnalysisHelper")) {
+            if (!is.null(s4_params[[name]]$formula_string)) s4_params[[name]]$formula_string <- NULL
+            if (!is.null(config_list[[name]]$formula_string)) config_list[[name]]$formula_string <- NULL
+        }
+    }
+    if (omicsDesignScalarString(fitted)) {
         s4_params <- setStudyParameterFormula(s4_params, fitted)
         config_list <- setStudyParameterFormula(config_list, fitted)
     }

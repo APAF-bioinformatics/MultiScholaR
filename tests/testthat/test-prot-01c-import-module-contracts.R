@@ -887,7 +887,7 @@ test_that("sanitizeProtImportRunNames rewrites run column values when present", 
   expect_true(result)
   expect_equal(workflowData$data_tbl$Run, c("sample_1", "sample_1", "sample_2_"))
   expect_identical(logMessages, "Sanitized 2 unique sample names.")
-  expect_identical(notifications[[1]]$message, "Sample names sanitized for R compatibility.")
+  expect_match(notifications[[1]]$message, "^Names were simplified at import, for example .* is now .*[.]$")
   expect_identical(notifications[[1]]$type, "message")
 
   unchangedWorkflow <- list2env(list(

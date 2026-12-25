@@ -630,6 +630,7 @@ processOmicImportFeatureTable <- function(workflow_data, request, config, comple
             showNotification(paste(negative_notice, collapse = " "), type = "warning", duration = 20)
         }
         commitOmicImportFeatureTable(workflow_data, payload, config, logInfo)
+        showOmicsDesignDataPending(workflow_data, showNotification)
         removeNotification(working)
         complete()
         invisible(list(status = "success", payload = payload))

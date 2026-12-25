@@ -154,9 +154,15 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
         }
     })
     plugins$import(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger, config, design_imported)
+    # A loaded session's design is shown on this page.
+    shiny::observeEvent(workflow_data$design_session_loaded, {
+        signalOmicsDesignRestored(design_imported, workflow_data, workflow_data$design_session_loaded$formula)
+    })
 
+    # A loaded session's design is shown even where the imported data are not in this session.
     output$data_available <- shiny::reactive({
-        !is.null(workflow_data$data_tbl) && !is.null(workflow_data$config_list)
+        (!is.null(workflow_data$data_tbl) && !is.null(workflow_data$config_list)) ||
+            (!is.null(workflow_data$design_session_loaded) && !is.null(workflow_data$design_matrix))
     })
     shiny::outputOptions(output, "data_available", suspendWhenHidden = FALSE)
     output$design_matrix_exists <- shiny::reactive({
@@ -164,6 +170,10 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     })
     shiny::outputOptions(output, "design_matrix_exists", suspendWhenHidden = FALSE)
 
+    # "Undo changes since the last save" in the builder reads the saved design from here.
+    session$userData[[paste0("omics_design_saved_", config$shell$omic_type)]] <- function() {
+        omicsDesignSavedState(workflow_data)
+    }
     builder_results <- plugins$builder(workflow_data, config, design_imported)
     registerOmicsDesignControlList(input, output, session, workflow_data, config)
     plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
@@ -198,6 +208,30 @@ registerOmicsDesignControlList <- function(input, output, session, workflow_data
     invisible(NULL)
 }
 
+#' The saved design as "Undo changes since the last save" reads it, with its rename record and the current mapping.
+#' @noRd
+omicsDesignSavedState <- function(workflow_data) {
+    shiny::isolate(list(design_matrix = workflow_data$design_matrix, contrasts_tbl = workflow_data$contrasts_tbl,
+        config_list = workflow_data$config_list, record = workflow_data$design_renames,
+        mapping = workflow_data$column_mapping, data = workflow_data$data_cln))
+}
+
+#' The saved design the builder starts from: its runs as the current data names them (M3). NULL, and said, when the
+#' saved names cannot be matched to the samples.
+#' @noRd
+omicsDesignPrefillDesign <- function(workflow_data, notify = shiny::showNotification) {
+    design <- workflow_data$design_matrix
+    shown <- omicsDesignSavedOnTables(design, workflow_data$design_renames, workflow_data$column_mapping)
+    if (is.null(shown) && !is.null(design)) {
+        notify(paste("The saved design was not filled in:",
+            omicsDesignNoRecordText(isTRUE(workflow_data$design_renames$unreadable)),
+            "Open the saved design folder with Import Existing Design (this replaces the data in this project with",
+            "the data saved in that folder), or assign the groups again."),
+            id = "design_not_filled", type = "warning", duration = NULL)
+    }
+    shown
+}
+
 #' The design tab's plugins by its configuration: the import plugin (`design_import$plugin`), the
 #' builder (`data_adapter`), the commit's observer (`commit`) and the previews. Proteomics'
 #' (`proteomics`, `dia_long`, `prot_hook`) are `protDesignServerPlugins()`'.
@@ -218,8 +252,9 @@ omicsDesignServerPlugins <- function(config) {
                     data_tbl = function() getWorkflowOmicsBusTables(workflow_data, "data_tbl"),
                     config_list = shiny::reactive(workflow_data$config_list),
                     column_mapping = shiny::reactive(workflow_data$column_mapping),
-                    existing_design_matrix = shiny::reactive(workflow_data$design_matrix),
-                    existing_contrasts = shiny::reactive(workflow_data$contrasts_tbl),
+                    existing_design_matrix = shiny::reactive(omicsDesignPrefillDesign(workflow_data)),
+                    existing_contrasts = shiny::reactive(if (!is.null(omicsDesignPrefillDesign(workflow_data,
+                        function(...) NULL))) workflow_data$contrasts_tbl),
                     state_owner = function() shiny::isolate(workflow_data$state_manager), config = config,
                     design_imported = design_imported)
             },
@@ -282,7 +317,7 @@ omicsDesignSaveFailed <- function(message, cond = NULL) {
     if (is.null(cond)) cond <- simpleError(message)
     logOmicsDesignSaveError(cond)
     shiny::removeModal()
-    shiny::showNotification(omicsDesignSaveFailureText(cond), type = "error", duration = 15)
+    showOmicsDesignRefusal(omicsDesignSaveFailureText(cond))
     invisible(NULL)
 }
 
@@ -348,7 +383,7 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
     committed <- tryCatch(commitOmicsDesign(workflowData, results, experimentPaths$source_dir, config),
         omics_design_refused = function(e) {
             logger::log_error(e$message)
-            shiny::showNotification(e$message, type = "error", duration = 15)
+            showOmicsDesignRefusal(omicsDesignRefusedText(e$message))
             shiny::removeModal()
             NULL
         },
@@ -368,7 +403,8 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
         status$design_matrix <- "complete"
         workflowData$tab_status <- status
         shiny::removeModal()
-        shiny::showNotification("Design matrix and contrasts saved successfully!", type = "message")
+        shiny::showNotification(omicsDesignSavedMessage(results$design_matrix, results$contrasts_tbl),
+            type = "message", duration = 15)
         roleNote <- omicsSavedSampleRoleNote(results$design_matrix, results$config_list, config$shell$omic_type) # VAL-1253: once it is saved
         if (!is.null(roleNote)) shiny::showNotification(roleNote, type = "warning", duration = NULL)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)

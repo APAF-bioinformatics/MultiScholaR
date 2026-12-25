@@ -191,6 +191,8 @@ collectProtNormExportSessionData <- function(
       current_s4_object@protein_id_column
     ))
   )
+  # Which imported sample each saved name is; absent for a design with no record.
+  session_data$design_renames <- workflowData$design_renames
 
   messageFn("*** EXPORT: Gathered session data successfully ***")
   messageFn(sprintf("*** EXPORT: Final protein count: %d ***", session_data$final_protein_count))

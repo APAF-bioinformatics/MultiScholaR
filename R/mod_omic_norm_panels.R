@@ -525,7 +525,11 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
             table <- shown_table()$table
             text <- switch(as.character(table$selected), technical_replicates = table$texts[["default_technical_replicates"]],
                 batch_in_model = table$texts[["default_batch_in_model"]], supplied_controls = NULL, table$texts[["default_none"]])
-            if (is.null(text)) NULL else shiny::helpText(text)
+            # G3-07: whether the batch the user entered is in the test, for the approach selected.
+            used <- omicNormRuvBatchUseNote(table, input$ruv_design %||% table$selected,
+                formula = !identical(names(design$tables), "genes"))
+            if (is.null(used)) return(if (!is.null(text)) shiny::helpText(text))
+            shiny::tagList(if (!is.null(text)) shiny::helpText(text), shiny::helpText(used))
         })
     }
     shown <- shiny::reactiveVal(omicNormRuvAvailabilityKey(names(design$tables)[[1L]],
@@ -553,6 +557,25 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         omicNormRuvShowKRules(session, design, table, input$ruv_design)
     })
     invisible(NULL)
+}
+
+#' G3-07. What the Normalization tab says about the batch for the approach selected: a batch entered and not used, or,
+#' for TMT without one, what a plex is for. NULL otherwise. DRAFT wording for the owner.
+#' @param table The marked table shown (the batch options are in it only when the design declares a batch).
+#' @param selected The selected approach's id.
+#' @noRd
+omicNormRuvBatchUseNote <- function(table, selected, formula = TRUE) {
+    ids <- c("batch_in_model", "groups_all_features_batch")
+    if (any(vapply(table$options, \(option) option$id %in% ids, NA))) {
+        if (checkmate::test_string(selected) && selected %in% ids) return(NULL)
+        return(paste0("You entered a batch, but the approach selected here does not use it",
+            if (formula) ", unless your formula contains it", "."))
+    }
+    # Only the TMT table opens on the batch.
+    if (is.null(table$selected_with_batch) || !omicGuiRuvBatchOptionsEnabled()) return(NULL)
+    paste("Did you measure more than one TMT plex? Enter the plex of each sample in Design Matrix, Assign Metadata,",
+        "'Batch, plate or plex', and save the design again. Quality control and normalisation then have to be applied",
+        "again. The plex can then be put in the statistical model. With a single plex you do not need it.")
 }
 
 #' The section's outputs of the last run (KIT-129 fourth pass item 3): under the options, what was done
