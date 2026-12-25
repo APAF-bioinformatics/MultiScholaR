@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audb-r4-restart",
+  "label": "audb-r4-restart",
+  "package_commit": "1c5f6b62614b6a70cc89dfa754f863f5a3e99a80",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-app-b-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUA": "proteomics:prot_lfq",
+    "MULTISCHOLAR_AUA_RESTART": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
