@@ -1,0 +1,31 @@
+{
+ "requested_by": "UX repair lane undo",
+ "label": "undo-d: fail-first on 652df884",
+ "package_commit": "ac57d9840d379b255e96ef2c3a1b8a7998c64367",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omics-design-import-no-annotation.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
