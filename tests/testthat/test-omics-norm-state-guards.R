@@ -1296,3 +1296,88 @@ test_that("KIT-194: the guards raise their classes", {
     expect_silent(qc_guard(binding, "owner"))
     expect_true(isTRUE(shiny::isolate(result_guard(binding, "owner", nd))))
 })
+
+# ------------------------------------------------------------------------------------------------
+# VAL-1261: an omic's feature filter is applied once; a second "Apply Filter" is refused until "Revert".
+# ------------------------------------------------------------------------------------------------
+
+#' One "Apply Filter" press with its settings.
+val1261Press <- function(fixture, percentile, proportion) {
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+    kit172Quiet(utils::capture.output(shiny::testServer(mod_omic_qc_intensity_server, args = list(
+        workflow_data = fixture$workflow, omic_type = fixture$omic, experiment_label = "val1261", config = fixture$config), {
+        session$setInputs(intensity_cutoff_percentile = percentile, proportion_below_cutoff = proportion, apply_filter = 1L)
+    })))
+    invisible(NULL)
+}
+
+for (class in c("lipid", "metab")) {
+    test_that(paste("VAL-1261:", class, "a second Apply Filter is refused until Revert, then gives a single Apply's table"), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        seen <- k194Notes()
+        start <- function(name) {
+            fx <- k194Fixture(file.path(root, name), class)
+            k194Defer(fx, envir = parent.frame())
+            k194Revert(fx, until = paste0(fx$prefix, "_raw_data_s4"))
+            fx
+        }
+        fx <- start("twice")
+        val1261Press(fx, 20, 0.5)
+        state <- paste0(fx$prefix, "_intensity_filtered")
+        expect_identical(k194Head(fx), state)
+        first <- list(history = k194History(fx), entity = k194Ref(fx)$entity_id, table = k194Matrix(fx, NULL))
+        seen$notes <- character()
+        val1261Press(fx, 50, 0.1)
+        expect_identical(list(history = k194History(fx), entity = k194Ref(fx)$entity_id, table = k194Matrix(fx, NULL)), first)
+        expect_true(k194Noted(seen, paste("The filter is already done. To use other settings, press 'Revert' first,",
+            "then set them and press 'Apply Filter' again.")), info = paste(seen$notes, collapse = " | "))
+        # After a later step the notice counts the presses of Revert.
+        k194QcPress(fx, "resolve")
+        seen$notes <- character()
+        val1261Press(fx, 50, 0.1)
+        expect_true(k194Noted(seen, "press 'Revert' 2 times first (this also undoes the later steps)"),
+            info = paste(seen$notes, collapse = " | "))
+        k194Revert(fx, until = paste0(fx$prefix, "_raw_data_s4"))
+        val1261Press(fx, 50, 0.1)
+        expect_identical(k194Head(fx), state)
+        single <- start("once")
+        val1261Press(single, 50, 0.1)
+        expect_identical(k194Matrix(fx, NULL), k194Matrix(single, NULL))
+        expect_identical(k194History(fx), k194History(single))
+    })
+}
+
+test_that("VAL-1261: transcriptomics, a second Apply Filter is refused until Revert, then gives a single Apply's table", {
+    skipWithoutTrxDeclReference()
+    reference <- trxDeclReference("trx_edge_12", env = environment())
+    seen <- k194Notes()
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+    owner <- function(env = parent.frame()) {
+        fixture <- trxDeclarationsOwner(withr::local_tempdir(.local_envir = env), reference$dir)
+        withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+        fixture$owner
+    }
+    counts <- function(manager) trxAssayInputs(readTrxWorkflowState(manager, getWorkflowStateReference(manager)))$counts
+    drive <- function(manager, code) {
+        bus <- shiny::reactiveValues(state_manager = manager, config_list = list(), qc_params = list())
+        suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(mod_trx_qc_filter_server,
+            args = list(workflow_data = bus, omic_type = "transcriptomics", experiment_label = "val1261"), code))))
+    }
+    manager <- owner()
+    single <- owner()
+    drive(manager, {
+        session$setInputs(apply_filter = 1L)
+        first <- list(history = as.character(unlist(manager$getHistory())), head = getWorkflowStateReference(manager)$entity_id)
+        seen$notes <- character()
+        session$setInputs(apply_filter = 2L)
+        expect_identical(list(history = as.character(unlist(manager$getHistory())),
+            head = getWorkflowStateReference(manager)$entity_id), first)
+        expect_true(k194Noted(seen, "press 'Revert' first"), info = paste(seen$notes, collapse = " | "))
+        session$setInputs(revert_filter = 1L)
+        session$setInputs(apply_filter = 3L)
+        expect_identical(manager$current_state, "trx_expression_filtered")
+    })
+    drive(single, session$setInputs(apply_filter = 1L))
+    expect_identical(counts(manager), counts(single))
+})
