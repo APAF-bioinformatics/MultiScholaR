@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux-fix2 design lane: B3 app lane on 696b3b4b, expected to fail",
+ "label": "uxfix2-design-c-appff",
+ "package_commit": "c8ed21de83dcf60488fb289eec8a7b3a3264e23f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-design.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-e2e-ux-fix2-design.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
