@@ -659,6 +659,7 @@ test_that("KIT-194 T2: transcriptomics' Expression Filter and Finalize QC refuse
     k194TrxPress(project, "apply")
     expect_identical(owner$current_state, "trx_expression_filtered", info = paste("T2 allowed", paste(seen$notes, collapse = " | ")))
     # Managed (A02, B02): a press queued at a QC table, judged when it starts on the normalised table.
+    k194TrxPress(project, "finalize") # the history ends at the new filter since the Revert (VAL-1261)
     selectWorkflowStateReference(owner, "trx_qc_complete")
     rec <- k194Runner(project$workflow, hold = TRUE)
     k194TrxPress(project, "finalize", runner = rec$runner)
