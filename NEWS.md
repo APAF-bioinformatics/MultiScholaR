@@ -2,6 +2,8 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Proteomics differential analysis: when a sample name held no digit (for example "plain"), the results table and the files made from it left that sample out and put other samples' values under the wrong names. The per-sample columns are now those of the samples in the design, each named for the sample its values came from. Fold changes, p-values and q-values were not affected. If any of your sample names has no digit, run the differential analysis again before using the per-sample values from an earlier results file.
+
  * DRAFT WORDING FOR THE OWNER (UX audit, figures). Saved PDF figures keep Greek and other letters that R's standard PDF device wrote as dots (for example "α-tocopherol"), in proteomics, lipidomics, metabolomics, transcriptomics and integration. Where R has Cairo graphics, ordinary letters in these PDFs are now set in the system's sans-serif font instead of Helvetica; size and layout are unchanged.
 
  * DRAFT WORDING FOR THE OWNER (UX audit, differential analysis). When no sample is left (for example after a correlation filter that removed all of them), pressing Run says so and what to do; in lipidomics and metabolomics it ended the app session.
