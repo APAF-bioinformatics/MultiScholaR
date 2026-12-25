@@ -1,0 +1,27 @@
+{
+  "requested_by": "report re-audit: app and in-process report texts for every omic",
+  "label": "audrep probe7",
+  "package_commit": "59ed441b926521428884417110e6e9fa5d252624",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-reports-probe.R",
+    "test-ux-fix3-rendered-reports.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "UX3_PRINT": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
