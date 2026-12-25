@@ -1,0 +1,2 @@
+windows: lipid-save metab-save
+linux: lipid-save metab-save lfq-save
