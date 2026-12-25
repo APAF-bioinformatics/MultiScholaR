@@ -219,6 +219,8 @@ lanes$dia_num <- function(n) numbered(n, "prot_dia", "prot_dia", "report.tsv", b
 lanes$limpa_num <- function(n) numbered(n, "prot_dia_limpa", "prot_dia_limpa", "report.tsv", bal(all8), c2, qc = list(norm_method = "cyclicloess"))
 lanes$lfq_num <- function(n) numbered(n, "prot_lfq", "prot_lfq_maxquant", "proteinGroups.txt", bal(all10), c2, after = rerun)
 lanes$lfq_old <- function(n) { numbered(n, "prot_lfq", "prot_lfq_maxquant", "proteinGroups.txt", bal(all10), c2); oldP(n) }
+lanes$limpa_old <- function(n) { numbered(n, "prot_dia_limpa", "prot_dia_limpa", "report.tsv", bal(all8), c2, qc = list(norm_method = "cyclicloess")); oldP(n) }
+lanes$limpa_oldskip <- function(n) { numbered(n, "prot_dia_limpa", "prot_dia_limpa", "report.tsv", bal(all8), c2); f <- auditLanes[[n]]$steps; auditLanes[[n]]$steps <- function(lane) { x <- f(lane); i <- which(vapply(x, `[[`, "", "id") == "da_load"); append(x, list(auditStep("old_ids", "normalization", function(api) auditPut(api, auditNumericIds))), i - 1L) } }
 lanes$dia_old <- function(n) { numbered(n, "prot_dia", "prot_dia", "report.tsv", bal(all8), c2); oldP(n) }
 trxMore <- function(n, gone) { trxLane(n); f <- auditLanes[[n]]$steps
   auditLanes[[n]]$steps <- function(lane) { x <- f(lane); i <- which(vapply(x, `[[`, "", "id") == "qc_finalize"); s <- names(utils::read.delim(file.path(lane$audit_dir, "counts.tsv"), check.names = FALSE, nrows = 1))[-(1:2)]
