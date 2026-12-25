@@ -18,7 +18,7 @@ for (omic in c("lipidomics", "metabolomics")) local({
             } else {
                 runMetabReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
                 runMetabReferenceDuplicateResolution(owner, config, hydrate = FALSE)
-                commitMetabReferenceStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete")
+                commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete")
             }
         }))
         count <- omicsItsdCountBeforeRun(binding, owner, getWorkflowStateReference(owner), NULL)
