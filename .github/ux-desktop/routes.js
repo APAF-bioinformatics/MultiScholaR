@@ -1047,6 +1047,21 @@ Object.assign(CASES, {
   async dblskip(r, n) { await qc(); await toNorm(); await runAndWait(); await corrTab(); await sleep(8000); await settle(); await clearNotices(); await watchNotes(); await sampler(); Object.assign(r, await twoPresses(ID(PB().skip), ID(PB().skip), n)); await finishNotes(r); shot(`ab-${r.k}-end`); await history(r); },
 });
 Object.assign(PLAN, { 'ab-lipid': ['dblfilter 0', 'dblfilter 1000', 'applyrun 0', 'dblskip 0'], 'ab-lfq': ['dblrun 0', 'applyrun 0', 'dblskip 0'], 'ab-trx': ['dblfilter 0'] });
+// VAL-1261: filter, filter again (refused), Revert, filter with other settings, open the project again, filter.
+CASES.refilter = async function (r) {
+  const other = async (pct, prop) => { if (omic !== 'transcriptomics') { await page.set(qcId('intensity-intensity_cutoff_percentile'), pct); await page.set(qcId('intensity-proportion_below_cutoff'), prop); await sleep(1500); } };
+  const press = async (sel, tag) => { await clearNotices(); await watchNotes(); const p = await clickNow(sel); await finishNotes(r); const out = { p, notes: r.notes, table: await resText() }; shot(`ab-${r.k}-${tag}`); await history(r); out.history = r.history; await goTab('qc'); await sleep(1500); return out; };
+  await goTab('qc'); await sleep(1500); await other(50, 0.1);
+  r.first = await press(APPLYF(), 'first');
+  await other(10, 0.5);
+  r.again = await press(APPLYF(), 'again');
+  r.revert = await press(REVERTF(), 'revert');
+  r.after = await press(APPLYF(), 'after-revert');
+  await L.stop(); await start(); await setup(); await settle(120000, 4000);
+  await goTab('qc'); await sleep(3000); await settle(120000, 4000);
+  r.reopened = await press(APPLYF(), 'reopened');
+};
+Object.assign(PLAN, { 'ab-lipid': ['refilter 0'], 'ab-metab': ['refilter 0'], 'ab-trx': ['refilter 0'] });
 async function probeRoute() {
   let k = 0;
   for (const item of PLAN[ROUTE]) {
