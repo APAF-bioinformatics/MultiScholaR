@@ -588,3 +588,64 @@ test_that("without a marker file, the option alone tells a package template that
             info = kind)
     }
 })
+
+# A proteomics report: what is in force after RUV was left out, reverted and normalised again without it, normalised
+# with "none", or left without the correlation filter. The settings file may still hold the earlier choices.
+ux3_in_force <- function(kind, ruv = FALSE, method = "cyclicloess", correlation = TRUE) {
+    steps <- ux3_steps(kind)
+    steps$correlation_filtered <- if (correlation) ux3_step("correlation_filtered", threshold = 0.5)
+    if (kind == "limpa") {
+        steps$normalized <- NULL
+        steps$protein_dpc_quant <- ux3_step("protein_dpc_quant", list(engine = "limpa"))
+        steps$protein_normalised <- list(state = "protein_normalised", operation = "protein_between_sample_normalisation",
+            description = "Normalised", outcomes = list(norm_method = method), parameters = list())
+        steps$ruv_covariates <- list(state = "ruv_covariates", operation = "protein_ruv_covariates",
+            description = "Covariates", outcomes = if (ruv) list(ruv_applied = TRUE, ruv_mode = "covariates", k = 2L,
+                percentage_as_neg_ctrl = 10, control_count = 30L) else list(ruv_applied = FALSE, ruv_mode = "none"),
+            parameters = list())
+        return(steps[!vapply(steps, is.null, logical(1))])
+    }
+    steps$normalized <- NULL
+    state <- if (ruv) "ruv_corrected" else "normalized"
+    final <- list(state = state, operation = "normalization-ruv", description = "Normalised",
+        outcomes = if (ruv) list(ruv_applied = TRUE, k = 2L, negative_control_percentage = 10, negative_control_count = 30L) else
+            list(ruv_applied = FALSE), parameters = unname(Map(ux3_param, c("norm_method", "ruv_mode"),
+            list(method, if (ruv) "manual" else "skip"))))
+    at <- match("correlation_filtered", names(steps), nomatch = length(steps) + 1L)
+    steps <- append(steps, stats::setNames(list(final), state), at - 1L)
+    steps[!vapply(steps, is.null, logical(1))]
+}
+# the settings file as a first run with quantile normalisation, RUV and the correlation filter left it
+ux3_earlier_study <- function(kind, ...) c(ux3_stale_study(kind, FALSE, FALSE), "RUV-III Batch Correction:",
+    "-------------------------", "* Status: Applied", "* Grouping Variable: group", "* k value: 2",
+    "* Control features: 30", "")
+
+for (kind in c("dia", "limpa", "lfq", "tmt")) local({
+    kind <- kind
+    test_that(paste("a proteomics report describes only the normalisation, RUV and correlation filter in force:", kind), {
+        skip_if_not(rmarkdown::pandoc_available())
+        render <- function(label, steps) {
+            lines <- ux3_render(kind, "all", steps = steps, study = ux3_earlier_study)
+            expect_true(length(lines) > 0L, info = paste(c(kind, label, attr(lines, "log")), collapse = "\n"))
+            text <- paste(lines, collapse = " ")
+            if (nzchar(Sys.getenv("UX3_PRINT"))) cat(paste0("IN|", kind, "|", label, "| ", lines[nzchar(trimws(lines))]), sep = "\n")
+            text
+        }
+        ruv_claims <- c("RUVIII-C\\) method was used", "Stale RUV methods text", "40\\.0%", "unwanted components? w(ere|as) removed",
+            "after RUVIII-C correction", "after RUV-III correction", "RUV-III corrected abundance matrix", "appended to the design")
+        for (label in c("no RUV", "none", "no correlation filter")) {
+            text <- render(label, ux3_in_force(kind, method = if (label == "none") "none" else "cyclicloess",
+                correlation = label != "no correlation filter"))
+            for (claim in ruv_claims) expect_false(grepl(claim, text), info = paste(kind, label, "states:", claim))
+            expect_false(grepl(".quantile. method", text), info = paste(kind, label, "names the earlier method"))
+            if (label == "none") {
+                expect_match(text, "No between-sample normalisation was applied", info = kind)
+                expect_false(grepl("Between-sample normalisation was performed|cyclicloess|after between-sample normalisation",
+                    text), info = paste(kind, "none"))
+            }
+            if (label == "no correlation filter") expect_match(text, "sample-correlation filter was not applied", info = kind)
+        }
+        text <- render("RUV", ux3_in_force(kind, ruv = TRUE))
+        expect_false(grepl("RUV-III batch correction was not applied|RUV-III was not run", text), info = kind)
+    })
+})

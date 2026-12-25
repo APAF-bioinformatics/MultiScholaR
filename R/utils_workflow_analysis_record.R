@@ -2059,7 +2059,10 @@ workflowRecordUnrunSteps <- function(params, record, complete) {
     # a proteomics report is made only from a normalised state, whose step records the normalisation and RUV outcome;
     # the limpa route estimates its unwanted-variation factors in a step of its own, which may be left out
     if (!isTRUE(record$omic_type %in% c("lipidomics", "metabolomics"))) {
-        if (!absent("^protein_dpc_quant$") && absent("^(protein_ruv_covariates|normalization-ruv)$")) params$ruv_applied <- FALSE
+        if (!absent("^protein_dpc_quant$") && absent("^normalization-ruv$")) {
+            factors <- record$steps[ran == "protein_ruv_covariates"]
+            if (!length(factors) || isFALSE(factors[[length(factors)]]$outcomes$ruv_applied)) params$ruv_applied <- FALSE
+        }
         return(params)
     }
     if (absent("_itsd_normalisation$")) params$itsd_applied <- FALSE
