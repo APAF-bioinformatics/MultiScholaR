@@ -31,7 +31,7 @@ library(testthat)
 }
 
 # The lane's groups and first comparison, one sample renamed and one removed, saved.
-.uxp_first_design <- function(app, lane) {
+.uxp_first_design <- function(app, lane, rename = TRUE) {
   design <- e2e_read_lane_design(lane)
   groups <- unique(design$group)
   .uxp_design_tab(app)
@@ -49,21 +49,23 @@ library(testthat)
     e2e_set_selectize_values(app$driver, .uxp_id(app, "factor1_select"), group, timeout = 60000L, multiple = FALSE)
     .uxp_click(app, "assign_metadata")
   }
-  renamed <- e2e_match_available_values(design$sample[design$group == groups[[1L]]][[1L]], runs)
-  .uxp_set(app, "main_tabs", "Rename Samples")
-  e2e_set_selectize_values(app$driver, .uxp_id(app, "sample_to_rename"), renamed, timeout = 60000L, multiple = FALSE)
-  .uxp_set(app, "new_sample_name", "uxp_renamed")
-  .uxp_click(app, "rename_sample")
-  e2e_wait_for_idle(app$driver, timeout = 120000L)
-  # Lipids and metabolites: a KO sample also takes the renamed sample's old name, so that going by name alone after a
-  # new import would put it in the wrong group.
-  if (!identical(app$omic, "proteomics")) {
-    freed <- design$sample[design$group == groups[[1L]]][[1L]]
-    taken <- design$sample[design$group == groups[[2L]]][[1L]]
-    e2e_set_selectize_values(app$driver, .uxp_id(app, "sample_to_rename"), taken, timeout = 60000L, multiple = FALSE)
-    .uxp_set(app, "new_sample_name", freed)
+  if (rename) {
+    renamed <- e2e_match_available_values(design$sample[design$group == groups[[1L]]][[1L]], runs)
+    .uxp_set(app, "main_tabs", "Rename Samples")
+    e2e_set_selectize_values(app$driver, .uxp_id(app, "sample_to_rename"), renamed, timeout = 60000L, multiple = FALSE)
+    .uxp_set(app, "new_sample_name", "uxp_renamed")
     .uxp_click(app, "rename_sample")
     e2e_wait_for_idle(app$driver, timeout = 120000L)
+    # Lipids and metabolites: a KO sample also takes the renamed sample's old name, so that going by name alone after a
+    # new import would put it in the wrong group.
+    if (!identical(app$omic, "proteomics")) {
+      freed <- design$sample[design$group == groups[[1L]]][[1L]]
+      taken <- design$sample[design$group == groups[[2L]]][[1L]]
+      e2e_set_selectize_values(app$driver, .uxp_id(app, "sample_to_rename"), taken, timeout = 60000L, multiple = FALSE)
+      .uxp_set(app, "new_sample_name", freed)
+      .uxp_click(app, "rename_sample")
+      e2e_wait_for_idle(app$driver, timeout = 120000L)
+    }
   }
   contrast <- strsplit(lane$expected_contrasts[[1L]], "_vs_", fixed = TRUE)[[1L]]
   .uxp_set(app, "main_tabs", "Contrasts")
@@ -220,6 +222,106 @@ library(testthat)
     }
   })
 }
+
+# Saved and normalised (that exports the session) without renames; then the names of one sample of each group are
+# exchanged and their groups with them, and saved: the design table is the session's again, its names mean other
+# samples. Reopened, that session is loaded and the same data imported: each sample has the session's group.
+.uxp_corrected <- function(lane_id, omic) {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[[lane_id]]
+  root <- file.path(tempdir(), paste0("uxc-", lane_id, "-", Sys.getpid()))
+  dir.create(root)
+  prot <- identical(omic, "proteomics")
+  cache <- function() if (prot) guiEntryInstallUniprotCache(e2e_proteomics_project_paths(root, "uxp"))
+  given <- e2e_read_lane_design(lane)
+  expected <- stats::setNames(given$group, given$sample)[order(given$sample)]
+  groups <- unique(given$group)
+  pair <- vapply(groups[1:2], function(group) given$sample[given$group == group][[1L]], "")
+  by_name <- function(dir) {
+    table <- utils::read.delim(file.path(dir, "design_matrix.tab"))
+    stats::setNames(table$group, table$Run)[order(table$Run)]
+  }
+
+  first <- .uxp_start(lane_id, omic, root, FALSE)
+  e2e_with_failure_artifacts(first$driver, first$label, {
+    if (prot) {
+      cache()
+      e2e_wait_for_selector(first$driver, "prot-import-process", timeout = 180000L)
+      e2e_wait_for_idle(first$driver, timeout = 180000L)
+    }
+    e2e_upload_lane_inputs(first$driver, lane)
+    e2e_click_process_import(first$driver, omic)
+    e2e_wait_for_step_status(first$driver, omic, "setup_import", "complete", timeout = 180000L)
+    .uxp_first_design(first, lane, rename = FALSE)
+    .uxp_qc_norm(first, lane_id)
+
+    .uxp_design_tab(first)
+    .uxp_set(first, "main_tabs", "Rename Samples")
+    for (step in list(c(pair[[1L]], "uxc_held"), c(pair[[2L]], pair[[1L]]), c("uxc_held", pair[[2L]]))) {
+      e2e_set_selectize_values(first$driver, .uxp_id(first, "sample_to_rename"), step[[1L]], timeout = 60000L,
+        multiple = FALSE)
+      .uxp_set(first, "new_sample_name", step[[2L]])
+      .uxp_click(first, "rename_sample")
+      e2e_wait_for_idle(first$driver, timeout = 120000L)
+    }
+    .uxp_set(first, "main_tabs", "Assign Metadata")
+    for (side in 1:2) {
+      e2e_set_selectize_values(first$driver, .uxp_id(first, "selected_runs"), pair[[side]], timeout = 60000L)
+      e2e_wait_for_input_id(first$driver, .uxp_id(first, "replicate_start"), timeout = 60000L)
+      e2e_set_selectize_values(first$driver, .uxp_id(first, "factor1_select"), groups[[side]], timeout = 60000L,
+        multiple = FALSE)
+      .uxp_click(first, "assign_metadata")
+      e2e_wait_for_idle(first$driver, timeout = 120000L)
+    }
+    .uxp_click(first, "save_results")
+    e2e_wait_for_idle(first$driver, timeout = 120000L)
+    try(e2e_click_input_id(first$driver, e2e_input_id(omic, "design", "confirm_design_resave"), timeout = 20000L))
+    e2e_wait_for_idle(first$driver, timeout = 240000L)
+    Sys.sleep(5)
+    cat("UXC", lane_id, "after the second save:", paste(names(by_name(first$source_dir)), by_name(first$source_dir),
+      sep = "=", collapse = " "), "\n")
+    expect_identical(by_name(first$source_dir), expected)
+  })
+  e2e_stop_driver(first$driver)
+
+  second <- .uxp_start(lane_id, omic, root, TRUE)
+  e2e_with_failure_artifacts(second$driver, second$label, {
+    cache()
+    .uxp_tab(second, if (prot) "differential_expression" else "de")
+    e2e_click_da_load_session(second$driver, omic, timeout = 120000L)
+    e2e_wait_for_idle(second$driver, timeout = 240000L)
+    Sys.sleep(10)
+    e2e_wait_for_idle(second$driver, timeout = 240000L)
+    .uxp_page(second, "after the session is loaded")
+    .uxp_tab(second, if (prot) "setup" else "import")
+    e2e_upload_lane_inputs(second$driver, lane)
+    e2e_click_process_import(second$driver, omic)
+    e2e_wait_for_step_status(second$driver, omic, "setup_import", "complete", timeout = 180000L)
+    page <- .uxp_page(second, "after the data are imported again")
+    cat("UXC", lane_id, "said:", substr(.uxp_said(second), 1L, 600L), "\n")
+    # each row of the page's table: the sample name and its group
+    for (sample in names(expected)) expect_match(page$table, paste0(" ", sample, " ", expected[[sample]], " "),
+      fixed = TRUE, info = sample)
+    .uxp_click(second, "save_results")
+    e2e_wait_for_idle(second$driver, timeout = 120000L)
+    try(e2e_click_input_id(second$driver, e2e_input_id(omic, "design", "confirm_design_resave"), timeout = 20000L))
+    e2e_wait_for_idle(second$driver, timeout = 240000L)
+    Sys.sleep(5)
+    cat("UXC", lane_id, "saved:", paste(names(by_name(second$source_dir)), by_name(second$source_dir), sep = "=",
+      collapse = " "), "\n")
+    expect_identical(by_name(second$source_dir), expected)
+  })
+}
+
+test_that("UXC lipidomics: a session saved before names were exchanged brings its own names", {
+  .uxp_corrected("lipid_canonical", "lipidomics")
+})
+test_that("UXC metabolomics: a session saved before names were exchanged brings its own names", {
+  .uxp_corrected("metab_lc", "metabolomics")
+})
+test_that("UXC DIA: a session saved before names were exchanged brings its own names", {
+  .uxp_corrected("prot_dia", "proteomics")
+})
 
 test_that("UXP DIA: the Design page after a reopened session", {
   .uxp_lane("prot_dia", "proteomics")
