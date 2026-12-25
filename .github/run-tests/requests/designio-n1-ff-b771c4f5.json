@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-b: new tests on a35b0151, expected to fail",
+  "label": "designio-n1-ff-b771c4f5",
+  "package_commit": "b771c4f53102e3efc0cc5c6643a9f4f521b39eee",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-formula.R",
+    "test-ux-fix-model.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
