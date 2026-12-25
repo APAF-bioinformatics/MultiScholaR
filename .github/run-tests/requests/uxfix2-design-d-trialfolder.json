@@ -1,0 +1,28 @@
+{
+  "requested_by": "design lane: trial merge with designio-e f3182e00, folder, formula and model unit files",
+  "label": "uxfix2-design-d-trialfolder",
+  "package_commit": "6248802bd09a009435be30be92fab886a006695c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-folder.R",
+    "test-ux-fix2-design-formula.R",
+    "test-ux-fix2-design-saved-folder.R",
+    "test-ux-fix2-design.R",
+    "test-ux-fix-model.R",
+    "test-kit277-resave-carried-through.R",
+    "test-kit314-batch-declaration.R",
+    "test-ux-g130-sample-role.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 200,
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
