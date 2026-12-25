@@ -1,0 +1,16 @@
+{
+  "requested_by": "Re-audit of the session repair: what the report says after an .rds load; synthetic data",
+  "label": "aupar2-rdsh",
+  "package_commit": "bd4d0fdf1e8a505ccc42e368c625fd4cfe6ea24c",
+  "base_commit": "none",
+  "tests": [
+    "test-zz2-head-rds.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
