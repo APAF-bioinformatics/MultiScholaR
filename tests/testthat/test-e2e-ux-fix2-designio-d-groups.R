@@ -21,8 +21,17 @@ for (.uxg_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   offered <- app$driver$get_js(sprintf(paste0("(function(){var e=document.getElementById(%s);",
     "return e && e.selectize ? Object.keys(e.selectize.options).join(',') : (e ? 'no list' : 'no box');})()"), id))
   page <- app$driver$get_js("Array.from(document.querySelectorAll('.tab-pane.active')).map(function(e){return e.innerText;}).join(' | ')")
-  cat("UXG", app$label, when, "| groups offered:", offered, "| page:", substr(gsub("[[:space:]]+", " ", page), 1L, 700L), "\n")
-  offered
+  text <- function(output) {
+    shown <- app$driver$get_js(sprintf("(function(){var e=document.getElementById(%s); return e ? e.innerText : 'absent';})()",
+      jsonlite::toJSON(e2e_input_id("proteomics", "design", paste0("builder-", output)), auto_unbox = TRUE)))
+    substr(gsub("[[:space:]]+", " ", shown), 1L, 500L)
+  }
+  cat("UXG", app$label, when, "| groups offered:", offered, "\n")
+  cat("UXG", app$label, when, "| group labels:", text("available_factors_display"), "\n")
+  cat("UXG", app$label, when, "| comparisons:", text("defined_contrasts_display"), "\n")
+  table <- text("data_table")
+  cat("UXG", app$label, when, "| design table:", table, "\n")
+  list(offered = offered, table = table)
 }
 
 .uxg_lane <- function(lane_id) {
@@ -56,6 +65,7 @@ for (.uxg_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
     e2e_click_process_import(first$driver, "proteomics")
     e2e_wait_for_step_status(first$driver, "proteomics", "setup_import", "complete", timeout = 180000L)
     .uxd_design(first, lane)
+    .uxg_design_page(first, "control, after the save")
     .uxr_qc_norm(first, lane_id)
   })
   e2e_stop_driver(first$driver)
@@ -75,9 +85,9 @@ for (.uxg_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
     e2e_wait_for_idle(second$driver, timeout = 240000L)
     Sys.sleep(3)
     expect_match(said, "Session loaded successfully", fixed = TRUE)
-    offered <- .uxg_design_page(second, "after the session is loaded")
-    expect_match(offered, "KO", fixed = TRUE)
-    expect_match(offered, "WT", fixed = TRUE)
+    shown <- .uxg_design_page(second, "after the session is loaded")
+    expect_match(shown$table, "KO", fixed = TRUE)
+    expect_match(shown$table, "WT", fixed = TRUE)
   })
 }
 
