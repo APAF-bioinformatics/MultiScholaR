@@ -35,9 +35,22 @@ workflowOmicsInProcessVolcanoPageFactory <- function(binding, manager, experimen
             list(contrast = selected_contrast, assay = selected_assay, qvalue = as.numeric(da_q_val_thresh)), experiment_paths)
         if (!is.null(display$message)) stop(display$message, call. = FALSE)
         if (is.null(display$page)) return(NULL)
-        htmltools::tags$iframe(srcdoc = rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, display$page)$bytes),
+        htmltools::tags$iframe(srcdoc = daVolcanoPageDocument(rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, display$page)$bytes)),
             style = "width:100%;height:820px;border:0;", title = paste("Interactive volcano", selected_contrast))
     }
+}
+
+#' Read a saved session file; a file R cannot read is refused in plain words instead of `readRDS`'s "unknown input
+#' format".
+#' @param path The file.
+#' @param refusal The sentence shown.
+#' @return The file's object.
+#' @noRd
+readSavedSessionFile <- function(path, refusal) {
+    tryCatch(readRDS(path), error = function(e) {
+        logger::log_warn(logger::skip_formatter(paste("Session file not readable:", path, conditionMessage(e))))
+        rlang::abort(refusal, class = "saved_session_unreadable")
+    })
 }
 
 #' The folder the DA tab's session file is read from, or NULL.
@@ -87,13 +100,17 @@ readSessionFileOrigin <- function(path) {
 sessionOriginQuestion <- function(path, open_project, source_dir) {
     if (is.null(path) || !length(source_dir) || !file.exists(path)) return(NULL)
     origin <- readSessionFileOrigin(path)
-    if (is.null(origin) || identical(as.character(origin$project), as.character(open_project))) return(NULL)
+    if (is.null(origin)) return(NULL)
+    name <- function(value) if (length(value) == 1L && !is.na(value) && nzchar(value)) as.character(value)
+    origin$project <- name(origin$project)
+    open_project <- name(open_project)
+    if (identical(origin$project, open_project) && !is.null(open_project)) return(NULL)
     inside <- startsWith(normalizePath(path, winslash = "/"), paste0(normalizePath(source_dir, winslash = "/", mustWork = FALSE), "/"))
     saved <- if (is.null(origin$saved)) "the file does not record when it was saved" else paste("saved on", origin$saved)
     from <- if (!is.null(origin$project)) sprintf("This saved data records the project name '%s' (%s).", origin$project, saved) else
         if (!inside) sprintf("This saved data does not record which project it came from (%s), and the file is not in the open project's folder.", saved)
     if (is.null(from)) return(NULL)
-    sprintf("%s Loading it brings its data into the open project '%s'.", from, open_project)
+    sprintf("%s Loading it brings its data into the open project%s.", from, if (is.null(open_project)) "" else sprintf(" '%s'", open_project))
 }
 
 #' Lipidomics' and metabolomics' load: the session archive, or an `.rds` (chosen, or the latest where no archive was
@@ -189,19 +206,6 @@ stageOmicsRdsDesignFiles <- function(checked) {
     staged
 }
 
-#' Read a saved session file; a file R cannot read is refused in plain words instead of `readRDS`'s "unknown input
-#' format".
-#' @param path The file.
-#' @param refusal The sentence shown.
-#' @return The file's object.
-#' @noRd
-readSavedSessionFile <- function(path, refusal) {
-    tryCatch(readRDS(path), error = function(e) {
-        logger::log_warn(logger::skip_formatter(paste("Session file not readable:", path, conditionMessage(e))))
-        rlang::abort(refusal, class = "saved_session_unreadable")
-    })
-}
-
 #' Whether a project's design or contrasts file says what the session's does, however it was written (quoting, column
 #' order).
 #' @noRd
@@ -228,8 +232,8 @@ omicsSameDesignFile <- function(existing, staged) {
 #' @param experiment_paths The experiment's directories (`source_dir`, `export_dir`).
 #' @param session_load The configuration's `da$session_load`: `file`; `assay_rule`, `setequal` or `identical`;
 #'   `assay_message`, a format of the session's and the object's assay names; `assay_omic_type`, when the check applies
-#'   only to a session of that omic; `assay_check_first`, TRUE to check before the adoption (metab's order), else after
-#'   the contrasts (lipid's).
+#'   only to a session of that omic; `assay_check_first`, TRUE to check before the adoption (lipid and metab), so that a
+#'   refused session changes nothing, else after the contrasts.
 #' @param reading `function()` called once the file is found, before it is read (the tab's loading notification).
 #' @return `status`: "missing" (no file or directory; `message` is the tab's text), "error" (the read, the adoption or the
 #'   check failed: `message`; what was restored before it is set and its choices returned) or "success". With the
@@ -365,6 +369,17 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         }
         if (!owned) workflow_data$ruv_control_list <- NULL
         restoreWorkflowOmicsControlList(workflow_data, session_data)
+        # The design table too, so the page can say before Run how its number columns will be used.
+        design <- tryCatch(session_data$design_matrix %||% if (isS4(object)) object@design_matrix else
+            readWorkflowOmicsMetadata(binding, workflow_data$state_manager,
+                getWorkflowStateReference(workflow_data$state_manager))$design_matrix, error = function(error) NULL)
+        if (is.data.frame(design)) {
+            # The rename record is the session's own; a session that carries none counts as unknown.
+            workflow_data$design_renames <- session_data$design_renames %||%
+                list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
+            workflow_data$design_matrix <- design
+        }
+        out$design_renames <- session_data$design_renames
         contrasts <- session_data$contrasts_tbl
         if (!is.null(contrasts) && nrow(contrasts) > 0) {
             workflow_data$contrasts_tbl <- contrasts
@@ -382,7 +397,14 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             # KIT-075: the owner's own export carries the state's reference and its slots (`state_metadata`); a session
             # file from an older build carries the object.
             args <- if (!isS4(object) && !is.null(session_data$state_metadata)) session_data$state_metadata$args else object@args
-            formula <- args$daAnalysisParameters$formula_string
+            # The design saves the formula under `deAnalysisParameters`; `daAnalysisParameters` is kept for older files.
+            # The session file's configuration holds the formula in force when it was exported; the object may still hold
+            # the first design save's.
+            saved <- session_data$config_list$deAnalysisParameters$formula_string %||% args$daAnalysisUI$formula_string %||%
+                args$deAnalysisParameters$formula_string %||% args$daAnalysisParameters$formula_string
+            reopened <- reopenedDaFormula(saved, session_data$export_timestamp, source_dir)
+            out$ask_formula <- reopened$choice
+            formula <- reopened$formula
             if (!is.null(formula) && nzchar(formula)) {
                 tab$formula_from_s4 <- formula
                 out$formula <- formula

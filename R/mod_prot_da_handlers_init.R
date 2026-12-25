@@ -58,7 +58,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                       shiny::showNotification("No user-specified contrasts found. Auto-generating all possible contrasts.", type = "warning", duration = 5)
 
                       if (!is.null(current_s4$design_matrix)) {
-                        groups <- unique(current_s4$design_matrix$group)
+                        groups <- setdiff(unique(current_s4$design_matrix$group), omicsExcludedGroups(current_s4$design_matrix))
                         if (length(groups) >= 2) {
                           group_prefixed <- paste0("group", groups)
                           basic_contrasts <- combn(group_prefixed, 2, function(x) paste0(x[1], "-", x[2]), simplify = TRUE)
@@ -67,24 +67,11 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                       }
                     }
 
-                    # Extract formula from S4 @args
-                    if ("deAnalysisParameters" %in% names(current_s4$args)) {
-                      if ("formula_string" %in% names(current_s4$args$deAnalysisParameters)) {
-                        formula_from_s4 <- current_s4$args$deAnalysisParameters$formula_string
-                        da_data$formula_from_s4 <- formula_from_s4
-
-                        # Update UI with formula from S4
-                        shiny::updateTextAreaInput(
-                          session,
-                          "formula_string",
-                          value = formula_from_s4
-                        )
-                      }
-                    }
+                    showProtDaFormula(input, session, da_data, workflow_data, current_s4$args)
 
                     # CRITICAL FIX: Validate and fix contrast format to match design matrix columns
                     if (!is.null(da_data$contrasts_available) && !is.null(current_s4$design_matrix)) {
-                      groups <- unique(current_s4$design_matrix$group)
+                      groups <- setdiff(unique(current_s4$design_matrix$group), omicsExcludedGroups(current_s4$design_matrix))
 
                       # Check if contrasts need "group" prefix (for formula ~ 0 + group)
                       current_contrasts <- da_data$contrasts_available
@@ -154,20 +141,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
           if (!is.null(current_s4)) {
             da_data$current_s4_object <- current_s4$reference %||% current_s4$legacy_object
 
-            # Extract formula from S4 @args
-            if ("deAnalysisParameters" %in% names(current_s4$args)) {
-              if ("formula_string" %in% names(current_s4$args$deAnalysisParameters)) {
-                formula_from_s4 <- current_s4$args$deAnalysisParameters$formula_string
-                da_data$formula_from_s4 <- formula_from_s4
-
-                # Update UI with formula from S4
-                shiny::updateTextAreaInput(
-                  session,
-                  "formula_string",
-                  value = formula_from_s4
-                )
-              }
-            }
+            showProtDaFormula(input, session, da_data, workflow_data, current_s4$args)
 
             # Get contrasts from design matrix or S4 args
             if (!is.null(current_s4$design_matrix)) {
@@ -199,7 +173,7 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
                 shiny::showNotification("No user-specified contrasts found. Auto-generating all possible contrasts.", type = "warning", duration = 5)
 
                 if (!is.null(current_s4$design_matrix)) {
-                  groups <- unique(current_s4$design_matrix$group)
+                  groups <- setdiff(unique(current_s4$design_matrix$group), omicsExcludedGroups(current_s4$design_matrix))
                   if (length(groups) >= 2) {
                     group_prefixed <- paste0("group", groups)
                     basic_contrasts <- combn(group_prefixed, 2, function(x) paste0(x[1], "-", x[2]), simplify = TRUE)
@@ -231,4 +205,26 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
   })
 
   # KIT-106 W5 (D5): the contrasts and status outputs are the shared DA frame's (registerOmicDaPluginTextOutputs).
+}
+
+#' The proteomics analysis box's formula, one rule for every refill: the configured formula (the last one saved, imported,
+#' fitted or loaded), the saved object's arguments only when the configuration holds none. A formula typed on the page is
+#' replaced only when the configured one, or a design save, is new since the last refill.
+#' @noRd
+showProtDaFormula <- function(input, session, da_data, workflow_data, args) {
+  shiny::isolate({
+    formula <- workflow_data$config_list[["deAnalysisParameters"]][["formula_string"]]
+    if (!omicsDesignScalarString(formula)) formula <- args$deAnalysisParameters$formula_string
+    if (is.null(formula)) return(invisible(NULL))
+    da_data$formula_from_s4 <- formula
+    slot <- session$ns("daFormulaRefill")
+    last <- session$userData[[slot]]
+    key <- paste(workflow_data$design_formula_saved$counter %||% 0L, formula)
+    typed <- !is.null(last) && !is.null(input$formula_string) && !identical(input$formula_string, last$formula)
+    if (!identical(last$key, key) || !typed) {
+      session$userData[[slot]] <- list(key = key, formula = formula)
+      shiny::updateTextAreaInput(session, "formula_string", value = formula)
+    }
+    invisible(NULL)
+  })
 }

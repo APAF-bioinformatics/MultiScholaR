@@ -61,7 +61,7 @@ metabolomicsDeclarationBinding <- list(
     resolve_duplicates = function(object) {
         resolved <- resolveMetabDuplicateAssayData(assayList = object@metabolite_data,
             metaboliteIdCol = object@metabolite_id_column, logWarnFn = function(...) NULL,
-            designSamples = object@design_matrix[[object@sample_id]])
+            designSamples = object@design_matrix[[object@sample_id]], annotationCol = object@annotation_id_column)
         object@metabolite_data <- resolved$resolvedAssayList
         list(object = object, value = list(stats = resolved$statsList))
     },
@@ -83,7 +83,10 @@ metabolomicsDeclarationBinding <- list(
             da_significance_method = daSignificanceMethod(parameters$significance_method))
     },
     # KIT-076: the kernel's halves and steps, for one declaration per contrast.
-    da_preflight = function(object, contrasts, formula) invisible(NULL),
+    da_preflight = function(object, contrasts, formula) {
+        assertOmicsDaDesignValues(object@design_matrix, formula,
+            unlist(lapply(object@metabolite_data, names), use.names = FALSE), object@sample_id)
+    },
     da_assay_input = function(...) prepareMetabDaAssayInput(...),
     da_fit = function(...) fitMetabDaAssayModel(...),
     da_apply = function(...) applyMetabDaContrasts(...),

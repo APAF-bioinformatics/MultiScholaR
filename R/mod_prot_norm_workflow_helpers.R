@@ -298,7 +298,8 @@ runProtNormRuvSkipAtRuvHead <- function(input, output, workflowData, normData, e
   texts <- protNormRuvSkipTexts()
   runner <- workflowOmicsManagedActions("proteomics")
   if (!is.null(runner) && !is.null(shiny::isolate(runner$step$active()))) {
-    showNotificationFn(texts$busy, type = "warning", duration = 10)
+    logger::log_warn("A press of the RUV-III Skip was refused: a step is running")
+    showNotificationFn(texts$busy, type = "warning", duration = NULL)
     return(invisible(FALSE))
   }
   analysed <- identical(workflowDaResultStatus(manager), "current") ||
@@ -633,11 +634,17 @@ protNormLimpaNoticeMode <- function(input, workflowData, settings) {
   mode <- tryCatch(protNormDiaRuvDesignMode(omicNormRuvDesignChoice(omicNormRuvInput(input, workflowData),
     omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")), error = function(e) NULL)
   mode <- mode %||% settings$ruv_mode %||% "covariates"
+  # A repeated Run can leave the RUV-III result of the same data in place: then it has run.
+  state <- tryCatch(workflowData$state_manager$current_state, error = function(e) NULL)
+  if (!identical(mode, "skip") && isTRUE(state %in% c("ruv_covariates", "ruv_corrected"))) return("done")
   if (!identical(mode, "skip")) return(mode)
   if (protNormRuvFailed(workflowData)) "limpa_none_failed" else "limpa_none"
 }
 
 buildProtNormCompletionNotification <- function(ruvMode) {
+  if (ruvMode == "done") {
+    return("Normalisation stage ready (DIA with limpa). The RUV-III step has already run for these data.")
+  }
   if (ruvMode == "covariates") {
     # KIT-345 (P05; DRAFT): RUV has not run at this step.
     return("Normalisation stage ready (DIA with limpa). RUV-III has not run yet: apply or skip the correlation filter, then press \"Compute RUV-III Covariates\".")
@@ -1102,7 +1109,15 @@ dispatchProtNormCorrelation <- function(runner, workflowData, normData, experime
   group <- grouping()
   entry <- proteomicsDiaBinding$norm$correlation
   held <- new.env(parent = emptyenv())
-  stopped <- function(error) failed(protNormTagRemovedFiles(error, held$removed))
+  remove <- function() if (is.null(held$removed)) held$removed <- removeProtNormOwnFiles(experimentPaths, "correlation")
+  stopped <- function(error) {
+    # A failure of the pairs themselves still removes the earlier table; a refused threshold removes nothing.
+    if (!is.null(held$source) && !omicsCorrelationRefused(error)) error <- tryCatch({
+      remove()
+      error
+    }, error = function(e) e)
+    failed(protNormTagRemovedFiles(error, held$removed))
+  }
   # KIT-122: after the selection the worker saves the PCA product of its checkpoint, which the publication half draws.
   figures <- function() runner$run(list(protNormFiguresAction(held$final, aesthetics(), "final_pca", function(result) {
     run <- list(pairs = held$pairs$reference, final = held$final)
@@ -1112,17 +1127,26 @@ dispatchProtNormCorrelation <- function(runner, workflowData, normData, experime
     # called as before.
     if (isTRUE(held$rebuild)) finish(final, ruv_removed = TRUE) else finish(final)
   })), done = function() if (isTRUE(held$rebuild) && is.function(composite)) composite(stopped), failed = stopped)
-  select <- function() runner$run(list(protNormManagedAction(entry$selection,
-    list(pairs = held$pairs$reference$entity_id, threshold = threshold), held$source, "correlation_filtered",
-    function(result) held$final <- result$value)), done = figures, failed = stopped)
+  # KIT-257 (VAL-250): the earlier results table (either name) goes before the selection commits; a threshold that would
+  # leave no sample is refused first.
+  # A refusal is told here, once: this runs as the pairs are delivered, where an error would also be reported as the step's.
+  select <- function() {
+    error <- tryCatch(shiny::isolate({
+      withDIAStateScope(manager, function() diaCorrelationAssertSamples(manager, held$source, held$pairs$value, threshold))
+      remove()
+      NULL
+    }), error = function(e) e)
+    if (!is.null(error)) return(stopped(error))
+    runner$run(list(protNormManagedAction(entry$selection,
+      list(pairs = held$pairs$reference$entity_id, threshold = threshold), held$source, "correlation_filtered",
+      function(result) held$final <- result$value)), done = figures, failed = stopped)
+  }
   # GUI audit A111-01: the gate and the source are read when the pairs start, so a click that waited behind a
   # normalisation re-run runs on that re-run's final, as in process. The step's observer does not depend on the reads.
   runner$run(function() shiny::isolate({
     held$source <- withDIAStateScope(manager, function() {
       assertDIAExportReady(manager, allow_action = "correlation")
       source <- diaCorrelationSource(manager, normData)
-      # KIT-257 (VAL-250): the earlier results table (either name) goes before the pairs start.
-      held$removed <- removeProtNormOwnFiles(experimentPaths, "correlation")
       # KIT-266: the head before the correlation runs decides whether the combined figure is rebuilt (S06).
       held$rebuild <- protNormLimpaRebuildAtCorrelation(manager)
       readDIAStateMetadata(manager, source)
@@ -1240,6 +1264,7 @@ runProtNormExportObserver <- function(
       sourceDir = source_dir
     )
 
+    markSessionExported(workflowData)
     # Stays on the page until closed: it says where the one file that reopens the analysis is.
     showNotificationFn(
       sprintf(

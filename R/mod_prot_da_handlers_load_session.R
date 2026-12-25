@@ -134,7 +134,10 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
           workflow_data$contrasts_tbl <- session_data$contrasts_tbl
           workflow_data$design_matrix <- session_data$design_matrix
+          # A session saved without the record leaves none: Undo then does not guess.
+          workflow_data$design_renames <- session_data$design_renames
           workflow_data$config_list <- session_data$config_list
+          workflow_data$design_session_loaded <- list(at = Sys.time())
 
           # Step 4: Update DA module state
           shiny::incProgress(0.15, detail = "Updating DA module...")
@@ -154,20 +157,33 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           loaded_args <- if (isSavedWorkflowReference(session_data$current_s4_object))
             readDIAStateMetadata(workflow_data$state_manager, session_data$current_s4_object)$data$slots$args else
             session_data$current_s4_object@args
-          # Extract formula from S4 object
-          if (!is.null(session_data$current_s4_object) && "deAnalysisParameters" %in% names(loaded_args)) {
-            if ("formula_string" %in% names(loaded_args$deAnalysisParameters)) {
-              formula_from_s4 <- loaded_args$deAnalysisParameters$formula_string
-              da_data$formula_from_s4 <- formula_from_s4
+          object_formula <- loaded_args$daAnalysisUI$formula_string %||% loaded_args$deAnalysisParameters$formula_string
+          reopened <- reopenedProtDaFormula(session_data, loaded_args, source_dir)
+          saved_formula <- reopened$session
+          if (!is.null(saved_formula)) {
+              use_formula <- function(formula_from_s4) {
+                workflow_data$config_list <- setOmicsDesignFormula(shiny::isolate(workflow_data$config_list), formula_from_s4)
+                da_data$formula_from_s4 <- formula_from_s4
 
-              # Update UI with formula from S4
-              shiny::updateTextAreaInput(
-                session,
-                "formula_string",
-                value = formula_from_s4
-              )
-              da_data$session_filled$formula_string <- formula_from_s4
-            }
+                # Update UI with formula from S4
+                shiny::updateTextAreaInput(
+                  session,
+                  "formula_string",
+                  value = formula_from_s4
+                )
+                da_data$session_filled$formula_string <- formula_from_s4
+                note <- omicsDaFormulaRestoreNote(formula_from_s4, saved_formula, object_formula, source_dir,
+                  session_data$export_timestamp)
+                if (!is.null(note)) shiny::showNotification(note, type = "message", duration = 15)
+              }
+              if (is.null(reopened$choice)) {
+                use_formula(reopened$formula)
+              } else {
+                askOmicsDaFormula(input, session, reopened$choice, function(formula) {
+                  use_formula(formula)
+                  writeOmicsDaFormulaIni(source_dir, shiny::isolate(workflow_data$config_list))
+                })
+              }
           }
 
           # [OK] NEW: Load UniProt annotations if available
@@ -319,7 +335,10 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             tested_components <- readDIAStateMetadata(manager, results$source)$data$components
             matching <- identical(current_components[c("protein_quant_table", "design_matrix", "protein_id_table")],
               tested_components[c("protein_quant_table", "design_matrix", "protein_id_table")])
-            if (matching) {
+            # Old results are shown only beside what they were fitted with, and only while the project's result files
+            # are theirs.
+            if (matching && !isTRUE(manager$.context$session_results_differ) &&
+                diaSessionResultsBelong(results, session_data, reopened$formula)) {
             da_data$da_results_list <- results
             da_data$analysis_complete <- TRUE
             workflow_data$da_analysis_results_list <- results
@@ -334,9 +353,22 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               da_q_val_thresh = results$parameters$qvalue,
               da_significance_method = daResultsSignificanceMethod(results), treat_lfc_cutoff = results$parameters$lfc)
             } else {
+              dropDIAStoredDaResults(manager)
               da_data$da_results_list <- NULL
               da_data$analysis_complete <- FALSE
               workflow_data$da_analysis_results_list <- NULL
+              shiny::showNotification(diaSessionResultsNotShownText(manager$.context$session_without_record),
+                type = "warning", duration = NULL)
+            }
+          } else {
+            # a session saved before any analysis: results already on the page are not this session's
+            da_data$da_results_list <- NULL
+            da_data$analysis_complete <- FALSE
+            workflow_data$da_analysis_results_list <- NULL
+            if (isTRUE(manager$.context$session_results_differ) || (!is.null(experiment_paths$da_output_dir) &&
+                length(list.files(experiment_paths$da_output_dir, recursive = TRUE)))) {
+              shiny::showNotification(diaSessionResultsNotShownText(manager$.context$session_without_record),
+                type = "warning", duration = NULL)
             }
           }
           # G2-06: a session that holds no differential results leaves none of the replaced analysis's on the page.
@@ -345,6 +377,12 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             da_data$analysis_complete <- FALSE
             workflow_data$da_analysis_results_list <- NULL
           }
+          # A session of an earlier version: what could not be checked, and a design brought to the session's (lasting).
+          for (notice in manager$.context$session_notices) {
+            shiny::showNotification(notice, type = "warning", duration = NULL)
+          }
+          # The state update below refills the box with the loaded configuration's formula.
+          session$userData[[session$ns("daFormulaRefill")]] <- NULL
           workflow_data$state_update_trigger <- Sys.time()
         })
 
@@ -359,6 +397,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S")
         )
 
+        markSessionExported(workflow_data) # the loaded work is the file's
         shiny::showNotification(
           summary_msg,
           type = "message",
@@ -378,7 +417,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         logger::log_error(error_msg)
 
         shiny::showNotification(
-          if (isOmicsSessionWriteFailure(e)) trxSessionRefusalTexts("proteomics")$write else error_msg,
+          if (isOmicsSessionWriteFailure(e)) trxSessionRefusalTexts("proteomics")$write else
+              paste("The saved session could not be loaded.", e$message),
           type = "error",
           duration = 10
         )

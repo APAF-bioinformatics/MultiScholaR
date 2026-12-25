@@ -36,6 +36,7 @@ mod_prot_qc_protein_dedup_ui <- function(id) {
         shiny::wellPanel(
           shiny::h4("Remove Duplicate Proteins"),
           shiny::p("Rows that now share the same protein ID are combined into one, using the method below (default: mean)."),
+          shiny::p("If no protein ID occurs twice in your table, this step changes nothing."),
           shiny::hr(),
           
           shiny::selectInput(ns("duplicate_aggregation_method"), 

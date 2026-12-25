@@ -932,6 +932,7 @@ test_that("runProtDesignBuilderObserverShell shows the processing modal and dele
     experimentPaths = experiment_paths,
     session = session_obj,
     qcTrigger = TRUE,
+    saveRefusal = function(results, experimentPaths) NULL,
     showProcessingModal = function() {
       call_log <<- c(call_log, "modal")
       invisible(NULL)
@@ -1800,7 +1801,7 @@ test_that("registerProtDesignInitialStateSyncObserver wires the initial-state re
     list(
       kind = "bindEvent",
       observer = "observer-registered",
-      eventValues = list("data-table-signal", NULL)
+      eventValues = list("data-table-signal", NULL, FALSE)
     )
   ))
 })

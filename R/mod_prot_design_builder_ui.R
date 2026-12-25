@@ -24,7 +24,8 @@ mod_prot_design_builder_ui <- function(id) {
     # The UI is extensive, so it is defined here. It is based on the
     # createDesignMatrixUi function from the original shiny_applets.R file.
     shiny::fluidPage(
-        shiny::titlePanel("Design Matrix Builder"),
+        shiny::h2("Design Matrix Builder"), # G6-08: titlePanel also renamed the page, and every table export with it
+        shiny::p(integrationGuiTexts()[["design_pairing_note"]]),
 
         # Main layout
         shiny::fluidRow(
@@ -58,18 +59,7 @@ mod_prot_design_builder_ui <- function(id) {
                                     "Extract by Position" = "range"
                                 )
                             ),
-                            shiny::helpText(shiny::HTML(
-                                "Select how to shorten the selected sample names using underscores as delimiters.",
-                                "<br><b>Keep Text BEFORE First Underscore:</b> Retains only the part before the very first '_'. Example: 'SampleA_T1_Rep1' &rarr; 'SampleA'.",
-                                "<br><b>Keep Text AFTER Last Underscore:</b> Retains only the part after the very last '_'. Example: 'SampleA_T1_Rep1' &rarr; 'Rep1'.",
-                                "<br><b>Extract by Position:</b> Names are split at each underscore into parts ",
-                                "1, 2, 3 and so on; the new name keeps the parts from 'First part to keep' to ",
-                                "'Last part to keep'.",
-                                "<br>Example: 'SampleA_T1_Rep1' with first part 2 and last part 3 &rarr; 'T1_Rep1'; ",
-                                "with first part 2 and last part 2 &rarr; 'T1'.",
-                                "<br>Each sample needs its own name: a rename that gives two samples the same ",
-                                "name is refused."
-                            )),
+                            omicsDesignRenameHelp(),
                             shiny::conditionalPanel(
                                 condition = paste0("input['", ns("transform_mode"), "'] == 'range'"),
                                 shiny::numericInput(ns("range_start"), "First part to keep:", 1, min = 1),
@@ -190,6 +180,7 @@ mod_prot_design_builder_ui <- function(id) {
                             shiny::textInput(ns("formula_string"), "Formula:",
                                 value = "" # Will be populated by server
                             ),
+                            omicsDesignFormulaHelp(),
                             # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed
                             shiny::uiOutput(ns("residual_df_line"))
                         ),
@@ -201,21 +192,14 @@ mod_prot_design_builder_ui <- function(id) {
                             shiny::p("Reset options allow you to revert changes made during this session."),
                             shiny::div(
                                 style = "margin-top: 15px;",
-                                shiny::selectInput(ns("reset_scope"), "Reset Scope:",
-                                    choices = c(
-                                        "All Changes" = "all",
-                                        "Sample Names Only" = "sample_names",
-                                        "Removed Samples Only" = "removed_samples",
-                                        "Group labels and all assignments" = "factors",
-                                        "Contrasts Only" = "contrasts",
-                                        "Formula Only" = "formula"
-                                    ),
+                                shiny::selectInput(ns("reset_scope"), "What to reset:",
+                                    choices = omicsDesignResetChoices(),
                                     selected = "all"
                                 )
                             ),
                             shiny::div(
                                 style = "margin-top: 15px;",
-                                shiny::actionButton(ns("reset_changes"), "Reset to Initial State",
+                                shiny::actionButton(ns("reset_changes"), "Reset",
                                     class = "btn-warning",
                                     icon = shiny::icon("rotate-left"),
                                     width = "100%"
@@ -231,21 +215,15 @@ mod_prot_design_builder_ui <- function(id) {
                 # Information & Assignments Panel
                 shiny::wellPanel(
                     shiny::h4("Information & Assignments"),
-                    shiny::helpText(shiny::HTML(
-                        "<b>Groups:</b> A group is a set of runs treated alike in the analysis, for ",
-                        "example KO and WT. In the 'Factors' tab, type each label your samples can have ",
-                        "(for example KO and WT). For a design with two kinds of condition (for example ",
-                        "genotype and treatment), add the labels of both (KO, WT, Treated, Untreated). ",
-                        "Then, in the 'Assign Metadata' tab, select runs and choose their labels in ",
-                        "Factor 1, Factor 2 and Factor 3 (up to three). The group is the chosen labels ",
-                        "joined by '_', for example KO_Treated. Runs left without a group cannot be saved."
-                    )),
+                    omicsDesignGroupsHelp("runs"),
                     shiny::helpText(shiny::HTML(
                         "<b>Technical Replicates:</b> These are repeated measurements of the same biological sample ",
                         "(e.g., multiple injections or runs of the same sample). Use the 'Technical Replicates' tab to group ",
                         "samples that are technical replicates. They will share the same biological replicate number but have ",
-                        "distinct technical replicate numbers. This information is used downstream for missing value imputation."
+                        "distinct technical replicate numbers."
                     )),
+                    # G3-10: what the replicates are used for depends on the route.
+                    shiny::uiOutput(ns("technical_use_note")),
                     shiny::helpText(shiny::HTML(
                         "<b>Contrasts:</b> These define the specific statistical comparisons you want to make ",
                         "between the groups you've defined (e.g., 'TreatmentA vs Control', 'Timepoint2 vs Timepoint1'). ",
@@ -265,6 +243,7 @@ mod_prot_design_builder_ui <- function(id) {
             # Design matrix display on the right
             shiny::column(
                 8,
+                omicsSampleRolePanel(ns),
                 shiny::wellPanel(
                     shiny::h4("Current Design Matrix (All Runs) - Proteomics"),
                     DT::DTOutput(ns("data_table"))

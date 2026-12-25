@@ -473,6 +473,6 @@ test_that("transcriptomics: figures that were never due print nothing, and k = 0
     expect_identical(as.character(missing), "Figure not available: normalization_comparison_grid.png\n")
     none <- trxRuvsDescription(list(chosen = list(k = 0L)))
     expect_false(grepl("W_1..W_0", none, fixed = TRUE), info = none)
-    expect_identical(trxNormRuvsStep("a", "b", 0L)$description, "RUVs: no factor added to the design (k = 0)")
+    expect_identical(trxNormRuvsStep("a", "b", 0L)$description, "TMM normalisation; no unwanted variation removed")
     expect_identical(trxNormRuvsStep("a", "b", 2L)$description, "RUVs: W_1..W_2 added to the design")
 })

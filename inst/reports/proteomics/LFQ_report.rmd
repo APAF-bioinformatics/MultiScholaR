@@ -69,6 +69,8 @@ report_results_summary_dir    <- current_project_paths$results_summary_dir
 report_qc_figures_dir         <- current_project_paths$qc_figures_dir
 report_publication_figures_dir<- current_project_paths$publication_figures_dir
 report_publication_tables_dir <- current_project_paths$publication_tables_dir
+# Whether this project holds a differential analysis result: without one, nothing is said about a test or a result.
+da_present <- MultiScholaR:::reportHasDa(current_project_paths$source_dir, current_project_paths, params$omic_type)
 
 # Basic validation (more can be added if needed)
 if (!dir.exists(report_source_dir)) stop(glue::glue("Report source directory not found: {report_source_dir}"))
@@ -295,7 +297,7 @@ ExtractStudyParametersLFQ <- function(study_params) {
     groupwise_percentage_cutoff = suppressWarnings(as.numeric(s4_prot_filt$groupwise_percentage_cutoff %||% NA)),
     max_groups_percentage_cutoff = suppressWarnings(as.numeric(s4_prot_filt$max_groups_percentage_cutoff %||% NA)),
     proteins_intensity_cutoff_percentile = suppressWarnings(as.numeric(s4_prot_filt$proteins_intensity_cutoff_percentile %||% NA)),
-    protein_grouping_variable = s4_prot_rep_filt$grouping_variable %||% "group",
+    protein_grouping_variable = s4_prot_rep_filt$grouping_variable %||% NA_character_,
     
     # Protein accession cleanup parameters
     accession_delimiter = s4_accession$delim %||% accession_cleanup$"Delimiter Used" %||% NA,
@@ -304,7 +306,7 @@ ExtractStudyParametersLFQ <- function(study_params) {
     normalisation_method = s4_norm$method %||% s4_norm$normalisation_method %||% NA_character_,
     
     # RUV parameters (FIXED: explicit NULL check)
-    ruv_number_k = if(is.null(s4_ruv$ruv_number_k) || is.na(s4_ruv$ruv_number_k)) 2 else as.numeric(s4_ruv$ruv_number_k),
+    ruv_number_k = suppressWarnings(as.numeric(s4_ruv$ruv_number_k %||% NA)), # NA = not recorded
     
     # DE Analysis S4 parameters (FIXED: explicit NULL checks)
     s4_de_q_val_thresh = suppressWarnings(as.numeric(s4_de$de_q_val_thresh %||% NA)),
@@ -405,6 +407,9 @@ FormatMethodDetailsLFQ <- function(numbers) {
   
   # Generate FASTA text BEFORE glue block (with robust NULL checks)
   qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
+  batch_check_text <- if (isTRUE(qc$complete)) paste(
+    "At each stage of the data normalisation, the samples were checked for batch effects using principal component analysis (PCA) plots, box plots of the principal component scores, relative log-expression (RLE) plots, and the distribution of Pearson correlation between replicate samples within groups.") else
+    MultiScholaR:::reportBatchChecksUnknownText()
   fasta_text <- MultiScholaR:::reportFastaText(qc, numbers$fasta_format, numbers$fasta_num_sequences,
     numbers$accession_cleanup_applied)
   
@@ -439,8 +444,8 @@ FormatMethodDetailsLFQ <- function(numbers) {
   }
   
   ruv_count_text <- if(isTRUE(numbers$ruv_applied) && !is.null(numbers$protein_count_ruv) && !is.na(numbers$protein_count_ruv)) { # KIT-227: only after RUV
-    paste0(" Following RUV-III batch correction and subsequent missing value cleanup, ", 
-           MultiScholaR:::reportCounted(as.numeric(numbers$protein_count_ruv), "protein"), " remained for differential abundance analysis.")
+    MultiScholaR:::reportRuvProteinCountText(numbers$report_facts$ruv_declared, as.numeric(numbers$protein_count_ruv),
+      da_present = get0("da_present", ifnotfound = TRUE))
   } else {
     ""
   }
@@ -613,7 +618,7 @@ FormatMethodDetailsLFQ <- function(numbers) {
       )
     }
     
-    if (tolower(numbers$enrichment_filter_enabled %||% "no") == "yes" &&
+    if (get0("da_present", ifnotfound = TRUE) && tolower(numbers$enrichment_filter_enabled %||% "no") == "yes" &&
         !is.na(numbers$enrichment_filter_proteins_before)) {
       mixed_species_text <- paste0(mixed_species_text,
         " For enrichment analysis, additional organism filtering was applied, ",
@@ -671,10 +676,7 @@ SOP reference: [to be completed by the analyst].
 
 {numbers$ruv_design_methods %||% ruv_text}{ruv_count_text}
 
-At each stage of the data normalisation, the samples were checked for batch effects 
-using principal component analysis (PCA) plots, box plots of the principal component scores, relative 
-log-expression (RLE) plots, and the distribution of Pearson correlation between 
-replicate samples within groups. {correlation_text} These quality control visualisations allow 
+{batch_check_text} {correlation_text} These quality control visualisations allow 
 assessment of technical variation removal while ensuring biological signal is 
 retained.
 
@@ -721,7 +723,7 @@ Figure 1 shows four quality-control views at three stages of processing: after l
 (left column: panels a, d, g, j), {centre_stage} (centre column: b, e, h, k) and
 after RUVIII-C correction (right column: c, f, i, l){factors_row$clause}.  
 • Principal component analysis (panels a-c): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
-• Principal component scores by group (panels d-f): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-c plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
+• Principal component scores by group (panels d-f): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-c plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and every sample's score is drawn as a point. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
 • Relative log expression (panels g-i): per-sample deviations from the protein-wise median.  
 • Pearson correlation (panels j-l): the distribution of between-sample correlations within groups.  
 
@@ -735,7 +737,7 @@ Quality Control
 
 Figure 1 shows four quality-control views at each stage of processing drawn for this analysis{factors_row$clause}. Whether RUV-III correction was applied is not recorded for this analysis.  
 • Principal component analysis: samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
-• Principal component scores by group: for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that the principal component analysis panels plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
+• Principal component scores by group: for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that the principal component analysis panels plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and every sample's score is drawn as a point. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
 • Relative log expression: per-sample deviations from the protein-wise median.  
 • Pearson correlation: the distribution of between-sample correlations within groups.  
 
@@ -750,7 +752,7 @@ Figure 1 shows four quality-control views at two stages of processing: after log
 (left column: panels a, c, e, g) and {centre_stage} (right column: b, d, f, h).
 RUV-III correction was not applied to this dataset.  
 • Principal component analysis (panels a-b): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
-• Principal component scores by group (panels c-d): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-b plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
+• Principal component scores by group (panels c-d): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-b plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and every sample's score is drawn as a point. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
 • Relative log expression (panels e-f): per-sample deviations from the protein-wise median.  
 • Pearson correlation (panels g-h): the distribution of between-sample correlations within groups.  
 
@@ -789,7 +791,7 @@ FormatDEDetails <- function(numbers) {
   # S4 parameters
   ebayes_trend_val <- numbers$s4_ebayes_trend %||% NA
   ebayes_robust_val <- numbers$s4_ebayes_robust %||% NA
-  formula_string_val <- numbers$s4_formula_string %||% NA
+  formula_string_val <- unlist(numbers$report_facts$formula_used %||% numbers$s4_formula_string %||% NA)
   formula_words <- if (MultiScholaR:::reportRecorded(formula_string_val))
     paste0("using the formula '", formula_string_val, "'") else "(the model formula is not recorded)"
 
@@ -866,7 +868,9 @@ FormatGOEnrichment <- function(numbers, findings = "") {
   )
 
   # Text for LFC cutoffs used to define gene sets
-  lfc_text <- if (up_lfc_val > 0 || down_lfc_val < 0) {
+  lfc_text <- if (isTRUE(numbers$record_missing)) {
+      "• The fold change cutoff is not recorded."
+  } else if (up_lfc_val > 0 || down_lfc_val < 0) {
       glue::glue(
           "• Upregulated proteins were defined as those with a log2 fold-change > {up_lfc_val}. ",
           "Downregulated proteins were defined as those with a log2 fold-change < {down_lfc_val}."
@@ -902,7 +906,7 @@ FormatGOEnrichment <- function(numbers, findings = "") {
 
   if (is_clusterprofiler || is_gprofiler) {
     # KIT-173 (B15): the cutoffs the kernel applies (log2FC > up, log2FC < -down, among DA q-values below the cutoff).
-    lfc_text <- if (up_lfc_val > 0 || abs(down_lfc_val) > 0) glue::glue("• Up-regulated proteins were those with a log2 fold-change above {up_lfc_val} and down-regulated proteins those below -{abs(down_lfc_val)}, among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}.") else glue::glue("• Up- and down-regulated proteins were those with a positive or negative log2 fold-change among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}; no fold-change cutoff was applied.")
+    lfc_text <- if (isTRUE(numbers$record_missing)) "• The fold-change cutoff of the up- and down-regulated proteins is not recorded." else if (up_lfc_val > 0 || abs(down_lfc_val) > 0) glue::glue("• Up-regulated proteins were those with a log2 fold-change above {up_lfc_val} and down-regulated proteins those below -{abs(down_lfc_val)}, among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}.") else glue::glue("• Up- and down-regulated proteins were those with a positive or negative log2 fold-change among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}; no fold-change cutoff was applied.")
   }
   if (is_clusterprofiler) {
     # KIT-173 (D3, D7): the route's sets, family, significance flag and background, as the run recorded them.
@@ -1019,6 +1023,12 @@ FormatGOEnrichment <- function(numbers, findings = "") {
       "proteins and may be unstable.")
   }
   
+  # Without the record the settings of the enrichment run are not known: none is stated.
+  if (isTRUE(numbers$record_missing)) {
+    parameter_bullets <- "• The fold-change cutoff, the enrichment cutoff and the background are not recorded."
+    enrichment_tool_text <- "The enrichment tool, the term family and the significance rule are not recorded for this analysis."
+  }
+
   glue::glue("
 GO ENRICHMENT ANALYSIS
 
@@ -1175,21 +1185,9 @@ ReportRecordFacts <- function(design_matrix, study_params) {
       assay = vapply(failed, function(x) as.character(x$assay %||% NA_character_), ""),
       error = vapply(failed, function(x) as.character(x$error %||% ""), ""), stringsAsFactors = FALSE)
   }
-  # KIT-236 (I01): the declared RUV design (KIT-129) tests the uncorrected values with each assay's factors in the model;
-  # the RUV step's record names the design and the factors per assay.
-  ruv_steps <- Filter(function(step) grepl("(^|_)ruv$", as.character(step$operation %||% "")), steps)
-  if (length(ruv_steps)) {
-    ruv_step <- ruv_steps[[length(ruv_steps)]]
-    design_parameter <- Filter(function(p) identical(p$name, "ruv_design"), ruv_step$parameters)
-    declared <- ruv_step$outcomes$ruv_design %||% (if (length(design_parameter)) decode(design_parameter[[1L]]$value))
-    if (ReportKnown(declared)) {
-      best_k <- ruv_step$outcomes$best_k
-      facts$ruv_declared <- list(design = as.character(declared),
-        k = if (is.list(best_k) && length(best_k) && !is.null(names(best_k))) {
-          unlist(lapply(best_k, function(x) if (is.numeric(x) && length(x) == 1L) x else NA_real_))
-        } else NULL)
-    }
-  }
+  # KIT-236 (I01): the declared RUV design and the formula, as the record names the model that ran.
+  facts$ruv_declared <- MultiScholaR:::reportDeclaredRuv(steps, da$model)
+  facts$formula_used <- da$model$formula_used
   # Internal standards: the assays the file lists under 'ITSD Features Per Assay' (KIT-235's parser returns the block
   # as a section of its own).
   itsd_block <- study_params[["ITSD Features Per Assay"]] %||% study_params[["ITSD Normalization"]][["ITSD Features Per Assay"]]
@@ -1272,6 +1270,7 @@ ReportTreatSentence <- function(treat) {
 #' The noun the report uses for the deciding adjusted value (KIT-325, VAL-714). It is computed from the record fact, at top
 #' level, so every text function sees it. DRAFT WORDING FOR THE OWNER.
 ReportQNoun <- function(numbers, plural = FALSE) {
+  if (isTRUE(numbers$record_missing)) return(if (plural) "q-values or adjusted p-values" else "q-value or adjusted p-value")
   bh <- any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)
   if (bh) {
     if (plural) "adjusted p-values (Benjamini-Hochberg)" else "adjusted p-value (Benjamini-Hochberg)"
@@ -1294,6 +1293,7 @@ ReportSignificanceSentence <- function(treat, q_value, features, q_noun = "q-val
 
 #' The false discovery rate sentence (D11): per comparison where the record names the method, else the rule
 ReportFdrSentence <- function(numbers) {
+  if (isTRUE(numbers$record_missing)) return("How the false discovery rate was estimated is not recorded for this analysis.")
   facts <- numbers$report_facts
   fdr <- facts$fdr
   if (is.null(fdr) || !nrow(fdr)) {
@@ -1372,7 +1372,8 @@ ReportFailureText <- function(numbers) {
 ReportBlockClause <- function(numbers, per_assay = TRUE) {
   reason <- numbers$report_facts$block_reason
   if (!ReportKnown(reason)) reason <- numbers$da_block_reason
-  if (!ReportKnown(reason)) return("")
+  if (!ReportKnown(reason)) return(if (isTRUE(numbers$record_present))
+    MultiScholaR:::reportTechRepUnrecordedText(numbers$report_facts$design$ids) else "")
   # KIT-434 (B1; DRAFT wording): the reason of a multi-assay record joins the assays' reasons; a joined reason never reads as
   # "block used": each part is tested on its own.
   parts <- trimws(strsplit(as.character(reason), ";", fixed = TRUE)[[1L]])
@@ -1486,8 +1487,10 @@ AnalyzeSamples <- function(design_matrix, study_params) {
     final_numbers$report_facts <- tryCatch(ReportRecordFacts(design_matrix, study_params), error = function(e) list())
     # KIT-129 sixth pass item 6: a new RUV design's methods sentence, from the study parameters' section
     # "Unwanted variation (RUV)" (absent for today's design, whose text is unchanged)
-    ruv_design_methods <- safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL)
-    if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- ruv_design_methods
+    ruv_design_methods <- MultiScholaR:::reportRuvDesignMethods(get0("report_source_dir", ifnotfound = NULL),
+      safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL))
+    if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- if (get0("da_present", ifnotfound = TRUE)) ruv_design_methods else
+      MultiScholaR:::reportRuvDesignWithoutDa(ruv_design_methods)
     
     list( numbers = final_numbers, table = group_summary )
   }, error = function(e) {
@@ -1602,6 +1605,12 @@ Main <- function() {
     table = analysis_results$table,
     numbers = analysis_results$numbers
   )
+  # No differential analysis result (refused, never run, or removed by a new import, an undo or a new normalisation).
+  if (!get0("da_present", ifnotfound = TRUE)) {
+    report_content$content$de_details <- MultiScholaR:::reportNoDaText(current_project_paths$source_dir)
+    report_content$content$de_summary <- ""
+    report_content$content$go_enrichment <- ""
+  }
   return(report_content)
 }
 
@@ -1626,6 +1635,19 @@ results_data <- tryCatch({
 `r results_data$content$sample_details`
 
 # Method Details
+
+```{r left-out-sample-types, echo = FALSE, results = "asis"}
+# VAL-1257: what pooled and QC samples are left out of, as study_parameters.txt says it; nothing without marked samples.
+sample_type_file <- file.path(report_source_dir, "study_parameters.txt")
+sample_type_lines <- if (file.exists(sample_type_file)) readLines(sample_type_file, warn = FALSE) else character()
+sample_type_start <- match("Sample types:", sample_type_lines)
+if (!is.na(sample_type_start)) {
+    sample_type_block <- sample_type_lines[-seq_len(sample_type_start + 1L)]
+    sample_type_end <- which(!nzchar(sample_type_block))
+    if (length(sample_type_end)) sample_type_block <- sample_type_block[seq_len(sample_type_end[[1L]] - 1L)]
+    cat(paste(sample_type_block, collapse = " "), "\n\n")
+}
+```
 
 `r results_data$content$method_details`
 
@@ -1685,7 +1707,7 @@ if (nzchar(qc_placeholder_text)) cat("\n\n", qc_placeholder_text, "\n\n", sep = 
 
 `r results_data$content$de_summary`
 
-```{r NumSigDE_Plot, echo=FALSE, out.width="100%", fig.align='center'}
+```{r NumSigDE_Plot, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, out.width="100%", fig.align='center'}
 num_sig_dir <- file.path(report_publication_figures_dir, "NumSigDaMolecules")
 if(dir.exists(num_sig_dir)) {
   all_sig_files <- list.files(num_sig_dir, pattern = "\\.png$", full.names = TRUE)
@@ -1705,12 +1727,12 @@ if(dir.exists(num_sig_dir)) {
 }
 ```
 
-```{r NumSigDE Caption, echo=FALSE, results='asis'}
+```{r NumSigDE Caption, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, results='asis'}
 if (length(list.files(file.path(report_publication_figures_dir, "NumSigDaMolecules"),
     pattern = "[.]png$", ignore.case = TRUE))) cat("*Figure 2: Number of significant differentially expressed proteins for each comparison.*\n\n")
 ```
 
-```{r grid_layout, echo=FALSE, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
+```{r grid_layout, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
 # Use NEW path variable and grep method
 volcano_plots_dir <- file.path(report_publication_figures_dir, "Volcano_Plots")
 if(dir.exists(volcano_plots_dir)) {
@@ -1726,7 +1748,7 @@ if(dir.exists(volcano_plots_dir)) {
 }
 ```
 
-```{r Volcano Plot Caption, echo=FALSE, results='asis'}
+```{r Volcano Plot Caption, eval=get0("da_present", ifnotfound = TRUE), echo=FALSE, results='asis'}
 if (length(list.files(file.path(report_publication_figures_dir, "Volcano_Plots"),
     pattern = "[.](png|jpg|jpeg)$", ignore.case = TRUE))) cat("*Figure 3: Volcano plots of differentially expressed proteins one per comparison.*\n\n")
 ```
@@ -1740,9 +1762,10 @@ if (length(list.files(file.path(report_publication_figures_dir, "Volcano_Plots")
 # KIT-219: the flag reads the publication folder only: Copy puts there the files of the current enrichment, and the
 # Report refuses a folder that holds others.
 enrichment_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots")
-enrichment_ran <- dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
+enrichment_ran <- get0("da_present", ifnotfound = TRUE) && dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
 # A run that saved no plot (no significant term) is still a run: the record's enrichment step says so.
 enrichment_recorded <- MultiScholaR:::reportEnrichmentRecorded(get0("report_source_dir", ifnotfound = NULL))
+if (get0("da_present", ifnotfound = TRUE)) {
 cat("# GO Enrichment Analysis
 
 ")
@@ -1751,6 +1774,7 @@ if (enrichment_ran || enrichment_recorded) cat(results_data$content$go_enrichmen
 ") else cat("No enrichment result of the current differential analysis is included.
 
 ")
+}
 ```
 
 ```{r GO Enrichment Plots, echo=FALSE, eval=enrichment_ran, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}

@@ -373,11 +373,7 @@ k272OldBullet <- "\u2022 Density plots (panels d-f): the distribution of protein
 k272NewBullet <- paste0("\u2022 Principal component scores by group (panels d-f): for each experimental group, a box plot of the ",
     "samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that ",
     "panels a-c plot as points. The line in each box is the median, the box spans the first to the third quartile, the ",
-    "whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them ",
-    "are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the ",
-    "square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have ",
-    "medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a ",
-    "group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of ",
+    "whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and every sample's score is drawn as a point. Each stage is a separate analysis, so the scores of ",
     "different panels are not on a common scale and their signs are arbitrary.")
 k272OldPca <- "\u2022 Principal component analysis (panels a-c): samples plotted on the first two principal components,\n  coloured by experimental group."
 k272NewPca <- paste0("\u2022 Principal component analysis (panels a-c): samples plotted on the first two principal components of the ",
@@ -414,6 +410,9 @@ test_that("KIT-227 G1: Automatic on the group column prints the base text byte f
             expect_identical(as.character(head$method), as.character(base_method), info = info)
             base_results <- k272Substitute(base$results, k272OldBullet, k272NewBullet)
             base_results <- k272Substitute(base_results, k272OldPca, k272NewPca)
+            # Declared edit: these records carry no normalisation method, so Figure 1 names the step and says so.
+            base_results <- k272Substitute(base_results, "after between-sample normalisation",
+                "after the between-sample normalisation step (its method is not recorded)")
             expect_identical(head$results, base_results, info = info)
         }
     }

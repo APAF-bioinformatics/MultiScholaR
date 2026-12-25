@@ -1152,6 +1152,7 @@ omicDaW1Frozen[["lipid_refusals"]] <- list(
         operations = NULL,
         errors = character(0)))
 
+# Re-recorded for the lipid assay check before the load (UX audit re-audit S3): a refused session changes nothing.
 omicDaW1Frozen[["lipid_mismatch"]] <- list(
     load_mismatch = list(
         outputs = c(
@@ -1279,7 +1280,7 @@ omicDaW1Frozen[["lipid_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "Missing_vs_WT", da_residual_df_lines = "<NULL>",
             da_results_table = "<req>",
-            da_status = "Ready. Press 'Run Differential Abundance' to test Missing_vs_WT in LCMS_Pos and GCMS.",
+            da_status = "Not ready: The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2162,7 +2163,7 @@ omicDaW1Frozen[["metab_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "Missing_vs_WT", da_residual_df_lines = "<NULL>",
             da_results_table = "<req>",
-            da_status = "Ready. Press 'Run Differential Abundance' to test Missing_vs_WT in LCMS_Pos and GCMS.",
+            da_status = "Not ready: The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2920,7 +2921,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
-        notes = "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+        notes = "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         updates = character(0),
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
@@ -3038,7 +3039,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
-        notes = "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+        notes = "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         updates = character(0),
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
@@ -3329,7 +3330,7 @@ omicDaW1Frozen[["prot_refusals"]] <- list(
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
-        notes = "[error 10 -] Error loading session: No exported session data found. Please export session data from the Normalization tab first.",
+        notes = "[error 10 -] The saved session could not be loaded. No exported session data found. Please export session data from the Normalization tab first.",
         updates = character(0),
         tab_status = c(
             normalization = "complete", differential_expression = "pending", enrichment_analysis = "disabled"),
@@ -3437,7 +3438,7 @@ omicDaW1Frozen[["prot_load"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-volcano_contrast: B_vs_A -> <none>",
@@ -3569,7 +3570,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-volcano_contrast: B_vs_A -> <none>",
@@ -3622,7 +3623,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = c(
             "generateProtDAVolcanoStatic(selected_contrast=B_vs_A, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=10) -> ggplot <HEX>",
@@ -3706,7 +3707,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = character(0),
         notes = character(0),
@@ -3733,7 +3734,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAVolcanoStatic(selected_contrast=B_vs_A, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=FALSE, n_labels=3) -> ggplot <HEX>",
         notes = character(0),
@@ -3760,7 +3761,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=k_clusters, n_clusters=3, cut_height=0.5, min_cluster_size=3, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
@@ -3815,7 +3816,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=height_cutoff, n_clusters=3, cut_height=5, min_cluster_size=3, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
@@ -3870,7 +3871,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=dynamic, n_clusters=3, cut_height=5, min_cluster_size=2, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
@@ -3924,7 +3925,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=3, cut_height=5, min_cluster_size=2, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
@@ -3979,7 +3980,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=k_clusters, n_clusters=3, cut_height=5, min_cluster_size=2, show_dendrogram=FALSE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
@@ -4034,7 +4035,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "save_heatmap_products(output_dir=<ROOT>/publication_graphs, file_prefix=prot_B_vs_A, params_list$contrast=B_vs_A, params_list$top_n=20, params_list$clustering_method=average, params_list$distance_method=manhattan, params_list$cluster_rows=TRUE, params_list$cluster_cols=TRUE, params_list$scaling=column, params_list$color_scheme=viridis, params_list$tree_cut_method=k_clusters, params_list$n_clusters=3, params_list$cut_height=5, params_list$min_cluster_size=2) -> <list>",
         notes = "[message 5 -] Heatmap and cluster info saved to publication_graphs/Heatmap",
@@ -4087,7 +4088,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE) -> data.frame 1x5 <HEX>",
         notes = character(0),
@@ -4114,7 +4115,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE) -> data.frame 5x5 <HEX>",
         notes = character(0),
@@ -4141,10 +4142,10 @@ omicDaW1Frozen[["prot_main"]] <- list(
             download_da_results = "<download>",
             heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
             ruv_association_warning = "<NULL>",
-            volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
             volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = character(0),
-        notes = "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+        notes = "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
         updates = character(0),
         tab_status = "<unchanged>",
         history = "<unchanged>",
@@ -4266,7 +4267,7 @@ omicDaW1Frozen[["prot_no_contrasts"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-volcano_contrast: A_vs_B -> <none>",
@@ -4662,7 +4663,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Not ready: run the normalisation first.", da_summary_stats = "<req>",
+            da_status = "Ready. Press 'Run Differential Expression' to test Sera_vs_RPMI. The test uses your filtered read counts and allows for sequencing depth (TMM factors). It also adjusts for 2 unwanted factors from the normalisation.", da_summary_stats = "<req>",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -4684,7 +4685,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
-            "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+            "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
@@ -5402,6 +5403,9 @@ omicDaK112RunnerNotes <- c("[default NULL proteomics_action_working] Applying pr
     "remove proteomics_action_working")
 omicDaK112PublicationStart <- "[default NULL da_publication] Applying DA publication ..."
 omicDaK112PublicationDone <- c("remove da_publication", "[message 5 -] DA publication applied successfully")
+# G1-14: this fixture holds no state before normalisation, so writing the results files says why the columns are absent.
+omicDaK112NoBefore <- paste("[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before",
+    "normalisation are not available for these results. To include them, run the analysis again from the imported data.")
 # GUI audit A112-05 (b): what a retry of a pending publication (or of a pending contrast) says.
 omicDaK112RetryNote <- paste("[warning 10 -] Retrying the earlier differential abundance run, whose files could not be written, with",
     "that run's settings. Run again afterwards to apply changed settings.")
@@ -5415,7 +5419,7 @@ test_that("KIT-112 W3 (D3): a managed run with one contrast dispatches DA-contra
     run <- managed$run
     expect_identical(run$operations, c("DA-contrast-output", "da_publication"))
     expect_identical(run$errors, character(0))
-    expect_identical(run$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(run$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(run$requests, 1L)
     expect_true(run$manifest)
     expect_identical(managed$ack$notes, omicDaK112PublicationDone)
@@ -5438,7 +5442,7 @@ test_that("KIT-112 W3 (D3): a managed run with two contrasts dispatches DA-contr
     run <- managed$run
     expect_identical(run$operations, c("DA-contrast-output", "DA-contrast-output", "da_publication"))
     expect_identical(run$notes, c(omicDaK112Working, omicDaK112RunnerNotes, omicDaK112RunnerNotes, "remove da_working",
-        omicDaK112PublicationStart))
+        omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(run$values[["da_status"]], "[OK] Analysis Complete\n Contrasts analyzed: 2\n Results available in all tabs")
     contrasts <- Filter(function(entry) identical(entry$operation, "DA-contrast-output"), case$counts$parameters)
     expect_length(contrasts, 2L)
@@ -5455,7 +5459,7 @@ test_that("KIT-112 W3 (D3): a managed run with two contrasts dispatches DA-contr
     expect_identical(managed$ack$notes, omicDaK112PublicationDone)
     # The same fixture and steps in process.
     unmanaged <- omicDaK112Drive(omicDaK112Steady, omicDaK112TwoContrasts(), managed = FALSE)$captures
-    expect_identical(unmanaged$run$notes, c(omicDaK112Working,
+    expect_identical(unmanaged$run$notes, c(omicDaK112Working, omicDaK112NoBefore,
         "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"))
     expect_identical(omicDaK112Shared(run), omicDaK112Shared(unmanaged$run))
 })
@@ -5484,7 +5488,7 @@ test_that("KIT-112 W3 (D3): a worker failure shows the DA error, removes da_work
     expect_identical(fail$tab_status, "<unchanged>")
     retry <- captures$retry
     expect_identical(retry$operations, c("DA-contrast-output", "da_publication"))
-    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_true(retry$manifest)
     expect_identical(retry$requests, 2L)
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
@@ -5510,7 +5514,7 @@ test_that("KIT-112 W3 (F112-02): a click while the runner's action runs is refus
     expect_identical(captures$held$notes, c(omicDaK112Working, omicDaK112RunnerNotes[[1L]]))
     click <- captures$click
     expect_identical(click$operations, character(0))
-    expect_identical(click$notes, c(omicDaK112Working, "[warning 5 -] A proteomics step action is already running",
+    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL da_refused] The differential analysis is already running. Its result will appear on this page.",
         "remove da_working"))
     expect_identical(click$requests, 1L)
     expect_identical(click$history, "<unchanged>")
@@ -5518,7 +5522,7 @@ test_that("KIT-112 W3 (F112-02): a click while the runner's action runs is refus
     expect_false(click$manifest)
     release <- captures$release
     expect_identical(release$operations, "da_publication")
-    expect_identical(release$notes, c(omicDaK112RunnerNotes[[2L]], "remove da_working", omicDaK112PublicationStart))
+    expect_identical(release$notes, c(omicDaK112RunnerNotes[[2L]], "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_true(release$manifest)
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
 })
@@ -5536,7 +5540,7 @@ test_that("KIT-112 W3 (F112-02): a click while the publication runs is refused b
     expect_identical(captures$run$operations, c("DA-contrast-output", "da_publication"))
     click <- captures$click
     expect_identical(click$operations, character(0))
-    expect_identical(click$notes, c(omicDaK112Working, "[warning 5 -] A DA publication action is already running",
+    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL da_refused] The differential analysis is already running. Its result will appear on this page.",
         "remove da_working"))
     # Nothing committed: the changed q-value's arguments are not on the head.
     expect_identical(click$requests, 1L)
@@ -5566,7 +5570,7 @@ test_that("KIT-112 W3 (F112-02): a click while the publication holds a pending r
     retry <- captures$retry
     expect_identical(retry$operations, "da_publication")
     # GUI audit A112-05 (b): the retry says that it keeps the earlier run's settings.
-    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(retry$requests, 1L)
     expect_identical(retry$history, "<unchanged>")
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
@@ -5647,7 +5651,7 @@ test_that("GUI audit A112-05 (c): a pending publication is retried with its own 
     captures <- omicDaK112Drive(steps)$captures
     retry <- captures$retry
     expect_identical(retry$operations, "da_publication")
-    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(retry$requests, 1L)
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
 })

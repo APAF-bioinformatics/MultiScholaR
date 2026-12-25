@@ -154,10 +154,25 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
                                       config, plugins = omicsDesignServerPlugins(config)) {
     # KIT-368: set only by a committed import of a design (never by a builder Save), kept off the workflow bus.
     design_imported <- shiny::reactiveVal(NULL)
+    # A design save that the closing of the app cut off is undone when the project is next opened.
+    shiny::observe({
+        recovered <- recoverOmicsDesignSet(experiment_paths$source_dir)
+        if (isTRUE(recovered) || !is.null(attr(recovered, "unfinished"))) {
+            shiny::showNotification(paste("The last save of the design did not finish (the app was closed while it was",
+                "writing).", attr(recovered, "unfinished") %||% "The earlier design files have been put back.",
+                "Save the design again."), type = "warning", duration = NULL)
+        }
+    })
     plugins$import(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger, config, design_imported)
+    # A loaded session's design is shown on this page.
+    shiny::observeEvent(workflow_data$design_session_loaded, {
+        signalOmicsDesignRestored(design_imported, workflow_data, workflow_data$design_session_loaded$formula)
+    })
 
+    # A loaded session's design is shown even where the imported data are not in this session.
     output$data_available <- shiny::reactive({
-        !is.null(workflow_data$data_tbl) && !is.null(workflow_data$config_list)
+        (!is.null(workflow_data$data_tbl) && !is.null(workflow_data$config_list)) ||
+            (!is.null(workflow_data$design_session_loaded) && !is.null(workflow_data$design_matrix))
     })
     shiny::outputOptions(output, "data_available", suspendWhenHidden = FALSE)
     output$rds_loaded <- shiny::reactive(isTRUE(workflow_data$session_norm_tab$ruv_inputs$from_rds) ||
@@ -168,7 +183,17 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     })
     shiny::outputOptions(output, "design_matrix_exists", suspendWhenHidden = FALSE)
 
+    # "Undo changes since the last save" in the builder reads the saved design from here.
+    session$userData[[paste0("omics_design_saved_", config$shell$omic_type)]] <- function() {
+        omicsDesignSavedState(workflow_data)
+    }
     builder_results <- plugins$builder(workflow_data, config, design_imported)
+    # G3-10: the builder's sentence on technical replicates, for the project's route (only proteomics' builder shows it).
+    if (identical(config$shell$omic_type, "proteomics")) output[["builder-technical_use_note"]] <- shiny::renderUI({
+        workflow_data$state_update_trigger
+        workflow_data$processing_log
+        shiny::helpText(protDesignTechnicalUseText(tryCatch(workflow_data$state_manager$workflow_type, error = function(e) NULL)))
+    })
     registerOmicsDesignControlList(input, output, session, workflow_data, config)
     plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
         qc_trigger, config)
@@ -202,6 +227,29 @@ registerOmicsDesignControlList <- function(input, output, session, workflow_data
     invisible(NULL)
 }
 
+#' The saved design as "Undo changes since the last save" reads it, with its rename record and the current mapping.
+#' @noRd
+omicsDesignSavedState <- function(workflow_data) {
+    shiny::isolate(list(design_matrix = workflow_data$design_matrix, contrasts_tbl = workflow_data$contrasts_tbl,
+        config_list = workflow_data$config_list, record = workflow_data$design_renames,
+        mapping = workflow_data$column_mapping, data = workflow_data$data_cln))
+}
+
+#' The saved design the builder starts from: its runs as the current data names them (M3). NULL, and said, when the
+#' saved names cannot be matched to the samples.
+#' @noRd
+omicsDesignPrefillDesign <- function(workflow_data, notify = shiny::showNotification) {
+    design <- workflow_data$design_matrix
+    shown <- omicsDesignSavedOnTables(design, workflow_data$design_renames, workflow_data$column_mapping)
+    if (is.null(shown) && !is.null(design)) {
+        notify(paste("The saved design was not filled in:",
+            omicsDesignNoRecordText(isTRUE(workflow_data$design_renames$unreadable)),
+            "Assign the groups again."),
+            id = "design_not_filled", type = "warning", duration = NULL)
+    }
+    shown
+}
+
 #' The design tab's plugins by its configuration: the import plugin (`design_import$plugin`), the
 #' builder (`data_adapter`), the commit's observer (`commit`) and the previews. Proteomics'
 #' (`proteomics`, `dia_long`, `prot_hook`) are `protDesignServerPlugins()`'.
@@ -222,8 +270,9 @@ omicsDesignServerPlugins <- function(config) {
                     data_tbl = function() getWorkflowOmicsBusTables(workflow_data, "data_tbl"),
                     config_list = shiny::reactive(workflow_data$config_list),
                     column_mapping = shiny::reactive(workflow_data$column_mapping),
-                    existing_design_matrix = shiny::reactive(workflow_data$design_matrix),
-                    existing_contrasts = shiny::reactive(workflow_data$contrasts_tbl),
+                    existing_design_matrix = shiny::reactive(omicsDesignPrefillDesign(workflow_data)),
+                    existing_contrasts = shiny::reactive(if (!is.null(omicsDesignPrefillDesign(workflow_data,
+                        function(...) NULL))) workflow_data$contrasts_tbl),
                     state_owner = function() shiny::isolate(workflow_data$state_manager), config = config,
                     design_imported = design_imported,
                     existing_group_order = function() omicsDesignRecordedGroupOrder(workflow_data))
@@ -282,12 +331,13 @@ omicsDesignProcessingModal <- function() {
 
 #' A failed save, as today: logged, the modal removed, then the error notification.
 #' @noRd
-omicsDesignSaveFailed <- function(message, cond = NULL) {
+omicsDesignSaveFailed <- function(message, cond = NULL, stored = FALSE) {
     # KIT-351 (K351-10): the one plain text is shown; the message, class and call are in the log.
     if (is.null(cond)) cond <- simpleError(message)
     logOmicsDesignSaveError(cond)
     shiny::removeModal()
-    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
+    showOmicsDesignRefusal(if (!is.null(cond$files_not_restored)) omicsDesignFilesMismatchText(cond$files_not_restored)
+        else if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(cond))
     invisible(NULL)
 }
 
@@ -321,6 +371,10 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
     # KIT-277 (stage 1): a formula-only change asks (not transcriptomics, whose analysis does not use it) and is carried
     # through on Save.
     formula <- if (identical(verdict, "unchanged")) omicsDesignFormulaChange(manager, workflowData, results$config_list)
+    if (!is.null(formula) && refuseOmicsDesignFormula(results$design_matrix, results$config_list,
+            omicsDesignRules(config$shell$omic_type)$label)) {
+        return(invisible(NULL))
+    }
     asks <- !is.null(formula) && !identical(config$shell$omic_type, "transcriptomics")
     runOmicsDesignResaveGate(session, verdict, length(omicsDesignLaterStates(manager, stateName)) > 0L,
         commit = function(cut) {
@@ -331,8 +385,9 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
         unchanged = function() {
             written <- results
             written$data_cln <- resolveWorkflowOwnedValue(results$data_cln, manager)
+            written$omic_type <- config$shell$omic_type
             tryCatch(writeOmicsDesignArtifacts(experimentPaths$source_dir, written, workflowData$column_mapping,
-                results$config_list), error = function(e) logger::log_warn(paste("Design files not written:", e$message)))
+                results$config_list), error = notifyOmicsDesignNotWritten)
             runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = results$contrasts_tbl,
                 config_list = results$config_list), config, formula)
         }, limited = if (asks) list(formula = formula) else character())
@@ -348,7 +403,7 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
     committed <- tryCatch(commitOmicsDesign(workflowData, results, experimentPaths$source_dir, config),
         omics_design_refused = function(e) {
             logger::log_error(e$message)
-            shiny::showNotification(e$message, type = "error", duration = 15)
+            showOmicsDesignRefusal(omicsDesignRefusedText(e$message))
             shiny::removeModal()
             NULL
         },
@@ -359,16 +414,20 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
             omicsDesignSaveFailed(conditionMessage(e), e)
         })
     if (is.null(committed)) return(invisible(NULL))
-    rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
-        workflowData$config_list, workflowData$ruv_control_list)
+    # From here the design is stored: a failure says so.
     tryCatch({
+        rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
+            workflowData$config_list, workflowData$ruv_control_list)
         didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, config$design$state_name)
         if (!is.null(qcTrigger)) qcTrigger(TRUE)
         status <- workflowData$tab_status
         status$design_matrix <- "complete"
         workflowData$tab_status <- status
         shiny::removeModal()
-        shiny::showNotification("Design matrix and contrasts saved successfully!", type = "message")
+        shiny::showNotification(omicsDesignSavedMessage(results$design_matrix, results$contrasts_tbl),
+            type = "message", duration = 15)
+        roleNote <- omicsSavedSampleRoleNote(results$design_matrix, results$config_list, config$shell$omic_type) # VAL-1253: once it is saved
+        if (!is.null(roleNote)) shiny::showNotification(roleNote, type = "warning", duration = NULL)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
         # KIT-128: transcriptomics sums technical replicates per biological unit at this step (trxDesignObject).
         summed <- if (methods::.hasSlot(committed$object, "args")) committed$object@args$technical_replicates_summed
@@ -376,7 +435,7 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
             shiny::showNotification(sprintf("Technical replicates: %d runs summed into %d samples.",
                 length(unlist(summed)), length(summed)), type = "message", duration = NULL)
         }
-    }, error = function(e) omicsDesignSaveFailed(e$message, e))
+    }, error = function(e) omicsDesignSaveFailed(e$message, e, stored = TRUE))
     invisible(TRUE)
 }
 
@@ -584,6 +643,27 @@ registerOmicsDesignFileChoice <- function(input, session, workflow_data, experim
     invisible(NULL)
 }
 
+#' A lipidomics or metabolomics folder that records no model formula leaves the project's own formula in place, and says
+#' so. DRAFT wording.
+#' @noRd
+keepOmicsDesignFormula <- function(imported, importPath, workflowData, config) {
+    if (identical(config$shell$omic_type, "transcriptomics") || !is.null(readOmicsDesignFolderFormula(importPath))) {
+        return(imported)
+    }
+    own <- shiny::isolate(workflowData$config_list)$deAnalysisParameters$formula_string
+    if (!omicsDesignScalarString(own) || !nzchar(trimws(own))) return(imported)
+    imported$config_list <- setOmicsDesignFormula(imported$config_list, own)
+    named <- tryCatch(all.vars(stats::as.formula(own)), error = function(e) character())
+    absent <- setdiff(named, c(names(imported$design_matrix), "."))
+    shiny::showNotification(if (length(absent)) sprintf(paste("The imported folder records no model formula, and this",
+        "project's formula (%s) names %s, which its design file does not have. Change this project's formula on the",
+        "Design page (Formula tab, for example ~ 0 + group), save, and import the folder again."), trimws(own),
+        paste(sprintf("'%s'", absent), collapse = ", ")) else
+        sprintf("The imported folder records no model formula; this project's formula (%s) is kept.", trimws(own)),
+        type = if (length(absent)) "warning" else "message", duration = 15)
+    imported
+}
+
 #' Import an exported design directory with the GUI around it (lipid's order): the modal closed,
 #' the files checked (a missing one is today's error), the working notification, the core's read
 #' and commit (`design_import$reader`, `commitOmicsDesignImport()`), the QC trigger, the design tab
@@ -602,6 +682,13 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     checkFirst <- isTRUE(importConfig$check_files_first)
     if (!checkFirst) shiny::removeModal()
     check <- checkOmicsDesignImportFiles(importPath)
+    # Another omic's folder is refused before anything in the open project changes (a dialog still open stays open).
+    folder <- omicsDesignFolderOmicCheck(importPath, config$shell$omic_type)
+    if (!is.null(folder$refusal)) {
+        logger::log_error(folder$refusal)
+        shiny::showNotification(folder$refusal, type = "error", duration = 15)
+        return(invisible(NULL))
+    }
     if (isTRUE(check$design_only)) {
         # KIT-350: a design file without saved analysis data is applied to the data imported in this session.
         # The dialog stays open when there is no data to apply it to, as it does for any other missing file.
@@ -645,6 +732,10 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     imported <- NULL
     tryCatch({
         imported <- importConfig$reader(importPath, config, experimentPaths$source_dir)
+        imported <- keepOmicsDesignFormula(imported, importPath, workflowData, config)
+        for (note in c(folder$note, imported$mapping_note)) {
+            shiny::showNotification(note, type = "warning", duration = 30)
+        }
         # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
         manager <- workflowData$state_manager
         stateName <- config$design$state_name
@@ -654,6 +745,11 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
         later <- length(omicsDesignLaterStates(manager, stateName)) > 0L
         # KIT-277 (stage 1): a formula-only change asks (not transcriptomics) and is carried through on Save.
         formula <- if (identical(verdict, "unchanged")) omicsDesignFormulaChange(manager, workflowData, imported$config_list)
+        if (!is.null(formula) && refuseOmicsDesignFormula(imported$design_matrix, imported$config_list,
+                omicsDesignRules(config$shell$omic_type)$label)) {
+            shiny::removeNotification("importing_design")
+            return(invisible(NULL))
+        }
         asks <- !is.null(formula) && !identical(config$shell$omic_type, "transcriptomics")
         # AUDIT I01 (b): the working notice is closed before the question (Cancel then leaves nothing behind).
         if (later && (identical(verdict, "changed") || asks)) shiny::removeNotification("importing_design")
@@ -661,8 +757,10 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
             commit = commit,
             unchanged = function() {
                 shiny::removeNotification("importing_design")
-                runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = imported$contrasts_tbl,
+                carried <- runOmicsDesignUnchangedSave(workflowData, list(contrasts_tbl = imported$contrasts_tbl,
                     config_list = imported$config_list), config, formula)
+                # Other comparisons with the same design and data are still this folder's design.
+                if (isTRUE(carried)) writeOmicsImportedDesign(workflowData, imported, experimentPaths$source_dir, config)
             }, limited = if (asks) list(formula = formula) else character())
     }, error = function(e) {
         msg <- paste("Error during import:", e$message)

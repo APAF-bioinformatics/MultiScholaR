@@ -68,8 +68,10 @@ test_that("A3, A35: the correlation tab's texts match what the buttons do", {
   expect_false(grepl("FINAL STEP|will be flagged|Skip Filtering", limpa))
   expect_match(limpa, "Samples with correlation below this threshold are removed", fixed = TRUE)
   expect_match(limpa, "Skip the correlation filter (keep all samples)", fixed = TRUE)
-  expect_match(limpa, "Compute RUV-III Covariates", fixed = TRUE)
-  expect_match(html(NULL), "FINAL STEP", fixed = TRUE)
+  # G3-10: the route words the two help texts on the server.
+  expect_match(limpa, "correlation_help", fixed = TRUE)
+  expect_match(omicNormCorrelationHelp("DIA_LIMPA")$filter, "Compute RUV-III Covariates", fixed = TRUE)
+  expect_match(html(NULL), "are removed from the rest of the analysis", fixed = TRUE)
 })
 
 test_that("A36: a skipped RUV stage says no RUV was chosen", {
@@ -89,7 +91,9 @@ test_that("A37: the RUV QC tab presents the control search apart from what the r
   withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
   config <- omicGuiConfig("proteomics")$norm
   expect_false(grepl("Parameter Optimization", config$ruv_heading, fixed = TRUE))
-  expect_match(config$ruv_help, "reference only", fixed = TRUE)
+  expect_match(config$ruv_help, "search over several percentages", fixed = TRUE)
+  expect_match(omicNormRuvSearchNote(list(design = "groups_all_features", k_rule = "num_sv_be"), "proteins"),
+    "did not choose", fixed = TRUE)
   html <- as.character(omicNormRuvSingleResult(identity))
   expect_match(html, "What RUV used in this run", fixed = TRUE)
   expect_match(html, "The control search of earlier versions", fixed = TRUE)
@@ -101,22 +105,22 @@ test_that("A37: the RUV QC tab presents the control search apart from what the r
 test_that("V-14: a skipped RUV run says RUV was not used, with no NA values or mode, and the toast does not point to the empty tab", {
   skipped <- buildProtNormSkippedRuvResult()
   text <- buildProtNormRuvOptimizationSummary(skipped, "manual", "group")
-  expect_match(text, "RUV was not used in this run", fixed = TRUE)
+  expect_match(text, "No RUV was used in this run", fixed = TRUE)
   expect_false(grepl("NA|Manual selection", text))
   table <- prepareProtNormOptimizationResultsTable(skipped)
-  expect_match(table$results$Message, "RUV was not used in this run", fixed = TRUE)
+  expect_match(table$results$Message, "No RUV was used in this run", fixed = TRUE)
   drawn <- character()
   renderer <- renderProtNormRuvCanonicalCorrelationPlot(list(ruv_optimization_result = skipped), renderPlotFn = function(expr) eval(substitute(expr), parent.frame()),
     plotNewFn = function() NULL, textFn = function(x, y, label, ...) drawn <<- label)
-  expect_match(drawn, "RUV was not used in this run", fixed = TRUE)
+  expect_match(drawn, "No RUV was used in this run", fixed = TRUE)
   for (mode in c("skip", "automatic", "covariates"))
     expect_false(grepl("Post-Normalisation QC", buildProtNormCompletionNotification(mode), fixed = TRUE))
 })
 
 test_that("the other omics' correlation tab and plot note are unchanged", {
   html <- as.character(omicNormCorrelationFilterTab(identity, NULL))
-  expect_match(html, "Skip Filtering &amp; Proceed to DE", fixed = TRUE)
-  expect_match(html, "Samples with correlation below this threshold will be flagged", fixed = TRUE)
+  expect_match(html, "Skip the correlation filter (keep all samples)", fixed = TRUE)
+  expect_match(html, "Samples with correlation below this threshold are removed", fixed = TRUE)
   dir <- withr::local_tempdir()
   alt <- NULL
   shiny::testServer(function(input, output, session) {
@@ -187,7 +191,10 @@ test_that("S-2: the summary box shows what was used and the headings are true un
   expect_match(text, "Control proteins: 2", fixed = TRUE)
   withr::with_options(list(MultiScholaR.ruv_design_panel = TRUE), {
     config <- omicGuiConfig("proteomics")$norm
-    expect_match(config$ruv_help, "Separation rule", fixed = TRUE)
+    # G3-08: the help names the search; whether it chose anything is said per run.
+    expect_match(config$ruv_help, "search over several percentages of control proteins", fixed = TRUE)
+    expect_identical(omicNormRuvSearchNote(list(design = "groups_all_features", k_rule = "sweep_bounded"), "proteins"),
+      "In this run it chose the number of factors.")
     expect_match(as.character(omicNormRuvSingleResult(identity)), "What RUV used in this run", fixed = TRUE)
   })
   withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {

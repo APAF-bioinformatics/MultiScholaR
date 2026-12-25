@@ -34,9 +34,9 @@ mod_integration_model_ui <- function(id) {
     shiny::fluidRow(shiny::column(12,
         shiny::h3(texts[["model_heading"]]),
         shiny::p(texts[["model_intro"]]),
-        testid(shiny::uiOutput(ns("model_status")), "integration-model-status"),
+        testid(shiny::uiOutput(ns("model_status"), role = "status"), "integration-model-status"),
         shiny::h4(texts[["readiness_heading"]]),
-        testid(shiny::uiOutput(ns("readiness")), "integration-model-readiness"),
+        testid(shiny::uiOutput(ns("readiness"), role = "status"), "integration-model-readiness"),
         testid(shiny::actionButton(ns("recheck"), texts[["readiness_recheck"]], icon = shiny::icon("sync")),
             "integration-model-recheck"),
         shiny::h4(texts[["settings_heading"]]),
@@ -46,7 +46,7 @@ mod_integration_model_ui <- function(id) {
         testid(shiny::uiOutput(ns("factors_notice")), "integration-model-factors-notice"),
         testid(shiny::actionButton(ns("run"), texts[["run_button"]], class = "btn-primary", icon = shiny::icon("play")),
             "integration-model-run"),
-        testid(shiny::uiOutput(ns("run_status")), "integration-model-run-status"),
+        testid(shiny::uiOutput(ns("run_status"), role = "status"), "integration-model-run-status"),
         testid(shiny::uiOutput(ns("result")), "integration-model-result"),
         testid(shiny::tableOutput(ns("variance_table")), "integration-model-variance")))
 }
@@ -81,18 +81,24 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
             model$running <- FALSE
             model$references <- character()
             workflow_data$integration_model <- NULL
+            workflow_data$integration_steps_before_stale <- NULL
+            workflow_data$integration_model_stale <- FALSE
         }, ignoreInit = TRUE)
 
-        deliver <- function(value, reference, status, parameters) {
+        deliver <- function(value, reference, status, parameters, samples) {
             model$references <- unique(c(model$references, reference$entity_id))
             model$result <- list(value = value, reference = reference, status = status, parameters = parameters,
                 trained_at = Sys.time())
             model$running <- FALSE
             workflow_data$integration_model <- list(reference = reference, parameters = parameters, status = status,
-                trained_at = model$result$trained_at, models = model$references)
+                trained_at = model$result$trained_at, models = model$references, samples = samples)
+            # UX review G1-23: the steps are those of this model again, then compared with the table confirmed now.
+            workflow_data$integration_steps_before_stale <- NULL
+            workflow_data$integration_model_stale <- FALSE
             tab_status <- shiny::isolate(workflow_data$tab_status)
             tab_status$integration_model <- "complete"
             workflow_data$tab_status <- tab_status
+            integrationMarkStaleModel(workflow_data)
         }
         refuse <- function(error) {
             model$running <- FALSE
@@ -118,7 +124,7 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                     run <- withProgressFn(message = texts[["run_working"]], value = 0.5,
                         quiet(runIntegrationModel(manager, parameters, probe = probe, trainer = trainer, confirmation = confirmation)))
                     export <- manager$.context$snapshot$exports[[INTEGRATION_MODEL_OPERATION]]
-                    deliver(run$value, run$reference, run$status, export$parameters)
+                    deliver(run$value, run$reference, run$status, export$parameters, confirmed$samples)
                     return(invisible(NULL))
                 }
                 checked <- integrationModelPrecheck(manager, parameters, probe)
@@ -127,7 +133,8 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 runner$run(list(omicsManagedProduct(INTEGRATION_MODEL_OPERATION, checked$request, function(result) {
                     acceptIntegrationModel(manager, checked$source, list(reference = result$reference, value = result$value),
                         checked$parameters, confirmation)
-                    deliver(result$value, result$reference, result$display$status %||% "computed", checked$parameters)
+                    deliver(result$value, result$reference, result$display$status %||% "computed", checked$parameters,
+                        confirmed$samples)
                 })), failed = refuse)
             }, error = refuse)
         })
@@ -174,11 +181,12 @@ mod_integration_model_server <- function(id, workflow_data, paths, texts = integ
                 settings <- integrationModelSettings(settings_values(), spec, texts)
                 !all(vapply(names(settings), function(name) identical(settings[[name]], result$parameters[[name]]), logical(1)))
             }, error = function(error) TRUE)
-            shiny::div(class = "alert alert-success",
+            shiny::tagList(integrationStaleModelUi(workflow_data, texts), shiny::div(class = "alert alert-success",
                 shiny::p(sprintf(texts[["run_done"]], format(result$trained_at, "%Y-%m-%d %H:%M"))),
                 if (identical(result$status, "hit")) shiny::p(texts[["run_reused"]]),
                 shiny::p(sprintf(texts[["run_count"]], length(model$references))),
-                if (changed) shiny::p(shiny::strong(texts[["run_settings_changed"]])))
+                shiny::p("The model stays in the app until you close it. Save the results and the record to keep them."),
+                if (changed) shiny::p(shiny::strong(texts[["run_settings_changed"]]))))
         })
         output$result <- shiny::renderUI({
             result <- model$result

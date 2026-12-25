@@ -85,9 +85,9 @@ runTest <- function(ID, A, B, group_A, group_B, design_matrix, formula_string,
   # print(paste("group_A = ", group_A))
   # print(paste("group_B = ", group_B))
 
-  contr.matrix <- makeContrasts(
-    contrasts = paste0(group_B, "vs", group_A, "=", contrast_variable, group_B, "-", contrast_variable, group_A),
-    levels = colnames(design_m)
+  contr.matrix <- makeOmicsContrasts(
+    paste0(group_B, "vs", group_A, "=", contrast_variable, group_B, "-", contrast_variable, group_A),
+    colnames(design_m)
   )
 
   eb_fit_list <- ebFit(cbind(A, B), design_m, contr.matrix = contr.matrix)
@@ -556,10 +556,11 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
     eBayes_trend = FALSE, eBayes_robust = FALSE, group_id = "group", technical_replicate_id = "replicates",
     exact = TRUE, batch_column = NULL) {
   formula <- stats::as.formula(formula_string)
-  design_matrix <- ruvBatchFactorDesign(design_matrix, batch_column)
+  assertOmicsDaDesignValues(design_matrix, formula_string, colnames(data))
+  design_matrix <- ruvBatchFactorDesign(asOmicsDesignLabels(design_matrix), batch_column)
   design_m <- stats::model.matrix(formula, stats::model.frame(formula, design_matrix))
   data_subset <- data[, rownames(design_m), drop = FALSE]
-  contrast_matrix <- limma::makeContrasts(contrasts = contrast_strings, levels = colnames(design_m))
+  contrast_matrix <- makeOmicsContrasts(contrast_strings, colnames(design_m))
   # KIT-314: a feature whose observed samples lose estimability under the batch term is not tested (its values are left out
   # of the fit, so it is a row without statistics in every table) and is listed with its reason.
   batch_lost <- character()
@@ -632,6 +633,7 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
 #' @param q_value_column The name of the q-value column (tidyverse style).
 #' @param fdr_value_column The name of the fdr-value column (tidyverse style).
 #' @description Run the linear model fitting and statistical tests for a set of contrasts, then adjust with Empirical Bayes function. A protein with no value in any analysed sample is not tested and is listed (`features_without_values`).
+#' A comparison the model cannot estimate (its groups cannot be separated from another term) raises a warning that names it; its table is returned all the same.
 #' @return A list containing two elements. $results returns a list of tables containing logFC and q-values. $fit.eb returns the Empiracle Bayes output object. `features_without_values`: present only when the data held proteins with no value in any analysed sample; their ids. Such a protein is a row of every table without statistics (`AveExpr` missing).
 #' @export
 #' @param weights,treat_lfc_cutoff,eBayes_trend,eBayes_robust Runtime inputs used by this function; see the usage section for accepted values.
@@ -659,6 +661,8 @@ runTestsContrasts <- function(data,
 
   # Create formula and design matrix
   ff <- as.formula(formula_string)
+  assertOmicsDaDesignValues(design_matrix, formula_string, colnames(data))
+  design_matrix <- asOmicsDesignLabels(design_matrix)
   mod_frame <- model.frame(ff, design_matrix)
   design_m <- model.matrix(ff, mod_frame)
   message(sprintf("   runTestsContrasts: design_m dims = %d x %d", nrow(design_m), ncol(design_m)))
@@ -669,11 +673,15 @@ runTestsContrasts <- function(data,
 
   # Create contrast matrix
   message("   runTestsContrasts: Creating contrast matrix...")
-  contr.matrix <- makeContrasts(
-    contrasts = contrast_strings,
-    levels = colnames(design_m)
-  )
+  contr.matrix <- makeOmicsContrasts(contrast_strings, colnames(design_m))
   message(sprintf("   runTestsContrasts: contr.matrix dims = %d x %d", nrow(contr.matrix), ncol(contr.matrix)))
+  # VAL-1258: the app leaves such a comparison out before this call; a script gets its table as before, with a warning
+  unestimable <- daSplitEstimableContrasts(design_m, contrast_strings, design_matrix, formula_string)$not_estimable
+  if (length(unestimable)) {
+    warning(paste("The model cannot estimate the comparison(s)",
+      paste(vapply(unestimable, function(item) item$comparison, character(1L)), collapse = ", "),
+      "under this formula; their fold changes and p-values do not measure them."), call. = FALSE)
+  }
 
   # Check weights
   if (!is.null(weights) && !(length(weights) == 1L && is.na(weights))) { # KIT-064 (roar BUG-05): a matrix has no scalar NA

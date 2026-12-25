@@ -1,24 +1,38 @@
 persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) {
+  # The saved design is one set of files: replaced whole, or left whole (`replaceOmicsDesignSet`).
+  # The same groups keep the order on record (a reopened page lists them in another order). Read from the project's
+  # folder: the set is written into a temporary one.
+  recorded <- readOmicsDesignGroupOrder(sourceDir)
+  if (setequal(recorded, results$group_order %||% results$group_levels)) results$group_order <- recorded
+  # A data table that is still the one read from the project's file is not written again.
+  leave <- omicsDesignTableIsTheFile(workflowData$state_manager, results$data_reference, sourceDir)
+  replaceOmicsDesignSet(sourceDir, function(folder) {
+    writeProtDesignSetFiles(results, workflowData, folder, writeData = !leave)
+  }, keep = c(if (!"ruv_control_list" %in% names(results)) OMICS_DESIGN_CONTROL_LIST_FILE, if (leave) "data_cln.tab"),
+    keepEarlier = isTRUE(results$imported))
+}
+
+#' The files of `persistProtDesignBuilderArtifacts()`, written into `sourceDir` (the set's temporary folder).
+#' @noRd
+writeProtDesignSetFiles <- function(results, workflowData, sourceDir, writeData = TRUE) {
   designMatrixPath <- file.path(sourceDir, "design_matrix.tab")
   logger::log_info(paste("Writing design matrix to:", designMatrixPath))
   utils::write.table(results$design_matrix, file = designMatrixPath, sep = "\t", row.names = FALSE, quote = FALSE)
 
-  dataClnPath <- file.path(sourceDir, "data_cln.tab")
-  logger::log_info(paste("Writing cleaned data to:", dataClnPath))
-  writeDIADesignTable(workflowData$state_manager, results$data_reference, dataClnPath)
-
-  if (!is.null(results$contrasts_tbl) && nrow(results$contrasts_tbl) > 0) {
-    contrastPath <- file.path(sourceDir, "contrast_strings.tab")
-    logger::log_info(paste("Writing contrasts to:", contrastPath))
-    writeLines(results$contrasts_tbl$contrasts, contrastPath)
+  if (writeData) {
+    dataClnPath <- file.path(sourceDir, "data_cln.tab")
+    logger::log_info(paste("Writing cleaned data to:", dataClnPath))
+    writeDIADesignTable(workflowData$state_manager, results$data_reference, dataClnPath)
   }
+
+  writeOmicsDesignContrastsFile(sourceDir, results$contrasts_tbl)
 
   manifestPath <- file.path(sourceDir, "manifest.json")
   manifestData <- c(list(
     data_path = "data_cln.tab",
     design_matrix_path = "design_matrix.tab",
     contrast_strings_path = "contrast_strings.tab"
-  ), omicsDesignGroupOrderEntry(results))
+  ), omicsDesignGroupOrderEntry(results), list(omic_type = "proteomics"), omicsDesignManifestRenames(shiny::isolate(workflowData$design_renames)))
   jsonlite::write_json(manifestData, manifestPath, auto_unbox = TRUE, pretty = TRUE)
   # KIT-359: the supplied RUV control list is recorded with the design.
   writeOmicsDesignControlList(sourceDir, results)
@@ -34,6 +48,7 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
     logger::log_info(paste("Writing config.ini to:", configPath))
     tryCatch({
       ini::write.ini(workflowData$config_list, configPath)
+      stampOmicsDaFormulaTime(configPath)
       logger::log_info("Saved config.ini for future import/export.")
     }, error = function(e) {
       logger::log_warn(paste("Could not save config.ini:", e$message))
@@ -45,6 +60,8 @@ persistProtDesignBuilderArtifacts <- function(results, workflowData, sourceDir) 
 }
 
 hydrateProtDesignBuilderResults <- function(results, workflowData) {
+  workflowData$design_renames <- omicsDesignRenameRecord(shiny::isolate(workflowData$column_mapping),
+    results$sample_renames)
   workflowData$design_matrix <- results$design_matrix
   # KIT-312 (section C): the supplied RUV control list is a design-tab field.
   if ("ruv_control_list" %in% names(results)) workflowData$ruv_control_list <- omicsDesignControlIds(results$ruv_control_list)
@@ -56,10 +73,37 @@ hydrateProtDesignBuilderResults <- function(results, workflowData) {
 
 #' A20. The save's success text: a design saved with no comparison says so (DRAFT wording for the owner).
 #' @noRd
-protDesignSaveSuccessMessage <- function(contrastsTbl) {
-  if (NROW(contrastsTbl) > 0L) return("Design matrix and contrasts saved successfully!")
+protDesignSaveSuccessMessage <- function(contrastsTbl, design = NULL) {
+  if (NROW(contrastsTbl) > 0L && !is.null(design)) return(omicsDesignSavedMessage(design, contrastsTbl))
+  if (NROW(contrastsTbl) > 0L) return("Design matrix and comparisons saved successfully!")
   paste("Design saved without comparisons. The differential analysis will then compare every pair of groups;",
     "to choose the comparisons yourself, add them in the Contrasts tab and save again.")
+}
+
+#' Why a proteomics design cannot be saved, or NULL: no source directory, or a comparison naming a term the formula
+#' does not produce (KIT-118, P-10, as lipid and metab check at save; the sample alignment half of that preflight does
+#' not apply, because the builder lists the data's own runs).
+#' @noRd
+protDesignSaveRefusal <- function(results, experimentPaths) {
+  sourceDir <- experimentPaths$source_dir
+  if (is.null(sourceDir) || !dir.exists(sourceDir)) {
+    return("Could not find the source directory to save files. Check experiment paths.")
+  }
+  preflight <- validateOmicsDesignContrasts(
+    designMatrix = results$design_matrix, contrastsTbl = results$contrasts_tbl,
+    rules = list(label = "Proteomics"),
+    formulaString = resolveOmicsDesignFormula(results$config_list), allowEmpty = TRUE
+  )
+  if (isTRUE(preflight$valid)) return(NULL)
+  paste("Invalid proteomics design:", joinDaReasons(preflight$errors))
+}
+
+#' A refused proteomics save: logged, the Processing window closed (KIT-351, K351-01) and the reason shown.
+#' @noRd
+showProtDesignSaveRefusal <- function(msg) {
+  logger::log_error(msg)
+  if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
+  showOmicsDesignRefusal(omicsDesignRefusedText(msg))
 }
 
 runProtDesignBuilderSaveFlow <- function(
@@ -71,32 +115,13 @@ runProtDesignBuilderSaveFlow <- function(
     cut = FALSE
 ) {
   sourceDir <- experimentPaths$source_dir
-  if (is.null(sourceDir) || !dir.exists(sourceDir)) {
-    msg <- "Could not find the source directory to save files. Check experiment paths."
-    logger::log_error(msg)
-    # KIT-351 (K351-01): a refusal closes the Processing window too.
-    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(msg, type = "error", duration = 15)
+  msg <- protDesignSaveRefusal(results, experimentPaths)
+  if (!is.null(msg)) {
+    showProtDesignSaveRefusal(msg)
     return(FALSE)
   }
 
-  # KIT-118 (P-10): the contrasts are checked against the design's model matrix before anything is
-  # written, as lipid and metab do at save (`validateOmicsDesignSave`): a contrast naming a term the
-  # formula does not produce is refused here, not later at differential abundance. The sample
-  # alignment half of that preflight does not apply: the builder lists the data's own runs.
-  preflight <- validateOmicsDesignContrasts(
-    designMatrix = results$design_matrix, contrastsTbl = results$contrasts_tbl,
-    rules = list(label = "Proteomics"),
-    formulaString = resolveOmicsDesignFormula(results$config_list), allowEmpty = TRUE
-  )
-  if (!isTRUE(preflight$valid)) {
-    msg <- paste("Invalid proteomics design:", paste(preflight$errors, collapse = "; "))
-    logger::log_error(msg)
-    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(msg, type = "error", duration = 15)
-    return(FALSE)
-  }
-
+  stored <- FALSE
   tryCatch({
     persistProtDesignBuilderArtifacts(
       results = results,
@@ -111,18 +136,24 @@ runProtDesignBuilderSaveFlow <- function(
       workflowType = workflowType,
       actionLabel = "Save Design"
     )
+    stored <- TRUE
     # KIT-247 (VAL-239, OD-1 (D)): a changed design confirmed over later steps sets them aside.
     rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
       workflowData$config_list, workflowData$ruv_control_list)
+    countOmicsDesignFormula(workflowData, resolveOmicsDesignFormula(shiny::isolate(workflowData$config_list)))
     didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
     # KIT-177: the values the design step set to missing, named and counted.
     notifyProtDesignLog2Counts(workflowData)
+    roleNote <- omicsSavedSampleRoleNote(results$design_matrix, results$config_list) # VAL-1253: once it is saved
+    if (!is.null(roleNote) && !is.null(shiny::getDefaultReactiveDomain())) {
+      shiny::showNotification(roleNote, type = "warning", duration = NULL)
+    }
     pending <- completeProtDesignPostCheckpoint(
       workflowData = workflowData,
       experimentPaths = experimentPaths,
       session = session,
       qcTrigger = qcTrigger,
-      successMessage = protDesignSaveSuccessMessage(results$contrasts_tbl),
+      successMessage = protDesignSaveSuccessMessage(results$contrasts_tbl, results$design_matrix),
       debugQcTrigger = TRUE
     )
     # KIT-412: after a background UniProt lookup these run when it ends, in today's order.
@@ -138,8 +169,9 @@ runProtDesignBuilderSaveFlow <- function(
     # KIT-351 (D2, K351-10): the processing modal is closed with the one plain text shown; the detail is in the log.
     logOmicsDesignSaveError(e)
     if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
-    FALSE
+    shiny::showNotification(if (stored) omicsDesignAfterSaveFailureText() else omicsDesignSaveFailureText(e),
+      id = "design_save_failed", type = "error", duration = 15)
+    if (stored) FALSE else structure(FALSE, not_stored = TRUE)
   })
 }
 
@@ -152,7 +184,8 @@ runProtDesignBuilderObserverShell <- function(
     showProcessingModal = NULL,
     hydrateBuilderResults = hydrateProtDesignBuilderResults,
     runBuilderSaveFlow = runProtDesignBuilderSaveFlow,
-    logInfo = logger::log_info
+    logInfo = logger::log_info,
+    saveRefusal = protDesignSaveRefusal
 ) {
   if (is.null(showProcessingModal)) {
     showProcessingModal <- function() {
@@ -173,26 +206,53 @@ runProtDesignBuilderObserverShell <- function(
   }
 
   commit <- function(cut) runOmicsDesignGuardedSave(function() {
+    # G3-04: checked before the session is given the design, so that a refused one is nowhere.
+    refusal <- saveRefusal(results, experimentPaths)
+    if (!is.null(refusal)) {
+      showProtDesignSaveRefusal(refusal)
+      return(invisible(NULL))
+    }
     showProcessingModal()
     logInfo("Received results from design matrix builder module. Now saving to workflow and disk.")
 
-    hydrateBuilderResults(
-      results = results,
-      workflowData = workflowData
-    )
-
-    if (isTRUE(cut)) {
-      runBuilderSaveFlow(results = results, workflowData = workflowData, experimentPaths = experimentPaths,
-        session = session, qcTrigger = qcTrigger, cut = TRUE)
-    } else {
-      runBuilderSaveFlow(
-        results = results,
-        workflowData = workflowData,
-        experimentPaths = experimentPaths,
-        session = session,
-        qcTrigger = qcTrigger
-      )
+    # A save that fails before the session holds the design puts the bus and the files back as they were.
+    kept <- tryCatch(keepOmicsDesignSave(workflowData, experimentPaths$source_dir), omics_design_refused = function(e) {
+      showProtDesignSaveRefusal(conditionMessage(e))
+      NULL
+    })
+    if (is.null(kept)) return(FALSE)
+    on.exit(kept$drop(), add = TRUE)
+    # the earlier files could not be put back: this replaces the save-failure text
+    putBack <- function() {
+      back <- kept$restore()
+      if (!isTRUE(back)) shiny::showNotification(omicsDesignFilesMismatchText(attr(back, "folder")),
+        id = "design_save_failed", type = "error", duration = NULL)
     }
+    saved <- tryCatch({
+      hydrateBuilderResults(
+        results = results,
+        workflowData = workflowData
+      )
+
+      saved <- if (isTRUE(cut)) {
+        runBuilderSaveFlow(results = results, workflowData = workflowData, experimentPaths = experimentPaths,
+          session = session, qcTrigger = qcTrigger, cut = TRUE)
+      } else {
+        runBuilderSaveFlow(
+          results = results,
+          workflowData = workflowData,
+          experimentPaths = experimentPaths,
+          session = session,
+          qcTrigger = qcTrigger
+        )
+      }
+      saved
+    }, error = function(e) {
+      putBack()
+      stop(e)
+    })
+    if (isTRUE(attr(saved, "not_stored"))) putBack()
+    saved
   })
   # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
   manager <- workflowData$state_manager
@@ -206,12 +266,17 @@ runProtDesignBuilderObserverShell <- function(
   if (!later || !verdict %in% c("unchanged", "changed")) return(commit(FALSE))
   # KIT-277 (stage 1): a formula-only change asks and is carried through on Save.
   formula <- if (identical(verdict, "unchanged")) omicsDesignFormulaChange(manager, workflowData, results$config_list)
+  if (!is.null(formula) && refuseOmicsDesignFormula(results$design_matrix, results$config_list, "Proteomics")) {
+    return(invisible(NULL))
+  }
   runOmicsDesignResaveGate(session, verdict, later, commit = commit, unchanged = function() {
     applyOmicsDesignUnchanged(workflowData, results, "differential_expression", quiet = !is.null(formula))
+    workflowData$design_renames <- omicsDesignRenameRecord(shiny::isolate(workflowData$column_mapping),
+      results$sample_renames)
     sourceDir <- experimentPaths$source_dir
     if (!is.null(sourceDir) && dir.exists(sourceDir)) {
       tryCatch(persistProtDesignBuilderArtifacts(results = results, workflowData = workflowData, sourceDir = sourceDir),
-        error = function(e) logger::log_warn(paste("Design files not written:", e$message)))
+        error = notifyOmicsDesignNotWritten)
     }
     if (!is.null(formula)) {
       tryCatch(shiny::showNotification(carryOmicsDesignFormula(workflowData, "proteomics", formula[["to"]],

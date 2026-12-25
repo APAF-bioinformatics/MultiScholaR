@@ -199,13 +199,75 @@ reportNormalisationRemovedText <- function(facts, states, field = "samples_remov
         if (length(removed) == 1L) "was" else "were", " removed at normalisation: ", reportNameList(removed), ".")
 }
 
-#' The log2 transformation of a protein table at import, as the design step recorded it (LFQ, TMT).
+#' The words for Figure 1's normalised stage. With no recorded method no normalisation is claimed.
 #' @noRd
 reportNormalisedStageText <- function(method) {
+    if (!reportRecorded(as.character(method)[1L])) {
+        return("after the between-sample normalisation step (its method is not recorded)")
+    }
     if (identical(as.character(method)[1L], "none")) return(paste("after the between-sample normalisation step, at",
         "which no normalisation was applied"))
     "after between-sample normalisation"
 }
+
+#' Whether the project holds a differential analysis result: the record's differential analysis block, or a result table
+#' of the analysis in its folder (an older project has tables and no record).
+#' A readable record decides alone.
+#' @param source_dir The omic's source directory. @param paths The omic's project folders. @param omic_type The omic.
+#' @return TRUE or FALSE; TRUE when the folders are not known.
+#' @noRd
+reportHasDa <- function(source_dir, paths, omic_type) {
+    if (is.null(source_dir) || is.null(paths$da_output_dir)) return(TRUE)
+    path <- file.path(source_dir, "analysis_record.json")
+    record <- if (file.exists(path)) tryCatch(jsonlite::read_json(path, simplifyVector = FALSE),
+        error = function(e) {
+            logger::log_warn(logger::skip_formatter(paste("The analysis record could not be read:", conditionMessage(e))))
+            NULL
+        })
+    if (!is.null(record)) {
+        da <- record$analyses$differential_abundance
+        # a run in which every comparison was refused or could not be estimated holds no result
+        return(!is.null(da) && !(!length(da$results) && (length(da$failures) || length(da$model$not_estimable))))
+    }
+    workflowSummaryHasDaResults(paths, omic_type)
+}
+
+#' The methods text of an unwanted-variation design without the sentences on a differential model and its test.
+#' @param text The study parameters' "Methods text". @return The text.
+#' @noRd
+reportRuvDesignWithoutDa <- function(text) {
+    text <- sub(" and included as covariates in the differential model.*?Test: [^.]*[.]", ".", text, perl = TRUE)
+    sub(paste0(" ", omicGuiRuvRecordTexts()[["methods_batch_term"]]), "", text, fixed = TRUE)
+}
+
+#' What a report says in place of its differential analysis when the project holds none.
+#' @param source_dir The omic's source directory, or NULL.
+#' @return One paragraph, followed by one for each comparison the record lists as not tested.
+#' @noRd
+reportNoDaText <- function(source_dir = NULL) {
+    text <- paste("No differential analysis result is in this project. To include one, run the",
+        "differential analysis, copy the results to the publication directory and generate the report again.")
+    path <- if (!is.null(source_dir)) file.path(source_dir, "analysis_record.json")
+    da <- if (length(path) && file.exists(path)) tryCatch(jsonlite::read_json(path, simplifyVector = FALSE)$analyses$differential_abundance,
+        error = function(e) NULL)
+    refused <- vapply(da$model$not_estimable, function(item) {
+        sprintf("The comparison %s was not tested: %s.", as.character(item$comparison), as.character(item$reason))
+    }, character(1L))
+    failed <- unlist(lapply(da$failures, function(item) {
+        error <- as.character(unlist(item$error))
+        assay <- as.character(unlist(item$assay))
+        assay <- if (length(assay) == 1L && !assay %in% c(NA, "", "NA")) sprintf(" (assay %s)", assay) else ""
+        ifelse(startsWith(error, "The comparison "), error,
+            paste0("The comparison ", paste(unlist(item$contrast), collapse = ", "), assay, " was not tested: ", error))
+    }))
+    paste(c(text, unique(c(refused, failed))), collapse = "\n\n")
+}
+
+#' What is said of the batch-effect checks when the record does not show which were run.
+#' @noRd
+reportBatchChecksUnknownText <- function() paste("Which batch-effect checks were run is not recorded for this analysis.",
+    "This workflow draws principal component analysis (PCA) plots, box plots of the principal component scores,",
+    "relative log-expression (RLE) plots and the Pearson correlation between replicate samples within groups.")
 
 #' The samples the DIA protein roll-up left out, from its record; empty when it left none out.
 #' @noRd
@@ -216,8 +278,13 @@ reportDroppedSamplesText <- function(facts) {
     paste0(if (n == 1L) "One sample" else paste(n, "samples"), " had too few peptides to quantify at the protein ",
         "roll-up and ", if (n == 1L) "was" else "were", " left out of every later step: ", reportNameList(names), ".")
 }
+#' A share of features used as controls, or that it is not recorded.
+#' @noRd
 reportShareText <- function(value) if (reportRecorded(value))
     paste0(value, "% (shown rounded to three decimals)") else "which is not recorded"
+
+#' The log2 transformation of a protein table at import, as the design step recorded it (LFQ, TMT).
+#' @noRd
 reportImportLog2Text <- function(facts) {
     transform <- as.character(reportStepParameter(reportStep(facts, "protein_s4_initial"), "transform") %||% "")[1L]
     if (grepl("^log2\\(x\\); 0 missing$", transform)) {
@@ -550,6 +617,85 @@ reportFastaText <- function(facts, format = NULL, sequences = NULL, cleanup_appl
         if (used) " Accessions were chosen mainly by sequence length and alphabetical order.")
 }
 
+#' The analysis record beside a report.
+#' @param source_dir The omic's source directory, or NULL.
+#' @return The record, or NULL when there is none that can be read.
+#' @noRd
+reportReadRecord <- function(source_dir) {
+    path <- if (is.null(source_dir)) "" else file.path(source_dir, "analysis_record.json")
+    if (!nzchar(path) || !file.exists(path)) return(NULL)
+    tryCatch(jsonlite::read_json(path, simplifyVector = FALSE), error = function(e) NULL, warning = function(w) NULL)
+}
+
+#' The methods sentence of the run's RUV design. A readable record decides alone, so a sentence an earlier run left in
+#' study_parameters.txt is never used; without a record the file's sentence stands.
+#' @param source_dir The omic's source directory. @param file_text The sentence study_parameters.txt holds, or NULL.
+#' @return The sentence, or NULL when the run had no such design.
+#' @noRd
+reportRuvDesignMethods <- function(source_dir, file_text = NULL) {
+    record <- reportReadRecord(source_dir)
+    if (is.null(record)) return(file_text)
+    workflowRuvDesignSummary(record)$methods
+}
+
+#' The declared RUV design of a record's last RUV step.
+#' @param steps The record's steps. @param model The record's differential analysis model, or NULL.
+#' @return NULL without a declared design; else `list(design, k)`, `k` the factors (named by assay where there are
+#'   assays), 0 where the model tested the normalised matrix.
+#' @noRd
+reportDeclaredRuv <- function(steps, model = NULL) {
+    steps <- Filter(function(step) isTRUE(step$operation %in%
+        c("normalization-ruv", "protein_ruv_covariates", "lipid_ruv", "metab_ruv")), steps)
+    if (!length(steps)) return(NULL)
+    step <- steps[[length(steps)]]
+    o <- step$outcomes
+    design <- unlist(o$ruv_design)
+    if (!length(design)) {
+        parameter <- Filter(function(p) identical(p$name, "ruv_design"), step$parameters)
+        if (length(parameter)) design <- unlist(tryCatch(decodeWorkflowRecordValue(parameter[[1L]]$value), error = function(e) NULL))
+    }
+    if (!reportRecorded(design)) return(NULL)
+    k <- o[["ruv_k_per_assay"]] %||% o[["best_k"]] %||% o[["k_per_assay"]] %||% o[["ruv_k"]] %||% o[["k"]]
+    k <- vapply(as.list(k), function(x) {
+        x <- unlist(x)
+        if (length(x) == 1L && is.numeric(x)) as.numeric(x) else NA_real_
+    }, numeric(1L))
+    if (identical(unlist(model$tested_matrix), "normalised")) k <- 0
+    c(list(design = as.character(design), k = if (length(k)) k), if (design %in% RUV_BATCH_DESIGNS) list(batch = TRUE))
+}
+
+#' The printed model formula with the batch of a batch design, for a record whose formula does not hold it (lipid and
+#' metabolite record the formula as typed; their test adds the batch). Text only: nothing recorded changes.
+#' @param formula The recorded formula.
+#' @param declared The record's declared RUV design, or NULL.
+#' @noRd
+reportBatchFormula <- function(formula, declared) {
+    if (!isTRUE(declared$batch)) return(formula)
+    vapply(formula, function(f) if ("batch" %in% all.vars(stats::as.formula(f))) f else paste(f, "+ batch"), "",
+        USE.NAMES = FALSE)
+}
+
+#' The protein count after RUV-III. A declared design with factors tested the uncorrected values, and is described so;
+#' otherwise the sentence of earlier versions.
+#' @noRd
+reportRuvProteinCountText <- function(declared, count, da_present = TRUE) {
+    remained <- paste0(reportCounted(count, "protein"), " remained")
+    for_da <- if (da_present) " for differential abundance analysis." else "."
+    if (is.null(declared) || !reportRuvFactorsInModel(declared)) {
+        return(paste0(" Following RUV-III batch correction and subsequent missing value cleanup, ", remained, for_da))
+    }
+    paste0(" After the unwanted factors were estimated with RUV-III and missing values were cleaned up, ", remained, for_da,
+        if (da_present) " Their uncorrected values were tested, with the factors in the model.")
+}
+
+#' Whether the declared design put RUV factors into the model; TRUE when the number of factors is not recorded.
+#' @noRd
+reportRuvFactorsInModel <- function(declared) {
+    if (is.null(declared) || identical(declared$design, "none")) return(FALSE)
+    k <- declared$k
+    !(length(k) && !anyNA(k) && all(k == 0))
+}
+
 #' The words for the matrix the differential abundance model was fitted to, by what was applied to it.
 #' @param declared The record's declared RUV design (`design`, per-assay `k`), or NULL.
 #' @param ruv_applied TRUE, FALSE or not recorded.
@@ -559,8 +705,11 @@ reportDaMatrixText <- function(declared, ruv_applied, norm_method, per_assay = F
         "the abundance matrix without between-sample normalisation" else "the normalised abundance matrix"
     if (!is.null(declared)) {
         if (identical(declared$design, "none")) return(paste0("on ", base, ", with no RUV factors (the declared RUV design 'none')"))
+        if (!reportRuvFactorsInModel(declared)) return(paste0("on ", base, ", with no RUV factors (",
+            if (identical(declared$design, "batch_in_model")) "none were asked for" else "none was estimated under the chosen RUV design",
+            if (isTRUE(declared$batch)) "; the batch entered in the design is in the model", ")"))
         k <- declared$k
-        k_text <- if (length(k) && !all(is.na(k))) paste0(" (", paste0(names(k), ": ", k, " factors", collapse = "; "), ")") else ""
+        k_text <- if (!is.null(names(k)) && !all(is.na(k))) paste0(" (", paste0(names(k), ": ", k, " factors", collapse = "; "), ")") else ""
         return(paste0("on the uncorrected abundance matrix, with ", if (per_assay) "each assay's" else "the",
             " RUV factors as covariates in the model", k_text))
     }

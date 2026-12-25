@@ -30,3 +30,8 @@ test_that("a native archive's project is read from its manifest", {
     withr::with_dir(staged, utils::tar(archive, "manifest.json", tar = "internal"))
     expect_identical(readSessionFileOrigin(archive), list(project = "trial B", saved = "2026-12-20 14:05"))
 })
+
+test_that("the replace question says that saved files stay, in every omic", {
+    expect_identical(daSessionReplaceText(), paste("Loading the saved data replaces the analysis that is open.",
+        "Your differential results on this page will be cleared; the files already saved in the project folder stay."))
+})

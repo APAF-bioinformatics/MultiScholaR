@@ -79,6 +79,10 @@ setMethod(
 
     # Restored GUI results describe a backend, not a live process pool. A pool
     # created here belongs to this call; an explicitly supplied pool does not.
+    # G1-29: the groups required are the Protein Intensity Filter's "Min Groups Required"; its step records the
+    # number in the object only when it is not 2, so a skipped or undone filter leaves 2.
+    min_groups <- theObject@args$removeProteinsWithOnlyOneReplicate$min_groups %||% 2L
+
     worker_spec <- NULL
     if (inherits(core_utilisation, "DIAWorkerSpec")) {
       worker_spec <- core_utilisation
@@ -105,7 +109,8 @@ setMethod(
       protein_id_column = !!sym(protein_id_column),
       quantity_column = !!sym(quantity_column),
       core_utilisation = core_utilisation,
-      protected_ids = qcProtectedRows(theObject)
+      protected_ids = qcProtectedRows(theObject),
+      min_groups = as.integer(min_groups)
     )
     exempt <- attr(protein_quant_table, "kept_by_exemption") # KIT-312: the controls the replicate rule would have removed
 
@@ -419,6 +424,12 @@ setMethod(
     # Memory tracking - After helper
     reportMemoryDelta(pre_helper_mem, "helper function", context = "filterSamplesByProteinCorrelationThreshold")
 
+    samples <- setdiff(colnames(theObject@protein_quant_table), theObject@protein_id_column)
+    if (length(samples) && !length(setdiff(colnames(filtered_table), theObject@protein_id_column))) {
+      omicsCorrelationRefuseEmpty(length(samples), pearson_correlation_per_pair$pearson_correlation,
+        min_pearson_correlation_threshold)
+    }
+
     theObject@protein_quant_table <- filtered_table
 
     # Memory tracking - Before cleanDesignMatrix
@@ -561,7 +572,10 @@ setMethod(
       ) |>
       mutate(temp = "")
 
-    min_peptide_intensity_threshold <- unname(quantile(data_long_cln$log_values, na.rm = TRUE, probs = c(proteins_intensity_cutoff_percentile)))[1]
+    threshold_values <- data_long_cln$log_values
+    threshold_values <- threshold_values[!data_long_cln[[theObject@sample_id]] %in%
+      omicsExcludedRuns(theObject@design_matrix, theObject@sample_id)]
+    min_peptide_intensity_threshold <- unname(quantile(threshold_values, na.rm = TRUE, probs = c(proteins_intensity_cutoff_percentile)))[1]
 
     peptide_normalised_pif_cln <- peptideIntensityFilteringHelper(data_long_cln,
       min_peptide_intensity_threshold = min_peptide_intensity_threshold,

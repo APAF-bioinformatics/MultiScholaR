@@ -79,14 +79,17 @@ trxDesignCheck <- function(results, columnMapping) {
         # is one unit (`spanned_by_design`) has one sample per group, which is refused below.
         replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(checked$design), "group", "tech_rep_group")
         units <- replicate$reason %in% c("technical_replicates", "spanned_by_design")
-        sizes <- table(if (units) checked$group[!duplicated(replicate$block)] else checked$group)
-        small <- names(sizes)[sizes < 2L]
+        # VAL-1257: a pooled or QC sample is not one of its group's two.
+        ordinary <- omicsDesignSampleRoles(as.data.frame(checked$design)) == "sample"
+        sizes <- table(checked$group[ordinary & (if (units) !duplicated(replicate$block) else TRUE)])
+        small <- setdiff(names(sizes)[sizes < 2L], omicsExcludedGroups(as.data.frame(checked$design)))
         if (length(small)) {
             trxAbort(sprintf("group(s) with fewer than two samples: %s", paste(small, collapse = ", ")),
                 c("trx_design_group_singleton", "trx_design_invalid", "trx_error"))
         }
         list(valid = TRUE, errors = character())
-    }, trx_error = function(error) list(valid = FALSE, errors = trxConditionText(error)))
+    # VAL-1253: the design page gets the sentence only; the condition's class is not shown.
+    }, trx_error = function(error) list(valid = FALSE, errors = conditionMessage(error)))
 }
 
 #' KIT-104 D10. The QC finalise's alignment for trx: KIT-093's design check (`validateTrxDesign`) on the count table's
@@ -99,7 +102,8 @@ trxDesignAlignment <- function(shell) {
     tryCatch({
         tables <- shell@count_data
         if (length(tables) != 1L || !is.data.frame(tables[[1L]])) {
-            trxAbort("count_data must hold exactly one count table", c("trx_counts_invalid", "trx_error"))
+            trxAbort(sprintf("A transcriptomics design needs exactly one count table (one line in assay_manifest.txt); found %d",
+                length(tables)), c("trx_counts_invalid", "trx_error"))
         }
         ids <- c(shell@gene_id_column, shell@annotation_id_column)
         if (!all(ids %in% names(tables[[1L]]))) {

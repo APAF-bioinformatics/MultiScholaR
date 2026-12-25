@@ -194,6 +194,12 @@ setMethod(
             if (is.null(correlation_results_raw)) {
                 # If calculation failed earlier, correlation_results_raw is NULL
                 return(NULL)
+            } else if (omicsDesignDeclaresRoles(theObject@design_matrix)) {
+                # VAL-1253: the marks say which samples are pooled or QC; no group name is read.
+                marked <- omicsExcludedRuns(theObject@design_matrix, sample_id_col_name)
+                correlation_results_filtered <- correlation_results_raw[
+                    !correlation_results_raw[[run_id_col_x]] %in% marked &
+                    !correlation_results_raw[[run_id_col_y]] %in% marked, ]
             } else if (!is.null(tech_rep_remove_regex_final) && tech_rep_remove_regex_final != "") {
                 # Ensure the replicate group column exists in the result before filtering
                 if (replicate_group_column_name %in% colnames(correlation_results_raw)) {
@@ -272,10 +278,10 @@ setMethod(
             if (!is.finite(min_cor)) min_cor <- 0
 
             # Use finer breaks than the protein version's 0.001 step, for visibility.
-            # KIT-259 (A3): the axis and the bins extend below 0 to the lowest correlation; they were [0, 1], which
-            # dropped a negative correlation without a word. For correlations at or above 0 they are as before.
-            lower <- min(0, floor(min_cor * 10) / 10)
-            hist_breaks <- seq(lower, 1, 0.01)
+            # G3-27 (KIT-259 A3 kept: a negative correlation is shown): the axis and the 100 bins start at the lowest
+            # correlation, which the figure also states.
+            lower <- min(floor(min_cor * 100) / 100, 0.99)
+            hist_breaks <- seq(lower, 1, length.out = 101)
             # KIT-259 (A3): the pairs with no correlation are counted in a subtitle (none: no subtitle, as before).
             missing_pairs <- sum(is.na(correlation_vec$pearson_correlation))
 
@@ -288,11 +294,12 @@ setMethod(
                         # Set x-axis limits and breaks
                         # KIT-259 second correction (VAL-287; AUDIT-KIT-259-impl I02): rounded below 0, so that the tick at 0
                         # is 0 (seq() gives 5.6e-17 from -0.3, -0.6 or -0.7, and every label then printed in scientific form).
-                        scale_x_continuous(limits = c(lower, 1), breaks = if (lower < 0) round(seq(lower, 1, 0.1), 1) else seq(lower, 1, 0.1), expand = c(0, 0)) +
+                        scale_x_continuous(limits = c(lower, 1), expand = c(0, 0)) +
                         # # Set fixed y-axis scale, similar to protein version
                         # scale_y_continuous(breaks = seq(0, 4, 1), limits = c(0, 4), expand = c(0, 0)) +
                         xlab("Pearson Correlation") +
                         ylab("Counts") +
+                        ggplot2::labs(caption = sprintf("Lowest correlation: %.3f.", min_cor)) +
                         # ggtitle(paste(assay_name)) +
                         theme_bw() +
                         theme(

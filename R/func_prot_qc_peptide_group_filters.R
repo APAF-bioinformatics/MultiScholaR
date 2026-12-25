@@ -340,6 +340,15 @@ peptideIntensityFilteringHelper <- function(input_table = NULL,
     )
   }
 
+  # VAL-1253: pooled and QC samples are not counted; every feature, one observed only in them included, is still decided.
+  all_features <- abundance_long |>
+    dplyr::distinct(.data$.filter_protein, .data$.filter_peptide)
+  excluded_runs <- omicsExcludedRuns(design_matrix, sample_id_str)
+  if (length(excluded_runs)) {
+    design_minimal <- design_minimal[!design_minimal$.filter_run %in% excluded_runs, , drop = FALSE]
+    abundance_long <- abundance_long[!abundance_long$.filter_run %in% excluded_runs, , drop = FALSE]
+  }
+
   group_sizes <- design_minimal |>
     dplyr::count(.data$.filter_group, name = "design_run_count") |>
     dplyr::arrange(.data$.filter_group)
@@ -407,8 +416,7 @@ peptideIntensityFilteringHelper <- function(input_table = NULL,
         .data$.filter_quantity >= threshold
     )
 
-  features <- abundance_long |>
-    dplyr::distinct(.data$.filter_protein, .data$.filter_peptide)
+  features <- all_features
   observed_support <- abundance_long |>
     dplyr::filter(.data$.is_observed) |>
     dplyr::group_by(

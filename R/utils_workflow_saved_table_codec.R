@@ -1865,14 +1865,14 @@ openWorkflowContiguousGroups <- function(scope, columns, group, directory, depen
 #' @param columns Required scientific columns. More than 64 are read in 64-column blocks (KIT-079: a feature group of a
 #'   wide assay), each cohort assembled from its blocks.
 #' @param group Existing grouping column; NULL values remain one complete group.
-#' @param group_order First-observation order, or native key order for ordered producers.
+#' @param group_order First-observation order, native key order for ordered producers, or identifier order.
 #' @return Iterator with next_group() and close(); callers must close on failure.
 #' @noRd
 openWorkflowTableGroups <- function(scope, columns, group, group_order = "first") {
     checkWorkflowTableReadScope(scope)
     if (!is.character(columns) || !length(columns) || anyDuplicated(columns) ||
         !all(c(columns, group) %in% scope$metadata$columns) ||
-        !group_order %in% c("first", "key"))
+        !group_order %in% c("first", "key", "id"))
         cli::cli_abort("invalid scientific group projection", class = "saved_entity_limit")
     index <- saveWorkflowGroupIndex(scope, group)
     directory <- readWorkflowIndexDirectory(scope$store, index$value$groups)
@@ -1886,6 +1886,9 @@ openWorkflowTableGroups <- function(scope, columns, group, group_order = "first"
         cli::cli_abort("group directory is invalid", class = "saved_entity_corrupt")
     if (group_order == "key" && nrow(directory)) directory <- directory[
         order(directory$value, method = "radix", na.last = TRUE), , drop = FALSE]
+    # Identifiers that all read as numbers are delivered in number order (`omicsArrangeById()`).
+    if (group_order == "id" && nrow(directory)) directory <- directory[order(omicsIdSortValues(directory$value) %||%
+        directory$value, directory$value, method = "radix", na.last = TRUE), , drop = FALSE]
     contiguous_starts <- if (nrow(directory)) 1 + cumsum(c(0, utils::head(directory$size, -1L))) else numeric()
     if (is.null(scope$view) && nrow(directory) && group %in% columns && length(columns) <= 64L &&
         identical(as.integer(directory$first_order), as.integer(contiguous_starts))) {

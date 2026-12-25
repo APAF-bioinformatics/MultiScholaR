@@ -114,7 +114,8 @@ boundOmicsRuvSweepK <- function(theObject, ruv_results) {
     sweep_k <- lapply(ruv_results[names(assays)], function(result) {
         if (isTRUE(result$success) && length(result$best_k) == 1L && !is.na(result$best_k)) as.integer(result$best_k) else NA_integer_
     })
-    limit <- lapply(assays, function(assay) calculateAdaptiveMaxK(length(intersect(colnames(assay), design_samples))))
+    limit <- lapply(assays, function(assay) calculateAdaptiveMaxK(length(omicsOrdinarySamples(
+        intersect(colnames(assay), design_samples), theObject@design_matrix, theObject@sample_id))))
     list(k = Map(function(k, cap) if (is.na(k)) NA_integer_ else min(k, cap), sweep_k, limit), ruv_k_rule = "sweep_bounded",
         sweep_k = sweep_k, limit = limit)
 }
@@ -134,7 +135,7 @@ boundOmicsRuvSweepK <- function(theObject, ruv_results) {
 #'   `ruv_k_above_limit` or `ruv_k_not_estimated`.
 #' @noRd
 computeOmicsRuvAssayFactors <- function(values, replicate_matrix, k, control_ids = NULL, units = NULL,
-                                        groups = ncol(replicate_matrix), batch_residual_df = NULL) {
+                                        groups = ncol(replicate_matrix), batch_residual_df = NULL, left_out = 0L) {
     complete <- rowSums(is.na(values)) == 0L
     y <- t(values[complete, , drop = FALSE])
     ctl <- if (is.null(control_ids)) rep(TRUE, ncol(y)) else colnames(y) %in% control_ids
@@ -148,9 +149,10 @@ computeOmicsRuvAssayFactors <- function(values, replicate_matrix, k, control_ids
     if (k >= sum(ctl)) {
         return(result("refused", sprintf("k = %d is not below the %d controls observed in every sample", k, sum(ctl))))
     }
-    if (k > nrow(y) - groups - 1L) {
+    # VAL-1257: a pooled or QC sample is in a replicate set of its own and is not counted by the limits.
+    if (k > nrow(y) - left_out - groups - 1L) {
         return(result("refused", sprintf("k = %d leaves no residual degree of freedom (%d samples in %d groups)",
-            k, nrow(y), groups)))
+            k, nrow(y) - left_out, groups)))
     }
     # KIT-314: with the declared batch in the model the second limit is n - rank([groups, batch]) - 1 (`batch_residual_df` is
     # n - rank), the same refusal class as the first.
@@ -165,7 +167,7 @@ computeOmicsRuvAssayFactors <- function(values, replicate_matrix, k, control_ids
     }
     # Decision M28: with declared technical replicates the biological units, not the injections, limit k.
     if (!is.null(units)) {
-        limit <- ruvFactorCountLimit(nrow(y), ncol(replicate_matrix), groups, sum(ctl), units = length(unique(units)))
+        limit <- ruvFactorCountLimit(nrow(y) - left_out, ncol(replicate_matrix) - left_out, groups, sum(ctl), units = length(unique(units)))
         if (k > limit$k_max_units) {
             return(result("refused", sprintf(paste("k = %d is above the limit of %d: the design has technical replicates, so its",
                 "%d biological units, not its %d injections, carry the test and need a residual degree of freedom beside the",
@@ -313,14 +315,18 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
                 sprintf("%d supplied control(s) are not in the assay: %s", length(absent), paste(utils::head(absent, 3L), collapse = ", "))))
         }
         samples <- colnames(values[[assay_name]])
-        assay_design <- design[match(samples, design_samples), , drop = FALSE]
+        # VAL-1257: controls, k and the limits are decided on the ordinary samples (`assay_design`, `estimating`).
+        every_design <- design[match(samples, design_samples), , drop = FALSE]
+        estimating <- omicsDesignSampleRoles(every_design) == "sample"
+        assay_design <- every_design[estimating, , drop = FALSE]
+        estimating_values <- values[[assay_name]][, estimating, drop = FALSE]
         if (first_pass) {
             control_ids <- if (inherits(theObject, "LipidomicsAssayData")) {
-                omicsRuvFirstPassControls(values[[assay_name]], assay_design, sample_id, theObject@group_id,
+                omicsRuvFirstPassControls(estimating_values, assay_design, sample_id, theObject@group_id,
                     theObject@technical_replicate_id, fitLipidDaAssayModel, applyLipidDaContrasts, ruv_first_pass_control_share,
                     ruv_first_pass_control_min)
             } else {
-                omicsRuvFirstPassControls(values[[assay_name]], assay_design, sample_id, theObject@group_id,
+                omicsRuvFirstPassControls(estimating_values, assay_design, sample_id, theObject@group_id,
                     theObject@technical_replicate_id, fitMetabDaAssayModel, applyMetabDaContrasts, ruv_first_pass_control_share,
                     ruv_first_pass_control_min)
             }
@@ -329,25 +335,26 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
             if (!identical(ruv_batch_column, "batch")) abortOmicsRuvFactors("the batch column is `batch`")
             assertProtRuvBatchEstimable(assay_design, theObject@group_id)
         }
-        replicate_matrix <- getRuvIIIReplicateMatrixHelper(assay_design, !!rlang::sym(sample_id), !!rlang::sym(grouping))
+        replicate_matrix <- getRuvIIIReplicateMatrixHelper(every_design, !!rlang::sym(sample_id), !!rlang::sym(grouping))
         technical <- resolveProtTechnicalReplicateBlock(assay_design, theObject@group_id, theObject@technical_replicate_id)
         units <- if (isTRUE(technical$technical)) technical$block
         # The groups of the test, counted apart from the replicate sets (the technical-replicate design: the units).
         groups <- if (isTRUE(theObject@group_id %in% colnames(assay_design))) {
             length(unique(as.character(assay_design[[theObject@group_id]])))
-        } else ncol(replicate_matrix)
+        } else ncol(replicate_matrix) - sum(!estimating)
         # KIT-129 item 3: the estimated count per assay by the shared resolver (no limit there: this kernel's own limit
         # refuses the assay below). An assay the count cannot be made on is refused with the count's reason.
         counted_k <- if (counted) tryCatch(resolveRuvFactorCount("num_sv_be",
             if (supplied) "supplied_list" else if (first_pass) {
                 if (is.null(ruv_first_pass_control_share)) "first_pass_drop_top_25" else RUV_FIRST_PASS_RULE
             } else "all_features",
-            list(k_max = .Machine$integer.max), estimate_count = \() estimateRuvFactorCount(values[[assay_name]],
+            list(k_max = .Machine$integer.max), estimate_count = \() estimateRuvFactorCount(estimating_values,
                 assay_design[[grouping]], seed = ruv_k_seed, technical_replicates = isTRUE(technical$technical), units = units)),
             ruv_factor_count_unavailable = \(e) e)
         k_assay <- if (!counted) k_requested[[assay_name]] else if (inherits(counted_k, "condition")) NA_integer_ else counted_k$k
         record <- computeOmicsRuvAssayFactors(values[[assay_name]], replicate_matrix[samples, , drop = FALSE],
-            k_assay, control_ids, units = units, groups = groups, batch_residual_df = batch_declaration$residual_df)
+            k_assay, control_ids, units = units, groups = groups, batch_residual_df = batch_declaration$residual_df,
+            left_out = sum(!estimating))
         if (inherits(counted_k, "condition")) {
             record$reason <- conditionMessage(counted_k)
             record$reason_class <- class(counted_k)[[1L]]
@@ -458,6 +465,9 @@ omicsRuvSeparationRuleK <- function(theObject, ruv_design, ruv_control_ids = NUL
         if (identical(ruv_design, "supplied_controls")) return(as.character(ruv_control_ids[[assay_name]]))
         values <- omicsRuvAssayValues(assays[[assay_name]], id_column, design_samples, assay_name)
         assay_design <- design[match(colnames(values), design_samples), , drop = FALSE]
+        estimating <- omicsDesignSampleRoles(assay_design) == "sample"
+        values <- values[, estimating, drop = FALSE]
+        assay_design <- assay_design[estimating, , drop = FALSE]
         omicsRuvFirstPassControls(values, assay_design, theObject@sample_id, theObject@group_id, theObject@technical_replicate_id,
             if (lipid) fitLipidDaAssayModel else fitMetabDaAssayModel, if (lipid) applyLipidDaContrasts else applyMetabDaContrasts,
             first_pass_share, first_pass_min)
@@ -561,7 +571,7 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
     for (name in w_names) design_matrix[[name]] <- unname(w[match(samples, rownames(w)), name])
     if (length(w_names)) formula_string <- paste(formula_string, "+", paste(w_names, collapse = " + "))
     if (!is.null(batch_column)) formula_string <- protRuvBatchFormula(formula_string, batch_column)
-    design_matrix <- ruvBatchFactorDesign(design_matrix, batch_column)
+    design_matrix <- ruvBatchFactorDesign(asOmicsDesignLabels(design_matrix), batch_column)
     not_estimable <- character()
     batch_not_estimable <- character()
     model_design <- as.data.frame(design_matrix)
@@ -608,7 +618,7 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
         if (!is.null(batch_column)) {
             if (is.null(contrast_strings)) abortOmicsRuvFactors("the per-feature batch rule needs the contrasts of the test")
             term <- match(batch_column, attr(stats::terms(model_formula), "term.labels"))
-            contrast_matrix <- limma::makeContrasts(contrasts = contrast_strings, levels = colnames(x))
+            contrast_matrix <- makeOmicsContrasts(contrast_strings, colnames(x))
             batch_not_estimable <- ruvBatchInestimableFeatures(expr_matrix[, common, drop = FALSE], x, contrast_matrix,
                 colnames(x)[x_assign %in% term])
             expr_matrix <- expr_matrix[!rownames(expr_matrix) %in% batch_not_estimable, , drop = FALSE]
@@ -654,7 +664,7 @@ gateOmicsAveragedFit <- function(fit, data, contrast_strings, formula_string, as
         colnames(fit$design)[attr(fit$design, "assign") %in% match(batch_column, attr(stats::terms(stats::as.formula(
             protRuvBatchFormula(formula_string, batch_column))), "term.labels"))]
     gated <- gateAveragedUnitFit(fit, unit_data, fit$design, batch_columns,
-        limma::makeContrasts(contrasts = contrast_strings, levels = colnames(fit$design)))
+        makeOmicsContrasts(contrast_strings, colnames(fit$design)))
     fit <- gated$fit
     fit$replicate_averaging$unit_not_tested_w <- gated$w
     fit$replicate_averaging$unit_not_tested_batch <- gated$batch

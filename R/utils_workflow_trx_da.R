@@ -19,15 +19,21 @@
 # volcano and the export's report. The DA tab's configuration names them (`da$model$text`, `da$source$read_metadata`,
 # `da$contrast_entries`, `da$contrast_entry`, `da$views$static_volcano$plot`, `da$run$export_report`).
 
+#' The formula the next transcriptomics fit uses, or NULL before the normalisation has made its design.
+#' @noRd
+trxDaFittedFormula <- function(manager) {
+    tryCatch(withWorkflowStateScope(manager, function() {
+        realised <- trxRealisedFormula(manager, getWorkflowStateReference(manager))
+        if (grepl("W_", realised, fixed = TRUE) || trxDaStateHasRuvsStep(manager, getWorkflowStateReference(manager))) realised
+    }), error = function(error) NULL)
+}
+
 #' The realised formula and model text of the head (metadata only). KIT-186: a head without W columns shows its formula
 #' when its record carries the RUVs step's product (design none, or a k of 0); only then is that product read.
 #' @noRd
 trxDaModelText <- function(workflowData, da_test = NULL) {
     manager <- workflowData$state_manager
-    formula <- tryCatch(withWorkflowStateScope(manager, function() {
-        realised <- trxRealisedFormula(manager, getWorkflowStateReference(manager))
-        if (grepl("W_", realised, fixed = TRUE) || trxDaStateHasRuvsStep(manager, getWorkflowStateReference(manager))) realised
-    }), error = function(error) NULL)
+    formula <- trxDaFittedFormula(manager)
     if (is.null(formula)) return("Run the normalisation first; the model is built from its design.")
     terms <- trimws(strsplit(sub("^~ 0 \\+ ", "", formula), "+", fixed = TRUE)[[1L]])
     factors <- sum(grepl("^W_[0-9]+$", terms))
@@ -179,9 +185,9 @@ trxDaRecommendation <- function(workflowData, formula = trxDaReadFormula(workflo
     if (is.null(meta) || is.null(formula)) return(NULL)
     contrasts <- workflowData$contrasts_tbl
     tryCatch({
-        sizes <- table(as.character(meta$design_matrix[[meta$slots$group_id]]))
+        sizes <- table(as.character(omicsOrdinaryRows(meta$design_matrix)[[meta$slots$group_id]])) # VAL-1257
         trxDaRecommendedTest(stats::setNames(as.integer(sizes), names(sizes)),
-            if (!is.null(contrasts) && nrow(contrasts)) trxDaContrastEntries(contrasts), formula)
+            if (!is.null(contrasts) && nrow(contrasts)) trxDaContrastEntries(contrasts, names(sizes)), formula)
     }, error = function(error) {
         logger::log_warn(sprintf("   no test is recommended: %s", conditionMessage(error)))
         NULL
@@ -294,8 +300,8 @@ trxDaRankTestRefusals <- function(group_sizes, entries, formula, boundary = TRX_
 trxDaTestRefusal <- function(manager, source, settings, contrasts) {
     if (!identical(daTestMethod(settings$da_test), "wilcoxon")) return(invisible(NULL))
     meta <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, source)
-    sizes <- table(as.character(meta$design_matrix[[meta$slots$group_id]]))
-    lines <- trxDaRankTestRefusals(stats::setNames(as.integer(sizes), names(sizes)), trxDaContrastEntries(contrasts),
+    sizes <- table(as.character(omicsOrdinaryRows(meta$design_matrix)[[meta$slots$group_id]])) # VAL-1257
+    lines <- trxDaRankTestRefusals(stats::setNames(as.integer(sizes), names(sizes)), trxDaContrastEntries(contrasts, names(sizes)),
         settings$formula_string)
     if (length(lines)) {
         stop(structure(class = c("da_rank_test_refused", "error", "condition"),
@@ -332,15 +338,26 @@ trxDaReadMetadata <- function(workflowData) {
 
 #' The contrasts the binding reads: the builder's `name=expression` entries (its `full_format`).
 #' @noRd
-trxDaContrastEntries <- function(contrastsTbl) {
+trxDaContrastEntries <- function(contrastsTbl, groups = NULL) {
     entries <- if ("full_format" %in% names(contrastsTbl)) contrastsTbl$full_format else contrastsTbl$contrasts
-    trxContrastsTable(as.character(entries))
+    # A group whose own name starts with "group" looks prefixed: the design's groups say which reading is meant.
+    entries <- vapply(as.character(entries), function(entry) {
+        head <- if (grepl("=", entry, fixed = TRUE)) sub("=.*$", "=", entry) else ""
+        sides <- omicsDesignContrastGroups(sub("^[^=]*=", "", entry), groups)
+        if (is.null(sides)) entry else paste0(head, "group", sides[[1L]], "-group", sides[[2L]])
+    }, "", USE.NAMES = FALSE)
+    # G1-05: a design saved while the formula box took any text holds bare comparisons ("KO-WT"), which the fixed model
+    # does not know; they are read as the same groups' coefficients.
+    # Only the builder's own unspaced `A-B` is bare; an expression written with spaces, brackets or sums is left as it is.
+    entries <- sub("^((?:[^=]*=)?)(?!group)([^-=+*/() ]+)-(?!group)([^-=+*/() ]+)$", "\\1group\\2-group\\3",
+        as.character(entries), perl = TRUE)
+    trxContrastsTable(entries)
 }
 
 #' The contrast entry of a contrast name (the tab's selectors show names; the results are keyed by entry).
 #' @noRd
 trxDaContrastEntry <- function(workflowData, name) {
-    entries <- trxDaContrastEntries(workflowData$contrasts_tbl)
+    entries <- trxDaContrastEntries(workflowData$contrasts_tbl, workflowData$design_matrix$group)
     hit <- entries$contrasts[entries$friendly_names == name]
     if (length(hit)) hit[[1L]] else name
 }

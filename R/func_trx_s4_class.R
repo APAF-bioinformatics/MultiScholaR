@@ -63,6 +63,7 @@ createTranscriptomicsAssayData <- function(count_data, design_matrix, group_leve
     if (length(unknown)) trxAbort(sprintf("unknown role(s): %s", paste(unknown, collapse = ", ")), c("trx_design_invalid", "trx_error"))
     roles <- utils::modifyList(defaults, roles)
     args$group_levels <- as.character(group_levels)
+    count_data <- lapply(count_data, omicsIdColumnsAsText, columns = c(roles$gene_id_column, roles$annotation_id_column))
     methods::new("TranscriptomicsAssayData", count_data = count_data, gene_id_column = roles$gene_id_column,
         annotation_id_column = roles$annotation_id_column, design_matrix = design_matrix, sample_id = roles$sample_id,
         group_id = roles$group_id, technical_replicate_id = as.character(roles$technical_replicate_id), args = args)

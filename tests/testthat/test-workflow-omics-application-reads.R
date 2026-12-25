@@ -222,7 +222,8 @@ for (omic in c("lipidomics", "metabolomics")) local({
     streamed <- tempfile(fileext = ".csv")
     writeWorkflowOmicsDaDownload(binding, owner, manifest, tab$download_columns, streamed)
     written <- tempfile(fileext = ".csv")
-    utils::write.csv(long, written, row.names = FALSE)
+    # The in-process download's table: the whole results with the q-value note where Storey's q could not be computed (G1-26).
+    utils::write.csv(daAddQvalueNote(long, whole$qvalue_warnings), written, row.names = FALSE)
     expect_identical(digest::digest(file = streamed, algo = "sha256"), digest::digest(file = written, algo = "sha256"))
     # Through each omic's handler builder, the managed list writes that file.
     tab$write_download <- function(file) writeWorkflowOmicsDaDownload(binding, owner, manifest, tab$download_columns, file)
@@ -284,7 +285,8 @@ for (omic in c("lipidomics", "metabolomics")) local({
       # KIT-105 W5: the shared frame's ITSD tables under metab's configuration, the observer's body called directly.
       expect_no_error(suppressWarnings(omicNormItsdTables(output, fixture$workflow, norm, omicGuiConfig("metabolomics"))))
     }
-    expect_length(ls(output), 0L)
+    # G1-16: each assay's table says it could not be read (before, nothing was drawn).
+    expect_identical(sort(ls(output)), sort(paste0("itsd_table_", gsub("[^A-Za-z0-9]", "_", tolower(assays)))))
   })
 
   test_that(sprintf("KIT-082: the %s worker's filtering metrics, PCA, session file and integration object equal the whole object's", omic), {

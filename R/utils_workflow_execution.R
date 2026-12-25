@@ -660,6 +660,168 @@ workflowProcessForget <- function(unit) {
     invisible(NULL)
 }
 
+#' The folder a unit's `TMPDIR` names, and its working directory (KIT-131): `<folder>/<role>-scratch`, beside the
+#' request, so what a stopped unit leaves is the project's and is deleted with the request. R stops at start-up
+#' (`'R_TempDir' contains space`) when that path holds white space, so a project or run folder with a space gets a folder
+#' outside it instead: inside one private folder of the launching or controlling R process in `/var/tmp`
+#' (`workflowPrivateScratch`; on disk, where `/tmp` can be memory). Where `/var/tmp` cannot be used (Windows) it goes
+#' under the session's temporary folder, which R guarantees to be free of white space (on Windows by its short name);
+#' an application or monitor unit can outlive the process that launched it, so its folder goes beside that process's
+#' `tempdir()`. The name is derived from `folder`, so the teardown finds it again and no two requests share one. Nothing
+#' is published from a scratch folder by a rename, so a different disk does not change how results are published.
+#' @param config Frozen managed application configuration; `scratch_root` is the launcher's private folder for the
+#'   application's own units.
+#' @param folder The folder holding the unit's request.
+#' @param role Entry role.
+#' @return The scratch folder's path; it is not created.
+#' @noRd
+workflowUnitScratch <- function(config, folder, role) {
+    scratch <- file.path(folder, paste0(role, "-scratch"))
+    if (!grepl("[[:space:]]", scratch)) return(scratch)
+    canonical <- function(path) normalizePath(path, winslash = "/", mustWork = FALSE)
+    shared <- !is.null(config$scratch_root) && !identical(role, "worker") &&
+        identical(canonical(folder), canonical(config$root))
+    key <- file.path(canonical(folder), role)
+    name <- paste0("msr-", substr(digest::digest(key, algo = "sha256", serialize = FALSE), 1L, 32L))
+    if (shared) {
+        workflowTouchScratch(config$scratch_root)
+        return(file.path(config$scratch_root, name))
+    }
+    fallback <- tempdir(check = TRUE)
+    if (!identical(role, "worker")) fallback <- dirname(fallback)
+    # The teardown asks again for the folder its unit was given: where that exists it is the one, however full the
+    # disk is now.
+    made <- file.path(c(workflowScratchState$own, fallback), name)
+    made <- made[dir.exists(made)]
+    if (length(made)) return(made[[1L]])
+    base <- workflowPrivateScratch()
+    file.path(if (is.null(base)) fallback else base, name)
+}
+
+#' Create a unit's scratch folder (`workflowUnitScratch`). A unit whose folder cannot be made is not started: R would
+#' fall back to another temporary folder or stop at start-up. Outside the request folder the folder must be new: one that
+#' is already there was made by somebody else and is not used.
+#' @inheritParams workflowUnitScratch
+#' @return The folder's path.
+#' @noRd
+createWorkflowUnitScratch <- function(config, folder, role) {
+    scratch <- workflowUnitScratch(config, folder, role)
+    created <- dir.create(scratch, showWarnings = FALSE, mode = "0700")
+    inside <- startsWith(scratch, paste0(folder, "/"))
+    if (!created && !(inside && dir.exists(scratch)))
+        cli::cli_abort("cannot create the temporary folder {scratch}", class = "workflow_execution_unsupported")
+    scratch
+}
+
+#' The private folders this R process holds (`own`: its own, removed when it ends) and their locks.
+#' @noRd
+workflowScratchState <- new.env(parent = emptyenv())
+
+#' The name prefix of this user's private scratch folders.
+#' @noRd
+workflowScratchPrefix <- function() paste0("multischolar-tmp-", file.info(tempdir())$uid, "-")
+
+#' Take a shared lock on a private scratch folder, held until the process ends or releases it: the sweep leaves a folder
+#' alone while any process holds one.
+#' @param folder The private folder.
+#' @return NULL invisibly.
+#' @noRd
+workflowHoldScratch <- function(folder) {
+    assign(folder, filelock::lock(file.path(folder, ".owner.lock"), exclusive = FALSE, timeout = 0),
+        envir = workflowScratchState)
+    invisible(NULL)
+}
+
+#' Whether a scratch folder can take a unit's files now: writes, and removes, 16 MiB (a full disk can still make a
+#' folder).
+#' @noRd
+workflowScratchWritable <- function(folder, bytes = 16 * 1024^2) {
+    probe <- file.path(folder, ".probe")
+    on.exit(unlink(probe), add = TRUE)
+    tryCatch({
+        writeBin(raw(bytes), probe)
+        isTRUE(file.size(probe) == bytes)
+    }, warning = function(warning) FALSE, error = function(error) FALSE)
+}
+
+#' Keep a held private folder from a system cleaner that deletes files by age: its lock file gets the time of now, and
+#' is made and locked again where it was deleted (the sweep leaves a folder alone only while its lock file is held).
+#' @noRd
+workflowTouchScratch <- function(folder) {
+    lock <- file.path(folder, ".owner.lock")
+    held <- workflowScratchState[[folder]]
+    if (!is.null(held) && !file.exists(lock) && dir.exists(folder)) {
+        filelock::unlock(held)
+        workflowHoldScratch(folder)
+    }
+    if (file.exists(lock)) Sys.setFileTime(lock, Sys.time())
+    invisible(NULL)
+}
+
+#' A new private folder (mode 0700, an unpredictable name, made by this call) on disk, or NULL where none can be made.
+#' @param parent The folder to make it in.
+#' @return The folder's path, or NULL.
+#' @noRd
+workflowNewScratchFolder <- function(parent = "/var/tmp") {
+    if (!identical(.Platform$OS.type, "unix") || !dir.exists(parent) || file.access(parent, 2L) != 0L) return(NULL)
+    folder <- tempfile(workflowScratchPrefix(), tmpdir = parent)
+    if (!dir.create(folder, showWarnings = FALSE, mode = "0700")) return(NULL)
+    held <- workflowScratchWritable(folder) &&
+        !inherits(tryCatch(workflowHoldScratch(folder), error = function(error) error), "error")
+    if (!held) {
+        unlink(folder, recursive = TRUE)
+        return(NULL)
+    }
+    folder
+}
+
+#' This R process's private folder for its units' scratch folders, made at first use and removed when the session ends.
+#' @inheritParams workflowNewScratchFolder
+#' @return The folder's path, or NULL where none can be made or the disk is full.
+#' @noRd
+workflowPrivateScratch <- function(parent = "/var/tmp") {
+    held <- workflowScratchState$own
+    if (!is.null(held) && dir.exists(held)) {
+        # A disk that has filled since: the fallback, and the held folder stays for the end of the session.
+        if (!workflowScratchWritable(held)) return(NULL)
+        workflowTouchScratch(held)
+        return(held)
+    }
+    folder <- workflowNewScratchFolder(parent)
+    if (is.null(folder)) return(NULL)
+    if (is.null(held)) reg.finalizer(workflowScratchState, function(state) if (!is.null(state$own))
+        unlink(state$own, recursive = TRUE), onexit = TRUE)
+    workflowScratchState$own <- folder
+    folder
+}
+
+#' Remove the private folders earlier runs of this user left behind (a killed process cannot remove its own): own user,
+#' own name pattern, not a link, not held by any process, not just made.
+#' @param parent The folder holding them.
+#' @param age Seconds a folder must have existed.
+#' @return The removed folders, invisibly.
+#' @noRd
+sweepWorkflowPrivateScratch <- function(parent = "/var/tmp", age = 60) {
+    if (!identical(.Platform$OS.type, "unix") || !dir.exists(parent)) return(invisible(character()))
+    found <- list.files(parent, full.names = TRUE)
+    found <- found[startsWith(basename(found), workflowScratchPrefix())]
+    # A process's own locks do not refuse it, so what it holds is left out by name.
+    found <- found[!basename(found) %in% basename(ls(workflowScratchState))]
+    own <- file.info(tempdir())$uid
+    removed <- character()
+    for (folder in found) {
+        info <- file.info(folder)
+        if (nzchar(Sys.readlink(folder)) || !isTRUE(info$isdir) || !identical(info$uid, own) ||
+            difftime(Sys.time(), info$mtime, units = "secs") < age) next
+        lock <- tryCatch(filelock::lock(file.path(folder, ".owner.lock"), timeout = 0), error = function(error) NULL)
+        if (is.null(lock)) next
+        unlink(folder, recursive = TRUE)
+        filelock::unlock(lock)
+        removed <- c(removed, folder)
+    }
+    invisible(removed)
+}
+
 #' Start a worker for the plain launcher (KIT-131): the same entry point, request file and environment values as the
 #' systemd unit, as a child of the controller. The bindings are not enforced. The memory cap is enforced on Windows by
 #' a Job Object (KIT-431); elsewhere it is recorded as not enforced.
@@ -675,8 +837,7 @@ workflowProcessForget <- function(unit) {
 workflowLaunchProcess <- function(config, unit, role, expression, path, hash, deadline, cap = NULL) {
     if (!identical(role, "worker")) cli::cli_abort("the plain launcher starts workers only",
         class = "workflow_execution_unsupported")
-    scratch <- file.path(dirname(path), paste0(role, "-scratch"))
-    dir.create(scratch, showWarnings = FALSE)
+    scratch <- createWorkflowUnitScratch(config, dirname(path), role)
     environment <- c(R_LIBS = paste(unique(c(config$library, .libPaths())), collapse = .Platform$path.sep),
         OMP_NUM_THREADS = "1", OPENBLAS_NUM_THREADS = "1", MKL_NUM_THREADS = "1",
         DUCKPLYR_FALLBACK_AUTOUPLOAD = "0", DUCKPLYR_FALLBACK_COLLECT = "0", TMPDIR = scratch,
@@ -1023,7 +1184,9 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         message <- paste(failure_prefix, conditionMessage(error))
         if (quiet) logger::log_info(message) else {
             logger::log_error(message)
-            shiny::showNotification(message, type = "error", duration = 15)
+            shiny::showNotification(message, type = "error", duration = if (omicsCorrelationRefused(error)) 30 else 15)
+            # A tab with its own error notice does not repeat this one.
+            class(error) <- c(class(error), "workflow_step_reported")  # last: class(error)[1] is logged
         }
         if (is.function(ui$failed)) ui$failed(error)
         invisible(NULL)
@@ -1073,14 +1236,21 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         application <- workflowSessionApplication(session)
         if (is.null(application)) cli::cli_abort("no managed application on this session", class = "workflow_execution_scope")
         if (!is.null(shiny::isolate(managed_action()))) {
-            shiny::showNotification(paste("A", ui$label, "action is already running"), type = "warning")
+            logger::log_warn(paste("A press was refused:", ui$label, "is already running"))
+            shiny::showNotification(workflowBusyTexts()$same, type = "warning", duration = NULL)
             return(invisible(NULL))
         }
         action <- list(owner = NULL, phase = "starting", operation = operation_name)
         action$reservation <- tryCatch(beginWorkflowGUIAction(application, workflow_data$state_manager,
             operation_name, if (is.function(publication)) publication() else publication), error = function(error) error)
         if (inherits(action$reservation, "error")) {
-            shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = 15)
+            # Another step holds the application: said in plain words, kept on screen and logged.
+            busy <- inherits(action$reservation, "workflow_execution_busy")
+            if (busy) {
+                logger::log_warn(paste("A press of", ui$label, "was refused:", conditionMessage(action$reservation)))
+                action$reservation <- rlang::error_cnd("workflow_execution_busy", message = workflowBusyTexts()$press)
+            }
+            shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15)
             if (is.function(ui$failed)) ui$failed(action$reservation)
             return(invisible(NULL))
         }
@@ -1118,7 +1288,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             if (is.null(owner)) owner <- newWorkflowExecutionController(manager, application)
             action$owner <- owner
             action$phase <- "running"
-            action$worker_request_id <- runWorkflowAction(operation_name, list(state = input %||% getWorkflowStateReference(manager)),
+            action$worker_request_id <- runWorkflowAction(operation_name, list(state = input %||% workflowActionInputReference(operation_name, manager)),
                 parameters, owner, reservation = action$reservation,
                 completion_context = context %||% workflowManagedCompletionContext(operation_name, workflow_data))
             managed_action(action)
@@ -1198,7 +1368,14 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
     })
     if (is.function(session$onSessionEnded)) session$onSessionEnded(function() step$cancel("session_ended"))
     # R-1, W-2: every tab's Undo question reads whether this step is running (`installQcUndoGuard`).
-    if (is.environment(session$userData)) session$userData$qc_managed_steps[[session$ns("step")]] <- step
+    if (is.environment(session$userData)) {
+        session$userData$qc_managed_steps[[session$ns("step")]] <- step
+        # Every step of the session, so that a page can say that one is running (`workflowSessionRunningStep`).
+        data <- session$userData
+        data$workflow_steps <- c(data$workflow_steps, list(step))
+        if (is.null(data$workflow_steps_changed)) data$workflow_steps_changed <- shiny::reactiveVal(0L)
+        data$workflow_steps_changed(shiny::isolate(data$workflow_steps_changed()) + 1L)
+    }
     step
 }
 
@@ -1270,6 +1447,8 @@ beginWorkflowGUIAction <- function(application, manager, operation, publication)
     class(reservation) <- c("WorkflowGUIActionReservation", "environment")
     application$active <- id
     ready <- TRUE
+    reservation$session <- shiny::getDefaultReactiveDomain()
+    sendDesktopStep(reservation$session, id, TRUE)
     reservation
 }
 
@@ -1309,6 +1488,7 @@ finishWorkflowGUIAction <- function(reservation, status, acknowledgement = NULL)
         reservation$admission <- NULL
         reservation$closed <- TRUE
         if (identical(application$active, reservation$id)) application$active <- NULL
+        sendDesktopStep(reservation$session, reservation$id, FALSE)
     }, add = TRUE)
     browser <- workflowBrowserMembership(application)
     monitor <- NULL
@@ -1451,6 +1631,7 @@ closeWorkflowPeakWindow <- function(con) {
 #' @noRd
 launchWorkflowApplication <- function(root, diagnostic = FALSE, mode = "gui", test_root = NULL,
     port = 3838L, supervisor_unit = NULL) {
+    sweepWorkflowPrivateScratch()
     # KIT-131: without systemd the application runs here and its workers are plain child processes.
     if (identical(workflowLauncherChoice(getOption("multischolar.workflow_launcher"), Sys.info()[["sysname"]],
         Sys.which("systemctl")), "process"))
@@ -1522,6 +1703,8 @@ launchWorkflowApplication <- function(root, diagnostic = FALSE, mode = "gui", te
         # between slice creation and publication of application.rds.
         writeLines(slice, file.path(root, "application-slice.txt"))
     }
+    # A run folder with a space: the application's and its monitor's scratch folders go in one private folder.
+    if (grepl("[[:space:]]", config$root)) config$scratch_root <- workflowNewScratchFolder()
     config$control_group <- createWorkflowApplicationSlice(stem, policy)
     ready <- FALSE
     on.exit(if (!ready) workflowSystemd(c("stop", slice), required = FALSE))
@@ -1623,8 +1806,7 @@ workflowLaunchService <- function(config, unit, role, path, hash, cap = NULL, bi
     if (!is.null(cap)) args <- c(args, paste0("--property=MemoryMax=", sprintf("%.0f", cap)), "--property=OOMPolicy=kill")
     if (length(binds)) args <- c(args, paste0("--property=BindsTo=", paste(binds, collapse = " ")),
         paste0("--property=After=", paste(binds, collapse = " ")))
-    scratch <- file.path(dirname(path), paste0(role, "-scratch"))
-    dir.create(scratch, showWarnings = FALSE)
+    scratch <- createWorkflowUnitScratch(config, dirname(path), role)
     args <- c(args, paste0("--setenv=TMPDIR=", scratch))
     if (role == "worker") {
         passed <- workflowWorkerOptionEnvironment()
@@ -1669,6 +1851,7 @@ workflowManagedMain <- function(arguments) {
         cli::cli_abort("application policy differs from server policy")
     app <- WorkflowExecutionApplication$new()
     app$config <- config
+    if (!is.null(config$scratch_root)) workflowHoldScratch(config$scratch_root)
     # KIT-131: the plain launcher has no control group.
     if (!workflowPlainLauncher(config)) app$cgroup <- file.path("/sys/fs/cgroup", sub("^/", "", config$control_group))
     app$pid <- Sys.getpid()
@@ -1739,6 +1922,9 @@ closeWorkflowManagedApplication <- function(app) {
     if (identical(app$config$mode, "gui")) {
         writeWorkflowExecutionMessage(file.path(app$config$root,
             "application-monitor-done.rds"), list(schema = 1L))
+        # A run folder with a space put the application's own scratch outside it, in the launcher's private folder.
+        if (!is.null(app$config$scratch_root))
+            unlink(workflowUnitScratch(app$config, app$config$root, "application"), recursive = TRUE)
     }
     app$closed <- TRUE
     if (!is.null(failure)) stop(failure)
@@ -1782,6 +1968,8 @@ workflowMonitorMain <- function(arguments) {
     request <- readWorkflowExecutionRequest(arguments)
     group <- file.path("/sys/fs/cgroup", sub("^/", "", request$config$control_group))
     if (identical(request$scope, "application")) {
+        shared <- request$config$scratch_root
+        if (!is.null(shared)) workflowHoldScratch(shared)
         ready <- file.path(request$directory, "application-monitor-ready.rds")
         writeWorkflowExecutionMessage(ready, list(schema = 1L, pid = Sys.getpid(),
             process = workflowExecutionProcess(), control_group = request$config$control_group))
@@ -1859,6 +2047,8 @@ workflowMonitorMain <- function(arguments) {
             reason = stop_reason)
         writeWorkflowExecutionMessage(file.path(request$directory,
             "application-monitor-result.rds"), result)
+        # The monitor is the last of the application's units; its own scratch is in this folder too.
+        if (!is.null(shared)) unlink(shared, recursive = TRUE)
         if (!is.null(stop_reason)) {
             writeWorkflowExecutionMessage(file.path(request$directory,
                 "application-guard-stop.rds"), c(result, list(
@@ -2426,9 +2616,11 @@ finishWorkflowExecutionJob <- function(owner, status) {
         if (plain) workflowProcessForget(job$worker_unit)
     })
     roles <- if (job$monitor_borrowed) "worker" else c("worker", "monitor")
-    if (valid_store) for (role in roles) {
-        scratch <- file.path(job$paths$request_dir, paste0(role, "-scratch"))
-        if (dir.exists(scratch) && !nzchar(Sys.readlink(scratch))) unlink(scratch, recursive = TRUE)
+    for (role in roles) {
+        scratch <- workflowUnitScratch(owner$application$config, job$paths$request_dir, role)
+        # One inside a request folder that no longer belongs to this project stays; one outside it is this session's.
+        if ((valid_store || !startsWith(scratch, paste0(job$paths$request_dir, "/"))) && dir.exists(scratch) &&
+            !nzchar(Sys.readlink(scratch))) unlink(scratch, recursive = TRUE)
     }
     new_entities <- if (valid_store) setdiff(list.files(file.path(owner$manager$.context$store$directory,
         "entities")), job$existing_entities) else character()
@@ -3555,8 +3747,24 @@ workflowActionWorkerDeadline <- function(operation, policy) {
 #' @noRd
 assertWorkflowActionInputSelected <- function(operation, manager, input_references) {
     if (identical(input_references$state, getWorkflowStateReference(manager)) ||
+        identical(input_references$state, workflowActionInputReference(operation, manager)) ||
         isTRUE(workflowActionSpec(operation)$named_input)) return(invisible(NULL))
     cli::cli_abort("action input is not the selected immutable checkpoint", class = "workflow_execution_stale")
+}
+
+#' The table an operation reads: the head, except that the Q-value filter pressed after later steps reads the imported
+#' table (G1-32: it needs the columns and rows the import holds).
+#' @param operation,manager Registered operation identifier and the owner's state manager.
+#' @return A saved state reference.
+#' @noRd
+workflowActionInputReference <- function(operation, manager) {
+    if (identical(operation, "peptide_qvalue_filter")) {
+        history <- as.character(unlist(manager$.context$snapshot$state_history))
+        if ("raw_data_s4" %in% history && !"qvalue_filtered" %in% history) {
+            return(getWorkflowStateReference(manager, "raw_data_s4"))
+        }
+    }
+    getWorkflowStateReference(manager)
 }
 
 #' Validate the registered scientific role without collecting assay data.

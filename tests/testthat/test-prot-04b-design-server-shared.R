@@ -223,9 +223,8 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 w6ProtDesignFrozen <- list(
   # KIT-389 (DRAFT line in the control-features box): re-frozen once; digest from run-tests 49196506392 (was b41bce0ea349...).
   # UX review A7/A19/A38 (design package): help and label wording, reset text; digests from run-tests 50937314277.
-  # UX re-audit L5 (the .rds note and its flag): re-frozen once (runner actual, run 51721272495).
-  frame = "63080dcc788413b9a6847fc102d8ec48a7503e74b611c136ee238eb9faecc981",
-  builder = "fdbe1dca424853095faf951a8f1d866122ccc4fdfaecfd88d23a78833ec641c6",
+  frame = "d36e9fe5737fd7c690891640d289fb8fa21bce39abd58ae2680596a00ddbe788",
+  builder = "4b4f164b0eb045ea69f6184a9b60b54e869196e6959d00a0d18a344e08c53c5e",
   reset_modal = "b3228fd656ec6e71fa3017e1d6051e1648eb0c2b133108a3db16cf6bf7cedca0",
   # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.
   # KIT-369/387/384 changed its text only (the organism prefill falls back to 9606 here); digest from run 49185436610.
@@ -237,7 +236,8 @@ w6ProtDesignFrozen <- list(
   saved_config = "c36b9360aa43c39a08e22b919202b1a8",
   frame_outputs = c("builder-available_factors_display", "builder-contrast_factors_info", "builder-data_table",
     "builder-defined_contrasts_display", "builder-range_preview", "builder-removed_samples_display",
-    "builder-replicate_inputs", "builder-residual_df_line", "builder-session_info", "builder-tech_rep_summary", "contrasts_preview", "data_available",
+    "builder-replicate_inputs", "builder-residual_df_line", "builder-sample_role_summary", "builder-session_info",
+    "builder-tech_rep_summary", "builder-technical_use_note", "contrasts_preview", "data_available",
     "design_matrix_exists", "design_matrix_preview", "fasta_detection_status", "import_dir_path",
     "rds_loaded", "ruv_control_list_count"))
 
@@ -290,8 +290,9 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     session$setInputs(add_contrast = 1L)
     expect_identical(output$contrast_factors_info, paste0("Note: Contrasts will use 'group' prefix (e.g., ",
       "groupGA_Control-groupGA_Elevated)\nbased on current formula: ~ 0 + group"))
-    expect_identical(as.character(output$defined_contrasts_display$html),
-      "<p>\n  <code>KO_vs_WT=groupKO-groupWT</code>\n</p>")
+    # G3-22: each comparison has its own Remove button.
+    expect_match(as.character(output$defined_contrasts_display$html), "<code>KO_vs_WT=groupKO-groupWT</code>", fixed = TRUE)
+    expect_match(as.character(output$defined_contrasts_display$html), ">Remove</button>", fixed = TRUE)
     session$setInputs(formula_string = "~ group")
     expect_identical(output$contrast_factors_info,
       "Note: Contrasts will use group names as-is (e.g., GA_Control-GA_Elevated)")
@@ -311,7 +312,8 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     # The renames and the save rewrite the table by reference, without reading it.
     expect_identical(w6_owner$manager$.context$hydrates, w6_reads)
     w6_result <- shiny::isolate(session$returned())
-    expect_identical(names(w6_result), c("design_matrix", "contrasts_tbl", "config_list", "data_reference", "group_order"))
+    expect_identical(names(w6_result), c("design_matrix", "contrasts_tbl", "config_list", "data_reference",
+      "sample_renames", "group_order"))
     expect_true(isSavedWorkflowReference(w6_result$data_reference))
     expect_identical(digest::digest(w6_result$design_matrix), w6ProtDesignFrozen$saved_design)
     expect_identical(typeof(w6_result$design_matrix$replicates), "integer")
@@ -331,12 +333,13 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     expect_identical(as.character(output$available_factors_display$html), "<p>WT, KO</p>")
   })
   expect_identical(w6_seen$events, c(
-    "note[warning|5|]: No samples have been assigned to groups. Please assign metadata before saving.",
+    "note[warning|NULL|design_save_refused]: The design was not saved. No samples have been assigned to groups. Please assign metadata before saving.",
     "note[warning|5|]: Please select at least two samples to assign as technical replicates.",
     "note[warning|5|]: All selected samples must belong to the same group. Please assign metadata first.",
     paste("note[message|5|]: Assigned 2 samples as technical replicates with biological replicate number 1",
       "and adjusted subsequent replicate numbers"),
     "note[message|5|]: Removed 1 sample(s) from analysis.",
+    "remove_note: design_save_refused",
     paste("note[message|5|]: Saving the design. If protein annotations need to be fetched from UniProt,",
       "this can take several minutes."),
     paste("modal", w6ProtDesignFrozen$reset_modal), "remove_modal",
@@ -378,19 +381,16 @@ test_that("W6 the proteomics design tab's server: today's outputs and the commit
     session$setInputs(`builder-add_contrast` = 1L)
     session$setInputs(`builder-save_results` = 1L)
   }))
-  # Proteomics' own commit: the bus is written, then the missing source directory is refused; the
-  # processing modal stays, the QC trigger and the tab status are untouched (today's).
-  expect_identical(shiny::isolate(w6_workflow$design_matrix$Run), c("KO_1", "KO_2", "WT_1", "WT_2"))
-  expect_identical(shiny::isolate(w6_workflow$design_matrix$replicates), c(1L, 2L, 1L, 2L))
-  expect_true(isSavedWorkflowReference(shiny::isolate(w6_workflow$data_cln)))
-  expect_identical(shiny::isolate(w6_workflow$contrasts_tbl$full_format), "KO_vs_WT=groupKO-groupWT")
+  # G3-04: the missing source directory is refused before the session is given the design, so the bus holds none of
+  # it; the QC trigger and the tab status are untouched.
+  expect_null(shiny::isolate(w6_workflow$design_matrix))
+  expect_null(shiny::isolate(w6_workflow$contrasts_tbl))
   expect_identical(shiny::isolate(w6_workflow$tab_status), list(design_matrix = "pending"))
   expect_null(w6_qc)
   expect_identical(w6_seen$events, c(paste("modal", w6ProtDesignFrozen$import_modal),
     paste("note[message|5|]: Saving the design. If protein annotations need to be fetched from UniProt,",
       "this can take several minutes."),
-    paste("modal", w6ProtDesignFrozen$processing_modal),
-    # KIT-351 (K351-01): the refusal closes the Processing window before its message.
+    # KIT-351 (K351-01): a refusal closes any open window before its message.
     "remove_modal",
-    "note[error|15|]: Could not find the source directory to save files. Check experiment paths."))
+    "note[error|NULL|design_save_refused]: The design was not saved. Could not find the source directory to save files. Check experiment paths."))
 })

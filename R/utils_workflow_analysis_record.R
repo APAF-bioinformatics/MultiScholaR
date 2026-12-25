@@ -164,6 +164,8 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
     outcomes <- list(rows = sizes$rows %||% NA_integer_, columns = sizes$columns %||% NA_integer_)
     if (is.list(config$outcomes)) outcomes[names(config$outcomes)] <- config$outcomes
     if (!is.null(config$skipped)) outcomes$skipped <- isTRUE(config$skipped)
+    # G1-32: an imputation the step skipped by itself (no technical replicates) is recorded as skipped, as the user's skip is.
+    if (identical(state, "imputed") && identical(config$imputation_summary$status, "skipped")) outcomes$skipped <- TRUE
     if (identical(operation, "normalization-ruv")) {
         applied <- identical(state, "ruv_corrected")
         count <- NA_integer_
@@ -332,6 +334,8 @@ workflowRuvDesignSummary <- function(record) {
     } else association(o)
     reasons <- unique(stats::na.omit(unlist(c(o$ruv_not_applied_reason_per_assay, o$ruv_not_applied_reason))))
     none <- identical(design, "none")
+    batch_only <- identical(design, "batch_in_model")
+    batch <- design %in% RUV_BATCH_DESIGNS
     rows <- list(
         list(t[["approach"]], word("design_", if (identical(design, "first_pass_nulls") &&
             identical(one(o$ruv_control_rule), "first_pass_drop_top_25")) "first_pass_nulls_earlier" else design)),
@@ -357,13 +361,15 @@ workflowRuvDesignSummary <- function(record) {
                 paste(unique(unlist(o$ruv_design_correlation_outcome_per_assay)), collapse = ", "))),
         list(t[["se"]], word("se_", o$ruv_se_method)),
         list(t[["test"]], word("test_", o$ruv_test_method)),
-        list(t[["not_applied"]], if (length(reasons)) paste(reasons, collapse = "; ")),
+        list(t[["not_applied"]], if (!batch_only && length(reasons)) paste(reasons, collapse = "; ")),
         list(t[["association"]], association_text))
     rows <- Filter(function(row) !is.null(row[[2L]]) && length(row[[2L]]), rows)
     method <- if (identical(record$omic_type, "transcriptomics")) word("method_", tolower(one(o$ruv_method) %||% "ruvs")) else t[["method_ruviii"]]
     k_values <- suppressWarnings(as.numeric(unlist(o$ruv_k_per_assay %||% o$ruv_k)))
     methods <- if (none) {
         t[["methods_none"]]
+    } else if (batch_only) {
+        t[["methods_batch_only"]]
     } else if (!length(k_values) || all(is.na(k_values) | k_values == 0)) {
         sprintf(t[["methods_not_applied"]], method, if (length(reasons)) paste(reasons, collapse = "; ") else "no factor was estimated")
     } else {
@@ -388,6 +394,7 @@ workflowRuvDesignSummary <- function(record) {
             if (!is.null(detected)) sprintf(t[["methods_association"]], sprintf("%.3f", detected$value),
             sprintf("%.3f", detected$limit))), collapse = " ")
     }
+    if (batch) methods <- paste(methods, t[["methods_batch_term"]])
     rows[[length(rows) + 1L]] <- list(t[["methods"]], methods)
     no_equals <- function(x) gsub("\\s*=\\s*", " is ", as.character(x))
     list(rows = data.frame(field = vapply(rows, function(row) row[[1L]], ""), value = vapply(rows, function(row) no_equals(row[[2L]]), ""),
@@ -676,6 +683,12 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         design <- list(entity_id = last$data$components$design_matrix$entity_id, sample_id = slots$sample_id %||% NA_character_,
             group_id = slots$group_id %||% NA_character_, technical_replicate_id = slots$technical_replicate_id %||% NA_character_,
             rows = rows)
+        # VAL-1257: what the marked samples are left out of; no field without marks.
+        left_out <- omicsExcludedRuns(as.data.frame(rows), slots$sample_id %||% "Run")
+        if (length(left_out)) {
+            design$left_out <- sprintf("Pooled or QC samples: %s. They are %s", paste(left_out, collapse = ", "),
+                omicsLeftOutSentence(context$omic_type))
+        }
     }
     # KIT-027 audit PH-02: the DA step commits no state of its own; its settings are the accepted result manifest's.
     analyses <- list()
@@ -1021,6 +1034,13 @@ validateWorkflowAnalysisRecord <- function(record) {
 #' fixes it with the step's own rule (`workflowReplayRuleOptions`). The option is internal and set nowhere else.
 #' @noRd
 workflowReplayRuleMarkers <- list(
+    # A batch, group or factor column that looks like numbers or dates is a label in the model ("labels"); differential
+    # analyses recorded before took it as read ("as_read"). DA-level: read from the DA's model record.
+    design_columns = list(option = "MultiScholaR.design_columns", current = "labels", earlier = "as_read"),
+    # VAL-1258: a comparison the fitted model cannot estimate is refused ("refused"); analyses recorded before tested it
+    # ("tested"). DA-level, in the DA's model record, written when a comparison was refused (a run that refused none gives
+    # the same numbers under both rules).
+    estimability = list(option = "MultiScholaR.estimability_rule", current = "refused", earlier = "tested"),
     missing_value_comparison = list(option = "MultiScholaR.missing_filter_rule", current = "counts",
         earlier = "rounded_percentage"),
     # KIT-205: the enrichment background is each comparison's tested rows (`enrichmentTestedRows`); earlier, every row.
@@ -1083,6 +1103,9 @@ workflowReplayRuleMarkers <- list(
     # through the removed alternatives, in the ITSD product); a record made before replays with the earlier ITSD product
     # ("applied_flag": none of these fields), so that it replays exactly. Same name, option and tokens as KIT-242's row.
     itsd_outcome = list(option = "MultiScholaR.itsd_outcome", current = "per_assay", earlier = "applied_flag"),
+    # Owner decision S-5 (VAL-1252): the lipid and metabolite internal-standard step searches the identifier column where
+    # there is no annotation column ("annotation_then_id"); records made before did not apply it there ("annotation_only").
+    itsd_search = list(option = "MultiScholaR.itsd_search", current = "annotation_then_id", earlier = "annotation_only"),
     # KIT-242 (VAL-242 OD-1 (c), Q6.1, Q6.2 (c), OD-4 (c); VAL-290): lipid and metabolite RUV (legacy and declared) leaves a
     # sample or feature with no value out of the search and the correction and puts it back as missing, keeps an assay
     # with no usable controls or no supported number of factors without RUV, and stops on a failed computation
@@ -1094,6 +1117,13 @@ workflowReplayRuleMarkers <- list(
     # counted such a value as missing and wrote no mark ("missing"). The row is the last one at the time of writing.
     threshold_values_in_filter = list(option = "MultiScholaR.missing_filter_threshold_rule", current = "present",
         earlier = "missing"),
+    # G1-29 (VAL-1248): the protein replicate filter requires values in as many groups as the Protein Intensity Filter's
+    # "Min Groups Required" ("intensity_filter"); records made before required 2 whatever it was ("two").
+    replicate_filter_groups = list(option = "MultiScholaR.replicate_filter_groups", current = "intensity_filter",
+        earlier = "two"),
+    # G1-15 (VAL-1249): "sum" in the protein accession clean-up adds on the original scale and takes log2 again
+    # ("linear"); records made before added the log2 values ("log2").
+    accession_sum_scale = list(option = "MultiScholaR.accession_sum_scale", current = "linear", earlier = "log2"),
     # KIT-313 (VAL-550, VAL-554 O-5): the first-pass controls of the design first_pass_nulls are the features that changed
     # least, at most the declared share of them, and the joint check of the factors against the groups may refuse
     # ("least_changed_share"); records made before kept the 75 percent outside the 25 percent most significant and never
@@ -1162,6 +1192,46 @@ workflowVoomModerationRecord <- function() {
     if (workflowVoomModerationCurrent()) list(voom_moderation = workflowReplayRuleMarkers$voom_moderation$current) else list()
 }
 
+#' Say a sentence about a replay once: one replay fits a model several times (each assay, the check before the fit).
+#' @noRd
+sayWorkflowReplayOnce <- function(text) {
+    said <- getOption("MultiScholaR.replay_said")
+    if (is.environment(said)) {
+        if (!is.null(said[[text]])) return(invisible(NULL))
+        said[[text]] <- TRUE
+    }
+    cli::cli_inform("{text}")
+    invisible(NULL)
+}
+
+#' Say that a DA replayed under the earlier design-column rule, when that rule changes its model, and which samples with
+#' no value in a column of the formula are not in that model (a new run stops and asks for the value).
+#' @param binding The omic's declaration binding, or NULL for proteomics.
+#' @noRd
+sayWorkflowReplayDesignColumns <- function(manager, binding, formula) {
+    design <- withWorkflowStateScope(manager, function() {
+        reference <- getWorkflowStateReference(manager)
+        if (is.null(binding)) readDIAExecutionComponents(manager, reference, fields = "design_matrix")@design_matrix else
+            readWorkflowOmicsMetadata(binding, manager, reference)$design_matrix
+    })
+    # Transcriptomics has always read these columns as labels.
+    columns <- if (identical(binding$omic_type, "transcriptomics")) character() else
+        omicsDesignNumberLabelColumns(design, formula)
+    if (length(columns)) sayWorkflowReplayOnce(cli::format_inline(paste("The differential analysis was replayed with the",
+        "rule it was recorded under: the design column{?s} {.val {columns}} entered the model as numbers. A new run reads",
+        "them as labels.")))
+    used <- intersect(all.vars(stats::as.formula(formula)), names(design))
+    assigned <- is.na(design$group) | design$group != ""
+    for (column in used) {
+        empty <- assigned & (is.na(design[[column]]) | !nzchar(trimws(as.character(design[[column]]))))
+        samples <- as.character(design[[intersect(c("Run", "Sample", names(design)), names(design))[[1L]]]])[empty]
+        if (length(samples)) sayWorkflowReplayOnce(cli::format_inline(paste("Replayed as recorded: {cli::qty(samples)}",
+            "sample{?s} {.val {samples}} {?has/have} no value in {.val {column}} and {?is/are} not in the model.",
+            "A new run stops and asks for the value.")))
+    }
+    invisible(columns)
+}
+
 #' The options a recorded DA replays under (KIT-201, D3; KIT-445): for each DA-level rule, the current one when its model
 #' record names it, else the earlier.
 #' @param model The record's DA model (`record$analyses$differential_abundance$model`).
@@ -1169,7 +1239,7 @@ workflowVoomModerationRecord <- function() {
 #' @noRd
 workflowDaReplayRuleOptions <- function(model) {
     options <- list()
-    for (name in c("treat_moderation", "voom_moderation")) {
+    for (name in c("treat_moderation", "voom_moderation", "design_columns", "estimability")) {
         marker <- workflowReplayRuleMarkers[[name]]
         recorded <- unlist(model[[name]])
         options[[marker$option]] <- if (identical(as.character(recorded), marker$current)) marker$current else marker$earlier
@@ -1374,6 +1444,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
         cli::cli_abort("step {.val {enrichment_steps[[1L]]$state}} cannot be replayed without the record's DA analysis",
             class = "workflow_replay_unsupported")
     }
+    withr::local_options(MultiScholaR.replay_said = new.env(parent = emptyenv()))
     # Inputs first: a record whose files do not match the project is refused before any step runs.
     # KIT-031: an omics route records one `<input prefix><n>` role per imported assay file (`lipid_assay_<n>`,
     # `metab_assay_<n>`); KIT-094: the roles are the bindings' `design_input_prefix`.
@@ -1591,6 +1662,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
                 contrasts = contrasts, publish = FALSE))
             assertReplayedReplicateDecision(da$model$replicate_averaging, da_manifest$model$replicate_averaging)
         }
+        if (is.null(da$model$design_columns)) sayWorkflowReplayDesignColumns(manager, omics_binding, settings$formula)
         if (is.function(on_step)) on_step(list(state = manager$current_state, operation = da$operation %||% "DA-contrast-output"), manager)
         # KIT-107 D5 (F-16): each recorded enrichment step, on the manifest the DA just produced.
         for (step in enrichment_steps) {
@@ -1721,7 +1793,7 @@ workflowReplayCorrelationStatement <- function(record, manager) {
             texts <- c(texts, paste0("This record applies the correlation filter at threshold ", workflowReplayCorrelationThreshold(steps[[i]]),
                 " and then a step named 'correlation filtering skipped' on the filtered table. The replay repeats both as recorded, ",
                 "so its analysis ", paste(consequences, collapse = " and "),
-                ". To analyse every sample, run the normalisation again and press 'Skip Filtering & Proceed to DE' without ",
+                ". To analyse every sample, run the normalisation again and press 'Skip the correlation filter (keep all samples)' without ",
                 "applying the filter."))
         }
     }
@@ -2024,6 +2096,71 @@ workflowRecordReportSources <- list(
     # record whose filter step lacks it was made with such a value counted as missing.
     threshold_values_rule = list(record = c("protein_intensity_filter", "threshold_values_in_filter")))
 
+#' What a report says when a design holds technical replicates and the results do not record how they were modelled.
+#' @param ids The design's technical replicate id of each run, NULL when it records none.
+#' @noRd
+reportTechRepUnrecordedText <- function(ids) {
+    ids <- ids[!is.na(ids) & nzchar(ids)]
+    if (!anyDuplicated(ids)) return("")
+    " How technical replicates were modelled was not recorded for these results."
+}
+
+#' Was this report made without the analysis record, because the record could not be made? Said by the marker file
+#' and, for a folder that takes no new file, by the option the render sets. A marker left beside a record (R stopped
+#' during a report) does not count.
+#' @noRd
+reportMadeWithoutRecord <- function(source_dir) {
+    if (length(source_dir) != 1L || file.exists(file.path(source_dir, "analysis_record.json"))) return(FALSE)
+    file.exists(file.path(source_dir, ".report_without_record")) ||
+        identical(normalizePath(getOption("MultiScholaR.report_without_record", ""), mustWork = FALSE),
+            normalizePath(source_dir, mustWork = FALSE))
+}
+
+#' The report's settings when the record could not be made: without it, the values of study_parameters.txt for
+#' these settings may be defaults, so each is "not recorded" (NA) and `record_missing` says why.
+#' @noRd
+reportUnknownSettings <- function(params) {
+    unknown <- c("ruv_applied", "ruv_number_k", "best_k", "best_percentage", "separation_score", "composite_score",
+        "num_neg_ctrl", "ruv_grouping_variable", "ruv_separation_metric",
+        "s4_formula_string", "da_formula_used", "s4_ebayes_trend", "s4_ebayes_robust",
+        "s4_de_q_val_thresh", "ui_de_q_value_threshold", "s4_de_treat_lfc_cutoff", "ui_de_log_fold_change_cutoff",
+        "ui_de_treat_enabled", "ui_enrichment_up_lfc", "ui_enrichment_down_lfc", "ui_enrichment_q_value_cutoff",
+        "qvalue_threshold", "proteotypic_peptide_only", "intensity_cutoff_percentile", "proportion_samples_below_cutoff",
+        "missing_values_cutoff", "proteins_intensity_cutoff_percentile", "max_groups_percentage_cutoff",
+        "min_peptidoforms_per_protein", "min_peptides_per_protein", "min_peptides_per_sample")
+    params[unknown] <- list(NA)
+    params$record_missing <- TRUE
+    params
+}
+
+#' In a complete history the record alone says which steps ran: what `study_parameters.txt` still holds for a step
+#' that was never applied, or was undone, is not reported.
+#' @param params The report's parameters. @param record The analysis record. @param complete Whether the record
+#'   starts at the import (`reportStepFacts`).
+#' @return `params`.
+#' @noRd
+workflowRecordUnrunSteps <- function(params, record, complete) {
+    if (!isTRUE(complete)) return(params)
+    params$record_complete <- TRUE
+    ran <- vapply(record$steps, function(step) as.character(step$operation %||% ""), character(1))
+    absent <- function(pattern) !any(grepl(pattern, ran))
+    if (is.null(workflowSampleRemovalSummary(record))) params$sample_removal_methods <- NULL
+    # a proteomics report is made only from a normalised state, whose step records the normalisation and RUV outcome;
+    # the limpa route estimates its unwanted-variation factors in a step of its own, which may be left out
+    if (!isTRUE(record$omic_type %in% c("lipidomics", "metabolomics"))) {
+        if (!absent("^protein_dpc_quant$") && absent("^normalization-ruv$")) {
+            factors <- record$steps[ran == "protein_ruv_covariates"]
+            if (!length(factors) || isFALSE(factors[[length(factors)]]$outcomes$ruv_applied)) params$ruv_applied <- FALSE
+        }
+        return(params)
+    }
+    if (absent("_itsd_normalisation$")) params$itsd_applied <- FALSE
+    if (absent("_log2$")) params$log_transform_applied <- FALSE
+    if (absent("_between_sample_normalisation$")) params$normalisation_method <- "none"
+    if (absent("_ruv$")) params$ruv_applied <- FALSE
+    params
+}
+
 #' Overlay a report's parameters with the analysis record (KIT-033). Without a record the parameters are
 #' returned unchanged. With one, every report variable the record carries takes the record's value, and the
 #' variables neither the record nor `study_parameters.txt` carries are named in `record_defaults_note`: the
@@ -2033,7 +2170,10 @@ workflowRecordReportSources <- list(
 #' @param study_params The parsed `study_parameters.txt` (`ReadStudyParamsNew`).
 #' @noRd
 workflowRecordReportParameters <- function(record_path, params, study_params = list()) {
-    if (!file.exists(record_path)) return(params)
+    if (!file.exists(record_path)) {
+        if (reportMadeWithoutRecord(dirname(record_path))) return(reportUnknownSettings(params))
+        return(params)
+    }
     record <- jsonlite::read_json(record_path, simplifyVector = FALSE)
     from_record <- function(operation, name) {
         parameters <- if (identical(operation, "DA")) record$analyses$differential_abundance$parameters else {
@@ -2090,6 +2230,7 @@ workflowRecordReportParameters <- function(record_path, params, study_params = l
     removal <- workflowSampleRemovalSummary(record)
     if (!is.null(removal)) params$sample_removal_methods <- removal$methods
     params$record_present <- TRUE
+    params <- workflowRecordUnrunSteps(params, record, reportStepFacts(dirname(record_path))$complete)
     params$record_defaults_note <- if (length(shown)) paste0(" Parameter not recorded; default shown: ", paste(shown, collapse = "; "), ".") else ""
     params
 }

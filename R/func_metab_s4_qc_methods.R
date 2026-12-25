@@ -85,11 +85,12 @@ setMethod(
             design_matrix <- theObject@design_matrix
             group_id <- theObject@group_id
             has_group_column <- group_id %in% names(design_matrix)
-            count_settings <- omicsIntensityFilterCountSettings(if (has_group_column) design_matrix[[group_id]],
+            count_settings <- omicsIntensityFilterCountSettings(if (has_group_column)
+                    omicsFilterGroupLabels(design_matrix, group_id, design_samples, theObject@sample_id),
                 raw_min_values, raw_min_groups, group_id, has_group_column)
             theObject <- updateParamInObject(theObject, config_min_values)
             theObject <- updateParamInObject(theObject, config_min_groups)
-            group_labels_of <- function(sample_cols) as.character(design_matrix[[group_id]])[match(sample_cols, design_samples)]
+            group_labels_of <- function(sample_cols) omicsFilterGroupLabels(design_matrix, group_id, sample_cols, theObject@sample_id)
         }
         # KIT-312: the supplied controls each assay's filter kept although they failed it.
         exempt_entries <- list()
@@ -111,6 +112,8 @@ setMethod(
 
             # KIT-202 (VAL-118 (1)): the design's samples of this assay, less the id column (every numeric column under
             # the earlier rule of a record made before); an absent or non-numeric design sample is refused.
+            assay_table <- omicsEarlierRuleTable(assay_table, c(metabolite_id_col, theObject@annotation_id_column),
+                "intensity_filter_samples")
             sample_cols <- omicsIntensityFilterSampleColumns(names(assay_table),
                 names(assay_table)[sapply(assay_table, is.numeric)], design_samples, metabolite_id_col, assay_name_for_msg)
 
@@ -120,8 +123,9 @@ setMethod(
             }
 
             # Extract intensity values for this assay
+            threshold_cols <- omicsOrdinarySamples(sample_cols, theObject@design_matrix, theObject@sample_id)
             all_intensity_values <- assay_table |>
-                dplyr::select(all_of(sample_cols)) |>
+                dplyr::select(all_of(threshold_cols)) |>
                 unlist()
 
             if (length(all_intensity_values) == 0 || all(is.na(all_intensity_values))) {
@@ -224,6 +228,10 @@ setMethod("resolveDuplicateFeatures",
         resolved_assay_list <- purrr::map(assay_names, function(assay_name) {
             message(sprintf("-- Processing Assay: %s --", assay_name))
             assay_tibble <- assay_list[[assay_name]]
+            # S-5: without an annotation column in the table, the identifier column is searched.
+            if (is.null(itsd_pattern_columns)) {
+                columns_to_check_for_itsd <- omicsItsdSearchColumn(colnames(assay_tibble), id_col, annot_col_slot_name)
+            }
 
             # --- Check required columns (primary ID and specific name col are always needed) ---
             required_cols <- c(id_col, specific_name_col)
@@ -308,6 +316,9 @@ setMethod("resolveDuplicateFeatures",
             # ---------------------- #
 
             # --- Process ITSDs (if separated) --- #
+            # Where the identifier is the searched column, it is what later steps match, so it is kept and only numbered.
+            itsd_name_col <- if (identical(columns_to_check_for_itsd, id_col)) id_col else specific_name_col
+
             processed_itsd_rows <- NULL
             if (is_itsd_present && !is.null(itsd_rows) && nrow(itsd_rows) > 0) {
                 message("Processing ITSD rows...")
@@ -320,45 +331,45 @@ setMethod("resolveDuplicateFeatures",
                     dplyr::ungroup() %>%
                     dplyr::mutate(avg_intensity = ifelse(is.nan(.data$avg_intensity), -Inf, .data$avg_intensity))
 
-                # Use the specific_name_col (e.g., 'metabolite') as the basis for checking duplicates among ITSDs
-                itsd_specific_name_counts <- itsd_rows_intensity %>% dplyr::count(!!rlang::sym(specific_name_col), name = "itsd_specific_count")
+                # itsd_name_col (above) is the basis for checking duplicates among ITSDs
+                itsd_specific_name_counts <- itsd_rows_intensity %>% dplyr::count(!!rlang::sym(itsd_name_col), name = "itsd_specific_count")
                 duplicate_itsd_specific_names <- itsd_specific_name_counts %>%
                     dplyr::filter(.data$itsd_specific_count > 1) %>%
-                    dplyr::pull(!!rlang::sym(specific_name_col))
+                    dplyr::pull(!!rlang::sym(itsd_name_col))
 
                 if (length(duplicate_itsd_specific_names) > 0) {
                     message(sprintf(
                         "Found %d duplicated descriptive ITSD name(s) in column '%s': %s",
-                        length(duplicate_itsd_specific_names), specific_name_col, paste(duplicate_itsd_specific_names, collapse = ", ")
+                        length(duplicate_itsd_specific_names), itsd_name_col, paste(duplicate_itsd_specific_names, collapse = ", ")
                     ))
                     message("Appending intensity rank suffix (_1, _2, ...) to descriptive name before updating ID column.")
 
                     # Process duplicates: Rank within each descriptive name group and create suffixed name
                     duplicates_to_rename <- itsd_rows_intensity %>%
-                        dplyr::filter(!!rlang::sym(specific_name_col) %in% duplicate_itsd_specific_names) %>%
-                        dplyr::group_by(!!rlang::sym(specific_name_col)) %>%
+                        dplyr::filter(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names) %>%
+                        dplyr::group_by(!!rlang::sym(itsd_name_col)) %>%
                         dplyr::arrange(dplyr::desc(.data$avg_intensity), .by_group = TRUE) %>%
-                        dplyr::mutate(
-                            rank_suffix = paste0("_", dplyr::row_number()),
-                            # Create the new, unique ID based on the specific name + suffix
-                            .new_itsd_id = paste0(!!rlang::sym(specific_name_col), .data$rank_suffix)
-                        ) %>%
                         dplyr::ungroup()
 
                     # Get non-duplicates
                     non_duplicates_itsd <- itsd_rows_intensity %>%
-                        dplyr::filter(!(!!rlang::sym(specific_name_col) %in% duplicate_itsd_specific_names)) %>% # Should not have .new_itsd_id yet
-                        dplyr::mutate(.new_itsd_id = !!rlang::sym(specific_name_col)) # Use specific name directly as new ID
+                        dplyr::filter(!(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names)) %>% # Should not have .new_itsd_id yet
+                        dplyr::mutate(.new_itsd_id = !!rlang::sym(itsd_name_col)) # Use specific name directly as new ID
+
+                    # Numbers already in use, by another standard or an ordinary feature, are skipped.
+                    duplicates_to_rename$.new_itsd_id <- omicsNumberRepeatedIds(duplicates_to_rename[[itsd_name_col]],
+                        c(non_duplicates_itsd$.new_itsd_id, non_itsd_rows[[id_col]]))
+                    if (identical(itsd_name_col, id_col)) omicsWarnNumberedIdsUnmatched(duplicates_to_rename$.new_itsd_id, itsd_regex)
 
                     # Combine and overwrite the main ID column (id_col)
                     processed_itsd_rows_temp <- dplyr::bind_rows(non_duplicates_itsd, duplicates_to_rename) %>%
                         dplyr::mutate(!!rlang::sym(id_col) := .data$.new_itsd_id) %>% # Overwrite id_col (e.g. database_identifier)
-                        dplyr::select(-.data$.new_itsd_id, -.data$rank_suffix, -.data$avg_intensity) # Clean up temp columns
+                        dplyr::select(-.data$.new_itsd_id, -.data$avg_intensity) # Clean up temp columns
                 } else {
                     message("No duplicate descriptive ITSD names found.")
                     # Just overwrite id_col with the specific name if no duplicates
                     processed_itsd_rows_temp <- itsd_rows_intensity %>% # Use the one with intensity calculated
-                        dplyr::mutate(!!rlang::sym(id_col) := !!rlang::sym(specific_name_col)) %>% # Overwrite id_col
+                        dplyr::mutate(!!rlang::sym(id_col) := !!rlang::sym(itsd_name_col)) %>% # Overwrite id_col
                         dplyr::select(-.data$avg_intensity) # Clean up temp col
                 }
 
@@ -402,7 +413,8 @@ setMethod("resolveDuplicateFeatures",
                         # KIT-258: the most measured row, then the highest mean, then the first
                         keepDuplicateResolutionRow() %>%
                         dplyr::ungroup() %>%
-                        dplyr::select(-.data$avg_intensity, -"n_measured", -"avg_measured")
+                        dplyr::select(-.data$avg_intensity, -"n_measured", -"avg_measured") %>%
+                        omicsArrangeById(id_col, c(non_itsd_rows[[id_col]], itsd_rows[[id_col]]))
 
                     rows_removed_non_itsd <- nrow(non_itsd_rows) - nrow(processed_non_itsd_rows)
                     if (rows_removed_non_itsd > 0) {
@@ -722,6 +734,12 @@ setMethod(
             if (is.null(correlation_results_raw)) {
                 # If calculation failed earlier, correlation_results_raw is NULL
                 return(NULL)
+            } else if (omicsDesignDeclaresRoles(theObject@design_matrix)) {
+                # VAL-1253: the marks say which samples are pooled or QC; no group name is read.
+                marked <- omicsExcludedRuns(theObject@design_matrix, sample_id_col_name)
+                correlation_results_filtered <- correlation_results_raw[
+                    !correlation_results_raw[[run_id_col_x]] %in% marked &
+                    !correlation_results_raw[[run_id_col_y]] %in% marked, ]
             } else if (!is.null(tech_rep_remove_regex_final) && tech_rep_remove_regex_final != "") {
                 # Ensure the replicate group column exists in the result before filtering
                 if (replicate_group_column_name %in% colnames(correlation_results_raw)) {
@@ -800,10 +818,10 @@ setMethod(
             if (!is.finite(min_cor)) min_cor <- 0
 
             # Use finer breaks than the protein version's 0.001 step, for visibility.
-            # KIT-259 (A3): the axis and the bins extend below 0 to the lowest correlation; they were [0, 1], which
-            # dropped a negative correlation without a word. For correlations at or above 0 they are as before.
-            lower <- min(0, floor(min_cor * 10) / 10)
-            hist_breaks <- seq(lower, 1, 0.01)
+            # G3-27 (KIT-259 A3 kept: a negative correlation is shown): the axis and the 100 bins start at the lowest
+            # correlation, which the figure also states.
+            lower <- min(floor(min_cor * 100) / 100, 0.99)
+            hist_breaks <- seq(lower, 1, length.out = 101)
             # KIT-259 (A3): the pairs with no correlation are counted in a subtitle (none: no subtitle, as before).
             missing_pairs <- sum(is.na(correlation_vec$pearson_correlation))
 
@@ -816,11 +834,12 @@ setMethod(
                         # Set x-axis limits and breaks
                         # KIT-259 second correction (VAL-287; AUDIT-KIT-259-impl I02): rounded below 0, so that the tick at 0
                         # is 0 (seq() gives 5.6e-17 from -0.3, -0.6 or -0.7, and every label then printed in scientific form).
-                        scale_x_continuous(limits = c(lower, 1), breaks = if (lower < 0) round(seq(lower, 1, 0.1), 1) else seq(lower, 1, 0.1), expand = c(0, 0)) +
+                        scale_x_continuous(limits = c(lower, 1), expand = c(0, 0)) +
                         # # Set fixed y-axis scale, similar to protein version
                         # scale_y_continuous(breaks = seq(0, 4, 1), limits = c(0, 4), expand = c(0, 0)) +
                         xlab("Pearson Correlation") +
                         ylab("Counts") +
+                        ggplot2::labs(caption = sprintf("Lowest correlation: %.3f.", min_cor)) +
                         # ggtitle(paste(assay_name)) +
                         theme_bw() +
                         theme(
@@ -955,6 +974,7 @@ resolveMetabDuplicateAssayData <- function(
     , resolveDuplicateFeaturesByIntensityFn = resolveDuplicateFeaturesByIntensity
     , logWarnFn = logger::log_warn
     , designSamples = NULL
+    , annotationCol = NULL
 ) {
     statsList <- list()
 
@@ -977,7 +997,7 @@ resolveMetabDuplicateAssayData <- function(
         }
 
         if (!is.null(designSamples)) {
-            input <- omicsDuplicateResolutionInput(assayData, sampleCols, designSamples, metaboliteIdCol, assayName)
+            input <- omicsDuplicateResolutionInput(assayData, sampleCols, designSamples, metaboliteIdCol, assayName, annotationCol)
             assayData <- input$table
             sampleCols <- input$columns
         }

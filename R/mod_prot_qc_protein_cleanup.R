@@ -36,6 +36,7 @@ mod_prot_qc_protein_cleanup_ui <- function(id) {
         shiny::wellPanel(
           shiny::h4("Best Protein Accession Selection"),
           shiny::p("Choose the best protein accession for ambiguous mappings using FASTA metadata."),
+          shiny::p("Rows that name only one protein stay as they are, except that isoforms of the same protein are merged."),
           shiny::hr(),
           
           shiny::textInput(ns("delimiter"), 
@@ -69,7 +70,7 @@ mod_prot_qc_protein_cleanup_ui <- function(id) {
             selected = "mean",
             width = "100%"
           ),
-          shiny::helpText("Method for combining duplicate protein measurements (S4 default: mean)"),
+          shiny::helpText("How rows of one protein are combined (default: mean). 'sum' adds the values on the original scale and takes log2 again."),
           
           shiny::hr(),
           shiny::div(

@@ -122,8 +122,29 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         config_list <- config_list[!seq_along(config_list) %in% which(names(config_list) %in% limpa)]
     }
     recorded <- c(s4_params, config_list)
-    s4_params <- studyParameterUsedValues(s4_params, recorded)
-    config_list <- studyParameterUsedValues(config_list, recorded)
+    limpa_method <- studyParameterRecordOutcome(analysis_record, "protein_between_sample_normalisation", "norm_method")
+    s4_params <- studyParameterUsedValues(s4_params, recorded, limpa_method)
+    config_list <- studyParameterUsedValues(config_list, recorded, limpa_method)
+
+    # Every formula printed is the one the analysis record says was fitted: the settings the object and the
+    # configuration carry can be the design's, edited since on the analysis page. Local copies only.
+    # Transcriptomics' record holds the fitted formula with the fitted model, not among the settings.
+    fitted <- if (identical(omic_type, "transcriptomics")) {
+        as.character(unlist(analysis_record$analyses$differential_abundance$model$formula_used))
+    } else studyParameterFittedFormula(analysis_record)
+    # Transcriptomics fits the omic's own model: with no analysis yet, a formula typed in an older project is not
+    # printed at all.
+    if (identical(omic_type, "transcriptomics") && !omicsDesignScalarString(fitted)) {
+        for (name in c("deAnalysisParameters", "daAnalysisUI", "differentialAbundanceAnalysis",
+            "differentialAbundanceAnalysisHelper")) {
+            if (!is.null(s4_params[[name]]$formula_string)) s4_params[[name]]$formula_string <- NULL
+            if (!is.null(config_list[[name]]$formula_string)) config_list[[name]]$formula_string <- NULL
+        }
+    }
+    if (omicsDesignScalarString(fitted)) {
+        s4_params <- setStudyParameterFormula(s4_params, fitted)
+        config_list <- setStudyParameterFormula(config_list, fitted)
+    }
 
     # Extract RUV optimization results from workflow_data if available
     ruv_optimization_result <- NULL
@@ -324,7 +345,10 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             itsd_lines <- c(
                 "ITSD Normalization:",
                 "-------------------",
-                paste("* Applied:", ifelse(isTRUE(itsd$applied), "Yes", "No"))
+                paste("* Applied:", ifelse(isTRUE(itsd$applied), "Yes", "No")),
+                # G1-16: the count per assay, also where it is 0 and nothing was applied. It stands before the features
+                # list, which the report parsers read as a section of its own.
+                if (!is.null(itsd$used_per_assay)) paste("* Standards Used Per Assay:", itsd$used_per_assay)
             )
 
             if (isTRUE(itsd$applied)) {
@@ -333,7 +357,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     paste("* Method Type:", itsd$method_type %||% "N/A"),
                     paste("* Aggregation:", itsd$aggregation %||% "N/A"),
                     paste("* Pattern Columns:", itsd$pattern_columns %||% "N/A"),
-                    paste("* ITSD Removed After Normalization:", ifelse(isTRUE(itsd$removed_after_norm), "Yes", "No"))
+                    paste("* ITSD Removed After Normalization:", if (isTRUE(itsd$removed_after_norm)) "Yes" else if (isFALSE(itsd$removed_after_norm)) "No" else "Not recorded")
                 )
                 if (!is.null(itsd$timestamp) && !is.na(itsd$timestamp)) {
                     itsd_lines <- c(itsd_lines, paste("* Timestamp:", itsd$timestamp))
@@ -533,7 +557,10 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             itsd_lines <- c(
                 "ITSD Normalization:",
                 "-------------------",
-                paste("* Applied:", ifelse(isTRUE(itsd$applied), "Yes", "No"))
+                paste("* Applied:", ifelse(isTRUE(itsd$applied), "Yes", "No")),
+                # G1-16: the count per assay, also where it is 0 and nothing was applied. It stands before the features
+                # list, which the report parsers read as a section of its own.
+                if (!is.null(itsd$used_per_assay)) paste("* Standards Used Per Assay:", itsd$used_per_assay)
             )
 
             if (isTRUE(itsd$applied)) {
@@ -542,7 +569,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     paste("* Method Type:", itsd$method_type %||% "N/A"),
                     paste("* Aggregation:", itsd$aggregation %||% "N/A"),
                     paste("* Pattern Columns:", itsd$pattern_columns %||% "N/A"),
-                    paste("* ITSD Removed After Normalization:", ifelse(isTRUE(itsd$removed_after_norm), "Yes", "No"))
+                    paste("* ITSD Removed After Normalization:", if (isTRUE(itsd$removed_after_norm)) "Yes" else if (isFALSE(itsd$removed_after_norm)) "No" else "Not recorded")
                 )
                 if (!is.null(itsd$timestamp) && !is.na(itsd$timestamp)) {
                     itsd_lines <- c(itsd_lines, paste("* Timestamp:", itsd$timestamp))
@@ -1057,6 +1084,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
                     parameter$provenance, studyParameterRecordValueText(parameter, step$order)))
             for (parameter in step$parameters) record_lines <- c(record_lines, sprintf("  %s [%s] = %s", parameter$name,
                 parameter$provenance, studyParameterRecordValueText(parameter, step$order)))
+            if (!is.null(step$outcomes$replicate_min_groups)) record_lines <- c(record_lines, sprintf(
+                "  replicate_min_groups [used] = %s", unlist(step$outcomes$replicate_min_groups)))
             record_lines <- c(record_lines, "")
         }
         for (name in names(analysis_record$analyses)) {
@@ -1070,6 +1099,12 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         }
         output_lines <- c(output_lines, record_lines)
     }
+
+    # VAL-1253: the pooled and QC samples the design marks and the blank and empty samples it removed.
+    roleNote <- if (!is.null(workflow_data)) {
+        omicsSavedSampleRoleNote(shiny::isolate(workflow_data$design_matrix), shiny::isolate(workflow_data$config_list), omic_type)
+    }
+    if (!is.null(roleNote)) output_lines <- c(output_lines, "", "Sample types:", "-------------", roleNote)
 
     # Add contrasts information
     cat("WORKFLOW ARGS: Processing contrasts information\n")
@@ -1112,6 +1147,26 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             stop("Failed to write study parameters file: ", e$message)
         }
     )
+}
+
+#' The formula of the analysis record's differential analysis, or NULL.
+#' @noRd
+studyParameterFittedFormula <- function(analysis_record) {
+    parameters <- analysis_record$analyses$differential_abundance$parameters
+    parameter <- Find(function(entry) identical(entry$name, "formula"), parameters)
+    formula <- decodeWorkflowRecordValue(parameter$value)
+    if (omicsDesignScalarString(formula)) formula
+}
+
+#' The parameter sections with `formula` in every differential-analysis `formula_string`; unchanged when NULL.
+#' @noRd
+setStudyParameterFormula <- function(sections, formula) {
+    if (is.null(formula)) return(sections)
+    for (name in intersect(names(sections), c("deAnalysisParameters", "daAnalysisUI", "differentialAbundanceAnalysis",
+        "differentialAbundanceAnalysisHelper"))) {
+        if (!is.null(sections[[name]]$formula_string)) sections[[name]]$formula_string <- formula
+    }
+    sections
 }
 
 #' The value text of one analysis-record parameter in study_parameters.txt (KIT-213, VAL-169 (1)). A parameter that

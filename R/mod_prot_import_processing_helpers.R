@@ -12,7 +12,7 @@ buildProtImportProcessingModal <- function(ns, initialStatus = "Initializing..."
           )
         , shiny::tags$div(
             id = ns("processing_status_text")
-            , style = "font-size: 16px; color: #333;"
+            , role = "status", style = "font-size: 16px;"
             , initialStatus
           )
         , shiny::tags$div(
@@ -46,6 +46,8 @@ importProtImportDataByFormat <- function(
     , importPdTmt = importProteomeDiscovererTMTData
     , logError = logger::log_error
     , psmRollup = NULL
+    , unreadChannels = NULL
+    , repeatedPlexes = NULL
 ) {
   # KIT-102 P2: the reading is the core's importProteomicsData; this GUI-side name maps the inputs to its options.
   importProteomicsData(
@@ -57,6 +59,8 @@ importProtImportDataByFormat <- function(
         , use_lfq = input$maxquant_use_lfq
         , filter_contaminants = input$maxquant_filter_contaminants
         , psm_rollup = psmRollup
+        , unread_channels = unreadChannels
+        , repeated_plexes = repeatedPlexes
       )
     , readers = list(
         diann = importDiann
@@ -85,7 +89,7 @@ sanitizeProtImportRunNames <- function(
   workflowData <- setDIAOwnedPayload(workflowData, "data_tbl", sanitized$data)
 
   logInfo(sprintf("Sanitized %d unique sample names.", sanitized$count))
-  showNotification("Sample names sanitized for R compatibility.", type = "message")
+  if (!is.null(sanitized$example)) showNotification(protImportSanitizedText(sanitized$example), type = "message")
 
   TRUE
 }
@@ -108,6 +112,8 @@ applyProtImportResultToWorkflow <- function(
         "Please export protein quantities, with one row per protein group and run, and import that file instead."),
       class = "prot_import_peptide_table_unsupported", call = NULL)
   }
+  # B5: before anything of the earlier data is replaced.
+  rememberProtDesignBeforeImport(workflowData)
   manager <- getDIAActiveManager()
   # KIT-020: every format the owner serves (DIA-NN and the protein-level readers) takes the owned path.
   candidate <- inherits(manager, "DIAStateAdapter") && !is.na(workflowTypeForImportFormat(format, dataImportResult$data_type))
@@ -118,7 +124,7 @@ applyProtImportResultToWorkflow <- function(
       table <- sanitized$data
       if (!is.null(sanitized$count)) {
         logInfo(sprintf("Sanitized %d unique sample names.", sanitized$count))
-        showNotification("Sample names sanitized for R compatibility.", type = "message")
+        if (!is.null(sanitized$example)) showNotification(protImportSanitizedText(sanitized$example), type = "message")
       }
       sanitized <- NULL
     }
@@ -149,6 +155,7 @@ applyProtImportResultToWorkflow <- function(
   workflowData$state_manager$setWorkflowType(workflowType)
   workflowData$fasta_file_path <- fastaPath
   endSessionFilledOptions(workflowData)
+  showOmicsDesignDataPending(workflowData, showNotification)
 
   invisible(workflowType)
 }
@@ -198,6 +205,10 @@ finalizeProtImportSetupState <- function(
     n_proteins = summary$n_proteins,
     n_peptides = summary$n_peptides
   )
+  # For the Data Summary: the quantity read (FragPipe, MaxQuant) and the TMT plexes.
+  workflowData$processing_log$setup_import$import_options <- summary$import_options
+  workflowData$processing_log$setup_import$tmt_plexes <- summary$tmt_plexes
+  workflowData$processing_log$setup_import$tmt_unused_plexes <- summary$tmt_unused_plexes
 
   invisible(workflowData$processing_log$setup_import)
 }
@@ -217,6 +228,7 @@ completeProtImportSuccessState <- function(
   # pending). Its notification is not used: the modal closes and the success text shows below, after the log lines.
   # KIT-250: while the organism dialog is open the import is not complete; Confirm completes it.
   waiting <- isTRUE(localData$waiting_for_organism_selection)
+  workflowData$import_stamp <- basename(tempfile("import-")) # G1-36: a new import is work that was not exported
   if (waiting) {
     updated_status <- workflowData$tab_status
     updated_status$setup_import <- "incomplete"
@@ -269,6 +281,7 @@ resetProtImportWorkflowStateOnError <- function(
     , removeModal = shiny::removeModal
     , showNotification = shiny::showNotification
     , messageFn = message
+    , earlierImport = NULL
 ) {
   messageFn("========================================")
   messageFn(sprintf("[mod_prot_import] ERROR: %s", errorMessage))
@@ -278,13 +291,106 @@ resetProtImportWorkflowStateOnError <- function(
   removeModal()
   showNotification(paste("Error:", errorMessage), type = "error", duration = 10)
   # The reason stays on the page (under the Import button) until the next import.
-  localData$import_error <- protImportStoppedText(errorMessage)
+  localData$import_error <- if (is.null(earlierImport)) protImportStoppedText(errorMessage) else
+    protImportEarlierKeptText(errorMessage)
   localData$processing <- FALSE
   # KIT-250: a failed import leaves no organism dialog waiting (removeModal above closed any).
   localData$waiting_for_organism_selection <- FALSE
   localData$organism_unconfirmed <- FALSE
 
+  # A failed second import keeps the project as it was; only a failed first import is cleared.
+  if (!is.null(earlierImport)) {
+    restoreProtImportState(workflowData, localData, earlierImport)
+    return(invisible(shiny::isolate(workflowData$tab_status)))
+  }
   invisible(clearProtImportWorkflowState(workflowData))
+}
+
+#' The text shown when a second import failed.
+#' @noRd
+protImportEarlierKeptText <- function(errorMessage) {
+  paste0("The new file was not imported: ", sub("[[:space:]]*[.]?[[:space:]]*$", "", errorMessage),
+    ". Your earlier import is unchanged.")
+}
+
+#' @noRd
+PROT_IMPORT_EARLIER_KEPT_ORGANISM_TEXT <- paste(
+  "The new file was not imported: no organism was chosen. Your earlier import is unchanged.")
+
+#' Why an organism's taxonomy number cannot be used, or NULL. An empty box is allowed; with 'Mixed species FASTA'
+#' the organism is chosen in the window that follows.
+#' @noRd
+protImportTaxonProblem <- function(taxonId, mixedSpeciesFasta) {
+  if (isTRUE(mixedSpeciesFasta) || length(taxonId) != 1L || is.na(taxonId)) return(NULL)
+  if (taxonId >= 1 && taxonId == round(taxonId)) return(NULL)
+  sprintf("Taxonomy ID %s is not an NCBI taxonomy number. Enter the NCBI taxonomy number, for example 9606 for human.",
+    format(taxonId, scientific = FALSE))
+}
+
+#' Whether the project already holds an import (from a search file or a saved design folder).
+#' @noRd
+protImportHoldsImport <- function(workflowData) {
+  any(vapply(c("data_tbl", "data_cln", "design_matrix"),
+    function(field) !is.null(shiny::isolate(workflowData[[field]])), logical(1)))
+}
+
+#' The bus fields an import writes before it can still fail.
+#' @noRd
+PROT_IMPORT_KEPT_FIELDS <- c("data_tbl", "data_cln", "data_format", "data_type", "column_mapping", "fasta_file_path",
+  "aa_seq_tbl_final", "fasta_metadata", "config_list", "processing_log", "tab_status", "taxon_id", "organism_name",
+  "uniprot_mapping", "uniparc_mapping", "organism_distribution", "mixed_species_analysis", "state_manager")
+
+#' What a failed second import must put back: the bus fields, the state owner's type and record, what the panel keeps,
+#' and the project files an import overwrites.
+#' @noRd
+snapshotProtImportState <- function(workflowData, localData, experimentPaths = NULL) {
+  manager <- shiny::isolate(workflowData$state_manager)
+  owner <- inherits(manager, "DIAStateAdapter")
+  files <- c(
+    if (!is.null(experimentPaths$source_dir)) file.path(experimentPaths$source_dir,
+      c("aa_seq_tbl_final.RDS", "fasta_metadata.RDS", "psm_rollup_counts.tsv")),
+    if (!is.null(experimentPaths$results_dir)) file.path(experimentPaths$results_dir, "cache", "aa_seq_tbl.RDS"))
+  copies <- vapply(files, function(path) {
+    if (!file.exists(path)) return(NA_character_)
+    copy <- tempfile("kept-import-")
+    if (file.copy(path, copy)) copy else NA_character_
+  }, character(1))
+  list(
+    fields = lapply(stats::setNames(nm = PROT_IMPORT_KEPT_FIELDS),
+      function(field) shiny::isolate(workflowData[[field]])),
+    type = tryCatch(manager$workflow_type, error = function(e) NULL),
+    record = if (owner) manager$.context$snapshot,
+    local = lapply(stats::setNames(nm = c("psm_rollup", "organism_distribution", "organism_mapping")),
+      function(field) shiny::isolate(localData[[field]])),
+    files = files, copies = copies
+  )
+}
+
+#' Delete the temporary file copies of a snapshot that is no longer needed.
+#' @noRd
+dropProtImportSnapshotCopies <- function(snapshot) {
+  copies <- snapshot$copies[!is.na(snapshot$copies)]
+  if (length(copies)) unlink(copies)
+  invisible(NULL)
+}
+
+#' @noRd
+restoreProtImportState <- function(workflowData, localData, snapshot) {
+  for (field in PROT_IMPORT_KEPT_FIELDS) workflowData[[field]] <- snapshot$fields[[field]]
+  for (field in names(snapshot$local)) localData[[field]] <- snapshot$local[[field]]
+  manager <- shiny::isolate(workflowData$state_manager)
+  if (!is.null(snapshot$record) && !identical(manager$.context$snapshot, snapshot$record)) {
+    publishDIAStateHead(manager$.context, snapshot$record)
+  }
+  if (!is.null(snapshot$type) && !identical(manager$workflow_type, snapshot$type)) {
+    manager$setWorkflowType(snapshot$type)
+  }
+  for (i in seq_along(snapshot$files)) {
+    if (is.na(snapshot$copies[[i]])) unlink(snapshot$files[[i]]) else
+      file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)
+  }
+  dropProtImportSnapshotCopies(snapshot)
+  invisible(workflowData)
 }
 
 #' The workflow fields an import writes, cleared, and `setup_import` written `incomplete`: the error path's
@@ -292,6 +398,7 @@ resetProtImportWorkflowStateOnError <- function(
 #' @return The new statuses, invisibly.
 #' @noRd
 clearProtImportWorkflowState <- function(workflowData) {
+  clearOmicsDesignDataPending()
   workflowData$data_tbl <- NULL
   workflowData$data_format <- NULL
   workflowData$data_type <- NULL

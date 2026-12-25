@@ -170,9 +170,45 @@ workflowOmicsVolcanoPageFactory <- function(binding, runner, manager) {
         if (is.null(entry)) return(shiny::div(class = "alert alert-info", style = "margin: 20px;", "Preparing the interactive plot..."))
         if (!is.null(entry$message)) stop(entry$message, call. = FALSE)
         if (isTRUE(entry$unavailable)) return(NULL)
-        shiny::tags$iframe(srcdoc = rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, entry$page)$bytes),
+        shiny::tags$iframe(srcdoc = daVolcanoPageDocument(rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, entry$page)$bytes)),
             style = "width:100%;height:820px;border:0;", title = paste("Interactive volcano", selected_contrast))
     }
+}
+
+#' The texts said while a managed step holds the application (DRAFT wording for the owner): a press would be refused.
+#' @noRd
+workflowBusyTexts <- function() list(
+    figures = paste("The Normalization tab is still making its figures. This can take a minute or more. You can run the",
+        "differential analysis when they have finished."),
+    da = "The differential analysis is already running. Its result will appear on this page.",
+    step = "Another step is still running. You can run the differential analysis when it has finished.",
+    press = "Another step is still running, so nothing was done. Press the button again when it has finished.",
+    same = "This step is already running. Its result will appear when it has finished.")
+
+#' The managed step running on this session, of any tab and any omic, or NULL. Every step registers itself
+#' (`installWorkflowManagedStep`); read in a reactive context, the caller follows each step's start and end.
+#' @return `list(label, operation)` or NULL.
+#' @noRd
+workflowSessionRunningStep <- function(session) {
+    data <- if (!is.null(session) && is.environment(session$userData)) session$userData
+    if (is.null(data$workflow_steps_changed)) return(NULL)
+    data$workflow_steps_changed()
+    for (step in data$workflow_steps) {
+        action <- step$active()
+        if (!is.null(action)) return(list(label = step$label, operation = action$operation))
+    }
+    NULL
+}
+
+#' Why the differential analysis cannot be run while `running` (`workflowSessionRunningStep`) holds the application.
+#' @noRd
+workflowDaBusyText <- function(running) {
+    if (is.null(running)) return(NULL)
+    texts <- workflowBusyTexts()
+    operation <- as.character(running$operation %||% "")
+    if (identical(running$label, "DA publication") || grepl("(^|[_-])(da|DA)([_-]|$)", operation)) return(texts$da)
+    if (identical(operation, "normalization-qc-figures") || workflowManagedQuietStale(operation)) return(texts$figures)
+    texts$step
 }
 
 #' The omic's runner on the current session, or NULL when the tab runs in process.
@@ -335,6 +371,46 @@ omicsLog2ReportResult <- function(value, normMethod, addLog, warn) {
     invisible(TRUE)
 }
 
+#' The internal-standard counts per assay as the saved parameters and the report say them (G1-16); NULL for a step that
+#' recorded no per-assay outcome.
+#' @param applied_per_assay,counts_per_assay The step's per-assay fields.
+#' @noRd
+omicsItsdUsedPerAssayText <- function(applied_per_assay, counts_per_assay) {
+    if (!length(applied_per_assay)) return(NULL)
+    paste(vapply(names(applied_per_assay), function(assay) {
+        if (!isTRUE(applied_per_assay[[assay]])) return(sprintf("%s 0 (internal-standard normalisation was not applied)", assay))
+        sprintf("%s %d", assay, as.integer(counts_per_assay[[assay]] %||% 0L))
+    }, character(1)), collapse = "; ")
+}
+
+#' What the normalisation page says, and keeps saying, about the internal standards of the last run (G1-16; DRAFT
+#' wording): one line per assay, and with method None a line per assay that had no standard.
+#' @param itsd The step's `itsd` result element. @param norm_method The run's between-sample method.
+#' @noRd
+omicsItsdPageLines <- function(itsd, norm_method) {
+    assays <- names(itsd$applied_per_assay)
+    applied <- vapply(assays, function(assay) isTRUE(itsd$applied_per_assay[[assay]]), logical(1))
+    lines <- vapply(assays, function(assay) {
+        if (!applied[[assay]]) {
+            return(sprintf("%s: 0 internal standards used. Internal-standard normalisation was not applied to this assay.", assay))
+        }
+        count <- as.integer(itsd$counts_per_assay[[assay]] %||% 0L)
+        rows <- itsd$rows_used[[assay]]
+        words <- if (length(rows$identifier)) omicsItsdRowWords(rows, itsd$id_column)
+        if (count == 1L) {
+            return(sprintf(paste("%s: every sample was scaled to a single internal standard%s, which was then removed from",
+                "the data."), assay, if (length(words)) paste0(", ", words[[1L]]) else ""))
+        }
+        sprintf("%s: %d internal standards used, then removed from the data%s.", assay, count,
+            if (length(words)) paste0(": ", paste(words, collapse = "; ")) else "")
+    }, character(1))
+    if (identical(norm_method, "none") && any(!applied)) {
+        lines <- c(lines, sprintf(paste("%s had no internal standard, so with None its samples are not made comparable.",
+            "Choose Cyclic Loess or Quantile, or tick its standards in 'ITSD Selection', then run again."), assays[!applied]))
+    }
+    unname(lines)
+}
+
 #' What the ITSD step reports after it ran (KIT-242, VAL-242 OD-2 (b), OD-3 (d)), in process and on the worker: one log
 #' line with the count of standards used per assay (0 shown), and, for an assay not normalised to standards or a sample
 #' without standard signal, a log line each and one notification of type "warning". A result made before KIT-242 holds
@@ -359,6 +435,7 @@ omicsItsdReportResult <- function(value, addLog, warn) {
             paste(itsd$columns %||% character(), collapse = "', '")),
         no_pattern_column = "the import named no annotation column in which to look for internal standards",
         no_standard_selected = "no internal standard was selected for it in the ITSD selection table",
+        no_import_pattern = "the import gave no pattern to recognise internal standards by",
         reason)
     notes <- c(
         vapply(names(itsd$not_applied_reason_per_assay), function(assay) sprintf(paste("Internal-standard normalisation was not",
@@ -433,6 +510,7 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
         actions <- c(actions, list(omicsManagedCommit(omicsItsdNormalisationStep(binding, settings$itsd_aggregation, settings$itsd_feature_ids), config,
             function(result) {
                 normData$post_itsd_obj <- result$stateReference
+                normData$itsd_outcome <- list(itsd = result$value$itsd, method = settings$norm_method)
                 addLog("ITSD normalization complete")
                 # KIT-242: standards used per assay, and any assay or sample not normalised to standards; KIT-260: the rows
                 # used, named per assay in the log, and their counts in one notification.
@@ -629,6 +707,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
             current <- NULL
             itsd_run <- runWorkflowOmicsReferenceItsdNormalisation(binding, manager, settings$itsd_aggregation, feature_ids, config)
             normData$post_itsd_obj <- itsd_run$reference
+            normData$itsd_outcome <- list(itsd = itsd_run$value$itsd, method = settings$norm_method)
             addLog("ITSD normalization complete")
             # KIT-242: standards used per assay, and any assay or sample not normalised to standards; KIT-260: the rows used,
             # named per assay in the log, and their counts in one notification.
@@ -808,7 +887,7 @@ reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification
         # M03: lipidomics and metabolomics write their heatmaps with the results; transcriptomics does not (draft wording).
         notify(if (isTRUE(heatmaps)) "DA results saved to disk (tables, volcano plots, heatmaps)" else
             "DA results saved to disk (tables and volcano plots)", type = "message", duration = 5)
-        if (isTRUE(heatmaps_missing)) notify("No heatmap was saved: nothing passes the threshold, or it could not be drawn. The log gives the reason.", type = "warning", duration = NULL)
+        if (isTRUE(heatmaps_missing)) notify("No heatmap was saved: nothing passes the threshold, or it could not be drawn. The log gives the reason.", id = "da_heatmap_missing", type = "warning", duration = NULL)
         return(list(status = "completed", success = TRUE))
     }
     message <- export$message %||% "the export reported no success"

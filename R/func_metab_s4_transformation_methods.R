@@ -334,6 +334,8 @@ setMethod(
         regex_usable <- is.character(itsd_regex) && length(itsd_regex) == 1L && !is.na(itsd_regex) && nzchar(itsd_regex)
         annotation_col <- methods::slot(theObject, "annotation_id_column") # Default ITSD column
 
+        # S-5: with the default columns, an assay without the annotation column is searched in the identifier column.
+        search_id <- is.null(itsd_pattern_columns) && omicsItsdSearchFallsBack()
         # Set default for itsd_pattern_columns if NULL (only relevant for regex mode)
         if (!use_manual_itsd) {
             if (is.null(itsd_pattern_columns)) {
@@ -343,8 +345,8 @@ setMethod(
                 message(sprintf("Using column(s) '%s' to identify ITSDs.", paste(itsd_pattern_columns, collapse = "', '")))
             }
 
-            # Validate regex is available for regex mode
-            if (!regex_usable && !length(flagged)) {
+            # An import with no pattern is "no standards": each assay says so.
+            if (!regex_usable && !length(flagged) && !omicsItsdSearchFallsBack()) {
                 stop("The `internal_standard_regex` slot is empty and no manual itsd_feature_ids provided. Cannot identify ITSDs.")
             }
         }
@@ -437,13 +439,14 @@ setMethod(
             ids_mode <- use_manual_itsd || length(assay_itsd_ids) > 0
             if (!ids_mode) {
                 if (!regex_usable) {
-                    notApplied("no_pattern_column", sprintf(
+                    notApplied(if (length(flagged)) "no_pattern_column" else "no_import_pattern", sprintf(
                         "Assay '%s': No ITSD pattern and no flagged internal standards. Cannot identify ITSDs. Skipping normalization.",
                         assay_index_name))
                     return(assay_tibble)
                 }
-                # Check if *any* of the itsd_pattern_columns exist
-                if (!any(itsd_pattern_columns %in% colnames(assay_tibble))) {
+                searched <- intersect(itsd_pattern_columns, colnames(assay_tibble))
+                if (!length(searched) && search_id) searched <- metabolite_id_col
+                if (!length(searched)) {
                     notApplied("no_pattern_column", sprintf(
                         "Assay '%s': None of the specified ITSD pattern columns ('%s') found. Cannot identify ITSDs. Skipping normalization.",
                         assay_index_name, paste(itsd_pattern_columns, collapse = "', '")
@@ -451,7 +454,7 @@ setMethod(
                     return(assay_tibble)
                 }
                 # Filter itsd_pattern_columns to only those present in the current assay
-                actual_itsd_cols <- intersect(itsd_pattern_columns, colnames(assay_tibble))
+                actual_itsd_cols <- searched
                 if (length(actual_itsd_cols) == 0) { # Should be caught above, but double check
                     notApplied("no_pattern_column", sprintf("Assay '%s': No ITSD identification columns found after checking existence. Skipping normalization.", assay_index_name))
                     return(assay_tibble)
@@ -503,6 +506,8 @@ setMethod(
                     dplyr::mutate(dplyr::across(dplyr::everything(), ~ stringr::str_detect(as.character(.), itsd_regex))) |>
                     # Row is ITSD if pattern matches in *any* of the specified columns
                     purrr::reduce(`|`)
+                # A blank annotation cell matches nothing; left as NA, its row would drop out of both parts below.
+                itsd_rows_logical <- itsd_rows_logical %in% TRUE
 
                 if (!any(itsd_rows_logical, na.rm = TRUE)) {
                     notApplied("no_standard_matched", sprintf(
@@ -603,7 +608,7 @@ setMethod(
                 # Here, we keep them unnormalized as their purpose was the factor calculation.
                 final_assay_tibble <- dplyr::bind_rows(normalized_non_itsd_data, itsd_data) |>
                     # Optional: arrange back by original ID or similar if needed
-                    dplyr::arrange(!!rlang::sym(metabolite_id_col))
+                    omicsArrangeById(metabolite_id_col)
                 message(sprintf("   Kept %d ITSD features (unnormalized) in the output.", n_itsd))
             }
 
@@ -648,6 +653,7 @@ setMethod(
             }
             theObject@args$ITSDNormalization$method_type <- "average_centered"
             theObject@args$ITSDNormalization$itsd_aggregation <- tolower(itsd_aggregation)
+            if (search_id && !use_manual_itsd && all(is.na(itsd_pattern_columns))) itsd_pattern_columns <- metabolite_id_col
             theObject@args$ITSDNormalization$itsd_pattern_columns <- itsd_pattern_columns # Record actual columns used (potentially default)
             theObject@args$ITSDNormalization$removed_itsd <- remove_itsd_after_norm
             theObject@args$ITSDNormalization$timestamp <- Sys.time()

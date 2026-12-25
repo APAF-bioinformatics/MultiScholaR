@@ -68,6 +68,8 @@ report_results_summary_dir    <- current_project_paths$results_summary_dir
 report_qc_figures_dir         <- current_project_paths$qc_figures_dir
 report_publication_figures_dir<- current_project_paths$publication_figures_dir
 report_publication_tables_dir <- current_project_paths$publication_tables_dir
+# Whether this project holds a differential analysis result: without one, nothing is said about a test or a result.
+da_present <- MultiScholaR:::reportHasDa(current_project_paths$source_dir, current_project_paths, params$omic_type)
 
 # Basic validation
 if (!dir.exists(report_source_dir)) stop(glue::glue("Report source directory not found: {report_source_dir}"))
@@ -417,11 +419,12 @@ ExtractStudyParametersNew <- function(study_params) {
     itsd_applied = parse_yes_no(itsd_info$"Applied", NA),
     itsd_method_type = itsd_info$"Method Type" %||% NA,
     itsd_aggregation = itsd_info$"Aggregation" %||% NA,
-    itsd_removed = parse_yes_no(itsd_info$"ITSD Removed After Normalization", FALSE),
+    itsd_removed = switch(tolower(trimws(itsd_info$"ITSD Removed After Normalization" %||% "")), yes = TRUE, no = FALSE, NA),
     itsd_features_per_assay = itsd_info$"ITSD Features Per Assay" %||% NA,
     # KIT-260 (OD-3 (a)): the note the study-parameters file carries when the stored pattern matched names through
     # the alternatives the corrected MS-DIAL default removed.
     itsd_note = itsd_info$"Note" %||% NA,
+    itsd_used_per_assay = itsd_info$"Standards Used Per Assay" %||% NA,
 
     # Log Transformation
     log_transform_applied = parse_yes_no(log_transform_info$"Applied", NA),
@@ -458,7 +461,7 @@ ExtractStudyParametersNew <- function(study_params) {
     } else if (!is.null(s4_ruv$ruv_number_k) && !is.na(s4_ruv$ruv_number_k)) {
       as.numeric(s4_ruv$ruv_number_k)
     } else {
-      2
+      NA_real_ # not recorded
     },
 
     # DE Analysis S4 parameters
@@ -476,7 +479,7 @@ ExtractStudyParametersNew <- function(study_params) {
     ui_enrichment_up_lfc = if(is.null(ui_enrich$up_log2fc_cutoff) || is.na(ui_enrich$up_log2fc_cutoff)) 0 else as.numeric(ui_enrich$up_log2fc_cutoff),
     ui_enrichment_down_lfc = if(is.null(ui_enrich$down_log2fc_cutoff) || is.na(ui_enrich$down_log2fc_cutoff)) 0 else as.numeric(ui_enrich$down_log2fc_cutoff),
     ui_enrichment_q_value_cutoff = suppressWarnings(as.numeric(ui_enrich$q_value_cutoff %||% NA)),
-    ui_enrichment_database_source = ui_enrich$database_source %||% "KEGG",
+    ui_enrichment_database_source = ui_enrich$database_source %||% NA_character_,
 
     # Contrasts
     contrasts = contrasts
@@ -518,11 +521,13 @@ FormatMethodDetails <- function(numbers) {
   itsd_text <- if (isTRUE(numbers$itsd_applied)) {
     itsd_method <- MultiScholaR:::reportValue(numbers$itsd_method_type)
     itsd_agg <- MultiScholaR:::reportValue(numbers$itsd_aggregation)
-    itsd_removed_val <- numbers$itsd_removed %||% FALSE
+    itsd_removed_val <- numbers$itsd_removed %||% NA
     removal_text <- if (isTRUE(itsd_removed_val)) {
       "Internal standard features were removed after normalisation."
-    } else {
+    } else if (isFALSE(itsd_removed_val)) {
       "Internal standard features were retained in the dataset."
+    } else {
+      "Whether internal standard features were removed is not recorded."
     }
 
     # Check for per-assay ITSD feature information
@@ -551,6 +556,9 @@ FormatMethodDetails <- function(numbers) {
   } else {
     "Internal standard normalisation was not applied."
   }
+  if (!is.null(numbers$itsd_used_per_assay) && !is.na(numbers$itsd_used_per_assay)) {
+    itsd_text <- paste0(itsd_text, " Internal standards used per assay: ", numbers$itsd_used_per_assay, ".")
+  }
 
   # Multi-assay text
   assay_text <- if (is.na(num_assays)) {
@@ -560,10 +568,10 @@ FormatMethodDetails <- function(numbers) {
       "The dataset contains {num_assays} assays: {assay_names}. ",
       # KIT-236 (D6, I09): what is done per assay; there is no integration step. Not "removed from every assay": a
       # sample the correlation filter sets missing in one assay stays in the others (KIT-255).
-      "Each assay was processed and tested for differential abundance separately; ",
-      if (is.null(numbers$report_facts$failures)) "the results of the {num_assays} assays are reported together." else
+      if (!get0("da_present", ifnotfound = TRUE)) "Each assay was processed separately." else paste0("Each assay was processed and tested for differential abundance separately; ",
+      if (is.null(numbers$report_facts$failures)) sprintf("the results of the %s assays are reported together.", num_assays) else
         paste("the results are reported together for the assays and comparisons where the test could be computed",
-          "(see Differential Abundance Analysis).")
+          "(see Differential Abundance Analysis)."))
     )
   } else {
     glue::glue("The dataset contains a single assay: {assay_names}.")
@@ -749,6 +757,16 @@ variation across samples.")
   qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
   filtering_text <- paste(MultiScholaR:::reportOmicsIntensityText(qc, "metab", "metabolites", "metabolite"),
     MultiScholaR:::reportOmicsDuplicateText(qc, "metab", "metabolite"))
+  # Without the record which checks were run is not known.
+  checks_text <- if (isTRUE(numbers$record_missing)) "Which batch-effect checks were run is not recorded for this analysis." else
+    paste0("At each stage of data normalisation, samples were checked for batch effects using:
+• Principal component analysis (PCA) to visualise sample clustering
+• Box plots of the samples' scores on the first two principal components of every metabolite with at least two values, a separate analysis from the PCA panels, which use the tenth of the metabolites with the largest ratio of standard deviation to mean
+• Relative log-expression (RLE) plots to detect systematic biases
+• Pearson correlation matrices to evaluate replicate consistency
+
+Per-Assay Quality Metrics
+Per-assay quality control: the quality-control figures were drawn separately for each assay.", same_samples_text, "")
   correlation_text <- MultiScholaR:::reportOmicsCorrelationText(qc, "metab")
   normalisation_removed_text <- MultiScholaR:::reportNormalisationRemovedText(qc,
     c("metab_normalized", "metab_norm_complete"), "normalisation_samples_removed")
@@ -781,14 +799,7 @@ Batch Effect Correction
 {numbers$ruv_design_methods %||% ruv_text}
 
 Quality Control
-At each stage of data normalisation, samples were checked for batch effects using:
-• Principal component analysis (PCA) to visualise sample clustering
-• Box plots of the samples' scores on the first two principal components of every metabolite with at least two values, a separate analysis from the PCA panels, which use the tenth of the metabolites with the largest ratio of standard deviation to mean
-• Relative log-expression (RLE) plots to detect systematic biases
-• Pearson correlation matrices to evaluate replicate consistency
-
-Per-Assay Quality Metrics
-Per-assay quality control: the quality-control figures were drawn separately for each assay.{same_samples_text}
+{checks_text}
 
 {correlation_text}
 
@@ -923,7 +934,7 @@ FormatDEDetails <- function(numbers) {
   # what the record says the DA ran with; the settings only when the record has nothing
   ebayes_trend_val <- numbers$report_facts$ebayes_trend %||% numbers$s4_ebayes_trend %||% NA
   ebayes_robust_val <- numbers$report_facts$ebayes_robust %||% numbers$s4_ebayes_robust %||% NA
-  formula_string_val <- numbers$s4_formula_string %||% NA
+  formula_string_val <- unlist(numbers$report_facts$formula_used %||% numbers$s4_formula_string %||% NA)
 
   # KIT-236 (D20, D21): the fold-change threshold as it was tested (the record's model, else the DA UI block under
   # either name, else the cutoff), and the definition of a significant feature with it.
@@ -963,11 +974,12 @@ FormatDEDetails <- function(numbers) {
   # KIT-236 (I01): under the declared RUV design the uncorrected values were tested with each assay's factors in the
   # model; (I06) the p-values are TREAT's at a fold-change threshold; (I09) a comparison whose test failed is named.
   declared <- numbers$report_facts$ruv_declared
-  declared_none <- !is.null(declared) && identical(declared$design, "none")
   matrix_text <- MultiScholaR:::reportDaMatrixText(declared, numbers$ruv_applied, numbers$normalisation_method,
     per_assay = TRUE)
+  if (MultiScholaR:::reportRecorded(formula_string_val)) formula_string_val <-
+    MultiScholaR:::reportBatchFormula(formula_string_val, declared)
   formula_text <- if (!MultiScholaR:::reportRecorded(formula_string_val)) "that is not recorded" else
-    if (is.null(declared) || declared_none) paste0("'", formula_string_val, "'") else
+    if (!MultiScholaR:::reportRuvFactorsInModel(declared)) paste0("'", formula_string_val, "'") else
       paste0("'", formula_string_val, "' plus each assay's RUV factors")
   pvalue_text <- ReportPvalueClause(treat)
   failure_text <- ReportFailureText(numbers)
@@ -1142,22 +1154,16 @@ ReportRecordFacts <- function(design_matrix, study_params) {
       contrast = vapply(failed, function(x) as.character(x$contrast %||% NA_character_), ""),
       assay = vapply(failed, function(x) as.character(x$assay %||% NA_character_), ""),
       error = vapply(failed, function(x) as.character(x$error %||% ""), ""), stringsAsFactors = FALSE)
-  }
-  # KIT-236 (I01): the declared RUV design (KIT-129) tests the uncorrected values with each assay's factors in the model;
-  # the RUV step's record names the design and the factors per assay.
-  ruv_steps <- Filter(function(step) grepl("(^|_)ruv$", as.character(step$operation %||% "")), steps)
-  if (length(ruv_steps)) {
-    ruv_step <- ruv_steps[[length(ruv_steps)]]
-    design_parameter <- Filter(function(p) identical(p$name, "ruv_design"), ruv_step$parameters)
-    declared <- ruv_step$outcomes$ruv_design %||% (if (length(design_parameter)) decode(design_parameter[[1L]]$value))
-    if (ReportKnown(declared)) {
-      best_k <- ruv_step$outcomes$best_k
-      facts$ruv_declared <- list(design = as.character(declared),
-        k = if (is.list(best_k) && length(best_k) && !is.null(names(best_k))) {
-          unlist(lapply(best_k, function(x) if (is.numeric(x) && length(x) == 1L) x else NA_real_))
-        } else NULL)
+    # one row for a comparison refused alike in several assays
+    refused <- startsWith(facts$failures$error, "The comparison ")
+    if (any(refused)) {
+      once <- stats::aggregate(assay ~ contrast + error, facts$failures[refused, ], paste, collapse = ", ")
+      facts$failures <- rbind(once[names(facts$failures)], facts$failures[!refused, ])
     }
   }
+  # KIT-236 (I01): the declared RUV design and the formula, as the record names the model that ran.
+  facts$ruv_declared <- MultiScholaR:::reportDeclaredRuv(steps, da$model)
+  facts$formula_used <- da$model$formula_used
   # Internal standards: the assays the file lists under 'ITSD Features Per Assay' (KIT-235's parser returns the block
   # as a section of its own).
   itsd_block <- study_params[["ITSD Features Per Assay"]] %||% study_params[["ITSD Normalization"]][["ITSD Features Per Assay"]]
@@ -1240,6 +1246,7 @@ ReportTreatSentence <- function(treat) {
 #' The noun the report uses for the deciding adjusted value (KIT-325, VAL-714). It is computed from the record fact, at top
 #' level, so every text function sees it. DRAFT WORDING FOR THE OWNER.
 ReportQNoun <- function(numbers, plural = FALSE) {
+  if (isTRUE(numbers$record_missing)) return(if (plural) "q-values or adjusted p-values" else "q-value or adjusted p-value")
   bh <- any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)
   if (bh) {
     if (plural) "adjusted p-values (Benjamini-Hochberg)" else "adjusted p-value (Benjamini-Hochberg)"
@@ -1262,6 +1269,7 @@ ReportSignificanceSentence <- function(treat, q_value, features, q_noun = "q-val
 
 #' The false discovery rate sentence (D11): per comparison where the record names the method, else the rule
 ReportFdrSentence <- function(numbers) {
+  if (isTRUE(numbers$record_missing)) return("How the false discovery rate was estimated is not recorded for this analysis.")
   facts <- numbers$report_facts
   fdr <- facts$fdr
   if (is.null(fdr) || !nrow(fdr)) {
@@ -1449,11 +1457,13 @@ AnalyzeSamples <- function(design_matrix, study_params) {
     final_numbers$report_facts <- tryCatch(ReportRecordFacts(design_matrix, study_params), error = function(e) list())
     # KIT-129 sixth pass item 6: a new RUV design's methods sentence, from the study parameters' section
     # "Unwanted variation (RUV)" (absent for today's design, whose text is unchanged)
-    ruv_design_methods <- safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL)
-    if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- ruv_design_methods
+    ruv_design_methods <- MultiScholaR:::reportRuvDesignMethods(get0("report_source_dir", ifnotfound = NULL),
+      safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL))
+    if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- if (get0("da_present", ifnotfound = TRUE)) ruv_design_methods else
+      MultiScholaR:::reportRuvDesignWithoutDa(ruv_design_methods)
     # KIT-341: the methods sentence for the samples the analyst removed (absent when none)
     sample_removal_methods <- safe_extract(study_params, c("Sample removal", "Methods text"), NULL)
-    if (is.character(sample_removal_methods) && length(sample_removal_methods) == 1L && nzchar(sample_removal_methods)) final_numbers$sample_removal_methods <- sample_removal_methods
+    if (!isTRUE(params_extracted$record_complete) && is.character(sample_removal_methods) && length(sample_removal_methods) == 1L && nzchar(sample_removal_methods)) final_numbers$sample_removal_methods <- sample_removal_methods
 
     list( numbers = final_numbers, table = group_summary )
   }, error = function(e) {
@@ -1584,6 +1594,12 @@ Main <- function() {
     table = analysis_results$table,
     numbers = analysis_results$numbers
   )
+  # No differential analysis result (refused, never run, or removed by a new import, an undo or a new normalisation).
+  if (!get0("da_present", ifnotfound = TRUE)) {
+    report_content$content$de_details <- MultiScholaR:::reportNoDaText(current_project_paths$source_dir)
+    report_content$content$de_summary <- ""
+    report_content$content$pathway_enrichment <- ""
+  }
   return(report_content)
 }
 
@@ -1610,6 +1626,19 @@ results_data <- tryCatch({
 
 # Method Details
 
+```{r left-out-sample-types, echo = FALSE, results = "asis"}
+# VAL-1257: what pooled and QC samples are left out of, as study_parameters.txt says it; nothing without marked samples.
+sample_type_file <- file.path(report_source_dir, "study_parameters.txt")
+sample_type_lines <- if (file.exists(sample_type_file)) readLines(sample_type_file, warn = FALSE) else character()
+sample_type_start <- match("Sample types:", sample_type_lines)
+if (!is.na(sample_type_start)) {
+    sample_type_block <- sample_type_lines[-seq_len(sample_type_start + 1L)]
+    sample_type_end <- which(!nzchar(sample_type_block))
+    if (length(sample_type_end)) sample_type_block <- sample_type_block[seq_len(sample_type_end[[1L]] - 1L)]
+    cat(paste(sample_type_block, collapse = " "), "\n\n")
+}
+```
+
 `r results_data$content$method_details`
 
 # Results
@@ -1633,7 +1662,7 @@ knitr::include_graphics(file.path(report_qc_figures_dir, paste0(params$omic_type
 
 `r results_data$content$de_summary`
 
-```{r NumSigDE_Plot, echo=FALSE, eval=length(ReportImages("report_publication_figures_dir", "NumSigDeMolecules")) > 0, out.width="100%", fig.align='center'}
+```{r NumSigDE_Plot, echo=FALSE, eval=get0("da_present", ifnotfound = TRUE) && length(ReportImages("report_publication_figures_dir", "NumSigDeMolecules")) > 0, out.width="100%", fig.align='center'}
 # KIT-236 (F4, D16): drawn only when the folder holds an image; no warning line is printed in the report.
 all_sig_files <- file.path(report_publication_figures_dir, "NumSigDeMolecules",
   ReportImages("report_publication_figures_dir", "NumSigDeMolecules"))
@@ -1642,17 +1671,17 @@ if (length(sig_plot_file) == 0) sig_plot_file <- all_sig_files
 knitr::include_graphics(sig_plot_file[1])
 ```
 
-```{r NumSigDE Caption, echo=FALSE, eval=length(ReportImages("report_publication_figures_dir", "NumSigDeMolecules")) > 0, results='asis'}
+```{r NumSigDE Caption, echo=FALSE, eval=get0("da_present", ifnotfound = TRUE) && length(ReportImages("report_publication_figures_dir", "NumSigDeMolecules")) > 0, results='asis'}
 cat("*Figure 2: Number of significant differentially abundant metabolites for each comparison.*\n\n")
 ```
 
-```{r grid_layout, echo=FALSE, eval=length(ReportImages("report_publication_figures_dir", "Volcano_Plots")) > 0, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
+```{r grid_layout, echo=FALSE, eval=get0("da_present", ifnotfound = TRUE) && length(ReportImages("report_publication_figures_dir", "Volcano_Plots")) > 0, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}
 # KIT-236 (F2, D16): drawn only when the folder holds an image; no warning line is printed in the report.
 knitr::include_graphics(sort(file.path(report_publication_figures_dir, "Volcano_Plots",
   ReportImages("report_publication_figures_dir", "Volcano_Plots"))))
 ```
 
-```{r Volcano Plot Caption, echo=FALSE, eval=length(ReportImages("report_publication_figures_dir", "Volcano_Plots")) > 0, results='asis'}
+```{r Volcano Plot Caption, echo=FALSE, eval=get0("da_present", ifnotfound = TRUE) && length(ReportImages("report_publication_figures_dir", "Volcano_Plots")) > 0, results='asis'}
 cat("*Figure 3: Volcano plots of differentially abundant metabolites in alphabetical order.*\n\n")
 ```
 
@@ -1668,9 +1697,11 @@ cat("*Figure 3: Volcano plots of differentially abundant metabolites in alphabet
 # KIT-219 (VAL-187; the proteomics reports' rule, KIT-055): this application has no enrichment analysis for this omic, so
 # the section is printed only when the publication folder holds an enrichment file.
 enrichment_plots_dir <- file.path(report_publication_figures_dir, "Enrichment_Plots")
-enrichment_ran <- dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
+enrichment_ran <- get0("da_present", ifnotfound = TRUE) && dir.exists(enrichment_plots_dir) && length(list.files(enrichment_plots_dir, recursive = TRUE)) > 0
+if (get0("da_present", ifnotfound = TRUE)) {
 cat("# Pathway Enrichment Analysis\n\n")
 if (enrichment_ran) cat(results_data$content$pathway_enrichment, "\n\n") else cat("No enrichment analysis was run for this project.\n\n")
+}
 ```
 
 ```{r Enrichment Plots, echo=FALSE, eval=enrichment_ran, out.width="49%", out.height="49%", fig.align='center', fig.ncol=2, fig.show='hold'}

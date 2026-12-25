@@ -333,6 +333,7 @@ omicDaNothingPassesText <- function(results, contrast, assay, show, q, lfc, colu
     if (is.null(results) || !nrow(results) || !isTRUE(show %in% c("significant", "up", "down"))) return(NULL)
     if (!isTRUE(assay %in% c("All", "Combined"))) results <- omicDaFilterRows(results, contrast, assay, "all_or_combined") else
         results <- omicDaFilterRows(results, contrast, NULL, "all_or_combined")
+    if (!length(q) || is.na(q)) return(sprintf("The threshold box is empty. Enter a threshold to see which %s pass.", noun))
     passes <- which(results[[columns$significance]] < q)
     if (show == "up") passes <- passes[which(results[[columns$fold_change]][passes] > lfc)]
     if (show == "down") passes <- passes[which(results[[columns$fold_change]][passes] < -lfc)]
@@ -371,15 +372,18 @@ omicDaSummaryText <- function(daResults, selectedContrast, selectedAssay, daQVal
         } else untested & results[[id_column]] %in% unlist(ruv_ids, use.names = FALSE)
     }
     paste(c(sprintf("Total %s: %d", summary$noun, total),
-        sprintf("Significant (%s < %.3f): %d (%.1f%%)", summary$significance_label, counted_at, sig, 100 * sig / max(total, 1)),
+        sprintf("Significant (%s < %s): %d (%.1f%%)", summary$significance_label, daThresholdText(counted_at), sig, 100 * sig / max(total, 1)),
         sprintf("  Up-regulated: %d", sum(results$significant == "Up", na.rm = TRUE)),
         sprintf("  Down-regulated: %d", sum(results$significant == "Down", na.rm = TRUE)),
         if (isTRUE(summary$not_tested)) sprintf("Not tested (no value in a compared group): %d", sum(untested & !by_ruv)),
         if (isTRUE(summary$not_tested) && any(by_ruv)) sprintf("Not tested (RUV could not correct them, because of missing values): %d", sum(by_ruv)),
-        if (!isTRUE(all.equal(counted_at, as.numeric(daQValThresh)))) sprintf(paste("The threshold box (%s < %.3f) differs",
-            "from the threshold the analysis ran at (%s < %.3f); %s use the box."),
-            summary$significance_label, daQValThresh, summary$significance_label, counted_at,
-            boxConsumers)),
+        if (!isTRUE(all.equal(counted_at, as.numeric(daQValThresh)))) {
+            if (!length(daQValThresh) || is.na(daQValThresh)) sprintf(paste("The threshold box is empty; the analysis ran at %s < %s.",
+                "Enter a number in the box for %s."), summary$significance_label, daThresholdText(counted_at), boxConsumers) else
+                sprintf(paste("The threshold box (%s < %s) differs from the threshold the analysis ran at (%s < %s); %s use the box."),
+                    summary$significance_label, daThresholdText(daQValThresh), summary$significance_label, daThresholdText(counted_at),
+                    boxConsumers)
+        }),
         collapse = "\n")
 }
 
@@ -427,6 +431,8 @@ omicDaTableWidget <- function(daResults, selectedContrast, selectedAssay, tableS
     }
     if (nrow(results) == 0) return(NULL)
     total <- nrow(results)
+    # An emptied "Max Rows" box arrives as NA: no limit, instead of an error in place of the table.
+    if (length(tableMaxRows) == 1L && is.na(tableMaxRows)) tableMaxRows <- Inf
     if (total > tableMaxRows) results <- results[seq_len(tableMaxRows), ]
     # KIT-325 (VAL-714): both adjusted columns are shown side by side; `columns$also_show` is the one that did not decide.
     shown <- intersect(c(columns$id, columns$label, "assay", fold, columns$pvalue, significance, columns$also_show, "significant"),
@@ -479,13 +485,27 @@ omicDaVolcanoGlimmaUi <- function(daResultsList, selectedContrast, selectedAssay
         widget <- widgetFactory(da_results_list = daResultsList, selected_contrast = selectedContrast,
             selected_assay = selectedAssay, da_q_val_thresh = daQValThresh)
         if (is.null(widget)) {
-            return(shiny::div(class = "alert alert-warning", "Could not generate Glimma plot. Try the static plot option."))
+            return(shiny::div(class = "alert alert-warning", omicDaNoVolcanoText(daResultsList, selectedContrast, selectedAssay)))
         }
         widget
     }, error = function(e) {
         logger::log_error(sprintf("Glimma error: %s", conditionMessage(e)))
         shiny::div(class = "alert alert-danger", sprintf("Error generating plot: %s", conditionMessage(e)))
     })
+}
+
+#' Why there is no interactive volcano: the assay has no result for the comparison, or the page could not be made.
+#' @noRd
+omicDaNoVolcanoText <- function(daResultsList, selectedContrast, selectedAssay) {
+    long <- Find(is.data.frame, daResultsList[grep("_long$", names(daResultsList))])
+    if (!is.null(long) && all(c("comparison", "assay", "logFC") %in% names(long))) {
+        rows <- omicDaFilterRows(long, selectedContrast, selectedAssay)
+        if (!nrow(omicDaTestedRows(rows)$data)) {
+            return(sprintf("Assay '%s' has no result for %s, so there is nothing to plot. Choose another assay or comparison.",
+                selectedAssay, selectedContrast))
+        }
+    }
+    "Could not generate Glimma plot. Try the static plot option."
 }
 
 #' The heatmap save note (mod_lipid_da_display_helpers.R:103-119 at 2269a45f), once the analysis has run.

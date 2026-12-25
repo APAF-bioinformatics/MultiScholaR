@@ -464,6 +464,11 @@ importFragPipeData <- function(filepath, use_maxlfq = TRUE) {
   }
   
   log_info(sprintf("Found Protein ID column: %s", protein_id_col))
+
+  # A protein table has one row for each protein. A peptide table has several, and failed only when the finished
+  # design was saved.
+  refusal <- protImportRepeatedIdsText(data[[protein_id_col]])
+  if (!is.null(refusal)) rlang::abort(refusal, class = "prot_import_repeated_protein", call = NULL)
   
   # Find all columns ending with "Intensity" (case-insensitive)
   all_intensity_cols <- grep("Intensity$", names(data), value = TRUE, ignore.case = TRUE)
@@ -691,6 +696,43 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
   ))
 }
 
+#' The protein and gene identifier columns of the proteomics tables, under the readers' names.
+#' @noRd
+PROT_ID_COLUMNS <- c("Protein.Group", "Protein.Ids", "Protein.Names", "Genes", "Protein.IDs", "Majority.protein.IDs",
+  "Gene.names", "Protein", "Protein ID", "Gene")
+
+#' Refuse a text file of search results with cells that are not UTF-8. A path that is not such a file (none, Excel,
+#' Parquet, a zip) is left to its reader.
+#' @noRd
+protImportCheckUtf8 <- function(path) {
+  if (!is.character(path) || length(path) != 1L || !file.exists(path) || dir.exists(path) ||
+      grepl("\\.(xlsx|parquet|zip)$", path, ignore.case = TRUE)) {
+    return(invisible(TRUE))
+  }
+  connection <- gzfile(path, "rb")
+  on.exit(close(connection), add = TRUE)
+  valid <- function(bytes) !any(bytes >= as.raw(128L)) || validUTF8(rawToChar(bytes[bytes != as.raw(0L)]))
+  rest <- raw()
+  repeat {
+    chunk <- readBin(connection, "raw", n = 4194304L)
+    bytes <- c(rest, chunk)
+    # Whole lines only, so that no letter is cut in two.
+    ends <- if (length(chunk)) which(bytes == as.raw(10L)) else length(bytes)
+    if (length(ends)) {
+      end <- max(ends)
+      if (!valid(bytes[seq_len(end)])) {
+        stop(sprintf(paste("Some text in %s is not UTF-8 (a letter such as \u00b5 or an accent saved in another",
+          "encoding). Save the file again as UTF-8 and choose it."), basename(path)), call. = FALSE)
+      }
+      rest <- bytes[seq_along(bytes) > end]
+    } else {
+      rest <- bytes
+    }
+    if (!length(chunk)) break
+  }
+  invisible(TRUE)
+}
+
 # ----------------------------------------------------------------------------
 # importProteomicsData
 # ----------------------------------------------------------------------------
@@ -720,7 +762,8 @@ importProteomicsData <- function(
     , logError = logger::log_error
 ) {
   tryCatch({
-    switch(format,
+    protImportCheckUtf8(path)
+    result <- switch(format,
       "diann" = readers$diann(
         filepath = path,
         use_precursor_norm = options$use_precursor_norm %||% TRUE
@@ -738,13 +781,23 @@ importProteomicsData <- function(
         use_lfq = options$use_lfq %||% TRUE,
         filter_contaminants = options$filter_contaminants %||% TRUE
       ),
-      "pd_tmt" = if (is.null(options$psm_rollup)) {
+      "pd_tmt" = if (!is.null(options$repeated_plexes)) {
+        readers$pd_tmt(filepath = path, psm_rollup = options$psm_rollup, unread_channels = options$unread_channels,
+          repeated_plexes = options$repeated_plexes)
+      } else if (!is.null(options$unread_channels)) {
+        readers$pd_tmt(filepath = path, psm_rollup = options$psm_rollup, unread_channels = options$unread_channels)
+      } else if (is.null(options$psm_rollup)) {
         readers$pd_tmt(filepath = path)
       } else {
         readers$pd_tmt(filepath = path, psm_rollup = options$psm_rollup)
       },
       stop("Unsupported format: ", format)
     )
+    # Identifiers are labels: a protein or gene ID column the reader typed as numbers is turned into text once, here.
+    if (is.data.frame(result$data)) {
+      result$data <- omicsIdColumnsAsText(result$data, c(result$column_mapping$protein_col, PROT_ID_COLUMNS))
+    }
+    result
   }, error = function(e) {
     logError(paste("Error in data import function:", e$message))
     stopProtImport("Failed to import data: ", e)

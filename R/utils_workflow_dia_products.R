@@ -176,7 +176,7 @@ styleWorkflowDiaQcPlot <- function(product, style) {
 #' @return Explicit rendered-asset envelope.
 #' @noRd
 renderWorkflowDiaQcProduct <- function(product, style, format, dimensions,
-    dpi = 150, savePlotFn = ggplot2::ggsave) {
+    dpi = 150, savePlotFn = saveFigureFile) {
   if (!format %in% c("png", "pdf") || !is.integer(dimensions) ||
       length(dimensions) != 2L || anyNA(dimensions) || any(dimensions < 1L) ||
       !is.numeric(dpi) || length(dpi) != 1L || !is.finite(dpi) || dpi <= 0) {
@@ -414,6 +414,9 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
             # the value, so that the record and the tab name them (the limpa route's capture).
             removed <- character()
             controls_removed <- NULL
+            # A state saved before identifiers were read as text holds them as numbers, which the later joins refuse.
+            object@protein_quant_table <- omicsIdColumnsAsText(object@protein_quant_table, object@protein_id_column)
+            object@protein_id_table <- omicsIdColumnsAsText(object@protein_id_table, c(object@protein_id_column, PROT_ID_COLUMNS))
             normalized <- withCallingHandlers(normaliseBetweenSamplesFn(object, normalisation_method = parameters$norm_method),
                 omics_normalisation_sample_removed = function(w) {
                     removed <<- unique(c(removed, w$sample))
@@ -430,7 +433,7 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     reason = "the design none: no correction for unwanted variation")), "ruv-none-science", from = normalized_reference)
                 # KIT-314: the batch alone in the model: declared estimable here, carried by the DA as a fixed term.
                 if (batch_only) {
-                    assertProtRuvBatchEstimable(normalized@design_matrix, normalized@group_id)
+                    assertProtRuvBatchEstimable(omicsOrdinaryRows(normalized@design_matrix), normalized@group_id)
                     final_reference <- store$checkpoint(declareProtRuvNoFactors(normalized, list(ruv_design = "batch_in_model",
                         ruv_batch_column = parameters$ruv_batch_column,
                         reason = "the design batch_in_model: the batch is in the model, no factors")), "ruv-none-science",
@@ -524,11 +527,13 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     # seed the count was (or would be) made with.
                     ruv_result$ruv_k_seed <- as.integer(parameters$ruv_k_seed %||% RUV_FACTOR_COUNT_SEED)
                     if (identical(parameters$ruv_k_rule, "user")) {
-                        samples <- as.character(normalized@design_matrix[[normalized@sample_id]])
-                        technical <- resolveProtTechnicalReplicateBlock(normalized@design_matrix, normalized@group_id,
+                        # VAL-1257: the count is made, as the factors are, on the ordinary samples.
+                        estimating <- omicsOrdinaryRows(normalized@design_matrix)
+                        samples <- as.character(estimating[[normalized@sample_id]])
+                        technical <- resolveProtTechnicalReplicateBlock(estimating, normalized@group_id,
                             normalized@technical_replicate_id)
                         beside <- recordRuvFactorCountBesideUserK(as.matrix(normalized@protein_quant_table[, samples, drop = FALSE]),
-                            normalized@design_matrix[[parameters$grouping]], ruv_result$ruv_k_seed,
+                            estimating[[parameters$grouping]], ruv_result$ruv_k_seed,
                             units = if (isTRUE(technical$technical)) technical$block)
                         ruv_result$ruv_k_estimate <- beside$k_estimate
                         ruv_result$ruv_k_estimate_reason <- beside$k_estimate_reason
@@ -543,13 +548,17 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                         corrected <- attachProtRuvModelFactors(corrected, normalized, ruv_model)
                     }
                     # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (decision M27).
-                    ruv_result$ruv_group_association <- ruvGroupAssociationCheck(ruv_model$W, ruvFactorGroups(ruv_model$W,
+                    # VAL-1257: pooled samples are not in the statistic.
+                    warned <- omicsOrdinaryFactors(ruv_model$W, normalized@design_matrix, normalized@sample_id)
+                    ruv_result$ruv_group_association <- ruvGroupAssociationCheck(warned, ruvFactorGroups(warned,
                         normalized@design_matrix, normalized@sample_id, normalized@group_id), "proteomics", parameters$ruv_design,
                         ruv_model$ruv_k_rule, ruv_model$k, ruv_result$ruv_k_estimate %||% NA_integer_)
                     # KIT-313: the joint check under the design first_pass_nulls at the current rule only (VAL-592: the earlier rule
                     # runs no check and records none of its fields); a refusal stops the step before its checkpoint.
                     if (identical(parameters$ruv_design, "first_pass_nulls") && ruvFirstPassCurrent()) {
-                        check <- ruvDesignCorrelationCheck(ruv_model$W, ruvFactorGroups(ruv_model$W, normalized@design_matrix,
+                        # VAL-1257: the factors are tested against the groups of the ordinary samples.
+                        tested <- omicsOrdinaryFactors(ruv_model$W, normalized@design_matrix, normalized@sample_id)
+                        check <- ruvDesignCorrelationCheck(tested, ruvFactorGroups(tested, normalized@design_matrix,
                             normalized@sample_id, normalized@group_id), "proteomics", "RUV-III")
                         ruvSignalDesignCorrelation(check, "proteomics", first_pass_parameters$share %||% NA_real_, ruv_model$k)
                         ruv_result$ruv_first_pass <- ruvFirstPassRecordFields(check, first_pass_parameters$share,
@@ -918,10 +927,10 @@ DIA_QC_STEP_TITLES <- c(protein_s4_initial = "the design step (before quality co
 #' The peptide quality-control steps as the Quality Control tab names them, for `assertQcStepNotApplied`'s refusal
 #' (KIT-279; with `DIA_QC_STEP_TITLES`, draft wording for the owner's pass).
 #' @noRd
-DIA_QC_PEPTIDE_STEP_TITLES <- c(qvalue_filtered = "Q-value Filter", protein_peptide_filtered = "Protein Identification Evidence Filter",
-    precursor_rollup = "Precursor Rollup", intensity_filtered = "Peptide Intensity Filter",
-    sample_filtered = "Sample Quality Filter", replicate_filtered = "Peptide Replicate Filter",
-    imputed = "Missing Value Imputation", log2_matrix = "Log2 Peptide Matrix",
+DIA_QC_PEPTIDE_STEP_TITLES <- c(qvalue_filtered = "Q-Value Filter", protein_peptide_filtered = "Protein Evidence",
+    precursor_rollup = "Precursor Rollup", intensity_filtered = "Intensity Filter",
+    sample_filtered = "Sample Quality", replicate_filtered = "Replicate Filter",
+    imputed = "Imputation", log2_matrix = "Log2 Matrix",
     peptide_accession_cleaned = "Peptide Accession Cleanup")
 
 #' A saved state's bounded record for the lineage checks (KIT-182), or NULL when it is not a readable component
@@ -1311,6 +1320,13 @@ assertDIALimpaDesignationNotNormalised <- function(manager, normData) {
 diaNormalizationRequest <- function(manager, settings, norm_data, grouping) {
     previous <- norm_data$normalization_input_reference
     source <- diaNormalizationSource(manager, norm_data)
+    # A peptide table (the Q-value filter applied after the rollup) is refused before anything is changed.
+    if (usesDIAReferenceStates(manager) && isSavedWorkflowReference(source) &&
+        identical(readDIALineageRecord(manager, source)$class, "PeptideQuantitativeData")) {
+        rlang::abort(paste0("on DIA, \"Run Normalization & RUV\" needs the protein table that IQ Protein Rollup makes, ",
+            "and the current table is still a peptide table. In the Quality Control tab apply the remaining peptide ",
+            "steps and IQ Protein Rollup, then press \"Run Normalization & RUV\" again."), class = "prot_norm_peptide_input")
+    }
     norm_data$normalization_input_reference <- source
     redraw_pre <- FALSE
     if (usesDIAReferenceStates(manager) && isSavedWorkflowReference(source)) {
@@ -1441,8 +1457,7 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
                     "11_RUV_filtered", omic_type, experiment_label, overwrite = TRUE,
                     return_grid = TRUE, project_dirs = directories)
                 workflow$protein_counts$after_ruv_filtering <- final$metadata$proteins
-                norm_data$filtering_summary_text <- sprintf(
-                    "Filtering Summary through Normalization & RUV:\n\n* Pre-normalization proteins: [Previous step]\n* Post-RUV filtering: %d proteins\n* Proteins removed by RUV: [Calculated from difference]\n\nRUV Parameters:\n* Normalization method: %s\n* RUV mode: %s\n* RUV k value: %d\n* Negative control %%: %.1f",
+                norm_data$filtering_summary_text <- protNormRuvFilteringText(norm_spec$components$protein_quant_table$metadata$shape[[1L]],
                     final$metadata$proteins, settings$norm_method, settings$ruv_mode, saved$best_k, saved$percentage)
                 # KIT-259 (B2): a canonical-correlation figure that cannot be drawn is replaced by its placeholder.
                 if (!is.null(saved$ruv_result$best_cancor_plot)) drawProtNormQcFigure(staged$protein_qc_dir,
@@ -1452,6 +1467,8 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
                 # KIT-327: the figure of the RUV factors against the design, beside it
                 drawDiaRuvFactorsDesignFigure(staged$protein_qc_dir, function() diaRuvFactorsDesignValue(manager, saved),
                     omicNormRuvRunTable("proteomics")$texts)
+            } else {
+                norm_data$filtering_summary_text <- protNormNoRemovalText(norm_spec$components$protein_quant_table$metadata$shape[[1L]])
             }
             # KIT-122: on a managed session the worker built the composite from these staged images and saved its files
             # (`saveWorkflowDiaCompositeFigure`); their bytes are written here. Not found saved (no runner, or other
@@ -1819,7 +1836,7 @@ diaRuvFirstPassPValues <- function(object, grouping) {
     if (!is.list(results) || is.null(results$quantified_elist) || !requireNamespace("limpa", quietly = TRUE)) {
         cli::cli_abort("the first-pass test needs limpa and the DPC quantification's owned EList", class = "workflow_execution_invalid")
     }
-    design <- as.data.frame(object@design_matrix)
+    design <- asOmicsDesignLabels(as.data.frame(object@design_matrix))
     rownames(design) <- as.character(design[[object@sample_id]])
     model <- stats::model.matrix(stats::as.formula(paste("~ 0 +", grouping)), design)
     samples <- rownames(model)
@@ -1847,7 +1864,7 @@ diaRuvFirstPassPValues <- function(object, grouping) {
 #' @noRd
 diaRuvSeparationRuleK <- function(object, controls, grouping, components) {
     plot <- ruvCancorFromInput(prepareRuvCancorInput(object, components), object, unname(controls), grouping)
-    curve <- plot$data[plot$data$K <= min(calculateAdaptiveMaxK(nrow(object@design_matrix)), sum(controls) - 1), , drop = FALSE]
+    curve <- plot$data[plot$data$K <= min(calculateAdaptiveMaxK(nrow(omicsOrdinaryRows(object@design_matrix))), sum(controls) - 1), , drop = FALSE]
     of_controls <- curve$featureset == "Control"
     difference <- curve$cc[curve$featureset == "All"] - curve$cc[of_controls]
     best <- which(difference == max(difference, na.rm = TRUE))
@@ -1889,6 +1906,10 @@ computeDiaRuvCovariatesByRule <- function(object, parameters) {
     }
     if (!checkmate::test_choice(grouping, names(design))) invalid("the RUV grouping variable is not a column of the design")
     ids <- as.character(object@protein_quant_table[[object@protein_id_column]])
+    # VAL-1257: controls, k and the limits are decided on the ordinary samples; the factors are then given to every sample.
+    every_sample <- object
+    object <- omicsModelObject(object)
+    design <- object@design_matrix
     samples <- as.character(design[[object@sample_id]])
     # KIT-314: with the batch in the model the second limit is n - rank([groups, batch]) - 1.
     batch_declaration <- if (!is.null(parameters$ruv_batch_column)) assertProtRuvBatchEstimable(design, object@group_id)
@@ -1969,7 +1990,7 @@ computeDiaRuvCovariatesByRule <- function(object, parameters) {
     }
 
     # --- Factors ---
-    factors <- if (identical(k$status, "ok")) computeRuvCovariates(object, k$k, controls, grouping)
+    factors <- if (identical(k$status, "ok")) computeRuvCovariates(every_sample, k$k, controls, grouping)
     list(status = k$status, reason = k$reason, k = k, factors = factors, controls = stats::setNames(controls, ids),
         controls_unmatched = unmatched, sweep = sweep, separation = if (!inherits(separation, "condition")) separation,
         replicate_structure = replicates$structure,
@@ -2010,7 +2031,7 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
         cli::cli_abort("the batch designs run with ruv_batch_column = \"batch\"", class = "workflow_execution_invalid", call = NULL)
     }
     result <- if (identical(parameters$ruv_design, "batch_in_model")) {
-        assertProtRuvBatchEstimable(object@design_matrix, object@group_id)
+        assertProtRuvBatchEstimable(omicsOrdinaryRows(object@design_matrix), object@group_id)
         reason <- "the design batch_in_model: the batch is in the model, no factors"
         list(status = "none", reason = reason, k = list(control_rule = "all_features", k_rule = NA_character_,
             k_estimate = NA_integer_, k_estimate_reason = NA_character_, k_max = NA_integer_, estimate = NULL),
@@ -2024,7 +2045,9 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
     first_pass_check <- NULL
     if (parameters$ruv_control_rule %in% c("first_pass_drop_top_25", RUV_FIRST_PASS_RULE) && ruvFirstPassCurrent()) {
         first_pass_parameters <- ruvFirstPassParameters(parameters, TRUE)
-        first_pass_check <- ruvDesignCorrelationCheck(factors$W, ruvFactorGroups(factors$W, object@design_matrix, object@sample_id,
+        # VAL-1257: the factors are tested against the groups of the ordinary samples.
+        tested <- omicsOrdinaryFactors(factors$W, object@design_matrix, object@sample_id)
+        first_pass_check <- ruvDesignCorrelationCheck(tested, ruvFactorGroups(tested, object@design_matrix, object@sample_id,
             object@group_id), "dia_limpa", "RUV-III")
         ruvSignalDesignCorrelation(first_pass_check, "dia_limpa", first_pass_parameters$share %||% NA_real_,
             if (applied) factors$k else 0L)
@@ -2083,8 +2106,10 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
             k_sweep = k_sweep, controls_unmatched = result$controls_unmatched,
             # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (no threshold validated on this
             # route, decision M27: the value without a verdict).
-            ruv_group_association = ruvGroupAssociationCheck(factors$W, ruvFactorGroups(factors$W, object@design_matrix,
-                object@sample_id, object@group_id), "dia_limpa", NA_character_, result$k$k_rule)),
+            # VAL-1257: pooled samples are not in the statistic.
+            ruv_group_association = ruvGroupAssociationCheck(omicsOrdinaryFactors(factors$W, object@design_matrix, object@sample_id),
+                ruvFactorGroups(omicsOrdinaryFactors(factors$W, object@design_matrix, object@sample_id), object@design_matrix,
+                    object@sample_id, object@group_id), "dia_limpa", NA_character_, result$k$k_rule)),
         # KIT-313 (VAL-592): the name exists only where the check ran; a product that did not run it has no such name
         if (!is.null(first_pass_check)) list(ruv_first_pass = ruvFirstPassRecordFields(first_pass_check, first_pass_parameters$share,
             first_pass_parameters$min, "RUV-III")))
@@ -2343,11 +2368,16 @@ runDIAReferenceCorrelation <- function(workflow, norm_data, paths, threshold,
     withDIAStateScope(manager, function() {
         assertDIAExportReady(manager, allow_action = "correlation")
         source <- diaCorrelationSource(manager, norm_data)
-        # KIT-257 (VAL-250): the earlier results table (either name) goes before anything is computed or committed.
-        removed <- removeProtNormOwnFiles(paths, "correlation")
-        withProtNormRemovedFiles(removed, {
+        # KIT-257 (VAL-250): the earlier results table (either name) goes before anything is committed; a threshold that
+        # would leave no sample is refused first, and then nothing is removed.
+        removed <- NULL
+        remove <- function() if (is.null(removed)) removed <<- removeProtNormOwnFiles(paths, "correlation")
+        tryCatch({
             original <- readDIAStateMetadata(manager, source)$data
-            run <- if (skipped) list(final = source) else computeDIAReferenceCorrelation(manager, source, grouping(), threshold)
+            run <- if (skipped) {
+                remove()
+                list(final = source)
+            } else computeDIAReferenceCorrelation(manager, source, grouping(), threshold, before_selection = remove)
             commit <- diaCorrelationCommit(manager, run$final, threshold, skipped)
             if (!is.null(commit)) {
                 # KIT-248 (VAL-238): the Skip records itself, only when it commits (a second Skip commits nothing and leaves
@@ -2360,6 +2390,10 @@ runDIAReferenceCorrelation <- function(workflow, norm_data, paths, threshold,
             }
             publishDIAReferenceCorrelation(manager, run, workflow, norm_data, paths, threshold, skipped, omic_type,
                 experiment_label, aesthetics)
+        }, error = function(e) {
+            # A failure of the pairs themselves still removes the earlier table, as before.
+            if (!omicsCorrelationRefused(e)) remove()
+            stop(protNormTagRemovedFiles(e, removed))
         })
     })
 }
@@ -2424,12 +2458,30 @@ diaPearsonPairsParameters <- function(grouping) list(group = grouping, tech_rep_
 #' `computeWorkflowDiaPearsonSelectionAction`).
 #' @return `list(pairs, final)`: the pairs product and the selection's checkpoint.
 #' @noRd
-computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold) {
+computeDIAReferenceCorrelation <- function(manager, source, grouping, threshold, before_selection = function() NULL) {
     pairs <- runSavedOperation(manager, diaPearsonPairsOperation(), source, diaPearsonPairsParameters(grouping))
+    diaCorrelationAssertSamples(manager, source, pairs$value, threshold)
+    before_selection()
     selection <- runSavedOperation(manager, diaPearsonSelectionOperation(), source,
         list(pairs = pairs$reference$entity_id, threshold = threshold, correlations = pairs$value),
         dependencies = list(pairs$reference))
     list(pairs = pairs$reference, final = selection$value)
+}
+
+#' Refuse a threshold that would leave no sample, before anything is removed or committed: a sample stays when a pair
+#' of it reaches the threshold, or when it is in no pair (`filterSamplesByProteinCorrelationThresholdHelper`).
+#' @param pairs The sample pairs' correlations.
+#' @noRd
+diaCorrelationAssertSamples <- function(manager, source, pairs, threshold) {
+    data <- readDIAStateMetadata(manager, source)$data
+    samples <- setdiff(as.character(unlist(data$dimensions$columns)), data$slots$protein_id_column)
+    columns <- paste0(data$slots$sample_id %||% "Run", c(".x", ".y"))
+    if (!length(samples) || !all(c(columns, "pearson_correlation") %in% names(pairs))) return(invisible(NULL))
+    passing <- !is.na(pairs$pearson_correlation) & pairs$pearson_correlation >= threshold
+    of <- function(rows) as.character(unlist(lapply(columns, function(column) pairs[[column]][rows]), use.names = FALSE))
+    kept <- union(of(passing), setdiff(samples, of(TRUE)))
+    if (!length(intersect(samples, kept))) omicsCorrelationRefuseEmpty(length(samples), pairs$pearson_correlation, threshold)
+    invisible(NULL)
 }
 
 #' The correlation filter's commit description (KIT-111 D3), shared by the in-process runner and the worker's completion.
@@ -2740,7 +2792,9 @@ diaRuvDiagnosticsRunInputs <- function(manager, source) {
         all_features = isTRUE(rule %in% c("all_features", "groups_all_features", "technical_replicates")),
         estimate = assay$estimate, supplied = supplied, k = k, ruv_values = assay$values, kernel = kernel,
         # D6: the per-factor values the step saved for UVR-070, and whether it ran KIT-313's joint check
-        association_factors = unlist(value$ruv_result[["ruv_group_association"]][["ruv_group_association_factors"]]),
+        # VAL-1257: the recorded values include pooled samples' rows, so with marks they are computed again
+        association_factors = if (!length(omicsExcludedRuns(final_design, object@sample_id)))
+            unlist(value$ruv_result[["ruv_group_association"]][["ruv_group_association_factors"]]),
         first_pass_check = !is.null(value$ruv_result[["ruv_first_pass"]]),
         # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
         batch_in_model = !is.null(object@args$ruvCovariates$ruv_batch_column),

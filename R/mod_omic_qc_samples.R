@@ -57,13 +57,20 @@ omicQcSamplesFlagText <- function(outliers) {
     fence <- outliers$fence
     if (all(is.na(fence))) return("The outlier flag needs at least 4 samples with a correlation; none is flagged.")
     several <- length(fence) > 1L
+    # G3-26: a correlation is never below -1, so such a cutoff can flag nothing.
+    unreachable <- !is.na(fence) & fence < -1
+    where <- if (several) sprintf(" (%s)", paste(names(fence)[unreachable], collapse = ", ")) else ""
+    notice <- if (any(unreachable)) paste0("No sample can be flagged here: the samples differ too much from each other for this check",
+        where, ". Look at the table and the heatmap yourself.")
+    if (all(unreachable[!is.na(fence)]) && !length(outliers$flagged)) return(notice)
     shown <- format(round(fence, 3), nsmall = 3)
     cutoff <- if (several) paste(sprintf("%s %s", names(fence), shown), collapse = "; ") else shown
-    if (!length(outliers$flagged)) return(sprintf("No sample is flagged (cutoff: median correlation %s).", cutoff))
+    if (!length(outliers$flagged)) return(paste(c(sprintf("No sample is flagged (cutoff: median correlation %s).", cutoff),
+        notice), collapse = " "))
     named <- vapply(outliers$flagged, function(sample) if (several) sprintf("%s (in %s)", sample,
         paste(outliers$flagged_assays[[sample]], collapse = ", ")) else sample, "")
-    sprintf("Flagged as possible outliers: %s (median correlation below %s). This is only a flag; nothing is removed unless you choose it.",
-        paste(named, collapse = ", "), cutoff)
+    paste(c(sprintf("Flagged as possible outliers: %s (median correlation below %s). This is only a flag; nothing is removed unless you choose it.",
+        paste(named, collapse = ", "), cutoff), notice), collapse = " ")
 }
 
 #' The removal's result text.
@@ -150,7 +157,9 @@ registerOmicQcSamples <- function(input, output, session, workflow_data, omic_ty
         table <- DT::datatable(shown()$table, rownames = FALSE, options = list(pageLength = 15, scrollX = TRUE), class = "compact stripe")
         flagged <- unique(shown()$table$Flagged[nzchar(shown()$table$Flagged)])
         if (!length(flagged)) return(table)
-        DT::formatStyle(table, "Flagged", target = "row", backgroundColor = DT::styleEqual(flagged, rep("#fff3cd", length(flagged))))
+        # G4-02: dark text on the yellow row in both themes; the cell says "Check".
+        DT::formatStyle(table, "Flagged", target = "row", backgroundColor = DT::styleEqual(flagged, rep("#fff3cd", length(flagged))),
+            color = DT::styleEqual(flagged, rep("#1a1a1a", length(flagged))))
     })
     output$sample_heatmap <- shiny::renderPlot(alt = "Heatmap of the correlation between samples.", {
         shiny::req(shown())

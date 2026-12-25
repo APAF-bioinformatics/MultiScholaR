@@ -191,6 +191,8 @@ collectProtNormExportSessionData <- function(
       current_s4_object@protein_id_column
     ))
   )
+  # Which imported sample each saved name is; absent for a design with no record.
+  session_data$design_renames <- workflowData$design_renames
 
   messageFn("*** EXPORT: Gathered session data successfully ***")
   messageFn(sprintf("*** EXPORT: Final protein count: %d ***", session_data$final_protein_count))
@@ -278,6 +280,8 @@ runProtNormExportSessionWorkflow <- function(
     incProgressFn(0.2, detail = "Packaging committed checkpoints without hydrating history...")
     collected <- collectDIANativeSessionMetadata(workflowData, normData, input)
     collected$metadata$project_identity <- ensureTrxSessionProject(sourceDir)
+    # What a later load compares the project with (the Summary's refresh keeps this export's).
+    collected$metadata$project_inputs <- diaProjectInputFingerprint(sourceDir)
     prepare_outputs <- function(metadata, request) {
       saveProtNormExportMetadataFiles(metadata, sourceDir, messageFn = messageFn, strict = TRUE)
       for (field in c("aa_seq_tbl_final", "uniprot_dat_cln")) {

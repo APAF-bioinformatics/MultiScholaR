@@ -173,6 +173,8 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
     # KIT-312 (ticket 3.3, audit I-03): the design tab's supplied RUV control list is saved with the session (only when
     # there is one, so a session without a list is the list it was).
     if (length(workflowData$ruv_control_list)) session$ruv_control_list <- workflowData$ruv_control_list
+    # Which imported sample each name of the exported design is: only the session's own record is true for its design.
+    if (!is.null(workflowData$design_renames)) session$design_renames <- workflowData$design_renames
     # KIT-326: the k a RUV-III run with a declared design removed, per assay (that run leaves `ruv_optimization_results` empty, so
     # the export summary read "RUV skipped or not applied" after a correction). Only when there is one.
     applied <- lapply(Filter(function(assay) isTRUE(assay$applied), normData$ruv_design_result$assays),
@@ -209,7 +211,7 @@ omicsItsdSummaryText <- function(sessionData) {
     if (identical(sessionData$itsd_applied, "not recorded")) return("not recorded")
     if (!isTRUE(sessionData$itsd_applied) || is.null(outcome)) return(ifelse(isTRUE(sessionData$itsd_applied), "Yes", "No"))
     reasons <- c(no_standard_matched = "no internal standard matched", no_pattern_column = "no annotation column to search",
-        no_standard_selected = "no internal standard selected")
+        no_standard_selected = "no internal standard selected", no_import_pattern = "the import gave no pattern")
     paste(vapply(names(outcome$applied), function(assay) {
         if (isTRUE(outcome$applied[[assay]])) return(sprintf("%s yes (%d standards)", assay, as.integer(outcome$counts[[assay]] %||% 0L)))
         reason <- outcome$reason[[assay]] %||% ""
@@ -779,7 +781,7 @@ copyWorkflowFolder <- function(from, to, message, class = NULL) {
 }
 
 #' The folder a short scratch folder is made in (KIT-131): `tempdir()`, except in a worker, whose `tempdir()` is under its
-#' request-owned `TMPDIR` (`<request folder>/worker-scratch`, deep in the project, as both launchers set it): there the
+#' request-owned `TMPDIR` (`workflowUnitScratch`: deep in the project, unless its path holds white space): there the
 #' system's temporary folder (`TMP`, else `TEMP`) when one is set and exists. A worker on Windows always has one, so a
 #' figure drawn there stays well under 260 characters; a worker without one keeps `tempdir()`.
 #' @return A folder.

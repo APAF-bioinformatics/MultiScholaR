@@ -190,15 +190,6 @@ k259OmicsPlot <- function(omic, assay) {
     k259Quiet(plotPearson(k259Omics(omic, assay), correlation_group = "group"))$Assay1
 }
 
-#' The legacy lipid/metab histogram (the code before KIT-259), built from the same data.
-k259LegacyOmicsHistogram <- function(data) {
-    ggplot2::ggplot(data, ggplot2::aes(pearson_correlation)) +
-        ggplot2::geom_histogram(breaks = seq(0, 1, 0.01), na.rm = TRUE) +
-        ggplot2::scale_x_continuous(limits = c(0, 1), breaks = seq(0, 1, 0.1), expand = c(0, 0)) +
-        ggplot2::xlab("Pearson Correlation") + ggplot2::ylab("Counts") + ggplot2::theme_bw() +
-        ggplot2::theme(panel.grid.major = ggplot2::element_blank(), panel.grid.minor = ggplot2::element_blank())
-}
-
 for (omic in c("lipid", "metab")) {
     test_that(sprintf("KIT-259 A3-E1/E2 (%s): a negative within-group correlation is drawn", omic), {
         plot <- k259OmicsPlot(omic, k259Assay(c(1, 2, 3, 4), c(4, 3, 2, 1), c(1, 2, 4, 3), c(2, 4, 8, 6.5)))
@@ -216,13 +207,15 @@ for (omic in c("lipid", "metab")) {
             "1 sample pairs shown; 1 have no correlation (too few shared values, or a sample with no variation) and are not shown.")
     })
 
-    test_that(sprintf("KIT-259 A3-G1 (%s): correlations at or above 0 and none missing draw as before, with no subtitle", omic), {
+    test_that(sprintf("KIT-259 A3-G1 (%s): correlations at or above 0 and none missing are all drawn, with no subtitle", omic), {
         plot <- k259OmicsPlot(omic, k259Assay(c(1, 2, 3, 4), c(1.1, 2.2, 2.9, 4.2), c(1, 2, 4, 3), c(2, 4, 8, 6.5)))
         expect_s3_class(plot, "ggplot")
-        expect_identical(plot$scales$get_scales("x")$limits, c(0, 1))
-        expect_equal(plot$scales$get_scales("x")$breaks, seq(0, 1, 0.1))
+        # G3-27: the axis and its 100 bins start at the lowest correlation, which the figure states.
+        lowest <- min(plot$data$pearson_correlation)
+        expect_equal(plot$scales$get_scales("x")$limits, c(min(floor(lowest * 100) / 100, 0.99), 1))
+        expect_identical(plot$labels$caption, sprintf("Lowest correlation: %.3f.", lowest))
         expect_null(plot$labels$subtitle)
-        expect_identical(ggplot2::layer_data(plot, 1L), ggplot2::layer_data(k259LegacyOmicsHistogram(plot$data), 1L))
+        expect_identical(sum(ggplot2::layer_data(plot, 1L)$count), as.numeric(nrow(plot$data)))
     })
 }
 

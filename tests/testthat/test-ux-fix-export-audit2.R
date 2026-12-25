@@ -112,20 +112,95 @@ test_that("a change after a Save of this session is not said to be saved", {
     expect_false(omicSummaryArgsSaved(values, fixture$workflow, list(source_dir = source)))
 })
 
-test_that("a record that cannot be written does not say the settings file is locked", {
+# Declared edit (check of the export nits, F1): a record that cannot be made no longer stops the report.
+uxa2Settings <- function(source_dir_path, ...) {
+    path <- file.path(source_dir_path, "study_parameters.txt")
+    writeLines("Study Parameters", path)
+    path
+}
+
+test_that("a record that cannot be made does not stop the report, in any omic", {
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        workflowSummaryFinalState = function(...) list(), workflowSummaryRecords = function(...) TRUE,
+        workflowSummaryNoteReportSettings = function(...) NULL)
+    for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
+        root <- withr::local_tempdir()
+        paths <- list(source_dir = file.path(root, "scripts"), study_report_dir = file.path(root, "report"))
+        for (path in paths) dir.create(path)
+        notes <- character()
+        done <- workflowSummaryReportSettings(list(), list(state_manager = NULL), paths, omic, "uxa", "d",
+            createFn = uxa2Settings, recordFn = function(manager, path) {
+                writeLines("{", path)
+                stop("subscript out of bounds")
+            }, notify = function(message, ...) notes <<- c(notes, message))
+        expect_true(is.function(done), info = omic)
+        expect_true(isTRUE(attr(done, "noRecord")), info = omic)
+        expect_identical(notes, character(), info = omic)
+        expect_false(file.exists(file.path(paths$source_dir, "analysis_record.json")), info = omic)
+        expect_true(file.exists(file.path(paths$source_dir, ".report_without_record")), info = omic)
+        expect_true(file.exists(file.path(paths$study_report_dir, "study_parameters.txt")), info = omic)
+        done()
+        expect_identical(list.files(paths$source_dir, all.files = TRUE, no.. = TRUE), character(), info = omic)
+    }
+})
+
+test_that("Report gives a report when the record cannot be made: without Save, after Save and after Copy", {
     uxfShiny()
     fixture <- uxfOwner()
     norm <- new.env(parent = emptyenv())
     uxaNormaliseWith(fixture, norm, "quantile")
     dirs <- uxaProject(fixture, norm)
-    unlink(file.path(dirs$proteomics$source_dir, "study_parameters.txt"))
-    notes <- character()
-    done <- protNormCoreQuiet(withDIAStateScope(fixture$manager, function() workflowSummaryReportSettings(
-        omicGuiConfig("proteomics")$summary, fixture$workflow, dirs$proteomics, "proteomics", "uxa", "d",
-        createFn = function(...) NULL, recordFn = function(...) stop("record failed"),
-        notify = function(message, ...) notes <<- c(notes, message))))
-    done()
-    expect_identical(notes, character())
+    dirs$proteomics$study_report_dir <- file.path(dirs$proteomics$results_summary_dir, "Study_report")
+    template <- file.path(dirs$proteomics$base_dir, "scripts", "proteomics", "my_report.rmd")
+    dir.create(dirname(template), recursive = TRUE, showWarnings = FALSE)
+    writeLines(c("---", "output: word_document", "---", "", "Body of the report."), template)
+    config <- omicGuiConfig("proteomics")$summary
+    config$report$template <- function(...) "my_report.rmd"
+    testthat::local_mocked_bindings(buildWorkflowAnalysisRecord = function(...) stop("subscript out of bounds"))
+    report <- function() {
+        uxfGlobalDirs()
+        notes <- character()
+        made <- NULL
+        utils::capture.output(suppressWarnings(suppressMessages(made <- withDIAStateScope(fixture$manager, function()
+            renderWorkflowSummaryReport(config, fixture$workflow, dirs, "proteomics", "uxa",
+                notify = function(message, ...) notes <<- c(notes, message), progress = function(...) NULL,
+                renderFn = function(...) rmarkdown::render(template, output_file = "made.docx", quiet = TRUE),
+                exportRecordFn = function(...) stop("not to be called"))))))
+        list(path = made$path, notes = notes)
+    }
+    first_lines <- function(path) {
+        folder <- withr::local_tempdir()
+        utils::unzip(path, "word/document.xml", exdir = folder)
+        xml <- paste(readLines(file.path(folder, "word", "document.xml"), warn = FALSE, encoding = "UTF-8"), collapse = "")
+        gsub("<[^>]+>", "", gsub("</w:p>", "\n", sub("^.*<w:body>", "", xml), fixed = TRUE))
+    }
+    saved <- function() protNormCoreQuiet(withDIAStateScope(fixture$manager, function() saveWorkflowSummaryParameters(
+        omicGuiConfig("proteomics")$summary, fixture$workflow, dirs, "proteomics", "uxa", "d",
+        notify = function(...) NULL, done = function(saved) NULL, failed = function(error) NULL)))
+    copied <- function() {
+        if (exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)) rm("project_dirs", envir = .GlobalEnv)
+        uxfGlobalDirs()
+        utils::capture.output(suppressWarnings(suppressMessages(withDIAStateScope(fixture$manager, function()
+            copyWorkflowSummaryResults(omicGuiConfig("proteomics")$summary, fixture$workflow, dirs, "proteomics", "uxa",
+                "d", argsSaved = FALSE, notify = function(...) NULL)))))
+    }
+    for (before in list("nothing" = function() NULL, "save" = saved, "copy" = copied)) {
+        before()
+        got <- report()
+        expect_false(is.null(got$path))
+        expect_true(workflowSummaryNoRecordText() %in% got$notes)
+        expect_match(strsplit(first_lines(got$path), "\n")[[1L]][[1L]], workflowSummaryNoRecordText(), fixed = TRUE)
+    }
+})
+
+test_that("the folder is named only when a test write in it fails", {
+    folder <- withr::local_tempdir()
+    expect_true(workflowSummaryFolderWritable(folder))
+    expect_identical(list.files(folder, all.files = TRUE, no.. = TRUE), character())
+    Sys.chmod(folder, "0555")
+    withr::defer(Sys.chmod(folder, "0755"))
+    skip_if(file.access(folder, 2L) == 0L, "this user can write a read-only folder")
+    expect_false(workflowSummaryFolderWritable(folder))
 })
 
 test_that("a second Copy after a report without a Save keeps the report's settings", {
@@ -260,4 +335,160 @@ test_that("a Copy with no enrichment list and no file that was never due reaches
         expect_true(called, info = omic)
         expect_null(out$error, info = omic)
     }
+})
+
+test_that("settings that cannot be made give a way out in plain words, not R's message", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxaNormaliseWith(fixture, norm, "quantile")
+    dirs <- uxaProject(fixture, norm)
+    unlink(file.path(dirs$proteomics$source_dir, "study_parameters.txt"))
+    notes <- character()
+    done <- protNormCoreQuiet(withDIAStateScope(fixture$manager, function() workflowSummaryReportSettings(
+        omicGuiConfig("proteomics")$summary, fixture$workflow, dirs$proteomics, "proteomics", "uxa", "d",
+        createFn = function(...) stop("object 'x' not found"), recordFn = function(...) NULL,
+        notify = function(message, ...) notes <<- c(notes, message))))
+    expect_null(done)
+    expect_identical(notes, paste("The report was not made: the current settings could not be written.",
+        workflowSummaryFailureHint()))
+})
+
+test_that("a Copy whose held report settings cannot be put back still ends with the copy's own result", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxaNormaliseWith(fixture, norm, "quantile")
+    dirs <- uxaProject(fixture, norm)
+    unlink(file.path(fixture$paths$source_dir, "study_parameters.txt"))
+    dirs$proteomics$study_report_dir <- file.path(dirs$proteomics$results_summary_dir, "Study_report")
+    published <- file.path(dirs$proteomics$study_report_dir, "study_parameters.txt")
+    uxaReport(fixture, dirs)
+    Sys.chmod(published, "0444")
+    withr::defer(Sys.chmod(published, "0644"))
+    skip_if(file.access(published, 2L) == 0L, "this user can write a read-only file")
+    uxfGlobalDirs()
+    if (exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)) rm("project_dirs", envir = .GlobalEnv)
+    result <- NULL
+    utils::capture.output(suppressWarnings(suppressMessages(result <- withDIAStateScope(fixture$manager, function()
+        copyWorkflowSummaryResults(omicGuiConfig("proteomics")$summary, fixture$workflow, dirs, "proteomics", "uxa",
+            "d", argsSaved = FALSE, notify = function(...) NULL)))))
+    expect_false(grepl("cannot open", paste(result$error, collapse = ""), fixed = TRUE))
+})
+
+test_that("the limpa normalisation line is the protein QC step's method, not the Normalization tab's", {
+    sections <- list(normaliseBetweenSamples = list(method = "cyclicloess"),
+        limpaProteinNormalisation = list(method = "none"))
+    for (pair in list(c(step = "none", tab = "quantile"), c(step = "quantile", tab = "none"))) {
+        used <- studyParameterUsedValues(sections,
+            list(normaliseBetweenSamplesFn = list(normalisation_method = pair[["tab"]])), pair[["step"]])
+        expect_identical(used$limpaProteinNormalisation$method, pair[["step"]])
+        expect_identical(used$normaliseBetweenSamples$method, pair[["tab"]])
+    }
+    expect_null(studyParameterUsedValues(sections,
+        list(normaliseBetweenSamplesFn = list(normalisation_method = "quantile")))$limpaProteinNormalisation$method)
+})
+
+test_that("unrecorded replicate handling is said only for a design with technical replicates", {
+    expect_identical(reportTechRepUnrecordedText(c("a", "a", "b", "c")),
+        " How technical replicates were modelled was not recorded for these results.")
+    expect_identical(reportTechRepUnrecordedText(c("a", "b", "c")), "")
+    expect_identical(reportTechRepUnrecordedText(NULL), "")
+})
+
+# A report made without the record, when the folder cannot take the marker the templates read.
+test_that("in a read-only folder the templates are still told that the record is missing", {
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        workflowSummaryFinalState = function(...) list(), workflowSummaryRecords = function(...) TRUE,
+        workflowSummaryNoteReportSettings = function(...) NULL)
+    root <- withr::local_tempdir()
+    paths <- list(source_dir = file.path(root, "scripts"), results_summary_dir = file.path(root, "report"))
+    for (path in paths) dir.create(path)
+    writeLines("Study Parameters", file.path(paths$source_dir, "study_parameters.txt"))
+    Sys.chmod(paths$source_dir, "0555")
+    withr::defer(Sys.chmod(paths$source_dir, "0755"))
+    skip_if(file.access(paths$source_dir, 2L) == 0L, "this user can write a read-only folder")
+    done <- workflowSummaryReportSettings(list(), list(state_manager = NULL), paths, "proteomics", "uxa", "d",
+        createFn = function(source_dir_path, ...) file.path(source_dir_path, "study_parameters.txt"),
+        recordFn = function(manager, path) stop("subscript out of bounds"))
+    expect_true(isTRUE(attr(done, "noRecord")))
+    told <- NA
+    workflowSummaryRenderReport(list(), list(), paths, "proteomics", "uxa", "made.rmd", NULL, function(...) NULL,
+        function(...) NULL, renderFn = function(...) { told <<- reportMadeWithoutRecord(paths$source_dir); NULL },
+        exportRecordFn = function(...) NULL, noRecord = TRUE)
+    expect_true(told)
+    expect_false(reportMadeWithoutRecord(paths$source_dir))
+    done()
+})
+
+test_that("the report keeps its content when the notice line cannot be written into it", {
+    folder <- withr::local_tempdir()
+    source <- file.path(folder, "made.Rmd")
+    writeLines(c("---", "output: word_document", "---", "", "Body of the report."), source)
+    skip_if_not(rmarkdown::pandoc_available())
+    path <- rmarkdown::render(source, quiet = TRUE)
+    before <- unname(tools::md5sum(path))
+    testthat::local_mocked_bindings(zip = function(zipfile, ...) {
+        writeLines("part", zipfile)
+        stop("disk full")
+    }, .package = "zip")
+    expect_error(workflowSummaryAddReportNote(path, "A line."), "disk full")
+    expect_identical(unname(tools::md5sum(path)), before)
+    expect_identical(sort(list.files(folder, all.files = TRUE, no.. = TRUE)), sort(c("made.Rmd", basename(path))))
+})
+
+test_that("Report says when the published copy of the settings could not be replaced", {
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        workflowSummaryFinalState = function(...) list(), workflowSummaryRecords = function(...) FALSE,
+        workflowSummaryNoteReportSettings = function(...) NULL)
+    root <- withr::local_tempdir()
+    paths <- list(source_dir = file.path(root, "scripts"), study_report_dir = file.path(root, "report"))
+    for (path in paths) dir.create(path)
+    published <- file.path(paths$study_report_dir, "study_parameters.txt")
+    writeLines("earlier settings", published)
+    Sys.chmod(published, "0444")
+    withr::defer(Sys.chmod(published, "0644"))
+    skip_if(file.access(published, 2L) == 0L, "this user can write a read-only file")
+    notes <- character()
+    done <- workflowSummaryReportSettings(list(), list(state_manager = NULL), paths, "proteomics", "uxa", "d",
+        createFn = uxa2Settings, notify = function(message, ...) notes <<- c(notes, message))
+    expect_true(is.function(done))
+    expect_match(notes, "still holds earlier settings", all = FALSE)
+    expect_match(notes, paths$study_report_dir, fixed = TRUE, all = FALSE)
+    done()
+})
+
+test_that("a marker left by a report during which R stopped is removed when a saved record is there", {
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE)
+    source <- withr::local_tempdir()
+    file.create(file.path(source, c(".report_without_record", "analysis_record.json")))
+    workflowSummaryReportSettings(list(), list(state_manager = NULL), list(source_dir = source), "proteomics", "uxa", "d")
+    expect_identical(list.files(source, all.files = TRUE, no.. = TRUE), "analysis_record.json")
+    expect_false(reportMadeWithoutRecord(source))
+})
+
+test_that("a report whose scripts folder cannot be written to says so and names the folder", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxaNormaliseWith(fixture, norm, "quantile")
+    dirs <- uxaProject(fixture, norm)
+    scripts <- file.path(dirs$proteomics$base_dir, "scripts", "proteomics")
+    dir.create(scripts, recursive = TRUE, showWarnings = FALSE)
+    writeLines(c("---", "output: word_document", "---", "", "Body."), file.path(scripts, "my_report.rmd"))
+    config <- omicGuiConfig("proteomics")$summary
+    config$report$template <- function(...) "my_report.rmd"
+    Sys.chmod(scripts, "0555")
+    withr::defer(Sys.chmod(scripts, "0755"))
+    skip_if(file.access(scripts, 2L) == 0L, "this user can write a read-only folder")
+    uxfGlobalDirs()
+    notes <- character()
+    made <- NULL
+    utils::capture.output(suppressWarnings(suppressMessages(made <- withDIAStateScope(fixture$manager, function()
+        renderWorkflowSummaryReport(config, fixture$workflow, dirs, "proteomics", "uxa",
+            notify = function(message, ...) notes <<- c(notes, message), progress = function(...) NULL,
+            renderFn = function(...) stop("not to be called"), exportRecordFn = function(...) NULL)))))
+    expect_null(made$path)
+    expect_identical(notes, paste0("The report was not made: the folder ", scripts,
+        " cannot be written to. Give your account write access to it, then press 'Generate Report' again."))
 })

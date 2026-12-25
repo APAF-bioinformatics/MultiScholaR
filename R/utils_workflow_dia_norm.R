@@ -290,7 +290,7 @@ saveProtNormQcPlotArtifact <- function(
   width,
   height,
   dpi = 150,
-  savePlotFn = ggplot2::ggsave
+  savePlotFn = saveFigureFile
 ) {
   if (is.null(qcDir)) {
     return(NULL)
@@ -369,7 +369,7 @@ writeProtNormFigurePlaceholder <- function(path, figure, reason, width, height, 
     ggplot2::theme_void() +
     ggplot2::theme(plot.background = ggplot2::element_rect(fill = "white", colour = NA))
   tryCatch({
-    ggplot2::ggsave(path, plot, width = width, height = height, dpi = dpi)
+    saveFigureFile(path, plot, width = width, height = height, dpi = dpi)
     writeLines(gsub("[\r\n\t]+", " ", reason), paste0(path, ".placeholder"), useBytes = TRUE)
     checkWorkflowFigureFiles(c(path, paste0(path, ".placeholder")),
       "a placeholder for a figure that could not be drawn was not written")
@@ -792,7 +792,7 @@ runDIAReferenceLimpaNormalisationPassThrough <- function(settings, workflow, nor
     norm_data$control_genes_index <- NA
     post_qc(source)
     norm_data$normalization_complete <- TRUE
-    norm_data$filtering_summary_text <- paste0(
+    norm_data$filtering_summary_text <- paste0(protNormNoRemovalText(protNormSavedProteinRows(manager, source)), "\n\n",
       "DIA with limpa: between-sample normalisation (", diaStateHistory(manager) |> (\(h) if ("protein_normalised" %in% h) "applied in the protein QC stage" else "none was chosen at protein QC")(),
       ") and the peptide count filter are protein QC steps; RUV-III factors are computed as covariates after the correlation filter.")
     TRUE

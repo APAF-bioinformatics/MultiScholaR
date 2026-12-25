@@ -259,7 +259,8 @@ startProtDesignUniprotBackground <- function(prepared, workflowData, session, qc
     })), error = function(e) {
       logOmicsDesignSaveError(e)
       shiny::removeModal()
-      shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
+      # the design was stored before the lookup began
+      shiny::showNotification(omicsDesignAfterSaveFailureText(), type = "error", duration = 15)
     })
     invisible(NULL)
   }

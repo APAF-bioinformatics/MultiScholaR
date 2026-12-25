@@ -602,13 +602,6 @@ runDIANativeSessionExport <- function(manager, metadata, output_dir,
             "correlation_filtered_s4", "state_manager") %in% names(metadata))) {
             cli::cli_abort("native session metadata contains legacy history fields", class = "saved_entity_invalid")
         }
-        # A project started with "Import Existing Design" has a pending owner, which has no session route: refused
-        # here, before a pending export exists, so that the differential analysis and the copy are not blocked.
-        if (isDIASessionOwnerPending(manager)) {
-            rlang::abort(paste("a session file cannot yet be made for a project started with 'Import Existing Design'.",
-                "The differential analysis and 'Copy to Publication Directory' still work. For a session file, import the",
-                "original data files into a new project."), class = "workflow_export_owner_pending")
-        }
         # KIT-206 (SD-3): a declared file that is absent is refused before the request, its journal or the pending
         # export exist, so a failed export of this kind blocks no dependent action. A resumed request is unchanged.
         assertDIANativeDependenciesPresent(dependencies)
@@ -1204,8 +1197,20 @@ sanitizeProtImportTable <- function(table, run_col, make_clean_names = janitor::
     if (is.null(run_col) || !run_col %in% names(table)) return(list(data = table, count = NULL))
     original <- unique(as.character(table[[run_col]]))
     mapping <- stats::setNames(make_clean_names(original), original)
-    table[[run_col]] <- mapping[as.character(table[[run_col]])]
-    list(data = table, count = length(original))
+    # G3-22: unnamed, or the old names travel on the column and the design page shows them in its selection boxes.
+    table[[run_col]] <- unname(mapping[as.character(table[[run_col]])])
+    changed <- which(unname(mapping) != original)
+    list(data = table, count = length(original),
+        example = if (length(changed)) c(original[[changed[[1L]]]], mapping[[changed[[1L]]]]))
+}
+
+#' What the import says about sample names it sanitised: one changed name as an example, or nothing when no name
+#' changed (DRAFT wording for the owner).
+#' @param example `c(imported name, name now)`, or NULL when no name changed.
+#' @noRd
+protImportSanitizedText <- function(example) {
+    if (is.null(example)) return(NULL)
+    sprintf("Names were simplified at import, for example %s is now %s.", example[[1L]], example[[2L]])
 }
 
 #' Describe import results without retaining the source table in the summary.
@@ -1224,6 +1229,9 @@ describeProtImportData <- function(result) {
     if (!is.null(result$psm_rollup)) summary$psm_rollup <- result$psm_rollup
     # KIT-409: the import choices a FragPipe or MaxQuant reader actually applied, the same way.
     if (!is.null(result$import_options)) summary$import_options <- result$import_options
+    # Which file or F number each TMT batch came from.
+    if (!is.null(result$tmt_plexes)) summary$tmt_plexes <- result$tmt_plexes
+    if (!is.null(result$tmt_unused_plexes)) summary$tmt_unused_plexes <- result$tmt_unused_plexes
     summary
 }
 
@@ -1403,13 +1411,19 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     head <- readWorkflowHeadDesignForKeyCheck(manager)
     if (!is.null(head)) noteOmicsDesignReplicateKeyCollisionOnOpen(head$design, head$group_id, head$technical_replicate_id, head$run)
     if (!is.null(experiment_paths)) {
+        assertDIASessionDesignCurrent(view, experiment_paths$source_dir)
+        manager$.context$session_without_record <- is.null(view$project_inputs)
         stored <- resolveDIAStateValue(manager$.context, manager$.context$native_metadata_reference)
-        files <- protRestoreSessionFiles(imported, stored, workflow_data$state_manager, experiment_paths, replace)
+        files <- protRestoreSessionFiles(imported, stored, workflow_data$state_manager, experiment_paths, replace,
+            settings = view$config_list, timed = !is.null(view$project_inputs), exported = view$export_timestamp)
+        # Compared once the session's files are in place: a result the project keeps is the one that differs.
+        manager$.context$session_results_differ <- diaNativeResultsDiffer(imported, experiment_paths)
         restored <- files$created
         view$moved_aside_note <- protSessionAsideText(files$aside)
         recordProtSessionLoaded(experiment_paths$source_dir, stored$project_identity, manager)
         view$kept_files_note <- diaNativeKeptFilesText(attr(restored, "kept"), experiment_paths$source_dir,
             attr(restored, "left_out"), attr(restored, "project_only"))
+        manager$.context$session_notices <- alignDIAEarlierSessionDesign(view, experiment_paths$source_dir)
     }
     manager$.context$experiment_paths <- experiment_paths
     previous <- workflow_data$state_manager
@@ -1419,7 +1433,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     workflow_data$state_manager <- attachDIAStateSession(manager, session, workflow_data)
     for (field in c("data_tbl", "data_cln")) workflow_data[[field]] <- imported$extra_references[[field]]
     # KIT-312 (section C): the design tab's supplied RUV control list is saved with the session
-    for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping", "ruv_control_list")) {
+    for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping", "ruv_control_list",
+        "design_renames")) {
         workflow_data[[field]] <- imported$metadata[[field]]
     }
     # The protein counts study_parameters.txt states; a later Save would otherwise leave them out.
@@ -1968,6 +1983,9 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
     metadata$r6_current_state_name <- manager$current_state
     metadata$r6_state_history <- manager$state_history
     metadata$da_ui_params <- workflow$da_ui_params
+    # The first export's configuration is re-used: the formula is the one analysed or saved last, as the bus holds it.
+    metadata$config_list <- setOmicsDesignFormula(metadata$config_list,
+        shiny::isolate(workflow$config_list)$deAnalysisParameters$formula_string)
     metadata$export_timestamp <- Sys.time()
     metadata$project_identity <- ensureTrxSessionProject(source_dir)
     # KIT-108 F104-01 (D5): a store exported before KIT-108 holds no template; it is filled as the report step resolves
@@ -2025,11 +2043,15 @@ exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
 #' @param paths The experiment paths.
 #' @param replace The user has answered that the differing files may be set aside.
 #' @param own The caller knows the session is this project's (an `.rds` in the project's own session folder).
+#' @param settings,timed,exported Passed to `restoreDIANativeGuiFiles()`; `settings` and `timed` also say which
+#'   differences are tolerated.
 #' @return `list(created, aside)`: `restoreDIANativeGuiFiles`' value and `setAsideOmicsSessionFiles`' value or NULL. A
 #'   condition of class `prot_session_confirm` asks the question; `trx_session_refused` refuses.
 #' @noRd
-protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace = FALSE, own = FALSE, rds = FALSE) {
-    if (is.null(paths$source_dir)) return(list(created = restoreDIANativeGuiFiles(imported, paths), aside = NULL))
+protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace = FALSE, own = FALSE, rds = FALSE,
+    settings = NULL, timed = TRUE, exported = NULL) {
+    restore <- function() restoreDIANativeGuiFiles(imported, paths, settings, timed = timed, exported = exported)
+    if (is.null(paths$source_dir)) return(list(created = restore(), aside = NULL))
     roots <- diaNativeGuiRoots(paths)
     targets <- trxSessionTargets(imported, roots)
     checkTrxSessionLinks(roots, targets)
@@ -2039,6 +2061,12 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     differs <- held
     differs[held] <- vapply(targets[held], function(entry) {
         !identical(describeDIANativeFile(entry$target), describeDIANativeFile(entry$source))
+    }, logical(1))
+    # What opening tolerates (a formula saved later, an annotation looked up again) is the project's newer file: it
+    # stays, and is never moved aside for the session's older one.
+    differs[differs] <- vapply(targets[differs], function(entry) {
+        !diaNativeFormulaOnlyChange(entry$source, entry$target, settings, timed) &&
+            !diaNativeSameAnnotation(entry$source, entry$target)
     }, logical(1))
     relative <- vapply(targets, function(entry) {
         paste(entry$area, substring(entry$target, nchar(entry$root) + 2L), sep = "/")
@@ -2097,7 +2125,7 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     aside <- if (length(aside)) setAsideOmicsSessionFiles(aside, paths$source_dir)
     completed <- FALSE
     on.exit(if (!completed && !is.null(aside)) aside$rollback())
-    created <- restoreDIANativeGuiFiles(imported, paths)
+    created <- restore()
     completed <- TRUE
     list(created = created, aside = aside)
 }
@@ -2125,14 +2153,50 @@ protSessionAsideText <- function(aside) {
     sprintf("Files that are not part of this data were moved aside into %s.", aside$folder)
 }
 
-#' Restore archived GUI files only into vacant or byte-identical destinations.
+#' TRUE when a project's `config.ini` differs from its archived copy only in what the app writes when a formula or the
+#' design is saved or run: the formula line, the time recorded under it, settings brought up to the values the session
+#' itself holds (a design save writes the applied quality control settings over the earlier ones), and the
+#' `[ruvParameters]` section a design save adds to a file that had none. A setting removed, a value the session does not
+#' hold and a changed comment still count as a change. A file without the app's time was not written by the app,
+#' except beside a session without a record (`timed = FALSE`): earlier versions wrote no time.
+#' @param settings The session's configuration (`config_list`), or NULL: then no setting may differ.
+#' @noRd
+diaNativeFormulaOnlyChange <- function(archived, target, settings = NULL, timed = TRUE) {
+    if (basename(target) != "config.ini" || timed && is.null(readOmicsDaFormulaTime(dirname(target)))) return(FALSE)
+    # every line but blanks, headings, the formula and its time, named by its section and key
+    entries <- function(file) {
+        lines <- trimws(readLines(file, warn = FALSE))
+        heading <- grepl("^\\[", lines)
+        section <- c("", lines[heading])[cumsum(heading) + 1L]
+        keep <- nzchar(lines) & !heading & !grepl("^formula_string\\s*=|^; formula saved:", lines)
+        key <- ifelse(grepl("^;", lines), lines, trimws(sub("=.*$", "", lines)))
+        stats::setNames(sub("\\s*=\\s*", "=", lines[keep]), paste(section, key)[keep])
+    }
+    before <- entries(archived)
+    after <- entries(target)
+    held <- character()
+    if (length(settings)) {
+        written <- tempfile(fileext = ".ini")
+        on.exit(unlink(written), add = TRUE)
+        ini::write.ini(settings, written)
+        held <- entries(written)
+    }
+    if (!all(names(before) %in% names(after))) return(FALSE)
+    changed <- is.na(before[names(after)]) | unname(before[names(after)]) != unname(after)
+    asHeld <- !is.na(held[names(after)]) & unname(held[names(after)]) == unname(after)
+    all(!changed | (asHeld %in% TRUE))
+}
+
+#' Restore archived GUI files only into vacant or byte-identical destinations, and beside a `config.ini` whose formula
+#' alone has changed since (the project's file is kept).
 #' @param imported Fully validated native session.
 #' @param paths Existing destination experiment paths.
+#' @param settings The session's configuration, against which a rewritten `config.ini` is judged.
 #' @return The files this call created (character, possibly empty), invisibly, so a failed or
 #'   stale Open can remove them again (KIT-013); conflicting projects are not overwritten. Its
 #'   attribute `kept`, set only when there are any, names the project's own files that were kept.
 #' @noRd
-restoreDIANativeGuiFiles <- function(imported, paths) {
+restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL, timed = TRUE, exported = NULL) {
     roots <- diaNativeGuiRoots(paths)
     copies <- list()
     kept <- character()
@@ -2145,6 +2209,7 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         held <- Filter(function(dependency) identical(dependency$destination, destination), imported$dependencies)
         !length(held) || !identical(describeDIANativeFile(target), describeDIANativeFile(held[[1L]]$path))
     }, logical(1)))
+    conflicts <- character()
     for (dependency in imported$dependencies) {
         parts <- strsplit(dependency$destination, "/", fixed = TRUE)[[1L]]
         if (!parts[[1L]] %in% names(roots)) next
@@ -2166,19 +2231,25 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         }
         source <- describeDIANativeFile(dependency$path)
         if (file.exists(target)) {
-            if (!identical(describeDIANativeFile(target), source)) {
+            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target, settings, timed) &&
+                    !diaNativeSameAnnotation(dependency$path, target)) {
                 # Text files the application writes again after a session file was made (a Save, a later export): the
                 # project's own file is kept.
                 if (dependency$destination %in% c(pair, "source/filtered_session_summary.txt")) {
                     kept <- c(kept, basename(target))
                     next
                 }
-                cli::cli_abort("native restore conflicts with project files; choose a fresh project",
-                    class = "saved_entity_conflict")
+                if (!diaNativeAnalysisOutput(dependency$destination)) conflicts <- c(conflicts, dependency$destination)
             }
         } else if (!(ownPair && dependency$destination %in% pair)) {
             copies[[target]] <- list(source = dependency$path, description = source, root = root)
         }
+    }
+    if (length(conflicts)) {
+        steps <- paste(diaNativeConflictStep(conflicts), collapse = " and the ")
+        cli::cli_abort(paste("The {steps} of this project changed after the session was saved, so the session was not",
+            "opened.", diaNativeLaterSessionText(paths$source_dir, exported), diaNativeRefusalAdvice()),
+            class = "saved_entity_conflict")
     }
     created <- character()
     completed <- FALSE
@@ -2325,7 +2396,8 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
         final_protein_count = summary$proteins, final_sample_count = summary$samples)
     for (field in c("fasta_metadata", "accession_cleanup_results", "ruv_optimization_result",
         "qc_params", "protein_counts", "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln",
-        "data_format", "data_type", "column_mapping", "ruv_control_list")) metadata[field] <- list(workflow_data[[field]])
+        "data_format", "data_type", "column_mapping", "ruv_control_list",
+        "design_renames")) metadata[field] <- list(workflow_data[[field]])
     # VAL-1254: the RUV options of the last run, put back on the tab by a load.
     metadata$ruv_run_inputs <- norm_data$ruv_run_inputs
     list(metadata = metadata, references = extra)
@@ -2564,7 +2636,7 @@ saveDIAPeptideCheckpoint <- function(workflow_data, session, paths) {
         for (field in c("config_list", "contrasts_tbl", "design_matrix", "fasta_metadata",
             "accession_cleanup_results", "ruv_optimization_result", "qc_params", "protein_counts",
             "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln", "data_format",
-            "data_type", "column_mapping")) snapshot[[field]] <- workflow_data[[field]]
+            "data_type", "column_mapping", "design_renames")) snapshot[[field]] <- workflow_data[[field]]
         snapshot$state_manager <- manager
         snapshot$data_tbl <- prepared$data_tbl
         snapshot$data_cln <- prepared$data_cln
@@ -2654,7 +2726,8 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
     fields <- c("state_manager", "data_tbl", "data_cln", "config_list", "design_matrix",
         "contrasts_tbl", "qc_params", "aa_seq_tbl_final", "uniprot_dat_cln", "data_format",
         "data_type", "column_mapping", "fasta_metadata", "accession_cleanup_results",
-        "native_session_restored", "state_update_trigger")
+        "native_session_restored", "state_update_trigger",
+        "design_renames")
     previous_values <- stats::setNames(lapply(fields, function(field) workflow_data[[field]]), fields)
     previous_session_owner <- session$userData$dia_capacity_manager
     restored_files <- character()
@@ -2680,7 +2753,7 @@ openDIAPeptideCheckpoint <- function(path, workflow_data, session, paths, replac
     # The design and annotation payloads are owned by the bus only (KIT-013 item 1).
     for (field in c("config_list", "design_matrix", "contrasts_tbl", "qc_params",
         "aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping",
-        "fasta_metadata", "accession_cleanup_results")) workflow_data[[field]] <- metadata[[field]]
+        "fasta_metadata", "accession_cleanup_results", "design_renames")) workflow_data[[field]] <- metadata[[field]]
     workflowExecutionBoundary("peptide_checkpoint_after_metadata")
     restoreDIANativeOrganism(workflow_data, manager)
     workflow_data$native_session_restored <- Sys.time()

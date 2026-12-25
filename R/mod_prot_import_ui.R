@@ -61,11 +61,13 @@ protImportPanelUi <- function(ns, config) {
                         selected = import$default_format,
                         inline = TRUE),
             # KIT-049/KIT-046: the two DIA-NN workflows named at the entry point; the choice is the workflow type.
-            shiny::radioButtons(ns("dia_route"),
-                        "DIA-NN workflow (choose before import):",
-                        choices = import$route_choice,
-                        selected = import$default_route, inline = FALSE),
-            shiny::helpText("After an import this choice is fixed for the project. To use the other workflow, close and restart the app and start a new project with a new experiment label."),
+            # G3-10: hidden by the server when the file is of an LFQ or TMT format.
+            shiny::div(id = ns("dia_route_panel"),
+              shiny::radioButtons(ns("dia_route"),
+                          "DIA-NN workflow (choose before import):",
+                          choices = import$route_choice,
+                          selected = import$default_route, inline = FALSE),
+              shiny::helpText("After an import this choice is fixed for the project. To use the other workflow, close and restart the app and start a new project with a new experiment label.")),
             
             shiny::h4(import$help[["fasta"]]),
             # KIT-390 (DRAFT; owner sets the final wording)
@@ -112,6 +114,7 @@ protImportPanelUi <- function(ns, config) {
                           "Taxonomy ID:", 
                           value = 9606,  # Human default
                           min = 1),
+              shiny::helpText("Enter the NCBI taxonomy number, for example 9606 for human."),
               shiny::textInput(ns("organism_name"), 
                        "Organism Name:", 
                        value = "Homo sapiens")

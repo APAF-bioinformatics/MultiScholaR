@@ -646,10 +646,11 @@ test_that("the qc group holds today's values per omic", {
             itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalize QC"),
         metabolomics = c(intensity = "Intensity Filter", duplicates = "Duplicate Resolution",
             itsd = "Internal Standards", samples = "Sample Quality", s4_finalize = "Finalize QC"),
-        transcriptomics = c(filter = "Expression Filter", duplicates = "Duplicate Genes", samples = "Sample Quality",
+        # G1-32 (S-8): duplicate genes come before the expression filter.
+        transcriptomics = c(duplicates = "Duplicate Genes", filter = "Expression Filter", samples = "Sample Quality",
             compare = "Before and After", s4_finalize = "Finalize QC"))
     components <- list(lipidomics = c("omic_qc_intensity", "omic_qc_duplicates", "omic_qc_itsd", "omic_qc_samples",
-        "omic_qc_finalize"), transcriptomics = c("trx_qc_filter", "omic_qc_duplicates", "omic_qc_samples", "trx_qc_compare",
+        "omic_qc_finalize"), transcriptomics = c("omic_qc_duplicates", "trx_qc_filter", "omic_qc_samples", "trx_qc_compare",
         "omic_qc_finalize"))
     components$metabolomics <- components$lipidomics
     for (omic in names(feature_tabs)) {
@@ -940,7 +941,7 @@ test_that("the norm group holds today's values for lipid and metab, trx has one 
         complete = "Export complete", steps = FALSE), summary_time = "session"))
     expect_identical(metab$export[c("progress", "summary_time")], list(progress = list(gather = "Gathering data...",
         complete = character(0), steps = TRUE), summary_time = "written"))
-    expect_false(lipid$managed_correlation_notify)
+    expect_true(lipid$managed_correlation_notify)
     expect_true(metab$managed_correlation_notify)
     # The ITSD selection table calls the omic's core builder with its id-column argument (D8).
     testthat::local_mocked_bindings(
@@ -1372,7 +1373,8 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
         list(valid = FALSE, errors = "refused"))
     expect_identical(preflight_args, list(designMatrix = object@design_matrix, assayList = object@metabolite_data,
         contrastsTbl = contrasts, formulaString = "~ 0 + group", sampleIdCol = object@sample_id, groupCol = object@group_id,
-        requireContrasts = TRUE))
+        requireContrasts = TRUE, columnMapping = list(metabolite_id_col = object@metabolite_id_column,
+            annotation_col = object@annotation_id_column)))
     # The texts, the download and proteomics' plugins.
     for (da in list(lipid, metab)) {
         expect_identical(da$texts, c(status_ready = "Ready. Press 'Run Differential Abundance' to test {tested}.",

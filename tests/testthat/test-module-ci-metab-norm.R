@@ -274,13 +274,12 @@ test_that("MCI-015.4 correlation filtering matrix covers skip, pass/fail, bounda
   expect_identical(module_ci_metab_norm_state(fail_one$workflow, fail_one$norm_data$correlation_filtered_obj)@design_matrix$Run, c("S1", "S2"))
   expect_identical(module_ci_metab_norm_sample_cols(module_ci_metab_norm_state(fail_one$workflow, fail_one$norm_data$correlation_filtered_obj), "LCMS_Pos"), c("S1", "S2"))
 
-  fail_many <- suppressMessages(filterSamplesByMetaboliteCorrelationThreshold(
+  # A threshold that would leave no sample is refused.
+  expect_error(suppressMessages(filterSamplesByMetaboliteCorrelationThreshold(
     object,
     pearson_correlation_per_pair = module_ci_metab_norm_correlation_pairs("fail_many", names(object@metabolite_data)),
     min_pearson_correlation_threshold = 0.75
-  ))
-  expect_identical(module_ci_metab_norm_sample_cols(fail_many, "LCMS_Pos"), character())
-  expect_equal(nrow(fail_many@design_matrix), 0L)
+  )), "would remove all 4 samples, so nothing was changed")
 
   small_n_warnings <- character()
   small_n <- withCallingHandlers(
