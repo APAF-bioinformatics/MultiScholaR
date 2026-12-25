@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux-fix2 design lane: design-d module tests (B5, minors, notice, refused save messages)",
+ "label": "uxfix2-design-d-b5b",
+ "package_commit": "4c34aa8641f9722c615efecea7e46ba40f812bff",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-design-saved-folder.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {
+  "test-ux-fix2-design-saved-folder.R": 150
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
