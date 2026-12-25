@@ -1,0 +1,24 @@
+{
+  "requested_by": "designio-d left-overs",
+  "label": "designio-d-groups2-staging",
+  "package_commit": "ead1b5a220c211e8b1618a55a5d5c5c99504a24f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-d-groups.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
