@@ -1,0 +1,36 @@
+{
+ "requested_by": "Independent fifth check of the design folder and session side: results after a new run, changed design or data, the normal order, other ways to a wrong report",
+ "label": "audit-designio-1225-e1",
+ "package_commit": "1172a4a5840a3339941599ec95014c5890fedab0",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr5-age-dia.R",
+  "test-e2e-apr5-age-limpa.R",
+  "test-e2e-apr5-data-dia.R",
+  "test-e2e-apr5-data-limpa.R",
+  "test-e2e-apr5-keep-dia.R",
+  "test-e2e-apr5-keep-frag.R",
+  "test-e2e-apr5-keep-lfq.R",
+  "test-e2e-apr5-keep-limpa.R",
+  "test-e2e-apr5-keep-tmt.R",
+  "test-e2e-apr5-n2-frag.R",
+  "test-e2e-apr5-n2-tmt.R",
+  "test-e2e-apr5-ways-dia.R",
+  "test-e2e-apr5-ways-lfq.R"
+ ],
+ "shards": 13,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

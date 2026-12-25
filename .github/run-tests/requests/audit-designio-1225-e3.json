@@ -1,0 +1,33 @@
+{
+ "requested_by": "Independent fifth check of the design folder and session side: the same cases on staging",
+ "label": "audit-designio-1225-e3",
+ "package_commit": "0df8a8c46a527805f8a5269f9dde00a589c247a3",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr5-old-stag-num-dia.R",
+  "test-e2e-apr5-old-stag-text-lfq.R",
+  "test-e2e-apr5-old-v092-num-dia.R",
+  "test-e2e-apr5-old-v092-num-lfq.R",
+  "test-e2e-apr5-old-v092-saved-lfq.R",
+  "test-e2e-apr5-old-v092-text-dia.R",
+  "test-e2e-apr5-old-v092-text-lfq.R",
+  "test-e2e-apr5-own-parquet.R",
+  "test-e2e-apr5-ways-dia.R",
+  "test-e2e-apr5-ways-lfq.R"
+ ],
+ "shards": 10,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
