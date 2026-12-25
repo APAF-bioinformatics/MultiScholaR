@@ -1064,6 +1064,61 @@ CASES.refilter = async function (r) {
 };
 // The trial merge: the double presses and the second Apply Filter together.
 Object.assign(PLAN, { 'ab-lipid': ['dblfilter 0', 'dblfilter 1000', 'applyrun 0', 'dblskip 0', 'refilter 0'], 'ab-lfq': ['dblrun 0', 'applyrun 0', 'dblskip 0'], 'ab-trx': ['dblfilter 0', 'refilter 0'], 'ab-metab': ['refilter 0'] });
+// The stuck state a double Revert leaves, and the ways out of it.
+const MODALS = "Array.from(document.querySelectorAll('.modal.in')).map(e=>e.innerText.trim().slice(0,400))";
+const UNDO = () => ID(qcId('peptide_qc-rollup-revert_rollup'));
+async function stuckPress(r, sel, tag, after) {
+  await clearNotices(); await watchNotes(); const p = await clickNow(sel); await sleep(2000);
+  const modal = await page.eval(MODALS).catch(() => null);
+  if (after) await clickNow(after);
+  await finishNotes(r);
+  const out = { p, modal, modalAfter: r.modal, notes: r.notes };
+  if (omic !== 'proteomics') { out.table = (await resText()).slice(0, 160); }
+  shot(`ab-${r.k}-${tag}`);
+  if (omic !== 'proteomics') { await history(r); out.history = r.history; out.summary = (await page.eval(`(document.getElementById('${qcId('s4_finalize-data_summary')}')||{}).innerText||''`)).slice(0, 220); await goTab('qc'); await sleep(1500); }
+  return out;
+}
+async function saveAgain(r, tag) {
+  await goTab('design'); await sleep(3000); await settle(120000, 4000); shot(`ab-${r.k}-${tag}-design`);
+  r[`${tag}Screen`] = (await page.eval(SCREEN).catch(() => '')).toString().slice(0, 600);
+  const out = await stuckPress(r, SAVE(), `${tag}-saved`); await goTab('qc'); await sleep(3000); await settle(120000, 4000); return out;
+}
+async function reopen(r, tag) {
+  await L.stop(); await start(); await setup(); await settle(120000, 4000); await goTab('qc').catch((e) => { r[`${tag}Tab`] = e.message.slice(0, 200); }); await sleep(3000); shot(`ab-${r.k}-${tag}`);
+}
+async function stuckQc(r) {
+  await goTab('qc'); await sleep(1500);
+  if (omic === 'transcriptomics') await page.set(qcId('trx_qc_tabs'), 'Expression Filter').catch(() => {});
+  r.apply = await stuckPress(r, APPLYF(), 'apply');
+  r.revert1 = await stuckPress(r, REVERTF(), 'revert1');
+  r.revert2 = await stuckPress(r, REVERTF(), 'revert2');
+  r.stuckApply = await stuckPress(r, APPLYF(), 'stuck-apply');
+}
+CASES.stuck = async (r) => {
+  await stuckQc(r);
+  r.save = await saveAgain(r, 'save');
+  r.afterSave = await stuckPress(r, APPLYF(), 'after-save');
+};
+CASES.stuckreopen = async (r) => {
+  await stuckQc(r);
+  await reopen(r, 'reopened');
+  r.reopenApply = await stuckPress(r, APPLYF(), 'reopen-apply');
+  await importData(); await design(); await goTab('qc'); await sleep(3000); await settle(120000, 4000);
+  r.imported = await stuckPress(r, APPLYF(), 'import-apply');
+};
+CASES.stuckprot = async (r) => {
+  const peptide = async (tab) => { await goTab('qc'); await page.set(qcId('qc_tabs_lfq'), 'Peptide QC'); await page.set(qcId('peptide_qc-peptide_filter_tabs'), tab); await sleep(2500); };
+  const label = () => page.eval(`(()=>{const e=document.querySelector(${JSON.stringify(UNDO())});return e?e.innerText+(e.disabled||e.classList.contains('disabled')?' [off]':''):'absent'})()`);
+  const Q = () => ID(qcId('peptide_qc-qvalue_filter-apply_qvalue_filter'));
+  await peptide('Precursor Rollup'); r.label = await label();
+  r.undo = await stuckPress(r, UNDO(), 'undo', ID(`${qcId('peptide_qc-rollup-revert_rollup')}_confirm`));
+  r.labelAfter = await label();
+  await peptide('Q-Value Filter'); r.stuckApply = await stuckPress(r, Q(), 'stuck-qvalue');
+  r.save = await saveAgain(r, 'save');
+  await peptide('Q-Value Filter'); r.afterSave = await stuckPress(r, Q(), 'after-save');
+};
+Object.keys(PLAN).forEach((k) => { if (k.startsWith('ab-')) delete PLAN[k]; });
+Object.assign(PLAN, { 'ab-lipid': ['stuck 0', 'stuckreopen 0'], 'ab-trx': ['stuck 0', 'stuckreopen 0'], 'ab-dia': ['stuckprot 0'] });
 async function probeRoute() {
   let k = 0;
   for (const item of PLAN[ROUTE]) {
