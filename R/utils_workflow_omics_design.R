@@ -1146,8 +1146,11 @@ recordFittedDaFormula <- function(workflowData, sourceDir, formula) {
     if (!omicsDesignScalarString(formula)) return(invisible(NULL))
     configList <- setOmicsDesignFormula(shiny::isolate(workflowData$config_list), formula)
     workflowData$config_list <- configList
-    # Nothing is written when the file already holds this formula: a saved session opens only beside the same file.
-    if (!identical(readOmicsDesignFolderFormula(sourceDir), trimws(formula))) writeOmicsDaFormulaIni(sourceDir, configList)
+    # Nothing is written when the file already holds this formula and when it was saved: a saved session opens only
+    # beside the same file. A file of an earlier version records no time; it gets one here (a saved session still opens
+    # beside it, `diaNativeFormulaOnlyChange`), or a later load would take the older formula the session holds.
+    if (!identical(readOmicsDesignFolderFormula(sourceDir), trimws(formula)) ||
+            is.null(readOmicsDaFormulaTime(sourceDir))) writeOmicsDaFormulaIni(sourceDir, configList)
     rememberOmicsDesignFormula(shiny::isolate(workflowData$state_manager), formula)
     invisible(NULL)
 }
