@@ -117,9 +117,10 @@ previewOmicsImport <- function(path, import, format = NULL) {
     reader_format <- if (identical(format_info$format, "unknown")) format else format_info$format
     result <- omicsImportReader(import$readers, reader_format)(path)
     # The preview's table is the table as read: a proposed ID column that the user does not choose stays what it was.
-    if (length(result$ids_as_read)) {
-        result$data[names(result$ids_as_read)] <- result$ids_as_read
-        result$ids_as_read <- NULL
+    as_read <- attr(result, "ids_as_read")
+    if (length(as_read)) {
+        result$data[names(as_read)] <- as_read
+        attr(result, "ids_as_read") <- NULL
     }
     # KIT-417: a column left out of the samples, or cells read as missing, are logged once here (the readers do not log).
     logOmicsImportTextColumns(result, path)

@@ -94,7 +94,7 @@ test_that("a proposed ID column that is not chosen stays what it was read as", {
       check.names = FALSE))
     preview <- omicImportFeatureTablePreview(path, omicGuiConfig(omic))
     expect_true(is.numeric(preview$assay_data[["Alignment ID"]]), info = omic)
-    expect_false("ids_as_read" %in% names(preview$import_result), info = omic)
+    expect_null(attr(preview$import_result, "ids_as_read"), info = omic)
   }
 })
 
@@ -187,4 +187,18 @@ test_that("rows are in the order they had while numeric identifiers were read as
   for (resolve in list(resolveDuplicateFeaturesByIntensity, resolveLipidDuplicateFeaturesByIntensity)) {
     expect_identical(suppressMessages(resolve(table, "id", c("KO_1", "WT_1")))$id, c("1", "2", "10"))
   }
+})
+
+test_that("the RNA report's top genes table reads the gene identifiers as text", {
+  template <- readLines(system.file("reports", "transcriptomics", "transcriptomics_report.rmd", package = "MultiScholaR"))
+  line <- grep("read.delim(top_path", template, fixed = TRUE, value = TRUE)
+  expect_length(line, 1L)
+  ids <- c("12345678901234567", "12345678901234568", "1.10", "1.1")
+  report <- new.env(parent = globalenv())
+  report$top_path <- tempfile(fileext = ".tsv")
+  writeLines(c("comparison\tGeneID\tDisplaySymbol\tlogFC", paste("KO", ids, ids, 1.5, sep = "\t")), report$top_path)
+  eval(parse(text = line), report)
+  expect_identical(report$top$GeneID, ids)
+  expect_identical(report$top$DisplaySymbol, ids)
+  expect_true(is.numeric(report$top$logFC))
 })

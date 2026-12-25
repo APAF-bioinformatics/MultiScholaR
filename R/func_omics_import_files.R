@@ -448,7 +448,8 @@ omicsImportIdsAsWritten <- function(data, path, columns, skip_rows = 0L) {
 #' @noRd
 omicsImportKeepAsRead <- function(result, read) {
     changed <- names(read)[!vapply(names(read), function(x) identical(read[[x]], result$data[[x]]), logical(1))]
-    if (length(changed)) result$ids_as_read <- read[changed]
+    # An attribute, so that the readers' results have the same elements as before.
+    if (length(changed)) attr(result, "ids_as_read") <- read[changed]
     result
 }
 
