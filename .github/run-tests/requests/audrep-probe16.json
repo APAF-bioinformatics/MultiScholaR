@@ -1,0 +1,24 @@
+{
+  "requested_by": "report audit: report texts of every template",
+  "label": "audrep probe16",
+  "package_commit": "30401650699c879eca5fcd5474cd92e675d64e1c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-ab-results.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
