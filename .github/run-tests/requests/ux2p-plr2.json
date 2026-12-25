@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 proteomics lane: loaded session against the run, second attempt after test faults",
+  "label": "ux2p-plr2",
+  "package_commit": "e3a22564ad11360800dd74b17aa355780e47e395",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz4-plr-dia.R",
+    "test-zz4-plr-limpa.R",
+    "test-zz4-plr-tmt.R",
+    "test-zz4-plr-lfq.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
