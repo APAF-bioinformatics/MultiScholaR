@@ -1,0 +1,39 @@
+{
+ "requested_by": "UX repair lane undo",
+ "label": "trial 1226 control: same files without the undo lane",
+ "package_commit": "b59db6f21d0e73ad2630772964a70ab4449b1168",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit261-norm-run-button.R",
+  "test-omics-norm-state-guards.R",
+  "test-ux-fix2-shell-running.R",
+  "test-e2e-ux-fix-model.R",
+  "test-prot-qc-core.R",
+  "test-applets-direct-shared.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120,
+  "test-kit277-resave-carried-through.R": 90
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
