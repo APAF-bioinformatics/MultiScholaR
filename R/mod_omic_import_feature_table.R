@@ -529,7 +529,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
     ids <- import$inputs
     outputs <- import$outputs
     local_data <- shiny::reactiveValues(assay1_file = NULL, assay1_data = NULL, assay1_import_result = NULL,
-        assay2_file = NULL, assay2_data = NULL, assay2_import_result = NULL, detected_format = NULL, format_confidence = NULL, all_headers = NULL)
+        assay2_file = NULL, assay2_data = NULL, assay2_import_result = NULL, detected_format = NULL, format_confidence = NULL, all_headers = NULL,
+        preview_error = NULL)
     slots <- if (isTRUE(import$second_assay)) c("assay1", "assay2") else "assay1"
 
     load_preview <- function() {
@@ -548,9 +549,14 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             if (!is.null(preview$updates$is_pattern)) {
                 shiny::updateTextInput(session, "is_pattern", value = preview$updates$is_pattern)
             }
+            local_data$preview_error <- NULL
             logger::log_info(sprintf("Imported assay 1: %d rows, %d columns, format: %s",
                 nrow(preview$assay_data), ncol(preview$assay_data), preview$detected_format))
         }, error = function(error) {
+            # A file that cannot be read leaves nothing of the file chosen before it to be imported in its place.
+            local_data$all_headers <- local_data$detected_format <- local_data$format_confidence <- NULL
+            local_data$assay1_import_result <- local_data$assay1_data <- NULL
+            local_data$preview_error <- conditionMessage(error)
             message <- paste("Error importing data:", conditionMessage(error))
             logger::log_error(message)
             shiny::showNotification(message, type = "error")
@@ -704,6 +710,12 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
 
     askBeforeImport <- installReimportGuard(input, session, workflow_data, config) # G1-07
     shiny::observeEvent(input$process_import, {
+        if (is.null(local_data$assay1_data) && !is.null(local_data$preview_error)) {
+            shiny::showNotification(paste0("Nothing was imported: the chosen file could not be read (",
+                sub("[[:space:]]*[.]?[[:space:]]*$", "", local_data$preview_error), "). Choose another file."),
+                type = "error", duration = NULL)
+            return(invisible(NULL))
+        }
         shiny::req(local_data$assay1_data)
         shiny::req(id_col())
         request <- list(assay1_name = input$assay1_name, assay1_data = local_data$assay1_data,

@@ -24,6 +24,13 @@ importServer1224 <- function(workflow, ev, root, format, search, fasta, seams = 
     }
 }
 
+# An on-disk owner bound to the route of a format's first import, as the app's is.
+owner1224 <- function(format, root) {
+    type <- workflowTypeForImportFormat(format)
+    newDIAStateAdapter(newWorkflowEntityStore(root, workflowNativeStoreLabel(format, type), type),
+        WorkflowState$new(audit_enabled = FALSE))
+}
+
 heldBus1224 <- function(manager) {
     shiny::reactiveValues(state_manager = manager, data_tbl = data.frame(Run = "a", value = 1), data_cln = data.frame(x = 1),
         data_format = "diann", data_type = "peptide", column_mapping = list(run_col = "Run"),
@@ -44,11 +51,10 @@ kept1224 <- function(workflow) {
 test_that("H-A: an unreadable file leaves the open project as it was, for every proteomics format", {
     for (format in c("diann", "spectronaut", "fragpipe", "maxquant", "pd_tmt")) {
         root <- withr::local_tempdir()
-        manager <- WorkflowState$new(audit_enabled = FALSE)
-        manager$state_history <- list("initial", "raw_data_s4", "normalized")
-        manager$current_state <- "normalized"
+        manager <- owner1224(format, root)
         workflow <- heldBus1224(manager)
         before <- kept1224(workflow)
+        record <- manager$.context$snapshot
         ev <- new.env()
         shiny::testServer(importServer1224(workflow, ev, root, format, unreadable1224(), "none.fasta"), {
             session$setInputs(sanitize_names = TRUE, organism_name = "Homo sapiens", taxon_id = 9606,
@@ -57,22 +63,22 @@ test_that("H-A: an unreadable file leaves the open project as it was, for every 
             expect_match(ev$local$import_error, "Your earlier import is unchanged.", fixed = TRUE, info = format)
         })
         expect_identical(kept1224(workflow), before, info = format)
-        expect_identical(diaStateHistory(manager), c("initial", "raw_data_s4", "normalized"), info = format)
+        expect_identical(manager$.context$snapshot, record, info = format)
     }
 })
 
 test_that("H-A: a refusal after the file was read puts the analysis back, and the tabs are not told", {
     root <- withr::local_tempdir()
-    manager <- WorkflowState$new(audit_enabled = FALSE)
-    manager$state_history <- list("initial", "raw_data_s4", "normalized")
-    manager$current_state <- "normalized"
+    manager <- owner1224("diann", root)
     workflow <- heldBus1224(manager)
     before <- kept1224(workflow)
+    record <- manager$.context$snapshot
     ev <- new.env()
     seams <- list(
         readDataWithStatusFn = function(...) list(data = data.frame(Run = c("n", "n"), value = 1:2), data_type = "peptide",
             column_mapping = list(run_col = "Run")),
-        processFastaDataFn = function(...) stop("the FASTA file failed"))
+        processFastaDataFn = function(...) stop("the FASTA file failed"),
+        applyWorkflowWithStatusFn = function(workflowData, ...) workflowData$data_tbl <- data.frame(new = 1))
     shiny::testServer(importServer1224(workflow, ev, root, "diann", "read.tsv", "bad.fasta", seams), {
         session$setInputs(sanitize_names = FALSE, organism_name = "Homo sapiens", taxon_id = 9606,
             mixed_species_fasta = FALSE, process_data = 1L)
@@ -81,7 +87,24 @@ test_that("H-A: a refusal after the file was read puts the analysis back, and th
     })
     expect_identical(kept1224(workflow), before)
     expect_null(shiny::isolate(workflow$analysis_restart))
-    expect_identical(diaStateHistory(manager), c("initial", "raw_data_s4", "normalized"))
+    expect_identical(manager$.context$snapshot, record)
+})
+
+test_that("H-A: an on-disk DIA project is as it was after an unreadable file, its record included", {
+    f <- protNormCoreOwner()
+    withDIAStateScope(f$manager, function() f$manager$saveState("protein_replicate_filtered", f$original, list(), "qc"))
+    workflow <- heldBus1224(f$manager)
+    before <- kept1224(workflow)
+    record <- f$manager$.context$snapshot
+    ev <- new.env()
+    shiny::testServer(importServer1224(workflow, ev, withr::local_tempdir(), "diann", unreadable1224(), "none.fasta"), {
+        session$setInputs(sanitize_names = TRUE, organism_name = "Homo sapiens", taxon_id = 9606,
+            mixed_species_fasta = FALSE, process_data = 1L)
+        session$setInputs(reimport_confirm = 1L)
+        expect_match(ev$local$import_error, "Your earlier import is unchanged.", fixed = TRUE)
+    })
+    expect_identical(kept1224(workflow), before)
+    expect_identical(f$manager$.context$snapshot, record)
 })
 
 test_that("H-A: a section of config.ini is not lost when the configuration to be written does not have it", {
@@ -100,7 +123,7 @@ test_that("H-B: a re-saved design tells every later page and empties every Quali
             differential_expression = "complete", enrichment_analysis = "complete", session_summary = "complete"),
             qc_params = list(peptide_qc = list(intensity_filter = 1), protein_qc = list(replicate_filter = 2)),
             accession_cleanup_results = list(cleanup_applied = TRUE))
-        completeOmicsDesignCut(bus, omic, list(), notify = function(...) NULL)
+        shiny::isolate(completeOmicsDesignCut(bus, omic, list(), notify = function(...) NULL))
         undone <- shiny::isolate(bus$analysis_undone)
         expect_true(all(c("normalization", "session_summary", "enrichment_analysis") %in% undone$steps), info = omic)
         expect_true(all((if (omic == "proteomics") c("peptide_qc-intensity_filter", "protein_qc-dpc_quant") else
@@ -200,4 +223,47 @@ test_that("H-C: an earlier normalisation leaves no candidate table, assay name o
 test_that("H-D: the instruction after every step was undone names what works in a reopened project", {
     expect_match(DIA_SAVE_DESIGN_AGAIN, "'Import Existing Design'", fixed = TRUE)
     expect_error(abortDIANoQcTable(), "scripts/proteomics", class = "prot_norm_no_qc_table")
+})
+
+# ---- H-A in lipids, metabolites and RNA: an unreadable file after a good one ------------------------------------------------
+
+test_that("an unreadable file leaves nothing of the earlier file to be imported in its place", {
+    good <- withr::local_tempfile(fileext = ".tsv")
+    utils::write.table(data.frame(Feature_ID = paste0("f", 1:5), S1 = 1:5, S2 = 6:10, check.names = FALSE), good,
+        sep = "\t", row.names = FALSE, quote = FALSE)
+    bad <- withr::local_tempfile(fileext = ".tsv")
+    set.seed(1224)
+    writeBin(as.raw(sample(1:255, 4000, replace = TRUE)), bad)
+    upload <- function(path) data.frame(name = basename(path), size = file.size(path), type = "", datapath = path,
+        stringsAsFactors = FALSE)
+    module <- function(id, config) shiny::moduleServer(id, function(input, output, session) {
+        omicImportFeatureTableServer(input, output, session, workflow_data = list(tab_status = list()),
+            experiment_paths = list(), volumes = character(), config = config, complete = function(...) invisible(NULL))
+    })
+    withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true")
+    for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
+        config <- omicGuiConfig(omic)
+        messages <- character()
+        imported <- character()
+        testthat::local_mocked_bindings(showNotification = function(ui, ..., type = "default") {
+            messages <<- c(messages, paste(as.character(ui), collapse = ""))
+            invisible(NULL)
+        }, .package = "shiny")
+        testthat::local_mocked_bindings(
+            installReimportGuard = function(...) function(proceed) proceed(function() TRUE),
+            resolveOmicsImportColumn = function(...) "Feature_ID",
+            resolveOmicsImportSampleColumns = function(...) c("S1", "S2"),
+            processOmicImportFeatureTable = function(workflowData, request, ...) {
+                imported <<- c(imported, request$assay1_file)
+                invisible(NULL)
+            })
+        suppressWarnings(suppressMessages(shiny::testServer(module, args = list(id = "card", config = config), {
+            session$setInputs(assay1_file_std = upload(good), process_import = 1)
+            expect_identical(length(imported), 1L, info = omic)
+            session$setInputs(assay1_file_std = upload(bad), process_import = 2)
+        })))
+        expect_identical(imported, good, info = omic)
+        expect_match(messages[[length(messages)]], "Nothing was imported: the chosen file could not be read", fixed = TRUE,
+            info = omic)
+    }
 })

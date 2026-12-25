@@ -3,6 +3,7 @@
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
  * A refused import into a project that already holds one now keeps every field and result and says so; Save Design no longer drops sections of the project's config.ini.
+ * In lipidomics, metabolomics and RNA import, an unreadable file no longer leaves the previously chosen file to be imported in its place; Import now says that the file could not be read.
 
  * Saving a changed design, or importing another project's saved folder, clears the figures, results, report and Setup summary made before. After a new file or an Undo the normalisation figures, candidate tables and RUV results of the earlier table are not shown until they are made again.
 

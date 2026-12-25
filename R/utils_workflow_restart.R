@@ -72,7 +72,7 @@ omicQcStateTabs <- function(states, omic_type = "") {
     }
     tabs <- unique(unname(tabs[!is.na(tabs)]))
     # The before-and-after figures of transcriptomics show every step.
-    if (length(tabs) && any(startsWith(states, "trx_"))) tabs <- c(tabs, "compare")
+    if (length(tabs) && any(startsWith(as.character(states), "trx_"))) tabs <- c(tabs, "compare")
     tabs
 }
 
