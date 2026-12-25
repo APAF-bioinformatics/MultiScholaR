@@ -1,0 +1,24 @@
+{
+ "requested_by": "qcrules agent: re-audit fail-first",
+ "label": "samplerole-c special samples text rerun",
+ "package_commit": "3c7405bc6e00f228a39606407006076e50eb4d78",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-g130-special-samples-text.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
