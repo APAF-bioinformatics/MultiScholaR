@@ -466,3 +466,29 @@ test_that("a marker left by a report during which R stopped is removed when a sa
     expect_identical(list.files(source, all.files = TRUE, no.. = TRUE), "analysis_record.json")
     expect_false(reportMadeWithoutRecord(source))
 })
+
+test_that("a report whose scripts folder cannot be written to says so and names the folder", {
+    uxfShiny()
+    fixture <- uxfOwner()
+    norm <- new.env(parent = emptyenv())
+    uxaNormaliseWith(fixture, norm, "quantile")
+    dirs <- uxaProject(fixture, norm)
+    scripts <- file.path(dirs$proteomics$base_dir, "scripts", "proteomics")
+    dir.create(scripts, recursive = TRUE, showWarnings = FALSE)
+    writeLines(c("---", "output: word_document", "---", "", "Body."), file.path(scripts, "my_report.rmd"))
+    config <- omicGuiConfig("proteomics")$summary
+    config$report$template <- function(...) "my_report.rmd"
+    Sys.chmod(scripts, "0555")
+    withr::defer(Sys.chmod(scripts, "0755"))
+    skip_if(file.access(scripts, 2L) == 0L, "this user can write a read-only folder")
+    uxfGlobalDirs()
+    notes <- character()
+    made <- NULL
+    utils::capture.output(suppressWarnings(suppressMessages(made <- withDIAStateScope(fixture$manager, function()
+        renderWorkflowSummaryReport(config, fixture$workflow, dirs, "proteomics", "uxa",
+            notify = function(message, ...) notes <<- c(notes, message), progress = function(...) NULL,
+            renderFn = function(...) stop("not to be called"), exportRecordFn = function(...) NULL)))))
+    expect_null(made$path)
+    expect_identical(notes, paste0("The report was not made: the folder ", scripts,
+        " cannot be written to. Give your account write access to it, then press 'Generate Report' again."))
+})

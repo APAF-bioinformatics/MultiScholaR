@@ -2,7 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
- * Report now says when the publication folder's copy of study_parameters.txt could not be replaced, adds its note about a missing analysis record without risking the finished file, and tells the report templates of a missing record also when the project folder takes no new file.
+ * Report now says when the publication folder's copy of study_parameters.txt could not be replaced, and adds its note about a missing analysis record without risking the finished file. When the project's scripts folder cannot be written to, it says so and names the folder.
  * A report no longer describes internal standard normalisation, log transformation, between-sample normalisation, RUV correction or sample removal as done when the step was never applied or was undone; before, lipidomics and metabolomics reports could take these from an older settings file.
  * A report no longer prints a default number of RUV-III components, or another default value, for a step that was not run, and says that the batch-effect checks are not recorded when they are not.
  * Reports state the accession cleanup's delimiter, method and protein-group counts from the analysis record, and a settings group with the same title as a section no longer empties that section.
