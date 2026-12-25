@@ -245,12 +245,14 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
     refused <- ""
     for (attempt in 1:60) {
       refused <- .uxr_said(app)
-      if (grepl("holds differential analysis files|Copy error|generation failed|success", refused,
+      if (grepl("holds differential analysis files|Copy error|generation failed|Please copy the results|success", refused,
           ignore.case = TRUE)) break
       Sys.sleep(2)
     }
     cat("UXB1", app$label, action, "says:", substr(refused, 1L, 600L), "\n")
-    expect_match(refused, "holds differential analysis files", fixed = TRUE, info = paste(app$label, action))
+    # a refused copy leaves the report's own condition unmet, which it says
+    expect_match(refused, if (identical(action, "copy_publication")) "holds differential analysis files" else
+      "Please copy the results", fixed = TRUE, info = paste(app$label, action))
   }
 }
 
