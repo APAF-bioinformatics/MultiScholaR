@@ -1,0 +1,28 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audc2-lfq",
+  "label": "audc2-lfq",
+  "package_commit": "b1eaa98fa77dc29df7991b1376bd87a045ce5b43",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-c-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "prot_lfq",
+    "MULTISCHOLAR_AUD_ONLY": "S,T,U,W",
+    "MULTISCHOLAR_AUD_WHAT": "changed"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
