@@ -13,7 +13,10 @@
  * Reports print the branch and commit only when they are recorded.
  * DRAFT WORDING FOR THE OWNER (report, FASTA). The protein annotation sentence names the supplied FASTA file and its header format instead of a standard database.
  * RNA-seq reports show no "Figure not available" line for a figure that was never due, and a RUV run with k = 0 is described as adding no factor.
- * A proteomics report now says so when the design has technical replicates and the results do not record how they were modelled, and that running the differential analysis again records it.
+ * A report is now made when only the analysis record cannot be made: its first line and the page say so.
+ * A report made without the analysis record now says "not recorded" for the model formula, RUV, the cutoffs, the false discovery rate, the fold-change threshold and the residual degrees of freedom, in every omic. It used to print values that may be defaults, such as "RUV-III correction was not applied".
+ * Lipid and metabolite reports no longer say that internal standards were retained when it is not recorded whether they were removed.
+ * A proteomics report now says so when the design has technical replicates and the results do not record how they were modelled.
  * A report is no longer made without its settings when study_parameters.txt is open in another program: the page names the file and says to close it and make the report again.
  * The message about an outdated Save now names the enrichment analysis, and after a stopped copy the Report button says to copy again.
  * study_parameters.txt no longer lists a default normalisation method or RUV-III k that the analysis did not use.
