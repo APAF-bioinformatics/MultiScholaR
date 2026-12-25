@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-d: folder import in the app",
+  "label": "designio-d-reload-f2347cdb",
+  "package_commit": "f2347cdb6ba0d295ff68c2df9d72ef60e88b3652",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-b-reload.R",
+    "test-e2e-ux-fix-model.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
