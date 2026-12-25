@@ -60,6 +60,17 @@ for (lane_id in strsplit(Sys.getenv("AUD_LANES"), ",")[[1]]) for (kind in strspl
         .uxb_session(project, function(app) { if (open_it(project, app, F2, "project-picked", "project")) rerun_box(project, app, "project-picked") })
         .uxb_session(project, function(app) open_it(project, app, F2, "after"))
       }
+      if (kind == "projectpick") {
+        old_part(project, function(app) { .uxb_prepare(project, app); .uxb_run(project, app, F0); .uxb_summary(project, app); .uxb_save(app, F2) })
+        .uxb_session(project, function(app) { if (open_it(project, app, F2, "project-picked", "project")) rerun_box(project, app, "project-picked") })
+        .uxb_session(project, function(app) open_it(project, app, F2, "after"))
+      }
+      if (kind == "oldreplicates") {
+        lines <- function(app, tag) say(app$label, tag, "| page lines:", gsub("\\s+", " ", .uxr_js(app, "Array.from(document.querySelectorAll('[id$=da_residual_df_lines]')).map(function(e){return e.innerText}).join(' || ')")))
+        old_part(project, function(app) { .uxb_prepare(project, app); .uxb_summary(project, app) })
+        .uxb_session(project, function(app) { if (open_it(project, app, F1, "open2")) { lines(app, "before a run"); rerun_box(project, app, "open2"); lines(app, "after the run") } })
+        .uxb_session(project, function(app) { open_it(project, app, F1, "open3"); lines(app, "before a run") })
+      }
       if (kind == "savedsummary") {
         old_part(project, function(app) { .uxb_prepare(project, app); .uxb_run(project, app, F0); .uxb_save(app, F2); .uxb_summary(project, app) })
         .uxb_session(project, function(app) { if (open_it(project, app, F2, "open2")) rerun_box(project, app, "open2") })
