@@ -368,13 +368,15 @@ cancelProtImportOrganismSelection <- function(
   # A second import that is not finished leaves the earlier one as it was.
   earlier <- shiny::isolate(localData$earlier_import)
   if (!is.null(earlier)) {
-    restoreProtImportState(workflowData, localData, earlier)
+    lost <- restoreProtImportState(workflowData, localData, earlier)
+    cancelledText <- if (length(lost)) paste("The new file was not imported: no organism was chosen.",
+      protImportEarlierStateText(lost)) else PROT_IMPORT_EARLIER_KEPT_ORGANISM_TEXT
     localData$earlier_import <- NULL
     localData$restart_pending <- FALSE
     localData$organism_unconfirmed <- FALSE
-    localData$import_error <- PROT_IMPORT_EARLIER_KEPT_ORGANISM_TEXT
+    localData$import_error <- cancelledText
     logInfo("Organism selection cancelled: the new import was dropped and the earlier one kept")
-    showNotification(PROT_IMPORT_EARLIER_KEPT_ORGANISM_TEXT, type = "warning", duration = NULL,
+    showNotification(cancelledText, type = "warning", duration = NULL,
       id = PROT_IMPORT_ORGANISM_CANCELLED_ID)
     return(invisible(shiny::isolate(workflowData$tab_status)))
   }

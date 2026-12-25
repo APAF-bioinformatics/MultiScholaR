@@ -2,6 +2,8 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Proteomics, after a second import that was cancelled or refused: differential analysis results that an Undo had set aside stay away, and a project file that could not be restored is named, with what to do. On DIA with limpa, an undone accession cleanup no longer stays in the recorded settings.
+
  * After a new data file replaces the old one, the blank and empty samples removed from the earlier file are no longer listed as removed from the analysis.
 
  * DRAFT WORDING FOR THE OWNER. Lipidomics, metabolomics and transcriptomics import: identifier and name columns are kept as the text written in the file. Before, an identifier column that looked like numbers was read as numbers, so that different identifiers could become one (identifiers of 16 digits or more, 1.10 and 1.1, 1e5 and 100000, 5.0 and 5), and the duplicate step then kept only one of those rows. A project imported with such identifiers has to be imported again.

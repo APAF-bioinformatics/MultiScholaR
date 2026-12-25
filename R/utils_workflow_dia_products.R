@@ -1389,7 +1389,7 @@ dropUndoneQcSettings <- function(workflowData, tabs) {
     params <- shiny::isolate(workflowData$qc_params)
     if (is.null(params)) return(invisible(NULL))
     other <- c(cleanup = "accession_cleanup", normalisation = "protein_normalisation", peptide_count = "peptide_count_filter",
-        rollup = "precursor_rollup")
+        rollup = "precursor_rollup", accession_cleanup = "peptide_accession_cleanup")
     for (tab in grep("_qc-", tabs, value = TRUE)) {
         level <- sub("-.*$", "", tab)
         step <- sub("^[^-]*-", "", tab)

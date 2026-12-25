@@ -136,10 +136,14 @@ da_server_init_handlers <- function(input, output, session, da_data, workflow_da
   }
 
   # A later import that was refused or cancelled put the earlier one back: its differential analysis is shown again
-  # (the new import's own commits cleared it while the organism window was open).
+  # (the new import's own commits cleared it while the organism window was open). Results that an Undo had set aside
+  # stay away.
   shiny::observeEvent(workflow_data$import_restored, {
     results <- workflow_data$da_analysis_results_list
-    if (!is.null(results)) {
+    manager <- workflow_data$state_manager
+    current <- !identical(workflow_data$tab_status$differential_expression, "disabled") &&
+      (!usesWorkflowReferenceStates(manager) || identical(workflowDaResultStatus(manager), "current"))
+    if (!is.null(results) && current) {
       da_data$da_results_list <- results
       da_data$analysis_complete <- TRUE
     }
