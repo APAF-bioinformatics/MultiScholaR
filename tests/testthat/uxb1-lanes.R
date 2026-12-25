@@ -111,6 +111,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
 # The session loaded in an opened-again project: the box, and the values of running it.
 .uxb_check <- function(project, app, expected) {
   .uxr_go_da(app)
+  .uxb_clear(app)
   e2e_click_da_load_session(app$driver, "proteomics", timeout = 120000L)
   said <- ""
   for (attempt in 1:90) {
@@ -132,6 +133,72 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
     cat("UXB1", app$label, "values equal to the last results of", expected, ":",
       isTRUE(all.equal(now, seen, tolerance = 1e-6, check.attributes = FALSE)), "; rows", nrow(now), "\n")
   }
+}
+
+.uxb_clear <- function(app) .uxr_js(app,
+  "document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();}); ''")
+
+# A load that must be refused: what it says.
+.uxb_refused <- function(app, words) {
+  .uxr_go_da(app)
+  .uxb_clear(app)
+  e2e_click_da_load_session(app$driver, "proteomics", timeout = 120000L)
+  said <- ""
+  for (attempt in 1:90) {
+    said <- .uxr_said(app)
+    if (grepl("Session loaded successfully|Error loading session", said)) break
+    Sys.sleep(2)
+  }
+  cat("UXB1", app$label, "refused load says:", substr(said, 1L, 900L), "\n")
+  expect_match(said, "Error loading session", fixed = TRUE)
+  expect_match(said, words, fixed = TRUE)
+}
+
+# The sequences with one Save Workflow Arguments, in the same open session and reopened.
+.uxb_sequences <- function(lane_id) {
+  test_that(sprintf("UXB1 %s: one Summary save; loaded in the same session and reopened, run and saved again", lane_id), {
+    project <- .uxb_project(lane_id, "one")
+    .uxb_session(project, function(app) {
+      .uxb_prepare(project, app)
+      .uxb_run(project, app, .uxb_last)
+      .uxb_summary(project, app)
+      .uxb_check(project, app, .uxb_last)
+      .uxb_run(project, app, .uxb_first)
+      .uxb_check(project, app, .uxb_first)
+    })
+    .uxb_session(project, function(app) {
+      .uxb_check(project, app, .uxb_first)
+      .uxb_run(project, app, .uxb_last)
+      .uxb_summary(project, app)
+      .uxb_check(project, app, .uxb_last)
+    })
+    .uxb_session(project, function(app) .uxb_check(project, app, .uxb_last))
+  })
+
+  test_that(sprintf("UXB1 %s: the design saved again with nothing changed, then with another formula", lane_id), {
+    project <- .uxb_project(lane_id, "resave")
+    .uxb_session(project, function(app) {
+      .uxb_prepare(project, app)
+      .uxb_save(app, .uxb_first)
+      .uxb_check(project, app, .uxb_first)
+      .uxb_save(app, .uxb_last)
+      .uxb_summary(project, app)
+      .uxb_check(project, app, .uxb_last)
+    })
+    .uxb_session(project, function(app) .uxb_check(project, app, .uxb_last))
+  })
+
+  test_that(sprintf("UXB1 %s: samples exchanged between the groups; the old session is refused with what to do", lane_id), {
+    project <- .uxb_project(lane_id, "swap")
+    .uxb_session(project, function(app) {
+      .uxb_prepare(project, app)
+      .uxd_tab(app)
+      .uxd_rename_and_swap(app)
+      .uxd_save(app)
+      e2e_wait_for_idle(app$driver, timeout = 240000L)
+      .uxb_refused(app, "Export the session again")
+    })
+  })
 }
 
 .uxb_variants <- function(lane_id) {
