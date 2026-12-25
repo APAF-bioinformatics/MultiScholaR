@@ -1,0 +1,24 @@
+{
+ "requested_by": "Independent re-audit: RNA project of v0.9.0",
+ "label": "audit-designio-1225-o90t",
+ "package_commit": "c7077c83f314a2623ee66ebf2f6a1b0f26afbd17",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr-proj-trx-screen.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

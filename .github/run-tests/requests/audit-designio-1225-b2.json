@@ -1,0 +1,33 @@
+{
+ "requested_by": "Independent re-audit of the design folder: corrected cases",
+ "label": "audit-designio-1225-b2",
+ "package_commit": "25b83eca05f124f9c4656d753dc9677a5892d4d9",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr-case5-2-lipid-canonical.R",
+  "test-e2e-apr-case5-2-metab-lc.R",
+  "test-e2e-apr-case5-2-trx-screen.R",
+  "test-e2e-apr-case8-2-lipid-canonical.R",
+  "test-e2e-apr-case8-2-metab-lc.R",
+  "test-e2e-apr-case8-2-trx-screen.R",
+  "test-e2e-apr-proj-trx-screen.R",
+  "test-e2e-apr-renorm2-prot-dia-limpa.R",
+  "test-e2e-apr-renorm2-prot-dia.R",
+  "test-e2e-apr-renorm2-prot-lfq.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

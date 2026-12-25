@@ -1,0 +1,26 @@
+{
+ "requested_by": "Independent re-audit: the same cases on staging",
+ "label": "audit-designio-1225-ost2",
+ "package_commit": "4080adef3834e69e9c67c95099dd1d43f37edd67",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr-proj-trx-screen.R",
+  "test-e2e-apr-renorm2-prot-dia.R",
+  "test-e2e-apr-renorm2-prot-lfq.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
