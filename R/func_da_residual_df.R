@@ -184,7 +184,7 @@ daModelResidualDf <- function(design, formula, group_column = "group", batch_col
             batch_labels <- NULL
         }
         daResidualDfColumnUse(daModelResidualDfMatrix(x, term_labels, group_column, batch_column, factor_pattern,
-            removed_k, units, batch_labels, planned_k, no_replication), raw, x, model_formula)
+            removed_k, units, batch_labels, planned_k, no_replication), raw, model_formula, design)
     }, error = function(e) daResidualDfNotComputable(conditionMessage(e)))
 }
 
@@ -230,23 +230,38 @@ omicsDaResidualDfRecord <- function(fit, design, formula_string, sample_id, grou
         }
         daResidualDfColumnUse(daModelResidualDfMatrix(x, term_labels, group_id %||% "group", batch_column,
             DA_RESIDUAL_DF_FACTOR_PATTERN, removed_k, units, batch_labels, no_replication = no_replication),
-            design, x, stats::as.formula(formula_string))
+            design, stats::as.formula(formula_string))
     }, error = function(e) daResidualDfNotComputable(conditionMessage(e)))
 }
 
 #' A record with what the model made of each column of the formula that holds numbers: `labels` (one level per value)
-#' or `number` (a straight line, a model column of the column's own name). Records without such a column are unchanged.
-#' @param record A `daModelResidualDfMatrix` value. @param design The design table as given. @param x The model matrix.
-#' @param formula The model formula.
+#' or `number`. Records without such a column are unchanged.
+#' @param record A `daModelResidualDfMatrix` value. @param design The design table as given. @param formula The model
+#' formula. @param used The design table as the fit reads it.
 #' @noRd
-daResidualDfColumnUse <- function(record, design, x, formula) {
+daResidualDfColumnUse <- function(record, design, formula, used = asOmicsDesignLabels(design)) {
     columns <- daFormulaNumberColumns(design, formula)
     if (!length(columns)) return(record)
-    parts <- unlist(strsplit(colnames(x), ":", fixed = TRUE))
-    record$number_columns <- lapply(columns, function(column) {
-        list(column = column, use = if (column %in% parts) "number" else "labels")
-    })
+    record$number_columns <- daNumberColumnUse(columns, used, formula)
     record
+}
+
+#' What the model makes of each column, from the classes of the model's own variables: a column is a `number` when a
+#' variable of the model that reads it holds numbers (`age`, `log2(age)`, `poly(age, 2)`), and `labels` otherwise
+#' (`donor` as text, `factor(plate)`). `form` names the variables that are not the column itself.
+#' @noRd
+daNumberColumnUse <- function(columns, used, formula) {
+    frame <- stats::model.frame(formula, as.data.frame(used), na.action = stats::na.pass)
+    variables <- names(frame)
+    reads <- lapply(variables, function(variable) all.vars(str2lang(variable)))
+    lapply(columns, function(column) {
+        # a name that is not a syntactic R name is its own variable
+        of_column <- variables[variables == column | vapply(reads, function(read) column %in% read, NA)]
+        as_number <- of_column[vapply(of_column, function(variable) is.numeric(frame[[variable]]), NA)]
+        form <- setdiff(as_number, c(column, paste0("`", column, "`")))
+        c(list(column = column, use = if (length(as_number)) "number" else "labels"),
+            if (length(form)) list(form = paste(form, collapse = ", ")))
+    })
 }
 
 #' The columns of the formula that hold numbers only. The unwanted-variation factors are the app's own numbers, not a
@@ -273,10 +288,9 @@ daPlannedColumnUseLines <- function(design, formula) {
     tryCatch({
         model <- stats::as.formula(formula)
         design <- as.data.frame(design)
-        used <- asOmicsDesignLabels(design)
-        daModelNoteLines(list(number_columns = lapply(daFormulaNumberColumns(design, model), function(column) {
-            list(column = column, use = if (is.numeric(used[[column]])) "number" else "labels")
-        })))
+        columns <- daFormulaNumberColumns(design, model)
+        if (!length(columns)) return(character())
+        daModelNoteLines(list(number_columns = daNumberColumnUse(columns, asOmicsDesignLabels(design), model)))
     }, error = function(e) character())
 }
 
@@ -292,7 +306,9 @@ daModelNoteLines <- function(entry) {
             if (length(repeated) > 1L) "" else "s", if (length(repeated) > 1L) "they were" else "it was")
     }
     c(left_out, vapply(entry$number_columns, function(item) {
-        if (identical(item$use, "labels")) {
+        if (!is.null(item$form)) {
+            sprintf("'%s' is used as a number, through %s in the model formula.", item$column, item$form)
+        } else if (identical(item$use, "labels")) {
             sprintf("'%s' holds numbers and is used as labels: each number is its own level.", item$column)
         } else {
             sprintf(paste("'%s' is used as a number: the model fits one straight-line effect of it. To use it as labels",

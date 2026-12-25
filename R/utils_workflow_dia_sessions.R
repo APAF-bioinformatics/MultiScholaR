@@ -1947,7 +1947,21 @@ exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
     invisible(path)
 }
 
-#' Restore archived GUI files only into vacant or byte-identical destinations.
+#' TRUE when a project's `config.ini` differs from its archived copy only in what the app writes when a formula is saved
+#' or run: the formula line, the time recorded under it, and the section's heading when the app had to add it. A file
+#' without the app's time was not written by an analysis.
+#' @noRd
+diaNativeFormulaOnlyChange <- function(archived, target) {
+    if (basename(target) != "config.ini" || is.null(readOmicsDaFormulaTime(dirname(target)))) return(FALSE)
+    rest <- function(file) {
+        lines <- grep("^\\s*formula_string\\s*=|^; formula saved:", readLines(file, warn = FALSE), value = TRUE, invert = TRUE)
+        if (length(lines) && grepl("^\\s*\\[deAnalysisParameters\\]", lines[[length(lines)]])) lines[-length(lines)] else lines
+    }
+    identical(rest(archived), rest(target))
+}
+
+#' Restore archived GUI files only into vacant or byte-identical destinations, and beside a `config.ini` whose formula
+#' alone has changed since (the project's file is kept).
 #' @param imported Fully validated native session.
 #' @param paths Existing destination experiment paths.
 #' @return The files this call created (character, possibly empty), invisibly, so a failed or
@@ -1971,7 +1985,7 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         }
         source <- describeDIANativeFile(dependency$path)
         if (file.exists(target)) {
-            if (!identical(describeDIANativeFile(target), source)) {
+            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target)) {
                 cli::cli_abort("native restore conflicts with project files; choose a fresh project",
                     class = "saved_entity_conflict")
             }

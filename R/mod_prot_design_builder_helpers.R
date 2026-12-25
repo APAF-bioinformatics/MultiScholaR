@@ -97,7 +97,7 @@ runProtDesignBuilderSaveFlow <- function(
     formulaString = resolveOmicsDesignFormula(results$config_list), allowEmpty = TRUE
   )
   if (!isTRUE(preflight$valid)) {
-    msg <- paste("Invalid proteomics design:", paste(preflight$errors, collapse = "; "))
+    msg <- paste("Invalid proteomics design:", joinDaReasons(preflight$errors))
     logger::log_error(msg)
     if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
     shiny::showNotification(msg, type = "error", duration = 15)

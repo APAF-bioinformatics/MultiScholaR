@@ -2,6 +2,9 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Proteomics: a saved session opens again after a differential analysis was run. A run with an unchanged formula no longer rewrites `config.ini`, and a changed formula line there no longer counts as a conflict.
+ * Transcriptomics: the analysis page describes the model that is fitted, and names columns of an imported formula that it does not use.
+ * A reopened lipidomics or metabolomics session says before Run how number columns are used. A column inside a function such as `log2(age)` is described by what the model makes of it. `batch` and `replicate` columns, plurals and number endings are taken as labels. The page separates what the next run will do from what the last run did.
  * Differential analysis: a design column named for a donor, patient, subject, participant, individual, animal, mouse, pair or block is read as labels, also when it holds numbers. Numbering replicates, donors or pairs works as labels only when the same number is the same donor or block in every group. The analysis page says before Run how each column of numbers will be used.
  * Differential analysis: a comparison is judged on the model that is fitted, with the unwanted-variation factors, and on the samples each assay has; when the factors are too many, they are named as the cause. The reason stays on the analysis page until the next run, and the lipidomics and metabolomics reports list a refused comparison once. `runTestsContrasts()` warns when a script asks for a comparison the model cannot estimate (its values are unchanged).
  * Saving or importing a design with a model formula that cannot be read, or that names a column the design does not have, is refused with the reason, also when only the formula changed.

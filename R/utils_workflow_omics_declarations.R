@@ -3093,7 +3093,7 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
         omicsDaSignificanceParameter(binding, settings), omicsDaTestParameter(binding, settings))
     clearWorkflowStepProvenance(manager)
     if (length(results) && all(vapply(results, function(entry) !length(entry$assays) && length(entry$errors) > 0L, logical(1)))) {
-        stop(paste(unique(unlist(lapply(results, `[[`, "errors"))), collapse = "; "), call. = FALSE)
+        stop(joinDaReasons(unique(unlist(lapply(results, `[[`, "errors")))), call. = FALSE)
     }
     # KIT-095: the model record is the binding's (`da_model`); lipid and metab keep the limma one.
     # KIT-201 (D3): lipid and metab also record the TREAT moderation the DA ran under (the replay rule marker).

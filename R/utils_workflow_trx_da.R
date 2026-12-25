@@ -19,15 +19,21 @@
 # volcano and the export's report. The DA tab's configuration names them (`da$model$text`, `da$source$read_metadata`,
 # `da$contrast_entries`, `da$contrast_entry`, `da$views$static_volcano$plot`, `da$run$export_report`).
 
+#' The formula the next transcriptomics fit uses, or NULL before the normalisation has made its design.
+#' @noRd
+trxDaFittedFormula <- function(manager) {
+    tryCatch(withWorkflowStateScope(manager, function() {
+        realised <- trxRealisedFormula(manager, getWorkflowStateReference(manager))
+        if (grepl("W_", realised, fixed = TRUE) || trxDaStateHasRuvsStep(manager, getWorkflowStateReference(manager))) realised
+    }), error = function(error) NULL)
+}
+
 #' The realised formula and model text of the head (metadata only). KIT-186: a head without W columns shows its formula
 #' when its record carries the RUVs step's product (design none, or a k of 0); only then is that product read.
 #' @noRd
 trxDaModelText <- function(workflowData, da_test = NULL) {
     manager <- workflowData$state_manager
-    formula <- tryCatch(withWorkflowStateScope(manager, function() {
-        realised <- trxRealisedFormula(manager, getWorkflowStateReference(manager))
-        if (grepl("W_", realised, fixed = TRUE) || trxDaStateHasRuvsStep(manager, getWorkflowStateReference(manager))) realised
-    }), error = function(error) NULL)
+    formula <- trxDaFittedFormula(manager)
     if (is.null(formula)) return("Run the normalisation first; the model is built from its design.")
     terms <- trimws(strsplit(sub("^~ 0 \\+ ", "", formula), "+", fixed = TRUE)[[1L]])
     factors <- sum(grepl("^W_[0-9]+$", terms))

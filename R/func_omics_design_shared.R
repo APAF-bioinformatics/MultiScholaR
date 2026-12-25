@@ -107,14 +107,16 @@ assertOmicsDaDesignValues <- function(design, formula, samples = NULL, sample_co
 
 #' The columns a model takes as labels (VAL-1259: numbered replicates and donors are labels): the label columns, the
 #' replicate number (numbered 1 to 3 in every group, `+ replicates` in a formula is the paired design) and a column named
-#' for a person, an animal or a pairing, in any capitals and with or without an id ending (`donor_id`, `PatientID`,
-#' `subject.no`). The design file reader keeps numbers as numbers, which the builder counts with. Any other column (age,
+#' for a person, an animal, a pairing, a batch or a replicate, in any capitals, in the plural, and with or without an
+#' id or number ending (`donor_id`, `PatientID`, `subject.no`, `Batch`, `patient_number`, `mice`). `rep` and `plate`
+#' stay numbers (the page says so before Run). The design file reader keeps numbers as numbers, which the builder counts with. Any other column (age,
 #' dose, time, weight) is used as written.
 #' @param columns Column names of a design.
 #' @return Those a model takes as labels.
 #' @noRd
 omicsDesignModelLabelColumns <- function(columns) {
-    unit <- "^(donor|patient|subject|participant|individual|animal|mouse|pair|block)([ ._-]?(id|no))?$"
+    unit <- paste0("^((donor|patient|subject|participant|individual|animal|mouse|pair|block|replicate)s?|mice|batch(es)?)",
+        "([ ._-]?(id|no|number)s?)?$")
     columns[columns %in% c(OMICS_DESIGN_LABEL_COLUMNS, "replicates") | grepl(unit, columns, ignore.case = TRUE)]
 }
 

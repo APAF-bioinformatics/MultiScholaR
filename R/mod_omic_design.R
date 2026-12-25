@@ -575,6 +575,21 @@ registerOmicsDesignFileChoice <- function(input, session, workflow_data, experim
     invisible(NULL)
 }
 
+#' A lipidomics or metabolomics folder that records no model formula leaves the project's own formula in place, and says
+#' so. DRAFT wording.
+#' @noRd
+keepOmicsDesignFormula <- function(imported, importPath, workflowData, config) {
+    if (identical(config$shell$omic_type, "transcriptomics") || !is.null(readOmicsDesignFolderFormula(importPath))) {
+        return(imported)
+    }
+    own <- shiny::isolate(workflowData$config_list)$deAnalysisParameters$formula_string
+    if (!omicsDesignScalarString(own) || !nzchar(trimws(own))) return(imported)
+    imported$config_list <- setOmicsDesignFormula(imported$config_list, own)
+    shiny::showNotification(sprintf("The imported folder records no model formula; this project's formula (%s) is kept.",
+        trimws(own)), type = "message", duration = 15)
+    imported
+}
+
 #' Import an exported design directory with the GUI around it (lipid's order): the modal closed,
 #' the files checked (a missing one is today's error), the working notification, the core's read
 #' and commit (`design_import$reader`, `commitOmicsDesignImport()`), the QC trigger, the design tab
@@ -636,6 +651,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     imported <- NULL
     tryCatch({
         imported <- importConfig$reader(importPath, config, experimentPaths$source_dir)
+        imported <- keepOmicsDesignFormula(imported, importPath, workflowData, config)
         # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
         manager <- workflowData$state_manager
         stateName <- config$design$state_name

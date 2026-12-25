@@ -109,6 +109,11 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             tab$current_state_name <- state_name
         }
         restoreWorkflowOmicsControlList(workflow_data, session_data)
+        # The design table too, so the page can say before Run how its number columns will be used.
+        design <- tryCatch(session_data$design_matrix %||% if (isS4(object)) object@design_matrix else
+            readWorkflowOmicsMetadata(binding, workflow_data$state_manager,
+                getWorkflowStateReference(workflow_data$state_manager))$design_matrix, error = function(error) NULL)
+        if (is.data.frame(design)) workflow_data$design_matrix <- design
         contrasts <- session_data$contrasts_tbl
         if (!is.null(contrasts) && nrow(contrasts) > 0) {
             workflow_data$contrasts_tbl <- contrasts

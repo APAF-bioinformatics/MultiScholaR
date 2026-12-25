@@ -1043,7 +1043,8 @@ recordFittedDaFormula <- function(workflowData, sourceDir, formula) {
     if (!omicsDesignScalarString(formula)) return(invisible(NULL))
     configList <- setOmicsDesignFormula(shiny::isolate(workflowData$config_list), formula)
     workflowData$config_list <- configList
-    writeOmicsDaFormulaIni(sourceDir, configList)
+    # Nothing is written when the file already holds this formula: a saved session opens only beside the same file.
+    if (!identical(readOmicsDesignFolderFormula(sourceDir), trimws(formula))) writeOmicsDaFormulaIni(sourceDir, configList)
     rememberOmicsDesignFormula(shiny::isolate(workflowData$state_manager), formula)
     invisible(NULL)
 }
@@ -1433,7 +1434,7 @@ setOmicsDaBack <- function(workflowData, daStatusKey, enrichmentStatusKey = NULL
 refuseOmicsDesignFormula <- function(design, configList, label) {
     errors <- omicsDesignFormulaErrors(design, configList, label)
     if (!length(errors)) return(FALSE)
-    message <- paste("The design was not saved:", paste(errors, collapse = "; "))
+    message <- paste("The design was not saved:", joinDaReasons(errors))
     logger::log_error(gsub("[{}]", "", message))
     shiny::showNotification(message, type = "error", duration = 15)
     TRUE

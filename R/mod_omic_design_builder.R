@@ -590,7 +590,10 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             return(NULL)
         }
         setResult(finalResult)
-        shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
+        # a formula the save is about to refuse gets the refusal alone, not this message first
+        refused <- tryCatch(length(omicsDesignFormulaErrors(finalResult$design_matrix, finalResult$config_list, "")) > 0L,
+            error = function(e) FALSE)
+        if (!refused) shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
     })))
     invisible(NULL)
 }

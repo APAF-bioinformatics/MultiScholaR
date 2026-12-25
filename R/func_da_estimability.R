@@ -53,8 +53,9 @@ daNotEstimableReason <- function(x, weight, design, formula, estimable) {
     # too many unwanted-variation factors are their own cause, never the batch's
     factors <- grepl(DA_RESIDUAL_DF_FACTOR_PATTERN, colnames(x))
     if (any(factors) && !any(weight[factors] != 0) && estimable(x[, !factors, drop = FALSE], weight[!factors])) {
-        return(sprintf(paste("the model has %d unwanted-variation factor(s), too many for these samples to still show the",
-            "difference between %s; run the RUV step with fewer factors"), sum(factors), subject))
+        return(sprintf(paste("the model has %d unwanted-variation factor%s, too many for these samples to still show the",
+            "difference between %s; run the RUV step with fewer factors"), sum(factors),
+            if (sum(factors) == 1L) "" else "s", subject))
     }
     for (term in setdiff(unique(term_of[!is.na(term_of)]), c("(Intercept)", "group"))) {
         removed <- !is.na(term_of) & term_of == term
@@ -131,3 +132,7 @@ daSplitEstimableDesign <- function(design, formula, contrasts, batch_column = NU
     if (is.null(built)) return(all_kept)
     daSplitEstimableContrasts(built$x, contrasts, built$design, built$formula, names)
 }
+
+#' Sentences joined with "; ", without a full stop before the semicolon.
+#' @noRd
+joinDaReasons <- function(reasons) gsub(".;", ";", paste(reasons, collapse = "; "), fixed = TRUE)

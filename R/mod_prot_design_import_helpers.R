@@ -548,7 +548,7 @@ adoptProtDesignImportedTable <- function(workflowData) {
   type <- shiny::isolate(workflowData$config_list)$globalParameters$workflow_type
   values <- resolveDIAOwnedValue(table, manager)
   recordDIAImportMetadata(manager, values, list(data = values,
-    data_type = if (type %in% c("DIA", "DIA_LIMPA")) "peptide" else "protein",
+    data_type = if (isTRUE(type %in% c("DIA", "DIA_LIMPA"))) "peptide" else "protein",
     column_mapping = shiny::isolate(workflowData$column_mapping)), shiny::isolate(workflowData$data_tbl))
   invisible(NULL)
 }

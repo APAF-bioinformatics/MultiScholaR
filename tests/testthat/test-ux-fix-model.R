@@ -119,7 +119,7 @@ test_that("a reopened lipid or metabolite session shows the formula it holds", {
 
 # The session and the project's config.ini differ: what is recorded in the files decides, else the user is asked.
 # A copied, unzipped or synchronised project has new file dates, which decide nothing.
-.uxm_reopen <- function(omic, saved_time, recorded_time = NULL) {
+.uxm_reopen <- function(omic, saved_time, recorded_time = NULL, keep = function(bus) NULL) {
   fixture <- omicsDaCoreLikeFixture(omic, list(formula_string = "~ 0 + group"))
   path <- file.path(fixture$paths$source_dir, fixture$session_load$file)
   data <- readRDS(path)
@@ -129,8 +129,10 @@ test_that("a reopened lipid or metabolite session shows the formula it holds", {
   config <- file.path(fixture$paths$source_dir, "config.ini")
   writeLines(c("[deAnalysisParameters]", paste("formula_string =", .uxm_batched)), config)
   if (!is.null(recorded_time)) stampOmicsDaFormulaTime(config, recorded_time)
-  suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
+  out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
     fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load)))
+  keep(fixture$bus)
+  out
 }
 
 test_that("the formula saved later, as the files record it, wins, whatever the files' dates", {
@@ -727,4 +729,51 @@ test_that("renames recorded in a folder's column mapping are never applied again
   imported <- suppressMessages(readOmicsDesignImport(folder, omicGuiConfig("lipidomics")))
   expect_null(imported$column_mapping$sample_renames)
   expect_identical(imported$column_mapping$lipid_id_col, "Lipid")
+})
+
+test_that("a reopened lipid or metabolite session hands the page its design table", {
+  for (omic in c("lipid", "metab")) {
+    bus <- NULL
+    testthat::local_mocked_bindings(readWorkflowOmicsMetadata = function(...) list(design_matrix = .uxm_design()))
+    testthat::local_mocked_bindings(getWorkflowStateReference = function(...) "head")
+    .uxm_reopen(omic, saved_time = Sys.time(), recorded_time = NULL, keep = function(held) bus <<- held)
+    expect_s3_class(bus$design_matrix, "data.frame")
+  }
+})
+
+test_that("an analysis with the formula config.ini holds writes nothing; a session's copy differs in the formula alone", {
+  source_dir <- withr::local_tempdir()
+  path <- file.path(source_dir, "config.ini")
+  copy <- withr::local_tempfile()
+  writeLines(c("[deAnalysisParameters]", "formula_string = ~ 0 + group", "[other]", "x = 1"), path)
+  workflow <- new.env(parent = emptyenv())
+  before <- readLines(path)
+  file.copy(path, copy)
+  recordFittedDaFormula(workflow, source_dir, "~ 0 + group")
+  expect_identical(readLines(path), before)
+  # a file the app never wrote a time in is not the app's work
+  writeLines(sub("~ 0 + group", .uxm_batched, before, fixed = TRUE), path)
+  expect_false(diaNativeFormulaOnlyChange(copy, path))
+  writeLines(before, path)
+  recordFittedDaFormula(workflow, source_dir, .uxm_batched)
+  expect_true(diaNativeFormulaOnlyChange(copy, path))
+  write("y = 2", path, append = TRUE)
+  expect_false(diaNativeFormulaOnlyChange(copy, path))
+  expect_false(diaNativeFormulaOnlyChange(copy, copy))
+})
+
+test_that("a lipid or metabolite folder with no formula keeps the project's own and says so", {
+  folder <- withr::local_tempdir()
+  writeLines(c("[deAnalysisParameters]", "formula_string = "), file.path(folder, "config.ini"))
+  said <- character()
+  testthat::local_mocked_bindings(showNotification = function(ui, ...) said <<- c(said, ui), .package = "shiny")
+  workflow <- new.env(parent = emptyenv())
+  workflow$config_list <- list(deAnalysisParameters = list(formula_string = .uxm_batched))
+  imported <- list(config_list = list(deAnalysisParameters = list(formula_string = "")))
+  for (omic in c("lipidomics", "metabolomics")) {
+    out <- keepOmicsDesignFormula(imported, folder, workflow, list(shell = list(omic_type = omic)))
+    expect_identical(out$config_list$deAnalysisParameters$formula_string, .uxm_batched)
+  }
+  expect_length(said, 2L)
+  expect_match(said[[1L]], "records no model formula", fixed = TRUE)
 })

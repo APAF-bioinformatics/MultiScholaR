@@ -130,13 +130,27 @@ omicDaRuvAssociationTags <- function(lines) {
     shiny::tags$div(class = "ruv-design-warning", role = "alert", lapply(lines, function(line) shiny::tags$p(shiny::tags$strong(line))))
 }
 
+#' The line for a configuration formula that names columns the fitted model does not use, or none. DRAFT wording.
+#' @param configList The configuration. @param fitted The formula fitted, or NULL before it is known.
+#' @noRd
+omicDaUnusedColumnsLine <- function(configList, fitted) {
+    if (is.null(fitted)) return(character())
+    named <- tryCatch(all.vars(stats::as.formula(resolveOmicsDesignFormula(configList))), error = function(e) character())
+    unused <- setdiff(named, all.vars(stats::as.formula(fitted)))
+    if (!length(unused)) return(character())
+    sprintf(paste("The model formula in the project's configuration also names %s. This analysis does not use %s:",
+        "it fits the model shown under Model."), paste(sprintf("'%s'", unused), collapse = ", "),
+        if (length(unused) > 1L) "them" else "it")
+}
+
 #' The two warnings above the run button, for every omic that shows the differential analysis page.
 #' KIT-129 fifth pass item 5 (ticket section 3 (3)): the warning of the run that feeds the test when its check flagged a
 #' factor, read from the recorded outcome; nothing with the gate off. KIT-331 (VAL-810): the residual degrees of freedom
 #' of the run, in an ungated slot (a formula with covariates has a df without any RUV); warning 2 inside it only with
 #' the gate on.
 #' @noRd
-registerOmicDaPreRunWarnings <- function(output, workflowData, omicType, input = list(), notTested = function() character()) {
+registerOmicDaPreRunWarnings <- function(output, workflowData, omicType, input = list(), notTested = function() character(),
+    fitted = NULL) {
     if (omicGuiRuvDesignEnabled(omicType)) {
         output$ruv_association_warning <- shiny::renderUI({
             workflowData$state_update_trigger
@@ -146,14 +160,21 @@ registerOmicDaPreRunWarnings <- function(output, workflowData, omicType, input =
     output$da_residual_df_lines <- shiny::renderUI({
         workflowData$state_update_trigger
         # VAL-1259: how each column of numbers in the formula will be used, before Run and on a newly opened project
-        planned <- daPlannedColumnUseLines(workflowData$design_matrix,
-            input$formula_string %||% resolveOmicsDesignFormula(workflowData$config_list))
+        # An omic whose model is not the user's to write (`fitted`) is described by the model it fits, never by the
+        # configuration's formula; the columns that formula names and the fit does not use are said before Run.
+        formula <- if (is.null(fitted)) input$formula_string %||% resolveOmicsDesignFormula(workflowData$config_list) else
+            fitted(workflowData$state_manager)
+        planned <- daPlannedColumnUseLines(workflowData$design_matrix, formula)
+        if (!is.null(fitted)) planned <- c(omicDaUnusedColumnsLine(workflowData$config_list, formula), planned)
         record <- omicDaResidualDfTags(workflowData$state_manager, omicType, said = planned)
         # VAL-1258: why the last run left a comparison untested stays on the page until the next run; said once
         refused <- notTested()
         refused <- refused[!vapply(refused, function(line) grepl(line, paste(as.character(record), collapse = ""), fixed = TRUE), NA)]
         if (!length(planned) && !length(refused)) return(record)
-        shiny::tagList(if (length(planned)) shiny::tags$div(class = "da-column-use", lapply(planned, shiny::tags$p)),
+        # DRAFT wording: the two headings separate what the next run will do from what the last run did
+        shiny::tagList(if (length(planned)) shiny::tags$div(class = "da-column-use", shiny::tags$p(shiny::tags$em("For the next run:")),
+                lapply(planned, shiny::tags$p)),
+            if (length(planned) && (length(refused) || !is.null(record))) shiny::tags$p(shiny::tags$em("From the last run:")),
             lapply(refused, function(line) {
                 shiny::tags$p(class = "ruv-design-warning", role = "alert", shiny::tags$strong(line))
             }), record)
@@ -173,7 +194,7 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
         shiny::observeEvent(input$load_filtered_session, loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding))
     }
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
-    registerOmicDaPreRunWarnings(output, workflowData, omicType, input, omicDaNotTested(session))
+    registerOmicDaPreRunWarnings(output, workflowData, omicType, input, omicDaNotTested(session), da$model$fitted)
     # KIT-407 (VAL-925): the notice on the default test for a contrast whose smaller group is large; per contrast, with the selector.
     if (isTRUE(da$test_choice)) {
         output$da_test_notice <- shiny::renderUI({
@@ -528,7 +549,7 @@ omicDaPreflight <- function(workflowData, current, contrasts, settings, da, bind
     preflight <- da$preflight(currentS4 = readWorkflowOmicsState(binding, workflowData$state_manager, current$reference),
         contrastsTbl = contrasts, formulaString = settings$formula_string)
     if (isTRUE(preflight$valid)) return(NULL)
-    message <- paste(preflight$errors, collapse = "; ")
+    message <- joinDaReasons(preflight$errors)
     if (running) shiny::removeNotification("da_running")
     shiny::showNotification(message, type = "error", duration = 5)
     list(status = "error", stage = "preflight", errorMessage = message)
