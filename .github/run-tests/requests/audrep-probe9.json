@@ -1,0 +1,25 @@
+{
+  "requested_by": "report re-audit: app and in-process report texts for every omic",
+  "label": "audrep probe9",
+  "package_commit": "28c51f7ad7e39900209c3b4cc8ced02266be06da",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-n2-outcomes.R",
+    "test-prot-qc-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
