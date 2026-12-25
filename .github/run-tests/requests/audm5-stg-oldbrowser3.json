@@ -1,0 +1,29 @@
+{
+  "requested_by": "Independent audit of ux-fix-model-1224 (model formula and batch labels)",
+  "label": "audm5-stg-oldbrowser3",
+  "package_commit": "3b635ceba5cf1407c9e453fa51403130d8e4a0dc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/audit/old-browser.R",
+      "args": [],
+      "env": {},
+      "timeout_minutes": 200
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
