@@ -3352,7 +3352,7 @@ omicGuiMetabDa <- function() {
             no_data = "No metabolomics data loaded. Please load a filtered session first."),
         session_load = list(file = "metab_filtered_session_data_latest.rds", assay_rule = "identical",
             assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
-            # KIT-106 W2 (D7, from W1's captures): metab checks the assays before the session is adopted; lipid after.
+            # KIT-106 W2 (D7, from W1's captures): the assays are checked before the session is adopted (lipid too).
             assay_check_first = TRUE),
         preflight_first = TRUE,
         download = "metabolomics_da_results_"))

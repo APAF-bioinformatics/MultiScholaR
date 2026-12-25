@@ -37,7 +37,8 @@ labelProtDaBeforeColumns <- function(long, before = NULL, id_column = NULL) {
     long <- long[, setdiff(names(long), raw[padding]), drop = FALSE]
     raw <- raw[!padding]
     samples <- samples[!padding]
-    rows <- match(as.character(long[[id_column]]), as.character(before$table[[before$id_column]]))
+    # an older project's identifiers can be numbers on one side: 100000 is not to be compared as "1e+05"
+    rows <- match(as.character(omicsIdsAsText(long[[id_column]])), as.character(omicsIdsAsText(before$table[[before$id_column]])))
     if (anyNA(samples) || anyNA(rows)) return(dropped)
     for (i in seq_along(raw)) long[[raw[[i]]]] <- before$table[[samples[[i]]]][rows]
     names(long)[match(raw, names(long))] <- sub("^raw\\.", "log2_before_normalisation.", raw)

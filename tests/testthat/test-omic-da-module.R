@@ -1261,7 +1261,7 @@ omicDaW1Frozen[["lipid_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "Missing_vs_WT", da_residual_df_lines = "<NULL>",
             da_results_table = "<req>",
-            da_status = "Not ready: Lipidomics DA contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING",
+            da_status = "Not ready: The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2135,7 +2135,7 @@ omicDaW1Frozen[["metab_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "Missing_vs_WT", da_residual_df_lines = "<NULL>",
             da_results_table = "<req>",
-            da_status = "Not ready: Metabolomics DA contrast 'groupMISSING-groupWT' references terms absent from the model matrix: groupMISSING",
+            da_status = "Not ready: The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),

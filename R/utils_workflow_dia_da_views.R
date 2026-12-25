@@ -45,7 +45,8 @@ diaDaStatusView <- function(analysisComplete, contrastsAvailable, texts, ready =
     }
     if (isTRUE(analysisComplete)) {
         paste(c(diaDaStatusText(length(contrastsAvailable)), blocked), collapse = "\n")
-    } else if (!is.null(blocked) && (isTRUE(ready) || identical(blocker, protDaCorrelationPendingText()))) {
+    } else if (!is.null(blocked) && (isTRUE(ready) || identical(blocker, protDaCorrelationPendingText()) ||
+        startsWith(blocker, "No samples are left"))) {
         # before the import a step's own blocker (a RUV design is selected) would hide that there is no data
         blocked
     } else if (!isTRUE(ready) && !is.null(texts[["status_not_ready"]])) {

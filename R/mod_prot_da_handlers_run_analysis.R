@@ -49,6 +49,20 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     withDIAStateScope(getDIAActiveManager(), function() {
     cat("=== STARTING DIFFERENTIAL EXPRESSION ANALYSIS ===\n")
 
+    empty <- protDaNoSamplesText(workflow_data$state_manager)
+    if (!is.null(empty)) {
+      logger::log_warn(paste("A differential analysis was refused:", empty))
+      shiny::showNotification(empty, id = "da_refused", type = "error", duration = NULL)
+      return(invisible(NULL))
+    }
+
+    # After an Undo there is no normalised table: the press says what the status says, not the RUV step.
+    if ((protNormRuvFailed(workflow_data) || protNormRuvPendingForDa(workflow_data)) &&
+        protDaNotNormalised(workflow_data$state_manager)) {
+      shiny::showNotification(protDaNotNormalisedText(), id = "da_refused", type = "error", duration = NULL)
+      return(invisible(NULL))
+    }
+
     # KIT-306 (VAL-498): a failed RUV covariates request (DIA with limpa) closes the analysis until RUV is computed or skipped.
     if (protNormRuvFailed(workflow_data)) {
       shiny::showNotification(protNormRuvFailedTexts()$da, id = "da_refused", type = "error", duration = NULL)
@@ -58,13 +72,6 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     # KIT-345 (P02, VAL-832): a RUV design is selected and the current data has no RUV-III result.
     if (protNormRuvPendingForDa(workflow_data)) {
       shiny::showNotification(protNormRuvPendingText(), id = "da_refused", type = "error", duration = NULL)
-      return(invisible(NULL))
-    }
-
-    empty <- protDaNoSamplesText(workflow_data$state_manager)
-    if (!is.null(empty)) {
-      logger::log_warn(paste("A differential analysis was refused:", empty))
-      shiny::showNotification(empty, id = "da_refused", type = "error", duration = NULL)
       return(invisible(NULL))
     }
 

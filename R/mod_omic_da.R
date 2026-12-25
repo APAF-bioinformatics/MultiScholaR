@@ -490,14 +490,30 @@ omicDaRunData <- function(tab, workflowData, da, binding) {
     list(loaded = loaded, current = current, refusal = refusal)
 }
 
-#' Whether the data the tab would test has no sample left (its design has no row), from a state's object or its metadata.
-#' Such an object cannot be rebuilt, so nothing may read it.
+#' Whether the data the tab would test has no sample left, from a state's object or its metadata: its design has no row,
+#' or (a protein table, whose design the correlation filter can leave as it was) none of the design's samples is a column
+#' of the table. Such an object may not be rebuilt, so nothing may read it.
 #' @noRd
 omicDaNoSamples <- function(current) {
     design <- if (isS4(current)) {
         if (methods::.hasSlot(current, "design_matrix")) current@design_matrix
     } else if (is.list(current)) current$design_matrix
-    is.data.frame(design) && nrow(design) == 0L
+    is.data.frame(design) && (nrow(design) == 0L || protDaNoSampleColumns(current, design))
+}
+
+#' Whether a protein table holds no column of any sample of its design. FALSE for every other kind of data: a peptide
+#' table is long (its samples are values, not columns), and the other omics have no protein identifier column.
+#' @noRd
+protDaNoSampleColumns <- function(current, design) {
+    field <- function(name) {
+        if (!isS4(current)) current[[name]] else if (methods::.hasSlot(current, name)) methods::slot(current, name)
+    }
+    columns <- (if (!isS4(current)) current$dimensions$columns) %||% names(field("protein_quant_table"))
+    id <- field("protein_id_column")
+    sample_id <- field("sample_id")
+    if (length(id) != 1L || length(sample_id) != 1L || !id %in% columns || sample_id %in% columns) return(FALSE)
+    if (!is.null(field("peptide_sequence_column")) || !sample_id %in% names(design)) return(FALSE)
+    !any(as.character(design[[sample_id]]) %in% columns)
 }
 
 #' The sentence for a press on data without samples, naming the step that removed them.
@@ -515,6 +531,40 @@ omicDaNoSamplesText <- function(state) {
 #' @noRd
 omicDaTestedStateName <- function(tab, workflowData, data) {
     if (is.null(data$loaded)) workflowData$state_manager$current_state else shiny::isolate(tab$current_state_name)
+}
+
+#' The DA's model-matrix errors in plain words where the cause is the groups: one group left, or a comparison naming a
+#' group no sample is in. Any other error (a formula of its own) is returned as it was.
+#' @param errors The contrast validation's messages.
+#' @noRd
+omicsDaPlainGroupErrors <- function(errors, design, group_col, contrasts) {
+    model <- grepl("model matrix", errors, fixed = TRUE)
+    if (!any(model) || length(group_col) != 1L || !group_col %in% names(design)) return(errors)
+    groups <- sort(unique(as.character(design[[group_col]][!is.na(design[[group_col]])])))
+    groups <- groups[nzchar(groups)]
+    listed <- function(x) {
+        x <- paste0("'", x, "'")
+        if (length(x) < 2L) x else paste(paste(x[-length(x)], collapse = ", "), "and", x[[length(x)]])
+    }
+    if (length(groups) == 1L) {
+        return(c(errors[!model], sprintf(paste("Only one group has samples (%s), and a comparison needs two. Keep samples of",
+            "another group in the earlier steps, or give samples to another group on the Design tab."), listed(groups))))
+    }
+    contrast_column <- intersect(c("contrasts", "contrast_string"), names(contrasts))
+    model <- grepl("absent from the model matrix", errors, fixed = TRUE)
+    if (!any(model) || !length(contrast_column)) return(errors)
+    plain <- character()
+    for (contrast in as.character(contrasts[[contrast_column[[1L]]]])) {
+        expression <- omicsDesignContrastExpression(contrast)
+        terms <- omicsDesignContrastTerms(expression)
+        missing <- setdiff(substring(terms[startsWith(terms, group_col)], nchar(group_col) + 1L), groups)
+        if (length(missing)) {
+            plain <- c(plain, sprintf(paste("The comparison '%s' needs group %s, which has no sample. Groups with samples: %s.",
+                "Change the comparison on the Design tab, or keep samples of that group in the earlier steps."),
+                expression, listed(missing), listed(groups)))
+        }
+    }
+    if (length(plain)) c(errors[!model], plain) else errors
 }
 
 #' What the status says before a run: ready, naming what Run would test, or not ready and what to do (G3-06).
@@ -558,7 +608,8 @@ omicDaRunCheck <- function(workflowData, da, binding, current, contrasts, input)
             object <- if (inherits(manager, "DIAStateAdapter")) readWorkflowOmicsShell(binding, manager, current$reference) else
                 readWorkflowOmicsState(binding, manager, current$reference)
             preflight <- da$preflight(currentS4 = object, contrastsTbl = contrasts, formulaString = formula)
-            if (!isTRUE(preflight$valid)) refusal <- paste(preflight$errors, collapse = "; ")
+            if (!isTRUE(preflight$valid)) refusal <- paste(omicsDaPlainGroupErrors(preflight$errors,
+                methods::slot(object, "design_matrix"), methods::slot(object, "group_id"), contrasts), collapse = "; ")
         }
         if (is.null(refusal) && isTRUE(da$test_choice) && is.function(binding$da_test_refusal)) {
             entries <- if (is.null(da$contrast_entries)) contrasts else da$contrast_entries(contrasts)
@@ -597,8 +648,10 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     data <- omicDaRunData(tab, workflowData, da, binding)
     if (identical(data$refusal, "no_data")) {
         # Lipids and metabolites before the correlation filter step: the press names that step, as the status does.
-        shiny::showNotification(if (omicDaFilterPending(workflowData, binding)) da$texts[["status_waiting"]] else da$source$no_data,
-            type = "error", duration = 5)
+        # the step still to do stays until it is closed
+        pending <- omicDaFilterPending(workflowData, binding)
+        shiny::showNotification(if (pending) da$texts[["status_waiting"]] else da$source$no_data, type = "error",
+            duration = if (pending) NULL else 5)
         return(invisible(NULL))
     }
     if (identical(data$refusal, "filter_pending")) {
@@ -971,6 +1024,17 @@ registerOmicDaRouteWording <- function(session, workflowData) {
     invisible(NULL)
 }
 
+#' Whether the session holds no normalised proteomics table (before the normalisation, or after it was undone).
+#' @noRd
+protDaNotNormalised <- function(manager) {
+    inherits(manager, "DIAStateAdapter") &&
+        !isTRUE(manager$current_state %in% c("normalized", "ruv_corrected", "ruv_covariates", "correlation_filtered"))
+}
+
+#' What a press says then; the status says the same.
+#' @noRd
+protDaNotNormalisedText <- function() "No data is loaded yet. Finish the Normalization tab, then come back here."
+
 #' Whether the proteomics table is still the one before the correlation filter was applied or skipped. A normalised table
 #' is, on every route; a RUV-corrected one too, except on DIA with limpa, where RUV follows the filter.
 #' @noRd
@@ -988,7 +1052,7 @@ protDaCorrelationPendingText <- function() {
 }
 
 #' The sentence when the proteomics table the tab would test has no sample left (a correlation filter that removed all
-#' of them, saved so), else NULL. Only the state's design is read.
+#' of them, saved so), else NULL. Only the state's design and column names are read.
 #' @noRd
 protDaNoSamplesText <- function(manager) {
     if (!is.environment(manager) || is.null(manager$current_state)) return(NULL)
