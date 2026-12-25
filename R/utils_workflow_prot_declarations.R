@@ -333,8 +333,7 @@ computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parame
         "Groupwise % cutoff: 0.000% (strict - no missing allowed)\n",
         "Max groups % cutoff: 0.000% (strict - all groups must pass)\n",
         sprintf("Intensity cutoff percentile: %.1f%%\n", percentile),
-        marked_line,
-        omicsPooledNoteLine(pooledDesign, pooledSampleId),
+        paste0(marked_line, omicsPooledNoteLine(pooledDesign, pooledSampleId)),
         "State saved as: 'protein_intensity_filtered'\n") else paste(
         "Protein Intensity Filter Applied Successfully\n",
         "============================================\n",
@@ -345,8 +344,7 @@ computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parame
         sprintf("Groupwise %% cutoff: %.3f%% (calculated)\n", groupwise),
         sprintf("Max groups %% cutoff: %.3f%% (calculated)\n", max_groups),
         sprintf("Intensity cutoff percentile: %.1f%%\n", percentile),
-        marked_line,
-        omicsPooledNoteLine(pooledDesign, pooledSampleId),
+        paste0(marked_line, omicsPooledNoteLine(pooledDesign, pooledSampleId)),
         "State saved as: 'protein_intensity_filtered'\n")
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "protein_intensity_filtered",

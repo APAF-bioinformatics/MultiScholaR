@@ -2357,3 +2357,188 @@ test_that("(VAL-1257) transcriptomics: the count beside a typed k does not see p
     expect_setequal(seen$calls[[1L]]$samples, setdiff(design$Run, pooled))
     expect_length(seen$calls[[1L]]$groups, nrow(design) - length(pooled))
 })
+
+# VAL-1257 (re-audit R1): the check of the first-pass factors against the groups reads the ordinary samples, so pooled
+# samples in a group of their own neither lift a refusal nor add one. The limits are planted around the number of ordinary groups.
+kit129Groups <- function(groups, outcome, env = parent.frame()) {
+    estimators <- c("RUV-III", "RUVs", "RUVg")
+    rows <- function(omic, bound, at) {
+        table <- kit313PlantedLimits(omic, estimators, bound)
+        table[table$groups == at, ]
+    }
+    planted <- do.call(rbind, lapply(c("proteomics", "dia_limpa", "lipidomics", "metabolomics", "transcriptomics"), function(omic)
+        if (identical(outcome, "refused")) rows(omic, 0, groups) else rbind(rows(omic, 1, groups), rows(omic, 0, groups + 1L))))
+    testthat::local_mocked_bindings(ruvDesignCorrelationLimits = function() planted, .env = env)
+}
+
+# What the diagnostics of unwanted variation read: the ordinary samples only, and no pooled group.
+kit129DiagnosticsOrdinary <- function(inputs, pooled) {
+    for (assay in inputs$assays) {
+        expect_false(any(pooled %in% colnames(assay$values)))
+        expect_false("Pool" %in% as.character(assay$design[[inputs$group_column]]))
+        if (!is.null(assay$run$terms)) expect_false(any(pooled %in% rownames(assay$run$terms)))
+    }
+}
+
+test_that("(VAL-1257 R1, R2) proteomics: pooled samples change neither a refused nor an accepted factor check, and the diagnostics leave them out", {
+    pooled <- c("run_0006", "run_0012")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    object@design_matrix$sample_role <- ifelse(object@design_matrix$Run %in% pooled, "pooled", "sample")
+    object@design_matrix$group <- ifelse(object@design_matrix$Run %in% pooled, "Pool", as.character(object@design_matrix$group))
+    parameters <- c(kit129ProtParameters(), list(ruv_design = "first_pass_nulls", ruv_k_rule = "user", ruv_k_seed = NULL))
+    normalise <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run$value
+    }))
+    local({
+        kit129Groups(2L, "refused")
+        expect_error(normalise(kit129ProtStore(object = object)), class = "ruv_factors_follow_groups")
+    })
+    local({
+        kit129Groups(2L, "accepted")
+        manager <- kit129ProtStore(object = object)
+        manager$setWorkflowType("DIA")
+        normalise(manager)
+        inputs <- kit129Quiet(withDIAStateScope(manager, function()
+            diaRuvDiagnosticsRunInputs(manager, getWorkflowStateReference(manager))))
+        expect_false(is.null(inputs))
+        kit129DiagnosticsOrdinary(inputs, pooled)
+    })
+})
+
+test_that("(VAL-1257 R1, R2) lipidomics and metabolomics: pooled samples change neither a refused nor an accepted factor check", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    real <- kit129OmicsObject
+    pooled <- c("S06", "S12")
+    local_mocked <- function(omic = "lipidomics", ...) {
+        object <- real(omic, ...)
+        design <- object@design_matrix
+        design$sample_role <- ifelse(design$Sample_ID %in% pooled, "pooled", "sample")
+        design$group[design$Sample_ID %in% pooled] <- "Pool"
+        object@design_matrix <- design
+        object
+    }
+    environment(kit129OmicsOwner) <- list2env(list(kit129OmicsObject = local_mocked), parent = environment(kit129OmicsOwner))
+    for (omic in c("lipidomics", "metabolomics")) {
+        run <- function(fixture) kit129Quiet(runWorkflowOmicsReferenceRuv(omicsDeclarationBindings()[[omic]], fixture$owner,
+            kit129OmicsRuvParameters("first_pass_nulls"), list()))
+        local({
+            kit129Groups(2L, "refused")
+            expect_error(run(kit129OmicsOwner(omic)), class = "ruv_factors_follow_groups")
+        })
+        local({
+            kit129Groups(2L, "accepted")
+            fixture <- kit129OmicsOwner(omic)
+            ruv <- run(fixture)
+            inputs <- kit129Quiet(withWorkflowStateScope(fixture$owner, function()
+                omicsRuvDiagnosticsRunInputs(omicsDeclarationBindings()[[omic]], fixture$owner, ruv$reference)))
+            expect_length(inputs$assays, 2L)
+            kit129DiagnosticsOrdinary(inputs, pooled)
+        })
+    }
+})
+
+test_that("(VAL-1257 R1, R2) transcriptomics: pooled samples change neither a refused nor an accepted factor check", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    fixture <- kit129TrxOwner()
+    real <- trxAssayInputs
+    design <- real(readTrxWorkflowState(fixture$owner, getWorkflowStateReference(fixture$owner)))$design
+    pooled <- design$Run[!duplicated(design$group, fromLast = TRUE)]
+    groups <- length(unique(design$group[!design$Run %in% pooled]))
+    local_mocked_bindings(trxAssayInputs = function(object) {
+        x <- real(object)
+        x$design$sample_role <- ifelse(x$design$Run %in% pooled, "pooled", "sample")
+        x$design$group <- ifelse(x$design$Run %in% pooled, "Pool", as.character(x$design$group))
+        x
+    })
+    declared <- trxRuvDesignParameters("first_pass_nulls", 1L, "user")
+    local({
+        kit129Groups(groups, "refused")
+        expect_error(kit129Quiet(runTrxReferenceRuvs(fixture$owner, NULL, list(), design_parameters = declared)),
+            class = "ruv_factors_follow_groups")
+    })
+    local({
+        kit129Groups(groups, "accepted")
+        accepted <- kit129TrxOwner()
+        kit129Quiet(runTrxReferenceRuvs(accepted$owner, NULL, list(), design_parameters = declared))
+        inputs <- kit129Quiet(withWorkflowStateScope(accepted$owner, function()
+            trxRuvDiagnosticsRunInputs(transcriptomicsDeclarationBinding, accepted$owner,
+                getWorkflowStateReference(accepted$owner))))
+        expect_false(is.null(inputs))
+        expect_false(any(pooled %in% colnames(inputs$assays$genes$values)))
+    })
+})
+
+test_that("(VAL-1257 R1) DIA with limpa: pooled samples change neither a refused nor an accepted factor check", {
+    skip_if_not_installed("sva")
+    skip_if_not_installed("limpa")
+    skip_if_not_installed("fastlimpadpc")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    sim <- kit129LimpaSimulate(129L, proteins = 120L, per_group = 5L, groups = 3L)
+    pooled <- sim$design$Run[sim$design$group == "C"]
+    sim$design$sample_role <- ifelse(sim$design$Run %in% pooled, "pooled", "sample")
+    sim$design$group[sim$design$Run %in% pooled] <- "Pool"
+    quantified <- kit129Quiet(kit129LimpaQuantify(sim, "fastlimpadpc"))
+    dia <- diaRuvCovariatesRequestParameters(list(), "group", list(ruv_mode = "covariates",
+        ruv_control_rule = "first_pass_drop_top_25", ruv_k_rule = "user", ruv_k = 1L))
+    run <- function(manager) kit129Quiet(withDIAStateScope(manager, function()
+        computeDIAReferenceRuvCovariates(manager, getDIAStateReference(manager), dia)))
+    local({
+        kit129Groups(2L, "refused")
+        expect_error(run(kit129LimpaManager(quantified)), class = "ruv_factors_follow_groups")
+    })
+    local({
+        kit129Groups(2L, "accepted")
+        expect_identical(run(kit129LimpaManager(quantified))$value$ruv_control_rule, RUV_FIRST_PASS_RULE)
+    })
+})
+
+# VAL-1257 (re-audit R5): a batch of pooled samples only, and a pooled sample alone in its group, refuse nothing.
+test_that("(VAL-1257 R5) batch in the model: a batch that holds only pooled samples is not a refusal", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    real <- kit129OmicsObject
+    pooled <- c("S06", "S12")
+    local_mocked <- function(omic = "lipidomics", ...) {
+        object <- real(omic, ...)
+        design <- object@design_matrix
+        design$sample_role <- ifelse(design$Sample_ID %in% pooled, "pooled", "sample")
+        design$group[design$Sample_ID %in% pooled] <- "Pool"
+        design$batch <- ifelse(design$Sample_ID %in% pooled, "b3", rep(c("b1", "b2"), 6L))
+        object@design_matrix <- design
+        object
+    }
+    environment(kit129OmicsOwner) <- list2env(list(kit129OmicsObject = local_mocked), parent = environment(kit129OmicsOwner))
+    fixture <- kit129OmicsOwner("lipidomics")
+    parameters <- c(kit129OmicsRuvParameters("batch_in_model", NULL, NULL), list(ruv_batch_column = "batch"))
+    expect_no_error(kit129Quiet(runWorkflowOmicsReferenceRuv(omicsDeclarationBindings()[["lipidomics"]], fixture$owner,
+        parameters, list())))
+})
+
+test_that("(VAL-1257 R5) automatic controls stay on when one pooled sample is alone in its group", {
+    for (omic in c("lipidomics", "metabolomics")) {
+        object <- kit129OmicsObject(omic)
+        design <- object@design_matrix
+        design$sample_role <- ifelse(design$Sample_ID == "S12", "pooled", "sample")
+        design$group[design$Sample_ID == "S12"] <- "Pool"
+        object@design_matrix <- design
+        controls <- kit129Quiet(getNegCtrlMetabAnova(object, percentage_as_neg_ctrl = 20))
+        expect_false(any(vapply(controls, is.null, logical(1))), info = omic)
+        expect_true(all(vapply(controls, \(x) any(x), logical(1))), info = omic)
+    }
+})
+
+test_that("(VAL-1257 R2) the diagnostics' values and factor columns are those of the ordinary samples", {
+    object <- kit129OmicsObject("lipidomics")
+    design <- object@design_matrix
+    design$sample_role <- ifelse(design$Sample_ID %in% c("S06", "S12"), "pooled", "sample")
+    design$group[design$sample_role == "pooled"] <- "Pool"
+    object@design_matrix <- design
+    inputs <- kit129Quiet(ruvDiagnosticsObjectInputs(object))
+    kit129DiagnosticsOrdinary(inputs, c("S06", "S12"))
+    W <- matrix(stats::rnorm(12L), dimnames = list(design$Sample_ID, "W1"))
+    ordinary <- design$sample_role == "sample"
+    expect_identical(ruvFactorsDesignValue(W, design, "group", "Sample_ID"),
+        ruvFactorsDesignValue(W[ordinary, , drop = FALSE], design[ordinary, ], "group", "Sample_ID"))
+})

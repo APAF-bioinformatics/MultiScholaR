@@ -450,7 +450,7 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     groupOrder <- omicsDesignGroupOrder(results$design_matrix, readOmicsDesignGroupOrder(folder),
         used = !prot && is.function(design$group_levels))
     results$group_order <- groupOrder$levels
-    results$group_order_note <- paste(c(groupOrder$note, omicsImportedSampleRoleNote(results$design_matrix)), collapse = " ")
+    results$group_order_note <- paste(c(groupOrder$note, omicsImportedSampleRoleNote(results$design_matrix, config$shell$omic_type)), collapse = " ")
     # K359-3: a folder that records no list carries the bus's, so the project folder written at commit matches the session.
     recordedList <- readOmicsDesignControlList(folder)
     results$ruv_control_list <- recordedList %||% shiny::isolate(workflowData$ruv_control_list) %||% character()
@@ -685,8 +685,9 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     logger::log_info(sprintf("Design import complete: '%s'", design$state_name))
     invisible(list(object = object, n_assays = length(imported$assay_list), n_samples = nrow(imported$design_matrix),
         group_order_note = paste(c(omicsDesignGroupOrder(imported$design_matrix, imported$group_order,
-            used = is.function(design$group_levels))$note, omicsImportedSampleRoleNote(imported$design_matrix),
-            if (length(settled$removed)) paste(omicsSampleRoleText(settled$removed, saved = TRUE), collapse = " ")),
+            used = is.function(design$group_levels))$note, omicsImportedSampleRoleNote(imported$design_matrix, config$shell$omic_type),
+            if (length(settled$removed)) paste(omicsSampleRoleText(settled$removed, saved = TRUE,
+                omic = config$shell$omic_type), collapse = " ")),
             collapse = " ")))
 }
 

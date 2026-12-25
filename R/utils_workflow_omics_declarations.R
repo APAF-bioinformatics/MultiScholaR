@@ -1420,7 +1420,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                     invalid(sprintf("the design %s takes no k, no k rule and no controls", design))
                 }
                 # KIT-314: the batch alone in the model needs the declaration estimable beside the groups (refused otherwise).
-                if (batch_design) assertProtRuvBatchEstimable(as.data.frame(object@design_matrix), object@group_id)
+                if (batch_design) assertProtRuvBatchEstimable(omicsOrdinaryRows(as.data.frame(object@design_matrix)), object@group_id)
                 rule <- NA_character_
                 factors <- lapply(stats::setNames(names(assays), names(assays)), function(assay) c(list(assay = assay, status = "none",
                     reason = if (batch_design) "the design batch_in_model: no removal, the batch is in the model" else
@@ -1491,7 +1491,10 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                 # KIT-313: the joint check under the design first_pass_nulls, per assay; one assay over the refusal bound
                 # stops the step, the message names the assay (no record is kept of a refused step).
                 if (identical(design, "first_pass_nulls") && ruvFirstPassCurrent() && !is.null(first_pass_parameters$share)) {
-                    check <- ruvDesignCorrelationCheck(record$W, group, omic, "RUV-III", assay = assay)
+                    # VAL-1257: the factors are tested against the groups of the ordinary samples.
+                    tested <- omicsOrdinaryFactors(record$W, group_design$design, group_design$sample_id)
+                    check <- ruvDesignCorrelationCheck(tested, ruvFactorGroups(tested, group_design$design, group_design$sample_id,
+                        group_design$group_id), omic, "RUV-III", assay = assay)
                     ruvSignalDesignCorrelation(check, omic, first_pass_parameters$share %||% NA_real_, record$k %||% NA_integer_,
                         assay = if (length(factors) > 1L) assay)
                     record$ruv_first_pass <- ruvFirstPassRecordFields(check, first_pass_parameters$share, first_pass_parameters$min,
@@ -3250,7 +3253,9 @@ omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
                     left_out = length(omicsExcludedRuns(assay$design, object@sample_id)))
             },
             # D6: the per-factor values the step saved for UVR-070, and whether it ran KIT-313's joint check
-            association_factors = unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
+            # VAL-1257: the recorded values include pooled samples' rows, so with marks they are computed again
+            association_factors = if (!length(omicsExcludedRuns(as.data.frame(object@design_matrix), object@sample_id)))
+                unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
             first_pass_check = !is.null(record[["ruv_first_pass"]]),
             # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
             batch_in_model = !is.null(declaration$ruv_batch_column),

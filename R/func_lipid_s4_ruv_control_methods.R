@@ -190,10 +190,14 @@ setMethod(
                     class = c("multischolar_ruv_grouping_unusable", "multischolar_refusal")
                 )
             }
-            group_counts <- table(design_matrix_filtered[[ruv_grouping_variable_final]])
+            # VAL-1257: the groups counted are those of the ordinary samples.
+            counted <- omicsOrdinaryRows(design_matrix_filtered)
+            counted_groups <- counted[[ruv_grouping_variable_final]]
+            if (nrow(counted) < nrow(design_matrix_filtered)) counted_groups <- as.character(counted_groups)
+            group_counts <- table(counted_groups)
             if (length(group_counts) < 2 || any(group_counts < 2)) {
                 log_warn(sprintf("Assay '%s': Insufficient groups (%s) or samples per group (<2) for ANOVA based on '%s' after filtering. Skipping.", assay_name, length(group_counts), ruv_grouping_variable_final))
-                all_groups <- unique(as.character(design_matrix[[ruv_grouping_variable_final]]))
+                all_groups <- unique(as.character(omicsOrdinaryRows(design_matrix)[[ruv_grouping_variable_final]]))
                 skip_collector$reasons[[assay_name]] <- list(reason = "group_counts", groups = unique(c(names(group_counts)[group_counts < 2],
                     setdiff(all_groups[!is.na(all_groups)], names(group_counts)))))
                 return(NULL)

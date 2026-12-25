@@ -463,7 +463,8 @@ trxChooseRuv <- function(x, log_cpm, parameters) {
     grid <- trxRuvGrid(x$counts, log_cpm, x$design, list(percentage_range = range, k_penalty_weight = parameters$k_penalty_weight))
     k <- if (manual) as.integer(parameters$manual_k) else grid$best$best_k
     if (k > grid$max_acceptable_k) {
-        trxAbort(sprintf("manual k %d is above the cap of %d for %d samples", k, grid$max_acceptable_k, ncol(x$counts)),
+        trxAbort(sprintf("manual k %d is above the cap of %d for %d samples", k, grid$max_acceptable_k,
+            sum(omicsDesignSampleRoles(x$design) == "sample")),
             c("trx_ruv_k_above_cap", "trx_error"))
     }
     # KIT-318 (VAL-643): the counts the legacy RUVs step estimates its factors on; absent = the default (upper quartile).
@@ -633,7 +634,10 @@ trxRuvsOperation <- function(binding, raw = FALSE) {
             # KIT-313: the joint check of W against the groups under the design first_pass_nulls at the current rule only
             # (VAL-592: the earlier rule runs no check and records none of its fields); a refusal stops the step before anything is saved.
             first_pass_check <- if (!is.null(declared) && identical(declared$id, "first_pass_nulls") && ruvFirstPassCurrent()) {
-                check <- ruvDesignCorrelationCheck(if (length(s$W)) s$W, as.character(x$design$group), "transcriptomics", declared$method)
+                # VAL-1257: the factors are tested against the groups of the ordinary samples.
+                tested <- omicsDesignSampleRoles(x$design) == "sample"
+                check <- ruvDesignCorrelationCheck(if (length(s$W)) s$W[tested, , drop = FALSE], as.character(x$design$group)[tested],
+                    "transcriptomics", declared$method)
                 ruvSignalDesignCorrelation(check, "transcriptomics", declared$first_pass_share %||% NA_real_, grid$chosen$k)
             }
             for (w in names(s$W)) object@design_matrix[[w]] <- unname(s$W[[w]])
@@ -1592,8 +1596,9 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
     grid <- trxProductValue(manager, ruvs$grid)
     log_cpm <- trxSavedMatrix(manager, trxProductValue(manager, ruvs$logcpm)$log_cpm)
     declared <- grid[["ruv_design", exact = TRUE]]
-    runs <- colnames(log_cpm)
     design <- as.data.frame(object@design_matrix)
+    # VAL-1257: the diagnostics read the ordinary samples.
+    runs <- omicsOrdinarySamples(colnames(log_cpm), design, object@sample_id)
     rows <- design[match(runs, as.character(design[[object@sample_id]])), , drop = FALSE]
     technical <- resolveProtTechnicalReplicateBlock(rows, object@group_id, object@technical_replicate_id, check = FALSE)
     W <- as.matrix(ruvs$W)
@@ -1607,16 +1612,18 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
             tryCatch({
                 fit <- trxRuvFactors(x$counts[keep, , drop = FALSE], log_cpm[rownames(x$counts)[keep], , drop = FALSE], x$design,
                     rownames(x$counts)[keep & rownames(x$counts) %in% control_ids], k, declared$method)
-                list(status = "ok", reason = NA_character_, W = as.matrix(fit$W))
+                estimated <- as.matrix(fit$W)
+                if (nrow(estimated) == ncol(x$counts)) rownames(estimated) <- colnames(x$counts)
+                list(status = "ok", reason = NA_character_, W = estimated)
             }, error = function(e) list(status = "refused", reason = conditionMessage(e), W = NULL))
         }
     } else {
         function(control_ids, excluded_ids) list(status = "refused", reason = "the state before the RUV step was not found", W = NULL)
     }
     run <- list(legacy = FALSE, terms = if (ncol(W) > 0L) W[runs, , drop = FALSE],
-        test_values = log_cpm[rownames(log_cpm) %in% rownames(trxAssayInputs(object)$counts), , drop = FALSE],
+        test_values = log_cpm[rownames(log_cpm) %in% rownames(trxAssayInputs(object)$counts), runs, drop = FALSE],
         all_features = identical(declared$control_rule, "all_features"), estimate = grid$k_estimate, supplied = supplied, k = k,
-        ruv_values = log_cpm, kernel = kernel,
+        ruv_values = log_cpm[, runs, drop = FALSE], kernel = kernel,
         # D6: this step's outcomes keep the largest per-factor value of UVR-070 only, so D6 calls UVR-070's function on W
         first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes),
         # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
@@ -1627,7 +1634,7 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
         setting = list(omic = "transcriptomics", ruv_design = declared$id, ruv_k_rule = declared$k_rule,
             earlier_approach = is.null(declared)))
     list(scale = "tmm_log_cpm", group_column = object@group_id, sample_column = object@sample_id,
-        technical_replicate_column = object@technical_replicate_id, assays = list(genes = list(values = log_cpm, design = rows,
+        technical_replicate_column = object@technical_replicate_id, assays = list(genes = list(values = log_cpm[, runs, drop = FALSE], design = rows,
         units = if (isTRUE(technical$technical)) technical$block, offset = 0, estimate = grid$k_estimate, run = run)))
 }
 

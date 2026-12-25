@@ -23,18 +23,18 @@ OMICS_EXPERIMENT_WORDS <- paste0("^(vector|control|ctrl|beads?|guide|s?g?rna|sgr
 #' @return One value of `OMICS_SAMPLE_ROLES` per sample.
 #' @noRd
 suggestOmicsSampleRole <- function(run, group = rep(NA_character_, length(run))) {
-    words <- function(x) {
-        x <- gsub("quality[^[:alnum:]]*control", "qc", tolower(x))
-        strsplit(x, "[^[:alnum:]]+")
-    }
+    spelled <- function(x) gsub("quality[^[:alnum:]]*control", "qc", tolower(x))
+    words <- function(x) strsplit(spelled(x), "[^[:alnum:]]+")
     group <- ifelse(is.na(group), "", as.character(group))
-    patterns <- c(blank = "^((solvent|process|method|extraction)?blanks?|blk)[0-9]*$", empty = "^empty[0-9]*$",
-        qc = "^((lt|st)?qcs?|qualitycontrol|pool(ed)?qc|qcpool(ed)?)[0-9]*$", pooled = "^pool(ed)?[a-z]?[0-9]*$")
+    patterns <- c(blank = "^((solvent|process|method|extraction)?blanks?|blk|solvent)[0-9]*$", empty = "^empty[0-9]*$",
+        qc = "^((lt|st|s)?qcs?([0-9]+[a-z]?)?|qualitycontrol[0-9]*|(pool(ed)?qc|qcpool(ed)?)[0-9]*)$",
+        pooled = "^(pool(ed)?[a-z]?|pool(ed)?samples?|samplepool(ed)?)[0-9]*$")
     mapply(function(found, named) {
-        if (any(grepl(OMICS_EXPERIMENT_WORDS, found))) return("sample")
+        # A group that itself holds pool, QC or blank is asked about whatever else it says; a sample name is not.
+        if (any(grepl(OMICS_EXPERIMENT_WORDS, found)) && !grepl("blank|qc|pool", spelled(named))) return("sample")
         for (role in names(patterns)) if (any(grepl(patterns[[role]], found))) return(role)
         if (grepl("blank", named, ignore.case = TRUE)) return("blank")
-        if (grepl("qc", named, ignore.case = TRUE)) return("qc")
+        if (grepl("qc", spelled(named))) return("qc")
         if (grepl("pool", named, ignore.case = TRUE)) return("pooled")
         "sample"
     }, words(paste(run, group)), group, USE.NAMES = FALSE)
@@ -93,6 +93,13 @@ OMICS_LEFT_OUT_SENTENCE <- paste("shown in the plots and used in normalisation a
 # included), and are left out of the filter decisions, the low-intensity cutoffs, the estimate of the unwanted-variation
 # (RUV) factors, the differential models and the input for combining omics. Without marked samples nothing differs.
 
+#' The same sentence for one omic: transcriptomics has no imputation.
+#' @noRd
+omicsLeftOutSentence <- function(omic = NULL) {
+    if (!identical(omic, "transcriptomics")) return(OMICS_LEFT_OUT_SENTENCE)
+    sub(" and imputation", "", OMICS_LEFT_OUT_SENTENCE, fixed = TRUE)
+}
+
 #' The sample columns the RUV factors are estimated from, and an input for combining omics takes: the ordinary samples.
 #' @noRd
 omicsOrdinarySamples <- function(samples, design, sample_id = "Run") {
@@ -102,6 +109,13 @@ omicsOrdinarySamples <- function(samples, design, sample_id = "Run") {
 #' The design rows of the ordinary samples (every row of a design without marks).
 #' @noRd
 omicsOrdinaryRows <- function(design) design[omicsDesignSampleRoles(design) == "sample", , drop = FALSE]
+
+#' The rows of a factor matrix (named by sample) that belong to the ordinary samples; NULL stays NULL.
+#' @noRd
+omicsOrdinaryFactors <- function(W, design, sample_id = "Run") {
+    if (is.null(W)) return(NULL)
+    W[rownames(W) %in% omicsOrdinarySamples(rownames(W), design, sample_id), , drop = FALSE]
+}
 
 #' Replicate-set labels for RUV-III with each pooled or QC sample in a set of its own: a set of one has no difference
 #' between replicates, so it adds nothing to the estimate, while the sample still gets factor values from its control
@@ -193,7 +207,8 @@ settleOmicsSampleRoles <- function(design, removed = character(), declare = TRUE
     }
     runs <- as.character(design$Run)
     roles <- omicsDesignSampleRoles(design)
-    design[[OMICS_SAMPLE_ROLE_COLUMN]] <- roles
+    # A file's empty cells stay empty (they are asked about at Save); the builder's Save fills them.
+    design[[OMICS_SAMPLE_ROLE_COLUMN]] <- if (declare) roles else omicsSampleRoleValues(design[[OMICS_SAMPLE_ROLE_COLUMN]])
     left_out <- if ("group" %in% names(design)) {
         omicsExcludedGroups(design[!runs %in% removed, , drop = FALSE], roles[!runs %in% removed])
     } else character()
@@ -220,14 +235,14 @@ omicsSuggestedSampleRoles <- function(design, removed = character()) {
 #' there are none. `saved` FALSE: before the design is saved.
 #' @param roles Character vector of types other than "sample", named by sample.
 #' @noRd
-omicsSampleRoleText <- function(roles, saved = FALSE) {
+omicsSampleRoleText <- function(roles, saved = FALSE, omic = NULL) {
     listed <- function(which) {
         found <- names(roles)[roles %in% which]
         if (length(found)) sprintf("%d (%s)", length(found), paste(found, collapse = ", "))
     }
     out <- listed(c("pooled", "qc"))
     gone <- listed(c("blank", "empty"))
-    c(if (length(out)) sprintf("Pooled or QC samples: %s. They are %s", out, OMICS_LEFT_OUT_SENTENCE),
+    c(if (length(out)) sprintf("Pooled or QC samples: %s. They are %s", out, omicsLeftOutSentence(omic)),
         if (length(gone)) sprintf(if (saved) "Blank or empty samples removed from the analysis: %s." else
             "Blank or empty samples: %s. They will be removed when you press Save Design.", gone))
 }

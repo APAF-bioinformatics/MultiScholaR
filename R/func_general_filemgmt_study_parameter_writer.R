@@ -1061,7 +1061,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
 
     # VAL-1253: the pooled and QC samples the design marks and the blank and empty samples it removed.
     roleNote <- if (!is.null(workflow_data)) {
-        omicsSavedSampleRoleNote(shiny::isolate(workflow_data$design_matrix), shiny::isolate(workflow_data$config_list))
+        omicsSavedSampleRoleNote(shiny::isolate(workflow_data$design_matrix), shiny::isolate(workflow_data$config_list), omic_type)
     }
     if (!is.null(roleNote)) output_lines <- c(output_lines, "", "Sample types:", "-------------", roleNote)
 

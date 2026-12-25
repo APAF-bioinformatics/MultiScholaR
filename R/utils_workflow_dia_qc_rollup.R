@@ -1697,8 +1697,8 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
             "============================================\n",
             sprintf("Proteins remaining: %d\n", protein_count),
             sprintf("Groups required with at least 2 values: %d\n", min_groups),
-            sprintf("Grouping variable: %s\n", grouping),
-            omicsPooledNoteLine(template@design_matrix, template@sample_id), # VAL-1253
+            paste0(sprintf("Grouping variable: %s\n", grouping),
+                omicsPooledNoteLine(template@design_matrix, template@sample_id)), # VAL-1253
             sprintf("Parallel cores used: %d\n", 1L),
             sprintf("Output file: %s\n", basename(output_file)),
             "State saved as: 'protein_replicate_filtered'\n",

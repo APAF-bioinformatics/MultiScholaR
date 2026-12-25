@@ -44,14 +44,17 @@ omicsBuilderExcludedGroups <- function(design, removed = character()) {
 
 #' The panel's text for a design and its comparisons.
 #' @noRd
-omicsBuilderSampleRoleLines <- function(design, removed) {
+omicsBuilderSampleRoleLines <- function(design, removed, omic = NULL) {
     roles <- omicsBuilderSampleRoles(design, removed)
     suggested <- omicsSuggestedSampleRoles(design, removed)
     groups <- omicsBuilderExcludedGroups(design, removed)
-    if (!length(roles) && !length(suggested)) return(c(paste("No pooled, QC, blank or empty samples are marked, and no",
-        "sample or group name suggests one. If some samples are, select them here and set their type."),
+    # Names the user has already answered for still suggest a type: the page then does not say that none does.
+    named <- any(suggestOmicsSampleRole(as.character(design$Run), if ("group" %in% names(design)) as.character(design$group) else
+        rep(NA_character_, nrow(design))) != "sample")
+    if (!length(roles) && !length(suggested)) return(c(paste0("No pooled, QC, blank or empty samples are marked",
+        if (!named) ", and no sample or group name suggests one", ". If some samples are, select them here and set their type."),
         if (length(groups)) omicsNoComparisonText(groups)))
-    c(omicsSampleRoleText(roles),
+    c(omicsSampleRoleText(roles, omic = omic),
         if (length(suggested)) sprintf(paste("Suggested by their names, not applied yet: %s. Save Design asks you to",
             "confirm them."), omicsSuggestedRoleList(suggested)),
         if (length(groups)) omicsNoComparisonText(groups))
@@ -81,7 +84,7 @@ omicsAnswerSampleRoles <- function(design, suggested, keep) {
 
 #' The question Save asks when names suggest a type that nobody has confirmed. The two answers are two buttons alike.
 #' @noRd
-omicsSampleRoleQuestion <- function(ns, design, suggested, contrasts, removed = character()) {
+omicsSampleRoleQuestion <- function(ns, design, suggested, contrasts, removed = character(), omic = NULL) {
     answered <- omicsAnswerSampleRoles(design, suggested, keep = FALSE)
     groups <- omicsBuilderExcludedGroups(answered, removed)
     dropped <- if (length(groups) && is.data.frame(contrasts) && nrow(contrasts)) {
@@ -90,7 +93,7 @@ omicsSampleRoleQuestion <- function(ns, design, suggested, contrasts, removed = 
     shiny::modalDialog(
         title = "Are these samples pooled, QC, blank or empty?",
         lapply(c(sprintf("Their names suggest it. %s.", omicsSuggestedRoleList(suggested)),
-            paste("If you use these types: pooled and QC samples are", OMICS_LEFT_OUT_SENTENCE, "Blank and empty samples are removed."),
+            paste("If you use these types: pooled and QC samples are", omicsLeftOutSentence(omic), "Blank and empty samples are removed."),
             if (length(dropped)) sprintf("These comparisons will then be left out: %s.", paste(dropped, collapse = ", ")),
             paste("If you keep them all as ordinary samples, every sample is analysed. To mix the two, press Cancel and",
                 "set the types on this page.")), shiny::p),
@@ -119,7 +122,7 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
     output$sample_role_summary <- shiny::renderUI({
         design <- state$design_matrix()
         shiny::req(design)
-        lines <- omicsBuilderSampleRoleLines(design, state$removed_samples())
+        lines <- omicsBuilderSampleRoleLines(design, state$removed_samples(), state$omic_type)
         shiny::tagList(lapply(lines, shiny::p))
     })
     shiny::observe({
@@ -128,6 +131,24 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
         runs <- gtools::mixedsort(setdiff(as.character(design$Run), state$removed_samples()))
         selected <- shiny::isolate(input$sample_role_runs)
         shiny::updateSelectizeInput(session, "sample_role_runs", choices = runs, selected = intersect(selected, runs))
+    })
+    # A sample or group renamed to a name that suggests a type is asked about again at the next Save: the "ordinary" an
+    # earlier Save wrote for it is taken off. A row is known by its sample and group names.
+    seen <- shiny::reactiveVal(NULL)
+    shiny::observe({
+        design <- state$design_matrix()
+        shiny::req(design)
+        group <- if ("group" %in% names(design)) as.character(design$group) else rep(NA_character_, nrow(design))
+        keys <- paste(design$Run, group, sep = "\r")
+        known <- shiny::isolate(seen())
+        seen(union(known, keys))
+        if (is.null(known) || !omicsDesignDeclaresRoles(design)) return()
+        renamed <- !keys %in% known & omicsSampleRoleValues(design[[OMICS_SAMPLE_ROLE_COLUMN]]) %in% "sample" &
+            suggestOmicsSampleRole(as.character(design$Run), group) != "sample"
+        if (!any(renamed)) return()
+        design[[OMICS_SAMPLE_ROLE_COLUMN]] <- as.character(design[[OMICS_SAMPLE_ROLE_COLUMN]])
+        design[[OMICS_SAMPLE_ROLE_COLUMN]][renamed] <- NA_character_
+        state$design_matrix(design)
     })
     # A comparison naming a group that has lost its last ordinary sample leaves the list at once, however it got there.
     shiny::observe({
@@ -156,23 +177,24 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
 #' The sentence shown after a design import: what the file marks, or what its names suggest and how to apply it. NULL
 #' when there is neither.
 #' @noRd
-omicsImportedSampleRoleNote <- function(design) {
-    if (omicsDesignDeclaresRoles(design)) {
+omicsImportedSampleRoleNote <- function(design, omic = NULL) {
+    marked <- if (omicsDesignDeclaresRoles(design)) {
         roles <- stats::setNames(omicsDesignSampleRoles(design), as.character(design$Run))
         roles <- roles[roles != "sample"]
-        return(if (length(roles)) paste(omicsSampleRoleText(roles, saved = TRUE), collapse = " "))
+        if (length(roles)) paste(omicsSampleRoleText(roles, saved = TRUE, omic = omic), collapse = " ")
     }
-    roles <- omicsSuggestedSampleRoles(design)
-    if (!length(roles)) return(NULL)
-    sprintf(paste("By their names these samples look pooled, QC, blank or empty: %s. The imported design does not mark",
-        "them, so they are analysed as before. To apply it, open the Design page, check the list and press Save Design."),
-        paste(names(roles), collapse = ", "))
+    # Samples the file says nothing about (no column, or an empty cell).
+    suggested <- omicsSuggestedSampleRoles(design)
+    note <- c(marked, if (length(suggested)) sprintf(paste("By their names these samples look pooled, QC, blank or empty: %s.",
+        "The imported design does not mark them, so they are analysed as before. To apply it, open the Design page, check",
+        "the list and press Save Design."), paste(names(suggested), collapse = ", ")))
+    if (length(note)) paste(note, collapse = " ")
 }
 
 #' The sentences said once a design is saved: the pooled and QC samples it marks and the blank and empty samples it has
 #' removed. NULL when there are none.
 #' @noRd
-omicsSavedSampleRoleNote <- function(design, configList = NULL) {
+omicsSavedSampleRoleNote <- function(design, configList = NULL, omic = NULL) {
     if (is.null(design) || !nrow(design)) return(NULL)
     roles <- stats::setNames(omicsDesignSampleRoles(design), as.character(design[["Run"]]))
     for (role in c("blank", "empty")) {
@@ -183,18 +205,18 @@ omicsSavedSampleRoleNote <- function(design, configList = NULL) {
         }
     }
     roles <- roles[roles != "sample"]
-    if (length(roles)) paste(omicsSampleRoleText(roles, saved = TRUE), collapse = " ")
+    if (length(roles)) paste(omicsSampleRoleText(roles, saved = TRUE, omic = omic), collapse = " ")
 }
 
 #' What the analysis page adds to its comparison list: the pooled and QC samples not in the model and the blank and empty
 #' samples removed. The text given when there are none is `contrasts` as it is.
 #' @noRd
-omicsDaSampleRoleNote <- function(contrasts, design, configList = NULL) {
+omicsDaSampleRoleNote <- function(contrasts, design, configList = NULL, omic = NULL) {
     removed <- unlist(configList[["sampleRoles"]][c("removed_blank", "removed_empty")], use.names = FALSE)
     roles <- if (!is.null(design) && nrow(design)) {
         stats::setNames(omicsDesignSampleRoles(design), as.character(design[["Run"]]))
     }
-    note <- c(if (any(roles %in% c("pooled", "qc"))) omicsSampleRoleText(roles[roles %in% c("pooled", "qc")], saved = TRUE),
+    note <- c(if (any(roles %in% c("pooled", "qc"))) omicsSampleRoleText(roles[roles %in% c("pooled", "qc")], saved = TRUE, omic = omic),
         if (length(removed)) sprintf("Blank or empty samples removed from the analysis: %s.",
             paste(removed, collapse = ", ")))
     if (!length(note)) return(contrasts)

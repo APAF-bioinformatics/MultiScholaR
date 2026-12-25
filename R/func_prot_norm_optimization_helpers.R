@@ -684,7 +684,9 @@ getNegCtrlProtAnovaHelper <- function(data_matrix
   data_matrix_for_anova <- data_matrix
   design_matrix_for_anova <- design_matrix
   
-  if (exclude_pool_samples) {
+  # A design that states sample types has had its pooled samples taken out by them: a group the user kept as ordinary
+  # stays, whatever its name.
+  if (exclude_pool_samples && !OMICS_SAMPLE_ROLE_COLUMN %in% names(design_matrix)) {
     # Detect Pool/QC groups (case-insensitive detection)
     all_groups <- unique(design_matrix[[grouping_variable]])
     is_pool_group <- grepl("pool", all_groups, ignore.case = TRUE)

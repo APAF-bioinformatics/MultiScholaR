@@ -252,7 +252,8 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 #' @noRd
 registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
     output$contrasts_display <- shiny::renderPrint(cat(omicsDaSampleRoleNote( # VAL-1253
-        omicDaContrastsText(workflowData$contrasts_tbl, da$texts), workflowData$design_matrix, workflowData$config_list)))
+        omicDaContrastsText(workflowData$contrasts_tbl, da$texts), workflowData$design_matrix, workflowData$config_list,
+        binding$omic_type)))
     output$da_status <- shiny::renderPrint(cat(omicDaStatusText(tab$analysis_complete, tab$da_results_list,
         omicDaLoadedMetadata(tab, workflowData, binding), da$texts)))
     if (!isTRUE(da$model$editable)) {

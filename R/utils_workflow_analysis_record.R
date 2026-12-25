@@ -663,7 +663,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         left_out <- omicsExcludedRuns(as.data.frame(rows), slots$sample_id %||% "Run")
         if (length(left_out)) {
             design$left_out <- sprintf("Pooled or QC samples: %s. They are %s", paste(left_out, collapse = ", "),
-                OMICS_LEFT_OUT_SENTENCE)
+                omicsLeftOutSentence(context$omic_type))
         }
     }
     # KIT-027 audit PH-02: the DA step commits no state of its own; its settings are the accepted result manifest's.

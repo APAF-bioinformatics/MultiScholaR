@@ -1312,6 +1312,11 @@ ruvFactorsDesignValue <- function(W, design, group_column, sample_column, techni
     design <- as.data.frame(design)
     # the factors' samples in the factors' own order, as the after stage reads them (the matrix's columns)
     W <- W[rownames(W) %in% as.character(design[[sample_column]]), , drop = FALSE]
+    # VAL-1257: the ordinary samples; values the step recorded over every sample are then computed again.
+    if (length(omicsExcludedRuns(design, sample_column))) {
+        W <- omicsOrdinaryFactors(W, design, sample_column)
+        association_factors <- NULL
+    }
     rows <- design[match(rownames(W), as.character(design[[sample_column]])), , drop = FALSE]
     technical <- resolveProtTechnicalReplicateBlock(rows, group_column, technical_column, check = FALSE)
     read <- ruvDiagDesign(rows, group_column, if (isTRUE(technical$technical)) technical$block)
@@ -1405,6 +1410,8 @@ ruvDiagnosticsObjectInputs <- function(object, offset = 0) {
     # KIT-327: the names of the sample and technical-replicate columns, which D6's design columns leave out or place
     columns <- list(sample_column = object@sample_id, technical_replicate_column = object@technical_replicate_id)
     entry <- function(values) {
+        # VAL-1257: the diagnostics of unwanted variation read the ordinary samples.
+        values <- values[, omicsOrdinarySamples(colnames(values), design, object@sample_id), drop = FALSE]
         values <- values[, colSums(is.finite(values)) > 0L, drop = FALSE]
         assay_design <- design[match(colnames(values), samples), , drop = FALSE]
         technical <- resolveProtTechnicalReplicateBlock(assay_design, object@group_id, object@technical_replicate_id, check = FALSE)

@@ -594,7 +594,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         design <- state$design_matrix()
         suggested <- omicsSuggestedSampleRoles(design, state$removed_samples())
         if (!length(suggested)) return(save())
-        shiny::showModal(omicsSampleRoleQuestion(session$ns, design, suggested, state$contrasts(), state$removed_samples()))
+        shiny::showModal(omicsSampleRoleQuestion(session$ns, design, suggested, state$contrasts(), state$removed_samples(), state$omic_type))
     })
     answer <- function(keep) {
         design <- state$design_matrix()

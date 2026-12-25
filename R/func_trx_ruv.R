@@ -444,8 +444,8 @@ trxRuvFactors <- function(filtered_counts, log_cpm_tmm, design, control_genes, k
     # KIT-314: with the declared batch in the model the limit is n - rank([groups, batch]) - 1, the same refusal class.
     if (!is.null(batch_column)) residual_limit <- assertProtRuvBatchEstimable(ordinary, "group")$residual_df - 1L
     if (k > residual_limit) {
-        refuse_k(sprintf("%d runs in %d groups%s leave a residual degree of freedom for at most %d factor(s)", ncol(filtered_counts),
-            length(unique(as.character(design$group))), if (is.null(batch_column)) "" else " and the batch", max(residual_limit, 0L)),
+        refuse_k(sprintf("%d runs in %d groups%s leave a residual degree of freedom for at most %d factor(s)", nrow(ordinary),
+            length(unique(as.character(ordinary$group))), if (is.null(batch_column)) "" else " and the batch", max(residual_limit, 0L)),
             above_limit = TRUE)
     }
     if (k >= length(control_genes)) {

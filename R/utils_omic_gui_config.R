@@ -1274,7 +1274,7 @@ omicGuiFeatureQcTexts <- function(noun, class) {
             "pooled or QC on the Design page, and samples without a group, are left out (for a design saved by an earlier",
             "version: groups named like \"pool\", \"QC\" or \"blank\"). A missing value is not counted as below the",
             "threshold, but its sample still counts in its group's total. A group where the %s has no value does not keep",
-            "it; the settings above deal with missing values. Pooled and QC samples are still used in the threshold and in",
+            "it; the settings above deal with missing values. Pooled and QC samples are still used in",
             "normalisation, and are not in the differential analysis. Blank and empty samples are removed when the design",
             "is saved."), noun),
         intensity_original_label = sprintf("Original %s:", plural),
