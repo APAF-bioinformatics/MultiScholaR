@@ -50,6 +50,79 @@ rdsExported <- function(case, loaded) {
     config$norm$export))
 }
 
+# Second re-audit (N2-N4 and the low findings).
+for (omic in c("lipidomics", "metabolomics")) {
+  case <- omicsSessionCase(omic)
+
+  test_that(sprintf("R3, %s: the project's own file, chosen with the file box (a copy elsewhere), is its own", omic), {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    paths <- rdsOwn(case, root)
+    upload <- file.path(withr::local_tempdir(), "0.rds")
+    file.copy(file.path(paths$source_dir, paste0(case$prefix, "_filtered_session_data_latest.rds")), upload)
+    loaded <- h2Load(case, paths, upload)
+    expect_true(loaded$result$status %in% c("confirm", "success"), info = loaded$notes)
+  })
+
+  test_that(sprintf("N2, %s: what an .rds recorded survives the loaded tab's own archive", omic), {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    paths <- h2Project(case, file.path(root, "a"))
+    file <- rdsFile(case, root, edit = function(value) {
+      value$itsd_selections <- stats::setNames(list(c(1L, 2L)), value$assay_names[[1L]])
+      value
+    })
+    loaded <- h2Load(case, paths, file)
+    config <- omicGuiConfig(case$omic)
+    normData <- shiny::reactiveValues(itsd_selections = list())
+    shiny::isolate(restoreOmicsNormTabState(loaded$workflow, normData, config))
+    kept <- shiny::isolate(trxSessionNormTab(normData))
+    expect_identical(kept$rds_record$itsd_selections, shiny::isolate(normData$rds_record$itsd_selections))
+    expect_false(is.null(kept$rds_record$itsd_selections))
+  })
+
+  test_that(sprintf("N3, %s: a design file that cannot be written leaves the project and the open analysis as they were", omic), {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    paths <- h2Project(case, file.path(root, "a"))
+    dir.create(file.path(paths$source_dir, "design_matrix.tab"))
+    workflow <- omicsSessionWorkflow(case, paths$source_dir, omicsOwnerSession(), commit = FALSE)
+    before <- workflow$state_manager
+    loaded <- h2Load(case, paths, rdsFile(case, root), replace = TRUE, workflow = workflow)
+    expect_identical(loaded$result$status, "error", info = loaded$notes)
+    expect_identical(loaded$workflow$state_manager, before)
+    expect_false(file.exists(file.path(paths$source_dir, "contrast_strings.tab")))
+  })
+
+  test_that(sprintf("N4, %s: a renamed project where nothing moves is asked about its name only", omic), {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    paths <- rdsOwn(case, root)
+    testthat::local_mocked_bindings(omicsRdsReplacedFiles = function(...) character(),
+      omicsSameDesignFile = function(...) TRUE)
+    asked <- h2Load(case, paths, file.path(paths$source_dir, paste0(case$prefix, "_filtered_session_data_latest.rds")),
+      open_project = "Renamed")
+    expect_identical(asked$result$status, "confirm", info = asked$notes)
+    expect_match(asked$result$message, "this project is 'Renamed'", fixed = TRUE)
+    expect_no_match(asked$result$message, "Loading it moves", fixed = TRUE)
+  })
+
+  test_that(sprintf("%s: the study parameters of a loaded .rds say none, and nothing about an unrecorded RUV", omic), {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    written <- function(inputs) {
+      createWorkflowArgsFromConfig(workflow_name = "rds", source_dir_path = root, final_s4_object = case$object,
+        workflow_data = list(session_norm_tab = list(ruv_inputs = inputs)), omic_type = omic)
+      readLines(file.path(root, "study_parameters.txt"))
+    }
+    lines <- written(list(from_rds = TRUE, ruv_mode_recorded = "not recorded", norm_method = "none"))
+    expect_true("* Method: none" %in% lines)
+    expect_false("RUV-III Batch Correction:" %in% lines)
+    lines <- written(list(from_rds = TRUE, ruv_mode_recorded = "not recorded"))
+    expect_true("* Method: not recorded" %in% lines)
+  })
+}
+
 for (omic in c("lipidomics", "metabolomics")) {
   case <- omicsSessionCase(omic)
   latest <- paste0(case$prefix, "_filtered_session_data_latest.rds")
