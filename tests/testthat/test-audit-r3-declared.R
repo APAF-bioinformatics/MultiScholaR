@@ -3,7 +3,7 @@ r3e <- new.env(parent = environment())
 for (f in c("test-kit243-summary-current-outputs.R", "test-audit-reports-probe.R")) for (e in parse(testthat::test_path(f)))
     if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, r3e)
 r3_declared <- function(rule, k, tag) {
-    fx <- r3e$protNormCoreOwner(parent.frame())
+    fx <- protNormCoreOwner(environment())
     fx$workflow$contrasts_tbl <- r3e$k212ProtContrasts
     fx$paths$da_output_dir <- file.path(fx$root, "results", "proteomics", "da_output"); fx$paths$pathway_dir <- file.path(fx$root, "pathway")
     for (path in fx$paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
