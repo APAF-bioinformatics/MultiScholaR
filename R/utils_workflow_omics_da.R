@@ -298,7 +298,10 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             if (length(history) || any(!held %in% "source/config.ini")) {
                 # Inside the project's own session folder the file is accepted with a question, also under another project
                 # name (a renamed or copied project); elsewhere nothing says it is this analysis.
-                inside <- startsWith(normalizePath(path, winslash = "/"), paste0(normalizePath(source_dir, winslash = "/"), "/"))
+                # A file chosen with the file box arrives as a copy elsewhere: the same bytes as a file of the session folder
+                # are that file.
+                inside <- startsWith(normalizePath(path, winslash = "/"), paste0(normalizePath(source_dir, winslash = "/"), "/")) ||
+                    unname(tools::md5sum(path)) %in% unname(tools::md5sum(list.files(source_dir, "[.]rds$", full.names = TRUE)))
                 label <- session_data$experiment_label
                 renamed <- !is.null(label) && !is.null(open_project) && !identical(as.character(label), as.character(open_project))
                 if (!inside) {

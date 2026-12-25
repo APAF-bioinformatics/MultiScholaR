@@ -54,6 +54,16 @@ rdsExported <- function(case, loaded) {
 for (omic in c("lipidomics", "metabolomics")) {
   case <- omicsSessionCase(omic)
 
+  test_that(sprintf("R3, %s: the project's own file, chosen with the file box (a copy elsewhere), is its own", omic), {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    paths <- rdsOwn(case, root)
+    upload <- file.path(withr::local_tempdir(), "0.rds")
+    file.copy(file.path(paths$source_dir, paste0(case$prefix, "_filtered_session_data_latest.rds")), upload)
+    loaded <- h2Load(case, paths, upload)
+    expect_true(loaded$result$status %in% c("confirm", "success"), info = loaded$notes)
+  })
+
   test_that(sprintf("N2, %s: what an .rds recorded survives the loaded tab's own archive", omic), {
     skip_if_not(workflowOwnerCapable())
     root <- withr::local_tempdir()
