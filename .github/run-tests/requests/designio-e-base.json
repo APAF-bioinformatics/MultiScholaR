@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-d: formula after load and session sequences, five proteomics types",
+  "label": "designio-e-base",
+  "package_commit": "beaa02aadc692e30efe8e230c0a2670fd9c205da",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-d-b3-lfq.R",
+    "test-e2e-ux-fix2-designio-d-b3-dia.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 170,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
