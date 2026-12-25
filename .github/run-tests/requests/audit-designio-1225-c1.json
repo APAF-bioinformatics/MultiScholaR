@@ -1,0 +1,29 @@
+{
+ "requested_by": "Independent re-check of the design folder and session side, change only: one file of each kind on the head",
+ "label": "audit-designio-1225-c1",
+ "package_commit": "f91e780fc136140e34fc005a486a4d2bfc95e184",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr3-g-prot-lfq-fragpipe.R",
+  "test-e2e-apr3-b-prot-lfq-fragpipe.R",
+  "test-e2e-apr3-s-prot-lfq.R",
+  "test-e2e-apr3-r-lipid-canonical.R",
+  "test-e2e-apr3-q-prot-lfq.R",
+  "test-e2e-apr3-t-lfq-dia.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
