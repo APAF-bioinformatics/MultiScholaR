@@ -397,7 +397,7 @@ test_that("Summary: saving, copying, the report and the session state change not
                 workflow_data = shiny::reactiveValues(state_manager = manager(), tab_status = list()),
                 config = omicGuiConfig("lipidomics")), list(experiment_label = "x"))
         expect_identical(result$touched, 0L, label = button)
-        expect_identical(result$notices, "The lipidomics export is still running, so nothing was done. Press the button again when it has finished.", label = button)
+        expect_identical(result$notices, stepText(), label = button)
     }
 })
 
