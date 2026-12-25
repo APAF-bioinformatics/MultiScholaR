@@ -1063,10 +1063,12 @@ discardDIAStaleNormalisation <- function(manager, input) {
         "correlation_filtered")] <- NULL
     lead <- paste("The normalised table saved in this project was made from a table that had since been undone in Quality",
         "Control, so it and the results made from it have been set aside. The saved files are still in the project folder.")
-    paste(lead, if (identical(floor, "initial")) paste("All Quality Control steps had been undone: press 'Save Design' on",
-        "the Design Matrix tab, do the Quality Control steps, run the normalisation, then run the differential analysis",
-        "again.") else paste("Open the Normalization tab and press 'Run Normalization & RUV', apply or skip the",
-        "correlation filter, then run the differential analysis again."))
+    covariates <- if (identical(manager$workflow_type, "DIA_LIMPA"))
+        " press 'Compute RUV-III Covariates' if you use RUV-III," else ""
+    paste(lead, if (identical(floor, "initial")) paste0("All Quality Control steps had been undone: ", DIA_SAVE_DESIGN_AGAIN,
+        ", do the Quality Control steps, run the normalisation, apply or skip the correlation filter,", covariates,
+        " then run the differential analysis again.") else paste0("Open the Normalization tab and press 'Run Normalization",
+        " & RUV', apply or skip the correlation filter,", covariates, " then run the differential analysis again."))
 }
 
 #' Whether the table a normalisation recorded as its input is another table than the Quality Control tab's (G1-06).
@@ -1082,11 +1084,16 @@ diaNormalisedAnotherTable <- function(manager, input) {
     !is.null(recorded) && !is.null(current) && !identical(recorded$components, current$components)
 }
 
+#' How a design is saved again, also in a reopened project, whose builder is empty.
+#' @noRd
+DIA_SAVE_DESIGN_AGAIN <- paste("press 'Save Design' on the Design Matrix tab (in a reopened project press 'Import",
+    "Existing Design' there instead and choose the project's own scripts/proteomics folder)")
+
 #' The refusal of a normalisation when no table is left (G1-06): only a project saved after every step was undone.
 #' @noRd
 abortDIANoQcTable <- function() {
-    rlang::abort(paste0("There is no table to normalise yet. Press 'Save Design' on the Design Matrix tab, do the ",
-        "Quality Control steps, then come back here."),
+    rlang::abort(paste0("There is no table to normalise yet: ", DIA_SAVE_DESIGN_AGAIN,
+        ", do the Quality Control steps, then come back here."),
         class = "prot_norm_no_qc_table")
 }
 
@@ -1332,24 +1339,55 @@ markStepsUndone <- function(workflowData, history, notify = shiny::showNotificat
     invisible(status)
 }
 
+#' The state names a normalisation, or a step after it that keeps its table, leaves.
+#' @noRd
+OMIC_NORMALISED_STATE <- "(^|_)(itsd_norm|log2|normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|norm_complete)$"
+
+#' Whether the project holds a normalised table; TRUE where it cannot be told.
+#' @noRd
+omicHoldsNormalisedState <- function(manager) {
+    history <- if (is.null(manager)) NULL else tryCatch(diaStateHistory(manager), error = function(e) NULL)
+    is.null(history) || any(grepl(OMIC_NORMALISED_STATE, history))
+}
+
 #' G3-01: nothing of an undone step stays on a page. The modules of the undone Quality Control states
 #' (`dropOmicQcOnRestart`) and of every step after (`onOmicAnalysisRestart`) drop what they hold.
 #' @param head The state the table is now at.
 #' @param undone The states that left the history.
 #' @param after The steps after the one the head is in (tab status keys).
 #' @param pressed The namespace of the tab whose Undo was pressed, or NULL.
+#' @param qc The Quality Control sub-tabs to empty, where they are not those of `undone`.
 #' @noRd
-clearUndoneStepResults <- function(workflowData, head, undone, after, pressed = NULL) {
-    normalised <- "(^|_)(itsd_norm|log2|normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|norm_complete)$"
+clearUndoneStepResults <- function(workflowData, head, undone, after, pressed = NULL, qc = NULL) {
     manager <- shiny::isolate(workflowData$state_manager)
-    if (any(grepl(normalised, undone)) && !is.null(manager$.context)) manager$.context$normalisation_undone <- TRUE
+    if (any(grepl(OMIC_NORMALISED_STATE, undone)) && !is.null(manager$.context)) manager$.context$normalisation_undone <- TRUE
     steps <- after
     # A head part of the way through normalisation leaves nothing of the normalisation to show.
     if (grepl("(^|_)(itsd_norm|log2)$", head)) steps <- c("normalization", steps)
+    qc <- qc %||% omicQcStateTabs(undone, if (any(grepl("^(lipid|metab|trx)_", undone))) "" else "proteomics")
+    dropUndoneQcSettings(workflowData, qc)
     workflowData$analysis_undone <- list(count = (shiny::isolate(workflowData$analysis_undone)$count %||% 0L) + 1L,
-        steps = steps, pressed = pressed,
-        qc = omicQcStateTabs(undone, if (any(grepl("^(lipid|metab|trx)_", undone))) "" else "proteomics"))
+        steps = steps, pressed = pressed, qc = qc)
     invisible(steps)
+}
+
+#' The settings and accession counts the proteomics steps of these sub-tabs recorded for the report leave with them.
+#' @param tabs Sub-tabs as `omicQcStateTabs()` names them.
+#' @noRd
+dropUndoneQcSettings <- function(workflowData, tabs) {
+    if (any(c("protein_qc-cleanup", "peptide_qc-accession_cleanup") %in% tabs) &&
+        !is.null(shiny::isolate(workflowData$accession_cleanup_results))) workflowData$accession_cleanup_results <- NULL
+    params <- shiny::isolate(workflowData$qc_params)
+    if (is.null(params)) return(invisible(NULL))
+    other <- c(cleanup = "accession_cleanup", normalisation = "protein_normalisation", peptide_count = "peptide_count_filter",
+        rollup = "precursor_rollup")
+    for (tab in grep("_qc-", tabs, value = TRUE)) {
+        level <- sub("-.*$", "", tab)
+        step <- sub("^[^-]*-", "", tab)
+        if (!is.null(params[[level]])) params[[level]][stats::na.omit(c(step, other[step]))] <- NULL
+    }
+    workflowData$qc_params <- params
+    invisible(NULL)
 }
 
 #' Wire one Quality Control Undo button (A1): its label names what it undoes, it says so when there is nothing to

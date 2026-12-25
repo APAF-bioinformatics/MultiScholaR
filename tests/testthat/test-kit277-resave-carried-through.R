@@ -400,7 +400,8 @@ kit277State <- function(api, probe) {
 #' design_matrix.tab (as test-kit247-design-resave.R's `kit247ExportedDesign`).
 kit277ExportedDesign <- function(probe, edit) {
     source <- probe$paths$source_dir
-    target <- file.path(tempfile("k277-export-"))
+    # Inside the project: a folder outside it is asked about first (G1-07), which these scenarios are not about.
+    target <- tempfile("k277-export-", tmpdir = if (identical(basename(dirname(source)), "scripts")) dirname(dirname(source)) else source)
     dir.create(target)
     files <- list.files(source, pattern = "^(design_matrix|data_cln.*|contrast_strings|assay_manifest|column_mapping|config)\\.(tab|txt|json|ini)$")
     file.copy(file.path(source, files), target)

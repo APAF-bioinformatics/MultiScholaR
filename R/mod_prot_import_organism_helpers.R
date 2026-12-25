@@ -332,6 +332,11 @@ confirmProtImportOrganismSelection <- function(
   # KIT-250: with 'Mixed species FASTA' the import completes here, on the confirmed organism, after the optional filter.
   complete(notify = FALSE)
 
+  # The earlier import is not needed any more once the new one is finished.
+  dropProtImportSnapshotCopies(shiny::isolate(localData$earlier_import))
+  localData$earlier_import <- NULL
+  if (isTRUE(shiny::isolate(localData$restart_pending))) announceOmicRestart(workflowData)
+  localData$restart_pending <- FALSE
   localData$waiting_for_organism_selection <- FALSE
   localData$organism_unconfirmed <- FALSE
   removeModal()
@@ -359,8 +364,21 @@ cancelProtImportOrganismSelection <- function(
     , logInfo = logger::log_info
 ) {
   localData$waiting_for_organism_selection <- FALSE
-  localData$organism_unconfirmed <- TRUE
   removeModal()
+  # A second import that is not finished leaves the earlier one as it was.
+  earlier <- shiny::isolate(localData$earlier_import)
+  if (!is.null(earlier)) {
+    restoreProtImportState(workflowData, localData, earlier)
+    localData$earlier_import <- NULL
+    localData$restart_pending <- FALSE
+    localData$organism_unconfirmed <- FALSE
+    localData$import_error <- PROT_IMPORT_EARLIER_KEPT_ORGANISM_TEXT
+    logInfo("Organism selection cancelled: the new import was dropped and the earlier one kept")
+    showNotification(PROT_IMPORT_EARLIER_KEPT_ORGANISM_TEXT, type = "warning", duration = NULL,
+      id = PROT_IMPORT_ORGANISM_CANCELLED_ID)
+    return(invisible(shiny::isolate(workflowData$tab_status)))
+  }
+  localData$organism_unconfirmed <- TRUE
   updated_status <- clearProtImportWorkflowState(workflowData)
   logInfo("Organism selection cancelled: the import was cleared (no organism confirmed)")
   showNotification(PROT_IMPORT_ORGANISM_CANCELLED_TEXT, type = "warning", duration = NULL,

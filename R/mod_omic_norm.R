@@ -72,13 +72,21 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     panels <- names(norm$panels)
     normData <- omicNormReactiveState()
     addLog <- omicNormAddLog(normData)
+    qcDirKey <- norm$qc_dir %||% config$binding$binding$qc_dir_role
     onOmicAnalysisRestart(workflowData, function() {
         restartOmicNormState(normData, workflowData, omicType)
+        if (length(qcDirKey)) normData$stale_figures <- omicNormFigureStamps(experimentPaths[[qcDirKey]])
+        # Assay names read from the earlier data are read again on the next entry, and the candidate tables with them.
+        if (is.null(norm$assay_names)) normData$assay_names <- NULL
         if (identical(omicType, "proteomics")) { # the texts the proteomics steps assign
             resetProtNormOutputs(output)
             output$ruv_covariates_summary <- shiny::renderText(NULL)
         }
     }, "normalization") # G1-07, G3-01
+    normalisedFn <- function() {
+        workflowData$state_update_trigger
+        omicHoldsNormalisedState(workflowData$state_manager)
+    }
     getPlotAesthetics <- omicNormPlotAestheticsGetter(input)
     # Fixed assay names are set once (trx: its one count table); otherwise they are read from the head state.
     if (is.null(norm$assay_names)) {
@@ -98,7 +106,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     # KIT-120: an omic with its own server (`norm$server`, a module function's name; proteomics) registers its actions and its other outputs
     # itself, on the frame's state. The frame keeps the design's choices above and the stage grid.
     if (!is.null(norm$server)) {
-        registerOmicNormStageGrid(output, normData, experimentPaths, norm, norm$qc_dir %||% config$binding$binding$qc_dir_role,
+        registerOmicNormStageGrid(output, normData, experimentPaths, norm, qcDirKey, normalisedFn = normalisedFn,
             ruvPendingFn = function() {
                 # Reactive reads: the note follows a change of the RUV choice or of the state after the normalisation.
                 workflowData$ruv_correction_selected
@@ -118,7 +126,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     if ("log2" %in% panels) output$log2_recorded_offset <- omicNormRecordedOffsetUi(workflowData, normData, config$binding$binding$prefix)
     if ("itsd" %in% tabs) output$itsd_selection_ui <- omicNormItsdSelectionUi(normData, session$ns)
     registerOmicNormRuvQcOutput(output, omicNormRuvQcUiRenderer(normData, session$ns))
-    registerOmicNormStageGrid(output, normData, experimentPaths, norm, norm$qc_dir %||% config$binding$binding$qc_dir_role)
+    registerOmicNormStageGrid(output, normData, experimentPaths, norm, qcDirKey, normalisedFn = normalisedFn)
     if ("itsd" %in% tabs) {
         shiny::observe(omicNormItsdTables(output, workflowData, normData, config))
         registerOmicNormItsdSelectionTracking(input, normData)
@@ -155,15 +163,17 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
 #' them (trx: `trx`, and `raw`, `tmm`, `ruvs`; KIT-110 D3), else the assay's sanitised name and the registrar's.
 #' @param qcDirKey The QC directory's key in `experimentPaths` (the binding's `qc_dir_role`).
 #' @noRd
-registerOmicNormStageGrid <- function(output, normData, experimentPaths, norm, qcDirKey, ruvPendingFn = function() FALSE) {
+registerOmicNormStageGrid <- function(output, normData, experimentPaths, norm, qcDirKey, ruvPendingFn = function() FALSE,
+    normalisedFn = function() TRUE) {
     slots <- norm$output_assay_slots %||% norm$assay_slots
     stem <- if (isTRUE(norm$image_stemless)) "" else norm$image_stem
     renderer <- if (is.null(stem)) {
         omicNormQcImageRenderer(normData, experimentPaths, qcDirKey = qcDirKey, noRuvNote = !is.null(norm$server),
-            ruvPendingFn = ruvPendingFn)
+            ruvPendingFn = ruvPendingFn, normalisedFn = normalisedFn)
     } else {
         omicNormQcImageRenderer(normData, experimentPaths, sanitizeAssayNameFn = function(assayName) stem, qcDirKey = qcDirKey,
-            noRuvNote = !is.null(norm$server), ruvPendingFn = ruvPendingFn)
+            noRuvNote = !is.null(norm$server), ruvPendingFn = ruvPendingFn,
+            normalisedFn = normalisedFn)
     }
     if (is.null(norm$stage_prefixes)) {
         registerOmicNormQcImageOutputs(output, renderer, assaySlots = slots)
@@ -1273,6 +1283,8 @@ restartOmicNormState <- function(normData, workflowData, omicType) {
     for (field in c("pre_norm_qc_generated", "normalization_complete", "ruv_complete", "ruv_run_stopped",
         "correlation_filtering_complete")) normData[[field]] <- FALSE
     normData$correlation_filtered_obj <- NULL
+    normData$itsd_candidate_ids <- NULL
+    normData$itsd_selections <- list()
     normData$ruv_optimization_results <- normData$correlation_results <- list()
     normData$qc_plot_paths <- list()
     normData$normalization_log <- character(0)

@@ -40,6 +40,8 @@ restartOmicStateHistory <- function(manager) {
         snapshot$da_results <- snapshot$enrichment_results <- snapshot$design_formula <- NULL
         snapshot$qc_sources <- list()
         context$normalisation_undone <- FALSE
+        # What an earlier export or restore kept for the tabs belongs to the earlier file.
+        context$native_extra_references <- context$native_metadata_reference <- NULL
         publishWorkflowStateHead(context, truncateDIAStepProvenance(snapshot))
     })
     context$kit247_design_compared <- NULL
@@ -47,7 +49,8 @@ restartOmicStateHistory <- function(manager) {
     invisible(manager)
 }
 
-#' The Quality Control sub-tab that makes each state, as its module id under the Quality Control module.
+#' The Quality Control sub-tab that makes each state, as its module id under the Quality Control module; NULL states
+#' give every sub-tab.
 #' @noRd
 omicQcStateTabs <- function(states, omic_type = "") {
     tabs <- if (identical(omic_type, "proteomics")) {
@@ -59,16 +62,17 @@ omicQcStateTabs <- function(states, omic_type = "") {
             protein_intensity_filtered = "intensity_filter", duplicates_removed = "duplicate_removal",
             protein_replicate_filtered = "replicate_filter", protein_dpc_quant = "dpc_quant",
             protein_normalised = "normalisation", peptide_count_filtered = "peptide_count")
-        c(stats::setNames(paste0("peptide_qc-", peptide), names(peptide)),
-            stats::setNames(paste0("protein_qc-", protein), names(protein)))[states]
+        all <- c(stats::setNames(paste0("peptide_qc-", peptide), names(peptide)),
+            stats::setNames(paste0("protein_qc-", protein), names(protein)))
+        if (is.null(states)) all else all[states]
     } else {
         shared <- c(intensity_filtered = "intensity", expression_filtered = "filter", duplicates_resolved = "duplicates",
             samples_removed = "samples", qc_complete = "s4_finalize")
-        shared[sub("^(lipid|metab|trx)_", "", states)]
+        if (is.null(states)) c(shared, compare = "compare") else shared[sub("^(lipid|metab|trx)_", "", states)]
     }
     tabs <- unique(unname(tabs[!is.na(tabs)]))
     # The before-and-after figures of transcriptomics show every step.
-    if (length(tabs) && any(startsWith(states, "trx_"))) tabs <- c(tabs, "compare")
+    if (length(tabs) && any(startsWith(as.character(states), "trx_"))) tabs <- c(tabs, "compare")
     tabs
 }
 
@@ -138,7 +142,7 @@ OMIC_RESTART_DERIVED <- c("accession_cleanup_results", "da_analysis_results_list
 #' @param workflowData The workflow bus.
 #' @param config An omic GUI configuration (`omicGuiConfig()`).
 #' @noRd
-restartOmicAnalysis <- function(workflowData, config) {
+restartOmicAnalysis <- function(workflowData, config, announce = TRUE) {
     manager <- shiny::isolate(workflowData$state_manager)
     if (!is.null(manager)) restartOmicStateHistory(manager)
     initial <- omicWorkflowInitialBus(config$shell)
@@ -152,6 +156,13 @@ restartOmicAnalysis <- function(workflowData, config) {
     status <- shiny::isolate(workflowData$tab_status)
     for (key in names(status)[-1L]) status[[key]] <- "disabled"
     workflowData$tab_status <- status
+    if (announce) announceOmicRestart(workflowData)
+    invisible(workflowData)
+}
+
+#' Tell the tabs that the analysis was started again, so that they let go of what they hold and show.
+#' @noRd
+announceOmicRestart <- function(workflowData) {
     workflowData$analysis_restart <- (shiny::isolate(workflowData$analysis_restart) %||% 0L) + 1L
     workflowData$state_update_trigger <- Sys.time()
     invisible(workflowData)
@@ -164,17 +175,20 @@ restartOmicAnalysis <- function(workflowData, config) {
 #' @param workflowData The workflow bus.
 #' @param config An omic GUI configuration.
 #' @param observeEventFn,showModal,removeModal Shiny's, injectable.
-#' @return `function(proceed)`, `proceed` a `function(restart)`.
+#' @param announce FALSE when the importer can still refuse after the restart and announces it itself.
+#' @return `function(proceed)`, `proceed` a `function(restart)`; `restart()` is TRUE when an analysis was set aside.
 #' @noRd
 installReimportGuard <- function(input, session, workflowData, config, observeEventFn = shiny::observeEvent,
-                                 showModal = shiny::showModal, removeModal = shiny::removeModal) {
+                                 showModal = shiny::showModal, removeModal = shiny::removeModal, announce = TRUE) {
     pending <- NULL
     observeEventFn(input$reimport_confirm, {
         removeModal()
         proceed <- pending
         pending <<- NULL
-        if (is.null(proceed)) return(invisible(NULL))
-        proceed(function() restartOmicAnalysis(workflowData, config))
+        if (!is.null(proceed)) proceed(function() {
+            restartOmicAnalysis(workflowData, config, announce = announce)
+            TRUE
+        })
     })
     function(proceed) {
         if (!omicAnalysisExists(workflowData)) return(proceed(function() invisible(NULL)))
@@ -217,11 +231,12 @@ installForeignDesignGuard <- function(input, session, workflowData, experimentPa
         removeModal()
         proceed <- pending
         pending <<- NULL
-        if (is.null(proceed)) return(invisible(NULL))
-        proceed()
+        if (!is.null(proceed)) proceed()
     })
     function(importPath, proceed) {
-        if (!omicDesignFolderIsForeign(workflowData, experimentPaths, importPath)) return(proceed())
+        foreign <- omicDesignFolderIsForeign(workflowData, experimentPaths, importPath)
+        workflowData$design_folder_foreign <- foreign
+        if (!foreign) return(proceed())
         pending <<- proceed
         showModal(shiny::modalDialog(title = "Import data from another project?",
             sprintf(paste("The folder %s is not in the open project. It holds saved data, a design and settings, which",

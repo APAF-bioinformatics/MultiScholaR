@@ -409,8 +409,19 @@ runProtImportProcessingSafely <- function(
     , resetWorkflowState = resetProtImportWorkflowStateOnError
     , removeModal = shiny::removeModal
 ) {
+  # A project that already holds an import keeps it when the new one fails.
+  earlier <- if (protImportHoldsImport(workflowData)) {
+    snapshotProtImportState(workflowData, localData, shiny::isolate(localData$experiment_paths))
+  }
   tryCatch(
-    runProcessing()
+    {
+      result <- runProcessing()
+      # Kept while the organism window is open: its Cancel puts the earlier import back.
+      waiting <- isTRUE(shiny::isolate(localData$waiting_for_organism_selection))
+      localData$earlier_import <- if (waiting) earlier
+      if (!waiting) dropProtImportSnapshotCopies(earlier)
+      result
+    }
     , error = function(e) {
       # A refused route change leaves the existing import as it is (nothing has been replaced yet).
       if (inherits(e, "workflow_route_fixed")) {
@@ -420,12 +431,14 @@ runProtImportProcessingSafely <- function(
         localData$processing <- FALSE
         return(invisible(NULL))
       }
-      resetWorkflowState(
+      reset_arguments <- list(
         workflowData = workflowData
         , localData = localData
         , errorMessage = e$message
         , logError = logError
       )
+      if (!is.null(earlier)) reset_arguments$earlierImport <- earlier
+      do.call(resetWorkflowState, reset_arguments)
     }
   )
 }

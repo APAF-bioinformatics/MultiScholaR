@@ -166,7 +166,7 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
     if (!is.null(configList)) {
         configPath <- file.path(sourceDir, "config.ini")
         tryCatch({
-            ini::write.ini(configList, configPath)
+            writeOmicConfigIni(configList, configPath)
             paths$config <- configPath
         }, error = function(e) {
             logger::log_warn(paste("Could not save config.ini:", e$message))
@@ -865,6 +865,9 @@ completeOmicsDesignCut <- function(workflowData, omicType, experimentPaths, noti
         status$quality_control <- "pending"
         for (name in names_status[seq_along(names_status) > at]) status[[name]] <- "disabled"
         workflowData$tab_status <- status
+        # G3-01: the pages let go of the figures, results and report made with the previous design.
+        clearUndoneStepResults(workflowData, head = "", undone = character(), after = names_status[seq_along(names_status) >= at],
+            qc = omicQcStateTabs(NULL, omicType))
     }
     integrationDir <- experimentPaths$integration_dir %||%
         if (!is.null(experimentPaths$base_dir)) file.path(experimentPaths$base_dir, "integration")
@@ -1166,4 +1169,17 @@ runOmicsDesignUnchangedSave <- function(workflowData, results, config, formula =
             })
     }
     invisible(NULL)
+}
+
+#' Write a project's config.ini. A section the file holds and `config` does not have is kept, so that a setting that was
+#' not loaded is not lost from the project.
+#' @param config The configuration, a named list of sections.
+#' @param path The file.
+#' @noRd
+writeOmicConfigIni <- function(config, path) {
+    if (file.exists(path)) {
+        saved <- tryCatch(ini::read.ini(path), error = function(e) list())
+        config <- c(config, saved[setdiff(names(saved), names(config))])
+    }
+    ini::write.ini(config, path)
 }
