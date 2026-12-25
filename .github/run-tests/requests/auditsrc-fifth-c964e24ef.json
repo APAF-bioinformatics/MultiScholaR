@@ -1,0 +1,28 @@
+{
+  "requested_by": "independent audit of ux-fix2-samplerole-c-1224: VAL-1260 on page and report, builder memory in every omic, RNA design check",
+  "label": "auditsrc-fifth-c964e24ef",
+  "package_commit": "c964e24ef553f0d7421b006fdbff1681f69917f7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-audit-src-fifth.R",
+    "test-zz-audit-src-builder.R",
+    "test-zz-audit-src-check.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 110,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
