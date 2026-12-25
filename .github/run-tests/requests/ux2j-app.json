@@ -1,0 +1,35 @@
+{
+  "requested_by": "ux fix2 session lane: session journeys on the joined head, all omics; synthetic data",
+  "label": "ux2j-app",
+  "package_commit": "aa3096e0444a6355ae088ea5bd513babcf7fb6e8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-d-e2e.R",
+    "test-ux-fix2-session-d-folder-e2e.R",
+    "test-ux-fix2-session-rna-renames-e2e.R",
+    "test-ux-fix2-omics-session-e2e.R",
+    "test-ux-fix2-rds-load-e2e.R",
+    "test-ux-fix2-session-prot-e2e.R",
+    "test-ux-fix-trx-session-e2e.R",
+    "test-zz4-plr-dia.R",
+    "test-zz4-plr-lfq.R",
+    "test-zz4-plr-limpa.R",
+    "test-zz4-plr-tmt.R",
+    "test-e2e-ux-fix2-design-reopen.R"
+  ],
+  "shards": 12,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
