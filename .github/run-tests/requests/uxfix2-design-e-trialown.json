@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: own design folder app lanes on the trial merge",
+  "label": "uxfix2-design-e-trialown",
+  "package_commit": "b4b8ea8590fd1d7339a691eb7c7665c6774b1a49",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-own-folder.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-own-folder.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
