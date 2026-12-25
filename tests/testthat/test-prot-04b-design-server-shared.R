@@ -333,12 +333,13 @@ test_that("W6 the proteomics builder over a DIA reference: texts, edits, save an
     expect_identical(as.character(output$available_factors_display$html), "<p>WT, KO</p>")
   })
   expect_identical(w6_seen$events, c(
-    "note[warning|5|]: The design was not saved. No samples have been assigned to groups. Please assign metadata before saving.",
+    "note[warning|NULL|design_save_refused]: The design was not saved. No samples have been assigned to groups. Please assign metadata before saving.",
     "note[warning|5|]: Please select at least two samples to assign as technical replicates.",
     "note[warning|5|]: All selected samples must belong to the same group. Please assign metadata first.",
     paste("note[message|5|]: Assigned 2 samples as technical replicates with biological replicate number 1",
       "and adjusted subsequent replicate numbers"),
     "note[message|5|]: Removed 1 sample(s) from analysis.",
+    "remove_note: design_save_refused",
     paste("note[message|5|]: Saving the design. If protein annotations need to be fetched from UniProt,",
       "this can take several minutes."),
     paste("modal", w6ProtDesignFrozen$reset_modal), "remove_modal",
@@ -391,5 +392,5 @@ test_that("W6 the proteomics design tab's server: today's outputs and the commit
       "this can take several minutes."),
     # KIT-351 (K351-01): a refusal closes any open window before its message.
     "remove_modal",
-    "note[error|15|]: The design was not saved. Could not find the source directory to save files. Check experiment paths."))
+    "note[error|NULL|design_save_refused]: The design was not saved. Could not find the source directory to save files. Check experiment paths."))
 })
