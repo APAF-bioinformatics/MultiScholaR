@@ -110,11 +110,101 @@ omicsDesignRecordByValues <- function(imported, saved, mapping) {
     list(renames = renames[names(renames) != renames], from_original = !isTRUE(mapping$folder_unknown))
 }
 
+#' Why a design was not saved. It stays on screen until Save Design is pressed again or a design is saved.
+#' @noRd
+showOmicsDesignRefusal <- function(text, type = "error") {
+  markOmicsDesignNote("design_save_refused", TRUE)
+  shiny::showNotification(text, id = "design_save_refused", type = type, duration = NULL)
+}
+
+#' @noRd
+clearOmicsDesignRefusal <- function() removeOmicsDesignNote("design_save_refused")
+
+#' Whether the Design page's standing notice `id` is on screen, kept with the application session.
+#' @noRd
+markOmicsDesignNote <- function(id, shown) {
+  store <- shiny::getDefaultReactiveDomain()$userData
+  if (is.environment(store)) store[[id]] <- shown
+  invisible(NULL)
+}
+
+#' Take the standing notice `id` away, when it was shown.
+#' @noRd
+removeOmicsDesignNote <- function(id) {
+  if (isTRUE(shiny::getDefaultReactiveDomain()$userData[[id]])) {
+    shiny::removeNotification(id)
+    markOmicsDesignNote(id, FALSE)
+  }
+  invisible(NULL)
+}
+
+#' A loaded wide-omics session's design for the Design page: the loaded state's own design table, put on the bus only
+#' when the bus holds none, then the signal the page follows. The loaded results are not changed.
+#' @noRd
+showOmicDaLoadedDesign <- function(workflowData, stateName, formula = NULL) {
+  shiny::isolate({
+    manager <- workflowData$state_manager
+    if (is.null(workflowData$design_matrix) && inherits(manager, "DIAStateAdapter") && length(stateName)) {
+      design <- tryCatch(withWorkflowStateScope(manager, function() {
+        readWorkflowStateMetadata(manager, getWorkflowStateReference(manager, stateName))$data$slots$design_matrix
+      }), error = function(e) {
+        logger::log_warn(paste("The loaded design could not be read:", conditionMessage(e)))
+        NULL
+      })
+      if (is.data.frame(design) && "group" %in% names(design)) workflowData$design_matrix <- as.data.frame(design)
+    }
+    workflowData$design_session_loaded <- list(at = Sys.time(), formula = formula)
+  })
+  invisible(NULL)
+}
+
+#' The design of a loaded session, for the Design page: the frame's `design_imported` signal, marked `restore`.
+#' @noRd
+signalOmicsDesignRestored <- function(signal, workflowData, formula = NULL) {
+  design <- shiny::isolate(workflowData$design_matrix)
+  if (!is.function(signal) || !is.data.frame(design)) return(invisible(NULL))
+  signal(list(count = (shiny::isolate(signal())$count %||% 0L) + 1L, restore = TRUE, design_matrix = design,
+    contrasts_tbl = shiny::isolate(workflowData$contrasts_tbl), formula = formula))
+  invisible(NULL)
+}
+
+#' Fill the builder from a loaded session's saved design: the same as "Undo changes since the last save", and only when
+#' the page holds no entries of its own. Without imported data the saved design is listed as it is.
+#' @param loaded The signal's value.
+#' @param imported The adapter's imported state, a function of no arguments.
+#' @param updateFormula Function setting the formula box.
+#' @noRd
+restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, updateFormula,
+    notify = shiny::showNotification) {
+  design <- state$design_matrix()
+  entered <- (is.data.frame(design) && any(!is.na(design$group) & design$group != "")) || length(state$factors()) ||
+    NROW(state$contrasts()) || length(state$removed_samples()) || length(state$renames())
+  saved <- state$saved_design()
+  if (entered || is.null(saved)) return(invisible(FALSE))
+  if (!is.null(adapter$read_data(state$data_cln))) {
+    refused <- resetOmicsDesignBuilder("last_save", imported, saved, state, adapter, updateFormula)
+    if (is.character(refused)) {
+      notify(sub("The last save was not restored:", "The saved design was not filled in:", refused, fixed = TRUE),
+        type = "warning", duration = NULL)
+    }
+    return(invisible(!is.character(refused)))
+  }
+  shown <- adoptOmicsDesignImport(list(design_matrix = saved$design_matrix), saved)
+  state$design_matrix(shown$design_matrix)
+  state$groups(shown$groups)
+  state$factors(shown$factors)
+  state$contrasts(shown$contrasts)
+  formula <- loaded$formula %||% saved$config_list[["deAnalysisParameters"]][["formula_string"]]
+  if (length(formula) == 1L && nzchar(formula)) updateFormula(formula)
+  invisible(TRUE)
+}
+
 #' Data imported while a design is held are not used by the later steps until a design is saved: said on every page, and
 #' taken away when a design is saved. A notice only.
 #' @noRd
 showOmicsDesignDataPending <- function(workflowData, notify = shiny::showNotification) {
   if (is.null(shiny::isolate(workflowData$design_matrix))) return(invisible(FALSE))
+  markOmicsDesignNote("design_data_not_in_use", TRUE)
   # DRAFT wording for the owner.
   notify(paste("The newly imported data are not in use yet. Quality Control, normalisation and later steps still work on",
     "the data and groups of the last saved design. Save the design on the Design page to use the new data."),
@@ -123,10 +213,7 @@ showOmicsDesignDataPending <- function(workflowData, notify = shiny::showNotific
 }
 
 #' @noRd
-clearOmicsDesignDataPending <- function() {
-  if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification("design_data_not_in_use")
-  invisible(NULL)
-}
+clearOmicsDesignDataPending <- function() removeOmicsDesignNote("design_data_not_in_use")
 
 #' B5: called before a proteomics import replaces the tables, while a design is held. What only the old tables can tell
 #' is kept: the record of which sample each saved name belongs to (from the values; `from_original = FALSE`, so that

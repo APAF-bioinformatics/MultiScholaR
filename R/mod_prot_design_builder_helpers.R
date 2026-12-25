@@ -84,7 +84,7 @@ protDesignSaveRefusal <- function(results, experimentPaths) {
 showProtDesignSaveRefusal <- function(msg) {
   logger::log_error(msg)
   if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeModal()
-  shiny::showNotification(omicsDesignRefusedText(msg), type = "error", duration = 15)
+  showOmicsDesignRefusal(omicsDesignRefusedText(msg))
 }
 
 runProtDesignBuilderSaveFlow <- function(

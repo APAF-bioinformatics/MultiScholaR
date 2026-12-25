@@ -122,6 +122,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # A session saved without the record leaves none: Undo then does not guess.
           workflow_data$design_renames <- session_data$design_renames
           workflow_data$config_list <- session_data$config_list
+          workflow_data$design_session_loaded <- list(at = Sys.time())
 
           # Step 4: Update DA module state
           shiny::incProgress(0.15, detail = "Updating DA module...")

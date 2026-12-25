@@ -612,7 +612,8 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
                                                 setResult, designImported = NULL) {
     adapter$on_start(input, session, dataTbl, initialState, state)
     registerOmicsDesignFormulaSync(session, configList)
-    registerOmicsDesignImportAdoption(session, initialState, state, adapter, designImported)
+    registerOmicsDesignImportAdoption(session, initialState, state, adapter, designImported,
+        function() adapter$imported(initialState, dataTbl, configList, columnMapping))
     proxyDataTable <- DT::dataTableProxy("data_table")
     registerOmicsDesignSelectionInputs(input, session, state)
     registerOmicsDesignOutputs(input, output, session, proxyDataTable, state, builderTexts, replicateTestid)
@@ -632,30 +633,35 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     })
     # KIT-351: the guard is outermost, so an error entering or leaving the owner's scope is caught too.
     shiny::observeEvent(input$save_results, runOmicsDesignGuardedSave(function() adapter$scope(function() {
+        clearOmicsDesignRefusal()
+        if (is.null(adapter$read_data(state$data_cln))) {
+            # DRAFT wording for the owner.
+            showOmicsDesignRefusal(omicsDesignRefusedText(paste("This session holds no imported data. Import the data",
+                "on the Setup & Import tab, then save the design.")))
+            return(NULL)
+        }
         # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
         unbatched <- omicsDesignBatchMissingRuns(state$design_matrix(), state$removed_samples())
         if (length(unbatched) > 0) {
-            shiny::showNotification(omicsDesignRefusedText(omicsDesignBatchMissingText(unbatched)), type = "error",
-                duration = NULL)
+            showOmicsDesignRefusal(omicsDesignRefusedText(omicsDesignBatchMissingText(unbatched)))
             return(NULL)
         }
         # G3-23: a comparison of a group that has no sample left is not saved.
         stale <- omicsDesignStaleContrasts(state$design_matrix(), state$removed_samples(), state$contrasts(),
             state$formula())
         if (length(stale)) {
-            shiny::showNotification(omicsDesignRefusedText(paste(stale, collapse = " ")), type = "error",
-                duration = NULL)
+            showOmicsDesignRefusal(omicsDesignRefusedText(paste(stale, collapse = " ")))
             return(NULL)
         }
         finalResult <- adapter$save(state$design_matrix(), state$removed_samples(), adapter$read_data(state$data_cln),
             columnMapping(), state$contrasts(), configList(), state$formula())
         if (is.null(finalResult)) {
-            shiny::showNotification(omicsDesignRefusedText(builderTexts[["no_assignment"]]), type = "warning")
+            showOmicsDesignRefusal(omicsDesignRefusedText(builderTexts[["no_assignment"]]), "warning")
             return(NULL)
         }
         # KIT-128 (audit K128-2): the shared save refuses replicate numbers shared without the technical-replicate action.
         if (is.character(finalResult)) {
-            shiny::showNotification(omicsDesignRefusedText(finalResult), type = "error", duration = NULL)
+            showOmicsDesignRefusal(omicsDesignRefusedText(finalResult))
             return(NULL)
         }
         # G2-12: the renamed sample columns are saved with the design (wide tables; the long table is renamed itself).
@@ -803,12 +809,24 @@ adoptOmicsDesignImport <- function(initial, adopted) {
 #' after the initial-state observer (lower priority), so when an import also replaces the data (the resume route) both
 #' give the same table and the group order wins.
 #' @noRd
-registerOmicsDesignImportAdoption <- function(session, initialState, state, adapter, designImported) {
+registerOmicsDesignImportAdoption <- function(session, initialState, state, adapter, designImported, imported = NULL) {
     if (!is.function(designImported)) return(invisible(NULL))
     shiny::observeEvent(designImported(), {
         adopted <- designImported()
         shiny::req(is.list(adopted), is.data.frame(adopted$design_matrix))
         # I368-12 (as KIT-351): an error here is logged and shown in one plain line; it does not end the session.
+        if (isTRUE(adopted$restore)) {
+            tryCatch(adapter$scope(function() restoreOmicsDesignFromSession(adopted, imported, state, adapter,
+                function(value) shiny::updateTextInput(session, "formula_string", value = value))),
+                error = function(e) {
+                    if (inherits(e, "shiny.silent.error")) stop(e)
+                    logOmicsDesignSaveError(e)
+                    # DRAFT wording for the owner.
+                    shiny::showNotification("The saved design could not be shown on the Design page.", type = "error",
+                        duration = 15)
+                })
+            return(invisible(NULL))
+        }
         tryCatch(adapter$scope(function() {
             initial <- initialState()
             shiny::req(initial)
@@ -939,7 +957,9 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
     activeTable <- function(designMatrix) designMatrix |> dplyr::filter(!Run %in% state$removed_samples())
     output$data_table <- DT::renderDT({
         currentDesignMatrix <- state$design_matrix()
-        shiny::req(currentDesignMatrix)
+        # DRAFT wording for the owner.
+        shiny::validate(shiny::need(!is.null(currentDesignMatrix),
+            "This session holds no imported data. Import the data on the Setup & Import tab."))
         activeTable(currentDesignMatrix)
     }, selection = "none", options = list(pageLength = 10, scrollX = TRUE, server = FALSE))
     shiny::observe({

@@ -176,7 +176,9 @@ test_that("W4 the builder's texts, refusal and save are today's (lipid)", {
         expect_identical(result$contrasts_tbl$full_format, "KO_vs_WT=groupKO-groupWT")
     })
     # G3-03: a refusal says the design was not saved; "saved" is said once, by the commit.
-    expect_identical(seen$events, "note[warning|5|]: The design was not saved. No samples have been assigned to groups.")
+    # The refusal stays until Save Design is pressed again.
+    expect_identical(seen$events, c(paste0("note[warning|NULL|design_save_refused]: The design was not saved. ",
+        "No samples have been assigned to groups."), "remove_note: design_save_refused"))
 })
 
 test_that("W4 the commit's GUI side is today's under the lipid configuration: success and the two refusals", {
@@ -205,7 +207,7 @@ test_that("W4 the commit's GUI side is today's under the lipid configuration: su
         results = fixture$payload, workflowData = workflow,
         experimentPaths = list(source_dir = file.path(tempdir(), "kit103-absent")), qcTrigger = function(value) stop("no"),
         config = config))
-    expect_identical(seen$events, c("modal", "note[error|15|]: The design was not saved. Could not find source directory to save files.",
+    expect_identical(seen$events, c("modal", "note[error|NULL|design_save_refused]: The design was not saved. Could not find source directory to save files.",
         "remove_modal"))
     expect_null(workflow$design_matrix)
     expect_identical(workflow$tab_status$design_matrix, "pending")
@@ -220,7 +222,7 @@ test_that("W4 the commit's GUI side is today's under the lipid configuration: su
         results = drifted, workflowData = workflow, experimentPaths = paths, qcTrigger = NULL, config = config))
     expect_length(seen$events, 3L)
     expect_identical(seen$events[c(1L, 3L)], c("modal", "remove_modal"))
-    expect_match(seen$events[[2L]], "^note\\[error\\|15\\|\\]: The design was not saved[.] Invalid lipidomics design: Assay 'LCMS_Pos' ")
+    expect_match(seen$events[[2L]], "^note\\[error\\|NULL\\|design_save_refused\\]: The design was not saved[.] Invalid lipidomics design: Assay 'LCMS_Pos' ")
     expect_null(workflow$design_matrix)
     expect_length(list.files(paths$source_dir), 0L)
     expect_identical(workflow$state_manager$getHistory(), "initial")
@@ -237,7 +239,7 @@ test_that("W4 the shared commit: a failure after the bus write is today's text, 
     shiny::withReactiveDomain(shiny::MockShinySession$new(),
         runOmicsDesignCommit(payload, workflow, paths, function(value) qc <<- value, config))
     expect_identical(seen$events, c("modal", "remove_modal",
-        paste0("note[error|15|]: ", omicsDesignSaveFailureText())))
+        paste0("note[error|NULL|design_save_refused]: ", omicsDesignSaveFailureText())))
     expect_null(qc)
     expect_identical(workflow$tab_status$design_matrix, "pending")
     # The bus was written before the failure, as today.
@@ -397,7 +399,9 @@ test_that("W5 the metab builder's texts, refusal, run order and save are today's
         expect_false(any(c("group_levels", "excluded_runs") %in% names(result)))
     })
     # G3-03: a refusal says the design was not saved; "saved" is said once, by the commit.
-    expect_identical(seen$events, "note[warning|5|]: The design was not saved. No samples have been assigned to groups.")
+    # The refusal stays until Save Design is pressed again.
+    expect_identical(seen$events, c(paste0("note[warning|NULL|design_save_refused]: The design was not saved. ",
+        "No samples have been assigned to groups."), "remove_note: design_save_refused"))
 })
 
 test_that("W5 the metab import checks its files before closing the modal (P-11), as today", {

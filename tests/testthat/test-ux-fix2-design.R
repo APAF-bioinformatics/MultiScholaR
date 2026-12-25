@@ -247,8 +247,9 @@ test_that("G3-03 a saved, a refused and a cancelled save each give one message",
     session$setInputs(selected_runs = c("KO_1", "KO_2"), factor1_select = "KO", assign_metadata = 2L)
     session$setInputs(save_results = 2L)
   })
-  expect_identical(seen$events,
-    "note[warning|5|]: The design was not saved. No samples have been assigned to groups.")
+  expect_identical(seen$events[[1L]], paste("note[warning|NULL|design_save_refused]:",
+    "The design was not saved. No samples have been assigned to groups."))
+  expect_false(any(grepl("saved successfully", seen$events, fixed = TRUE)))
 
   expect_identical(omicsDesignSavedMessage(payload$design_matrix, payload$contrasts_tbl), paste(
     "Design matrix and comparisons saved successfully! 4 samples in 2 groups (KO 2, WT 2), 1 comparison (KO vs WT).",

@@ -146,6 +146,10 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     # KIT-368: set only by a committed import of a design (never by a builder Save), kept off the workflow bus.
     design_imported <- shiny::reactiveVal(NULL)
     plugins$import(input, output, session, workflow_data, experiment_paths, volumes, qc_trigger, config, design_imported)
+    # A loaded session's design is shown on this page.
+    shiny::observeEvent(workflow_data$design_session_loaded, {
+        signalOmicsDesignRestored(design_imported, workflow_data, workflow_data$design_session_loaded$formula)
+    })
 
     output$data_available <- shiny::reactive({
         !is.null(workflow_data$data_tbl) && !is.null(workflow_data$config_list)
@@ -303,7 +307,7 @@ omicsDesignSaveFailed <- function(message, cond = NULL) {
     if (is.null(cond)) cond <- simpleError(message)
     logOmicsDesignSaveError(cond)
     shiny::removeModal()
-    shiny::showNotification(omicsDesignSaveFailureText(), type = "error", duration = 15)
+    showOmicsDesignRefusal(omicsDesignSaveFailureText())
     invisible(NULL)
 }
 
@@ -364,7 +368,7 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
     committed <- tryCatch(commitOmicsDesign(workflowData, results, experimentPaths$source_dir, config),
         omics_design_refused = function(e) {
             logger::log_error(e$message)
-            shiny::showNotification(omicsDesignRefusedText(e$message), type = "error", duration = 15)
+            showOmicsDesignRefusal(omicsDesignRefusedText(e$message))
             shiny::removeModal()
             NULL
         },
