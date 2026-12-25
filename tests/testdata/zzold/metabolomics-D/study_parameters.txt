@@ -1,0 +1,253 @@
+Study Parameters
+================
+Basic Information:
+-----------------
+Workflow Name: <project>
+Description: audit
+Timestamp: <date>
+Version Information:
+--------------------
+Repository: MultiScholaR
+Branch: N/A
+Commit: 0da1488
+Commit Timestamp: <date>+11:00
+Source: Local Git Repository
+Assay Information:
+-------------------
+* Number of Assays: 2
+* Assay Names: LCMS_Pos, LCMS_Neg
+* Total Metabolites: 112
+* Metabolites per Assay:
+    - LCMS_Pos: 61
+    - LCMS_Neg: 51
+ITSD Normalization:
+-------------------
+* Applied: Yes
+* Method Type: average_centered
+* Aggregation: mean
+* Pattern Columns: NA
+* ITSD Removed After Normalization: Yes
+* Timestamp: <date>
+* ITSD Features Per Assay:
+    - LCMS_Pos (2 features): ITSD_P1, ITSD_P2
+    - LCMS_Neg (2 features): ITSD_N1, ITSD_N2
+Log Transformation:
+------------------
+* Applied: Yes
+* Offset: 1
+Between-Sample Normalization:
+-----------------------------
+* Method: quantile
+Metabolomics Metadata:
+----------------------
+* Metabolite ID Column: Feature.Name
+* Annotation ID Column: Compound
+* Database Identifier Type: Unknown
+* Sample ID Column: Run
+* Group ID Column: group
+* Number of Samples: 12
+* Number of Groups: 3
+* Group Names: DR, KO, WT
+* Internal Standard Regex: ^ITSD|_d[0-9]+$
+RUV-III Batch Correction:
+-------------------------
+* Status: Not Applied
+Unwanted variation (RUV):
+-------------------------
+* Approach: all features as controls, the experimental groups as replicates
+* Replicates: the experimental groups (column group)
+* Rule for the number of factors (k): chosen by the analyst
+* Number of factors typed: 1
+* Number of factors applied: 1 (assay LCMS_Pos), 1 (assay LCMS_Neg)
+* Estimated number of factors: 0 (assay LCMS_Pos), 0 (assay LCMS_Neg) (random seed 20261118, 200 permutations)
+* Controls used (measured in every sample): 61 (assay LCMS_Pos), 51 (assay LCMS_Neg)
+* Standard errors of the comparisons: exact for each comparison (the comparison refitted as a model coefficient, limma contrastAsCoef)
+* Test: limma with the differential analysis tab's eBayes settings
+* Association of the factors with the groups: assay LCMS_Pos: largest 0.259; no detection limit established for this approach with this rule for the number of factors; assay LCMS_Neg: largest 0.605; no detection limit established for this approach with this rule for the number of factors
+* Methods text: Unwanted variation was estimated with RUV-III (Molania et al., 2019), using the experimental groups as replicate sets and all metabolites as negative controls. 1 (assay LCMS_Pos), 1 (assay LCMS_Neg) factor(s) were used (chosen by the analyst) and included as covariates in the differential model fitted to the uncorrected values; the corrected matrix was used for figures and export only. Standard errors: exact for each comparison (the comparison refitted as a model coefficient, limma contrastAsCoef). Test: limma with the differential analysis tab's eBayes settings.
+Workflow Parameters:
+-------------------
+  Parameters from Final S4 Object:
+  --------------------------------
+[deAnalysisParameters]
+  formula_string = ~ 0 + group
+[ITSDNormalization]
+  applied = TRUE
+  applied_per_assay = {"LCMS_Pos":true,"LCMS_Neg":true}
+  not_applied_reason_per_assay = []
+  samples_without_standard_per_assay = []
+  method_type = average_centered
+  itsd_aggregation = mean
+  removed_itsd = TRUE
+  timestamp = <date>.221496
+  itsd_features_per_assay = {"LCMS_Pos":["ITSD_P1","ITSD_P2"],"LCMS_Neg":["ITSD_N1","ITSD_N2"]}
+  itsd_counts_per_assay = {"LCMS_Pos":2,"LCMS_Neg":2}
+[ruv_number_k]
+  LCMS_Pos = 1
+  LCMS_Neg = 1
+[ctrl]
+  LCMS_Pos = P001, P002, P003, P004, P005, P006, P007, P008, P009, P010, P011, P012, P013, P014, P015, P016, P017, P018, P019, P020, P021, P022, P023, P024, P025, P026, P027, P028, P029, P030, P031, P032, P033, P034, P035, P036, P037, P038, P039, P040, P041, P042, P043, P044, P045, P046, P047, P048, P049, P050, P051, P052, P053, P054, P055, P056, P057, P058, P059, P060, ITSD_P3
+  LCMS_Neg = N001, N002, N003, N004, N005, N006, N007, N008, N009, N010, N011, N012, N013, N014, N015, N016, N017, N018, N019, N020, N021, N022, N023, N024, N025, N026, N027, N028, N029, N030, N031, N032, N033, N034, N035, N036, N037, N038, N039, N040, N041, N042, N043, N044, N045, N046, N047, N048, N049, N050, ITSD_N3
+[ruv_uncorrected_assays]
+  LCMS_Pos = table: 61 rows, columns Feature.Name, Compound, DR_1, DR_2, DR_3, DR_4, KO_1, KO_2, KO_3, KO_4, WT_1, WT_2, WT_3, WT_4 (sha256 8725540d5c5d62bb3dda5cf6ea7b1ec8ad24fcf34cd99f7e4700d4b7b563994e)
+  LCMS_Neg = table: 51 rows, columns Feature.Name, Compound, DR_1, DR_2, DR_3, DR_4, KO_1, KO_2, KO_3, KO_4, WT_1, WT_2, WT_3, WT_4 (sha256 fb257a4f997341725328f1603e40af0b1eea313f05e28af79fc45da4f33cb00a)
+[ruv_factors]
+  LCMS_Pos = {"assay":"LCMS_Pos","status":"ok","reason":null,"reason_class":null,"W":[[-0.1439655437111407],[0.18887144076830087],[0.32704421676362677],[-0.42172081377245807],[-0.40089211209609282],[-0.40924225678488296],[0.21423592009332812],[0.24417287346118074],[0.38422371614176287],[-0.28021153813752414],[0.033555122287013336],[0.26392897498688606]],"k":1,"k_requested":1,"ruv_k_rule":"user","ruv_k_estimate":0,"control_ids":["P001","P002","P003","P004","P005","P006","P007","P008","P009","P010","P011","P012","P013","P014","P015","P016","P017","P018","P019","P020","P021","P022","P023","P024","P025","P026","P027","P028","P029","P030","P031","P032","P033","P034","P035","P036","P037","P038","P039","P040","P041","P042","P043","P044","P045","P046","P047","P048","P049","P050","P051","P052","P053","P054","P055","P056","P057","P058","P059","P060","ITSD_P3"],"control_count":61,"controls_left_out":[],"complete_features":61,"not_tested":[],"ruv_design":"groups_all_features","ruv_grouping_variable":"group","k_estimate_reason":null,"ruv_replicate_structure":"group","ruv_group_association":{"ruv_group_association":0.2589031895349958,"ruv_group_association_factors":0.2589031895349958,"ruv_group_association_threshold":null,"ruv_group_association_flag":null,"ruv_group_association_outcome":"no_limit","ruv_group_association_source":null,"ruv_group_association_basis":"typed_k_differs_from_estimated_number","ruv_group_association_fdp_0":null,"ruv_group_association_fdp_03":null,"ruv_group_association_fdp_06":null,"ruv_group_association_uncorrected_06":null,"ruv_group_association_reference":null}}
+  LCMS_Neg = {"assay":"LCMS_Neg","status":"ok","reason":null,"reason_class":null,"W":[[-0.10981016713416973],[0.24421816924422268],[0.020006584722430401],[-0.49978537431745118],[0.54304412955771597],[0.23075018483570581],[0.088285283655025026],[0.34296424959174027],[-0.48064825087873042],[-0.68933367421661051],[0.27308469174911804],[0.037224173191003705]],"k":1,"k_requested":1,"ruv_k_rule":"user","ruv_k_estimate":0,"control_ids":["N001","N002","N003","N004","N005","N006","N007","N008","N009","N010","N011","N012","N013","N014","N015","N016","N017","N018","N019","N020","N021","N022","N023","N024","N025","N026","N027","N028","N029","N030","N031","N032","N033","N034","N035","N036","N037","N038","N039","N040","N041","N042","N043","N044","N045","N046","N047","N048","N049","N050","ITSD_N3"],"control_count":51,"controls_left_out":[],"complete_features":51,"not_tested":[],"ruv_design":"groups_all_features","ruv_grouping_variable":"group","k_estimate_reason":null,"ruv_replicate_structure":"group","ruv_group_association":{"ruv_group_association":0.60508737005763757,"ruv_group_association_factors":0.60508737005763757,"ruv_group_association_threshold":null,"ruv_group_association_flag":null,"ruv_group_association_outcome":"no_limit","ruv_group_association_source":null,"ruv_group_association_basis":"typed_k_differs_from_estimated_number","ruv_group_association_fdp_0":null,"ruv_group_association_fdp_03":null,"ruv_group_association_fdp_06":null,"ruv_group_association_uncorrected_06":null,"ruv_group_association_reference":null}}
+[ruvFactorsDeclaration]
+  ruv_design = groups_all_features
+  ruv_k_rule = user
+  ruv_k_seed = 20261118
+  k = {"LCMS_Pos":1,"LCMS_Neg":1}
+  tested_matrix = uncorrected
+  ruv_replicate_structure = group
+  ruv_grouping_variable = group
+Additional Configuration Parameters:
+-----------------------------------
+deAnalysisParameters:
+  Formula String: ~ 0 + group
+ITSDNormalization:
+  Applied: TRUE
+  Applied per Assay:
+    LCMS Pos: TRUE
+    LCMS Neg: TRUE
+  Not Applied Reason per Assay: []
+  Samples without Standard per Assay: []
+  Method Type: average_centered
+  Itsd Aggregation: mean
+  Removed Itsd: TRUE
+  Timestamp: <date>.221496
+  Itsd Features per Assay:
+    LCMS Pos: ITSD_P1, ITSD_P2
+    LCMS Neg: ITSD_N1, ITSD_N2
+  Itsd Counts per Assay:
+    LCMS Pos: 2
+    LCMS Neg: 2
+Ruv Number k:
+  LCMS Pos: 1
+  LCMS Neg: 1
+Ctrl:
+  LCMS Pos: P001, P002, P003, P004, P005, P006, P007, P008, P009, P010, P011, P012, P013, P014, P015, P016, P017, P018, P019, P020, P021, P022, P023, P024, P025, P026, P027, P028, P029, P030, P031, P032, P033, P034, P035, P036, P037, P038, P039, P040, P041, P042, P043, P044, P045, P046, P047, P048, P049, P050, P051, P052, P053, P054, P055, P056, P057, P058, P059, P060, ITSD_P3
+  LCMS Neg: N001, N002, N003, N004, N005, N006, N007, N008, N009, N010, N011, N012, N013, N014, N015, N016, N017, N018, N019, N020, N021, N022, N023, N024, N025, N026, N027, N028, N029, N030, N031, N032, N033, N034, N035, N036, N037, N038, N039, N040, N041, N042, N043, N044, N045, N046, N047, N048, N049, N050, ITSD_N3
+Ruv Uncorrected Assays:
+  LCMS Pos: table: 61 rows, columns Feature.Name, Compound, DR_1, DR_2, DR_3, DR_4, KO_1, KO_2, KO_3, KO_4, WT_1, WT_2, WT_3, WT_4 (sha256 8725540d5c5d62bb3dda5cf6ea7b1ec8ad24fcf34cd99f7e4700d4b7b563994e)
+  LCMS Neg: table: 51 rows, columns Feature.Name, Compound, DR_1, DR_2, DR_3, DR_4, KO_1, KO_2, KO_3, KO_4, WT_1, WT_2, WT_3, WT_4 (sha256 fb257a4f997341725328f1603e40af0b1eea313f05e28af79fc45da4f33cb00a)
+Ruv Factors:
+  LCMS Pos:
+    Assay: LCMS_Pos
+    Status: ok
+    Reason: NA
+    Reason Class: NA
+    W: -0.143965543711140703, 0.188871440768300869, 0.327044216763626772, -0.421720813772458070, -0.400892112096092823, -0.409242256784882963, 0.214235920093328119, 0.244172873461180745, 0.384223716141762872, -0.280211538137524141, 0.033555122287013336, 0.263928974986886056
+    k: 1
+    k Requested: 1
+    Ruv k Rule: user
+    Ruv k Estimate: 0
+    Control Ids: P001, P002, P003, P004, P005, P006, P007, P008, P009, P010, P011, P012, P013, P014, P015, P016, P017, P018, P019, P020, P021, P022, P023, P024, P025, P026, P027, P028, P029, P030, P031, P032, P033, P034, P035, P036, P037, P038, P039, P040, P041, P042, P043, P044, P045, P046, P047, P048, P049, P050, P051, P052, P053, P054, P055, P056, P057, P058, P059, P060, ITSD_P3
+    Control Count: 61
+    Controls Left Out: 
+    Complete Features: 61
+    Not Tested: 
+    Ruv Design: groups_all_features
+    Ruv Grouping Variable: group
+    k Estimate Reason: NA
+    Ruv Replicate Structure: group
+    Ruv Group Association:
+      Ruv Group Association: 0.2589031895349958
+      Ruv Group Association Factors: 0.2589031895349958
+      Ruv Group Association Threshold: NA
+      Ruv Group Association Flag: NA
+      Ruv Group Association Outcome: no_limit
+      Ruv Group Association Source: NA
+      Ruv Group Association Basis: typed_k_differs_from_estimated_number
+      Ruv Group Association Fdp 0: NA
+      Ruv Group Association Fdp 03: NA
+      Ruv Group Association Fdp 06: NA
+      Ruv Group Association Uncorrected 06: NA
+      Ruv Group Association Reference: NA
+  LCMS Neg:
+    Assay: LCMS_Neg
+    Status: ok
+    Reason: NA
+    Reason Class: NA
+    W: -0.109810167134169731, 0.244218169244222683, 0.020006584722430401, -0.499785374317451181, 0.543044129557715971, 0.230750184835705807, 0.088285283655025026, 0.342964249591740267, -0.480648250878730421, -0.689333674216610515, 0.273084691749118036, 0.037224173191003705
+    k: 1
+    k Requested: 1
+    Ruv k Rule: user
+    Ruv k Estimate: 0
+    Control Ids: N001, N002, N003, N004, N005, N006, N007, N008, N009, N010, N011, N012, N013, N014, N015, N016, N017, N018, N019, N020, N021, N022, N023, N024, N025, N026, N027, N028, N029, N030, N031, N032, N033, N034, N035, N036, N037, N038, N039, N040, N041, N042, N043, N044, N045, N046, N047, N048, N049, N050, ITSD_N3
+    Control Count: 51
+    Controls Left Out: 
+    Complete Features: 51
+    Not Tested: 
+    Ruv Design: groups_all_features
+    Ruv Grouping Variable: group
+    k Estimate Reason: NA
+    Ruv Replicate Structure: group
+    Ruv Group Association:
+      Ruv Group Association: 0.60508737005763757
+      Ruv Group Association Factors: 0.60508737005763757
+      Ruv Group Association Threshold: NA
+      Ruv Group Association Flag: NA
+      Ruv Group Association Outcome: no_limit
+      Ruv Group Association Source: NA
+      Ruv Group Association Basis: typed_k_differs_from_estimated_number
+      Ruv Group Association Fdp 0: NA
+      Ruv Group Association Fdp 03: NA
+      Ruv Group Association Fdp 06: NA
+      Ruv Group Association Uncorrected 06: NA
+      Ruv Group Association Reference: NA
+ruvFactorsDeclaration:
+  Ruv Design: groups_all_features
+  Ruv k Rule: user
+  Ruv k Seed: 20261118
+  k:
+    LCMS Pos: 1
+    LCMS Neg: 1
+  Tested Matrix: uncorrected
+  Ruv Replicate Structure: group
+  Ruv Grouping Variable: group
+Analysis Record:
+----------------
+[2. metab_raw_data_s4: design_builder]
+  sample_id [unknown] = Run
+  group_id [unknown] = group
+  technical_replicate_id [unknown] = tech_rep_group
+  negative_handling [unknown] = missing
+[4. metab_itsd_norm: metab_itsd_normalisation]
+  itsd_aggregation [no_shipped_default] = mean
+  itsd_feature_ids [input] = {"LCMS_Neg":["ITSD_N1","ITSD_N2"],"LCMS_Pos":["ITSD_P2","ITSD_P1"]}
+  method [fixed] = ITSD
+  itsd_outcome [fixed] = per_assay
+[5. metab_log2: metab_log2]
+  offset [no_shipped_default] = 1
+[6. metab_normalized: metab_between_sample_normalisation]
+  normalisation_method [user_set] = quantile
+  normalisation_fallback [fixed] = exclude
+[7. metab_ruv_corrected: metab_ruv]
+  ruv_design [unknown] = groups_all_features
+  ruv_grouping_variable [default] = group
+  ruv_k [unknown] = 1
+  ruv_k_rule [unknown] = user
+  ruv_k_seed [unknown] = 20261118
+  ruv_control_ids [unknown] = NULL
+  replicate_sets [fixed] = the groups (RUV-III); under the design technical_replicates the declared technical replicates, the biological units (RUV-III)
+  test [fixed] = the uncorrected values with W1..Wk in the limma model
+  ruv_fallback [fixed] = by_cause
+  ruv_supplied_controls [fixed] = removed
+  ruv_first_pass_controls [fixed] = least_changed_share
+  ruv_batch_se [fixed] = exact_per_comparison
+[8. metab_correlation_filtered: metab_pearson_selection]
+  metab_pearson_pairs.correlation_group [no_shipped_default] = group
+  pairs [input] = the sample-pair correlations computed in step 8 of this analysis
+  min_pearson_correlation_threshold [no_shipped_default] = 0.59999999999999998
+  correlation_exclusion [fixed] = within_assay
+[differential_abundance: metab_da_contrast]
+  formula [default] = ~ 0 + group
+  qvalue [user_set] = 0.10000000000000001
+  lfc [user_set] = 0.29999999999999999
+  significance_method [default] = bh
+Contrasts:
+----------
+   KO_vs_WT=groupKO-groupWT
+   DR_vs_WT=groupDR-groupWT

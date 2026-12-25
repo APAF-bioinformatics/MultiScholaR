@@ -1,0 +1,74 @@
+Study Parameters
+================
+Basic Information:
+-----------------
+Workflow Name: <project>
+Description: audit
+Timestamp: <date>
+Version Information:
+--------------------
+Repository: MultiScholaR
+Branch: N/A
+Commit: 0da1488
+Commit Timestamp: <date>+11:00
+Source: Local Git Repository
+Assay Information:
+-------------------
+* Number of Assays: 2
+* Assay Names: LCMS_Pos, LCMS_Neg
+* Total Metabolites: 116
+* Metabolites per Assay:
+    - LCMS_Pos: 63
+    - LCMS_Neg: 53
+ITSD Normalization:
+-------------------
+* Applied: No
+Log Transformation:
+------------------
+* Applied: Yes
+* Transform: log2
+Metabolomics Metadata:
+----------------------
+* Metabolite ID Column: Feature.Name
+* Annotation ID Column: Compound
+* Database Identifier Type: Unknown
+* Sample ID Column: Run
+* Group ID Column: group
+* Number of Samples: 12
+* Number of Groups: 3
+* Group Names: DR, KO, WT
+* Internal Standard Regex: ^ITSD|_d[0-9]+$
+RUV-III Batch Correction:
+-------------------------
+* Status: Not Applied
+Workflow Parameters:
+-------------------
+  Parameters from Final S4 Object:
+  --------------------------------
+[deAnalysisParameters]
+  formula_string = ~ 0 + group
+Additional Configuration Parameters:
+-----------------------------------
+deAnalysisParameters:
+  Formula String: ~ 0 + group
+Analysis Record:
+----------------
+[2. metab_raw_data_s4: design_builder]
+  sample_id [unknown] = Run
+  group_id [unknown] = group
+  technical_replicate_id [unknown] = tech_rep_group
+  negative_handling [unknown] = missing
+[4. metab_log2: metab_log2]
+  offset [no_shipped_default] = 0
+[5. metab_normalized: metab_between_sample_normalisation]
+  normalisation_method [user_set] = none
+  normalisation_fallback [fixed] = exclude
+[differential_abundance: metab_da_contrast]
+  formula [default] = ~ 0 + group
+  qvalue [user_set] = 0.10000000000000001
+  lfc [user_set] = 0.29999999999999999
+  significance_method [default] = bh
+Contrasts:
+----------
+   KO_vs_WT=groupKO-groupWT
+   DR_vs_WT=groupDR-groupWT
