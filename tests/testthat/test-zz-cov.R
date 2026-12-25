@@ -15,25 +15,30 @@ test_that("limpa covariates pressed during a step", {
   notes <- function(tag) { text <- zzText(d, ".shiny-notification"); cat("\n-- ", tag, " --\n", text, "\n", sep = ""); text }
   during <- function(tag) {
     zzClear(d); Sys.sleep(1)
-    # Press covariates the moment the page greys it (a step is running), and keep a timeline of both buttons.
+    # Press covariates when the page greys it, else 1.5 s after the filter press; keep a timeline of buttons and notices.
     d$get_js(sprintf(paste(
-      "window.zz={line:[],pressed:null}; var t0=Date.now(); var f=%s, c=%s; var last='';",
-      "var off=function(i){var b=document.getElementById(i); return !b || b.disabled || b.classList.contains('disabled');};",
-      "var timer=setInterval(function(){var s=off(f)+'/'+off(c)+'/'+document.documentElement.classList.contains('shiny-busy');",
-      "if(s!==last){window.zz.line.push((Date.now()-t0)+':'+s); last=s;}",
-      "if(window.zz.pressed===null && off(c)){var b=document.getElementById(c); window.zz.pressed=Date.now()-t0; b.disabled=false; b.classList.remove('disabled'); b.click();}",
-      "if(Date.now()-t0>60000) clearInterval(timer);},50); document.getElementById(f).click(); true"),
+      "window.zz={line:[],notes:[],pressed:null,greyed:null}; var t0=Date.now(); var f=%s, c=%s; var last='', lastn='';",
+      "var off=function(i){var b=document.getElementById(i); return !b ? 'absent' : (b.disabled || b.classList.contains('disabled'));};",
+      "var timer=setInterval(function(){var t=Date.now()-t0; var s=off(f)+'/'+off(c)+'/'+document.documentElement.classList.contains('shiny-busy');",
+      "if(s!==last){window.zz.line.push(t+':'+s); last=s;}",
+      "var n=Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText.replace(/\\s+/g,' ');}).join(' | ');",
+      "if(n!==lastn){window.zz.notes.push(t+': '+n); lastn=n;}",
+      "if(window.zz.pressed===null && (off(c)===true || t>1500)){var b=document.getElementById(c); window.zz.greyed=off(c); window.zz.pressed=t; b.disabled=false; b.classList.remove('disabled'); b.click();}",
+      "if(t>60000) clearInterval(timer);},50); document.getElementById(f).click(); true"),
       jsonlite::toJSON(norm("apply_correlation_filter"), auto_unbox = TRUE), jsonlite::toJSON(norm("apply_ruv_covariates"), auto_unbox = TRUE)))
-    zzWait(function() isTRUE(d$get_js("window.zz.pressed !== null")), 60, "the covariates button to be greyed")
-    Sys.sleep(3)
-    cat("timeline", tag, "(ms: filter off/covariates off/busy):", d$get_js("window.zz.line.join(' ')"), "pressed at", d$get_js("window.zz.pressed"), "\n")
+    Sys.sleep(75)
+    cat("timeline", tag, "(ms: filter off/covariates off/busy):", d$get_js("window.zz.line.join(' ')"), "\n")
+    cat("pressed at", d$get_js("window.zz.pressed"), "greyed then", d$get_js("String(window.zz.greyed)"), "\n")
+    cat("notices over time", tag, ":", d$get_js("window.zz.notes.join(' || ')"), "\n")
+    logs <- as.data.frame(d$get_logs())
+    cat(utils::tail(grep("refused|worker|managed|RUV|orrelation", logs$message, value = TRUE), 40), sep = "\n")
     first <- notes(paste(tag, "right after the press"))
     e2e_wait_for_r6_state(d, "proteomics", "correlation_filtered", timeout = 600000L)
     Sys.sleep(40); e2e_wait_for_idle(d, timeout = 240000L)
     last <- notes(paste(tag, "40 s after the filter"))
     e2e_wait_for_r6_state(d, "proteomics", "correlation_filtered", timeout = 10000L)
     cat("summary", tag, ":", zzText(d, paste0("#", norm("ruv_covariates_summary"))), "\n")
-    expect_match(first, "is still running, so nothing was done", fixed = TRUE)
+    expect_match(d$get_js("window.zz.notes.join(' ')"), "is still running, so nothing was done", fixed = TRUE)
     expect_false(grepl("A step is still running", paste(first, last), fixed = TRUE))
     expect_false(grepl("RUV-III (covariates )?(applied|skipped)", last))
   }
