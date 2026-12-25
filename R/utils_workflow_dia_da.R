@@ -1017,11 +1017,15 @@ diaEnrichmentOperation <- function() {
             arguments <- enrichmentKernelArguments(parameters)
             failures <- character()
             unnamed <- list()
-            results <- withCallingHandlers(do.call(process, arguments),
-                multischolar_enrichment_service_failure = function(condition)
-                    failures <<- c(failures, conditionMessage(condition)),
+            # G3-41: the first list without an answer ends the kernel; no further list is sent and no file written.
+            results <- withRestarts(withCallingHandlers(do.call(process, arguments),
+                multischolar_enrichment_service_failure = function(condition) {
+                    failures <<- c(failures, conditionMessage(condition))
+                    if (!is.null(findRestart("multischolar_enrichment_stop"))) invokeRestart("multischolar_enrichment_stop")
+                },
                 multischolar_enrichment_no_identifiers = function(condition)
-                    unnamed[[length(unnamed) + 1L]] <<- condition)
+                    unnamed[[length(unnamed) + 1L]] <<- condition),
+                multischolar_enrichment_stop = function() NULL)
             if (length(failures)) {
                 rlang::abort(paste("The enrichment service did not answer, so nothing was saved.",
                     paste(unique(failures), collapse = "; ")), class = "workflow_enrichment_service")
