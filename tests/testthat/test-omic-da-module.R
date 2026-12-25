@@ -4881,7 +4881,7 @@ test_that("(c) the refusal order: metab refuses an invalid preflight before the 
 
 test_that("(c) the assay check: lipid compares the session's assay names as a set, metab in order; each with its own text", {
     loaded <- c("[default NULL loading_session] Loading filtered session...", "remove loading_session",
-        "[message 3 -] Session loaded successfully!")
+        "[message 15 -] Session loaded. Next: press 'Run Differential Abundance'.")
     expect_identical(omicDaW1Notes("lipid_reordered", "load_reordered"), loaded)
     expect_identical(omicDaW1Notes("lipid_main", "load"), loaded)
     expect_identical(omicDaW1Notes("metab_main", "load"), loaded)

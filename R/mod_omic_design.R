@@ -70,6 +70,13 @@ omicsDesignControlListUi <- function(ns, config) {
         shiny::helpText(texts[["control_list_help"]]))
 }
 
+#' What the Design tab says after an analysis was opened from a saved `.rds`, which holds no imported tables.
+#' @noRd
+omicsDesignRdsLoadedText <- function() {
+    paste("This analysis was opened from a saved .rds file, which holds no imported tables, so the design cannot be",
+        "changed here. To change it, import the data again on the Setup & Import tab.")
+}
+
 #' The design tab's UI: the heading with the import button (with an import plugin), the help, the
 #' multi-assay banner (when configured), the builder and the saved-results previews while data is
 #' available, else the no-data note.
@@ -109,8 +116,10 @@ mod_omic_design_ui <- function(id, config) {
                     DT::DTOutput(ns("contrasts_preview")),
                     if (isTRUE(design$preview_assays)) shiny::tagList(shiny::br(), shiny::h4("Assays Included"),
                         shiny::verbatimTextOutput(ns("assays_preview")))))),
-        shiny::conditionalPanel(condition = paste0("!output['", ns("data_available"), "']"),
-            shiny::div(class = "alert alert-info", shiny::icon("info-circle"), design$no_data_text))))))
+        shiny::conditionalPanel(condition = paste0("!output['", ns("data_available"), "'] && !output['", ns("rds_loaded"), "']"),
+            shiny::div(class = "alert alert-info", shiny::icon("info-circle"), design$no_data_text)),
+        shiny::conditionalPanel(condition = paste0("!output['", ns("data_available"), "'] && output['", ns("rds_loaded"), "']"),
+            shiny::div(class = "alert alert-info", shiny::icon("info-circle"), omicsDesignRdsLoadedText()))))))
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -151,6 +160,8 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
         !is.null(workflow_data$data_tbl) && !is.null(workflow_data$config_list)
     })
     shiny::outputOptions(output, "data_available", suspendWhenHidden = FALSE)
+    output$rds_loaded <- shiny::reactive(isTRUE(workflow_data$session_norm_tab$ruv_inputs$from_rds))
+    shiny::outputOptions(output, "rds_loaded", suspendWhenHidden = FALSE)
     output$design_matrix_exists <- shiny::reactive({
         !is.null(workflow_data$design_matrix)
     })

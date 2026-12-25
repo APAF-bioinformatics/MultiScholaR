@@ -1647,14 +1647,24 @@ ingestWorkflowOmicsLegacySession <- function(value, workflow_data, source_dir, o
     context$native_extra_references <- list()
     # G2-06: the import tables the replaced owner held would point into a closed store; a later read of one ended the
     # session. They are released with it, as the proteomics adoption does.
+    # The open owner is closed only once the new one is attached; a failure leaves the bus as it was.
+    held <- list()
+    owners <- session$userData$workflow_omics_owners
+    on.exit(if (!adopted) {
+        for (field in names(held)) workflow_data[[field]] <- held[[field]]
+        session$userData$workflow_omics_owners <- owners
+    }, add = TRUE, after = FALSE)
     for (field in c("data_tbl", "data_cln", "ruv_normalised_for_da_analysis_obj")) {
-        if (isSavedWorkflowReference(workflow_data[[field]])) workflow_data[[field]] <- NULL
+        if (isSavedWorkflowReference(workflow_data[[field]])) {
+            held[[field]] <- workflow_data[[field]]
+            workflow_data[[field]] <- NULL
+        }
     }
+    workflow_data$state_manager <- attachDIAStateSession(manager, session, workflow_data, omic_type = omic_type)
+    adopted <- TRUE
     closeDIAStateAdapter(previous)
     previous <- NULL
-    workflow_data$state_manager <- attachDIAStateSession(manager, session, workflow_data, omic_type = omic_type)
     workflow_data$native_session_restored <- Sys.time()
-    adopted <- TRUE
     TRUE
 }
 

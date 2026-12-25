@@ -2370,6 +2370,30 @@ omicsRoutePublications <- list(c("qc_figures", "computeWorkflowOmicsQcFiguresAct
     c("final_pca", "computeWorkflowOmicsFinalPcaAction"), c("volcano_page", "computeWorkflowOmicsVolcanoPageAction"),
     c("session_export", "computeWorkflowOmicsSessionExportAction"), c("integration_export", "computeWorkflowOmicsIntegrationExportAction"))
 
+#' The RUV step of an analysis loaded from an `.rds`, for the analysis record: the file holds no step history, but its
+#' object records the design it was corrected with (`ruvFactorsDeclaration`, `ruv_factors`), which the differential
+#' analysis uses. Its outcomes are written as the run's own step writes them.
+#' @param binding The omic's binding.
+#' @param record The loaded state's record.
+#' @return `list(operation, outcomes)`, or NULL for an object without a declared design.
+#' @noRd
+omicsLoadedRuvStep <- function(binding, record) {
+    args <- record$data$slots$args
+    declared <- args$ruvFactorsDeclaration
+    if (is.null(declared$ruv_design)) return(NULL)
+    factors <- args$ruv_factors %||% list()
+    each <- function(name) lapply(factors, `[[`, name)
+    saved <- c(declared[intersect(names(declared), c("ruv_design", "ruv_k_rule", "ruv_k_seed", "ruv_replicate_structure",
+        "ruv_grouping_variable", "ruv_batch_column"))], list(best_k = declared$k, factors = factors,
+        control_count = each("control_count"), ruv_applied = lapply(factors, function(factor) identical(factor$status, "ok")),
+        ruv_not_applied_reason = each("reason"), ruv_k_estimate = each("ruv_k_estimate"), k_estimate = each("k_estimate"),
+        ruv_control_rule = if (identical(declared$ruv_design, "supplied_controls")) "supplied_list",
+        parameters = list(ruv_k = if (identical(declared$ruv_k_rule, "user")) unique(unlist(declared$k)))))
+    operation <- paste0(binding$prefix, "_ruv")
+    record$data$products <- NULL
+    list(operation = operation, outcomes = omicsRouteRecordOutcomes(binding, NULL, operation, record, list(), saved = saved))
+}
+
 #' The realised outcomes the record keeps for a lipidomics or metabolomics step (a binding's `record_outcomes`,
 #' KIT-094). KIT-031: the RUV step's realised result (k and the control count per assay, their totals) and the
 #' internal-standard step's application, in the words the lipid report's RUV and ITSD sentences use. KIT-032: the
@@ -2381,14 +2405,14 @@ omicsRoutePublications <- list(c("qc_figures", "computeWorkflowOmicsQcFiguresAct
 #' @param outcomes The outcomes every step has.
 #' @return `outcomes`, with the step's own.
 #' @noRd
-omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcomes) {
+omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcomes, saved = NULL) {
     outcomes <- omicsSampleRemovalRecordOutcomes(binding, operation, record, outcomes) # KIT-341
     if (identical(operation, paste0(binding$prefix, "_ruv"))) {
         product <- record$data$products[[paste0(operation, "_science")]]
-        saved <- if (isSavedWorkflowReference(product)) tryCatch({
+        saved <- saved %||% if (isSavedWorkflowReference(product)) tryCatch({
             hydrated <- hydrateSavedWorkflowEntity(context$store, product)
             if (is.list(hydrated$value)) hydrated$value else hydrated
-        }, error = function(error) NULL) else NULL
+        }, error = function(error) NULL)
         k <- unlist(saved$best_k); controls <- unlist(saved$control_count); percentage <- unlist(saved$percentage)
         outcomes$ruv_applied <- TRUE
         outcomes$k <- if (length(k)) sum(k, na.rm = TRUE) else NA_real_
