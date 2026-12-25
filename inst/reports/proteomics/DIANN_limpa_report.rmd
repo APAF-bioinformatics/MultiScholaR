@@ -1577,9 +1577,9 @@ Main <- function() {
             identical(analysis_results$numbers$ruvcov_mode, "none") || isTRUE(suppressWarnings(as.numeric(ruvcov_k[[1L]])) == 0))
           FormatResults(correlation_data, ruv_applied = FALSE, limpa_norm = limpa_norm) else
           FormatResults(correlation_data, limpa_norm = limpa_norm, ruv_column = if (identical(analysis_results$numbers$ruvcov_mode, "correction"))
-            (if (da_present) "after RUV-III correction (the corrected matrix entered the differential abundance model), applied after the sample-correlation filter" else
+            (if (get0("da_present", ifnotfound = TRUE)) "after RUV-III correction (the corrected matrix entered the differential abundance model), applied after the sample-correlation filter" else
               "after RUV-III correction, applied after the sample-correlation filter") else
-            (if (da_present) "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only; the differential abundance model carried the RUV-III factors as covariates)" else
+            (if (get0("da_present", ifnotfound = TRUE)) "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only; the differential abundance model carried the RUV-III factors as covariates)" else
               "for the RUV-III-adjusted matrix after the sample-correlation filter (drawn for quality control only)"))
       } else FormatResults(correlation_data, ruv_applied = analysis_results$numbers$ruv_applied %||% NA,
         ruv_column = "after RUVIII-C correction",
