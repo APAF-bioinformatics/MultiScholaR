@@ -165,7 +165,7 @@ audRecords <- function(api, probe, label) {
   nt <- audTry(substr(jsonlite::toJSON(jsonlite::read_json(file.path(src, "analysis_record.json"))$analyses$differential_abundance$model[c("not_estimable")], auto_unbox = TRUE), 1, 500)); aud(lane$lane_id, "|", label, "| record not_estimable:", nt)
   for (x in docx) { txt <- audTry({ if (grepl("docx$", x)) { u <- tempfile(); utils::unzip(x, files = "word/document.xml", exdir = u); y <- paste(readLines(file.path(u, "word/document.xml"), warn = FALSE), collapse = "") } else y <- paste(readLines(x, warn = FALSE), collapse = " ")
     y <- strsplit(y, "</w:p>|</p>|</tr>")[[1L]]; y <- gsub("<[^>]+>", " ", y); grep("~ *0|not tested:|used as|left out", y, value = TRUE) })
-    full <- gsub("\\s+", " ", paste(txt, collapse = " ")); for (z in unique(regmatches(full, gregexpr("'[^']{1,40}' (is used as|holds numbers)[^.]*[.]|[^.]{0,160}not tested[^.]*[.]|Differential abundance [^.]{0,300}[.]", full))[[1L]])) aud(lane$lane_id, "|", label, "| REPORT SENTENCE:", z)
+    full <- gsub("\\s+", " ", paste(txt, collapse = " ")); for (z in unique(regmatches(full, gregexpr("'[^']{1,40}' (is used as|holds numbers)[^.]*[.]|[^.]{0,160}not tested[^.]*[.]|Differential abundance [^.]{0,600}[.]|The residual degrees of freedom could not.{0,200}", full, perl = TRUE))[[1L]])) aud(lane$lane_id, "|", label, "| REPORT SENTENCE:", z)
     aud(lane$lane_id, "|", label, "| report", basename(x), ":", substr(paste(gsub("\\s+", " ", txt), collapse = " ; "), 1, 1500)) }
 }
 audFolder <- function(probe, edit = identity, formula = NULL, name = "saved") {
@@ -183,7 +183,7 @@ audScenario <- function(lane_id, part) {
   base <- file.path(tempdir(), paste0("aud-", lane_id, "-", part)); keep <- new.env()
   F1 <- "~ 0 + group + batch"; F0 <- "~ 0 + group"
   start <- function(api, probe) audDaDefaults(api, probe$lane)
-  n <- c(prot_dia = 4, prot_dia_limpa = 4, prot_tmt = 5, prot_lfq = 5, lipid_canonical = 3, metab_lc = 3)[[lane_id]]
+  n <- c(prot_dia = 4, prot_dia_limpa = 4, prot_tmt = 5, prot_lfq = 5, prot_lfq_fragpipe = 5, lipid_canonical = 3, metab_lc = 3)[[lane_id]]
   B <- audBatches(n)
   if (part == "routes") {
     audLane(lane_id, base, "import", function(api, probe) {
