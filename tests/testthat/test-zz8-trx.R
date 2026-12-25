@@ -5,6 +5,7 @@ Sys.setenv(MULTISCHOLAR_E2E_RUV_PANEL = "1")
 test_that("transcriptomics: own, other, second import, renamed", {
   skip_if_no_e2e_browser(); skipWithoutTrxDeclReference(); h <- new.env(parent = environment()); omic <- "transcriptomics"; timeout <- 300000L; P <- "ZZP"
   for (e in parse(testthat::test_path("test-e2e-trx-journey.R"))) if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, h)
+  zz8Design <- h$.e2e_trx_design; h$.e2e_trx_design <- function(driver, design, timeout) { zz8Design(driver, design, timeout); Sys.sleep(5); zz8Confirm(driver, "design"); e2e_wait_for_idle(driver, timeout = timeout) }
   reference <- trxDeclReference("trx_edge_12"); design <- utils::read.delim(file.path(reference$dir, "design_matrix.tab"), stringsAsFactors = FALSE)
   top <- file.path(tempdir(), "ZZT2"); r <- file.path(top, paste0("r", 0:4)); for (x in r) dir.create(x, recursive = TRUE)
   cA <- file.path(reference$dir, "counts.tsv"); x <- utils::read.delim(cA, check.names = FALSE); num <- vapply(x, is.numeric, NA); x[num] <- withr::with_seed(5, lapply(x[num], function(v) stats::rbinom(length(v), as.integer(round(v)), .6))); cB <- file.path(top, "countsB.tsv"); utils::write.table(x, cB, sep = "\t", quote = FALSE, row.names = FALSE)
