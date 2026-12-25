@@ -275,8 +275,9 @@ for (omic in c("lipidomics", "metabolomics")) {
     expect_identical(seen$head, paste0(prefix, "_normalized"))
     expect_identical(unname(seen$flags), c(FALSE, FALSE))
     expect_identical(seen$status, "pending")
-    no_data <- omicGuiConfig(omic)$da$source$no_data
-    expect_length(kit305Seen(notes, no_data), 1L)
+    # the head is the normalisation's own result, so the press names the unfinished Normalization tab, as the status does
+    unfinished <- omicGuiConfig(omic)$da$texts[["status_waiting"]]
+    expect_length(kit305Seen(notes, unfinished), 1L)
   })
 }
 

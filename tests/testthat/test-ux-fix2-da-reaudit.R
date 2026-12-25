@@ -17,7 +17,10 @@ test_that("the proteomics status says why Run is grey, beside finished results a
   done <- diaDaStatusView(TRUE, c("B-A"), texts, TRUE, blocker)
   expect_match(done, "Analysis Complete", fixed = TRUE)
   expect_match(done, "[NOT READY] Finish the Normalization tab first.", fixed = TRUE)
-  expect_identical(diaDaStatusView(FALSE, c("B-A"), texts, FALSE, blocker), "[NOT READY] Finish the Normalization tab first.")
+  pending <- protDaCorrelationPendingText()
+  expect_identical(diaDaStatusView(FALSE, c("B-A"), texts, FALSE, pending), sub("^Not ready yet: finish", "[NOT READY] Finish", pending))
+  # before the import, a step's own blocker does not hide that there is no data
+  expect_identical(diaDaStatusView(FALSE, c("B-A"), texts, FALSE, "Compute the covariates."), texts[["status_not_ready"]])
   expect_no_match(diaDaStatusView(TRUE, c("B-A"), texts, TRUE, NULL), "NOT READY")
 })
 
@@ -73,10 +76,10 @@ test_that("an older proteomics state with numbers as identifiers is normalised w
   expect_type(value$normalized@protein_id_table$Protein.Ids, "character")
 })
 
-test_that("lipids and metabolites: a press before the Normalization tab is finished names that step, as the status does", {
+test_that("lipids and metabolites: a press before the correlation filter step names that step, as the status does", {
   notes <- character()
   testthat::local_mocked_bindings(omicDaRunData = function(...) list(refusal = "no_data"),
-    omicDaHeadFallbackAllowed = function(...) FALSE, omicDaReadSource = function(...) "imported")
+    omicDaFilterPending = function(...) TRUE)
   testthat::local_mocked_bindings(showNotification = function(ui, ...) notes <<- c(notes, ui), .package = "shiny")
   da <- list(model = list(editable = FALSE), texts = c(status_waiting = "Finish the Normalization tab."),
     source = list(no_data = "No data loaded."))

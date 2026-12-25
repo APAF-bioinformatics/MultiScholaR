@@ -596,10 +596,9 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     data <- omicDaRunData(tab, workflowData, da, binding)
     if (identical(data$refusal, "no_data")) {
-        # Lipids and metabolites: with data imported but the Normalization tab unfinished, the press names that step, as the
-        # status does.
-        unfinished <- !omicDaHeadFallbackAllowed(workflowData, binding) && !is.null(omicDaReadSource(workflowData, da$source))
-        shiny::showNotification(if (unfinished) da$texts[["status_waiting"]] else da$source$no_data, type = "error", duration = 5)
+        # Lipids and metabolites before the correlation filter step: the press names that step, as the status does.
+        shiny::showNotification(if (omicDaFilterPending(workflowData, binding)) da$texts[["status_waiting"]] else da$source$no_data,
+            type = "error", duration = 5)
         return(invisible(NULL))
     }
     if (identical(data$refusal, "filter_pending")) {

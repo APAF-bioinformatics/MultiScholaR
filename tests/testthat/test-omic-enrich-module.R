@@ -894,7 +894,7 @@ omicEnrichW1Frozen[["gprofiler"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -1283,7 +1283,7 @@ omicEnrichW1Frozen[["clusterprofiler"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -1637,7 +1637,7 @@ omicEnrichW1Frozen[["kernel_gprofiler"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -1869,7 +1869,7 @@ omicEnrichW1Frozen[["kernel_clusterprofiler"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -2109,7 +2109,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -2334,7 +2334,7 @@ omicEnrichW1Frozen[["organism_filter"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -2663,7 +2663,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -2833,7 +2833,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -2975,7 +2975,7 @@ omicEnrichW1Frozen[["refusals"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
@@ -3128,7 +3128,7 @@ omicEnrichW1Frozen[["restore"]] <- list(
             gprofiler_summary_stats = "No gprofiler2 results available."),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
-            "[warning NULL -] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
