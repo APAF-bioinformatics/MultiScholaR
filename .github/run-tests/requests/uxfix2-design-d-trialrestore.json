@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: probe on the trial merge, trace of the design restore after import then load session",
+  "label": "uxfix2-design-d-trialrestore",
+  "package_commit": "6238eff02e9e22b7aa1f42a82d4b2821f45e1819",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-probe.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
