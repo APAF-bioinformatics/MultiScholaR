@@ -1,7 +1,8 @@
-# Used by test-e2e-ux-fix2-session-newdata-*.R. In the real app: a project is analysed and its session exported; in the
-# same window OTHER intensities (same samples and groups) are imported and their design saved, then the session is loaded
-# and the other intensities are imported again and analysed. The tables must be those of a new project given the other
-# intensities, by value, and not the loaded session's.
+# Used by test-e2e-ux-fix2-session-newdata-*.R. In the real app: a project is analysed and its session exported; the
+# session is loaded and then OTHER intensities (same samples and groups) are imported and analysed. The tables must be
+# those of a new project given the other intensities, by value, and not the loaded session's. Proteomics loads into an
+# empty project (a project whose data table differs from the session's refuses it). The other omics load in the
+# session's own project, in a window that has meanwhile saved the other intensities as a design.
 
 # A copy of the lane's import file, under its own name, with the KO samples of every other feature multiplied by four.
 .uxn_alter <- function(source) {
@@ -126,6 +127,9 @@
       e2e_wait_for_step_status(driver, omic, "differential_expression", "complete", timeout = 600000L)
       e2e_wait_for_idle(driver, timeout = 600000L)
     },
+    # The test file chooser cannot hand a proteomics archive to another project: it and its pointer are put into the
+    # empty project's session folder, and Load reads it without a choice.
+    empty_project = TRUE,
     load = function(driver, archive) {
       e2e_switch_workflow_tab(driver, omic, "differential_expression", timeout = 240000L)
       e2e_click_da_load_session(driver, omic)
@@ -234,14 +238,29 @@ uxn_journey <- function(family, tag) {
     expect_gt(length(reference), 0L)
     expect_false(identical(reference, original[names(reference)]))
     archive <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
-    # The other intensities saved as a design in this window, so that it holds a design commit of its own.
-    family$analyse(driver, altered, paths, design_only = TRUE)
-    family$load(driver, archive[[1L]])
-    family$analyse(driver, altered, paths)
-    after <- .uxn_tables(paths)
-    cat("\nCOMPARED |", tag, "| files:", length(reference), "| equal to the new project's:",
-      identical(after[names(reference)], reference), "| equal to the loaded session's:",
-      identical(after[names(reference)], original[names(reference)]), "\n")
-    expect_identical(after[names(reference)], reference)
+    loaded_paths <- paths
+    finish <- function(driver) {
+      family$analyse(driver, altered, loaded_paths)
+      after <- .uxn_tables(loaded_paths)
+      cat("\nCOMPARED |", tag, "| files:", length(reference), "| equal to the new project's:",
+        identical(after[names(reference)], reference), "| equal to the loaded session's:",
+        identical(after[names(reference)], original[names(reference)]), "\n")
+      expect_identical(after[names(reference)], reference)
+    }
+    if (isTRUE(family$empty_project)) {
+      loaded_paths <- family$paths(root, paste0(labels[["a"]], "-empty"))
+      run(paste0(labels[["a"]], "-empty"), function(second) {
+        dir.create(loaded_paths$source_dir, recursive = TRUE, showWarnings = FALSE)
+        stopifnot(all(file.copy(c(archive[[1L]], file.path(paths$source_dir, "filtered_session_latest.json")),
+          loaded_paths$source_dir)))
+        family$load(second, archive[[1L]])
+        finish(second)
+      })
+    } else {
+      # The other intensities saved as a design in this window, so that it holds a design commit of its own.
+      family$analyse(driver, altered, paths, design_only = TRUE)
+      family$load(driver, archive[[1L]])
+      finish(driver)
+    }
   })
 }

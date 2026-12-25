@@ -106,3 +106,35 @@ test_that("a loaded .rds gives its own protein counts, never those of the analys
     expect_identical(shiny::isolate(workflow_data$protein_counts), counts)
   }
 })
+
+test_that("an .rds load records its design: data imported afterwards are not compared with themselves", {
+  for (e in parse(testthat::test_path("test-prot-07b-da-handlers-compat.R"))) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
+  }
+  testthat::local_mocked_bindings(withProgress = function(message, value, expr) force(expr),
+    incProgress = function(...) invisible(NULL), showNotification = function(...) invisible(NULL),
+    updateTextAreaInput = function(...) invisible(NULL), .package = "shiny")
+  testthat::local_mocked_bindings(resolveDIAOwnedExport = function(...) NULL,
+    ingestDIANativeLegacySession = function(...) FALSE, restoreDIAStateSession = function(...) invisible(NULL),
+    validateProtDaFilteredSession = function(...) invisible(TRUE), .package = "MultiScholaR")
+  obj <- make_mock_protein_da_object(args = list(deAnalysisParameters = list(formula_string = "~ 0 + group")))
+  source_dir <- withr::local_tempdir()
+  saveRDS(list(export_timestamp = as.POSIXct("2026-04-23 10:00:00", tz = "UTC"),
+    r6_current_state_name = "correlation_filtered", r6_complete_states = list(correlation_filtered = obj),
+    r6_state_history = "correlation_filtered", design_matrix = obj@design_matrix,
+    config_list = list(globalParameters = list(workflow_type = "DIA")), current_s4_object = obj),
+    file.path(source_dir, "filtered_session_data_latest.rds"))
+  # A window that has saved a design of its own before the load.
+  manager <- structure(list(.context = new.env(parent = emptyenv())), class = "DIAStateAdapter")
+  manager$.context$kit247_design_compared <- list(design_matrix = obj@design_matrix, data = data.frame(a = 1))
+  workflow_data <- shiny::reactiveValues(state_manager = manager,
+    tab_status = list(normalization = "pending", differential_expression = "locked"))
+  shiny::testServer(make_prot_da_load_session_module(shiny::reactiveValues(), workflow_data,
+    list(source_dir = source_dir)), {
+    session$setInputs(load_filtered_session = 1)
+    session$flushReact()
+  })
+  recorded <- manager$.context$kit247_design_compared
+  expect_identical(recorded$design_matrix, obj@design_matrix)
+  expect_null(recorded$data)
+})
