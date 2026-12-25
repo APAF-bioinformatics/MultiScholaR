@@ -1,0 +1,83 @@
+# Temporary app probe (not for merge): lipidomics and metabolomics with the Normalization tab's own settings.
+
+da_default <- function(omic, key) {
+    case_id <- paste("DA-DEFAULT", omic, sep = "-")
+    lane <- read_e2e_manifest()[[key]]
+    project_root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+    dir.create(project_root, recursive = TRUE, showWarnings = FALSE)
+    driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+    short <- if (omic == "lipidomics") "lipid" else "metab"
+    norm <- function(input) e2e_input_id(omic, "norm", input)
+    de <- function(input) e2e_input_id(omic, "da", input)
+    status <- paste0("#", omic, "_workflow-de-da_status")
+    heatmap <- function(label) {
+        da_js(driver, "(function(){var a=[].slice.call(document.querySelectorAll('a')).filter(function(e){return e.offsetParent && e.innerText.trim()==='Heatmap';})[0]; if(a) a.click(); return 1;})()")
+        Sys.sleep(20)
+        da_obs(paste(label, "heatmap"), da_js(driver, sprintf("(function(){var e=document.querySelector('#%s_workflow-de-heatmap_plot'); if(!e) return '<absent>'; var i=e.querySelector('img'); return 'class='+e.className+' text='+e.innerText+' img='+(i?i.src.length:0)+' alt='+(i?i.alt:'');})()", omic)))
+    }
+    e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
+    e2e_select_omics(driver, omic, timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, project_root, timeout = 60000L)
+    e2e_wait_for_selector(driver, paste0(short, "-tab-import"), timeout = 60000L)
+    e2e_upload_lane_inputs(driver, lane)
+    e2e_click_process_import(driver, omic)
+    e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 120000L)
+    if (omic == "lipidomics") e2e_complete_lipid_design_from_manifest(driver, lane, timeout = 180000L) else
+        e2e_complete_metab_design_from_manifest(driver, lane, timeout = 180000L)
+    e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
+    if (omic == "lipidomics") e2e_run_lipid_qc_finalize(driver, timeout = 120000L) else e2e_run_metab_qc_finalize(driver, timeout = 120000L)
+    e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 120000L)
+    e2e_switch_workflow_tab(driver, omic, "norm", timeout = 120000L)
+    e2e_wait_for_selector(driver, paste0(short, "-tab-norm"), timeout = 120000L)
+    da_obs("normalisation settings", da_js(driver, sprintf("JSON.stringify([Shiny.shinyapp.$inputValues['%s'], Shiny.shinyapp.$inputValues['%s'], Shiny.shinyapp.$inputValues['%s:shiny.number']])",
+        norm("norm_method"), norm("ruv_mode"), norm("apply_itsd"))), da_text(driver, paste0("[data-testid=", short, "-tab-norm]")))
+    e2e_click_testid(driver, paste0(short, "-norm-run"), timeout = 120000L)
+    Sys.sleep(60)
+    da_notices(driver, "after normalisation")
+    e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
+    e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 120000L)
+    e2e_click_norm_export(driver, omic)
+    e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 240000L)
+    e2e_switch_workflow_tab(driver, omic, "de", timeout = 120000L)
+    e2e_click_da_load_session(driver, omic)
+    Sys.sleep(15)
+    da_obs("status before run", da_text(driver, status))
+    e2e_click_da_run(driver, omic)
+    Sys.sleep(60)
+    da_notices(driver, "after run")
+    da_obs("status after run", da_text(driver, status))
+    heatmap("run")
+    logs <- as.data.frame(driver$get_logs())
+    da_obs("errors in app log", utils::head(grep("xtfrm|Error generating|Error in", logs$message, value = TRUE), 20L))
+    da_files(e2e_project_base_dir(project_root, case_id))
+    # a session file that records another project
+    session <- list.files(project_root, pattern = paste0("^", short, "_filtered_session_data_latest[.]rds$"), recursive = TRUE, full.names = TRUE)
+    da_obs("session files", session)
+    value <- readRDS(session[[1L]])
+    da_obs("recorded", value$experiment_label, format(value$export_timestamp))
+    value$experiment_label <- "another trial"
+    saveRDS(value, session[[1L]])
+    e2e_click_da_load_session(driver, omic)
+    Sys.sleep(8)
+    da_notices(driver, "other project")
+    da_dismiss(driver)
+    da_obs("status after cancel", da_text(driver, status))
+    e2e_click_da_load_session(driver, omic)
+    Sys.sleep(8)
+    e2e_click_input_id(driver, de("confirm_load_session"), timeout = 30000L)
+    Sys.sleep(20)
+    da_notices(driver, "after Load it")
+    da_obs("status after Load it", da_text(driver, status))
+    da_logs(driver)
+    expect_true(TRUE)
+}
+
+test_that("app probe lipidomics default settings", {
+    skip_if_no_e2e_browser()
+    da_default("lipidomics", "lipid_canonical")
+})
+test_that("app probe metabolomics default settings", {
+    skip_if_no_e2e_browser()
+    da_default("metabolomics", "metab_lc")
+})

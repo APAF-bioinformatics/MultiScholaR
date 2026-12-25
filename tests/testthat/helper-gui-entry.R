@@ -34,10 +34,11 @@ guiEntryOracleDir <- function() {
   if (nzchar(dir)) dir else testthat::test_path("..", "testdata", "gui-entry")
 }
 
-guiEntryFixtureDir <- function(lane) normalizePath(testthat::test_path("..", "testdata", "e2e", lane$fixture_dir), mustWork = TRUE)
+guiEntryFixtureDir <- function(lane) if (!is.null(lane$audit_dir)) lane$audit_dir else normalizePath(testthat::test_path("..", "testdata", "e2e", lane$fixture_dir), mustWork = TRUE)
 
 #' The lane's manifest entry (tests/testdata/e2e/manifest.json), read without the e2e helper's validation.
 guiEntryLane <- function(lane_id) {
+  if (exists("auditLanes") && !is.null(auditLanes[[lane_id]])) return(auditLanes[[lane_id]])
   raw <- jsonlite::read_json(testthat::test_path("..", "testdata", "e2e", "manifest.json"), simplifyVector = FALSE)
   lanes <- stats::setNames(raw$lanes, vapply(raw$lanes, `[[`, "", "lane_id"))
   if (is.null(lanes[[lane_id]])) stop("no e2e manifest lane: ", lane_id)
@@ -461,9 +462,10 @@ guiEntryInstallBrowserDouble <- function(log, env = parent.frame()) {
     updateSliderInput = function(session = shiny::getDefaultReactiveDomain(), inputId, label = NULL, value = NULL, min = NULL, max = NULL, step = NULL, timeFormat = NULL, timezone = NULL) queue_update(session, inputId, value),
     updateTabsetPanel = function(session = shiny::getDefaultReactiveDomain(), inputId, selected = NULL) queue_update(session, inputId, selected),
     showNotification = notify, removeNotification = quiet,
-    showModal = function(ui, session = shiny::getDefaultReactiveDomain()) { log$modals <- c(log$modals, 1L); invisible(NULL) },
+    showModal = function(ui, session = shiny::getDefaultReactiveDomain()) { log$modals <- c(log$modals, 1L); log$notes[[length(log$notes) + 1L]] <- list(type = "MODAL", message = gsub("<[^>]*>|\\s+", " ", paste(as.character(ui), collapse = " "))); invisible(NULL) },
     removeModal = quiet)
   do.call(testthat::local_mocked_bindings, c(bindings, list(.package = "shiny", .env = env)))
+  testthat::local_mocked_bindings(toggleState = function(id = NULL, condition = NULL, ...) { log$notes[[length(log$notes) + 1L]] <- list(type = "TOGGLE", message = paste(id, isTRUE(condition))); invisible(NULL) }, .package = "shinyjs", .env = env)
   # The package's own imports of these functions (importFrom(shiny, ...)) are bound in its imports environment.
   imported <- intersect(names(bindings), unlist(getNamespaceImports("MultiScholaR")$shiny, use.names = FALSE))
   if (length(imported)) do.call(testthat::local_mocked_bindings, c(bindings[imported], list(.package = "MultiScholaR", .env = env)))
@@ -496,7 +498,7 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
   withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true", http_proxy = "http://127.0.0.1:9", https_proxy = "http://127.0.0.1:9",
     HTTP_PROXY = "http://127.0.0.1:9", HTTPS_PROXY = "http://127.0.0.1:9", no_proxy = "", NO_PROXY = "")
   # KIT-304: the lanes drive today's RUV radio; the design section is the default of the new route, not of the lanes.
-  withr::local_options(warn = 1, MultiScholaR.ruv_design_panel = FALSE)
+  withr::local_options(warn = 1, MultiScholaR.ruv_design_panel = isTRUE(getOption("audit.panel")))
   withr::local_seed(20261107L)
   project_dirs <- suppressMessages(setupDirectories(base_dir = file.path(root, "project", lane_id), omic_types = omic, label = NULL,
     force = TRUE, reuse_existing = TRUE))
@@ -560,7 +562,7 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
       input = function(id) shiny::isolate(rootSession$input[[paste0(prefix, id)]]),
       choices = function(id) log$choices[[paste0(prefix, id)]] %||% character(),
       modals = function() log$modals,
-      workflow_data = workflow_data, session = session, inputs = inputs, tabs = spec$tabs)
+      paths = paths, spec = spec, root = rootSession, workflow_data = workflow_data, session = session, inputs = inputs, tabs = spec$tabs)
     manager <- function() shiny::isolate(workflow_data$state_manager)
     capture <- function(step, refusal_before = NULL) {
       session$flushReact()
@@ -590,7 +592,7 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
       before <- if (!identical(step$kind, "action")) list(head = tryCatch(shiny::isolate(manager()$current_state), error = function(e) NULL) %||% "<none>",
         history = guiEntryHistory(manager())) else NULL
       if (!is.null(step$tab)) api$set(stats::setNames(list(step$tab), spec$tabs))
-      if (!is.null(fault) && identical(fault$step, step$id)) fault$fn() else step$run(api)
+      if (!is.null(fault) && identical(fault$step, step$id)) fault$fn() else tryCatch(step$run(api), error = function(e) log$notes[[length(log$notes) + 1L]] <- list(type = "STEP-ERROR", message = conditionMessage(e)))
       capture(step, before)
     }
     shiny::isolate(closeDIAStateAdapter(workflow_data$state_manager))
@@ -662,6 +664,7 @@ guiEntryExpectLane <- function(lane_id, ceiling = 900) {
 # --------------------------------------------------------------------------------------------------------------------
 
 guiEntrySteps <- function(lane) {
+  if (is.function(lane$steps)) return(lane$steps(lane))
   switch(lane$omic_type,
     transcriptomics = guiEntryTrxSteps(lane),
     lipidomics = guiEntryOmicsSteps(lane, "lipid"),
@@ -908,7 +911,7 @@ guiEntryProtSteps <- function(lane) {
     if (peptide_level) lapply(getProtQcPeptideModuleSpecs(route), function(spec) c(spec, list(group = "peptide_qc", tabs = "peptide_filter_tabs"))),
     lapply(getProtQcProteinModuleSpecs(route), function(spec) c(spec, list(group = "protein_qc", tabs = "protein_filter_tabs"))))
   qc_tabset <- if (peptide_level) "quality_control-qc_tabs_lfq" else "quality_control-qc_tabs_tmt"
-  settings <- guiEntryProtQcSettings()
+  settings <- c(guiEntryProtQcSettings(), getOption("audit.qc"))
   qc_step <- function(spec, click = 1L, refusal = FALSE) {
     force(spec)
     id <- paste0("qc_", sub("_qc$", "", spec$group), "_", spec$id, if (refusal) "_refusal")
