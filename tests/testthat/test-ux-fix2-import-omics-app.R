@@ -150,20 +150,28 @@ test_that("M1: the desktop window and the path box read a corrected file again, 
   }
   type <- function(slot, path) app$send(paste0(slot, "_typed"), jsonlite::toJSON(path, auto_unbox = TRUE), TRUE)
   samples <- function() app$boxes("sample_tick")
+  # The path box must be on the page before it is typed in; the boxes are waited for, not timed.
+  app$driver$wait_for_js(sprintf("document.getElementById('%s') !== null", app$id("assay1_typed")), timeout = 60000)
+  shows <- function(expected) {
+    wanted <- jsonlite::toJSON(sort(expected))
+    try(app$driver$wait_for_js(sprintf(paste0("JSON.stringify(Array.from(document.querySelectorAll('#%s input'))",
+      ".map(e => e.value).sort()) === JSON.stringify(%s)"), app$id("sample_tick"), wanted), timeout = 60000), silent = TRUE)
+    expect_setequal(samples(), expected)
+  }
 
   one <- app_write(app_table(app_runs), "one.tsv", dir)
   type("assay1", one)
-  expect_setequal(samples(), app_runs)
+  shows(app_runs)
   app_write(app_table(c(app_runs, "Extra_1")), "one.tsv", dir)
   type("assay1", one)
-  expect_setequal(samples(), c(app_runs, "Extra_1"))
+  shows(c(app_runs, "Extra_1"))
 
   two <- app_write(app_table(c(app_runs, "Extra")), "two.tsv", dir)
   browse("assay1", two)
-  expect_setequal(samples(), c(app_runs, "Extra"))
+  shows(c(app_runs, "Extra"))
   app_write(app_table(app_runs), "two.tsv", dir)
   browse("assay1", two)
-  expect_setequal(samples(), app_runs)
+  shows(app_runs)
 
   second <- app_write(app_table(app_runs, seed = 9L), "neg.tsv", dir)
   browse("assay2", second)

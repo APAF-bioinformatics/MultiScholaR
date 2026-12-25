@@ -359,7 +359,8 @@ omicImportCountsStatus <- function(data, id_col, name_col,
     }
     if (length(text)) {
         return(shiny::tags$div(class = "alert alert-danger", sprintf(
-            "These sample columns hold text, so they cannot be read as counts: %s. Check the gene ID and gene name columns below, or choose another file.",
+            paste("These sample columns hold text, so they cannot be read as counts: %s. Untick a column that is not a",
+                "sample under the detected sample columns, or check the gene ID and gene name columns below."),
             paste(text, collapse = ", "))))
     }
     read <- sprintf("Read as: %s genes, %s samples. Gene ID column: %s.", format(nrow(data), big.mark = ","),
@@ -1025,7 +1026,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             if (is.null(name) || !nzchar(name)) {
                 warnings <- "No gene-name column is chosen. Your gene IDs will be used as names."
             } else if (!identical(name, id_col()) && name %in% names(local_data$assay1_data) &&
-                !tolower(name) %in% c(OMICS_GENE_ID_NAMES, OMICS_GENE_NAME_SPELLINGS) &&
+                !tolower(name) %in% OMICS_GENE_ID_NAMES &&
                 !trxColumnHoldsText(local_data$assay1_data[[name]]) &&
                 all(omicsImportNumberCells(stats::na.omit(local_data$assay1_data[[name]])))) {
                 warnings <- sprintf("%s holds numbers and looks like a sample. Choose the column with gene names.",

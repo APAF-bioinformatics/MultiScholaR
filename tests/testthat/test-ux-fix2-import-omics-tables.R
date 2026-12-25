@@ -139,3 +139,70 @@ test_that("proteomics cells that are not UTF-8 are refused in a plain sentence, 
     withr::with_dir(dir, utils::zip(archive, c("good.tsv", "bad.tsv"), flags = "-q"))
     expect_error(importProteomeDiscovererTMTData(archive), "Some text in bad.tsv is not UTF-8", fixed = TRUE)
 })
+
+test_that("a mixed-encoding file keeps its reason on the page's preview, for the three omics", {
+    dir <- withr::local_tempdir()
+    mixed <- file.path(dir, "mixed.tsv")
+    writeBin(c(charToRaw("Alignment ID\tName\tKO_\u00b5_1\tKO_2\n"), charToRaw("F1\t"), as.raw(0xb5),
+        charToRaw("\t1\t2\n")), mixed)
+    for (omic in c("metabolomics", "lipidomics", "transcriptomics")) {
+        expect_error(omicImportFeatureTablePreview(mixed, omicGuiConfig(omic)), "mixes two text encodings",
+            class = "omics_import_unreadable", fixed = TRUE, info = omic)
+    }
+})
+
+test_that("mixed files are seen through three-byte UTF-8 letters, and Windows-1252 text is not taken for them", {
+    dir <- withr::local_tempdir()
+    stray <- as.raw(c(0x78, 0xe9, 0x0a))
+    for (letter in c("\u2122", "\u20ac", "\u2082", "\u2265", "\u65e5\u672c")) {
+        path <- file.path(dir, "mixed.tsv")
+        writeBin(c(charToRaw(enc2utf8(paste0("Name\t", letter, "\n"))), stray), path)
+        expect_error(omicsImportTextLayout(path), "mixes two text encodings", fixed = TRUE, info = letter)
+    }
+    ordinary <- uxtBytes(c("Name\tCaf\u00e9\u2019s\tna\u00efve \u2013 r\u00e9sum\u00e9\u2026\tSIGN\u00c9\u201d",
+        "x\t10\u00d710\u2076 \u00c5\u00b2 \u00b1 \u00b5M\t\u0160koda \u20ac5\u00b0\t\u00e0 \u00e9\u00ae \u00fc\u00df\u2122"),
+        dir, "windows.tsv")
+    writeBin(iconv(list(readBin(ordinary, "raw", file.size(ordinary))), "UTF-8", "WINDOWS-1252", sub = "?",
+        toRaw = TRUE)[[1L]], ordinary)
+    expect_identical(omicsImportTextLayout(ordinary)$encoding, "windows-1252")
+})
+
+test_that("a numeric column under a gene-name spelling is warned about, and a text column can be unticked", {
+    skip_if_not(workflowOwnerCapable())
+    withr::local_options(multischolar.test_mode = TRUE)
+    run <- function(table, code) {
+        dir <- withr::local_tempdir()
+        dir.create(file.path(dir, "source"))
+        path <- uxtWrite(table, dir, "counts.tsv")
+        preview <- previewTrxCountsImport(path)
+        workflow <- shiny::reactiveValues(tab_status = list(setup_import = "pending", design_matrix = "disabled"),
+            processing_log = list(), data_tbl = NULL)
+        shiny::testServer(mod_omic_import_server, args = list(id = "import", workflow_data = workflow,
+            experiment_paths = list(source_dir = file.path(dir, "source")),
+            config = omicGuiConfig("transcriptomics")), {
+            session$setInputs(assay1_file_std = data.frame(name = "counts.tsv", size = file.size(path),
+                type = "text/plain", datapath = path))
+            chosen <- preview$updates$annotation$selected
+            session$setInputs(vendor_format = "trx_counts", assay1_name = "RNAseq", sanitize_names = FALSE,
+                is_pattern = "", lipid_id_col = "GeneID",
+                annotation_col = if (nzchar(chosen)) chosen else "(none)", sample_cols_pattern = "")
+            code(session, output, file.path(dir, "source", "column_mapping.json"))
+        })
+    }
+    ids <- paste0("ENSG", 1:5)
+    # A sample called "symbol" in a table without a gene-name column is proposed as the names, with a warning.
+    run(cbind(data.frame(GeneID = ids, symbol = 1:5 * 10L), uxtCounts()), function(session, output, mapping) {
+        expect_match(paste(as.character(output$validation_summary$html), collapse = " "),
+            "symbol holds numbers and looks like a sample", fixed = TRUE)
+    })
+    described <- cbind(data.frame(GeneID = ids, GeneName = paste0("n", 1:5), Description = "text"), uxtCounts())
+    run(described, function(session, output, mapping) {
+        card <- function() paste(as.character(output$format_detection_status$html), collapse = " ")
+        expect_match(card(), "hold text, so they cannot be read as counts: Description. Untick", fixed = TRUE)
+        session$setInputs(sample_tick = uxtSamples)
+        expect_match(card(), "5 genes, 6 samples", fixed = TRUE)
+        session$setInputs(process_import = 1)
+        saved <- jsonlite::read_json(mapping, simplifyVector = TRUE)
+        expect_setequal(saved$sample_columns, uxtSamples)
+    })
+})

@@ -97,7 +97,7 @@ readOmicsImportHeaders <- function(path) {
     tryCatch({
         layout <- omicsImportTextLayout(path)
         gsub('^"|"$', "", strsplit(layout$header, layout$delim %||% "\t", fixed = TRUE)[[1]])
-    }, error = \(e) character(0))
+    }, error = \(e) if (inherits(e, "omics_import_unreadable")) stop(e) else character(0))
 }
 
 #' I2. The feature-table preview of a first assay: headers, the detected format, the format's reader

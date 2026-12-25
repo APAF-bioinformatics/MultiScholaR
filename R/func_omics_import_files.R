@@ -84,9 +84,11 @@ omicsImportScanBytes <- function(path, chunk = 4194304L) {
             if (!length(lines)) break
             valid <- validUTF8(lines)
             if (!all(valid)) found$utf8 <- FALSE
-            # UTF-8 letters (an accented or Greek letter, a dash, a quote) beside bytes that are not UTF-8.
+            # UTF-8 letters (two bytes: accented Latin or Greek; three bytes: dashes, quotes, symbols, Japanese and
+            # others) beside bytes that are not UTF-8.
             if (!found$utf8_letters) {
-                found$utf8_letters <- any(grepl("[\xc2\xc3\xce\xcf][\x80-\xbf]|\xe2\x80[\x80-\xbf]", lines,
+                found$utf8_letters <- any(grepl(
+                    "[\xc2\xc3\xce\xcf][\x80-\xbf]|[\xe1-\xef][\x80-\xbf][\x80-\xbf]", lines,
                     useBytes = TRUE, perl = TRUE))
             }
             if (!found$utf8 && found$utf8_letters) break
