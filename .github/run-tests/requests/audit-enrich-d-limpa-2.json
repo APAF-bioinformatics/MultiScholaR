@@ -1,0 +1,34 @@
+{
+  "requested_by": "fourth audit of ux-fix2-enrich-b-1224 (76db6bd5): status box step by step in the real app, service doubles",
+  "label": "audit enrich-d limpa 2",
+  "package_commit": "270d873b1046c36a74892375a33c44d28b026fb8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "real_limpa",
+        "journey"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/real_limpa/journey",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
