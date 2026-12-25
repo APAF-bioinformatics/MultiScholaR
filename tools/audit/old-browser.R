@@ -1,3 +1,4 @@
+args <- commandArgs(TRUE); Sys.setenv(AUD_LANES = args[[1L]], AUD_KINDS = args[[2L]])
 lib <- file.path(Sys.getenv("RUNNER_TEMP", "/tmp"), "lib092")
 tree <- file.path(Sys.getenv("RUNNER_TEMP", "/tmp"), "msr092")
 dir.create(lib, showWarnings = FALSE)
