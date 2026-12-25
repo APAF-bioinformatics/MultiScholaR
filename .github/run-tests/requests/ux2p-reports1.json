@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux fix2: the same failing files on the reports lane head, to attribute failures",
+  "label": "ux2p-reports1",
+  "package_commit": "6b38cc28901995c7664dca994ec9ba9fcb97a1cb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-qc-core.R",
+    "test-prot-norm-core.R",
+    "test-omic-gui-config.R",
+    "test-ux-fix-export.R",
+    "test-omics-module-globals.R",
+    "test-omic-da-module.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "lobstr"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
