@@ -382,6 +382,19 @@ run_case <- function() {
         if (grepl("confirm_design_resave", open_buttons(x) %||% "")) press(x, id("design", "confirm_design_resave"), "fasta Save", 600)
       }); state_check(x, "after-import")
     },
+    # a second file that cannot be read, right after the design is saved: does the app stay open, and is the project kept?
+    "audit-unreadable" = {
+      probe(x, "before")
+      path <- h$e2e_lane_seed_path(lane); folder <- file.path(tempdir(), "unreadable"); dir.create(folder); other <- file.path(folder, basename(path))
+      if (argument == "binary") other <- other_seed("binary")
+      if (argument == "xlsx") { one <- tempfile(fileext = ".xlsx"); openxlsx::write.xlsx(utils::read.delim(path, check.names = FALSE), one); file.copy(one, other) }
+      if (argument == "latin1") { lines <- readLines(path, warn = FALSE); lines[[1L]] <- sub("^([^\t,]+)", "Verbindung (\u00b5M)", lines[[1L]]); con <- file(other, "wb"); writeBin(charToRaw(iconv(paste0(paste(lines, collapse = "\n"), "\n"), "UTF-8", "latin1")), con); close(con) }
+      step("unreadable", { go(x, import_tab); note("upload", tryCatch({ with_seed(other, h$e2e_upload_lane_inputs(x$driver, lane)); "done" }, error = function(e) substr(iconv(conditionMessage(e), "UTF-8", "UTF-8", sub = "?"), 1, 200))); settle(x, 60) })
+      note("page after the upload", tryCatch(js(x, "(function(){var d=document.getElementById('shiny-disconnected-overlay');return JSON.stringify({connected:!!(window.Shiny&&Shiny.shinyapp&&Shiny.shinyapp.isConnected()),overlay:!!d});})()"), error = function(e) "no answer from the page"))
+      try(shot(x, "after-upload", "after the upload")); probe(x, "after-upload")
+      press(x, import_button(x), "import button", 300); press(x, id("import", "reimport_confirm"), "start again", 600)
+      try(shot(x, "after-confirm", "after the confirmation")); probe(x, "after-confirm")
+    },
     "audit-load" = {
       first_run(x, "first", "skip", FALSE)
       if (grepl("undo", argument)) step("undo", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo_until(x, id("qc", last_qc[[3L]]), last_qc[[4L]], "undo", 6L) })
