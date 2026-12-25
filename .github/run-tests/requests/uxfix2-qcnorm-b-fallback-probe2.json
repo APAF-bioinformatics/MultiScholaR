@@ -1,0 +1,25 @@
+{
+ "requested_by": "qcnorm",
+ "label": "what the ITSD normalisation takes as standards",
+ "package_commit": "797968385219a937ae167d0f25613cbd5e626bfc",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-zz-fallback-probe.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
