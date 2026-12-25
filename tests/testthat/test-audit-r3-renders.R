@@ -274,7 +274,6 @@ au_results <- function(kind, failures = FALSE, refused = FALSE) function(record)
     if (failures) da$failures <- list(list(contrast = "HET_vs_WT", assay = "LCMS_Pos", error = "the comparison cannot be estimated"))
     if (refused) da$model$not_estimable <- list(list(comparison = "HET_vs_WT", reason = "its groups were measured in different batches"))
     da$model$formula_used <- "~ 0 + group"
-    da$model$da_residual_df <- 4
     record$analyses$differential_abundance <- da
     record
 }
