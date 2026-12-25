@@ -852,7 +852,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
                     logger::log_error(paste("Correlation filtering error:", conditionMessage(error)))
                     shiny::removeNotification("corr_working")
                     # D7 (KIT-105 W5): metab's tab also shows the worker's failure.
-                    if (isTRUE(config$norm$managed_correlation_notify)) {
+                    if (isTRUE(config$norm$managed_correlation_notify) && !inherits(error, "workflow_step_reported")) {
                         shiny::showNotification(paste("Error:", conditionMessage(error)), type = "error",
                             duration = if (omicsCorrelationRefused(error)) 30 else 5)
                     }

@@ -2,10 +2,15 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
- * Lipidomics, metabolomics and proteomics: a sample correlation threshold that would remove every sample is now refused. Nothing changes, and the page gives the threshold asked, the number of samples and the highest correlation found. In lipidomics a failed correlation step is now shown on the page, not only in the log.
+ * Lipidomics, metabolomics and proteomics: a sample correlation threshold that would remove every sample is now refused. Nothing changes, and the page gives the threshold asked, the number of samples and the highest correlation found.
  * Lipidomics and metabolomics: the internal-standard figures of quality control show the standards a run would use (the pattern in the annotation column, or the ID column when there is none), and say so when there are none. Before, they searched the ID column and could use built-in name patterns. No table changes.
-* Lipidomics and metabolomics, changes results where affected: the file for combining omics now finds internal standards by one rule, the annotation column, or the ID column when there is no annotation column. With an annotation column, a feature whose ID matches the pattern but whose annotation does not is no longer marked and stays in the integration. Standards ticked by hand stay marked, and rows named by a table's internal-standard flag column are marked as a run would use them.
+* Lipidomics and metabolomics, changes results where affected: the file for combining omics now finds internal standards by one rule, the annotation column, or the ID column when there is no annotation column. With an annotation column, a feature whose ID matches the pattern but whose annotation does not is no longer marked and stays in the integration. The file marks what the run used: when standards were ticked by hand, only those; else the rows named by a table's internal-standard flag column; else the pattern.
 * Lipidomics and metabolomics, changes results where affected: with internal-standard normalisation, a feature with a blank annotation cell is no longer dropped from the data.
+ * Lipidomics and metabolomics: a refused correlation threshold is reported in one message, not two.
+ * DIA: "Run Normalization & RUV" on a peptide table says what is missing and which steps to apply, in place of an internal error.
+ * DIA: the undo and result texts name the steps as the Quality Control tabs do (Intensity Filter, Log2 Matrix).
+ * Lipidomics and metabolomics: the processing history names the normalisation steps in plain words.
+ * The text of the button that skips the correlation filter wraps inside the button.
  * DIA: after a precursor rollup made without the Q-value filter, Protein Evidence says that it cannot run and what to do, in place of ending in an error.
  * Lipidomics and metabolomics: the page names the internal standards used in each assay and says when samples were scaled to a single one.
  * RUV approaches: no advice to choose is shown on an approach that cannot be chosen; clearer advice words; the closed section also names the approach of the last run.
@@ -18,7 +23,7 @@
  * RUV approaches: the 'Tier' column is now 'Advice', with a word in every row, and the section says to keep the default if you are not sure.
  * All omics: the end of quality control and the report name every step that was not applied; finishing with no filter applied, or going on without the 1 % limit on DIA, asks first.
  * DIA and DIA with limpa: the Q-value filter can be applied after later steps. It is applied to the imported table, the steps done since the import leave the analysis, and the result names them so that you can apply them again.
- * Lipidomics and metabolomics, script use of resolveDuplicateFeatures(), changes results only for tables without an annotation column: internal standards are now found by their ID there, so they are kept apart and renamed as with an annotation column.
+ * Lipidomics and metabolomics, script use of resolveDuplicateFeatures(), changes results only for tables without an annotation column: internal standards are now found by their ID there, so they are kept apart. They keep their ID, so that the pattern still finds them; only repeated IDs are numbered _1, _2.
  * Lipidomics, metabolomics and transcriptomics: the closed RUV section no longer shows a space before the full stop.
  * Quality control: the tabs of the steps that are done are marked, and a skipped imputation is named among the steps not applied, on the page and in the report.
  * PCA figures of metabolites, lipids and proteins say what scale their values have; the sample-correlation histogram of metabolites and lipids starts its axis at the lowest correlation and states it.

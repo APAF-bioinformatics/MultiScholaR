@@ -982,6 +982,10 @@ for (class in c("lipid", "metab")) {
             kit254Settle(session, probe)
         })
         expect_match(paste(seen$notes, collapse = " | "), "would remove all [0-9]+ samples, so nothing was changed")
+        # One refusal, one message: the runner's, not a second "Error: ..." from the tab.
+        errors <- grep("^\\[error\\] ", seen$notes, value = TRUE)
+        expect_length(errors, 1L)
+        expect_match(errors, "^\\[error\\] Error applying ")
         expect_identical(getWorkflowStateReference(run$fx$owner)$entity_id, kept$head)
         expect_false(isTRUE(run$nd$correlation_filtering_complete))
     })

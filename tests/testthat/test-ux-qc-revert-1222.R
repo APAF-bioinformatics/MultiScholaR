@@ -26,9 +26,9 @@ test_that("A1: the Undo button names what its own tab undoes", {
 test_that("A1: the confirmation names and counts every state the undo discards", {
     manager <- uxFakeManager(uxHistory)
     expect_identical(qcUndoConfirmText(manager), paste0("Undo Sample Quality Filter? The table goes back to how it was after ",
-        "Peptide Intensity Filter."))
+        "Intensity Filter."))
     qvalue <- qcUndoConfirmText(manager, function(history) "raw_data_s4")
-    expect_identical(qvalue, paste0("This undoes 4 steps (Q-value Filter, Precursor Rollup, Peptide Intensity Filter, ",
+    expect_identical(qvalue, paste0("This undoes 4 steps (Q-value Filter, Precursor Rollup, Intensity Filter, ",
         "Sample Quality Filter). The table goes back to the imported data."))
     expect_null(qcUndoConfirmText(uxFakeManager("raw_data_s4")))
     # S-2: after normalisation the question counts the normalisation-tab states too
@@ -77,7 +77,7 @@ uxApplied <- function(history, state) {
 test_that("A12: the already-done refusal names the current step and the undo presses", {
     error <- uxApplied(uxHistory, "intensity_filtered")
     expect_s3_class(error, "prot_qc_step_applied")
-    expect_identical(conditionMessage(error), paste0("Peptide Intensity Filter is already done; its result is on its tab. ",
+    expect_identical(conditionMessage(error), paste0("Intensity Filter is already done; its result is on its tab. ",
         "The table is now at: Sample Quality Filter. To redo it, press \"Undo last step\" 2 times, then apply it and the ",
         "later steps again."))
     expect_match(conditionMessage(uxApplied(uxHistory, "sample_filtered")), "press \"Undo last step\" 1 time,", fixed = TRUE)

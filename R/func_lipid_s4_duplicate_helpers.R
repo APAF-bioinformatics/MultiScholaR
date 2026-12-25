@@ -225,6 +225,9 @@ resolveDuplicateFeaturesForLipidObject <- function(theObject, itsd_pattern_colum
             }
         }
 
+        # Where the identifier is the searched column, it is what later steps match, so it is kept and only numbered.
+        itsd_name_col <- if (identical(assay_columns_to_check_for_itsd, id_col)) id_col else specific_name_col
+
         processed_itsd_rows <- NULL
         if (is_itsd_present && !is.null(itsd_rows) && nrow(itsd_rows) > 0) {
             message("Processing ITSD rows...")
@@ -237,33 +240,33 @@ resolveDuplicateFeaturesForLipidObject <- function(theObject, itsd_pattern_colum
                 dplyr::mutate(avg_intensity = ifelse(is.nan(.data$avg_intensity), -Inf, .data$avg_intensity))
 
             itsd_specific_name_counts <- itsd_rows_intensity %>%
-                dplyr::count(!!rlang::sym(specific_name_col), name = "itsd_specific_count")
+                dplyr::count(!!rlang::sym(itsd_name_col), name = "itsd_specific_count")
             duplicate_itsd_specific_names <- itsd_specific_name_counts %>%
                 dplyr::filter(.data$itsd_specific_count > 1) %>%
-                dplyr::pull(!!rlang::sym(specific_name_col))
+                dplyr::pull(!!rlang::sym(itsd_name_col))
 
             if (length(duplicate_itsd_specific_names) > 0) {
                 message(sprintf(
                     "Found %d duplicated descriptive ITSD name(s) in column '%s': %s",
                     length(duplicate_itsd_specific_names),
-                    specific_name_col,
+                    itsd_name_col,
                     paste(duplicate_itsd_specific_names, collapse = ", ")
                 ))
                 message("Appending intensity rank suffix (_1, _2, ...) to descriptive name before updating ID column.")
 
                 duplicates_to_rename <- itsd_rows_intensity %>%
-                    dplyr::filter(!!rlang::sym(specific_name_col) %in% duplicate_itsd_specific_names) %>%
-                    dplyr::group_by(!!rlang::sym(specific_name_col)) %>%
+                    dplyr::filter(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names) %>%
+                    dplyr::group_by(!!rlang::sym(itsd_name_col)) %>%
                     dplyr::arrange(dplyr::desc(.data$avg_intensity), .by_group = TRUE) %>%
                     dplyr::mutate(
                         rank_suffix = paste0("_", dplyr::row_number()),
-                        .new_itsd_id = paste0(!!rlang::sym(specific_name_col), .data$rank_suffix)
+                        .new_itsd_id = paste0(!!rlang::sym(itsd_name_col), .data$rank_suffix)
                     ) %>%
                     dplyr::ungroup()
 
                 non_duplicates_itsd <- itsd_rows_intensity %>%
-                    dplyr::filter(!(!!rlang::sym(specific_name_col) %in% duplicate_itsd_specific_names)) %>%
-                    dplyr::mutate(.new_itsd_id = !!rlang::sym(specific_name_col))
+                    dplyr::filter(!(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names)) %>%
+                    dplyr::mutate(.new_itsd_id = !!rlang::sym(itsd_name_col))
 
                 processed_itsd_rows_temp <- dplyr::bind_rows(non_duplicates_itsd, duplicates_to_rename) %>%
                     dplyr::mutate(!!rlang::sym(id_col) := .data$.new_itsd_id) %>%
@@ -271,7 +274,7 @@ resolveDuplicateFeaturesForLipidObject <- function(theObject, itsd_pattern_colum
             } else {
                 message("No duplicate descriptive ITSD names found.")
                 processed_itsd_rows_temp <- itsd_rows_intensity %>%
-                    dplyr::mutate(!!rlang::sym(id_col) := !!rlang::sym(specific_name_col)) %>%
+                    dplyr::mutate(!!rlang::sym(id_col) := !!rlang::sym(itsd_name_col)) %>%
                     dplyr::select(-avg_intensity)
             }
 

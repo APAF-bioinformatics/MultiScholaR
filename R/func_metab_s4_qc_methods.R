@@ -312,6 +312,9 @@ setMethod("resolveDuplicateFeatures",
             # ---------------------- #
 
             # --- Process ITSDs (if separated) --- #
+            # Where the identifier is the searched column, it is what later steps match, so it is kept and only numbered.
+            itsd_name_col <- if (identical(columns_to_check_for_itsd, id_col)) id_col else specific_name_col
+
             processed_itsd_rows <- NULL
             if (is_itsd_present && !is.null(itsd_rows) && nrow(itsd_rows) > 0) {
                 message("Processing ITSD rows...")
@@ -324,35 +327,35 @@ setMethod("resolveDuplicateFeatures",
                     dplyr::ungroup() %>%
                     dplyr::mutate(avg_intensity = ifelse(is.nan(.data$avg_intensity), -Inf, .data$avg_intensity))
 
-                # Use the specific_name_col (e.g., 'metabolite') as the basis for checking duplicates among ITSDs
-                itsd_specific_name_counts <- itsd_rows_intensity %>% dplyr::count(!!rlang::sym(specific_name_col), name = "itsd_specific_count")
+                # itsd_name_col (above) is the basis for checking duplicates among ITSDs
+                itsd_specific_name_counts <- itsd_rows_intensity %>% dplyr::count(!!rlang::sym(itsd_name_col), name = "itsd_specific_count")
                 duplicate_itsd_specific_names <- itsd_specific_name_counts %>%
                     dplyr::filter(.data$itsd_specific_count > 1) %>%
-                    dplyr::pull(!!rlang::sym(specific_name_col))
+                    dplyr::pull(!!rlang::sym(itsd_name_col))
 
                 if (length(duplicate_itsd_specific_names) > 0) {
                     message(sprintf(
                         "Found %d duplicated descriptive ITSD name(s) in column '%s': %s",
-                        length(duplicate_itsd_specific_names), specific_name_col, paste(duplicate_itsd_specific_names, collapse = ", ")
+                        length(duplicate_itsd_specific_names), itsd_name_col, paste(duplicate_itsd_specific_names, collapse = ", ")
                     ))
                     message("Appending intensity rank suffix (_1, _2, ...) to descriptive name before updating ID column.")
 
                     # Process duplicates: Rank within each descriptive name group and create suffixed name
                     duplicates_to_rename <- itsd_rows_intensity %>%
-                        dplyr::filter(!!rlang::sym(specific_name_col) %in% duplicate_itsd_specific_names) %>%
-                        dplyr::group_by(!!rlang::sym(specific_name_col)) %>%
+                        dplyr::filter(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names) %>%
+                        dplyr::group_by(!!rlang::sym(itsd_name_col)) %>%
                         dplyr::arrange(dplyr::desc(.data$avg_intensity), .by_group = TRUE) %>%
                         dplyr::mutate(
                             rank_suffix = paste0("_", dplyr::row_number()),
                             # Create the new, unique ID based on the specific name + suffix
-                            .new_itsd_id = paste0(!!rlang::sym(specific_name_col), .data$rank_suffix)
+                            .new_itsd_id = paste0(!!rlang::sym(itsd_name_col), .data$rank_suffix)
                         ) %>%
                         dplyr::ungroup()
 
                     # Get non-duplicates
                     non_duplicates_itsd <- itsd_rows_intensity %>%
-                        dplyr::filter(!(!!rlang::sym(specific_name_col) %in% duplicate_itsd_specific_names)) %>% # Should not have .new_itsd_id yet
-                        dplyr::mutate(.new_itsd_id = !!rlang::sym(specific_name_col)) # Use specific name directly as new ID
+                        dplyr::filter(!(!!rlang::sym(itsd_name_col) %in% duplicate_itsd_specific_names)) %>% # Should not have .new_itsd_id yet
+                        dplyr::mutate(.new_itsd_id = !!rlang::sym(itsd_name_col)) # Use specific name directly as new ID
 
                     # Combine and overwrite the main ID column (id_col)
                     processed_itsd_rows_temp <- dplyr::bind_rows(non_duplicates_itsd, duplicates_to_rename) %>%
@@ -362,7 +365,7 @@ setMethod("resolveDuplicateFeatures",
                     message("No duplicate descriptive ITSD names found.")
                     # Just overwrite id_col with the specific name if no duplicates
                     processed_itsd_rows_temp <- itsd_rows_intensity %>% # Use the one with intensity calculated
-                        dplyr::mutate(!!rlang::sym(id_col) := !!rlang::sym(specific_name_col)) %>% # Overwrite id_col
+                        dplyr::mutate(!!rlang::sym(id_col) := !!rlang::sym(itsd_name_col)) %>% # Overwrite id_col
                         dplyr::select(-.data$avg_intensity) # Clean up temp col
                 }
 

@@ -779,7 +779,10 @@ omicQcStepLabel <- function(names) {
     labels <- c("^initial$" = "Data imported", "_raw_data_s4$" = "Data imported and design saved",
         "_intensity_filtered$" = "Intensity filter applied", "_expression_filtered$" = "Expression filter applied",
         "_duplicates_resolved$" = "Duplicates resolved", "_qc_complete$" = "Quality control finished",
-        "_samples_removed$" = "Samples removed (your choice)")
+        "_samples_removed$" = "Samples removed (your choice)", "_itsd_norm$" = "Internal standard step done",
+        "_log2$" = "Log2 transformation done", "_normalized$" = "Between-sample normalisation done",
+        "_ruv_corrected$" = "RUV step done", "_correlation_filtered$" = "Correlation filter applied",
+        "_norm_complete$" = "Normalisation finished (correlation filter skipped)")
     vapply(names, function(name) {
         hit <- vapply(names(labels), function(pattern) grepl(pattern, name), logical(1))
         if (any(hit)) unname(labels[[which(hit)[[1L]]]]) else name

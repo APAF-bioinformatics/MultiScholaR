@@ -919,9 +919,9 @@ DIA_QC_STEP_TITLES <- c(protein_s4_initial = "the design step (before quality co
 #' (KIT-279; with `DIA_QC_STEP_TITLES`, draft wording for the owner's pass).
 #' @noRd
 DIA_QC_PEPTIDE_STEP_TITLES <- c(qvalue_filtered = "Q-value Filter", protein_peptide_filtered = "Protein Identification Evidence Filter",
-    precursor_rollup = "Precursor Rollup", intensity_filtered = "Peptide Intensity Filter",
+    precursor_rollup = "Precursor Rollup", intensity_filtered = "Intensity Filter",
     sample_filtered = "Sample Quality Filter", replicate_filtered = "Peptide Replicate Filter",
-    imputed = "Missing Value Imputation", log2_matrix = "Log2 Peptide Matrix",
+    imputed = "Missing Value Imputation", log2_matrix = "Log2 Matrix",
     peptide_accession_cleaned = "Peptide Accession Cleanup")
 
 #' A saved state's bounded record for the lineage checks (KIT-182), or NULL when it is not a readable component
@@ -1311,6 +1311,13 @@ assertDIALimpaDesignationNotNormalised <- function(manager, normData) {
 diaNormalizationRequest <- function(manager, settings, norm_data, grouping) {
     previous <- norm_data$normalization_input_reference
     source <- diaNormalizationSource(manager, norm_data)
+    # A peptide table (the Q-value filter applied after the rollup) is refused before anything is changed.
+    if (usesDIAReferenceStates(manager) && isSavedWorkflowReference(source) &&
+        identical(readDIALineageRecord(manager, source)$class, "PeptideQuantitativeData")) {
+        rlang::abort(paste0("on DIA, \"Run Normalization & RUV\" needs the protein table that IQ Protein Rollup makes, ",
+            "and the current table is still a peptide table. In the Quality Control tab apply the remaining peptide ",
+            "steps and IQ Protein Rollup, then press \"Run Normalization & RUV\" again."), class = "prot_norm_peptide_input")
+    }
     norm_data$normalization_input_reference <- source
     redraw_pre <- FALSE
     if (usesDIAReferenceStates(manager) && isSavedWorkflowReference(source)) {

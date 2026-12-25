@@ -1367,6 +1367,7 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
                 icon = shiny::icon("play")),
             shiny::br(), shiny::br(),
             shiny::actionButton(ns("skip_correlation_filter"), "Skip the correlation filter (keep all samples)", class = "btn-info", width = "100%",
+                style = "white-space: normal;",
                 icon = shiny::icon("forward")),
             if (is.null(slot)) shiny::helpText("Keeps every sample. Then open the differential analysis tab.")
                 else shiny::uiOutput(ns("correlation_skip_help")),

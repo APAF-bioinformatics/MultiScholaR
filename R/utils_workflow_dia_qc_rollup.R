@@ -908,7 +908,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
         # KIT-047: the DIA_LIMPA log2 matrix; the compute's config is the step's record.
         config <- parameters
         qc <- c(config[setdiff(names(config), "outcomes")], list(timestamp = stamp))
-        text <- paste("Log2 Peptide Matrix Calculated Successfully\n", "===========================================\n",
+        text <- paste("Log2 Matrix Calculated Successfully\n", "===========================================\n",
             sprintf("Proteins remaining: %d\n", proteins), sprintf("Peptides (matrix rows): %d\n", config$peptides),
             sprintf("Samples (matrix columns): %d\n", config$samples), sprintf("Quantity column: %s\n", config$quantity_column),
             sprintf("Values <= 0 set to NA: %d\n", config$nonpositive_set_to_na),

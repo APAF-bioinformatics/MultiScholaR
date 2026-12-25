@@ -3764,10 +3764,10 @@ omicsIntegrationInputNormMethod <- function(manager, lineage, normalised) {
 }
 
 #' Which features of a lipidomics or metabolomics input are internal standards (KIT-135; INT-3: the writer marks them,
-#' the model drops them): a feature that matches the object's `internal_standard_regex` in the column of the one rule
-#' (VAL-1252, `omicsItsdSearchColumn`: the annotation column, or the ID column when there is none), or one the
-#' lineage's internal-standard step was given by hand (`itsd_feature_ids`, per assay, as its provenance recorded it). In
-#' an assay with rows named by the import's flag column, those rows are used in place of the pattern, as in a run.
+#' the model drops them), as the run decided them (VAL-1252): the features the lineage's internal-standard step was
+#' given by hand (`itsd_feature_ids`, per assay, as its provenance recorded it) and no others, when there are any; else,
+#' per assay, the rows named by the import's flag column, else those matching the object's `internal_standard_regex` in
+#' the column of `omicsItsdSearchColumn` (the annotation column, or the ID column when there is none).
 #' @param lineage The head's lineage (`protIntegrationInputLineage`).
 #' @param object The final state's object.
 #' @return `list(mark, rule)`: `mark(assay, table, ids)` the logical marks of one assay's rows; `rule` the manifest's
@@ -3778,21 +3778,23 @@ omicsIntegrationInputStandards <- function(binding, manager, lineage, object) {
     if (!is.character(regex) || length(regex) != 1L || is.na(regex) || !nzchar(regex)) regex <- NA_character_
     step <- paste0(binding$prefix, "_itsd_norm")
     selected <- if (step %in% names(lineage)) manager$.context$snapshot$step_provenance[[step]]$values$itsd_feature_ids
-    # A selection too large for the provenance is recorded by class and size only; it is not read back.
-    if (!is.list(selected) || identical(names(selected), c("omitted", "bytes"))) selected <- NULL
+    # A selection too large for the provenance is recorded by class and size only; it is not read back. The run used it
+    # and removed those features, so no other row is marked.
+    by_hand <- is.list(selected) && length(selected) > 0L
+    if (!by_hand || identical(names(selected), c("omitted", "bytes"))) selected <- NULL
     id_column <- methods::slot(object, binding$id_slot)
     annotation <- object@annotation_id_column
     assays <- methods::slot(object, binding$data_slot)
     flagged <- omicsItsdFlaggedIds(object)
-    flagged <- flagged[names(flagged) %in% names(assays)]
+    flagged <- flagged[!by_hand & names(flagged) %in% names(assays)]
     columns <- unique(unname(vapply(names(assays), function(assay) {
         if (assay %in% names(flagged)) id_column else omicsItsdSearchColumn(names(assays[[assay]]), id_column, annotation)
     }, character(1))))
     mark <- function(assay, table, ids) {
-        ids %in% as.character(unlist(selected[[assay]])) |
-            omicsItsdRunRows(table, regex, id_column, annotation, flagged[[assay]])
+        if (by_hand) return(ids %in% as.character(unlist(selected[[assay]])))
+        omicsItsdRunRows(table, regex, id_column, annotation, flagged[[assay]])
     }
-    rule <- list(regex = regex, columns = I(columns), selected_by_hand = !is.null(selected),
+    rule <- list(regex = regex, columns = I(columns), selected_by_hand = by_hand,
         selected_count = length(unlist(selected)))
     # The assays whose standards the import's flag column decided.
     if (length(flagged)) rule <- c(rule, list(flag_column = as.character(object@args$internal_standard_flag_column %||%
