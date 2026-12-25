@@ -701,6 +701,38 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
 PROT_ID_COLUMNS <- c("Protein.Group", "Protein.Ids", "Protein.Names", "Genes", "Protein.IDs", "Majority.protein.IDs",
   "Gene.names", "Protein", "Protein ID", "Gene")
 
+#' Refuse a text file of search results with cells that are not UTF-8. A path that is not such a file (none, Excel,
+#' Parquet, a zip) is left to its reader.
+#' @noRd
+protImportCheckUtf8 <- function(path) {
+  if (!is.character(path) || length(path) != 1L || !file.exists(path) || dir.exists(path) ||
+      grepl("\\.(xlsx|parquet|zip)$", path, ignore.case = TRUE)) {
+    return(invisible(TRUE))
+  }
+  connection <- gzfile(path, "rb")
+  on.exit(close(connection), add = TRUE)
+  valid <- function(bytes) !any(bytes >= as.raw(128L)) || validUTF8(rawToChar(bytes[bytes != as.raw(0L)]))
+  rest <- raw()
+  repeat {
+    chunk <- readBin(connection, "raw", n = 4194304L)
+    bytes <- c(rest, chunk)
+    # Whole lines only, so that no letter is cut in two.
+    ends <- if (length(chunk)) which(bytes == as.raw(10L)) else length(bytes)
+    if (length(ends)) {
+      end <- max(ends)
+      if (!valid(bytes[seq_len(end)])) {
+        stop(sprintf(paste("Some text in %s is not UTF-8 (a letter such as \u00b5 or an accent saved in another",
+          "encoding). Save the file again as UTF-8 and choose it."), basename(path)), call. = FALSE)
+      }
+      rest <- bytes[seq_along(bytes) > end]
+    } else {
+      rest <- bytes
+    }
+    if (!length(chunk)) break
+  }
+  invisible(TRUE)
+}
+
 # ----------------------------------------------------------------------------
 # importProteomicsData
 # ----------------------------------------------------------------------------
@@ -730,6 +762,7 @@ importProteomicsData <- function(
     , logError = logger::log_error
 ) {
   tryCatch({
+    protImportCheckUtf8(path)
     result <- switch(format,
       "diann" = readers$diann(
         filepath = path,

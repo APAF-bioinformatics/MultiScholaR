@@ -84,7 +84,7 @@ previewTrxCountsImport <- function(path, import = NULL, format = NULL) {
         import_result = result,
         assay_data = data,
         updates = list(id = list(choices = headers, selected = id),
-            annotation = list(choices = if (nzchar(name)) headers else c("(None)" = "", headers), selected = name),
+            annotation = list(choices = c("(None)" = "", headers), selected = name),
             is_pattern = NULL))
 }
 
@@ -101,16 +101,18 @@ proposeTrxGeneIdColumn <- function(data) {
     if (trxColumnHoldsText(data[[2L]])) headers[[2L]] else headers[[1L]]
 }
 
-#' The gene-name column to propose: `GeneName`, else the first other column in which fewer than half of the filled
-#' cells are numbers, else another gene-ID column; `""` when there is none (a column of counts is a sample, G1-10).
+#' The gene-name column to propose: a column with a usual gene-name spelling, else the first other column that holds
+#' text and is not a known non-sample column, else another gene-ID column; `""` when there is none (a column of counts
+#' is a sample, G1-10).
 #' @noRd
 proposeTrxGeneNameColumn <- function(data, id) {
-    if ("GeneName" %in% names(data)) return("GeneName")
-    for (column in setdiff(names(data), id)) {
+    others <- setdiff(names(data), id)
+    rank <- match(tolower(trimws(others)), OMICS_GENE_NAME_SPELLINGS)
+    if (any(!is.na(rank))) return(others[[which.min(rank)]])
+    for (column in others[!omicsNonSampleColumns(others, "counts")]) {
         if (trxColumnHoldsText(data[[column]])) return(column)
     }
     # A second gene-ID column is kept as the names: left without a role it would not be saved with the counts.
-    others <- setdiff(names(data), id)
     gene <- others[tolower(others) %in% OMICS_GENE_ID_NAMES]
     if (length(gene)) gene[[1L]] else ""
 }

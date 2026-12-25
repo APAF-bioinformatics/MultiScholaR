@@ -21,14 +21,19 @@ audit_app <- function(omic, desktop = FALSE) {
   driver <- shinytest2::AppDriver$new(app_dir = launch, name = paste0("ux-fix2-", omic), seed = 1L, timeout = 90000L,
     load_timeout = 300000L, height = 1100L, width = 1440L,
     options = list(multischolar.test_mode = TRUE, shiny.testmode = TRUE))
-  prefix <- switch(omic, metabolomics = "metab", lipidomics = "lipid", transcriptomics = "trx")
+  prefix <- switch(omic, metabolomics = "metab", lipidomics = "lipid", transcriptomics = "trx", proteomics = "prot")
   root <- tempfile("project")
   dir.create(root)
   root <- normalizePath(root)
   e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
   e2e_select_omics(driver, omic, timeout = 60000L)
   e2e_complete_project_setup(driver, paste0("fx_", prefix), root, timeout = 60000L)
-  e2e_wait_for_selector(driver, paste0(prefix, "-tab-import"), timeout = 120000L)
+  if (omic == "proteomics") {
+    driver$wait_for_js(sprintf("document.getElementById('%s') !== null",
+        e2e_input_id(omic, "import", "search_results_standard")), timeout = 120000)
+  } else {
+    e2e_wait_for_selector(driver, paste0(prefix, "-tab-import"), timeout = 120000L)
+  }
   id <- function(input) e2e_input_id(omic, "import", input)
   # The test-mode state digest redraws every 250 ms, so the app is never idle for 500 ms.
   settle <- function() Sys.sleep(3)
@@ -120,17 +125,8 @@ test_that("B3: choosing (None) for the gene names reaches the app", {
   on.exit(app$driver$stop(), add = TRUE)
   dir <- tempfile("made-up")
   dir.create(dir)
-  named <- app_table(app_runs, "GeneID", "Symbol")
-  named$GeneName <- paste0("gene", seq_len(nrow(named)))
-  names(named)[2] <- "Note"
+  named <- app_table(app_runs, "GeneID", "GeneName")
   app$upload(app_write(named, "named.tsv", dir))
-  options <- unlist(app$js("Object.keys($('#%s')[0].selectize.options)", app$id("annotation_col")))
-  if (!"(none)" %in% options) {
-    # A table without a name column is where "(None)" is offered.
-    plain <- app_table(app_runs, "GeneID", "Name")
-    plain$Name <- NULL
-    app$upload(app_write(plain, "plain.tsv", dir))
-  }
   app$choose("annotation_col", "KO_1")
   app$choose("annotation_col", "(none)")
   expect_identical(app$js("$('#%s').val()", app$id("annotation_col")), "(none)")
@@ -154,20 +150,28 @@ test_that("M1: the desktop window and the path box read a corrected file again, 
   }
   type <- function(slot, path) app$send(paste0(slot, "_typed"), jsonlite::toJSON(path, auto_unbox = TRUE), TRUE)
   samples <- function() app$boxes("sample_tick")
+  # The path box must be on the page before it is typed in; the boxes are waited for, not timed.
+  app$driver$wait_for_js(sprintf("document.getElementById('%s') !== null", app$id("assay1_typed")), timeout = 60000)
+  shows <- function(expected) {
+    wanted <- jsonlite::toJSON(sort(expected))
+    try(app$driver$wait_for_js(sprintf(paste0("JSON.stringify(Array.from(document.querySelectorAll('#%s input'))",
+      ".map(e => e.value).sort()) === JSON.stringify(%s)"), app$id("sample_tick"), wanted), timeout = 60000), silent = TRUE)
+    expect_setequal(samples(), expected)
+  }
 
   one <- app_write(app_table(app_runs), "one.tsv", dir)
   type("assay1", one)
-  expect_setequal(samples(), app_runs)
+  shows(app_runs)
   app_write(app_table(c(app_runs, "Extra_1")), "one.tsv", dir)
   type("assay1", one)
-  expect_setequal(samples(), c(app_runs, "Extra_1"))
+  shows(c(app_runs, "Extra_1"))
 
   two <- app_write(app_table(c(app_runs, "Extra")), "two.tsv", dir)
   browse("assay1", two)
-  expect_setequal(samples(), c(app_runs, "Extra"))
+  shows(c(app_runs, "Extra"))
   app_write(app_table(app_runs), "two.tsv", dir)
   browse("assay1", two)
-  expect_setequal(samples(), app_runs)
+  shows(app_runs)
 
   second <- app_write(app_table(app_runs, seed = 9L), "neg.tsv", dir)
   browse("assay2", second)
@@ -227,4 +231,180 @@ test_that("N1, N2 in the app: a left-out column that is chosen gets its line", {
   app$send("metabolite_id_col_custom", '"Alignment ID"')
   app$send("sample_cols_pattern", '"Ref|KO"')
   expect_match(app$text("validation_summary"), line, fixed = TRUE)
+})
+
+# A table whose column names hold a Latin-1 "\u00b5" (one byte, not UTF-8), as Excel saves it.
+app_write_latin1 <- function(x, name, dir, header) {
+  path <- app_write(x, name, dir)
+  lines <- readLines(path)
+  lines[[1L]] <- paste(header, collapse = "\t")
+  writeBin(unlist(lapply(lines, function(line) c(charToRaw(iconv(line, "UTF-8", "latin1")), as.raw(10L)))), path)
+  path
+}
+
+app_alive <- function(app) {
+  isTRUE(app$js("!!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected())"))
+}
+
+for (omic in c("metabolomics", "lipidomics", "transcriptomics")) local({
+  omic <- omic
+  test_that(sprintf("S1: a Latin-1 column name does not end the %s session", omic), {
+    app <- audit_app(omic)
+    on.exit(app$driver$stop(), add = TRUE)
+    dir <- tempfile("made-up")
+    dir.create(dir)
+    if (omic == "transcriptomics") {
+      x <- app_table(app_runs, "GeneID", "length")
+      header <- c("GeneID", "length (\u00b5m)", app_runs)
+    } else {
+      x <- app_table(app_runs, "Alignment ID", "Metabolite name")
+      x$extra <- "a"
+      x <- x[c("Alignment ID", "extra", "Metabolite name", app_runs)]
+      if (omic == "lipidomics") x[["Metabolite name"]] <- paste0("PC ", 30 + seq_len(nrow(x)), ":1")
+      header <- c("Alignment ID", "Conc (\u00b5M)", "Metabolite name", app_runs)
+    }
+    app$upload(app_write_latin1(x, "latin1.tsv", dir, header))
+    expect_true(app_alive(app))
+    app$click("process_import")
+    Sys.sleep(8)
+    expect_true(app_alive(app))
+    expect_setequal(toupper(app$mapping()$sample_columns), app_runs)
+  })
+})
+
+test_that("S1: a proteomics file whose column names are not UTF-8 gets a message and the session stays", {
+  app <- audit_app("proteomics")
+  on.exit(app$driver$stop(), add = TRUE)
+  dir <- tempfile("made-up")
+  dir.create(dir)
+  x <- data.frame(a = "P1", b = "PEPTIDEK", c = 1)
+  path <- app_write_latin1(x, "report.tsv", dir, c("Protein.Group", "Stripped.Sequence", "Conc (\u00b5M)"))
+  e2e_upload_file(app$driver, app$id("search_results_standard"), path)
+  app$settle()
+  expect_true(app_alive(app))
+  expect_match(app$text("format_detection"), "are not UTF-8 text", fixed = TRUE)
+})
+
+test_that("S2: a count table without a gene name column keeps every sample and says so", {
+  app <- audit_app("transcriptomics")
+  on.exit(app$driver$stop(), add = TRUE)
+  dir <- tempfile("made-up")
+  dir.create(dir)
+  samples <- paste0(rep(c("KO_", "WT_"), each = 6L), 1:6)
+  x <- app_table(samples, "GeneID", "drop")
+  x$drop <- NULL
+  app$upload(app_write(x, "counts.tsv", dir))
+  status <- app$js("document.body.innerText")
+  expect_match(status, "No gene name column was found, so the gene IDs are used as names", fixed = TRUE)
+  expect_match(status, "12 samples", fixed = TRUE)
+  expect_identical(app$js("$('#%s').val()", app$id("annotation_col")), "(none)")
+  app$click("process_import")
+  Sys.sleep(8)
+  expect_setequal(toupper(app$mapping()$sample_columns), samples)
+  saved <- utils::read.delim(Sys.glob(file.path(app$source_dir, "data_cln_*.tab"))[[1L]], check.names = FALSE)
+  expect_true(all(samples %in% toupper(names(saved))))
+})
+
+test_that("a featureCounts table imports with and without a gene_name column", {
+    ids <- paste0("ENSG", 1:12)
+    for (with_name in c(FALSE, TRUE)) {
+        app <- audit_app("transcriptomics")
+        dir <- tempfile("made-up")
+        dir.create(dir)
+        x <- data.frame(Geneid = ids, Chr = "chr1", Start = 1:12, End = 1:12 + 50L, Strand = "+", Length = 1000L + 1:12)
+        for (s in app_runs) x[[s]] <- stats::rpois(12L, 200)
+        if (with_name) x$gene_name <- paste0("name", 1:12)
+        app$upload(app_write(x, "counts.tsv", dir))
+        expect_match(app$js("document.body.innerText"), "12 genes, 6 samples", fixed = TRUE)
+        expect_identical(app$js("$('#%s').val()", app$id("annotation_col")), if (with_name) "gene_name" else "(none)")
+        app$click("process_import")
+        Sys.sleep(8)
+        expect_setequal(toupper(app$mapping()$sample_columns), app_runs)
+        app$driver$stop()
+    }
+})
+
+# Windows-1252 letters in sample names, through to a finished differential analysis.
+for (route in c("typed", "folder")) local({
+    route <- route
+    test_that(sprintf("sample names with \u00b5 and \u2013 reach a finished analysis, design %s", route), {
+        skip_if_no_e2e_browser()
+        samples <- c("KO_\u00b5_1", "KO_\u00b5_2", "KO\u20133", "WT_\u00b5_1", "WT\u20132", "WT\u20133")
+        groups <- rep(c("KO", "WT"), each = 3L)
+        dir <- tempfile("made-up")
+        dir.create(dir)
+        set.seed(11L)
+        x <- data.frame(id = sprintf("F%03d", 1:60), Name = paste("Compound", 1:60))
+        for (i in seq_along(samples)) x[[samples[[i]]]] <- round(exp(stats::rnorm(60L, 8, 0.2)) * (1 + (i > 3L)), 2)
+        names(x)[1L] <- "Alignment ID"
+        path <- file.path(dir, "cp1252.tsv")
+        lines <- c(paste(names(x), collapse = "\t"), apply(x, 1L, paste, collapse = "\t"))
+        writeBin(unlist(lapply(lines, function(line) c(charToRaw(iconv(line, "UTF-8", "WINDOWS-1252")), as.raw(10L)))), path)
+        root <- tempfile("project")
+        dir.create(root)
+        label <- paste0("enc-", route)
+        driver <- e2e_new_app_driver(case_id = label, launch_surface = "run_app", timeout = 90000L,
+            load_timeout = 300000L)
+        on.exit(e2e_stop_driver(driver), add = TRUE)
+        e2e_wait_for_selector(driver, "tile-metabolomics", timeout = 60000L)
+        e2e_select_omics(driver, "metabolomics", timeout = 60000L)
+        e2e_complete_project_setup(driver, label, root, timeout = 60000L)
+        e2e_wait_for_selector(driver, "metab-tab-import", timeout = 60000L)
+        input <- function(step, name) e2e_input_id("metabolomics", step, name)
+        e2e_upload_file(driver, input("import", "assay1_file_std"), path)
+        e2e_wait_for_idle(driver, timeout = 60000L)
+        e2e_set_input_and_idle(driver, input("import", "sanitize_names"), FALSE, timeout = 60000L)
+        e2e_click_process_import(driver, "metabolomics")
+        e2e_wait_for_step_status(driver, "metabolomics", "setup_import", "complete", timeout = 120000L)
+        source_dir <- file.path(e2e_project_base_dir(root, label), "scripts", "metabolomics")
+        mapping <- jsonlite::read_json(file.path(source_dir, "column_mapping.json"), simplifyVector = TRUE)
+        expect_setequal(mapping$sample_columns, samples)
+        e2e_switch_workflow_tab(driver, "metabolomics", "design", timeout = 120000L)
+        e2e_wait_for_selector(driver, "metab-tab-design", timeout = 120000L)
+        builder <- function(name) input("design", paste0("builder-", name))
+        if (route == "typed") {
+            e2e_set_input_and_idle(driver, builder("main_tabs"), "Factors", timeout = 60000L)
+            for (group in c("KO", "WT")) {
+                e2e_set_input_and_idle(driver, builder("new_factor"), group, timeout = 60000L)
+                e2e_click_input_id(driver, builder("add_factor"), timeout = 60000L)
+            }
+            e2e_set_input_and_idle(driver, builder("main_tabs"), "Assign Metadata", timeout = 60000L)
+            available <- e2e_selectize_option_values(driver, builder("selected_runs"), timeout = 60000L)
+            for (group in c("KO", "WT")) {
+                e2e_set_selectize_values(driver, builder("selected_runs"),
+                    e2e_match_available_values(samples[groups == group], available), timeout = 60000L)
+                e2e_wait_for_input_id(driver, builder("replicate_start"), timeout = 60000L)
+                e2e_set_selectize_values(driver, builder("factor1_select"), group, timeout = 60000L, multiple = FALSE)
+                e2e_click_input_id(driver, builder("assign_metadata"), timeout = 60000L)
+            }
+            e2e_set_input_and_idle(driver, builder("main_tabs"), "Contrasts", timeout = 60000L)
+            e2e_set_selectize_values(driver, builder("contrast_group1"), "KO", timeout = 60000L, multiple = FALSE)
+            e2e_set_selectize_values(driver, builder("contrast_group2"), "WT", timeout = 60000L, multiple = FALSE)
+            e2e_click_input_id(driver, builder("add_contrast"), timeout = 60000L)
+            e2e_click_input_id(driver, builder("save_results"), timeout = 60000L)
+        } else {
+            folder <- file.path(dir, "design")
+            dir.create(folder)
+            design <- c("Run\tgroup\treplicates", paste(samples, groups, rep(1:3, 2L), sep = "\t"))
+            writeBin(charToRaw(enc2utf8(paste0(paste(design, collapse = "\n"), "\n"))),
+                file.path(folder, "design_matrix.tab"))
+            writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
+            e2e_click_input_id(driver, input("design", "show_import_modal"), timeout = 60000L)
+            e2e_wait_for_input_id(driver, input("design", "import_dir"), timeout = 60000L)
+            e2e_set_input_and_idle(driver, input("design", "import_dir"), folder, timeout = 60000L)
+            e2e_click_input_id(driver, input("design", "confirm_import"), timeout = 60000L)
+        }
+        e2e_wait_for_step_status(driver, "metabolomics", "design_matrix", "complete", timeout = 180000L)
+        e2e_run_metab_qc_finalize(driver, timeout = 120000L)
+        e2e_wait_for_step_status(driver, "metabolomics", "quality_control", "complete", timeout = 120000L)
+        e2e_run_metab_normalization_export(driver, timeout = 240000L)
+        e2e_wait_for_step_status(driver, "metabolomics", "normalization", "complete", timeout = 240000L)
+        e2e_run_metab_da(driver, timeout = 240000L)
+        e2e_wait_for_step_status(driver, "metabolomics", "differential_analysis", "complete", timeout = 240000L)
+        tables <- list.files(e2e_metabolomics_project_paths(root, label)$da_output_dir, pattern = "_long_annot\\.tsv$",
+            full.names = TRUE)
+        expect_gt(length(tables), 0L)
+        header <- names(utils::read.delim(tables[[1L]], check.names = FALSE, nrows = 1L, fileEncoding = "UTF-8"))
+        expect_true(all(paste0("intensity.", samples, ".", groups) %in% header), info = paste(header, collapse = " | "))
+    })
 })

@@ -84,11 +84,16 @@ OMICS_ROW_NUMBER_NAMES <- c("", "row", "rownum", "row_number", "index", "unnamed
 OMICS_GENE_ID_NAMES <- c("entrezid", "entrez_id", "entrez", "entrezgene", "entrezgene_id", "entrez gene id",
     "ncbi_gene_id", "geneid", "gene_id")
 
+#' The usual names of a gene-name column (lower case), in the order they are proposed.
+#' @noRd
+OMICS_GENE_NAME_SPELLINGS <- c("genename", "gene_name", "symbol", "gene_symbol", "genesymbol", "external_gene_name",
+    "hgnc_symbol")
+
 #' Columns of a gene count table that are not samples (exact lower-case names).
 #' @noRd
 OMICS_COUNT_NON_SAMPLE_COLUMNS <- c("length", "gene_length", "genelength", "effective_length", "effectivelength",
     # Gene identifiers, positions and annotation
-    OMICS_GENE_ID_NAMES, "chr", "start", "end", "strand", "biotype", "gene_biotype", "gene_type",
+    OMICS_GENE_ID_NAMES, OMICS_GENE_NAME_SPELLINGS, "chr", "start", "end", "strand", "biotype", "gene_biotype", "gene_type",
     OMICS_ROW_NUMBER_NAMES)
 
 #' Which columns are never samples, by their names.
