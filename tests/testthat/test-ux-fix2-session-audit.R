@@ -73,3 +73,36 @@ test_that("a correlation filter with no normalised data says why", {
   expect_length(errors, 1L)
   expect_match(errors, "holds no normalised data", fixed = TRUE)
 })
+
+test_that("a loaded .rds gives its own protein counts, never those of the analysis held before", {
+  for (e in parse(testthat::test_path("test-prot-07b-da-handlers-compat.R"))) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
+  }
+  testthat::local_mocked_bindings(withProgress = function(message, value, expr) force(expr),
+    incProgress = function(...) invisible(NULL), showNotification = function(...) invisible(NULL),
+    updateTextAreaInput = function(...) invisible(NULL), .package = "shiny")
+  obj <- make_mock_protein_da_object(args = list(deAnalysisParameters = list(formula_string = "~ 0 + group")))
+  session_data <- list(export_timestamp = as.POSIXct("2026-04-23 10:00:00", tz = "UTC"),
+    r6_current_state_name = "correlation_filtered", final_protein_count = 2L, final_sample_count = 2L,
+    r6_complete_states = list(correlation_filtered = obj), r6_state_history = "correlation_filtered",
+    contrasts_tbl = data.frame(contrasts = "groupA-groupB", full_format = "A_vs_B=groupA-groupB"),
+    design_matrix = obj@design_matrix, config_list = list(globalParameters = list(workflow_type = "DIA")),
+    current_s4_object = obj)
+  # With the file's counts, and with a file that holds none.
+  for (counts in list(list(after_ruv_filtering = 2L), NULL)) {
+    source_dir <- withr::local_tempdir()
+    session_data$protein_counts <- counts
+    saveRDS(session_data, file.path(source_dir, "filtered_session_data_latest.rds"))
+    state_manager <- new.env(parent = emptyenv())
+    state_manager$states <- list()
+    state_manager$state_history <- character()
+    workflow_data <- shiny::reactiveValues(state_manager = state_manager, protein_counts = list(after_ruv_filtering = 99L),
+      tab_status = list(normalization = "pending", differential_expression = "locked"))
+    shiny::testServer(make_prot_da_load_session_module(shiny::reactiveValues(), workflow_data,
+      list(source_dir = source_dir)), {
+      session$setInputs(load_filtered_session = 1)
+      session$flushReact()
+    })
+    expect_identical(shiny::isolate(workflow_data$protein_counts), counts)
+  }
+})

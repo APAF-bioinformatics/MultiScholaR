@@ -136,6 +136,11 @@ plr_journey <- function(lane_id) {
       cat("\nCOMPARED |", what, "|", part, "| entries:", length(without[[part]]), "| identical:", same, "\n")
       judge(paste(what, part), same)
     }
+    # The proteins retained after RUV-III, as the report's sentence states them (the limpa route has its own words).
+    retained <- function(x) unlist(regmatches(x$lines, gregexpr("missing value cleanup, [0-9,]+ proteins? remained", x$lines)))
+    cat("\nCOMPARED |", what, "| retained after RUV | without a load:", retained(without), "| after the load:", retained(run), "\n")
+    judge(paste(what, "retained-after-RUV sentence"), identical(retained(run), retained(without)) &&
+      (limpa || length(retained(without)) > 0L))
     same <- length(without$tables) > 0L && identical(run$tables, without$tables)
     cat("\nCOMPARED |", what, "| result tables | files:", length(without$tables), "| identical:", same, "\n")
     judge(paste(what, "result tables"), same)
@@ -193,6 +198,10 @@ plr_journey <- function(lane_id) {
   if (!length(archive) || !file.exists(pointer)) {
     differences <- c(differences, "no archive or pointer")
   } else {
+    window(labels[["a"]], "-own", TRUE, function(driver) {
+      load_session(driver, NULL)
+      compare(finish(driver, "a"), without, "own project reopened")
+    })
     window(labels[["b"]], "", FALSE, function(driver) {
       guiEntryInstallUniprotCache(paths$b)
       dir.create(paths$b$source_dir, recursive = TRUE, showWarnings = FALSE)
