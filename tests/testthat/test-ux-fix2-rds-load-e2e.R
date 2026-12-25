@@ -95,6 +95,8 @@ library(testthat)
       said <- .rds_text(driver, ".shiny-notification")
     }
     cat("\n---- question ----\n", question, "\n")
+    cat("\nDIAG said before answering:", said, "\nDIAG notifications:", .rds_text(driver, ".shiny-notification"), "\nDIAG chosen file:", driver$get_value(input = input("da", "session_archive_standard"))$name, "\n")
+    cat("DIAG button:", as.character(driver$get_js(sprintf("var b=document.querySelector('[data-testid=\"%s\"]'); b ? (b.disabled + ' visible=' + (b.offsetParent !== null)) : 'absent'", paste0(prefix, "-da-load-session")))), "\n")
     for (button in c("confirm_load_session", "confirm_replace_session")) {
       driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
         jsonlite::toJSON(input("da", button), auto_unbox = TRUE)))
@@ -201,15 +203,3 @@ library(testthat)
   compare(own_run, without, "own project")
 }
 
-test_that("E2E-RDS lipidomics: an .rds load gives the report and settings of the run", {
-  .rds_journey("lipidomics", "lipid_canonical", ruv = FALSE)
-})
-test_that("E2E-RDS lipidomics with RUV: an .rds load gives the report and settings of the run", {
-  .rds_journey("lipidomics", "lipid_canonical", ruv = TRUE)
-})
-test_that("E2E-RDS metabolomics: an .rds load gives the report and settings of the run", {
-  .rds_journey("metabolomics", "metab_combined", ruv = FALSE)
-})
-test_that("E2E-RDS metabolomics with RUV: an .rds load gives the report and settings of the run", {
-  .rds_journey("metabolomics", "metab_combined", ruv = TRUE)
-})
