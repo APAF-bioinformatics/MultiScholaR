@@ -593,7 +593,6 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
         da_significance_method = if (isTRUE(da$significance_choice)) daSignificanceMethod(input$da_significance_method))
     # KIT-407 (VAL-925): the test of an omic that offers the choice (a setting only then, so the other omics' are as they were).
     if (isTRUE(da$test_choice)) settings$da_test <- daTestMethod(input$da_test)
-    if (workflowPressRefused(shiny::getDefaultReactiveDomain(), own = "(^|[_-])da([_-]|$)")) return(invisible(NULL))
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     data <- omicDaRunData(tab, workflowData, da, binding)
     if (identical(data$refusal, "no_data")) {

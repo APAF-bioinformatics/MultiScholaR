@@ -125,7 +125,6 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
       "peptide_checkpoint_typed", chooserDefaultVolumes, "tar")
   }
   shiny::observeEvent(input$save_peptide_checkpoint, {
-    if (workflowPressRefused(session)) return(invisible(NULL))
     tryCatch({
       published <- saveDIAPeptideCheckpoint(workflow_data, session, experiment_paths)
       checkpoint_status(paste("Checkpoint saved:", published$archive_path))
@@ -135,7 +134,6 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
     })
   })
   shiny::observeEvent(input$open_peptide_checkpoint, {
-    if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
     # KIT-380: the box's text is read when the button is clicked; a refused text opens nothing.
     if (!is.null(checkpoint_chooser) && !isTRUE(checkpoint_chooser$sync())) return(invisible(NULL))
     tryCatch({

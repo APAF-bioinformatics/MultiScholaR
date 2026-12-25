@@ -129,7 +129,6 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
             if (omicQcFinalising(session, transcriptomicsDeclarationBinding$prefix)) {
                 return(workflowShowRefusal(workflowPressRefusalText("Finalize QC step")))
             }
-            if (workflowPressRefused(session, own = "expression_filter")) return(invisible(NULL))
             runTrxQcExpressionFilter(workflow_data, shown, output)
         })
         # The shared revert (mod_omic_qc.R): the previous state selected, the display cleared.
