@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER. Lipids and metabolites: a loaded session now brings its own record of renamed samples. A session saved earlier carries none: after the data are imported again, assign the groups again.
  * DRAFT WORDING FOR THE OWNER. Design page: date and time columns of a design are read as text, so such a design saves. A Save that fails now leaves the earlier design in use, on disk and in the session; before, the project's design files could already hold the new design while the analysis used the old one.
  * DRAFT WORDING FOR THE OWNER. Design page: opening the project's own saved design folder and pressing Save Design no longer garbles the sample names held in the session (in RNA it could stop R). The files on disk were right.
  * DRAFT WORDING FOR THE OWNER. Design page, a project of an earlier version whose data are imported again: the names a saved design gave the samples are worked out from the data held before the import; where they cannot be, "Undo changes since the last save" says so and changes nothing. Before, it could put samples under the wrong names without a warning, and Save could say nothing had changed.
