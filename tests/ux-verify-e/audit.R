@@ -457,6 +457,11 @@ nits <- function(x) {
   step("end", to_end(x, "nits"))
   step("skip", { correlation(x, "skip", "nits-skip"); note("heading after skip", text_of(x, id("norm", "final_qc_heading"))) })
 }
+nofilter <- function(x) {
+  step("qc without a filter", finalise(x, "nofilter"))
+  step("run", { go(x, tabs$norm); set(x, id("norm", "apply_itsd"), TRUE); press(x, id("norm", "run_normalization"), "run", 900); page(x, "nofilter-norm") })
+  step("finish on a normalised table", { qc_tab(x, "", "Finalize QC"); before <- probe(x, "nf-before"); press(x, id("qc", "s4_finalize-finalize_qc"), "Finalize QC on a normalised table", 300); page(x, "nf-finish"); note("finish changed nothing", identical(history(before), history(probe(x, "nf-after")))) })
+}
 said <- character()
 
 run_case <- function() {
@@ -471,7 +476,7 @@ run_case <- function() {
     "audit-hash" = hashes(x),
     "audit-qvalue" = step("q-value", skip_qvalue(x)),
     "audit-typed" = step("typed", typed(x)),
-    "audit-boxes" = all_boxes(x), "audit-refuse" = refused(x), "audit-late" = late_qvalue(x), "audit-nits" = nits(x),
+    "audit-boxes" = all_boxes(x), "audit-refuse" = refused(x), "audit-late" = late_qvalue(x), "audit-nits" = nits(x), "audit-nofilter" = nofilter(x),
     "audit-hand" = step("by hand", by_hand(x)),
     "audit-ruv" = ruv_shown(x),
     "audit-itsd" = {
