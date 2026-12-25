@@ -1388,7 +1388,7 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     if (!is.null(head)) noteOmicsDesignReplicateKeyCollisionOnOpen(head$design, head$group_id, head$technical_replicate_id, head$run)
     if (!is.null(experiment_paths)) {
         assertDIASessionDesignCurrent(view, experiment_paths$source_dir)
-        restoreDIANativeGuiFiles(imported, experiment_paths)
+        restoreDIANativeGuiFiles(imported, experiment_paths, view$config_list)
     }
     manager$.context$experiment_paths <- experiment_paths
     previous <- workflow_data$state_manager
@@ -1953,38 +1953,49 @@ exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
     invisible(path)
 }
 
-#' TRUE when a project's `config.ini` differs from its archived copy only in what the app writes when a formula is saved
-#' or run: the formula line, the time recorded under it, the section's heading when the app had to add it, and the
-#' `[ruvParameters]` section a design save adds to a file that had none. A file
-#' without the app's time was not written by an analysis.
+#' TRUE when a project's `config.ini` differs from its archived copy only in what the app writes when a formula or the
+#' design is saved or run: the formula line, the time recorded under it, settings brought up to the values the session
+#' itself holds (a design save writes the applied quality control settings over the earlier ones), and the
+#' `[ruvParameters]` section a design save adds to a file that had none. A setting removed, a value the session does not
+#' hold and a changed comment still count as a change. A file without the app's time was not written by the app.
+#' @param settings The session's configuration (`config_list`), or NULL: then no setting may differ.
 #' @noRd
-diaNativeFormulaOnlyChange <- function(archived, target) {
+diaNativeFormulaOnlyChange <- function(archived, target, settings = NULL) {
     if (basename(target) != "config.ini" || is.null(readOmicsDaFormulaTime(dirname(target)))) return(FALSE)
-    rest <- function(file) {
-        lines <- grep("^\\s*formula_string\\s*=|^; formula saved:", readLines(file, warn = FALSE), value = TRUE, invert = TRUE)
-        if (length(lines) && grepl("^\\s*\\[deAnalysisParameters\\]", lines[[length(lines)]])) lines[-length(lines)] else lines
+    # every line but blanks, headings, the formula and its time, named by its section and key
+    entries <- function(file) {
+        lines <- trimws(readLines(file, warn = FALSE))
+        heading <- grepl("^\\[", lines)
+        section <- c("", lines[heading])[cumsum(heading) + 1L]
+        keep <- nzchar(lines) & !heading & !grepl("^formula_string\\s*=|^; formula saved:", lines)
+        key <- ifelse(grepl("^;", lines), lines, trimws(sub("=.*$", "", lines)))
+        stats::setNames(sub("\\s*=\\s*", "=", lines[keep]), paste(section, key)[keep])
     }
-    before <- rest(archived)
-    after <- rest(target)
-    if (!any(grepl("^\\s*\\[ruvParameters\\]", before))) {
-        section <- cumsum(grepl("^\\s*\\[", after))
-        added <- section %in% section[grepl("^\\s*\\[ruvParameters\\]", after)]
-        after <- after[!added]
-        # blank lines between sections move with the section that was added
-        before <- before[nzchar(trimws(before))]
-        after <- after[nzchar(trimws(after))]
+    before <- entries(archived)
+    after <- entries(target)
+    held <- character()
+    if (length(settings)) {
+        written <- tempfile(fileext = ".ini")
+        on.exit(unlink(written), add = TRUE)
+        ini::write.ini(settings, written)
+        held <- entries(written)
     }
-    identical(before, after)
+    if (!all(names(before) %in% names(after))) return(FALSE)
+    changed <- is.na(before[names(after)]) | unname(before[names(after)]) != unname(after)
+    addedSection <- !any(startsWith(names(before), "[ruvParameters] ")) & startsWith(names(after), "[ruvParameters] ")
+    asHeld <- !is.na(held[names(after)]) & unname(held[names(after)]) == unname(after)
+    all(!changed | addedSection | (asHeld %in% TRUE))
 }
 
 #' Restore archived GUI files only into vacant or byte-identical destinations, and beside a `config.ini` whose formula
 #' alone has changed since (the project's file is kept).
 #' @param imported Fully validated native session.
 #' @param paths Existing destination experiment paths.
+#' @param settings The session's configuration, against which a rewritten `config.ini` is judged.
 #' @return The files this call created (character, possibly empty), invisibly, so a failed or
 #'   stale Open can remove them again (KIT-013); conflicting projects are not overwritten.
 #' @noRd
-restoreDIANativeGuiFiles <- function(imported, paths) {
+restoreDIANativeGuiFiles <- function(imported, paths, settings = NULL) {
     roots <- diaNativeGuiRoots(paths)
     copies <- list()
     conflicts <- character()
@@ -2003,7 +2014,7 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
         }
         source <- describeDIANativeFile(dependency$path)
         if (file.exists(target)) {
-            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target) &&
+            if (!identical(describeDIANativeFile(target), source) && !diaNativeFormulaOnlyChange(dependency$path, target, settings) &&
                     !diaNativeAnalysisOutput(dependency$destination)) {
                 conflicts <- c(conflicts, relative)
             }

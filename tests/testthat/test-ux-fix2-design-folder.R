@@ -572,3 +572,34 @@ test_that("files an analysis writes again do not count against a saved session; 
   write(c("", "[ruvParameters]", "best_k = 1"), copy, append = TRUE)
   expect_false(diaNativeFormulaOnlyChange(copy, path))
 })
+
+test_that("B1: a design save that writes the session's applied settings into config.ini does not refuse the session", {
+  folder <- withr::local_tempdir()
+  path <- file.path(folder, "config.ini")
+  copy <- file.path(withr::local_tempdir(), "config.ini")
+  stale <- list(deAnalysisParameters = list(formula_string = "~ 0 + group", treat_lfc_cutoff = 0),
+    filterQc = list(groupwise_percentage_cutoff = 60, cutoff_percentile = 1))
+  applied <- stale
+  applied$filterQc <- list(groupwise_percentage_cutoff = 80, cutoff_percentile = 0.1)
+  ini::write.ini(stale, copy)
+  ini::write.ini(applied, path)
+  stampOmicsDaFormulaTime(path)
+  expect_true(diaNativeFormulaOnlyChange(copy, path, applied))
+  # not the session's values, or no session values: a changed setting
+  expect_false(diaNativeFormulaOnlyChange(copy, path, stale))
+  expect_false(diaNativeFormulaOnlyChange(copy, path))
+  other <- applied
+  other$filterQc$cutoff_percentile <- 5
+  ini::write.ini(other, path)
+  stampOmicsDaFormulaTime(path)
+  expect_false(diaNativeFormulaOnlyChange(copy, path, applied))
+  # a removed setting and a changed comment are changes
+  ini::write.ini(list(deAnalysisParameters = stale$deAnalysisParameters,
+    filterQc = stale$filterQc[1L]), path)
+  stampOmicsDaFormulaTime(path)
+  expect_false(diaNativeFormulaOnlyChange(copy, path, stale))
+  ini::write.ini(stale, path)
+  write("; edited", path, append = TRUE)
+  stampOmicsDaFormulaTime(path)
+  expect_false(diaNativeFormulaOnlyChange(copy, path, stale))
+})
