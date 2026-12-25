@@ -1201,6 +1201,7 @@ installQcUndoGuard <- function(input, button_id, workflowData, target = NULL, un
             # Read so that the state is sent again once the button is drawn: a message sent before that is lost.
             input[[button_id]]
             label <- qcUndoLabel(shiny::isolate(workflowData$state_manager), target)
+            message("UNDOPROBE ", session$ns(button_id), " input=", format(shiny::isolate(input[[button_id]]) %||% "NULL"), " label=", label, " t=", format(Sys.time(), "%H:%M:%OS3"))
             if (can_disable) shiny::updateActionButton(session, button_id, label = label,
                 disabled = identical(label, "Nothing to undo on this tab")) else
                 shiny::updateActionButton(session, button_id, label = label)

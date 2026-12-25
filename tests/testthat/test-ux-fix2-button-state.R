@@ -94,6 +94,10 @@ test_that("proteomics Run is off before any data, and every QC Undo button on th
         # The QC page is drawn here for the first time.
         e2e_switch_workflow_tab(driver, "proteomics", "quality_control", timeout = 120000L)
         undo <- "button[id^=\"proteomics_workflow-\"][id*=\"-revert_\"]:not([id$=\"_confirm\"])"
+        Sys.sleep(20)
+        cat("PROBE", js(sprintf("JSON.stringify(Array.from(document.querySelectorAll('%s')).map(b => [b.id.replace('proteomics_workflow-quality_control-',''), b.disabled, b.textContent.trim(), b.className.indexOf('shiny-bound')>=0, b.getAttribute('data-val')]))", undo)), "\n")
+        logs <- as.data.frame(e2e_call_driver_method(driver, "get_logs"))
+        cat(paste(grep("UNDOPROBE|Error|rror in", logs$message, value = TRUE), collapse = "\n"), "\n")
         cat("Undo buttons on the QC page:", off(undo, 10L), "\n")
         labels <- unlist(js(sprintf("Array.from(document.querySelectorAll('%s')).map(b => b.textContent.trim())", undo)))
         expect_identical(unique(labels), "Nothing to undo on this tab")
