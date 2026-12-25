@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: DIA new-data journey with page diagnostics; synthetic data",
+  "label": "ux2k-dia",
+  "package_commit": "f3f0dd636e8d3e0cd4642f916fc176c08eed3afc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-newdata-dia.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
