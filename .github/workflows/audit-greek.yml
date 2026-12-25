@@ -1,0 +1,91 @@
+name: Audit PDF letters on Windows
+
+on:
+  push:
+    branches: [audit-da-b-1225-app]
+    paths: [.github/audit-greek.R]
+
+permissions:
+  contents: read
+
+env:
+  R_VERSION: "4.6.1"
+
+jobs:
+  windows:
+    name: PDF letters on windows-2025
+    runs-on: windows-2025
+    timeout-minutes: 150
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Paths
+        run: |
+          "BUNDLE=$env:RUNNER_TEMP\stage\bundle" >> $env:GITHUB_ENV
+          "TOOLS_LIB=$env:RUNNER_TEMP\tools-lib" >> $env:GITHUB_ENV
+          "TEST_TOOLS=$env:RUNNER_TEMP\test-tools" >> $env:GITHUB_ENV
+          "OUT=$env:RUNNER_TEMP\evidence" >> $env:GITHUB_ENV
+          "R_LIBS_USER=$env:RUNNER_TEMP\nonexistent-user-library" >> $env:GITHUB_ENV
+          "R_LIBS_SITE=$env:RUNNER_TEMP\nonexistent-site-library" >> $env:GITHUB_ENV
+          "image: $env:ImageOS $env:ImageVersion"
+
+      - name: R ${{ env.R_VERSION }} into the folder (CRAN installer, silent); Rtools45 for the build
+        run: |
+          pwsh -NoProfile -File packaging\windows\assemble.ps1 -Action r -Bundle $env:BUNDLE -RVersion $env:R_VERSION
+          New-Item -ItemType Directory -Force $env:TOOLS_LIB, $env:OUT | Out-Null
+          & "$env:BUNDLE\R\bin\Rscript.exe" --vanilla -e "install.packages('jsonlite', lib = commandArgs(TRUE)[[1]], repos = 'https://packagemanager.posit.co/cran/latest', type = 'binary')" $env:TOOLS_LIB
+          if ($LASTEXITCODE -ne 0) { throw "could not install jsonlite into the build-tool library" }
+
+      - name: "Rust for the internal packages: the GNU target R links against"
+        run: |
+          rustup toolchain install 1.99.1 --profile minimal --target x86_64-pc-windows-gnu
+          "RUSTUP_TOOLCHAIN=1.99.1" >> $env:GITHUB_ENV
+          $env:RUSTUP_TOOLCHAIN = '1.99.1'
+          rustc --version; cargo --version
+
+      - name: "Install the library: snapshot binaries, the source builds, the internal packages (read token), MultiScholaR from this commit"
+        env:
+          MSR_INTERNAL: required
+          GITHUB_PAT: ${{ secrets.DEPS_READ_TOKEN }}
+        run: |
+          $env:PATH = "C:\rtools45\x86_64-w64-mingw32.static.posix\bin;C:\rtools45\usr\bin;$env:PATH"
+          $env:R_LIBS = $env:TOOLS_LIB
+          $rscript = "$env:BUNDLE\R\bin\Rscript.exe"
+          & $rscript --vanilla packaging\r\install-library.R plan . $env:OUT
+          if ($LASTEXITCODE -ne 0) { throw "plan failed" }
+          & $rscript --vanilla packaging\r\install-library.R install . $env:OUT *>&1 | Tee-Object -FilePath "$env:OUT\install-library.log"
+          if ($LASTEXITCODE -ne 0) { throw "install failed" }
+          Select-String -Path "$env:OUT\install-library.log" -Pattern 'workflow_job|^INTERNAL ' | ForEach-Object Line
+
+      - name: "Test tools: testthat and what the bundle lacks for it, from the snapshot, in a separate library"
+        run: |
+          $date = (Get-Content packaging\multischolar.lock.json -Raw | ConvertFrom-Json).Snapshot.Date
+          & packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script packaging\verify\test-tools.R -NoBundleArgument -Arguments $env:TEST_TOOLS, $date *> "$env:OUT\test-tools.log"
+          $status = $LASTEXITCODE
+          Get-Content "$env:OUT\test-tools.log" -Tail $(if ($status -ne 0) { 30 } else { 3 })
+          if ($status -ne 0) { throw "the test tools were not installed" }
+
+      - name: "poppler (pdftotext, pdfinfo, pdffonts, pdftoppm)"
+        run: |
+          choco install poppler -y --no-progress | Select-Object -Last 3
+          $p = Get-ChildItem C:\ProgramData\chocolatey -Recurse -Filter pdftotext.exe | Select-Object -First 1
+          "found $($p.FullName)"
+          "POPPLER=$($p.Directory.FullName)" >> $env:GITHUB_ENV
+      - name: "Greek letters with the bundle's R and the installed package"
+        timeout-minutes: 30
+        run: |
+          New-Item -ItemType Directory -Force "$env:GITHUB_WORKSPACE\greek-out" | Out-Null
+          & packaging\verify\windows-clean-run.ps1 -Bundle $env:BUNDLE -Script .github\audit-greek.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, $env:TEST_TOOLS, "$env:GITHUB_WORKSPACE\greek-out", $env:POPPLER *>&1 | Tee-Object -FilePath "$env:GITHUB_WORKSPACE\greek-out\greek.log"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() }}
+        with:
+          name: greek-windows
+          path: greek-out/
+          retention-days: 7
+          if-no-files-found: ignore
