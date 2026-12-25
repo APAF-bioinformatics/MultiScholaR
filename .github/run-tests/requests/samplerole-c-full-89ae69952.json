@@ -1,0 +1,22 @@
+{
+  "requested_by": "qcrules agent: third audit M1 and nits",
+  "label": "samplerole-c full suite 89ae69952 vs staging",
+  "package_commit": "89ae69952a82fa59b1e6d6c50b5f4b13d0d3fc6e",
+  "base_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
