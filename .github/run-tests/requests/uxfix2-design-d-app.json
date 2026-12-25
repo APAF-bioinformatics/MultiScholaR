@@ -1,0 +1,26 @@
+{
+ "requested_by": "ux-fix2 design lane: Design page app lanes on the B4 head",
+ "label": "uxfix2-design-d-app",
+ "package_commit": "52c50865e7c03007f7a213bfbdd4fa7c8bda1bbf",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix2-design.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-e2e-ux-fix2-design.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
