@@ -1,0 +1,35 @@
+{
+ "requested_by": "ux-fix2 design lane: the files of the unfinished head shard 5 and val1203, base and head, one file per shard",
+ "label": "uxfix2-design-d-shard5",
+ "package_commit": "5369b75edbd34a4553656b30bda1db9280599c82",
+ "base_commit": "6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-browser-harness.R",
+  "test-kit129-run-path.R",
+  "test-kit243-summary-current-outputs.R",
+  "test-kit302-psm-import.R",
+  "test-kit353-r13-refused-import.R",
+  "test-kit424-gui-entry-mask.R",
+  "test-module-ci-lipid-qc.R",
+  "test-module-ci-sentinels.R",
+  "test-perf107-checkpoints.R",
+  "test-trx-design.R",
+  "test-workflow-native-session.R",
+  "test-val1203-organism-source.R"
+ ],
+ "shards": 12,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
