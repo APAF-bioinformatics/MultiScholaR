@@ -213,3 +213,48 @@ test_that("a numeric column under a gene-name spelling is warned about, and a te
         expect_setequal(saved$sample_columns, uxtSamples)
     })
 })
+
+uxtImportServer <- function(omic, table, code) {
+    withr::local_options(multischolar.test_mode = TRUE)
+    dir <- withr::local_tempdir()
+    dir.create(file.path(dir, "source"))
+    path <- uxtWrite(table, dir, "table.tsv")
+    shown <- new.env(parent = emptyenv())
+    shown$text <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) {
+        shown$text <- c(shown$text, paste(as.character(ui), collapse = " "))
+        invisible("id")
+    }, .package = "shiny")
+    workflow <- shiny::reactiveValues(tab_status = list(setup_import = "pending", design_matrix = "disabled"),
+        processing_log = list(), data_tbl = NULL)
+    shiny::testServer(mod_omic_import_server, args = list(id = "import", workflow_data = workflow,
+        experiment_paths = list(source_dir = file.path(dir, "source")), config = omicGuiConfig(omic)), {
+        session$setInputs(assay1_file_std = data.frame(name = "table.tsv", size = file.size(path),
+            type = "text/plain", datapath = path))
+        code(session, output, shown)
+    })
+}
+
+test_that("Process says what is missing instead of doing nothing", {
+    skip_if_not(workflowOwnerCapable())
+    table <- cbind(data.frame(`Alignment ID` = paste0("F", 1:5), Name = letters[1:5], check.names = FALSE), uxtCounts())
+    uxtImportServer("metabolomics", table, function(session, output, shown) {
+        session$setInputs(vendor_format = "custom", metabolite_id_col_custom = "", annotation_col_custom = "",
+            assay1_name = "LCMS_Pos", sanitize_names = FALSE, is_pattern = "", sample_cols_pattern = "",
+            exclude_norm = TRUE, negative_handling = "missing")
+        session$setInputs(process_import = 1)
+        expect_true("Choose the ID column first." %in% shown$text)
+    })
+})
+
+test_that("an entirely empty gene-name column is not said to hold numbers", {
+    skip_if_not(workflowOwnerCapable())
+    table <- cbind(data.frame(GeneID = paste0("ENSG", 1:5), GeneName = NA), uxtCounts())
+    uxtImportServer("transcriptomics", table, function(session, output, shown) {
+        session$setInputs(vendor_format = "trx_counts", assay1_name = "RNAseq", sanitize_names = FALSE, is_pattern = "",
+            lipid_id_col = "GeneID", annotation_col = "GeneName", sample_cols_pattern = "")
+        summary <- paste(as.character(output$validation_summary$html), collapse = " ")
+        expect_match(summary, "Samples", fixed = TRUE)
+        expect_no_match(summary, "holds numbers and looks like a sample", fixed = TRUE)
+    })
+})
