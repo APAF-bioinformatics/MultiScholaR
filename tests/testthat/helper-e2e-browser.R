@@ -935,6 +935,9 @@ e2e_complete_project_setup <- function(
   }
 
   e2e_click_testid(driver, "btn-start-analysis", timeout = timeout)
+  # The setup window is drawn after the press: typing waits until its boxes are shown and bound.
+  e2e_wait_for_js(driver, paste0("(function(){var e=document.getElementById('experiment_label');",
+    "return !!e && e.offsetParent !== null && !!window.jQuery(e).data('shinyInputBinding');})()"), timeout = timeout)
   e2e_set_input(driver, "experiment_label", experiment_label, timeout = timeout)
   e2e_set_input(driver, "project_dir", normalizePath(project_dir), timeout = timeout)
   e2e_click_testid(driver, "btn-confirm-setup", timeout = timeout)

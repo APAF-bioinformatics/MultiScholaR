@@ -287,7 +287,8 @@ resetProtImportWorkflowStateOnError <- function(
 
   # A failed second import keeps the project as it was; only a failed first import is cleared.
   if (!is.null(earlierImport)) {
-    restoreProtImportState(workflowData, localData, earlierImport)
+    lost <- restoreProtImportState(workflowData, localData, earlierImport)
+    if (length(lost)) localData$import_error <- protImportEarlierKeptText(errorMessage, lost)
     return(invisible(shiny::isolate(workflowData$tab_status)))
   }
   invisible(clearProtImportWorkflowState(workflowData))
@@ -295,9 +296,17 @@ resetProtImportWorkflowStateOnError <- function(
 
 #' The text shown when a second import failed.
 #' @noRd
-protImportEarlierKeptText <- function(errorMessage) {
-  paste0("The new file was not imported: ", sub("[[:space:]]*[.]?[[:space:]]*$", "", errorMessage),
-    ". Your earlier import is unchanged.")
+protImportEarlierKeptText <- function(errorMessage, lost = character()) {
+  paste0("The new file was not imported: ", sub("[[:space:]]*[.]?[[:space:]]*$", "", errorMessage), ". ",
+    protImportEarlierStateText(lost))
+}
+
+#' What became of the earlier import: kept, or the files that could not be put back.
+#' @noRd
+protImportEarlierStateText <- function(lost = character()) {
+  if (!length(lost)) return("Your earlier import is unchanged.")
+  sprintf("Your earlier import could not be fully restored: %s could not be put back. Import the earlier data again.",
+    paste(basename(lost), collapse = ", "))
 }
 
 #' @noRd
@@ -376,19 +385,19 @@ restoreProtImportState <- function(workflowData, localData, snapshot) {
   if (!is.null(snapshot$type) && !identical(manager$workflow_type, snapshot$type)) {
     manager$setWorkflowType(snapshot$type)
   }
+  lost <- character()
   for (i in seq_along(snapshot$files)) {
     if (!snapshot$existed[[i]]) {
       unlink(snapshot$files[[i]])
-    } else if (!is.na(snapshot$copies[[i]])) {
-      file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)
-    } else {
-      logger::log_warn(paste("No safety copy could be made; the file is left as it is:", snapshot$files[[i]]))
+    } else if (is.na(snapshot$copies[[i]]) || !file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)) {
+      logger::log_warn(paste("The file could not be restored and is left as it is:", snapshot$files[[i]]))
+      lost <- c(lost, unname(snapshot$files[[i]]))
     }
   }
   dropProtImportSnapshotCopies(snapshot)
   # The design and differential analysis pages show the kept import again (`import_restored`).
   workflowData$import_restored <- (shiny::isolate(workflowData$import_restored) %||% 0L) + 1L
-  invisible(workflowData)
+  invisible(lost)
 }
 
 #' The workflow fields an import writes, cleared, and `setup_import` written `incomplete`: the error path's

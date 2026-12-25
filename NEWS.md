@@ -2,6 +2,8 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Proteomics, after a second import that was cancelled or refused: differential analysis results that an Undo had set aside stay away, and a project file that could not be restored is named, with what to do. On DIA with limpa, an undone accession cleanup no longer stays in the recorded settings.
+
  * Lipidomics and metabolomics: a saved design folder made from data without an annotation column can be imported again. Before, the import stopped with "missing value where TRUE/FALSE needed". A folder whose column mapping names no ID column is refused with a message that says so.
  * Proteomics: a changed FASTA brought in with the project's own design now empties only the pages of the steps it sets aside (from Accession Cleanup on); the earlier Quality Control pages keep their settings and figures.
  * Proteomics: after a later import that was refused or cancelled, the design builder shows the kept design again and the Differential abundance page its results. A project file whose safety copy could not be made is left as it is instead of being deleted.
