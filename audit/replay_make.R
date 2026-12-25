@@ -13,7 +13,7 @@ make <- function(kind, class) { set.seed(7L); d <- kit172Design(); g <- d$group
   t <- data.frame(id = idsOf(kind), ann = ann, x, check.names = FALSE); t <- rbind(t, { u <- t[c(20, 30, 40), ]; u$ann <- if (kind %in% c("text", "zeros")) u$ann else as.character(1:3); u[, -(1:2)] <- u[, -(1:2)] * 1.05; u[1, 3] <- NA; u })
   names(t)[1:2] <- if (class == "lipid") c("LipidName", "LipidClass") else c("Metabolite", "Ontology"); rownames(t) <- NULL
   f <- tempfile(fileext = ".tsv"); utils::write.table(t, f, sep = "\t", quote = FALSE, row.names = FALSE, na = "")
-  as.data.frame(vroom::vroom(f, show_col_types = FALSE, altrep = FALSE)) }
+  as.data.frame(vroom::vroom(f, delim = "\t", show_col_types = FALSE, altrep = FALSE)) }
 objectOf <- function(kind, class) { d <- kit172Design(); a <- list(formula_string = "~ 0 + group"); t <- list(LCMS_Pos = make(kind, class))
   if (class == "lipid") createLipidomicsAssayData(t, d, "LipidName", "LipidClass", "Run", "group", "tech_rep_group", "Unknown", "^IS_", args = list(deAnalysisParameters = a)) else
     createMetaboliteAssayData(t, d, "Metabolite", "Ontology", "Run", "group", "tech_rep_group", "Unknown", "^IS_", args = list(deAnalysisParameters = a)) }
