@@ -1,0 +1,27 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audh-v-lfq",
+  "label": "audh-v-lfq",
+  "package_commit": "34c26a75008817dab4c3cea263f89f6f935d6c9f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-design-d-1225.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "MULTISCHOLAR_AUD_LANE": "prot_lfq",
+    "MULTISCHOLAR_AUD_ONLY": "V"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
