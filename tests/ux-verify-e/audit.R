@@ -124,7 +124,7 @@ reopen_project <- function(x) {
 
 # ---- re-audit: a refused import, and nothing earlier left on a page -------------------------------------------------
 config_ini <- function(x) {
-  files <- list.files(file.path(x$project_root, "scripts"), pattern = "^config[.]ini$", recursive = TRUE, full.names = TRUE)
+  files <- list.files(x$project_root, pattern = "^config[.]ini$", recursive = TRUE, full.names = TRUE)
   lapply(stats::setNames(files, substring(files, nchar(x$project_root) + 2L)), function(f) readLines(f, warn = FALSE))
 }
 unreadable_import <- function(x, label) {
@@ -134,8 +134,9 @@ unreadable_import <- function(x, label) {
   bad <- file.path(folder, basename(base_seed(lane)))
   writeBin(as.raw(c(0L, 255L, 1L, 254L, rep(c(7L, 0L, 200L), 400L))), bad)
   assign("e2e_lane_seed_path", function(...) bad, envir = h)
-  try(h$e2e_upload_lane_inputs(x$driver, lane)); settle(x, 120)
   assign("e2e_lane_seed_path", base_seed, envir = h)
+  h$e2e_upload_file(x$driver, id("import", if (omic == "proteomics") "search_results_standard" else "assay1_file_std"), bad); settle(x, 120)
+  note(paste(label, "uploaded"), basename(bad))
   button <- js(x, sprintf("(function(){var e=document.querySelector('[data-testid=\"%s-import-process\"]');if(e&&!e.matches('button')){e=e.querySelector('button')||e;}return e?e.id:null;})()", prefix))
   press(x, button, paste(label, "unreadable: Import"), 300)
   press(x, h$e2e_input_id(omic, "import", "reimport_confirm"), paste(label, "unreadable: Import and start again"), 600)
@@ -145,21 +146,22 @@ unreadable_import <- function(x, label) {
 # every sub-tab of the normalisation page, and what each one shows on screen
 norm_view <- function(x, label) {
   go(x, tabs$norm)
-  count <- js(x, "(function(){window.__subs=Array.from(document.querySelectorAll('.tab-pane.active a[data-toggle=tab], .tab-pane.active a[data-bs-toggle=tab]')).filter(function(a){return a.checkVisibility();});return window.__subs.length;})()")
+  count <- js(x, "(function(){window.__subs=Array.from(document.querySelectorAll('a[data-toggle=tab], a[data-bs-toggle=tab]')).filter(function(a){var u=a.closest('ul');return u&&/norm/.test(u.id||u.getAttribute('data-tabsetid')&&(u.closest('[id*=norm]')||{}).id||(u.closest('[id*=norm]')||{}).id||'');}).filter(function(a){return a.checkVisibility();});return window.__subs.length;})()")
   seen <- list()
   for (i in seq_len(min(as.integer(count), 14L))) {
     name <- js(x, sprintf("(function(){var a=window.__subs[%d];if(!a||!a.checkVisibility()){return null;}a.click();return a.innerText.trim();})()", i - 1L))
     if (is.null(name)) next
     settle(x, 60, 1500)
-    seen[[paste(i, name)]] <- js(x, "(function(){var v=function(e){return e.checkVisibility();};var p=document.querySelector('.tab-pane.active');var imgs=Array.from(p.querySelectorAll('img')).filter(v).map(function(i){var o=i.closest('.shiny-bound-output');return (o?o.id.replace(/^.*-/,''):'')+':'+(i.getAttribute('src')?'FIGURE':'note '+i.alt.slice(0,60));});var texts=Array.from(p.querySelectorAll('.shiny-text-output,.datatables,.shiny-html-output table')).filter(v).map(function(e){return e.id.replace(/^.*-/,'')+'='+e.innerText.replace(/\\s+/g,' ').trim().slice(0,90);}).filter(function(t){return !/=$/.test(t);});return imgs.concat(texts).join(' ; ');})()")
+    seen[[paste(i, name)]] <- js(x, "(function(){var v=function(e){return e.checkVisibility();};var p=document.body;var imgs=Array.from(p.querySelectorAll('.shiny-bound-output img')).filter(v).map(function(i){var o=i.closest('.shiny-bound-output');return (o?o.id.replace(/^.*-/,''):'')+':'+(i.getAttribute('src')?'FIGURE':'note '+i.alt.slice(0,60));});var texts=Array.from(p.querySelectorAll('.shiny-text-output,.datatables,.shiny-html-output table')).filter(v).filter(function(e){return /-norm(alization)?-/.test(e.id);}).map(function(e){return e.id.replace(/^.*-/,'')+'='+e.innerText.replace(/\\s+/g,' ').trim().slice(0,90);}).filter(function(t){return !/=$/.test(t);});return imgs.concat(texts).join(' ; ');})()")
     shot(x, sprintf("%s-norm-%02d", label, i), name)
   }
   note(paste("NORM", label), seen)
 }
 foreign_import <- function(x, label) {
   other <- file.path(tempdir(), paste0("other-project-", label), "scripts", omic)
+  source_dir <- dirname(list.files(x$project_root, pattern = "^design_matrix[.]tab$", recursive = TRUE, full.names = TRUE)[[1L]])
   dir.create(other, recursive = TRUE, showWarnings = FALSE)
-  file.copy(list.files(file.path(x$project_root, "scripts", omic), full.names = TRUE, recursive = FALSE), other, recursive = TRUE)
+  file.copy(list.files(source_dir, full.names = TRUE), other, recursive = TRUE)
   go(x, design_tab)
   visible <- function(end) js(x, sprintf("(function(){var e=Array.from(document.querySelectorAll('[id$=\"%s\"]')).filter(function(e){return e.checkVisibility();})[0];return e?e.id:null;})()", end))
   press(x, visible("show_import_modal"), "open Import Existing Design", 60)
