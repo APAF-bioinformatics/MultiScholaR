@@ -608,3 +608,42 @@ test_that("N1, a table with no sample left: the differential analysis' own sente
 test_that("N1, a session without a normalised table is still sent to the saved session", {
   expect_match(heldNotice("initial"), "press 'Load Filtered Session'", fixed = TRUE)
 })
+
+# The note as the download writes it, from the module itself.
+downloadedNote <- function(source_dir, bus = shiny::reactiveValues()) {
+  config <- omicGuiConfig("proteomics")$enrichment
+  paths <- list(source_dir = source_dir, pathway_dir = file.path(source_dir, "pathway_enrichment"))
+  note <- NULL
+  shiny::testServer(function(input, output, session) {
+    runOmicEnrichServer(input, output, session, "x", bus, paths, config, shiny::reactiveVal("enrichment_analysis"))
+  }, {
+    session$flushReact()
+    out <- withr::local_tempdir()
+    utils::unzip(output$download_enrichment_results, exdir = out)
+    note <<- paste(unlist(lapply(list.files(out, recursive = TRUE, full.names = TRUE), readLines, warn = FALSE)),
+      collapse = "\n")
+  })
+  note
+}
+
+test_that("N1: the download before a run names the next step without tables of an earlier run", {
+  skip_if_not_installed("zip")
+  note <- downloadedNote(withr::local_tempdir())
+  expect_match(note, "No enrichment analysis has finished on this page", fixed = TRUE)
+  expect_match(note, "Run the analysis up to the differential analysis (Differential Expression tab).", fixed = TRUE)
+})
+
+test_that("N1: the download note names the missing Normalization step", {
+  skip_if_not_installed("zip")
+  manager <- list2env(list(current_state = "normalized", workflow_type = "DIA"))
+  testthat::local_mocked_bindings(readDIAStateGuiMetadata = function(...) list(design_matrix = data.frame(Run = "s1")))
+  note <- downloadedNote(withr::local_tempdir(), shiny::reactiveValues(state_manager = manager))
+  expect_match(note, "press 'Apply Correlation Filter'", fixed = TRUE)
+})
+
+test_that("N2: 'Load Filtered Session' is offered with what it brings back", {
+  dir <- withr::local_tempdir()
+  writeLines("x", file.path(dir, "filtered_session_data_latest.rds"))
+  expect_match(omicEnrichNoDaText(dir), paste("Loading brings the data back as saved at the last export from the",
+    "Normalization tab, without changes made since."), fixed = TRUE)
+})

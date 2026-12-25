@@ -575,9 +575,8 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
         fastaGeneNames = omicEnrichRecordedFastaGeneNames(workflowData, config), # VAL-1204
         correctionMethod = used$correction_method %||% input$correction_method, # G3-37
         notRunNote = if (!isTRUE(tab$analysis_complete)) {
-          paste(c("No enrichment analysis has finished on this page, so there are no results to download.",
-            omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir,
-              omicEnrichHeldWay(workflowData))), collapse = "\n")
+          omicEnrichNotRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir,
+            omicEnrichHeldWay(workflowData))
         })
     })
 
@@ -985,7 +984,8 @@ omicEnrichNoDaText <- function(source_dir = NULL, held_way = NULL) {
     held_way
   } else if (saved) {
     paste("On the Differential Expression tab, press 'Load Filtered Session', and if no results appear there,",
-      "'Run DA Analysis'. If loading stops with an error, run the analysis again from the import.")
+      "'Run DA Analysis'. Loading brings the data back as saved at the last export from the Normalization tab,",
+      "without changes made since. If loading stops with an error, run the analysis again from the import.")
   } else "Run the analysis up to the differential analysis (Differential Expression tab)."
   paste("There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off.", way,
     "Then come back to this tab and press 'Run Enrichment Analysis'.")
@@ -1016,6 +1016,15 @@ omicEnrichHeldWay <- function(workflowData) {
     } else if (ruv) paste0("press 'Compute RUV-III Covariates', or choose ", protNormNoRuvPhrase()))
   paste0(if (failed) "The RUV-III step did not run. ", "First, on the Normalization tab, ",
     paste(steps, collapse = "; then "), ". After that, ", run)
+}
+
+#' DRAFT wording: what a download made before any finished run says, with the next step when there is no differential
+#' analysis, whether or not the project folder holds tables of an earlier run.
+#' @noRd
+omicEnrichNotRunNote <- function(tab, pathway_dir, source_dir = NULL, held_way = NULL) {
+  earlier <- omicEnrichEarlierRunNote(tab, pathway_dir, source_dir, held_way)
+  paste(c("No enrichment analysis has finished on this page, so there are no results to download.",
+    earlier %||% if (is.null(tab$da_results_data)) omicEnrichNoDaText(source_dir, held_way)), collapse = "\n")
 }
 
 #' What the page says when it shows no results and the project folder holds result tables of an earlier run (a project
