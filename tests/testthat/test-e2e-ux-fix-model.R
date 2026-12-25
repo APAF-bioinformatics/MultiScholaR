@@ -195,6 +195,13 @@ library(testthat)
   e2e_wait_for_selector(driver, paste0(prefix, "-summary-download-report"), timeout = 240000L)
   .uxm_said(app, paste(route, "PROBE before download"))
   .uxm_probe_log(driver)
+  for (f in list.files(app$paths$results_summary_dir, pattern = "_report_.*[.]docx$", full.names = TRUE)) {
+    d <- tempfile("probe-docx-"); utils::unzip(f, files = "word/document.xml", exdir = d)
+    x <- paste(readLines(file.path(d, "word", "document.xml"), warn = FALSE, encoding = "UTF-8"), collapse = "")
+    t <- gsub("<[^>]+>", "", strsplit(x, "</w:p>", fixed = TRUE)[[1L]])
+    i <- grep("could not|not be written|not complete|incomplete|Error|error", t)
+    cat("PROBEDOC", basename(f), "\n  ", paste(substr(t[sort(unique(c(i, i + 1L, i - 1L)))], 1L, 700L), collapse = "\n   "), "\n")
+  }
   docx <- e2e_get_download(driver, e2e_input_id(omic, "summary", "download_report"),
     artifact_dir = e2e_case_artifact_dir(app$label), filename = paste0(route, "-report.docx"))
   .uxm_said(app, paste(route, "after the report"))
