@@ -1,0 +1,35 @@
+{
+ "requested_by": "Real-app journeys and probe on the final head, full set",
+ "label": "uxfix6-app",
+ "package_commit": "6f8cfafc6e77ffa7bb75bc98527b4b7d45c60eec",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-e2e-dia.R",
+  "test-audit-e2e-omics.R",
+  "test-audit-e2e-trx.R",
+  "test-e2e-proteomics-dia.R",
+  "test-e2e-ux-final-probe.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-e2e-ux-report-probe.R": 90,
+  "test-e2e-trx-journey.R": 60,
+  "test-e2e-proteomics-dia.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 60,
+  "test-e2e-proteomics-tmt-lfq.R": 60
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
