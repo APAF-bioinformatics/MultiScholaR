@@ -1,0 +1,25 @@
+{
+ "requested_by": "qcnorm",
+ "label": "UX model browser file on staging 26f8e968",
+ "package_commit": "26f8e96833571994cb70caf06cc8a9ead1bb736c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix-model.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 180,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote",
+  "lobstr"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
