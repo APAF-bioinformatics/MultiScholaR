@@ -1,0 +1,24 @@
+{
+  "requested_by": "designio-g",
+  "label": "designio-g-n10",
+  "package_commit": "7c0dde0902c6e9184dd126e6a2d96d4d77fe4332",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-g-n10.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 170,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
