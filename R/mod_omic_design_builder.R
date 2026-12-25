@@ -619,7 +619,9 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
 signalOmicsDesignImported <- function(signal, workflowData, groupOrder = NULL) {
     # G1-07: the Setup summary describes the file imported before, not the other project's data that now replace it.
     if (isTRUE(shiny::isolate(workflowData$design_folder_foreign))) {
-        workflowData$processing_log$setup_import <- NULL
+        log <- shiny::isolate(workflowData$processing_log)
+        log$setup_import <- NULL
+        workflowData$processing_log <- log
         workflowData$design_folder_foreign <- FALSE
     }
     if (!is.function(signal)) return(invisible(NULL))
