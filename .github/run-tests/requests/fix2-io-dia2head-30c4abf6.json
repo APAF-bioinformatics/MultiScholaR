@@ -1,0 +1,26 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: rerun after the probe itself failed (it read an HTML file as Word), head",
+ "label": "fix2-io-dia2head-30c4abf6",
+ "package_commit": "30c4abf6dab4d4851b74efa7ffd9b10e8131df1f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-proteomics-dia.R",
+  "test-zz2-e2e-proteomics-dia.R",
+  "test-zz3-e2e-proteomics-dia.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 30,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
