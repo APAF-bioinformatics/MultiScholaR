@@ -101,6 +101,9 @@ library(testthat)
       driver$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
         jsonlite::toJSON(input("da", button), auto_unbox = TRUE)))
     }
+    if (!nzchar(trimws(question))) {
+      cat("\nDIAG app log:\n", utils::tail(grep("LOAD|[Ll]oad|Error|Warn|WARN|ERROR|session", utils::capture.output(print(driver$get_logs())), value = TRUE), 120), sep = "\n")
+    }
     e2e_wait_for_step_status(driver, omic, "differential_analysis", "pending", timeout = 240000L)
     e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 240000L)
     e2e_wait_for_idle(driver, timeout = 240000L)
