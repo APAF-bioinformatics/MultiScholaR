@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-i",
+  "label": "designio-i-v092",
+  "package_commit": "15ce01191baa60a67d5222d78b7b7864f515486d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/uxb1/v092-i-lfq.R",
+      "timeout_minutes": 220
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

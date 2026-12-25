@@ -1,0 +1,28 @@
+{
+  "requested_by": "designio-g",
+  "label": "designio-i-unit",
+  "package_commit": "677d44ee45977c25fbbb6cde89a30865a2900e79",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-formula.R",
+    "test-ux-fix-model.R",
+    "test-ux-fix2-design-folder.R",
+    "test-workflow-analysis-record.R",
+    "test-kit331-da-residual-df.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
