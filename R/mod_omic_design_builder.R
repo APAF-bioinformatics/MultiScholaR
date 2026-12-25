@@ -473,6 +473,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
                 selected_runs_clear = shiny::reactiveVal(FALSE),
                 factor_selects_clear = shiny::reactiveVal(FALSE), # KIT-445 item 7: the three factor boxes after an Assign
                 selections_reset = shiny::reactiveVal(FALSE), # KIT-368 (R5): an import empties every selection box
+                kept_ordinary = new.env(parent = emptyenv()), # VAL-1253: samples said to be ordinary
                 omic_type = config$shell$omic_type), # KIT-331: the design-tab line's noun and transcriptomics exclusion
             adapter, builder_texts, replicate_testid, function(value) {
                 # The level order the user entered and the runs the user removed (trx).
@@ -601,6 +602,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         suggested <- omicsSuggestedSampleRoles(design, state$removed_samples())
         shiny::removeModal()
         if (length(suggested)) state$design_matrix(omicsAnswerSampleRoles(design, suggested, keep))
+        omicsRememberOrdinary(state, names(suggested)[keep | suggested == "solvent"])
         save()
     }
     shiny::observeEvent(input$sample_roles_use, answer(keep = FALSE))
@@ -747,6 +749,8 @@ registerOmicsDesignImportAdoption <- function(session, initialState, state, adap
             # selections back.
             if (!identical(seeded$design_matrix, shiny::isolate(state$design_matrix())) ||
                 length(shiny::isolate(state$removed_samples()))) state$selections_reset(TRUE)
+            if (omicsDesignDeclaresRoles(seeded$design_matrix)) omicsRememberOrdinary(state, seeded$design_matrix$Run[
+                omicsSampleRoleValues(seeded$design_matrix[[OMICS_SAMPLE_ROLE_COLUMN]]) %in% "sample"])
             state$design_matrix(seeded$design_matrix)
             state$groups(seeded$groups)
             state$factors(seeded$factors)

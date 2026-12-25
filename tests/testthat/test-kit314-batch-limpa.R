@@ -111,3 +111,18 @@ test_that("T6 limpa: the DA carries the batch term and lists a feature whose obs
     expect_true(is.na(table$raw_pvalue[table$Protein.Group == "PG_00001"]))
     expect_false(is.na(table$raw_pvalue[table$Protein.Group == "PG_00002"]))
 })
+
+# VAL-1257 (re-audit R5): a batch that holds pooled samples only refuses nothing.
+test_that("(VAL-1257 R5) limpa, batch in the model: a batch of pooled samples only is not a refusal", {
+    fixture <- kit314LimpaFixture()
+    design <- fixture$design
+    pooled <- design$Run %in% c("run_006", "run_012")
+    design$sample_role <- ifelse(pooled, "pooled", "sample")
+    design$group[pooled] <- "Pool"
+    design$batch[pooled] <- "b3"
+    store <- list(checkpoint = function(state, label, from = NULL) state)
+    alone <- NULL
+    expect_no_error(alone <- suppressMessages(diaRuvCovariatesByRuleKernel(kit314LimpaObject(fixture, design),
+        kit314LimpaParameters(design = "batch_in_model"), store)))
+    expect_identical(alone$final@args$ruvCovariates$ruv_batch_column, "batch")
+})

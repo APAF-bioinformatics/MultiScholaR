@@ -1299,7 +1299,7 @@ omicsRuvDesignReplicateSets <- function(object, design, grouping) {
     invalid <- function(message) cli::cli_abort(message, class = "workflow_execution_invalid", call = NULL)
     if (!identical(design, "technical_replicates")) return(list(grouping = grouping %||% object@group_id, structure = "group"))
     column <- object@technical_replicate_id
-    frame <- as.data.frame(object@design_matrix)
+    frame <- omicsOrdinaryRows(as.data.frame(object@design_matrix))
     technical <- resolveProtTechnicalReplicateBlock(frame, object@group_id, column)
     if (!isTRUE(technical$technical)) {
         invalid(sprintf("the design technical_replicates needs declared technical replicates; this design has none (%s)", technical$reason))
