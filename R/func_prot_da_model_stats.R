@@ -589,7 +589,7 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
     manager$.context$software)
   if (!is.null(identity)) {
     saved <- resolveWorkflowDiaResult(manager$.context$store, identity)
-    if (identical(saved$status, "hit")) return(c(saved$value$value$public_result, list(fit_record = protDaFitRecord(base))))
+    if (identical(saved$status, "hit")) return(saved$value$value$public_result)
   }
   # KIT-434 (B1): an averaged fit is at unit level (`base$fit$design` is the unit design), so the exact refit runs on the
   # unit means of the same data, with no block; the fit's own design is the one the contrasts are re-parameterised from.
@@ -625,15 +625,8 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
       results = result$results, public_result = result), basename(tempfile("dia-ruv-model-result-")), identity)
     rootDIAProduct(manager, reference, list(manager$.context$da_base_fit_reference))
   }
-  if (stored) result$fit_record <- protDaFitRecord(base)
   result
 }
-
-#' The replicate fields of the base fit a result was computed from, for that result's model record.
-#' @noRd
-protDaFitRecord <- function(base) list(group_id = base$group_id, technical_replicate_id = base$technical_replicate_id,
-    block_reason = base$block_reason, uses_duplicate_correlation = base$uses_duplicate_correlation,
-    consensus_correlation = base$consensus_correlation)
 
 #' @param p_value_column The name of the raw p-value column (tidyverse style).
 #' @param q_value_column The name of the q-value column (tidyverse style).
@@ -731,8 +724,7 @@ runTestsContrasts <- function(data,
       contrast_strings, treat_lfc_cutoff, eBayes_trend, eBayes_robust, adjustment,
       saved_manager$.context$software)
     saved_result <- resolveWorkflowDiaResult(saved_manager$.context$store, saved_identity)
-    if (identical(saved_result$status, "hit"))
-      return(c(saved_result$value$value$public_result, list(fit_record = protDaFitRecord(base_fit_artifact))))
+    if (identical(saved_result$status, "hit")) return(saved_result$value$value$public_result)
   }
 
   contrast_artifact <- applyProtDaContrastModel(base_fit_artifact, contr.matrix,
@@ -1006,7 +998,6 @@ runTestsContrasts <- function(data,
       list(schema = "prot_da_result_tables_v1", results = result_tables, public_result = result),
       basename(tempfile("dia-contrasted-fit-")), saved_identity)
     rootDIAProduct(saved_manager, saved_reference, list(saved_manager$.context$da_base_fit_reference))
-    result$fit_record <- protDaFitRecord(base_fit_artifact)
   }
   return(result)
 }

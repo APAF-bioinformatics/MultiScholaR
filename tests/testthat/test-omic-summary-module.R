@@ -1021,6 +1021,8 @@ omicSummaryW1Case <- function(case) {
 
 # Declared edit (retest item E3): lipid_required_missing, metab_required_missing, prot_stale and prot_github_fallback
 # never press Save, so their captures now say the arguments are not saved.
+# Declared edit (audit N4): the study_parameters.txt written in that case says in its note that Save was not pressed,
+# so the two *_required_missing hashes of that file changed (the old note gives the old hashes).
 # The frozen captures, per case (the dump's entries, pasted).
 # OMIC_SUMMARY_FROZEN_START
 omicSummaryW1Frozen <- list()
@@ -1520,7 +1522,7 @@ omicSummaryW1Frozen[["lipid_required_missing"]] <- list(
             `results_summary/Publication_tables/DA_results_lipidomics.xlsx` = "<present>",
             `results_summary/Study_report/study_parameters.txt` = "<present>",
             `source/study_parameters.txt` = "<present>"),
-        study_parameters = "7 lines 54f68b59e9e2c5dc",
+        study_parameters = "7 lines e9bea6c0edeabf01",
         integration = "<unchanged>",
         session_state = "<unchanged>",
         errors = character(0)),
@@ -2263,7 +2265,7 @@ omicSummaryW1Frozen[["metab_required_missing"]] <- list(
             `results_summary/Publication_tables/DA_results_metabolomics.xlsx` = "<present>",
             `results_summary/Study_report/study_parameters.txt` = "<present>",
             `source/study_parameters.txt` = "<present>"),
-        study_parameters = "7 lines b454092b567d4211",
+        study_parameters = "7 lines 9bb6315f11b8cfd6",
         integration = "<unchanged>",
         session_state = "<unchanged>",
         errors = character(0)),
@@ -4510,7 +4512,7 @@ omicSummaryW1Selected <- if (nzchar(Sys.getenv("MULTISCHOLAR_KIT108_W1_CASES")))
 
 # One text differs from the frozen captures since: a report refused after a copy that stopped now gives that copy's
 # reason, where it asked for a copy. The reason is the frozen copy step's own "Copy error:" notice; nothing else of the
-# captures changes.
+# captures changes. Declared edit (retest item B): the refusal also says to press Copy again.
 omicSummaryW1RefusedReport <- function(frozen) {
     asked <- paste("[warning 5 -] Please copy the results to the publication directory before generating the report",
         "(Copy to Publication Directory).")
@@ -4522,7 +4524,8 @@ omicSummaryW1RefusedReport <- function(frozen) {
         if (any(grepl("Publication files copied", notes, fixed = TRUE))) stopped <- NULL
         if (!is.null(stopped) && asked %in% notes) {
             frozen[[step]]$notes[notes == asked] <- paste("[warning 10 -] The report was not made: the last copy to the",
-                "publication directory stopped. Reason:", stopped)
+                "publication directory stopped. Reason:", sub("([^.!?])$", "\\1.", trimws(stopped)),
+                "Then press 'Copy to Publication Directory' again before generating the report.")
         }
     }
     frozen
