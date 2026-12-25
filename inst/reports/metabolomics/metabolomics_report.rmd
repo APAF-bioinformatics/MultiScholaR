@@ -841,7 +841,10 @@ FormatResults <- function(correlation_data,
     } else {
       paste0("after ", method_words, " (right). RUV-III correction was not applied to this dataset.")
     }
-    caption <- if (isFALSE(composite)) "The quality-control figure was not produced for this analysis." else paste0(
+    caption <- if (isFALSE(composite)) {
+      if (isTRUE(facts$loaded_session)) "This project holds no quality-control figure for this analysis." else
+        "The quality-control figure was not produced for this analysis."
+    } else paste0(
       "Figure 1 has one row per assay and view (for each assay in turn: principal component analysis; density ",
       "boxplots of the samples' scores on the first two principal components; relative log expression; Pearson ",
       "correlation) and one column per stage: after filtering, on the intensities", before, " (left); ", stages,
@@ -1021,6 +1024,8 @@ ReportRecordFacts <- function(design_matrix, study_params) {
   } else NULL
   decode <- function(value) tryCatch(MultiScholaR:::decodeWorkflowRecordValue(value), error = function(e) NULL)
   facts <- list(record_present = !is.null(record))
+  # A loaded `.rds` session: its figures are not in the file.
+  facts$loaded_session <- any(vapply(record$steps %||% list(), function(step) identical(step$operation, "legacy"), logical(1)))
   # The design: the record's analysed rows, else the design table. A technical-replicate set is a value of the
   # declared technical_replicate_id (tech_rep_group on the application's route) shared by two or more runs.
   rows <- record$design$rows

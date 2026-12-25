@@ -2391,6 +2391,19 @@ omicsLoadedRuvStep <- function(binding, record, context = NULL) {
         ruv_not_applied_reason = each("reason"), ruv_k_estimate = each("ruv_k_estimate"), k_estimate = each("k_estimate"),
         ruv_control_rule = if (identical(declared$ruv_design, "supplied_controls")) "supplied_list",
         parameters = list(ruv_k = if (identical(declared$ruv_k_rule, "user")) unique(unlist(declared$k)))))
+    # The first-pass share and floor each assay's record holds; a record of the earlier rule holds neither.
+    for (field in c("ruv_first_pass_control_share", "ruv_first_pass_control_min")) {
+        saved[[field]] <- unname(unlist(lapply(factors, function(factor) factor$ruv_first_pass[[field]])))[1L]
+    }
+    # The supplied list the loaded file holds (`ruv_loaded_control_list`); found is read from each assay's record, and a
+    # list that does not hold every control the run took is not the run's and is not shown.
+    listed <- args$ruv_loaded_control_list
+    taken <- unique(unlist(each("not_tested")))
+    if (identical(declared$ruv_design, "supplied_controls") && length(listed) && all(taken %in% listed)) {
+        saved$ruv_control_list_sha256 <- trxControlListSha256(listed)
+        saved$ruv_control_list_count <- length(listed)
+        saved$ruv_control_list_unmatched <- setdiff(listed, c(taken, omicsItsdRemovedIds(args)))
+    }
     operation <- paste0(binding$prefix, "_ruv")
     record$data$products <- NULL
     list(operation = operation, outcomes = omicsRouteRecordOutcomes(binding, NULL, operation, record, list(), saved = saved))

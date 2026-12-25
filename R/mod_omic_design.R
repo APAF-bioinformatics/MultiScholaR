@@ -116,10 +116,10 @@ mod_omic_design_ui <- function(id, config) {
                     DT::DTOutput(ns("contrasts_preview")),
                     if (isTRUE(design$preview_assays)) shiny::tagList(shiny::br(), shiny::h4("Assays Included"),
                         shiny::verbatimTextOutput(ns("assays_preview")))))),
-        shiny::conditionalPanel(condition = paste0("!output['", ns("data_available"), "'] && !output['", ns("rds_loaded"), "']"),
-            shiny::div(class = "alert alert-info", shiny::icon("info-circle"), design$no_data_text)),
-        shiny::conditionalPanel(condition = paste0("!output['", ns("data_available"), "'] && output['", ns("rds_loaded"), "']"),
-            shiny::div(class = "alert alert-info", shiny::icon("info-circle"), omicsDesignRdsLoadedText()))))))
+        shiny::conditionalPanel(condition = paste0("!output['", ns("data_available"), "']"),
+            shiny::div(class = "alert alert-info", shiny::icon("info-circle"),
+                shiny::conditionalPanel(condition = paste0("!output['", ns("rds_loaded"), "']"), design$no_data_text),
+                shiny::conditionalPanel(condition = paste0("output['", ns("rds_loaded"), "']"), omicsDesignRdsLoadedText())))))))
 }
 
 # ------------------------------------------------------------------------------------------------

@@ -806,7 +806,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
     # VAL-1254: a load that would set files of this project aside asks first (`loadTrxDaSession`).
     if (identical(res$status, "confirm")) {
         shiny::removeNotification("loading_session")
-        askOmicDaSessionReplace(session, res$message, function() {
+        askOmicDaSessionReplace(session, res$message, replaces = !isFALSE(res$replaces), load = function() {
             loadOmicDaSession(session, workflowData, tab, experimentPaths, da, binding, chosen, replace = TRUE,
                 open_project = open_project)
         })
