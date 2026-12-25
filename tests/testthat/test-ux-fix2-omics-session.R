@@ -26,6 +26,8 @@ omicsParityLoad <- function(case, files, root) {
   notes <- character()
   testthat::local_mocked_bindings(showNotification = function(ui, ...) notes <<- c(notes, ui),
     removeNotification = quietFn, updateSelectInput = quietFn, updateTextAreaInput = quietFn, .package = "shiny")
+  # A question is answered "Load it", as the user would.
+  testthat::local_mocked_bindings(askOmicDaSessionReplace = function(session, message, confirm) confirm())
   config <- omicGuiConfig(case$omic)
   tab <- new.env()
   shiny::withReactiveDomain(session, loadOmicDaSession(session, workflow, tab, list(source_dir = source_dir), config$da,
