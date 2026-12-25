@@ -414,9 +414,9 @@ initializeProtDesignImportedWorkflowState <- function(
     runColumn <- shiny::isolate(workflowData$column_mapping)$run_col %||% "Run"
     importedDataCln <- importedDataCln[!as.character(importedDataCln[[runColumn]]) %in% names(settled$removed), ]
   }
-  recorded <- recordOmicsRemovedSamples(shiny::isolate(workflowData$config_list), settled$removed,
-    kept = importedDesign$Run)
-  if (!identical(recorded, shiny::isolate(workflowData$config_list))) workflowData$config_list <- recorded
+  configBefore <- shiny::withReactiveDomain(NULL, shiny::isolate(workflowData$config_list))
+  recorded <- recordOmicsRemovedSamples(configBefore, settled$removed, kept = importedDesign$Run)
+  if (!identical(recorded, configBefore)) workflowData$config_list <- recorded
   importedContrasts <- omicsOfferedContrasts(importedContrasts, importedDesign, settled$left_out)
   roleNote <- paste(c(omicsImportedSampleRoleNote(importedDesign),
     if (length(settled$removed)) omicsSampleRoleText(settled$removed, saved = TRUE)), collapse = " ")

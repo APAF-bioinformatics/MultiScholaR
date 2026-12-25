@@ -299,9 +299,9 @@ test_that("the sample-correlation filter follows the marks, and names only where
     expect_setequal(pairs(d), c("A", "KO_QC"))
 })
 
-test_that("the reset text says sample types are dropped, and the saved note names what was marked", {
+test_that("the reset text says what happens to sample types, and the saved note names what was marked", {
     expect_match(protDesignResetDescription("all"), "sample types", fixed = TRUE)
-    expect_match(protDesignResetDescription("sample_names"), "Sample types you set are dropped", fixed = TRUE)
+    expect_match(protDesignResetDescription("sample_names"), "sample types, comparisons and the formula are kept", fixed = TRUE)
     note <- omicsSavedSampleRoleNote(data.frame(Run = c("A1", "P1"), sample_role = c("sample", "pooled")),
         list(sampleRoles = list(removed_blank = "B1")))
     expect_match(note, "Pooled or QC samples: 1 (P1)", fixed = TRUE)
