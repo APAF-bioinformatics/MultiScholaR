@@ -1,0 +1,25 @@
+{
+ "requested_by": "qcrules agent: re-audit fail-first",
+ "label": "samplerole-c failfirst 6174be4ad",
+ "package_commit": "6174be4ad7f73f601f7ef7bc7f87dbe19fef89dc",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit129-run-path.R",
+  "test-ux-g130-sample-role.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
