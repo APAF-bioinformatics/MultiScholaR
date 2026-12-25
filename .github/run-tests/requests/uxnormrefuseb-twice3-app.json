@@ -1,0 +1,22 @@
+{
+  "requested_by": "UX normrefuse-b: limpa twice probe, third and last attempt",
+  "label": "uxnormrefuseb-twice3-app",
+  "package_commit": "b3eba6b4f0588a6b4ed071742c1eade5c925ab5c",
+  "base_commit": "none",
+  "tools_ref": "b3eba6b4f0588a6b4ed071742c1eade5c925ab5c",
+  "tests": [
+    "test-zz-twice-prot_dia_limpa.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
