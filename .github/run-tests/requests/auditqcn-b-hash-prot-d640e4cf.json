@@ -1,0 +1,64 @@
+{
+  "requested_by": "UX review round two, independent audit of the quality-control and normalisation lane: synthetic app runs",
+  "label": "UX qcnorm audit: b-hash-prot",
+  "package_commit": "d640e4cfc6f33ea214b420833f029408b436a82f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-hash",
+        "prot_tmt",
+        "panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-hash-prot_tmt-panel"
+      },
+      "out": "ux-out/audit-hash-prot_tmt-panel",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-hash",
+        "prot_lfq",
+        "panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-hash-prot_lfq-panel"
+      },
+      "out": "ux-out/audit-hash-prot_lfq-panel",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-hash",
+        "prot_lfq_fragpipe",
+        "panel"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-hash-prot_lfq_fragpipe-panel"
+      },
+      "out": "ux-out/audit-hash-prot_lfq_fragpipe-panel",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,50 @@
+{
+  "requested_by": "UX review round two, independent audit of the quality-control and normalisation lane: synthetic app runs",
+  "label": "UX qcnorm audit: b-boxes-lipid",
+  "package_commit": "d640e4cfc6f33ea214b420833f029408b436a82f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-boxes",
+        "lipid_canonical",
+        "both-boxes"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-boxes-lipid_canonical-both-boxes"
+      },
+      "out": "ux-out/audit-boxes-lipid_canonical-both-boxes",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-boxes",
+        "trx_screen",
+        "boxes"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-boxes-trx_screen-boxes"
+      },
+      "out": "ux-out/audit-boxes-trx_screen-boxes",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
