@@ -58,6 +58,38 @@ omicsDesignScalarString <- function(value) {
 }
 
 # ------------------------------------------------------------------------------------------------
+# The design's label columns: batch, group, the factors and the technical-replicate unit are labels in a
+# model, never measurements, whatever they look like (1, 2, 3; dates; TRUE/FALSE). Any other column of a
+# design file (a numeric covariate such as age) keeps its type.
+# ------------------------------------------------------------------------------------------------
+
+#' The label columns of a design table.
+#' @noRd
+OMICS_DESIGN_LABEL_COLUMNS <- c("group", "factor1", "factor2", "factor3", "batch", "tech_rep_group", "sample_role")
+
+#' The column types a design file is read with: the run names and the label columns as the text typed ("01"
+#' stays "01", empty is missing), every other column guessed.
+#' @noRd
+omicsDesignColTypes <- function() {
+    labels <- c("Run", OMICS_DESIGN_LABEL_COLUMNS)
+    do.call(vroom::cols, c(stats::setNames(rep(list(vroom::col_character()), length(labels)), labels),
+        list(.default = vroom::col_guess())))
+}
+
+#' A design table as a model takes it: a label column held as a number, a date or TRUE/FALSE (a project saved
+#' by an earlier version) is turned into text. Text and factor columns are returned as they are.
+#' @param design A design table.
+#' @return The design table.
+#' @noRd
+asOmicsDesignLabels <- function(design) {
+    for (column in intersect(OMICS_DESIGN_LABEL_COLUMNS, names(design))) {
+        values <- design[[column]]
+        if (!is.character(values) && !is.factor(values)) design[[column]] <- as.character(values)
+    }
+    design
+}
+
+# ------------------------------------------------------------------------------------------------
 # C2: the formula.
 # ------------------------------------------------------------------------------------------------
 
@@ -338,7 +370,7 @@ validateOmicsDesignContrasts <- function(designMatrix, contrastsTbl, rules, form
     if (length(errors) == 0L) {
         tryCatch({
             formulaObj <- stats::as.formula(formulaString)
-            modelFrame <- stats::model.frame(formulaObj, designMatrix, na.action = stats::na.pass)
+            modelFrame <- stats::model.frame(formulaObj, asOmicsDesignLabels(designMatrix), na.action = stats::na.pass)
             modelMatrix <- stats::model.matrix(formulaObj, modelFrame)
         }, error = function(err) {
             errors <<- c(errors, sprintf("%s DA formula cannot produce a model matrix: %s", rules$label,
@@ -390,6 +422,8 @@ validateOmicsDesignDaPreflight <- function(designMatrix, assayList, rules, contr
 #' @noRd
 omicsDesignUnassignedRuns <- function(designMatrix, removedSamples = character(0)) {
     if (!is.data.frame(designMatrix) || !all(c("Run", "group") %in% names(designMatrix))) return(character())
+    roles <- settleOmicsSampleRoles(designMatrix, removedSamples)
+    removedSamples <- c(removedSamples, names(roles$removed)) # VAL-1253: a blank or empty sample needs no group
     unassigned <- is.na(designMatrix$group) | trimws(as.character(designMatrix$group)) == ""
     runs <- setdiff(as.character(designMatrix$Run[unassigned]), as.character(removedSamples))
     # No run assigned at all is the save's own "No samples have been assigned to groups." refusal, as before.
@@ -771,7 +805,8 @@ applyOmicsDesignBatchAssignment <- function(designMatrix, selectedRuns, batchVal
 #' @noRd
 omicsDesignBatchMissingRuns <- function(designMatrix, removedSamples = character(0)) {
     if (!is.data.frame(designMatrix) || !"batch" %in% names(designMatrix)) return(character(0))
-    kept <- !is.na(designMatrix$group) & designMatrix$group != "" & !designMatrix$Run %in% removedSamples
+    kept <- !is.na(designMatrix$group) & designMatrix$group != "" & !designMatrix$Run %in% removedSamples &
+        !omicsDesignSampleRoles(designMatrix) %in% c("blank", "empty")
     batch <- trimws(as.character(designMatrix$batch[kept]))
     missing <- is.na(batch) | !nzchar(batch)
     if (all(missing)) return(character(0))
@@ -1096,6 +1131,14 @@ readWorkflowHeadDesignForKeyCheck <- function(manager) {
 #'   number.
 #' @noRd
 omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TRUE) {
+    # VAL-1253: the runs of one biological sample are analysed as one, so they need one sample type.
+    if (omicsDesignDeclaresRoles(designMatrixFinal) && "tech_rep_group" %in% names(designMatrixFinal)) {
+        ordinary <- omicsDesignSampleRoles(designMatrixFinal) == "sample"
+        key <- designMatrixFinal$tech_rep_group
+        mixed <- key %in% intersect(key[ordinary], key[!ordinary])
+        if (any(mixed)) return(sprintf(paste("Runs %s are technical replicates of one sample but have different sample",
+            "types. Give them the same type."), paste(designMatrixFinal$Run[mixed], collapse = ", ")))
+    }
     hasMarks <- "tech_reps" %in% names(designMatrixFinal)
     if (!hasMarks && !unmarkedWithoutColumn) return(NULL)
     marked <- if (hasMarks) !is.na(designMatrixFinal$tech_reps) else rep(FALSE, nrow(designMatrixFinal))
@@ -1125,17 +1168,21 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
 #' @return A list (`design_matrix`, `data_cln`, `contrasts_tbl`, `config_list`), NULL, or the refusal's text.
 #' @noRd
 buildOmicsDesignSavePayload <- function(designMatrix, removedSamples = character(0), dataCln, colMap, contrastData,
-                                        configList, formulaString, idKey, unmarkedWithoutColumn = TRUE) {
+                                        configList, formulaString, idKey, unmarkedWithoutColumn = TRUE, suggestRoles = TRUE) {
     # KIT-237 R2: no design yet (no data imported) is the same refusal as no assigned run, not an error.
     if (is.null(designMatrix)) return(NULL)
-    designMatrixFinal <- buildOmicsDesignSaveDesignMatrix(designMatrix, removedSamples)
+    # VAL-1253: blank and empty samples leave the design here; pooled and QC samples stay, marked.
+    settled <- settleOmicsSampleRoles(designMatrix, removedSamples, declare = suggestRoles)
+    designMatrixFinal <- buildOmicsDesignSaveDesignMatrix(settled$design, removedSamples)
     if (nrow(designMatrixFinal) == 0) return(NULL)
     refusal <- omicsDesignSaveRefusal(designMatrixFinal, unmarkedWithoutColumn = unmarkedWithoutColumn)
     if (!is.null(refusal)) return(refusal)
     configList[["deAnalysisParameters"]][["formula_string"]] <- formulaString
+    configList <- recordOmicsRemovedSamples(configList, settled$removed, kept = designMatrixFinal$Run)
     list(design_matrix = designMatrixFinal,
         data_cln = buildOmicsDesignSaveDataList(dataCln, designMatrixFinal$Run, colMap, idKey),
-        contrasts_tbl = buildOmicsDesignSaveContrastsTable(contrastData, formulaString),
+        contrasts_tbl = omicsOfferedContrasts(buildOmicsDesignSaveContrastsTable(contrastData, formulaString), settled$design,
+            settled$left_out),
         config_list = configList)
 }
 

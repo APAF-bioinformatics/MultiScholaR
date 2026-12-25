@@ -290,7 +290,9 @@ protIntegrationInputSource <- function(manager) {
   matrix <- readDIAExecutionComponents(manager, matrixSource,
     fields = c("protein_quant_table", "design_matrix"))@protein_quant_table
   design <- readDIAExecutionComponents(manager, reference, fields = "design_matrix")@design_matrix
-  samples <- setdiff(names(matrix), slots$protein_id_column)
+  all_runs <- setdiff(names(matrix), slots$protein_id_column)
+  samples <- omicsOrdinarySamples(all_runs, design, slots$sample_id)
+  whole_design <- design
   design <- design[match(samples, as.character(design[[slots$sample_id]])), , drop = FALSE]
   rownames(design) <- NULL
   matrix <- data.frame(feature_id = as.character(matrix[[slots$protein_id_column]]), matrix[samples],
@@ -322,6 +324,7 @@ protIntegrationInputSource <- function(manager) {
     # KIT-062: the biological sample's column, by the rule the other omics' writers use (INT-2).
     biological_sample_column = integrationInputBiologicalSampleColumn(design,
       slots$technical_replicate_id %||% NA_character_, slots$sample_id))
+  manifest$left_out_samples <- omicsLeftOutSamples(all_runs, whole_design, slots$sample_id, manifest$biological_sample_column)
   list(manifest = manifest, samples = design, matrix = matrix, corrected = corrected)
 }
 

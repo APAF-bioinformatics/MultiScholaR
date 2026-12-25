@@ -544,3 +544,14 @@ test_that("T10b: the percentile control says it marks values and does not remove
     expect_true(grepl("only an absent value counts as missing", html, fixed = TRUE))
     expect_true(grepl(k280DiaSentence, html, fixed = TRUE))
 })
+
+# VAL-1257 (re-audit, low): with nothing marked, neither protein filter's text has a line that starts with an extra space.
+test_that("(VAL-1257) the protein filters' texts have no stray space when nothing is marked", {
+    applied <- k280Apply(k280FObject())
+    expect_match(applied$value$text, "State saved as", fixed = TRUE)
+    expect_false(grepl("\n  ", applied$value$text, fixed = TRUE))
+    replicate <- k280Quiet(computeDIAReferenceProteinReplicateFilter(applied$manager, getDIAStateReference(applied$manager),
+        list(grouping_variable = "group")))
+    expect_match(replicate$text, "Grouping variable: group", fixed = TRUE)
+    expect_false(grepl("\n  ", replicate$text, fixed = TRUE))
+})

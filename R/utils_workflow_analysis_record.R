@@ -659,6 +659,12 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         design <- list(entity_id = last$data$components$design_matrix$entity_id, sample_id = slots$sample_id %||% NA_character_,
             group_id = slots$group_id %||% NA_character_, technical_replicate_id = slots$technical_replicate_id %||% NA_character_,
             rows = rows)
+        # VAL-1257: what the marked samples are left out of; no field without marks.
+        left_out <- omicsExcludedRuns(as.data.frame(rows), slots$sample_id %||% "Run")
+        if (length(left_out)) {
+            design$left_out <- sprintf("Pooled or QC samples: %s. They are %s", paste(left_out, collapse = ", "),
+                omicsLeftOutSentence(context$omic_type))
+        }
     }
     # KIT-027 audit PH-02: the DA step commits no state of its own; its settings are the accepted result manifest's.
     analyses <- list()
@@ -1077,6 +1083,13 @@ workflowReplayRuleMarkers <- list(
     # counted such a value as missing and wrote no mark ("missing"). The row is the last one at the time of writing.
     threshold_values_in_filter = list(option = "MultiScholaR.missing_filter_threshold_rule", current = "present",
         earlier = "missing"),
+    # G1-29 (VAL-1248): the protein replicate filter requires values in as many groups as the Protein Intensity Filter's
+    # "Min Groups Required" ("intensity_filter"); records made before required 2 whatever it was ("two").
+    replicate_filter_groups = list(option = "MultiScholaR.replicate_filter_groups", current = "intensity_filter",
+        earlier = "two"),
+    # G1-15 (VAL-1249): "sum" in the protein accession clean-up adds on the original scale and takes log2 again
+    # ("linear"); records made before added the log2 values ("log2").
+    accession_sum_scale = list(option = "MultiScholaR.accession_sum_scale", current = "linear", earlier = "log2"),
     # KIT-313 (VAL-550, VAL-554 O-5): the first-pass controls of the design first_pass_nulls are the features that changed
     # least, at most the declared share of them, and the joint check of the factors against the groups may refuse
     # ("least_changed_share"); records made before kept the 75 percent outside the 25 percent most significant and never

@@ -1613,6 +1613,19 @@ results_data <- tryCatch({
 
 # Method Details
 
+```{r left-out-sample-types, echo = FALSE, results = "asis"}
+# VAL-1257: what pooled and QC samples are left out of, as study_parameters.txt says it; nothing without marked samples.
+sample_type_file <- file.path(report_source_dir, "study_parameters.txt")
+sample_type_lines <- if (file.exists(sample_type_file)) readLines(sample_type_file, warn = FALSE) else character()
+sample_type_start <- match("Sample types:", sample_type_lines)
+if (!is.na(sample_type_start)) {
+    sample_type_block <- sample_type_lines[-seq_len(sample_type_start + 1L)]
+    sample_type_end <- which(!nzchar(sample_type_block))
+    if (length(sample_type_end)) sample_type_block <- sample_type_block[seq_len(sample_type_end[[1L]] - 1L)]
+    cat(paste(sample_type_block, collapse = " "), "\n\n")
+}
+```
+
 `r results_data$content$method_details`
 
 # Results

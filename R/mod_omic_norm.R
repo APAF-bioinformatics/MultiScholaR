@@ -521,6 +521,8 @@ omicNormWarnRuvGrouping <- function(workflowData, column, mode, design = NULL, t
     }
     head <- omicNormRuvHeadDesign(shiny::isolate(workflowData$state_manager))
     table <- head$design %||% shiny::isolate(workflowData$design_matrix)
+    # VAL-1257: each pooled or QC sample is a replicate set of its own in the run.
+    if (is.data.frame(table)) table <- omicsOrdinaryRows(table)
     spans <- omicNormRuvGroupingSpansGroups(table, column, head$group_id %||% "group")
     if (!length(spans)) return(invisible(spans))
     text <- sprintf(omicNormRuvGroupingWarningText(), column, length(spans),

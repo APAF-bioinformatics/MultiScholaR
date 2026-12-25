@@ -433,7 +433,7 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     reason = "the design none: no correction for unwanted variation")), "ruv-none-science", from = normalized_reference)
                 # KIT-314: the batch alone in the model: declared estimable here, carried by the DA as a fixed term.
                 if (batch_only) {
-                    assertProtRuvBatchEstimable(normalized@design_matrix, normalized@group_id)
+                    assertProtRuvBatchEstimable(omicsOrdinaryRows(normalized@design_matrix), normalized@group_id)
                     final_reference <- store$checkpoint(declareProtRuvNoFactors(normalized, list(ruv_design = "batch_in_model",
                         ruv_batch_column = parameters$ruv_batch_column,
                         reason = "the design batch_in_model: the batch is in the model, no factors")), "ruv-none-science",
@@ -527,11 +527,13 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     # seed the count was (or would be) made with.
                     ruv_result$ruv_k_seed <- as.integer(parameters$ruv_k_seed %||% RUV_FACTOR_COUNT_SEED)
                     if (identical(parameters$ruv_k_rule, "user")) {
-                        samples <- as.character(normalized@design_matrix[[normalized@sample_id]])
-                        technical <- resolveProtTechnicalReplicateBlock(normalized@design_matrix, normalized@group_id,
+                        # VAL-1257: the count is made, as the factors are, on the ordinary samples.
+                        estimating <- omicsOrdinaryRows(normalized@design_matrix)
+                        samples <- as.character(estimating[[normalized@sample_id]])
+                        technical <- resolveProtTechnicalReplicateBlock(estimating, normalized@group_id,
                             normalized@technical_replicate_id)
                         beside <- recordRuvFactorCountBesideUserK(as.matrix(normalized@protein_quant_table[, samples, drop = FALSE]),
-                            normalized@design_matrix[[parameters$grouping]], ruv_result$ruv_k_seed,
+                            estimating[[parameters$grouping]], ruv_result$ruv_k_seed,
                             units = if (isTRUE(technical$technical)) technical$block)
                         ruv_result$ruv_k_estimate <- beside$k_estimate
                         ruv_result$ruv_k_estimate_reason <- beside$k_estimate_reason
@@ -546,13 +548,17 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                         corrected <- attachProtRuvModelFactors(corrected, normalized, ruv_model)
                     }
                     # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (decision M27).
-                    ruv_result$ruv_group_association <- ruvGroupAssociationCheck(ruv_model$W, ruvFactorGroups(ruv_model$W,
+                    # VAL-1257: pooled samples are not in the statistic.
+                    warned <- omicsOrdinaryFactors(ruv_model$W, normalized@design_matrix, normalized@sample_id)
+                    ruv_result$ruv_group_association <- ruvGroupAssociationCheck(warned, ruvFactorGroups(warned,
                         normalized@design_matrix, normalized@sample_id, normalized@group_id), "proteomics", parameters$ruv_design,
                         ruv_model$ruv_k_rule, ruv_model$k, ruv_result$ruv_k_estimate %||% NA_integer_)
                     # KIT-313: the joint check under the design first_pass_nulls at the current rule only (VAL-592: the earlier rule
                     # runs no check and records none of its fields); a refusal stops the step before its checkpoint.
                     if (identical(parameters$ruv_design, "first_pass_nulls") && ruvFirstPassCurrent()) {
-                        check <- ruvDesignCorrelationCheck(ruv_model$W, ruvFactorGroups(ruv_model$W, normalized@design_matrix,
+                        # VAL-1257: the factors are tested against the groups of the ordinary samples.
+                        tested <- omicsOrdinaryFactors(ruv_model$W, normalized@design_matrix, normalized@sample_id)
+                        check <- ruvDesignCorrelationCheck(tested, ruvFactorGroups(tested, normalized@design_matrix,
                             normalized@sample_id, normalized@group_id), "proteomics", "RUV-III")
                         ruvSignalDesignCorrelation(check, "proteomics", first_pass_parameters$share %||% NA_real_, ruv_model$k)
                         ruv_result$ruv_first_pass <- ruvFirstPassRecordFields(check, first_pass_parameters$share,
@@ -1822,7 +1828,7 @@ diaRuvFirstPassPValues <- function(object, grouping) {
     if (!is.list(results) || is.null(results$quantified_elist) || !requireNamespace("limpa", quietly = TRUE)) {
         cli::cli_abort("the first-pass test needs limpa and the DPC quantification's owned EList", class = "workflow_execution_invalid")
     }
-    design <- as.data.frame(object@design_matrix)
+    design <- asOmicsDesignLabels(as.data.frame(object@design_matrix))
     rownames(design) <- as.character(design[[object@sample_id]])
     model <- stats::model.matrix(stats::as.formula(paste("~ 0 +", grouping)), design)
     samples <- rownames(model)
@@ -1850,7 +1856,7 @@ diaRuvFirstPassPValues <- function(object, grouping) {
 #' @noRd
 diaRuvSeparationRuleK <- function(object, controls, grouping, components) {
     plot <- ruvCancorFromInput(prepareRuvCancorInput(object, components), object, unname(controls), grouping)
-    curve <- plot$data[plot$data$K <= min(calculateAdaptiveMaxK(nrow(object@design_matrix)), sum(controls) - 1), , drop = FALSE]
+    curve <- plot$data[plot$data$K <= min(calculateAdaptiveMaxK(nrow(omicsOrdinaryRows(object@design_matrix))), sum(controls) - 1), , drop = FALSE]
     of_controls <- curve$featureset == "Control"
     difference <- curve$cc[curve$featureset == "All"] - curve$cc[of_controls]
     best <- which(difference == max(difference, na.rm = TRUE))
@@ -1892,6 +1898,10 @@ computeDiaRuvCovariatesByRule <- function(object, parameters) {
     }
     if (!checkmate::test_choice(grouping, names(design))) invalid("the RUV grouping variable is not a column of the design")
     ids <- as.character(object@protein_quant_table[[object@protein_id_column]])
+    # VAL-1257: controls, k and the limits are decided on the ordinary samples; the factors are then given to every sample.
+    every_sample <- object
+    object <- omicsModelObject(object)
+    design <- object@design_matrix
     samples <- as.character(design[[object@sample_id]])
     # KIT-314: with the batch in the model the second limit is n - rank([groups, batch]) - 1.
     batch_declaration <- if (!is.null(parameters$ruv_batch_column)) assertProtRuvBatchEstimable(design, object@group_id)
@@ -1972,7 +1982,7 @@ computeDiaRuvCovariatesByRule <- function(object, parameters) {
     }
 
     # --- Factors ---
-    factors <- if (identical(k$status, "ok")) computeRuvCovariates(object, k$k, controls, grouping)
+    factors <- if (identical(k$status, "ok")) computeRuvCovariates(every_sample, k$k, controls, grouping)
     list(status = k$status, reason = k$reason, k = k, factors = factors, controls = stats::setNames(controls, ids),
         controls_unmatched = unmatched, sweep = sweep, separation = if (!inherits(separation, "condition")) separation,
         replicate_structure = replicates$structure,
@@ -2013,7 +2023,7 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
         cli::cli_abort("the batch designs run with ruv_batch_column = \"batch\"", class = "workflow_execution_invalid", call = NULL)
     }
     result <- if (identical(parameters$ruv_design, "batch_in_model")) {
-        assertProtRuvBatchEstimable(object@design_matrix, object@group_id)
+        assertProtRuvBatchEstimable(omicsOrdinaryRows(object@design_matrix), object@group_id)
         reason <- "the design batch_in_model: the batch is in the model, no factors"
         list(status = "none", reason = reason, k = list(control_rule = "all_features", k_rule = NA_character_,
             k_estimate = NA_integer_, k_estimate_reason = NA_character_, k_max = NA_integer_, estimate = NULL),
@@ -2027,7 +2037,9 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
     first_pass_check <- NULL
     if (parameters$ruv_control_rule %in% c("first_pass_drop_top_25", RUV_FIRST_PASS_RULE) && ruvFirstPassCurrent()) {
         first_pass_parameters <- ruvFirstPassParameters(parameters, TRUE)
-        first_pass_check <- ruvDesignCorrelationCheck(factors$W, ruvFactorGroups(factors$W, object@design_matrix, object@sample_id,
+        # VAL-1257: the factors are tested against the groups of the ordinary samples.
+        tested <- omicsOrdinaryFactors(factors$W, object@design_matrix, object@sample_id)
+        first_pass_check <- ruvDesignCorrelationCheck(tested, ruvFactorGroups(tested, object@design_matrix, object@sample_id,
             object@group_id), "dia_limpa", "RUV-III")
         ruvSignalDesignCorrelation(first_pass_check, "dia_limpa", first_pass_parameters$share %||% NA_real_,
             if (applied) factors$k else 0L)
@@ -2086,8 +2098,10 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
             k_sweep = k_sweep, controls_unmatched = result$controls_unmatched,
             # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (no threshold validated on this
             # route, decision M27: the value without a verdict).
-            ruv_group_association = ruvGroupAssociationCheck(factors$W, ruvFactorGroups(factors$W, object@design_matrix,
-                object@sample_id, object@group_id), "dia_limpa", NA_character_, result$k$k_rule)),
+            # VAL-1257: pooled samples are not in the statistic.
+            ruv_group_association = ruvGroupAssociationCheck(omicsOrdinaryFactors(factors$W, object@design_matrix, object@sample_id),
+                ruvFactorGroups(omicsOrdinaryFactors(factors$W, object@design_matrix, object@sample_id), object@design_matrix,
+                    object@sample_id, object@group_id), "dia_limpa", NA_character_, result$k$k_rule)),
         # KIT-313 (VAL-592): the name exists only where the check ran; a product that did not run it has no such name
         if (!is.null(first_pass_check)) list(ruv_first_pass = ruvFirstPassRecordFields(first_pass_check, first_pass_parameters$share,
             first_pass_parameters$min, "RUV-III")))
@@ -2743,7 +2757,9 @@ diaRuvDiagnosticsRunInputs <- function(manager, source) {
         all_features = isTRUE(rule %in% c("all_features", "groups_all_features", "technical_replicates")),
         estimate = assay$estimate, supplied = supplied, k = k, ruv_values = assay$values, kernel = kernel,
         # D6: the per-factor values the step saved for UVR-070, and whether it ran KIT-313's joint check
-        association_factors = unlist(value$ruv_result[["ruv_group_association"]][["ruv_group_association_factors"]]),
+        # VAL-1257: the recorded values include pooled samples' rows, so with marks they are computed again
+        association_factors = if (!length(omicsExcludedRuns(final_design, object@sample_id)))
+            unlist(value$ruv_result[["ruv_group_association"]][["ruv_group_association_factors"]]),
         first_pass_check = !is.null(value$ruv_result[["ruv_first_pass"]]),
         # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
         batch_in_model = !is.null(object@args$ruvCovariates$ruv_batch_column),

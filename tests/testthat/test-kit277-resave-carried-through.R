@@ -567,8 +567,8 @@ kit277ImportFormulaScenario <- function(lane_id) {
         lane <- probe$lane
         prot <- identical(lane$omic_type, "proteomics")
         folder <- kit277ExportedDesign(probe, identity)
-        # The imported configuration: the folder's config.ini (lipidomics), the project's (proteomics).
-        configFile <- if (prot) file.path(probe$paths$source_dir, "config.ini") else file.path(folder, "config.ini")
+        # The imported configuration's formula: the folder's config.ini.
+        configFile <- file.path(folder, "config.ini")
         config <- ini::read.ini(configFile)
         config$deAnalysisParameters$formula_string <- kit277NewFormula
         ini::write.ini(config, configFile)

@@ -1,3 +1,18 @@
+#' The "sum" of rows of one protein whose values are on the log2 scale: added on the original scale, then logged
+#' again. Missing values are left out, and a single measured value is returned as it is.
+#' @param x The rows' log2 values for one sample. @param offset The constant added before the log (1 for a table made
+#'   as log2(x + 1) by an earlier version, else 0).
+#' @noRd
+sumLog2Abundance <- function(x, offset = 0) {
+  x <- x[!is.na(x)]
+  if (length(x) == 1L) return(x)
+  result <- log2(sum(2^x - offset) + offset)
+  if (length(x) && all(is.finite(x)) && !is.finite(result))
+    stop("Accession Cleanup with the method \"sum\" cannot add these values: they are not on the log2 scale. ",
+      "Choose \"mean\" or \"median\", or load values on the log2 scale.", call. = FALSE)
+  result
+}
+
 #' @title Choose Best Protein Accession for ProteinQuantitativeData
 #' @name chooseBestProteinAccession,ProteinQuantitativeData-method
 #' @export
@@ -7,6 +22,8 @@
 #' @param seqinr_accession_column The column in the seqinr object that contains the protein accessions
 #' @param replace_zero_with_na Replace zero values with NA
 #' @param aggregation_method Method to aggregate protein values: "sum", "mean", or "median" (default: "sum")
+#'   The values of a `ProteinQuantitativeData` object are log2 values: "sum" adds them on the original scale and takes
+#'   log2 again.
 #' @details When the active protein key is rewritten (the key is not kept as a DIA-NN protein group), the method also
 #'   records, in the object's `args`, two entries that map the original key of every protein to the accession the
 #'   clean-up chose: `protein_accession_key_map` (a character vector of the chosen accession named by the original
@@ -183,6 +200,11 @@ setMethod(
         }
       ))
 
+    # G1-15: the table's values are log2 values. A step replayed from an earlier record adds them as they are.
+    sum_marker <- workflowReplayRuleMarkers$accession_sum_scale
+    sum_logs <- identical(getOption(sum_marker$option), sum_marker$earlier)
+    log_offset <- theObject@args$protein_quant_log_offset %||% 0
+
     summed_data <- protein_log2_quant_cln |>
       mutate(!!sym(protein_id_column) := purrr::map_chr(!!sym(protein_id_column), \(x){
         str_split(x, delim)[[1]][1]
@@ -197,7 +219,8 @@ setMethod(
         is_na = sum(is.na(temporary_values_choose_accession)),
         temporary_values_choose_accession = case_when(
           all(is.na(temporary_values_choose_accession)) ~ NA_real_,
-          aggregation_method == "sum" ~ sum(temporary_values_choose_accession, na.rm = TRUE),
+          aggregation_method == "sum" ~ if (sum_logs) sum(temporary_values_choose_accession, na.rm = TRUE) else
+            sumLog2Abundance(temporary_values_choose_accession, log_offset),
           aggregation_method == "mean" ~ mean(temporary_values_choose_accession, na.rm = TRUE),
           aggregation_method == "median" ~ median(temporary_values_choose_accession, na.rm = TRUE)
         ),

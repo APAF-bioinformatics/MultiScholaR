@@ -179,7 +179,7 @@ trxDaRecommendation <- function(workflowData, formula = trxDaReadFormula(workflo
     if (is.null(meta) || is.null(formula)) return(NULL)
     contrasts <- workflowData$contrasts_tbl
     tryCatch({
-        sizes <- table(as.character(meta$design_matrix[[meta$slots$group_id]]))
+        sizes <- table(as.character(omicsOrdinaryRows(meta$design_matrix)[[meta$slots$group_id]])) # VAL-1257
         trxDaRecommendedTest(stats::setNames(as.integer(sizes), names(sizes)),
             if (!is.null(contrasts) && nrow(contrasts)) trxDaContrastEntries(contrasts), formula)
     }, error = function(error) {
@@ -294,7 +294,7 @@ trxDaRankTestRefusals <- function(group_sizes, entries, formula, boundary = TRX_
 trxDaTestRefusal <- function(manager, source, settings, contrasts) {
     if (!identical(daTestMethod(settings$da_test), "wilcoxon")) return(invisible(NULL))
     meta <- readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, source)
-    sizes <- table(as.character(meta$design_matrix[[meta$slots$group_id]]))
+    sizes <- table(as.character(omicsOrdinaryRows(meta$design_matrix)[[meta$slots$group_id]])) # VAL-1257
     lines <- trxDaRankTestRefusals(stats::setNames(as.integer(sizes), names(sizes)), trxDaContrastEntries(contrasts),
         settings$formula_string)
     if (length(lines)) {

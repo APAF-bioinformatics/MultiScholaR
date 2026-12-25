@@ -252,7 +252,9 @@ omicDaFollowHead <- function(workflowData, tab, da) {
 #' (an environment for the MCI fixtures: computed once per session).
 #' @noRd
 registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, input = NULL) {
-    output$contrasts_display <- shiny::renderPrint(cat(omicDaContrastsText(workflowData$contrasts_tbl, da$texts)))
+    output$contrasts_display <- shiny::renderPrint(cat(omicsDaSampleRoleNote( # VAL-1253
+        omicDaContrastsText(workflowData$contrasts_tbl, da$texts), workflowData$design_matrix, workflowData$config_list,
+        binding$omic_type)))
     output$da_status <- shiny::renderPrint({
         busy <- workflowDaBusyText(omicDaHoldingStep(shiny::getDefaultReactiveDomain(), binding$omic_type))
         cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else if (isTRUE(tab$analysis_complete))
@@ -771,11 +773,16 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
         contrasts <- if (is.null(da$contrast_entries)) contrastsTbl else da$contrast_entries(contrastsTbl)
         manager <- workflowData$state_manager
         source <- getWorkflowStateReference(manager, tab$current_state_name)
+        # The formula fitted is recorded for the configuration and config.ini (not transcriptomics, whose model is derived).
+        fitted <- function() if (isTRUE(da$model$editable)) {
+            recordFittedDaFormula(workflowData, experimentPaths$source_dir, settings$formula_string)
+        }
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
             if (is.function(da$model$formula)) settings$formula_string <- da$model$formula(manager, source)
             da$run$managed(binding, runner, manager, source, settings, contrasts, experiment_paths = experimentPaths,
                 deliver = function(results, export) {
+                    fitted()
                     completeOmicDaRun(results, tab, workflowData, session, experimentPaths, da, binding,
                         export = if (is.function(da$run$export_report)) da$run$export_report(export) else export)
                 },
@@ -790,6 +797,7 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
             return(list(status = "dispatched"))
         }
         results <- da$run$in_process(manager, source, settings, contrasts)$results
+        fitted()
         completeOmicDaRun(results, tab, workflowData, session, experimentPaths, da, binding)
         list(status = "success", results = results)
     }, error = function(e) {
@@ -1144,7 +1152,9 @@ omicDaPluginRunBlocker <- function(workflowData) {
 #' The contrasts and the status, as text (mod_prot_da_handlers_init.R:318-336 at fe97aac1).
 #' @noRd
 registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
-    output$contrasts_display <- shiny::renderText(diaDaContrastsView(tab$contrasts_available, da$texts))
+    output$contrasts_display <- shiny::renderText(omicsDaSampleRoleNote( # VAL-1253
+        diaDaContrastsView(tab$contrasts_available, da$texts),
+        if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list))
     output$da_status <- shiny::renderText({
         # While another step holds the application, that is what is said. The differential analysis' own steps leave the
         # status as it is: the browser's confirmation of the publication reads it.

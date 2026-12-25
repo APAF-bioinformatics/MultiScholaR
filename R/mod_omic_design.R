@@ -356,6 +356,8 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
         workflowData$tab_status <- status
         shiny::removeModal()
         shiny::showNotification("Design matrix and contrasts saved successfully!", type = "message")
+        roleNote <- omicsSavedSampleRoleNote(results$design_matrix, results$config_list, config$shell$omic_type) # VAL-1253: once it is saved
+        if (!is.null(roleNote)) shiny::showNotification(roleNote, type = "warning", duration = NULL)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
         # KIT-128: transcriptomics sums technical replicates per biological unit at this step (trxDesignObject).
         summed <- if (methods::.hasSlot(committed$object, "args")) committed$object@args$technical_replicates_summed

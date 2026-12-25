@@ -196,8 +196,12 @@ setMethod(f="getNegCtrlProtAnovaPeptides"
                 dplyr::select(-dplyr::all_of(group_id))
             }
 
-            control_genes_index <- getNegCtrlProtAnovaHelper( normalised_frozen_peptide_matrix_filt[,design_matrix |> dplyr::pull(!!sym(sample_id_column)) ]
-                                                              , design_matrix = design_for_anova
+            # VAL-1257: pooled and QC samples take no part in choosing the controls.
+            left_out <- omicsExcludedRuns(design_matrix, sample_id_column)
+            ordinary <- setdiff(as.character(design_matrix[[sample_id_column]]), left_out)
+
+            control_genes_index <- getNegCtrlProtAnovaHelper( normalised_frozen_peptide_matrix_filt[, ordinary]
+                                                              , design_matrix = design_for_anova[!rownames(design_for_anova) %in% left_out, , drop = FALSE]
                                                               , grouping_variable = ruv_grouping_variable
                                                               , percentage_as_neg_ctrl = percentage_as_neg_ctrl
                                                               , num_neg_ctrl = num_neg_ctrl
@@ -295,7 +299,7 @@ setMethod(f="findBestNegCtrlPercentagePeptides"
 
   # Pre-compute quantities constant across all percentages
   candidate_feature_count <- nrow(theObject@peptide_matrix)
-  sample_size <- ncol(theObject@peptide_matrix)
+  sample_size <- length(omicsOrdinarySamples(colnames(theObject@peptide_matrix), theObject@design_matrix, theObject@sample_id))
 
   # Calculate adaptive max_acceptable_k if requested
   if (adaptive_k_penalty) {
@@ -756,9 +760,9 @@ setMethod( f = "ruvCancorFast"
              Y <- t(peptide_matrix_clean[, design_matrix |> dplyr::pull(!!sym(sample_id))])
 
              # Generate canonical correlation plot (this is what we actually need for optimization)
-             cancorplot_r2 <- ruv_cancorplot( Y ,
-                                              X = design_matrix |>
-                                                dplyr::pull(!!sym(ruv_grouping_variable)),
+             ordinary <- omicsDesignSampleRoles(design_matrix) == "sample"
+             cancorplot_r2 <- ruv_cancorplot( Y[ordinary, , drop = FALSE] ,
+                                              X = dplyr::pull(design_matrix, !!sym(ruv_grouping_variable))[ordinary],
                                               ctl = ctrl)
 
              return(cancorplot_r2)
@@ -829,9 +833,9 @@ setMethod( f = "ruvCancor"
 
              print("steps")
 
-             cancorplot_r2 <- ruv_cancorplot( Y ,
-                                              X = design_matrix |>
-                                                dplyr::pull(!!sym(ruv_grouping_variable)),
+             ordinary <- omicsDesignSampleRoles(design_matrix) == "sample"
+             cancorplot_r2 <- ruv_cancorplot( Y[ordinary, , drop = FALSE] ,
+                                              X = dplyr::pull(design_matrix, !!sym(ruv_grouping_variable))[ordinary],
                                               ctl = ctrl)
              cancorplot_r2
 

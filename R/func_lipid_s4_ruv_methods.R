@@ -271,9 +271,10 @@ setMethod(
                     # Requires Y = samples x features matrix
                     # Requires X = grouping vector (same length as nrow(Y))
                     # Requires ctl = logical/numeric vector identifying control columns in Y
+                    ordinary <- !rownames(Y_final) %in% omicsExcludedRuns(design_matrix, sample_id)
                     ruv_cancorplot(
-                        Y = Y_final,
-                        X = X_vector,
+                        Y = Y_final[ordinary, , drop = FALSE],
+                        X = X_vector[ordinary],
                         ctl = control_indices_assay
                     )
                 },
