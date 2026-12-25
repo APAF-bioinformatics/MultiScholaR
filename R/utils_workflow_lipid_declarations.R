@@ -69,7 +69,8 @@ lipidomicsDeclarationBinding <- list(
         resolved <- Map(function(assay, assay_name) {
             numeric_columns <- names(assay)[vapply(assay, is.numeric, logical(1))]
             if (!length(numeric_columns)) return(assay)
-            input <- omicsDuplicateResolutionInput(assay, numeric_columns, design_samples, object@lipid_id_column, assay_name)
+            input <- omicsDuplicateResolutionInput(assay, numeric_columns, design_samples, object@lipid_id_column, assay_name,
+                object@annotation_id_column)
             resolveLipidDuplicateFeaturesByIntensityFn(assay_tibble = input$table, id_col = object@lipid_id_column,
                 sample_cols = input$columns)
         }, assays, names(assays))

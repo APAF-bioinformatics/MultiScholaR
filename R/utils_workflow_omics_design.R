@@ -403,7 +403,7 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     prot <- identical(design$commit, "prot_hook")
     session <- omicsDesignSessionData(workflowData, config)
     if (is.null(session)) omicsDesignRefuse(omicsDesignImportText("no_data"))
-    designMatrix <- readOmicsDesignTable(designFile)
+    designMatrix <- readOmicsDesignTable(designFile, labels = !identical(config$shell$omic_type, "transcriptomics"))
     if (!"Run" %in% names(designMatrix)) {
         omicsDesignRefuse("The design file needs a 'Run' column (the sample names) and a 'group' column.")
     }
@@ -421,10 +421,15 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
         omicsDesignRefuse(paste("The design file cannot be used:", paste(checked$errors, collapse = "; ")))
     }
     configList <- shiny::isolate(workflowData$config_list)
+    # The formula the design folder records, when it records one, is the imported design's; else the session's.
+    if (!identical(config$shell$omic_type, "transcriptomics")) {
+        configList <- setOmicsDesignFormula(configList, readOmicsDesignFolderFormula(dirname(designFile)))
+    }
     formulaString <- resolveOmicsDesignFormula(configList)
     results <- if (prot) {
         manager <- shiny::isolate(workflowData$state_manager)
-        payload <- function() buildProtDesignSaveResultsPayload(designMatrix, character(0), session$data, NULL, configList, formulaString)
+        payload <- function() buildProtDesignSaveResultsPayload(designMatrix, character(0), session$data, NULL, configList,
+            formulaString, suggestRoles = FALSE)
         built <- if (inherits(manager, "DIAStateAdapter")) withDIAStateScope(manager, payload) else payload()
         if (is.list(built) && inherits(manager, "DIAStateAdapter")) {
             built$data_reference <- withDIAStateScope(manager, function() saveDIAOwnedValue(built$data_cln, "design-assigned"))
@@ -433,7 +438,7 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
         built
     } else {
         buildOmicsDesignSavePayload(designMatrix, character(0), session$data, session$column_mapping, NULL, configList,
-            formulaString, idKey = design$id_mapping_key, unmarkedWithoutColumn = FALSE)
+            formulaString, idKey = design$id_mapping_key, unmarkedWithoutColumn = FALSE, suggestRoles = FALSE)
     }
     if (is.null(results)) omicsDesignRefuse("No samples have been assigned to groups in the design file.")
     if (is.character(results)) omicsDesignRefuse(results)
@@ -445,7 +450,7 @@ buildOmicsDesignOnlyResults <- function(workflowData, config, designFile, contra
     groupOrder <- omicsDesignGroupOrder(results$design_matrix, readOmicsDesignGroupOrder(folder),
         used = !prot && is.function(design$group_levels))
     results$group_order <- groupOrder$levels
-    results$group_order_note <- groupOrder$note
+    results$group_order_note <- paste(c(groupOrder$note, omicsImportedSampleRoleNote(results$design_matrix, config$shell$omic_type)), collapse = " ")
     # K359-3: a folder that records no list carries the bus's, so the project folder written at commit matches the session.
     recordedList <- readOmicsDesignControlList(folder)
     results$ruv_control_list <- recordedList %||% shiny::isolate(workflowData$ruv_control_list) %||% character()
@@ -523,11 +528,13 @@ readOmicsDesignImportContrasts <- function(path) {
 #' made today's imports fail with "payload contains a nonportable resource" (KIT-103 W2 finding).
 #' The values are vroom's; the column types are vroom's guess, except `Run`, which is always read as text (VAL-1184 D1).
 #' @noRd
-readOmicsDesignTable <- function(path) {
-    # VAL-1184 D1: the run names ("Run", where the table has that column) are labels, never numbers.
+readOmicsDesignTable <- function(path, labels = FALSE) {
+    # VAL-1184 D1: the run names ("Run", where the table has that column) are labels, never numbers. With `labels` (a
+    # design file) the batch, group and factor columns are read as text too (`omicsDesignColTypes()`).
+    types <- if (labels) omicsDesignColTypes() else
+        vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess())
     table <- suppressWarnings(
-        vroom::vroom(path, col_types = vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess()),
-            show_col_types = FALSE),
+        vroom::vroom(path, col_types = types, show_col_types = FALSE),
         classes = "vroom_mismatched_column_name"
     )
     # KIT-410: a saved column that is NA in the rows first sampled is read again, so its later values are kept.
@@ -561,7 +568,7 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
         logger::log_warn("No config.ini found. Using empty config.")
         list()
     }
-    designMatrix <- readOmicsDesignTable(files$design)
+    designMatrix <- readOmicsDesignTable(files$design, labels = !identical(config$shell$omic_type, "transcriptomics"))
     assayNames <- readLines(files$manifest)
     assayNames <- assayNames[nzchar(assayNames)]
     if (length(assayNames) == 0) fail("assay_manifest.txt is empty. No assays to load.")
@@ -576,6 +583,12 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
     } else {
         logger::log_warn("column_mapping.json not found. Inferring from data structure.")
         inferOmicsDesignImportMapping(assayList, designMatrix, config)
+    }
+    # The saved tables hold identifiers as written; reading them must not turn them into numbers again.
+    for (assayName in assayNames) {
+        assayList[[assayName]] <- omicsImportIdsAsWritten(assayList[[assayName]],
+            file.path(importPath, paste0("data_cln_", assayName, ".tab")),
+            c(columnMapping[[config$import$id_mapping_key]], columnMapping$annotation_col))
     }
     list(config_list = configList, design_matrix = designMatrix, assay_names = assayNames, assay_list = assayList,
         column_mapping = columnMapping, contrasts_tbl = readOmicsDesignImportContrasts(files$contrasts),
@@ -603,6 +616,19 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     importConfig <- design$design_import
     route <- config$shell$routes[[1L]]
     contrasts <- imported$contrasts_tbl
+    # VAL-1253: the blank and empty samples a file's sample_role column names leave the design and the tables, before
+    # the checks, so that their rows need no group or replicate number.
+    settled <- settleOmicsSampleRoles(imported$design_matrix, declare = FALSE)
+    if (length(settled$removed)) {
+        imported$design_matrix <- settled$design
+        imported$assay_list <- lapply(imported$assay_list, function(table)
+            table[, !names(table) %in% names(settled$removed), drop = FALSE])
+    }
+    imported$config_list <- recordOmicsRemovedSamples(imported$config_list, settled$removed,
+        kept = imported$design_matrix$Run)
+    # A comparison against a group that has no ordinary sample is left out before the check, which would not know a
+    # group made of blank samples only.
+    contrasts <- omicsOfferedContrasts(contrasts, imported$design_matrix, settled$left_out)
     if (isTRUE(importConfig$preflight)) {
         # KIT-354: the runs the builder removed before it saved are not unknown count columns.
         saved <- omicsDesignImportedLevels(design, list(design_matrix = imported$design_matrix,
@@ -627,7 +653,11 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         if (!is.null(refusal)) omicsDesignRefuse(sprintf("Invalid %s design import: %s", design$label_lower, refusal))
     }
     workflowData$config_list <- imported$config_list
+    if (!identical(config$shell$omic_type, "transcriptomics")) {
+        writeOmicsDaFormulaIni(sourceDir, imported$config_list, create = TRUE)
+    }
     workflowData$column_mapping <- imported$column_mapping
+    contrasts <- omicsOfferedContrasts(contrasts, imported$design_matrix, settled$left_out)
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
     # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
@@ -660,8 +690,11 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     })
     logger::log_info(sprintf("Design import complete: '%s'", design$state_name))
     invisible(list(object = object, n_assays = length(imported$assay_list), n_samples = nrow(imported$design_matrix),
-        group_order_note = omicsDesignGroupOrder(imported$design_matrix, imported$group_order,
-            used = is.function(design$group_levels))$note))
+        group_order_note = paste(c(omicsDesignGroupOrder(imported$design_matrix, imported$group_order,
+            used = is.function(design$group_levels))$note, omicsImportedSampleRoleNote(imported$design_matrix, config$shell$omic_type),
+            if (length(settled$removed)) paste(omicsSampleRoleText(settled$removed, saved = TRUE,
+                omic = config$shell$omic_type), collapse = " ")),
+            collapse = " ")))
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -786,6 +819,82 @@ rememberOmicsDesignFormula <- function(manager, formulaString) {
         }
     }
     invisible(NULL)
+}
+
+#' The model formula a design folder's `config.ini` records, or NULL (no folder, file or formula).
+#' @noRd
+readOmicsDesignFolderFormula <- function(folder) {
+    path <- if (length(folder) == 1L) file.path(folder, "config.ini")
+    if (is.null(path) || !file.exists(path)) return(NULL)
+    formula <- tryCatch(ini::read.ini(path)$deAnalysisParameters$formula_string, error = function(error) {
+        logger::log_warn(sprintf("The formula in %s could not be read: %s", path, conditionMessage(error)))
+        NULL
+    })
+    if (omicsDesignScalarString(formula)) trimws(formula)
+}
+
+#' A configuration with `formula` as its model formula; unchanged when `formula` is NULL.
+#' @noRd
+setOmicsDesignFormula <- function(configList, formula) {
+    if (!is.null(formula)) configList[["deAnalysisParameters"]][["formula_string"]] <- formula
+    configList
+}
+
+#' Write the configuration's model formula into the project's `config.ini`: only the formula line changes. With
+#' `create` (a design import: a new project may have no file yet) a missing file is written from the configuration.
+#' A failed write is a warning.
+#' @noRd
+writeOmicsDaFormulaIni <- function(sourceDir, configList, create = FALSE) {
+    formula <- configList[["deAnalysisParameters"]][["formula_string"]]
+    if (!omicsDesignScalarString(formula) || length(sourceDir) != 1L || !dir.exists(sourceDir)) return(invisible(FALSE))
+    path <- file.path(sourceDir, "config.ini")
+    if (!file.exists(path) && !create) return(invisible(FALSE))
+    tryCatch({
+        if (!file.exists(path)) {
+            ini::write.ini(configList, path)
+        } else if (!identical(readOmicsDesignFolderFormula(sourceDir), trimws(formula))) {
+            lines <- readLines(path, warn = FALSE)
+            entry <- paste("formula_string =", formula)
+            at <- grep("^\\s*formula_string\\s*=", lines)
+            section <- grep("^\\s*\\[deAnalysisParameters\\]", lines)
+            lines <- if (length(at)) replace(lines, at, entry) else if (length(section))
+                append(lines, entry, after = section[[1L]]) else c(lines, "[deAnalysisParameters]", entry)
+            writeLines(lines, path)
+        }
+        invisible(TRUE)
+    }, error = function(error) {
+        logger::log_warn(paste("Could not record the model formula in config.ini:", conditionMessage(error)))
+        invisible(FALSE)
+    })
+}
+
+#' After a differential analysis ran: the formula fitted becomes the configuration's and the project's `config.ini`'s,
+#' so that an edit made on the analysis page is what every record file names, what the Design page shows and what a
+#' reopened folder or session takes.
+#' @param workflowData The bus.
+#' @param sourceDir The source directory, or NULL.
+#' @param formula The formula fitted.
+#' @noRd
+recordFittedDaFormula <- function(workflowData, sourceDir, formula) {
+    if (!omicsDesignScalarString(formula)) return(invisible(NULL))
+    configList <- setOmicsDesignFormula(shiny::isolate(workflowData$config_list), formula)
+    workflowData$config_list <- configList
+    writeOmicsDaFormulaIni(sourceDir, configList)
+    rememberOmicsDesignFormula(shiny::isolate(workflowData$state_manager), formula)
+    invisible(NULL)
+}
+
+#' The formula of a reopened session: the one the session file holds, unless the project's `config.ini` was written after
+#' the file (a formula saved, or fitted, later), which then wins.
+#' @param saved The session file's formula, or NULL.
+#' @param sessionPath The session file.
+#' @param sourceDir The project's source directory, or NULL.
+#' @noRd
+reopenedDaFormula <- function(saved, sessionPath, sourceDir) {
+    recorded <- readOmicsDesignFolderFormula(sourceDir)
+    if (is.null(recorded)) return(saved)
+    if (!omicsDesignScalarString(saved) ||
+        isTRUE(file.mtime(file.path(sourceDir, "config.ini")) > file.mtime(sessionPath))) recorded else saved
 }
 
 #' KIT-277. The model formula a design save would change: the saved configuration's formula against the remembered
@@ -1004,6 +1113,8 @@ registerOmicsDesignResaveConfirmation <- function(session) {
     if (isTRUE(get0(flag, envir = session$userData, inherits = FALSE))) return(invisible(NULL))
     assign(flag, TRUE, envir = session$userData)
     shiny::observeEvent(session$input$confirm_design_resave, {
+        # The question stays open, so that it can be confirmed when the step has finished.
+        if (workflowPressRefused(session)) return(invisible(NULL))
         pending <- get0(key, envir = session$userData, inherits = FALSE)
         assign(key, NULL, envir = session$userData)
         shiny::removeModal()
@@ -1128,9 +1239,9 @@ omicDaDesignFormula <- function(workflowData) {
     snapshot$design_formula
 }
 
-#' KIT-277 (R01). One observer per DA tab: it writes the box with the formula once per Save (the bus event's counter), and
-#' when the tab's server starts (a project reopened before the DA was run); never as a standing rule, so a formula typed
-#' on the tab is not overwritten by a later head change.
+#' KIT-277 (R01). One observer per DA tab: it writes the box with the formula once per Save (the bus event's counter, or
+#' a changed configuration formula: a first design save or an import), and when the tab's server starts (a project reopened
+#' before the DA was run); never as a standing rule, so a formula typed on the tab is not overwritten by a later head change.
 #' @param session The DA tab's session.
 #' @param workflowData The bus.
 #' @noRd
@@ -1138,7 +1249,8 @@ registerOmicDaDesignFormula <- function(session, workflowData) {
     applied <- shiny::reactiveVal(NULL)
     shiny::observe({
         counter <- workflowData$design_formula_saved$counter
-        formula <- shiny::isolate(omicDaDesignFormula(workflowData))
+        configured <- workflowData$config_list[["deAnalysisParameters"]][["formula_string"]]
+        formula <- shiny::isolate(omicDaDesignFormula(workflowData)) %||% configured
         key <- paste(counter %||% 0L, formula)
         if (is.null(formula) || identical(shiny::isolate(applied()), key)) return(invisible(NULL))
         applied(key)

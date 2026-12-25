@@ -289,7 +289,8 @@ k194NoStep <- "This table was loaded from a saved normalised session, or no qual
 k194Busy <- "A step is still running. Press \"Run Normalization Pipeline\" again when it has finished."
 k194Stale <- "the current table is not the one the last normalisation produced"
 k194DaText <- "The current table is not the result of the last normalisation"
-k194Step <- function(prefix) sprintf("\"Finalize QC\" (shown as %s_qc_complete)", prefix)
+k194Step <- function(prefix) sprintf("\"Finalize QC\" (shown as %s)",
+    if (prefix == "trx") "trx_qc_complete" else "Quality control finished")
 
 omicsSessionInputK194 <- function() {
     list(norm_method = "quantile", ruv_mode = "skip", apply_itsd = FALSE, itsd_aggregation = NA, log_offset = 0,
@@ -336,6 +337,20 @@ k194TrxPress <- function(project, button, config = omicGuiConfig("transcriptomic
         shiny::testServer(mod_omic_qc_finalize_server, args = list(workflow_data = project$workflow, omic_type = "transcriptomics",
             experiment_label = "kit194", config = config), session$setInputs(finalize_qc = 1L))
     }))
+    invisible(NULL)
+}
+
+#' "Revert" on the Expression Filter sub-tab until the filter is out of the history.
+k194TrxRevert <- function(project) {
+    owner <- project$owner
+    kit172Quiet(utils::capture.output(shiny::testServer(mod_trx_qc_filter_server, args = list(workflow_data = project$workflow,
+        omic_type = "transcriptomics", experiment_label = "kit194"), {
+        press <- 0L
+        while (press < 40L && "trx_expression_filtered" %in% unlist(owner$getHistory())) {
+            press <- press + 1L
+            session$setInputs(revert_filter = press)
+        }
+    })))
     invisible(NULL)
 }
 
@@ -573,22 +588,27 @@ for (class in c("lipid", "metab")) {
             refused(paste0(prefix, "_log2"), paste0(prefix, "_log2"))
             # A QC table: the steps run (both commits).
             selectWorkflowStateReference(k194Owner(fx), paste0(prefix, "_qc_complete"))
-            qc_reference <- k194Ref(fx)
+            # VAL-1261: the filter is in the history, so Apply Filter runs only after Revert.
+            k194Revert(fx, until = paste0(prefix, "_raw_data_s4"), times = 40L)
             for (step in list(c("apply", "_intensity_filtered"), c("resolve", "_duplicates_resolved"), c("finalize", "_qc_complete"))) {
                 seen$notes <- character()
                 k194QcPress(fx, step[[1L]], runner)
                 expect_identical(k194Head(fx), paste0(prefix, step[[2L]]), info = paste("T1 allowed", route, step[[1L]], paste(seen$notes, collapse = " | ")))
             }
+            qc_reference <- k194Ref(fx)
             kit172Quiet(commitWorkflowOmicsStoreStep(k194Owner(fx), paste0(prefix, "_reset"), paste0(prefix, "_reset"),
                 fx$workflow$config_list, "Reset to pre-normalization state", source = qc_reference))
+            k194Revert(fx, until = paste0(prefix, "_raw_data_s4"), times = 40L)
             k194QcPress(fx, "apply", runner)
             expect_identical(k194Head(fx), paste0(prefix, "_intensity_filtered"), info = paste("T1 allowed after Reset", route))
+            k194QcPress(fx, "resolve", runner)
+            k194QcPress(fx, "finalize", runner)
             if (identical(route, "managed")) {
                 # A02: a press queued behind a running action is judged when it starts. The press is made at a QC table,
                 # a normalisation then commits, and the queued filter starts on its result.
                 rec$hold <- TRUE
                 seen$notes <- character()
-                k194QcPress(fx, "apply", runner)
+                k194QcPress(fx, "resolve", runner)
                 expect_length(rec$queued, 1L)
                 k194Run(fx, nd, k194Input())
                 k194ExpectRun(fx, nd, "T1 A02")
@@ -636,12 +656,16 @@ test_that("KIT-194 T2: transcriptomics' Expression Filter and Finalize QC refuse
         }
     }
     selectWorkflowStateReference(owner, "trx_qc_complete")
+    k194TrxRevert(project) # VAL-1261: the filter is in the history
     k194TrxPress(project, "apply")
     expect_identical(owner$current_state, "trx_expression_filtered", info = paste("T2 allowed", paste(seen$notes, collapse = " | ")))
     # Managed (A02, B02): a press queued at a QC table, judged when it starts on the normalised table.
+    k194TrxPress(project, "finalize") # the history ends at the new filter since the Revert (VAL-1261)
     selectWorkflowStateReference(owner, "trx_qc_complete")
     rec <- k194Runner(project$workflow, hold = TRUE)
-    k194TrxPress(project, "apply", runner = rec$runner)
+    # VAL-1261 would refuse this press at once; the case is about the check when the queued filter starts.
+    testthat::with_mocked_bindings(k194TrxPress(project, "apply", runner = rec$runner),
+        omicQcFilterAlreadyDone = function(...) FALSE, .package = "MultiScholaR")
     expect_length(rec$queued, 1L)
     k194TrxRun(project, omicNormReactiveState(), list(ruv_mode = "manual", ruv_k = 2L, ruv_percentage = 10), seen)
     expect_identical(owner$current_state, "trx_ruvs", info = "T2 managed precondition")
@@ -705,6 +729,38 @@ for (class in c("lipid", "metab")) {
             expect_identical(k194Head(fx), paste0(fx$prefix, "_correlation_filtered"), info = "T3 (b) precondition")
         })
         k194ExpectRerun(fx, runs, paste("T3 (b)", class))
+    })
+
+    test_that(paste("a second identical normalisation with RUV is analysed:", class), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        seen <- k194Notes()
+        input <- k194Input(ruv = kit172LegacyRuv("manual"))
+        for (route in c("in_process", "managed")) {
+            fx <- k194Fixture(file.path(root, route), class)
+            k194Defer(fx)
+            rec <- k194Runner(fx$workflow)
+            runner <- if (identical(route, "managed")) rec$runner
+            nd <- omicNormReactiveState()
+            tables <- list()
+            for (run in 1:2) {
+                info <- paste(class, route, "run", run)
+                k194Run(fx, nd, input, runner)
+                k194ExpectRun(fx, nd, info)
+                expect_identical(k194Head(fx), paste0(fx$prefix, "_ruv_corrected"), info = info)
+                # Apply in process: this harness's runner delivers no product, which the managed Apply's pairs step needs.
+                expect_true(isTRUE(k194Apply(fx, nd)), info = info)
+                out <- k194Da(fx)
+                expect_identical(out$runs, 1L, info = paste(info, paste(seen$notes, collapse = " | ")))
+                tables[[run]] <- k194Matrix(fx, NULL)
+                expect_true(isTRUE(k194Skip(fx, nd)), info = info)
+                expect_identical(k194Da(fx)$runs, 1L, info = paste(info, "after Skip"))
+            }
+            expect_identical(tables[[2L]], tables[[1L]], info = paste(class, route))
+            # A table before the normalisation is still refused.
+            selectWorkflowStateReference(k194Owner(fx), paste0(fx$prefix, "_qc_complete"))
+            expect_identical(k194Da(fx)$runs, 0L, info = paste(class, route, "after going back"))
+        }
     })
 
     test_that(paste("KIT-194 T3 (c, d):", class, "ITSD by pattern runs again from the start; a fresh tab at the result refuses"), {
@@ -1047,7 +1103,16 @@ for (class in c("lipid", "metab")) {
         da(paste0(prefix, "_correlation_filtered"), 1L)
         selectWorkflowStateReference(k194Owner(fx), paste0(prefix, "_normalized"))
         k194Skip(fx, nd)
-        for (head in paste0(prefix, c("_norm_complete", "_normalized"))) da(head, 1L)
+        da(paste0(prefix, "_norm_complete"), 1L)
+        # The run's result with the correlation filter neither applied nor skipped is refused (UX audit, differential analysis).
+        pending <- function(fx, info) {
+            seen$notes <- character()
+            out <- k194Da(fx)
+            expect_identical(out$runs, 0L, info = paste(info, paste(seen$notes, collapse = " | ")))
+            expect_true(k194Noted(seen, "apply or skip the correlation filter"), info = info)
+        }
+        selectWorkflowStateReference(k194Owner(fx), paste0(prefix, "_normalized"))
+        pending(fx, paste("T8", class, "normalized"))
         # Refused heads: a state inside the normalisation, and the QC table after a Revert.
         for (head in paste0(prefix, c("_log2", "_itsd_norm", "_qc_complete"))) da(head, 0L)
         # After Reset (no Revert needed): `<prefix>_reset`.
@@ -1073,7 +1138,7 @@ for (class in c("lipid", "metab")) {
             k194ExpectRun(fx3, nd3, "T8 ruv")
             k194SetNormStatus(fx3, "complete")
             expect_identical(k194Head(fx3), paste0(prefix, "_ruv_corrected"))
-            expect_identical(k194Da(fx3)$runs, 1L)
+            pending(fx3, "T8 lipid ruv_corrected")
         }
         # A bus without an owner, and transcriptomics: as before (both commits).
         bare <- list(contrasts_tbl = kit172Contrasts(), tab_status = list(normalization = "complete"))
@@ -1254,4 +1319,119 @@ test_that("KIT-194: the guards raise their classes", {
     # No owner: every guard is a no-op.
     expect_silent(qc_guard(binding, "owner"))
     expect_true(isTRUE(shiny::isolate(result_guard(binding, "owner", nd))))
+})
+
+# ------------------------------------------------------------------------------------------------
+# VAL-1261: an omic's feature filter is applied once; a second "Apply Filter" is refused until "Revert".
+# ------------------------------------------------------------------------------------------------
+
+#' One "Apply Filter" press with its settings.
+val1261Press <- function(fixture, percentile, proportion) {
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+    kit172Quiet(utils::capture.output(shiny::testServer(mod_omic_qc_intensity_server, args = list(
+        workflow_data = fixture$workflow, omic_type = fixture$omic, experiment_label = "val1261", config = fixture$config), {
+        session$setInputs(intensity_cutoff_percentile = percentile, proportion_below_cutoff = proportion, apply_filter = 1L)
+    })))
+    invisible(NULL)
+}
+
+for (class in c("lipid", "metab")) {
+    test_that(paste("VAL-1261:", class, "a second Apply Filter is refused until Revert, then gives a single Apply's table"), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        seen <- k194Notes()
+        start <- function(name) {
+            fx <- k194Fixture(file.path(root, name), class)
+            k194Defer(fx, envir = parent.frame())
+            k194Revert(fx, until = paste0(fx$prefix, "_raw_data_s4"))
+            fx
+        }
+        fx <- start("twice")
+        val1261Press(fx, 20, 0.5)
+        state <- paste0(fx$prefix, "_intensity_filtered")
+        expect_identical(k194Head(fx), state)
+        first <- list(history = k194History(fx), entity = k194Ref(fx)$entity_id, table = k194Matrix(fx, NULL))
+        seen$notes <- character()
+        val1261Press(fx, 50, 0.1)
+        expect_identical(list(history = k194History(fx), entity = k194Ref(fx)$entity_id, table = k194Matrix(fx, NULL)), first)
+        expect_true(k194Noted(seen, paste("The filter is already done. To use other settings, press 'Revert' first,",
+            "then set them and press 'Apply Filter' again.")), info = paste(seen$notes, collapse = " | "))
+        # After a later step the notice counts the presses of Revert.
+        k194QcPress(fx, "resolve")
+        seen$notes <- character()
+        val1261Press(fx, 50, 0.1)
+        expect_true(k194Noted(seen, "press 'Revert' 2 times first (this also undoes the later steps)"),
+            info = paste(seen$notes, collapse = " | "))
+        k194Revert(fx, until = paste0(fx$prefix, "_raw_data_s4"))
+        val1261Press(fx, 50, 0.1)
+        expect_identical(k194Head(fx), state)
+        single <- start("once")
+        val1261Press(single, 50, 0.1)
+        expect_identical(k194Matrix(fx, NULL), k194Matrix(single, NULL))
+        expect_identical(k194History(fx), k194History(single))
+    })
+}
+
+test_that("Revert stops at the saved design, and the processing history follows it", {
+    skip_if_not(workflowOwnerCapable())
+    fx <- k194Fixture(file.path(withr::local_tempdir(), "revert"), "lipid")
+    k194Defer(fx, envir = environment())
+    raw <- paste0(fx$prefix, "_raw_data_s4")
+    k194Revert(fx, until = raw)
+    seen <- k194Notes()
+    val1261Press(fx, 20, 0.5)
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+    # The page's bus is reactive (the fixture's is a plain environment), so that a head change is seen.
+    bus <- shiny::reactiveValues(state_manager = fx$owner, config_list = fx$workflow$config_list, tab_status = list())
+    kit172Quiet(utils::capture.output(shiny::testServer(mod_omic_qc_finalize_server, args = list(
+        workflow_data = bus, omic_type = fx$omic, experiment_label = "val1261", config = fx$config), {
+        session$flushReact()
+        expect_match(output$state_history$html, "Intensity filter applied")
+        selectWorkflowStateReference(fx$owner, raw)
+        bus$state_update_trigger <- Sys.time()
+        session$flushReact()
+        expect_false(grepl("Intensity filter applied", output$state_history$html))
+    })))
+    history <- k194History(fx)
+    kit172Quiet(utils::capture.output(shiny::testServer(mod_omic_qc_intensity_server, args = list(
+        workflow_data = fx$workflow, omic_type = fx$omic, experiment_label = "val1261", config = fx$config), {
+        session$setInputs(revert_filter = 1L)
+    })))
+    expect_identical(k194History(fx), history)
+    expect_identical(k194Head(fx), raw)
+    expect_true(k194Noted(seen, "There is no quality control step left to undo."), info = paste(seen$notes, collapse = " | "))
+    val1261Press(fx, 20, 0.5)
+    expect_identical(k194Head(fx), paste0(fx$prefix, "_intensity_filtered"))
+})
+
+test_that("VAL-1261: transcriptomics, a second Apply Filter is refused until Revert, then gives a single Apply's table", {
+    skipWithoutTrxDeclReference()
+    reference <- trxDeclReference("trx_edge_12", env = environment())
+    seen <- k194Notes()
+    testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+    owner <- function(env = parent.frame()) {
+        fixture <- trxDeclarationsOwner(withr::local_tempdir(.local_envir = env), reference$dir)
+        withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+        fixture$owner
+    }
+    counts <- function(manager) trxAssayInputs(readTrxWorkflowState(manager, getWorkflowStateReference(manager)))$counts
+    args <- function(manager) list(workflow_data = shiny::reactiveValues(state_manager = manager, config_list = list(),
+        qc_params = list()), omic_type = "transcriptomics", experiment_label = "val1261")
+    quiet <- function(code) suppressWarnings(suppressMessages(utils::capture.output(code)))
+    manager <- owner()
+    single <- owner()
+    quiet(shiny::testServer(mod_trx_qc_filter_server, args = args(manager), {
+        session$setInputs(apply_filter = 1L)
+        first <- list(history = as.character(unlist(manager$getHistory())), head = getWorkflowStateReference(manager)$entity_id)
+        seen$notes <- character()
+        session$setInputs(apply_filter = 2L)
+        expect_identical(list(history = as.character(unlist(manager$getHistory())),
+            head = getWorkflowStateReference(manager)$entity_id), first)
+        expect_true(k194Noted(seen, "press 'Revert' first"), info = paste(seen$notes, collapse = " | "))
+        session$setInputs(revert_filter = 1L)
+        session$setInputs(apply_filter = 3L)
+        expect_identical(manager$current_state, "trx_expression_filtered")
+    }))
+    quiet(shiny::testServer(mod_trx_qc_filter_server, args = args(single), session$setInputs(apply_filter = 1L)))
+    expect_identical(counts(manager), counts(single))
 })

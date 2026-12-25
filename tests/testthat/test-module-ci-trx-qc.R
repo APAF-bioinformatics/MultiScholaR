@@ -170,12 +170,19 @@ test_that("KIT-101 F-24: a trx QC revert or finalise click made before the QC su
   skip_if_not(workflowOwnerCapable())
   skip_if_not_installed("edgeR")
   design <- c("initial", "trx_raw_data_s4")
-  after_click <- list(`filter-revert_filter` = list(history = "initial", qc = "pending"),
+  after_click <- list(`filter-revert_filter` = list(history = design, qc = "pending"),
     `s4_finalize-finalize_qc` = list(history = c(design, "trx_qc_complete"), qc = "complete"))
   for (button in names(after_click)) {
     fixture <- trxDeclarationsOwner(withr::local_tempdir(), module_ci_trx_corpus())
     owner <- fixture$owner
     workflow <- fixture$workflow
+    # Revert stops at the saved design, so its button gets a later step to take back.
+    before <- design
+    if (grepl("revert", button)) {
+      owner$saveState("trx_expression_filtered", readTrxWorkflowState(owner, getWorkflowStateReference(owner)),
+        workflow$config_list, "a later step")
+      before <- c(design, "trx_expression_filtered")
+    }
     # As in the F-17 block: before the design the QC tab has no state, so its sub-modules wait for the design's trigger.
     workflow$state_manager <- NULL
     out <- new.env(parent = emptyenv())
@@ -191,10 +198,13 @@ test_that("KIT-101 F-24: a trx QC revert or finalise click made before the QC su
       session$flushReact()
       out$at_start <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
       click(2L)
+      if (startsWith(button, "s4_finalize") && omicQcNoFilterApplied(owner, "transcriptomics")) {
+        session$setInputs(`qc-s4_finalize-finalize_without_filter` = 1L) # G1-32: the question is answered
+      }
       out$after_click <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
     }))))
     closeDIAStateAdapter(owner)
-    expect_identical(out$at_start, list(history = design, qc = "pending"), info = button)
+    expect_identical(out$at_start, list(history = before, qc = "pending"), info = button)
     # A click after the start runs as before.
     expect_identical(out$after_click, after_click[[button]], info = button)
   }

@@ -59,6 +59,7 @@ registerProtNormServerObservers <- function(
   })
 
   observeEventFn(input$run_normalization, {
+    if (workflowPressRefused(own = "^normalization-ruv$")) return(invisible(NULL))
     runNormalizationWorkflowFn(
       input = input,
       workflowData = workflowData,
@@ -93,6 +94,18 @@ registerProtNormServerObservers <- function(
         !(shiny::isolate(input$ruv_mode) %||% "") %in% c("covariates", "correction", "skip")) { # KIT-056: correction
       updateRadioButtonsFn(session, "ruv_mode", choices = protNormRuvModeChoices("DIA_LIMPA"), selected = "covariates")
     }
+  })
+
+  # G3-10: the texts that differ by route.
+  route <- function() {
+    workflowData$state_update_trigger
+    tryCatch(workflowData$state_manager$workflow_type, error = function(e) NULL)
+  }
+  output$correlation_help <- shiny::renderUI(shiny::helpText(omicNormCorrelationHelp(route())$filter))
+  output$correlation_skip_help <- shiny::renderUI(shiny::helpText(omicNormCorrelationHelp(route())$skip))
+  output$norm_method_note <- shiny::renderUI({
+    note <- protNormMethodRouteNote(route(), input$norm_method)
+    if (!is.null(note)) shiny::helpText(note)
   })
 
   # KIT-053: the RUV covariates panel exists on the DIA_LIMPA route only (rendered once the type is known).
@@ -187,6 +200,7 @@ registerProtNormServerObservers <- function(
   })
 
   observeEventFn(input$export_filtered_session, {
+    if (workflowPressRefused()) return(invisible(NULL))
     runExportObserverFn(
       input = input,
       workflowData = workflowData,
@@ -227,6 +241,8 @@ protNormFrameServer <- function(input, output, session, context) {
   if (inherits(session, c("ShinySession", "session_proxy", "MockShinySession"))) {
     installWorkflowOmicsActions(session, workflowData, "proteomics", experimentLabel, experimentPaths)
   }
+  # Apply and Skip save at the press, which would make a running step's result outdated.
+  registerOmicCommitButtonState("proteomics", c("apply_correlation_filter", "skip_correlation_filter"))
   output$export_s4_compatibility <- protNormS4DownloadHandler(workflowData, normData, experimentPaths, omicType, experimentLabel)
   shiny::observeEvent(workflowData$native_session_restored, {
     restoreProtNormTabState(session, workflowData, normData)

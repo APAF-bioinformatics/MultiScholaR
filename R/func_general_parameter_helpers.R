@@ -6,6 +6,8 @@
 #' @return List: `group_thresholds` (per group), `total_groups`, `groupwise_cutoff`, `max_groups_cutoff` (percent).
 #' @noRd
 missingValueCutoffs <- function(design_matrix, min_reps_per_group, min_groups, grouping_variable = "group") {
+    # VAL-1253: pooled and QC samples are in no group here, as in the filters that apply these cutoffs.
+    design_matrix <- design_matrix[omicsDesignSampleRoles(design_matrix) == "sample", , drop = FALSE]
     # Get number of replicates per group
     reps_per_group_tbl <- design_matrix |>
         dplyr::group_by(!!rlang::sym(grouping_variable)) |>

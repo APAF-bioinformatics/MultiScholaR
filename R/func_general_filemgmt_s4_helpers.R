@@ -86,6 +86,7 @@ extractMetabS4Params <- function(metab_s4) {
                         NA_character_
                     },
                     removed_after_norm = if (is.null(itsd$removed_itsd)) NA else isTRUE(itsd$removed_itsd),
+                    used_per_assay = omicsItsdUsedPerAssayText(itsd$applied_per_assay, itsd$itsd_counts_per_assay),
                     timestamp = if (!is.null(itsd$timestamp)) {
                         format(itsd$timestamp, "%Y-%m-%d %H:%M:%S")
                     } else {
@@ -212,7 +213,7 @@ extractMetabS4Params <- function(metab_s4) {
             if (!is.null(metab_s4@design_matrix) && is.data.frame(metab_s4@design_matrix)) {
                 dm <- metab_s4@design_matrix
                 result$metadata$n_samples <- nrow(dm)
-                result$metadata$n_groups <- length(unique(dm[[metab_s4@group_id]]))
+                result$metadata$n_groups <- omicsGroupCountText(dm, metab_s4@group_id)
                 result$metadata$group_names <- paste(unique(dm[[metab_s4@group_id]]), collapse = ", ")
             }
             cat("METAB PARAMS: Extracted slot metadata\n")
@@ -318,6 +319,7 @@ extractLipidS4Params <- function(lipid_s4) {
                         NA_character_
                     },
                     removed_after_norm = if (is.null(itsd$removed_itsd)) NA else isTRUE(itsd$removed_itsd),
+                    used_per_assay = omicsItsdUsedPerAssayText(itsd$applied_per_assay, itsd$itsd_counts_per_assay),
                     timestamp = if (!is.null(itsd$timestamp)) {
                         format(itsd$timestamp, "%Y-%m-%d %H:%M:%S")
                     } else {
@@ -444,7 +446,7 @@ extractLipidS4Params <- function(lipid_s4) {
             if (!is.null(lipid_s4@design_matrix) && is.data.frame(lipid_s4@design_matrix)) {
                 dm <- lipid_s4@design_matrix
                 result$metadata$n_samples <- nrow(dm)
-                result$metadata$n_groups <- length(unique(dm[[lipid_s4@group_id]]))
+                result$metadata$n_groups <- omicsGroupCountText(dm, lipid_s4@group_id)
                 result$metadata$group_names <- paste(unique(dm[[lipid_s4@group_id]]), collapse = ", ")
             }
             cat("LIPID PARAMS: Extracted slot metadata\n")

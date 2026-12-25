@@ -50,7 +50,7 @@ test_that("APP-02: the Methods draft and the settings rows describe the declared
     cut <- with_shares[2L, ]
     expect_null(integrationRecordPairingFacts(list(pairing_association = cut))$named)
     expect_match(sprintf(texts[["methods_pairing_shares"]], "Factor1"), "factor named: Factor1", fixed = TRUE)
-    expect_match(sprintf(texts[["methods_pairing_shares"]], "Factor1"), "(batches - 1) x (media - 1)", fixed = TRUE)
+    expect_match(sprintf(texts[["methods_pairing_shares"]], "Factor1"), "(batches - 1) x (groups - 1)", fixed = TRUE)
 })
 
 test_that("IR-01: a sample table saved before the batch column is compared on the columns it recorded", {

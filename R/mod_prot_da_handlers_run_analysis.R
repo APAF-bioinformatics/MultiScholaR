@@ -51,9 +51,23 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     withDIAStateScope(getDIAActiveManager(), function() {
     cat("=== STARTING DIFFERENTIAL EXPRESSION ANALYSIS ===\n")
 
+    empty <- protDaNoSamplesText(workflow_data$state_manager)
+    if (!is.null(empty)) {
+      logger::log_warn(paste("A differential analysis was refused:", empty))
+      shiny::showNotification(empty, id = "da_refused", type = "error", duration = NULL)
+      return(invisible(NULL))
+    }
+
+    # After an Undo there is no normalised table: the press says what the status says, not the RUV step.
+    if ((protNormRuvFailed(workflow_data) || protNormRuvPendingForDa(workflow_data)) &&
+        protDaNotNormalised(workflow_data$state_manager)) {
+      shiny::showNotification(protDaNotNormalisedText(), id = "da_refused", type = "error", duration = NULL)
+      return(invisible(NULL))
+    }
+
     # KIT-306 (VAL-498): a failed RUV covariates request (DIA with limpa) closes the analysis until RUV is computed or skipped.
     refuse <- function(text, duration) {
-      shiny::showNotification(text, type = "error", duration = duration)
+      shiny::showNotification(text, id = "da_refused", type = "error", duration = duration)
       noteDaRunRefusal(da_data, workflow_data, text)
       invisible(NULL)
     }
@@ -61,6 +75,11 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
 
     # KIT-345 (P02, VAL-832): a RUV design is selected and the current data has no RUV-III result.
     if (protNormRuvPendingForDa(workflow_data)) return(refuse(protNormRuvPendingText(), NULL))
+
+    if (protDaCorrelationPending(workflow_data$state_manager)) {
+      logger::log_warn("A differential analysis was refused: the correlation filter was neither applied nor skipped")
+      return(refuse(protDaCorrelationPendingText(), NULL))
+    }
 
     if (is.null(da_data$current_s4_object)) return(refuse("Error in DA analysis: no filtered protein data is loaded.", 10))
 
@@ -93,10 +112,13 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
           # KIT-112 F112-02: before the request half, which may commit the DA arguments (moving the head), a click while
           # the contrasts or the publication run is refused, and a publication waiting for its retry is retried without
           # recomputing the contrasts.
-          running <- if (!is.null(shiny::isolate(managed_step$active()))) "DA publication" else
-            if (!is.null(shiny::isolate(runner$step$active()))) "proteomics step"
-          if (!is.null(running)) {
-            shiny::showNotification(paste("A", running, "action is already running"), type = "warning")
+          texts <- workflowBusyTexts()
+          busy <- shiny::isolate(workflowDaBusyText(workflowSessionRunningStep(session))) %||%
+            if (!is.null(shiny::isolate(managed_step$active()))) texts$da else
+              if (!is.null(shiny::isolate(runner$step$active()))) texts$step
+          if (!is.null(busy)) {
+            logger::log_warn(paste("A differential analysis was refused while a step was running:", busy))
+            shiny::showNotification(busy, id = "da_refused", type = "warning", duration = NULL)
             shiny::removeNotification("da_working")
             return(invisible(NULL))
           }
@@ -139,6 +161,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
             # The runner calls `done` outside the owner's scope.
             done = function() withDIAStateScope(manager, function() {
               entry$accept(manager, request$manifest, results)
+              recordFittedDaFormula(workflow_data, experiment_paths$source_dir, settings$formula_string)
               shiny::removeNotification("da_working")
               # KIT-243 (S2 (b)): the earlier files under this DA's names removed at the accept, so a worker-side
               # publication failure (which never reaches `publishWorkflowDaResult`) leaves none; the marker refuses Copy.
@@ -159,6 +182,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
         }
         manifest <- runDIAReferenceDaAnalysis(settings, da_data, workflow_data, experiment_paths,
           contrasts, annotations, publish = !managed)
+        recordFittedDaFormula(workflow_data, experiment_paths$source_dir, settings$formula_string)
         if (managed) {
           shiny::removeNotification("da_working")
           publication()

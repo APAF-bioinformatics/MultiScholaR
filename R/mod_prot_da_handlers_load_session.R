@@ -9,7 +9,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
     session_chooser <- registerChooserFilePath(input, session, "session_archive", "session_archive_typed",
       chooserDefaultVolumes, c("tar", "rds"))
   }
-  shiny::observeEvent(input$load_filtered_session, {
+  # G2-06: with differential results on the page the load is asked about first, as for the other omics.
+  load_session <- function() {
     # KIT-380: the box's text is read when the button is clicked; a refused text loads nothing.
     if (!is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
     withDIAStateScope(getDIAActiveManager(), function() {
@@ -145,7 +146,10 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # Extract formula from S4 object
           if (!is.null(session_data$current_s4_object) && "deAnalysisParameters" %in% names(loaded_args)) {
             if ("formula_string" %in% names(loaded_args$deAnalysisParameters)) {
-              formula_from_s4 <- loaded_args$deAnalysisParameters$formula_string
+              formula_from_s4 <- reopenedDaFormula(
+                loaded_args$daAnalysisUI$formula_string %||% loaded_args$deAnalysisParameters$formula_string,
+                latest_session_file, source_dir)
+              workflow_data$config_list <- setOmicsDesignFormula(workflow_data$config_list, formula_from_s4)
               da_data$formula_from_s4 <- formula_from_s4
 
               # Update UI with formula from S4
@@ -321,6 +325,12 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
               workflow_data$da_analysis_results_list <- NULL
             }
           }
+          # G2-06: a session that holds no differential results leaves none of the replaced analysis's on the page.
+          if (is.null(manager$.context$snapshot$da_results)) {
+            da_data$da_results_list <- NULL
+            da_data$analysis_complete <- FALSE
+            workflow_data$da_analysis_results_list <- NULL
+          }
           setDaRunState(da_data, "refusal", NULL)
           workflow_data$state_update_trigger <- Sys.time()
         })
@@ -335,6 +345,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S")
         )
 
+        markSessionExported(workflow_data) # the loaded work is the file's
         shiny::showNotification(
           summary_msg,
           type = "message",
@@ -350,12 +361,36 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         logger::log_error(error_msg)
 
         shiny::showNotification(
-          error_msg,
+          paste("The saved session could not be loaded.", e$message),
           type = "error",
           duration = 10
         )
       }
     )
     })
+  }
+  # The file the load would read: the chosen one, else the project's latest export.
+  chosen_file <- function() {
+    selected <- if (!is.null(session_chooser)) session_chooser$path() else input$session_archive_standard$datapath
+    if (!is.null(selected)) return(selected)
+    pointer <- file.path(experiment_paths$source_dir, "filtered_session_latest.json")
+    if (file.exists(pointer)) pointer else file.path(experiment_paths$source_dir, "filtered_session_data_latest.rds")
+  }
+  shiny::observeEvent(input$load_filtered_session, {
+    if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
+    if (!is.null(session_chooser) && !isTRUE(session_chooser$sync())) return(invisible(NULL))
+    source_dir <- experiment_paths$source_dir
+    origin <- if (length(source_dir)) sessionOriginQuestion(chosen_file(), sessionProjectName(source_dir), source_dir)
+    replaces <- !is.null(da_data$da_results_list)
+    if (!replaces && is.null(origin)) return(load_session())
+    shiny::showModal(daSessionReplaceModal(session$ns, paste(c(origin, if (replaces) paste(
+      "Loading the saved data replaces the analysis that is open.",
+      "Differential results that the saved data does not hold are cleared from this page; the files already saved in the",
+      "project folder stay."), "Load it?"), collapse = " ")))
+  })
+  shiny::observeEvent(input$confirm_load_session, {
+    shiny::removeModal()
+    if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
+    load_session()
   })
 }

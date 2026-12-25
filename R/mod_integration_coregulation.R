@@ -676,15 +676,20 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             usable(current) && isTRUE(current$settings$filter$available)
         })
         shiny::observe({
+            # Read so that the state is sent again once the controls are drawn: a message sent before that is lost.
+            input$factor
+            input$top_n
             # The module's own N refusal keeps the controls as they were, so the number can be corrected.
             if (inherits(result(), "integration_coregulation_top_n")) return()
             toggle("factor", filter_available())
             toggle("top_n", filter_available())
         })
         output$filter_note <- shiny::renderUI({
+            # Audit M3: the factor filter reads the trained model; a model of an earlier table is said to be one.
+            stale <- if (!is.null(workflow_data$integration_model)) integrationStaleModelUi(workflow_data, texts)
             current <- result()
-            if (!usable(current) || isTRUE(current$settings$filter$available)) return(NULL)
-            shiny::p(sprintf(texts[["cor_view_factor_unavailable"]], current$settings$filter$reason))
+            if (!usable(current) || isTRUE(current$settings$filter$available)) return(stale)
+            shiny::tagList(stale, shiny::p(sprintf(texts[["cor_view_factor_unavailable"]], current$settings$filter$reason)))
         })
 
         view_layout <- shiny::reactive({
@@ -831,6 +836,12 @@ mod_integration_coregulation_server <- function(id, workflow_data, paths, texts 
             if (!usable(current)) return()
             workflow_data$integration_coregulation <- list(comparison = current$settings$comparison$rna_id,
                 alpha = current$settings$alpha, colour_limit = current$settings$colour_limit)
+            # UX review G3-33: the step is done once its grid can be drawn.
+            status <- shiny::isolate(workflow_data$tab_status)
+            if (!identical(status$integration_coregulation, "complete")) {
+                status$integration_coregulation <- "complete"
+                workflow_data$tab_status <- status
+            }
         })
         list(result = result, layout = view_layout, table = table_data, comparisons = comparisons, shown = shown_ids,
             selected = selected, selected_row = selected_row, matched = matched, marks = marks)

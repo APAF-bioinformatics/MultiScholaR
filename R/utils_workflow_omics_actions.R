@@ -42,6 +42,13 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
     # GUI audit A111-01: actions given as a function are resolved when they start, not when they are queued, so a click
     # that waited reads what the action before it left (in process the click is handled after that run).
     resolve <- function(actions) if (is.function(actions)) actions() else actions
+    is_picture <- function(waiting) isTRUE(attr(waiting$actions, "workflow_picture"))
+    # The queue is a plain list, so a saving step that starts to wait is announced to what reads the running step.
+    enqueue <- function(waiting) {
+        run$queued <- c(run$queued, waiting)
+        changed <- session$userData$workflow_steps_changed
+        if (!is_picture(waiting[[1L]]) && is.function(changed)) changed(shiny::isolate(changed()) + 1L)
+    }
     advance <- function() {
         queued <- run$queued
         if (!length(queued) || !is.null(shiny::isolate(step$active()))) return(invisible(NULL))
@@ -64,6 +71,9 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
                 }
                 queued <- run$queued
                 run$queued <- NULL
+                # Its own notice: a refusal is taken away once no step runs, and this is said when the step has just ended.
+                if (any(!vapply(queued, is_picture, logical(1)))) shiny::showNotification(workflowDroppedText(),
+                    id = "workflow_step_dropped", type = "warning", duration = NULL)
                 if (is.function(run$failed)) run$failed(error)
                 # KIT-082: what was waiting is dropped and told, so that a display does not wait for ever. The failure is not
                 # theirs, so a display asks again (`dropped`).
@@ -84,16 +94,17 @@ installWorkflowOmicsActions <- function(session, workflow_data, omic_type, exper
             # actions are that retry, and the first request's callbacks finish it. Anything else waits its turn.
             operations <- function(list) vapply(list, function(action) action$operation, character(1))
             resolved <- resolve(actions)
-            if (length(resolved) && !identical(operations(resolved), operations(run$actions))) run$queued <- c(run$queued, waiting)
+            if (length(resolved) && !identical(operations(resolved), operations(run$actions))) enqueue(waiting)
             return(start())
         }
         # The tab's button can be pressed while another tab's action runs (the pre-normalisation figures, opening the tab).
         if (!is.null(shiny::isolate(step$active()))) {
-            run$queued <- c(run$queued, waiting)
+            enqueue(waiting)
             return(invisible(NULL))
         }
         begin(resolve(actions), done, failed, dropped)
     }
+    step$queued_saves <- function() any(!vapply(run$queued, is_picture, logical(1)))
     #' A failed publication waiting for its retry.
     runner$retrying <- function() !is.null(shiny::isolate(step$pending())) && length(run$actions) > 0L
     runner$progress <- function(message) {
@@ -139,7 +150,8 @@ workflowOmicsDisplay <- function(runner, key, operation, parameters, read = func
         runner$requested <- setdiff(runner$requested, key)
         runner$displays[[".asked"]] <- (runner$displays[[".asked"]] %||% 0L) + 1L
     })
-    shiny::isolate(runner$run(list(omicsManagedProduct(operation, parameters, function(result) runner$displays[[key]] <- read(result))),
+    shiny::isolate(runner$run(workflowPictureActions(list(omicsManagedProduct(operation, parameters,
+        function(result) runner$displays[[key]] <- read(result)))),
         failed = function(error) {
             runner$failures[[key]] <- conditionMessage(error)
             again()
@@ -170,9 +182,114 @@ workflowOmicsVolcanoPageFactory <- function(binding, runner, manager) {
         if (is.null(entry)) return(shiny::div(class = "alert alert-info", style = "margin: 20px;", "Preparing the interactive plot..."))
         if (!is.null(entry$message)) stop(entry$message, call. = FALSE)
         if (isTRUE(entry$unavailable)) return(NULL)
-        shiny::tags$iframe(srcdoc = rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, entry$page)$bytes),
+        shiny::tags$iframe(srcdoc = daVolcanoPageDocument(rawToChar(hydrateSavedWorkflowEntity(manager$.context$store, entry$page)$bytes)),
             style = "width:100%;height:820px;border:0;", title = paste("Interactive volcano", selected_contrast))
     }
+}
+
+#' The texts said while a managed step holds the application (DRAFT wording for the owner): a press would be refused.
+#' @noRd
+workflowBusyTexts <- function() list(
+    figures = paste("The Normalization tab is still making its figures. This can take a minute or more. You can run the",
+        "differential analysis when they have finished."),
+    da = "The differential analysis is already running. Its result will appear on this page.",
+    step = "Another step is still running. You can run the differential analysis when it has finished.",
+    press = "Another step is still running, so nothing was done. Press the button again when it has finished.",
+    same = "This step is already running. Its result will appear when it has finished.")
+
+#' The managed step running on this session, of any tab and any omic, or NULL. Every step registers itself
+#' (`installWorkflowManagedStep`); read in a reactive context, the caller follows each step's start and end.
+#' @return `list(label, operation)` or NULL.
+#' @noRd
+workflowSessionRunningStep <- function(session) {
+    data <- if (!is.null(session) && is.environment(session$userData)) session$userData
+    if (is.null(data$workflow_steps_changed)) return(NULL)
+    data$workflow_steps_changed()
+    quiet <- NULL
+    for (step in data$workflow_steps) {
+        action <- step$active()
+        if (is.null(action)) next
+        running <- list(label = step$label, operation = action$operation)
+        if (!workflowManagedQuietStale(running$operation %||% "")) return(running)
+        # A step that saves and waits behind a picture holds the application as if it were running.
+        if (is.function(step$queued_saves) && step$queued_saves()) return(list(label = step$label, operation = "queued"))
+        quiet <- quiet %||% running
+    }
+    quiet
+}
+
+#' The server's half of the greyed buttons (`registerOmicCommitButtonState`): a press that would change the data, the
+#' project or the session while a managed step runs, made before the page greyed the button or on a button that is not
+#' greyed, is told so and must change nothing. A `workflowManagedQuietStale` step does not refuse it.
+#' A step that saves and is queued behind a quiet one refuses too (`workflowSessionRunningStep`).
+#' @param session The session.
+#' @param any_step Whether a quiet step refuses too (loading a session replaces what every step reads).
+#' @param own A pattern of the pressed button's own operations: its second press is told that it is already running.
+#' @return TRUE when the press is refused.
+#' @noRd
+workflowPressRefused <- function(session = shiny::getDefaultReactiveDomain(), any_step = FALSE, own = NULL) {
+    running <- shiny::isolate(workflowSessionRunningStep(session))
+    if (is.null(running) || (!any_step && workflowManagedQuietStale(running$operation %||% ""))) return(FALSE)
+    text <- if (!is.null(own) && grepl(own, running$operation %||% "")) workflowBusyTexts()$same else
+        workflowPressRefusalText(workflowStepName(running))
+    workflowShowRefusal(text)
+    TRUE
+}
+
+#' The name of the running step for a message: an omic's runner has one label for all its steps, so the operation names it.
+#' @noRd
+workflowStepName <- function(running) {
+    label <- running$label
+    operation <- as.character(running$operation %||% "")
+    if (!length(label) || !grepl("^(proteomics|lipidomics|metabolomics|transcriptomics|integration) step$", label)) return(label)
+    names <- c("figures|composite_figure|final_pca|diagnostics|metrics" = "figure drawing", "(^|[_-])da([_-]|$)" = "differential analysis",
+        "pearson|correlation" = "correlation filter", "ruv_covariates" = "RUV-III covariates step",
+        "_export" = "export", "normali[sz]|log2|itsd|tmm" = "normalisation", "ruv" = "RUV step",
+        "duplicate" = "duplicate removal", "filter" = "filter")
+    found <- names[vapply(names(names), grepl, logical(1), x = operation)]
+    if (!length(found)) return(label)
+    sub("step$", found[[1L]], label)
+}
+
+#' The refusal of a press, naming the step waited for by its label.
+#' @noRd
+workflowPressRefusalText <- function(label) {
+    if (!length(label) || !nzchar(label[[1L]])) return(workflowBusyTexts()$press)
+    sprintf("The %s is still running, so nothing was done. Press the button again when it has finished.", label[[1L]])
+}
+
+#' A refusal stays on screen until it is closed, and a repeated one replaces it.
+#' @noRd
+workflowShowRefusal <- function(text) {
+    workflowNoteRefusal(shiny::getDefaultReactiveDomain())
+    shiny::showNotification(text, id = "workflow_press_refused", type = "warning", duration = NULL)
+}
+
+#' Remembers that a refusal is on screen, so that only then is one taken away.
+#' @noRd
+workflowNoteRefusal <- function(session) {
+    if (!is.null(session) && is.environment(session$userData)) session$userData$workflow_refusal_shown <- TRUE
+}
+
+#' Said when a queued step is dropped because the one before it failed.
+#' @noRd
+workflowDroppedText <- function() {
+    paste("A step that was waiting did not run, because the step before it did not finish. Press its button again.")
+}
+
+#' Marks actions that only draw: they save nothing, so their wait in the queue refuses no press.
+#' @noRd
+workflowPictureActions <- function(actions) structure(actions, workflow_picture = TRUE)
+
+#' Why the differential analysis cannot be run while `running` (`workflowSessionRunningStep`) holds the application.
+#' @noRd
+workflowDaBusyText <- function(running) {
+    if (is.null(running)) return(NULL)
+    texts <- workflowBusyTexts()
+    operation <- as.character(running$operation %||% "")
+    if (identical(running$label, "DA publication") || grepl("(^|[_-])(da|DA)([_-]|$)", operation)) return(texts$da)
+    if (identical(operation, "normalization-qc-figures") || workflowManagedQuietStale(operation)) return(texts$figures)
+    texts$step
 }
 
 #' The omic's runner on the current session, or NULL when the tab runs in process.
@@ -335,6 +452,46 @@ omicsLog2ReportResult <- function(value, normMethod, addLog, warn) {
     invisible(TRUE)
 }
 
+#' The internal-standard counts per assay as the saved parameters and the report say them (G1-16); NULL for a step that
+#' recorded no per-assay outcome.
+#' @param applied_per_assay,counts_per_assay The step's per-assay fields.
+#' @noRd
+omicsItsdUsedPerAssayText <- function(applied_per_assay, counts_per_assay) {
+    if (!length(applied_per_assay)) return(NULL)
+    paste(vapply(names(applied_per_assay), function(assay) {
+        if (!isTRUE(applied_per_assay[[assay]])) return(sprintf("%s 0 (internal-standard normalisation was not applied)", assay))
+        sprintf("%s %d", assay, as.integer(counts_per_assay[[assay]] %||% 0L))
+    }, character(1)), collapse = "; ")
+}
+
+#' What the normalisation page says, and keeps saying, about the internal standards of the last run (G1-16; DRAFT
+#' wording): one line per assay, and with method None a line per assay that had no standard.
+#' @param itsd The step's `itsd` result element. @param norm_method The run's between-sample method.
+#' @noRd
+omicsItsdPageLines <- function(itsd, norm_method) {
+    assays <- names(itsd$applied_per_assay)
+    applied <- vapply(assays, function(assay) isTRUE(itsd$applied_per_assay[[assay]]), logical(1))
+    lines <- vapply(assays, function(assay) {
+        if (!applied[[assay]]) {
+            return(sprintf("%s: 0 internal standards used. Internal-standard normalisation was not applied to this assay.", assay))
+        }
+        count <- as.integer(itsd$counts_per_assay[[assay]] %||% 0L)
+        rows <- itsd$rows_used[[assay]]
+        words <- if (length(rows$identifier)) omicsItsdRowWords(rows, itsd$id_column)
+        if (count == 1L) {
+            return(sprintf(paste("%s: every sample was scaled to a single internal standard%s, which was then removed from",
+                "the data."), assay, if (length(words)) paste0(", ", words[[1L]]) else ""))
+        }
+        sprintf("%s: %d internal standards used, then removed from the data%s.", assay, count,
+            if (length(words)) paste0(": ", paste(words, collapse = "; ")) else "")
+    }, character(1))
+    if (identical(norm_method, "none") && any(!applied)) {
+        lines <- c(lines, sprintf(paste("%s had no internal standard, so with None its samples are not made comparable.",
+            "Choose Cyclic Loess or Quantile, or tick its standards in 'ITSD Selection', then run again."), assays[!applied]))
+    }
+    unname(lines)
+}
+
 #' What the ITSD step reports after it ran (KIT-242, VAL-242 OD-2 (b), OD-3 (d)), in process and on the worker: one log
 #' line with the count of standards used per assay (0 shown), and, for an assay not normalised to standards or a sample
 #' without standard signal, a log line each and one notification of type "warning". A result made before KIT-242 holds
@@ -359,6 +516,7 @@ omicsItsdReportResult <- function(value, addLog, warn) {
             paste(itsd$columns %||% character(), collapse = "', '")),
         no_pattern_column = "the import named no annotation column in which to look for internal standards",
         no_standard_selected = "no internal standard was selected for it in the ITSD selection table",
+        no_import_pattern = "the import gave no pattern to recognise internal standards by",
         reason)
     notes <- c(
         vapply(names(itsd$not_applied_reason_per_assay), function(assay) sprintf(paste("Internal-standard normalisation was not",
@@ -433,6 +591,7 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
         actions <- c(actions, list(omicsManagedCommit(omicsItsdNormalisationStep(binding, settings$itsd_aggregation, settings$itsd_feature_ids), config,
             function(result) {
                 normData$post_itsd_obj <- result$stateReference
+                normData$itsd_outcome <- list(itsd = result$value$itsd, method = settings$norm_method)
                 addLog("ITSD normalization complete")
                 # KIT-242: standards used per assay, and any assay or sample not normalised to standards; KIT-260: the rows
                 # used, named per assay in the log, and their counts in one notification.
@@ -629,6 +788,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
             current <- NULL
             itsd_run <- runWorkflowOmicsReferenceItsdNormalisation(binding, manager, settings$itsd_aggregation, feature_ids, config)
             normData$post_itsd_obj <- itsd_run$reference
+            normData$itsd_outcome <- list(itsd = itsd_run$value$itsd, method = settings$norm_method)
             addLog("ITSD normalization complete")
             # KIT-242: standards used per assay, and any assay or sample not normalised to standards; KIT-260: the rows used,
             # named per assay in the log, and their counts in one notification.
@@ -802,12 +962,13 @@ runWorkflowOmicsManagedDa <- function(binding, runner, manager, source, settings
 #' The tab's report of a worker's DA export, in the words of the in-process write (`list(status, success, message)`).
 #' @noRd
 reportWorkflowOmicsDaExport <- function(export, notify = shiny::showNotification, logInfo = logger::log_info, logWarn = logger::log_warn,
-    heatmaps = TRUE) {
+    heatmaps = TRUE, heatmaps_missing = FALSE) {
     if (isTRUE(export$success)) {
         logInfo("   All DA results written to disk successfully")
         # M03: lipidomics and metabolomics write their heatmaps with the results; transcriptomics does not (draft wording).
         notify(if (isTRUE(heatmaps)) "DA results saved to disk (tables, volcano plots, heatmaps)" else
             "DA results saved to disk (tables and volcano plots)", type = "message", duration = 5)
+        if (isTRUE(heatmaps_missing)) notify("No heatmap was saved: nothing passes the threshold, or it could not be drawn. The log gives the reason.", id = "da_heatmap_missing", type = "warning", duration = NULL)
         return(list(status = "completed", success = TRUE))
     }
     message <- export$message %||% "the export reported no success"

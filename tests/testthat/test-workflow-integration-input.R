@@ -794,3 +794,19 @@ test_that("KIT-061 (D2): the normalisation tab's S4 compatibility download no lo
     # integration/ holds only the integration input.
     expect_identical(list.files(paths$integration_dir, all.files = TRUE, no.. = TRUE), character())
 })
+
+test_that("UX G1-30: the proteomics input names the sample it left out because of its sample type", {
+    root <- withr::local_tempdir()
+    manager <- integrationProteinOwner(root, "LFQ")
+    withr::defer(closeDIAStateAdapter(manager))
+    protein <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    runs <- as.character(protein@design_matrix$Run)
+    protein@design_matrix$sample_role <- ifelse(runs == runs[[1L]], "qc", "sample")
+    manager$saveState("normalized", protein, list(norm_method = "cyclicloess", ruv_mode = "skip", ruv_applied = FALSE),
+        "skipped")
+    manager$saveState("correlation_filtered", protein, list(min_pearson_correlation_threshold = 0.5), "correlation")
+    input <- readIntegrationInput(integrationSummarySave(manager, root)$dir)
+    expect_false(runs[[1L]] %in% input$samples$Run)
+    left <- input$manifest$left_out_samples
+    expect_identical(vapply(left, function(x) paste(x$run, x$sample_type), ""), paste(runs[[1L]], "qc"))
+})

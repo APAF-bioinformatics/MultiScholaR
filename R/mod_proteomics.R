@@ -65,17 +65,21 @@ protPeptideCheckpointUi <- function(ns) {
     shiny::h4("DIA peptide checkpoints"),
     # KIT-370: Save starts hidden; the server shows it on a DIA route once the design is complete.
     shinyjs::hidden(shiny::actionButton(ns("save_peptide_checkpoint"), "Save peptide checkpoint")),
-    if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
-      shiny::tagList(
-        shinyFiles::shinyFilesButton(ns("peptide_checkpoint_file"), "Choose checkpoint",
-          "Choose a peptide checkpoint", multiple = FALSE),
-        chooserPathInput(ns, "peptide_checkpoint_typed") # KIT-380 (DRAFT)
-      )
-    } else {
-      shiny::fileInput(ns("peptide_checkpoint_upload"), "Checkpoint archive", accept = ".msdia.tar")
-    },
-    shiny::actionButton(ns("open_peptide_checkpoint"), "Open peptide checkpoint"),
-    shiny::helpText("Save the selected peptide stage and its history. Open a checkpoint to resume peptide QC."),
+    # G3-10: opening is folded, so that another route's page does not start with DIA controls.
+    shiny::tags$details(
+      shiny::tags$summary("Resume a DIA project"),
+      if (requireNamespace("shinyFiles", quietly = TRUE) && !is_test_mode()) {
+        shiny::tagList(
+          shinyFiles::shinyFilesButton(ns("peptide_checkpoint_file"), "Choose checkpoint",
+            "Choose a peptide checkpoint", multiple = FALSE),
+          chooserPathInput(ns, "peptide_checkpoint_typed") # KIT-380 (DRAFT)
+        )
+      } else {
+        shiny::fileInput(ns("peptide_checkpoint_upload"), "Checkpoint archive", accept = ".msdia.tar")
+      },
+      shiny::actionButton(ns("open_peptide_checkpoint"), "Open peptide checkpoint"),
+      shiny::helpText("Save the selected peptide stage and its history. Open a checkpoint to resume peptide QC.")
+    ),
     shiny::verbatimTextOutput(ns("peptide_checkpoint_status"))
   )
 }
@@ -125,8 +129,10 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
       "peptide_checkpoint_typed", chooserDefaultVolumes, "tar")
   }
   shiny::observeEvent(input$save_peptide_checkpoint, {
+    if (workflowPressRefused(session)) return(invisible(NULL))
     tryCatch({
       published <- saveDIAPeptideCheckpoint(workflow_data, session, experiment_paths)
+      markSessionExported(workflow_data, session) # G1-36: the checkpoint opens this work again
       checkpoint_status(paste("Checkpoint saved:", published$archive_path))
     }, error = function(error) {
       checkpoint_status(paste("Checkpoint save failed:", conditionMessage(error)))
@@ -134,6 +140,7 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
     })
   })
   shiny::observeEvent(input$open_peptide_checkpoint, {
+    if (workflowPressRefused(session, any_step = TRUE)) return(invisible(NULL))
     # KIT-380: the box's text is read when the button is clicked; a refused text opens nothing.
     if (!is.null(checkpoint_chooser) && !isTRUE(checkpoint_chooser$sync())) return(invisible(NULL))
     tryCatch({
@@ -148,6 +155,7 @@ protPeptideCheckpointServer <- function(input, output, session, context) {
       status$design_matrix <- "complete"
       status$quality_control <- "in_progress"
       workflow_data$tab_status <- status
+      markSessionExported(workflow_data, session) # the opened work is the file's
       shiny::updateTabsetPanel(session, "workflow_tabs", selected = "qc")
       checkpoint_status(paste("Checkpoint opened:", state))
     }, error = function(error) {

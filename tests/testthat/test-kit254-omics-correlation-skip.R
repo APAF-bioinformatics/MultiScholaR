@@ -513,7 +513,7 @@ for (name in names(kit254Configs)) {
 }
 
 for (name in c("lipid", "metab")) {
-    test_that(paste("KIT-254 E12:", name, "managed: an Apply queued behind a running Apply reads the run's result"), {
+    test_that(paste("KIT-254 E12:", name, "managed: an Apply pressed while an Apply runs is refused"), {
         skip_if_not(workflowOwnerCapable())
         root <- withr::local_tempdir()
         seen <- kit254Notes()
@@ -523,19 +523,16 @@ for (name in c("lipid", "metab")) {
             press("apply_correlation_filter", list(min_pearson_correlation_threshold = kit254T[[name]][["hi"]]))
             probe$held <- !is.null(shiny::isolate(probe$runner$step$active()))
             press("apply_correlation_filter", list(min_pearson_correlation_threshold = kit254T[[name]][["lo"]]))
-            probe$queued <- length(probe$inputs)
             probe$hold <- FALSE
             probe$settled <- kit254Settle(session, probe)
         })
         pairs <- kit254PairsInputs(m$fx, m$probe)
-        expect_true(isTRUE(m$probe$held) && isTRUE(m$probe$settled) && length(pairs) == 2L,
-            info = paste("E12 precondition: the first press held, the second queued", name, paste(names(m$probe$inputs), collapse = " ")))
+        expect_true(isTRUE(m$probe$held) && isTRUE(m$probe$settled),
+            info = paste("E12 precondition: the first press held", name, paste(names(m$probe$inputs), collapse = " ")))
+        # The second press changes nothing (it was queued before): one run of the filter, and the page says why.
+        expect_length(pairs, 1L)
+        expect_true(paste0("[warning] ", workflowBusyTexts()$same) %in% seen$notes, info = paste("E12 notice", name))
         kit254ExpectHead(m$fx, "_correlation_filtered", paste("E12", name))
-        final <- kit254Final(m$nd)
-        runs <- kit254Runs(m$fx)
-        kit254Line("E12", name, paste("source_is_result", identical(pairs[[2L]], final$entity_id)), paste("removed", paste(kit254Removed(runs), collapse = ",")))
-        expect_identical(pairs[[2L]], final$entity_id, info = paste("E12 source", name))
-        expect_identical(runs, kit254LoRuns[[name]], info = paste("E12 design", name))
     })
 }
 
@@ -942,3 +939,51 @@ test_that("KIT-254 E18, G13: with a merged design too, both statements and both 
     expect_true(is.character(out$value$correlation_statement), info = "E18 the correlation statement beside it")
     expect_length(out$warned, 1L)
 })
+
+# ------------------------------------------------------------------------------------------------
+# A threshold no sample reaches is refused: nothing changes, and the page says which value would work.
+# ------------------------------------------------------------------------------------------------
+
+kit254RefusalPattern <- paste0("A correlation threshold of 1 would remove all [0-9]+ samples, so nothing was changed\\. ",
+    "The highest correlation found between replicates is 0\\.[0-9]+: a threshold of 0\\.[0-9]+ or lower keeps samples\\.")
+
+for (class in c("lipid", "metab")) {
+    test_that(sprintf("a correlation threshold that would remove every sample changes nothing and says why (%s, in process)", class), {
+        seen <- kit254Notes() # also stands in for the progress bar of the run
+        ran <- kit254Ran(withr::local_tempdir(), class)
+        fx <- ran$fx
+        nd <- ran$nd
+        for (stage in c("first press", "after a filter")) {
+            if (identical(stage, "after a filter")) {
+                kit254Apply(fx, nd, threshold = kit254T[[class]][["lo"]])
+                kit254ExpectHead(fx, "_correlation_filtered", class)
+            }
+            head <- kit254Ref(fx)$entity_id
+            history <- kit254History(fx)
+            held <- shiny::isolate(list(nd$correlation_filtered_obj, nd$correlation_filtering_complete))
+            seen$notes <- character()
+            kit254Apply(fx, nd, threshold = 1)
+            expect_match(paste(seen$notes, collapse = " | "), kit254RefusalPattern, info = stage)
+            expect_identical(kit254Ref(fx)$entity_id, head, info = stage)
+            expect_identical(kit254History(fx), history, info = stage)
+            expect_identical(shiny::isolate(list(nd$correlation_filtered_obj, nd$correlation_filtering_complete)), held, info = stage)
+        }
+    })
+
+    test_that(sprintf("a correlation threshold that would remove every sample is shown on the page (%s, worker)", class), {
+        seen <- kit254Notes()
+        kept <- new.env(parent = emptyenv())
+        run <- kit254Managed(withr::local_tempdir(), class, NULL, function(session, press, probe, fx) {
+            kept$head <- getWorkflowStateReference(fx$owner)$entity_id
+            press("apply_correlation_filter", kit254Input(threshold = 1))
+            kit254Settle(session, probe)
+        })
+        expect_match(paste(seen$notes, collapse = " | "), "would remove all [0-9]+ samples, so nothing was changed")
+        # One refusal, one message: the runner's, not a second "Error: ..." from the tab.
+        errors <- grep("^\\[error\\] ", seen$notes, value = TRUE)
+        expect_length(errors, 1L)
+        expect_match(errors, "^\\[error\\] Error applying ")
+        expect_identical(getWorkflowStateReference(run$fx$owner)$entity_id, kept$head)
+        expect_false(isTRUE(run$nd$correlation_filtering_complete))
+    })
+}

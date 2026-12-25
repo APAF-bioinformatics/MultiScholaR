@@ -59,6 +59,7 @@ kit374Harness <- function(windows = TRUE, long_paths = FALSE, default_dir = NULL
     },
     setupDirectories = function(base_dir, omic_types, label = NULL, force = FALSE, reuse_existing = FALSE) {
       seen$setup_calls <- seen$setup_calls + 1L
+      dir.create(file.path(base_dir, "results", "proteomics"), recursive = TRUE, showWarnings = FALSE)
       list(proteomics = list(base_dir = file.path(base_dir, "proteomics"),
         source_dir = file.path(base_dir, "scripts", "proteomics"),
         results_dir = file.path(base_dir, "results", "proteomics")))
@@ -157,7 +158,7 @@ test_that("T2b no warning at 40 characters, with long paths on (61 and 130), or 
 
 test_that("T3 the default folder is in the profile, is created on Continue, and a long user name warns with a label hint", {
   expect_identical(setupDefaultProjectDir(windows = TRUE, home = "C:\\Users\\ab"), "C:/Users/ab/MultiScholaR")
-  expect_identical(setupDefaultProjectDir(windows = FALSE, home = "C:/Users/ab"), normalizePath("~", winslash = "/"))
+  expect_identical(setupDefaultProjectDir(windows = FALSE, home = "/home/ab"), "/home/ab/MultiScholaR") # G6-11
   expect_identical(setupDefaultProjectDir(windows = TRUE, home = ""), normalizePath("~", winslash = "/"))
 
   root <- withr::local_tempdir()
@@ -186,15 +187,17 @@ test_that("T4 a typed folder that does not exist is still refused, and a default
     kit374Start(session, file.path(root, "typed_missing"), "demo")
     kit374Click(session, 1)
     expect_identical(seen$created, character())
-    expect_match(seen$notes[[1L]]$text, "Base directory does not exist", fixed = TRUE)
-    expect_identical(seen$notes[[1L]]$type, "error")
+    # G3-31: the message stands under the folder box.
+    expect_match(as.character(output$project_dir_problem$html), "does not exist. Choose an existing folder", fixed = TRUE)
+    expect_match(as.character(output$project_dir_problem$html), "alert alert-danger", fixed = TRUE)
   }))
   seen <- kit374Harness(default_dir = default_dir, create_ok = FALSE)
   run374(testServer(app_server, {
     kit374Start(session, default_dir, "demo")
     kit374Click(session, 1)
     expect_identical(seen$created, default_dir)
-    expect_match(seen$notes[[1L]]$text, "could not be created", fixed = TRUE)
+    expect_match(as.character(output$project_dir_problem$html), "could not be created", fixed = TRUE)
+    expect_match(as.character(output$project_dir_problem$html), "alert alert-danger", fixed = TRUE)
     expect_identical(seen$setup_calls, 0L)
     expect_identical(seen$enabled, "confirm_setup")
   }))

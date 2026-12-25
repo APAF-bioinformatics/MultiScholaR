@@ -707,7 +707,7 @@ Figure 1 shows four quality-control views at three stages of processing: after l
 (left column: panels a, d, g, j), {centre_stage} (centre column: b, e, h, k) and
 after RUVIII-C correction (right column: c, f, i, l){factors_row$clause}.  
 • Principal component analysis (panels a-c): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
-• Principal component scores by group (panels d-f): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-c plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
+• Principal component scores by group (panels d-f): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-c plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and every sample's score is drawn as a point. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
 • Relative log expression (panels g-i): per-sample deviations from the protein-wise median.  
 • Pearson correlation (panels j-l): the distribution of between-sample correlations within groups.  
 
@@ -721,7 +721,7 @@ Quality Control
 
 Figure 1 shows four quality-control views at each stage of processing drawn for this analysis{factors_row$clause}. Whether RUV-III correction was applied is not recorded for this analysis.  
 • Principal component analysis: samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
-• Principal component scores by group: for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that the principal component analysis panels plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
+• Principal component scores by group: for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that the principal component analysis panels plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and every sample's score is drawn as a point. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
 • Relative log expression: per-sample deviations from the protein-wise median.  
 • Pearson correlation: the distribution of between-sample correlations within groups.  
 
@@ -736,7 +736,7 @@ Figure 1 shows four quality-control views at two stages of processing: after log
 (left column: panels a, c, e, g) and {centre_stage} (right column: b, d, f, h).
 RUV-III correction was not applied to this dataset.  
 • Principal component analysis (panels a-b): samples plotted on the first two principal components of the log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ratio of standard deviation to mean of their log2 values; coloured by experimental group.  
-• Principal component scores by group (panels c-d): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-b plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and scores beyond them are drawn as points. The notch spans the median plus and minus 1.58 times the interquartile range divided by the square root of the number of samples in the group: as a rough guide, two groups whose notches do not overlap have medians that differ at about the 5% level (McGill, Tukey and Larsen, 1978). With fewer than about ten samples in a group the notch extends beyond the box and should not be read. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
+• Principal component scores by group (panels c-d): for each experimental group, a box plot of the samples' scores on principal component 1 (upper plot) and principal component 2 (lower plot), the same scores that panels a-b plot as points. The line in each box is the median, the box spans the first to the third quartile, the whiskers reach the most extreme scores within 1.5 times the interquartile range of the box, and every sample's score is drawn as a point. Each stage is a separate analysis, so the scores of different panels are not on a common scale and their signs are arbitrary.  
 • Relative log expression (panels e-f): per-sample deviations from the protein-wise median.  
 • Pearson correlation (panels g-h): the distribution of between-sample correlations within groups.  
 
@@ -1608,6 +1608,19 @@ results_data <- tryCatch({
 `r results_data$content$sample_details`
 
 # Method Details
+
+```{r left-out-sample-types, echo = FALSE, results = "asis"}
+# VAL-1257: what pooled and QC samples are left out of, as study_parameters.txt says it; nothing without marked samples.
+sample_type_file <- file.path(report_source_dir, "study_parameters.txt")
+sample_type_lines <- if (file.exists(sample_type_file)) readLines(sample_type_file, warn = FALSE) else character()
+sample_type_start <- match("Sample types:", sample_type_lines)
+if (!is.na(sample_type_start)) {
+    sample_type_block <- sample_type_lines[-seq_len(sample_type_start + 1L)]
+    sample_type_end <- which(!nzchar(sample_type_block))
+    if (length(sample_type_end)) sample_type_block <- sample_type_block[seq_len(sample_type_end[[1L]] - 1L)]
+    cat(paste(sample_type_block, collapse = " "), "\n\n")
+}
+```
 
 `r results_data$content$method_details`
 

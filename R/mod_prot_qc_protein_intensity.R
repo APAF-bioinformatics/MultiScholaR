@@ -67,9 +67,12 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
               width = "100%"
             ),
             shiny::helpText("Minimum groups that must meet the replicate threshold (default: 2)"),
+            shiny::helpText("The last QC step, Protein Replicate Filter, uses this number too: it keeps a protein only if it has at least 2 values in each of this many groups."),
+            shiny::helpText("Samples marked as pooled or QC on the Design page are not counted here and are not in the differential analysis. Blank and empty samples are removed when the design is saved. Reference samples count as ordinary samples."),
             # KIT-280 (VAL-354, VAL-365): drafts for the owner's wording pass.
             shiny::helpText("A value at or below the percentile below counts as present: only an absent value counts as missing."),
             shiny::helpText(PROTEIN_DIA_PEPTIDE_FILTER_SENTENCE),
+            shiny::helpText(PROTEIN_DIA_ONE_GROUP_SENTENCE),
             
             shiny::hr(),
             
@@ -94,7 +97,7 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
             width = "100%"
           ),
           shiny::helpText(paste("Values at or below this percentile of all values are marked in the results table;",
-            "marking does not remove proteins. The figure quoted with the flag was measured at 1 %.")),
+            "marking does not remove proteins. Treat a significant result that rests on a marked value with caution.")),
           
           shiny::hr(),
           shiny::div(

@@ -130,7 +130,8 @@ setMethod(
                         shape_variable = shape_variable,
                         label_column = label_column,
                         title = assay_title,
-                        geom.text.size = font_size
+                        geom.text.size = font_size,
+                        values_scale = pcaScaleFromRecord(theObject@args$log_transformed)
                     )
                 },
                 error = function(e) {
@@ -453,7 +454,8 @@ setMethod(
                 {
                     # Create PC1 boxplot
                     pc1_box <- ggplot(pca_data_for_plot, aes(x = !!rlang::sym(grouping_variable), y = PC1, fill = !!rlang::sym(grouping_variable))) +
-                        geom_boxplot(notch = TRUE) +
+                        geom_boxplot(notch = FALSE, outlier.shape = NA) +
+                        geom_point(position = ggplot2::position_jitter(width = 0.2, height = 0, seed = 1L)) +
                         theme_bw() +
                         labs(
                             title = paste(title, "-", assay_name),
@@ -473,7 +475,8 @@ setMethod(
 
                     # Create PC2 boxplot
                     pc2_box <- ggplot(pca_data_for_plot, aes(x = !!rlang::sym(grouping_variable), y = PC2, fill = !!rlang::sym(grouping_variable))) +
-                        geom_boxplot(notch = TRUE) +
+                        geom_boxplot(notch = FALSE, outlier.shape = NA) +
+                        geom_point(position = ggplot2::position_jitter(width = 0.2, height = 0, seed = 1L)) +
                         theme_bw() +
                         labs(
                             x = "",

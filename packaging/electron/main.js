@@ -16,7 +16,7 @@ delete process.env.ELECTRON_RUN_AS_NODE;
 // folder (the application's working files) to %LOCALAPPDATA%\MultiScholaR\run\<stamp> or
 // $XDG_STATE_HOME/multischolar/run/<stamp>, the last five kept.
 
-const { app, BrowserWindow, Menu, dialog, ipcMain, shell } = require('electron');
+const { app, BrowserWindow, Menu, dialog, ipcMain, nativeImage, screen, session, shell } = require('electron');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs');
 const http = require('http');
@@ -24,6 +24,8 @@ const net = require('net');
 const os = require('os');
 const path = require('path');
 const { checkChoosePathCall, dialogOptions } = require('./choose-path');
+const { spaceFreeTemp, removeFolder, noteFolder, removeNoted } = require('./temp-folder');
+const texts = require('./messages');
 
 const isWindows = process.platform === 'win32';
 const resources = app.isPackaged ? process.resourcesPath : __dirname;
@@ -32,6 +34,7 @@ const entryScript = path.join(resources, 'entry.R');
 const stamp = readJson(path.join(resources, 'VERSION.json')) || { release: app.getVersion() };
 const startedAt = new Date().toISOString().replace(/[:.]/g, '-');
 const KEEP_RUN_FOLDERS = 5;
+const KEEP_LOG_STARTS = 20; // G6-12
 
 // Lifecycle-test hooks, set only by packaging/electron/lifecycle-test.js: an event log to append
 // to, and a file whose appearance closes the window (the same path as the user closing it).
@@ -49,6 +52,7 @@ if (testLog) app.disableHardwareAcceleration(); // the runners have no GPU
 let shellLog = null;
 let rProcess = null;
 let rExited = false;
+let madeTempFolder = null; // a temporary folder made for R (temp-folder.js), removed on quit
 // The Linux launcher (packaging/linux/Rscript) exits 69 when the host has no /usr/bin/which (decision M25).
 let rExitCode = null;
 const MISSING_WHICH = 'MultiScholaR needs the program "which" (/usr/bin/which), which this computer does not have. '
@@ -60,6 +64,12 @@ let launcher = { launcher: 'unknown', reason: 'R has not reported its launcher' 
 // KIT-156: set when R reports the test setting (MULTISCHOLAR_TEST_FEATURES=1, packaging/electron/entry.R).
 let testFeatures = null;
 let quitting = false;
+let answered = false; // the application has answered once
+let closeConfirmed = false; // G1-36: the window may close without a (further) question
+let closeAsking = false;
+let pageGone = false; // G6-01: the page's process died
+let relaunching = false;
+let engineStoppedShown = false;
 
 function readJson(file) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (error) { return null; }
@@ -143,6 +153,17 @@ function stateRoot() {
   return path.join(process.env.XDG_STATE_HOME || path.join(os.homedir(), '.local', 'state'), 'multischolar');
 }
 
+// The note of the temporary folders made under ProgramData (temp-folder.js), in this user's own data folder.
+const tempNote = () => path.join(app.getPath('userData'), 'temp-folders.txt');
+const QUICK = [200]; // one retry, where a removal stands between the user and the application's start
+
+// Removes what an earlier start noted and could not remove, or was killed before it could.
+function removeLeftTempFolders(pauses) {
+  try {
+    for (const folder of removeNoted(tempNote(), pauses)) recordSync('temp-folder-left', { folder });
+  } catch (error) { recordSync('temp-folder-note-failed', { message: String(error.message) }); }
+}
+
 function newRunFolder() {
   const parent = path.join(stateRoot(), 'run');
   fs.mkdirSync(parent, { recursive: true });
@@ -150,9 +171,21 @@ function newRunFolder() {
   fs.mkdirSync(folder, { recursive: true });
   const old = fs.readdirSync(parent).sort();
   for (const name of old.slice(0, Math.max(0, old.length - KEEP_RUN_FOLDERS))) {
-    try { fs.rmSync(path.join(parent, name), { recursive: true, force: true }); } catch (error) { /* in use */ }
+    removeFolder(path.join(parent, name), QUICK);
   }
   return folder;
+}
+
+// G6-12: the logs of the last starts are kept.
+function pruneLogs() {
+  const folder = app.getPath('logs');
+  const starts = [...new Set(fs.readdirSync(folder).map((name) => /^(?:shell|r)-(.+)\.log$/.exec(name))
+    .filter(Boolean).map((found) => found[1]))].sort();
+  for (const old of starts.slice(0, Math.max(0, starts.length - KEEP_LOG_STARTS))) {
+    for (const name of [`shell-${old}.log`, `r-${old}.log`]) {
+      try { fs.rmSync(path.join(folder, name), { force: true }); } catch (error) { /* in use */ }
+    }
+  }
 }
 
 // ----------------------------------------------------------- the start-up probe
@@ -242,10 +275,18 @@ function freePort() {
 }
 
 function startR(port, runFolder, probe) {
+  const env = rEnvironment(probe, runFolder);
+  // Before the log is opened: where no usable temporary folder can be had, the start stops with the reason.
+  removeLeftTempFolders(QUICK);
+  madeTempFolder = spaceFreeTemp(env, isWindows);
+  if (madeTempFolder) {
+    record('temp-folder', { folder: madeTempFolder });
+    try { noteFolder(tempNote(), madeTempFolder); } catch (error) { record('temp-folder-note-failed', { message: String(error.message) }); }
+  }
   const rscript = isWindows ? path.join(runtime, 'R', 'bin', 'Rscript.exe') : path.join(runtime, 'bin', 'Rscript');
   const rLog = fs.createWriteStream(path.join(app.getPath('logs'), `r-${startedAt}.log`), { flags: 'a' });
   rProcess = spawn(rscript, ['--vanilla', entryScript, String(port), runFolder, String(process.pid)], {
-    env: rEnvironment(probe, runFolder),
+    env,
     cwd: runFolder,
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
@@ -263,10 +304,8 @@ function startR(port, runFolder, probe) {
     if (!quitting) {
       recordSync('r-exited-unexpectedly', { code, signal, windowOpen: Boolean(mainWindow), msSinceStart: startedMs === null ? null : Date.now() - startedMs });
     }
-    if (!quitting && mainWindow) {
-      if (!testLog) dialog.showErrorBox('MultiScholaR stopped', `The analysis engine stopped (exit ${code ?? signal}). Details are in the log:\n${app.getPath('logs')}`);
-      app.quit();
-    }
+    // G6-03: before the first answer the start-up code gives the one message.
+    if (!quitting && mainWindow && answered) engineStoppedBox();
   });
   let pending = '';
   rProcess.stdout.on('data', (chunk) => {
@@ -288,6 +327,15 @@ function startR(port, runFolder, probe) {
   });
   rProcess.stderr.on('data', (chunk) => rLog.write(chunk));
   record('r-started', { pid: rProcess.pid, rscript, port, runFolder });
+}
+
+// Called once the windows are closed (and after a failed start): its pauses hold up no window.
+function removeTempFolder() {
+  if (!madeTempFolder) return;
+  const folder = madeTempFolder;
+  madeTempFolder = null;
+  if (!removeFolder(folder)) recordSync('temp-folder-left', { folder });
+  removeLeftTempFolders([]); // takes it, once gone, out of the note
 }
 
 // Stops the R process tree: Linux, the process group, then SIGKILL after 5 s; Windows,
@@ -464,8 +512,10 @@ ipcMain.handle('msr-choose-path', async (event, request) => {
       }
       chosen = answer;
     } else {
-      const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), options);
+      const start = lastFolder ? { defaultPath: lastFolder } : {};
+      const result = await dialog.showOpenDialog(BrowserWindow.fromWebContents(event.sender), { ...options, ...start });
       chosen = !result.canceled && result.filePaths.length === 1 ? result.filePaths[0] : null;
+      if (chosen) lastFolder = request.kind === 'file' ? path.dirname(chosen) : chosen;
     }
     chosen = typeof chosen === 'string' && chosen !== '' ? chosen : null;
     recordChoosePath(request.kind, chosen === null ? 'canceled' : 'chosen');
@@ -476,12 +526,268 @@ ipcMain.handle('msr-choose-path', async (event, request) => {
 });
 
 
+// ------------------------------------------------------------------- boxes
+const OPEN_LOGS = 'Open the logs folder';
+
+function logFiles() {
+  return [`shell-${startedAt}.log`, `r-${startedAt}.log`].map((name) => path.join(app.getPath('logs'), name));
+}
+
+// One box; resolves with the pressed button's label. "Open the logs folder" opens it and asks again. With the
+// lifecycle log set no box is opened (the answer is null). One box at a time (audit minor 5): a box waits until the open
+// one is answered. The open one is not taken away for a newer one: on Linux it stayed on screen under the newer one. Not
+// shown, and resolving with DROPPED: a second "stopped" box, and the closing question while the "not answering" box,
+// which offers closing itself, is open.
+const DROPPED = Symbol('dropped');
+let openBox = null; // { kind, done }
+let ending = false; // no further box once the application is ending
+
+async function askBox(box, buttons, options = {}) {
+  record('box', { title: box.title, message: box.message, buttons });
+  if (testLog) return null;
+  const { kind = 'other', ...rest } = options;
+  while (openBox) {
+    if (kind === 'stopped' && openBox.kind === 'stopped') return DROPPED;
+    if (kind === 'close' && openBox.kind === 'hang') return DROPPED;
+    await openBox.done;
+  }
+  if (ending) return DROPPED;
+  if (rest.signal && rest.signal.aborted) return null; // the page answered while this box waited
+  let finish;
+  openBox = { kind, done: new Promise((resolve) => { finish = resolve; }) };
+  try {
+    for (;;) {
+      const config = { type: 'warning', noLink: true, ...box, buttons, defaultId: 0, ...rest };
+      const result = mainWindow ? await dialog.showMessageBox(mainWindow, config) : await dialog.showMessageBox(config);
+      if (buttons[result.response] !== OPEN_LOGS) return buttons[result.response];
+      await shell.openPath(app.getPath('logs'));
+      if (config.signal && config.signal.aborted) return null;
+    }
+  } finally {
+    openBox = null;
+    finish();
+  }
+}
+
+// Audit minor 4: a termination signal (log-out, shutdown, kill) is not a person at the window, so there is no
+// question; R and its workers are stopped as on an ordinary close.
+function onTerminate() {
+  record('terminate-signal');
+  closeConfirmed = true;
+  quitting = true;
+  ending = true;
+  if (!mainWindow) {
+    app.quit();
+    return;
+  }
+  saveWindow();
+  mainWindow.destroy(); // window-all-closed stops R
+}
+
+// G6-01: restart or close. window-all-closed stops R before the application ends; the new start follows.
+function endApplication(restart) {
+  closeConfirmed = true;
+  ending = true;
+  if (restart && !relaunching) {
+    relaunching = true;
+    app.relaunch();
+  }
+  record('end', { restart });
+  if (mainWindow) mainWindow.destroy();
+  else app.quit();
+}
+
+const RESTART = 'Restart MultiScholaR';
+const CLOSE = 'Close MultiScholaR';
+
+async function engineStoppedBox() {
+  if (engineStoppedShown) return;
+  engineStoppedShown = true;
+  const choice = await askBox(texts.engineStopped(logFiles()), [RESTART, CLOSE, OPEN_LOGS],
+    { cancelId: 1, kind: 'stopped' });
+  if (choice !== DROPPED) endApplication(choice === RESTART);
+}
+
+async function pageStoppedBox() {
+  const choice = await askBox(texts.PAGE_STOPPED, [RESTART, CLOSE, OPEN_LOGS], { cancelId: 1, kind: 'stopped' });
+  if (choice !== null && choice !== DROPPED) endApplication(choice === RESTART);
+}
+
+// G6-01: a page that stops answering is noticed by asking it something small every 5 s. Chromium's own 'unresponsive'
+// needs input and was not raised in the runs. The box closes by itself when the page answers again.
+const HANG_AFTER_MS = 30000;
+
+let lastProjectDir = null; // for "Open the project folder" while the page does not answer
+
+function watchPage(contents) {
+  let waiting = null;
+  const beat = setInterval(() => {
+    if (contents.isDestroyed() || pageGone) {
+      clearInterval(beat);
+      return;
+    }
+    if (waiting) return;
+    const asked = { box: null, timer: null };
+    waiting = asked;
+    const arm = () => {
+      asked.timer = setTimeout(async () => {
+        if (waiting !== asked || pageGone) return;
+        if (closeAsking) { arm(); return; } // one question at a time
+        asked.box = new AbortController();
+        const choice = await askBox(texts.NOT_ANSWERING, ['Wait', CLOSE, RESTART], { cancelId: 0, signal: asked.box.signal,
+          kind: 'hang' });
+        if (waiting !== asked || asked.box.signal.aborted) return;
+        if (choice === CLOSE || choice === RESTART) endApplication(choice === RESTART);
+        else arm();
+      }, HANG_AFTER_MS);
+    };
+    arm();
+    const done = () => {
+      clearTimeout(asked.timer);
+      if (asked.box) asked.box.abort();
+      if (waiting === asked) waiting = null;
+    };
+    contents.executeJavaScript('(window.msrDesktop || {}).projectDir || null').then((folder) => {
+      lastProjectDir = folder;
+      done();
+    }, done);
+  }, 5000);
+}
+
+// ------------------------------------------------------------------- closing (G1-36, owner decision P-2)
+// What the page knows: window.msrDesktop is filled by the package (R/utils_desktop_shell.R): `running`, the steps in the
+// background; `unsaved`, one sentence per analysis with finished steps that were not exported; `projectDir`. A step in
+// the application's own R process shows as Shiny's busy class, read twice so that a passing update does not count.
+const PAGE_STATE = `new Promise((resolve) => {
+  const busy = () => document.documentElement.classList.contains('shiny-busy');
+  const read = (stillBusy) => {
+    const state = window.msrDesktop || {};
+    resolve({ running: stillBusy || Object.keys(state.running || {}).length > 0, unsaved: state.unsaved || [],
+      analysed: !!state.analysed,
+      projectDir: state.projectDir || null });
+  };
+  if (!busy()) read(false);
+  else setTimeout(() => read(busy()), 700);
+})`;
+
+// The page's state, or null when it does not answer within 3 s.
+function pageState() {
+  if (!mainWindow || pageGone) return Promise.resolve(null);
+  return Promise.race([
+    mainWindow.webContents.executeJavaScript(PAGE_STATE).catch(() => null),
+    new Promise((resolve) => setTimeout(() => resolve(null), 3000)),
+  ]);
+}
+
+async function confirmClose() {
+  const { dropped, state } = await texts.stateWhenFree(() => openBox, pageState);
+  if (dropped) return;
+  const question = texts.closeQuestion(state);
+  if (question !== null) {
+    const { buttons, ...box } = question;
+    record('close-question', { message: box.message });
+    const choice = await askBox(box, buttons, { type: 'question', cancelId: 0, kind: 'close' });
+    if (choice !== null && choice !== buttons[1]) return;
+  }
+  closeConfirmed = true;
+  if (!mainWindow) return;
+  if (state !== null) {
+    mainWindow.close();
+  } else {
+    saveWindow();
+    mainWindow.destroy(); // a page that does not answer cannot take part in an ordinary close
+  }
+}
+
+// The close button, Alt+F4, File > Exit or Quit and Ctrl+Q all pass here (a quit closes the windows).
+function onClose(event) {
+  if (closeConfirmed || rExited || pageGone || !origin || !mainWindow.webContents.getURL().startsWith(origin)) return;
+  event.preventDefault();
+  quitting = false;
+  if (closeAsking) return;
+  closeAsking = true;
+  confirmClose().finally(() => { closeAsking = false; });
+}
+
+// ------------------------------------------------------------------- KIT G6-06: the window's size is kept
+const windowFile = () => path.join(app.getPath('userData'), 'window.json');
+
+function windowOptions() {
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  const saved = readJson(windowFile()) || {};
+  const minWidth = Math.min(1024, area.width);
+  const minHeight = Math.min(640, area.height);
+  const size = (value, least, most, otherwise) => (Number.isInteger(value) ? Math.max(least, Math.min(value, most)) : otherwise);
+  return {
+    width: size(saved.width, minWidth, area.width, 1400),
+    height: size(saved.height, minHeight, area.height, 900),
+    minWidth,
+    minHeight,
+    maximized: saved.maximized === true,
+    lastFolder: typeof saved.lastFolder === 'string' ? saved.lastFolder : undefined,
+  };
+}
+
+let lastFolder; // G6-09: where the system's file window starts
+
+function saveWindow() {
+  if (!mainWindow) return;
+  const { width, height } = mainWindow.getNormalBounds();
+  try {
+    fs.writeFileSync(windowFile(), JSON.stringify({ width, height, maximized: mainWindow.isMaximized(), lastFolder }));
+  } catch (error) { /* the size is not kept */ }
+}
+
+// ------------------------------------------------------------------- G6-09: the menu on a right click
+function contextMenu(contents, params) {
+  const items = [];
+  if (params.isEditable) items.push({ role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' });
+  else if (params.selectionText) items.push({ role: 'copy' });
+  if (params.mediaType === 'image') {
+    items.push({ label: 'Copy image', click: () => contents.copyImageAt(params.x, params.y) },
+      { label: 'Save image', click: () => contents.downloadURL(params.srcURL) });
+  }
+  if (items.length > 0) Menu.buildFromTemplate(items).popup({ window: mainWindow });
+}
+
+// ------------------------------------------------------------------- G6-08: downloads
+function watchDownload(item) {
+  item.setSaveDialogOptions({ title: `Save ${item.getFilename()}`, defaultPath: path.join(app.getPath('downloads'), item.getFilename()) });
+  item.once('done', async (event, state) => {
+    record('download-done', { state });
+    if (state === 'completed') {
+      const saved = item.getSavePath();
+      const box = { title: 'File saved', message: `Saved: ${path.basename(saved)}` };
+      const choice = await askBox(box, ['OK', 'Show in folder'], { type: 'info', cancelId: 0 });
+      if (choice === 'Show in folder') shell.showItemInFolder(saved);
+    } else if (state === 'interrupted') {
+      await askBox({ title: 'File not saved', message: 'The file could not be saved. Check that the folder exists and the disk is not full.' }, ['OK']);
+    }
+  });
+}
+
+async function openProjectFolder() {
+  const state = await pageState();
+  let folder = state ? state.projectDir : lastProjectDir;
+  try { if (!folder || !fs.statSync(folder).isDirectory()) folder = null; } catch (error) { folder = null; }
+  record('open-project-folder', { found: Boolean(folder) });
+  if (folder) await shell.openPath(folder);
+  else {
+    const message = state ? 'No project folder has been set up yet. Start an analysis on the Home page first.'
+      : 'MultiScholaR is not answering, so the project folder is not known yet. Try again in a moment.';
+    await askBox({ title: 'No project folder', message }, ['OK'], { type: 'info' });
+  }
+}
+
 // ------------------------------------------------------------------- window
 function title() {
   const release = `MultiScholaR ${stamp.release}`;
   const base = testFeatures ? `${release} (test features on)` : release;
-  return launcher.launcher === 'in-process' ? `${base} (steps run inside the application)` : base;
+  if (launcher.launcher !== 'in-process') return base;
+  return texts.lowMemory(launcher.reason) ? `${base} (low memory)` : `${base} (steps run inside the application)`;
 }
+
+let lowMemoryShown = false;
 
 const IN_PROCESS_NOTICE = 'Steps run inside the application on this computer: memory used by a step is kept until the application is restarted. Details are in the log.';
 
@@ -490,6 +796,14 @@ function applyLauncher() {
   if (!mainWindow) return;
   mainWindow.setTitle(title());
   if (launcher.launcher !== 'in-process' || !origin || !mainWindow.webContents.getURL().startsWith(origin)) return;
+  const memory = texts.lowMemory(launcher.reason);
+  if (memory) {
+    if (lowMemoryShown) return;
+    lowMemoryShown = true;
+    record('notice-shown');
+    askBox(memory, ['OK', OPEN_LOGS], { cancelId: 0 });
+    return;
+  }
   const script = `(() => {
     if (document.getElementById('msr-launcher-notice')) return true;
     const bar = document.createElement('div');
@@ -553,7 +867,7 @@ function showAbout() {
 
 function buildMenu() {
   const template = [
-    { label: 'File', submenu: [{ role: 'quit' }] },
+    { label: 'File', submenu: [{ label: 'Open the project folder', click: openProjectFolder }, { type: 'separator' }, { role: 'quit' }] },
     { label: 'Edit', submenu: [{ role: 'undo' }, { role: 'redo' }, { type: 'separator' }, { role: 'cut' }, { role: 'copy' }, { role: 'paste' }, { role: 'selectAll' }] },
     { label: 'View', submenu: [{ role: 'resetZoom' }, { role: 'zoomIn' }, { role: 'zoomOut' }, { type: 'separator' }, { role: 'togglefullscreen' }] },
     {
@@ -585,15 +899,23 @@ const FIRST_TAB = `new Promise((resolve) => {
 })`;
 
 function createWindow() {
+  const { maximized, lastFolder: folder, ...bounds } = windowOptions();
+  lastFolder = folder;
   mainWindow = new BrowserWindow({
-    width: 1400,
-    height: 900,
+    ...bounds,
+    backgroundColor: DARK,
     title: title(),
     show: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, preload: path.join(__dirname, 'preload.js') },
   });
+  if (maximized) mainWindow.maximize();
   mainWindow.on('page-title-updated', (event) => event.preventDefault());
+  mainWindow.on('close', onClose);
+  mainWindow.on('close', (event) => { if (!event.defaultPrevented) saveWindow(); });
   const contents = mainWindow.webContents;
+  contents.on('context-menu', (event, params) => contextMenu(contents, params));
+  contents.session.on('will-download', (event, item) => watchDownload(item));
+  let watched = false;
   const external = (url) => {
     if (/^https:\/\//i.test(url)) shell.openExternal(url);
   };
@@ -609,7 +931,12 @@ function createWindow() {
   });
   contents.on('did-fail-load', (event, code, description, url) => record('did-fail-load', { code, description, url }));
   // KIT-376: a renderer that dies, and a window that stops answering and answers again.
-  contents.on('render-process-gone', (event, details) => record('render-process-gone', { startedAt, reason: details.reason, exitCode: details.exitCode }));
+  contents.on('render-process-gone', (event, details) => {
+    record('render-process-gone', { startedAt, reason: details.reason, exitCode: details.exitCode });
+    if (details.reason === 'clean-exit' || quitting) return;
+    pageGone = true;
+    pageStoppedBox();
+  });
   let lastResponseChange = Date.now();
   const responseChanged = (name) => {
     const now = Date.now();
@@ -624,6 +951,10 @@ function createWindow() {
     if (testProbeFile && url.startsWith('data:')) runDialogProbe(contents, 'waiting');
     if (!origin || !url.startsWith(origin)) return;
     applyLauncher();
+    if (!watched) {
+      watched = true;
+      watchPage(contents);
+    }
     const firstTab = await contents.executeJavaScript(FIRST_TAB).catch((error) => ({ error: String(error) }));
     record('first-tab', firstTab);
     if (testProbeFile) runDialogProbe(contents, 'app');
@@ -644,7 +975,30 @@ function createWindow() {
     }
   });
   mainWindow.on('closed', () => { mainWindow = null; });
-  const waiting = `<!doctype html><meta charset="utf-8"><title>MultiScholaR</title><body style="font:15px sans-serif;display:flex;align-items:center;justify-content:center;height:90vh;color:#444">Starting MultiScholaR ${stamp.release}&hellip;</body>`;
+  showWaitingPage();
+}
+
+// G6-04: what is shown until the application answers, in the theme last chosen.
+const DARK = '#1a1a2e';
+
+async function showWaitingPage() {
+  const window = mainWindow;
+  const chosen = await session.defaultSession.cookies.get({ name: 'msrDarkMode' }).catch(() => []);
+  const light = chosen.length > 0 && chosen[chosen.length - 1].value === 'false';
+  if (light) window.setBackgroundColor('#ecf0f5');
+  // Scaled down: the icon at full size makes the page's address too long for Chromium to load.
+  const icon = nativeImage.createFromPath(path.join(resources, 'icon.png')); // empty in an unpackaged start
+  const logo = icon.isEmpty() ? '' : `<img alt="" width="96" height="96" src="${icon.resize({ width: 192, height: 192, quality: 'best' }).toDataURL()}">`;
+  const waiting = `<!doctype html><meta charset="utf-8"><title>MultiScholaR</title><style>
+body{font:15px sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;height:90vh;margin:0;
+padding:0 24px;text-align:center;background:${light ? '#ecf0f5' : DARK};color:${light ? '#333' : '#e4e4e4'}}
+.spin{width:32px;height:32px;margin:20px;border:4px solid #8886;border-top-color:#3c8dbc;border-radius:50%;animation:turn 1s linear infinite}
+@keyframes turn{to{transform:rotate(360deg)}}
+.late{visibility:hidden;animation:show 0s 60s forwards}@keyframes show{to{visibility:visible}}
+</style><body>${logo}<div class="spin" aria-hidden="true"></div>
+<div role="status">Starting MultiScholaR ${stamp.release}. This usually takes less than 10 seconds; the first start after installing can take longer.</div>
+<p class="late" role="status">This is taking longer than usual. If nothing changes in the next few minutes, close this window and start MultiScholaR again.</p></body>`;
+  if (window.isDestroyed() || answered) return;
   mainWindow.loadURL(`data:text/html;charset=utf-8,${encodeURIComponent(waiting)}`);
 }
 
@@ -656,7 +1010,11 @@ if (!app.requestSingleInstanceLock()) {
 } else {
   app.on('second-instance', () => {
     record('second-instance');
-    if (mainWindow) {
+    // G6-12: a start while this one is closing starts again once it has ended.
+    if (quitting && !relaunching) {
+      relaunching = true;
+      app.relaunch();
+    } else if (mainWindow) {
       if (mainWindow.isMinimized()) mainWindow.restore();
       mainWindow.focus();
     }
@@ -670,11 +1028,14 @@ if (!app.requestSingleInstanceLock()) {
     quitting = true;
     record('window-closed');
     await stopR();
+    removeTempFolder();
     record('quit', { rExited });
     app.quit();
   });
 
   app.on('before-quit', () => { quitting = true; });
+  // A quit by app.quit() (the menu, a stopped engine) does not emit window-all-closed; will-quit comes on every quit.
+  app.on('will-quit', removeTempFolder);
 
   app.whenReady().then(async () => {
     fs.mkdirSync(app.getPath('logs'), { recursive: true });
@@ -687,7 +1048,10 @@ if (!app.requestSingleInstanceLock()) {
       logs: app.getPath('logs'), startedAt,
       runAsNodeVariable: RUN_AS_NODE_VARIABLE === undefined ? null : RUN_AS_NODE_VARIABLE, about: stampLines(),
     });
+    pruneLogs();
     buildMenu();
+    // Registered once Electron is ready: it replaces Chromium's handler, which would ask the closing question.
+    if (!isWindows) process.on('SIGTERM', onTerminate);
     try {
       const probe = probeLauncher();
       record('probe', probe);
@@ -698,12 +1062,17 @@ if (!app.requestSingleInstanceLock()) {
       startR(port, runFolder, probe);
       const waited = await waitForApplication(port);
       record('application-answered', { port, ms: waited });
+      answered = true;
       if (mainWindow) mainWindow.loadURL(`${origin}/`);
     } catch (error) {
       record('error', { message: String(error) });
       quitting = true;
       await stopR();
-      if (!testLog) dialog.showErrorBox('MultiScholaR could not start', `${error.message}\n\nDetails are in the log:\n${app.getPath('logs')}`);
+      let kind = 'other';
+      if (error.message === 'R exited before the application answered') kind = 'stopped';
+      else if (error.message === 'the application did not answer in time') kind = 'timeout';
+      await askBox(texts.startFailure(kind, error.message, logFiles()), ['Close', OPEN_LOGS], { type: 'error', cancelId: 0 });
+      removeTempFolder();
       app.exit(1);
     }
   });

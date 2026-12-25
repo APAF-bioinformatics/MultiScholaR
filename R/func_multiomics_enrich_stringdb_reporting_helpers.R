@@ -714,9 +714,9 @@ plotStringDbEnrichmentResults <- function(project_dirs,
       message("Saving plot to: ", output_filename, ".{png,pdf}")
       
       purrr::walk(c(".png", ".pdf"), function(ext) {
-        ggplot2::ggsave(
+        saveFigureFile(
           plot = enrichment_plot,
-          filename = paste0(output_filename, ext),
+          path = paste0(output_filename, ext),
           width = width,
           height = height,
           dpi = dpi

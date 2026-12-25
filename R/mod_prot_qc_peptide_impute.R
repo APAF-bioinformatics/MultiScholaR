@@ -34,7 +34,7 @@ mod_prot_qc_peptide_impute_ui <- function(id) {
     shiny::fluidRow(
       shiny::column(4,
         shiny::wellPanel(
-          shiny::h4("Missing Value Imputation"),
+          shiny::h4("Imputation"),
           shiny::p("Impute missing values using technical replicate averages."),
           shiny::hr(),
           

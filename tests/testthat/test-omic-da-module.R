@@ -142,7 +142,7 @@ omicDaW1UiParts <- function(ui) {
 # OMIC_DA_FROZEN_UI_START
 omicDaW1FrozenUi <- list(
     lipid = list(
-        html = "940cb684e5b57afade3e287404763d33645033d084d1e3371cb32334cb49d50e",
+        html = "b3299056d1f375e131e90ca14c1e046e003217ea3da7c962bd22e0499217f489",
         inputs = c(
             "de-da_q_val_thresh", "de-da_results_tabs", "de-da_significance_method", "de-download_da_results",
             "de-formula_string", "de-heatmap_assay", "de-heatmap_cluster_method", "de-heatmap_clustering",
@@ -177,8 +177,7 @@ omicDaW1FrozenUi <- list(
         help = c(
             "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
-            "Contrasts defined in design matrix",
-            "Load the data you exported after normalisation, to start the differential analysis."),
+            "Contrasts defined in design matrix", "Only needed to continue an analysis you saved earlier."),
         choices = list(
             `de-da_significance_method` = c("bh=Benjamini-Hochberg adjusted p-value selected", "storey=Storey q-value"),
             `de-heatmap_assay` = "Combined=Combined selected",
@@ -219,7 +218,7 @@ omicDaW1FrozenUi <- list(
             `de-table_max_rows` = "1000", `de-table_significance` = "significant",
             `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
     metab = list(
-        html = "52d197f40f0ae38f32e55e39a90dfa1f200a16363a28397f742ca420ab4bfead",
+        html = "3b1953724fe1ecd98c89722b13431f826050ebf8210551f16e03a315e62735c5",
         inputs = c(
             "de-da_q_val_thresh", "de-da_results_tabs", "de-da_significance_method", "de-download_da_results",
             "de-formula_string", "de-heatmap_assay", "de-heatmap_cluster_method", "de-heatmap_clustering",
@@ -254,8 +253,7 @@ omicDaW1FrozenUi <- list(
         help = c(
             "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
-            "Contrasts defined in design matrix",
-            "Load the data you exported after normalisation, to start the differential analysis."),
+            "Contrasts defined in design matrix", "Only needed to continue an analysis you saved earlier."),
         choices = list(
             `de-da_significance_method` = c("bh=Benjamini-Hochberg adjusted p-value selected", "storey=Storey q-value"),
             `de-heatmap_assay` = "Combined=Combined selected",
@@ -296,7 +294,7 @@ omicDaW1FrozenUi <- list(
             `de-table_max_rows` = "1000", `de-table_significance` = "significant",
             `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
     trx = list(
-        html = "fed04cf3d3c9d2a8bf9b98df1792ca92d38d0850496d4ed4f47071ba12ecd5e3",
+        html = "1b9691b1483b666542e4dae6874dce9d6a813ca8e56450b943b82103c627ea08",
         inputs = c(
             "de-da_q_val_thresh", "de-da_results_tabs", "de-da_test", "de-download_da_results",
             "de-run_da_analysis", "de-table_assay", "de-table_contrast", "de-table_max_rows",
@@ -317,6 +315,9 @@ omicDaW1FrozenUi <- list(
             `de-volcano_interactive` = "Interactive Plot (Glimma)"),
         help = c(
             "\n        Each gene's counts are compared between your groups with the test you choose (the app pre-selects one for your design and says why), and the\n        false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the\n        unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.\n        No test is applied to the size of the fold change.\n      ",
+            "edgeR quasi-likelihood F-test (pre-selected when a comparison has fewer than 20 samples in its smaller group). Models the read counts with a negative binomial distribution. Suited to studies with few samples per group. Limit: when groups are large, one sample with a very large count in a gene can produce a false result for that gene. In a first check of 100 shuffles, on a study of 100 patients (50 per group) with the group labels shuffled, this test reported at least one gene in 83 of 100 shuffles; about 5 of 100 are expected.",
+            "limma-voom (pre-selected when every comparison has 20 or more samples in its smaller group and the model has a batch or unwanted factors, or a comparison is not a plain difference between two groups). Analyses log2 counts per million and gives each observation a weight according to how precise it is expected to be. A single extreme count has less influence. Accepts the same designs as the test above. In the same first check, which used groups only and no adjustment for batch or unwanted variation, it reported at least one gene in 2 of 100 shuffles. How many true differences it finds on such data has not been measured here, and no error or detection rate was measured when batch or unwanted-variation terms are in the model.",
+            "Wilcoxon rank-sum test (pre-selected when every comparison has 20 or more samples in its smaller group, every comparison is a plain difference between two groups, and the model has no batch or unwanted factor). Compares the ranks of the normalised counts between two groups and assumes nothing about their distribution. Available for a comparison that is a plain difference between two groups (one group minus another) with at least 8 samples each (in a study with more groups, for any pair of them) and no adjustment for batch or unwanted variation, because it cannot include them. With few samples it cannot reach small p-values (with 8 per group the smallest possible p-value is about 0.0009). The fold change shown is the difference between the two groups' average log2 counts per million. In the first check on shuffled labels (groups only, no adjustment) it reported at least one gene in 2 of 100 shuffles.",
             "Contrasts defined in design matrix"),
         choices = list(
             `de-da_test` = c(
@@ -1091,7 +1092,7 @@ omicDaW1Frozen[["lipid_refusals"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1119,7 +1120,7 @@ omicDaW1Frozen[["lipid_refusals"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1135,6 +1136,7 @@ omicDaW1Frozen[["lipid_refusals"]] <- list(
         operations = NULL,
         errors = character(0)))
 
+# Re-recorded for the lipid assay check before the load (UX audit re-audit S3): a refused session changes nothing.
 omicDaW1Frozen[["lipid_mismatch"]] <- list(
     load_mismatch = list(
         outputs = c(
@@ -1144,17 +1146,15 @@ omicDaW1Frozen[["lipid_mismatch"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Data loaded. Ready to run analysis.", da_summary_stats = "<req>",
-            download_da_results = "<download>", heatmap_manual_save_warning = "<NULL>",
-            heatmap_plot = "<req>", ruv_association_warning = "<NULL>", volcano_static = "<req>"),
+            da_status = "Ready. Press 'Run Differential Abundance' to test KO_vs_WT and RES_vs_WT in LCMS_Pos and GCMS.",
+            da_summary_stats = "<req>", download_da_results = "<download>",
+            heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
+            ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[error 10 -] Error loading session: Loaded lipid session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"),
-        updates = c(
-            "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
-            "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
-            "de-table_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT"),
+            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Loaded lipid session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"),
+        updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
             normalization = "complete", differential_analysis = "pending"),
@@ -1162,16 +1162,14 @@ omicDaW1Frozen[["lipid_mismatch"]] <- list(
         states = "9e234f5c19e68c52cd7e23174fd5610877747d4c7139c973cdfd63148df840f4",
         tab = c(
             analysis_complete = "FALSE", assays_available = "<NULL>",
-            contrasts_available = "<data.frame 2x3>", current_col_clusters = "<NULL>",
+            contrasts_available = "<NULL>", current_col_clusters = "<NULL>",
             current_heatmap_plot = "<NULL>", current_row_clusters = "<NULL>",
-            current_state_name = "lipid_correlation_filtered", da_results_list = "<NULL>",
+            current_state_name = "<NULL>", da_results_list = "<NULL>",
             formula_from_s4 = "<NULL>"),
         rows = "<NULL>",
         files = c(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "5",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "7",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
             `source/lipid_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)))
@@ -1185,9 +1183,10 @@ omicDaW1Frozen[["lipid_reordered"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Data loaded. Ready to run analysis.", da_summary_stats = "<req>",
-            download_da_results = "<download>", heatmap_manual_save_warning = "<NULL>",
-            heatmap_plot = "<req>", ruv_association_warning = "<NULL>", volcano_static = "<req>"),
+            da_status = "Ready. Press 'Run Differential Abundance' to test KO_vs_WT and RES_vs_WT in LCMS_Pos and GCMS.",
+            da_summary_stats = "<req>", download_da_results = "<download>",
+            heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
+            ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
@@ -1230,7 +1229,7 @@ omicDaW1Frozen[["lipid_no_contrasts"]] <- list(
             cluster_summary = "<req>",
             contrasts_display = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab.",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1262,7 +1261,7 @@ omicDaW1Frozen[["lipid_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "Missing_vs_WT", da_residual_df_lines = "<NULL>",
             da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready: The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1296,7 +1295,7 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Ready. Press 'Run Differential Abundance' to test KO_vs_WT and RES_vs_WT in LCMS_Pos and GCMS.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1327,9 +1326,10 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Data loaded. Ready to run analysis.", da_summary_stats = "<req>",
-            download_da_results = "<download>", heatmap_manual_save_warning = "<NULL>",
-            heatmap_plot = "<req>", ruv_association_warning = "<NULL>", volcano_static = "<req>"),
+            da_status = "Ready. Press 'Run Differential Abundance' to test KO_vs_WT and RES_vs_WT in LCMS_Pos and GCMS.",
+            da_summary_stats = "<req>", download_da_results = "<download>",
+            heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
+            ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
@@ -1367,13 +1367,14 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 6bbb8c859ce9a35fe4392d0953ecac87327e15964c8294598fce284b52f4ddb3",
+            da_results_table = "<text> 7ea17ea858f9c94dcf637a426e5e108d3f7743c0bd9b905cb166129f25d21558",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total lipids: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 4\n  Down-regulated: 4\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 50 lipids, KO_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, KO_vs_WT: 2 lipids up, 2 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "generateLipidDAVolcanoStatic(selected_contrast=groupKO-groupWT, selected_assay=LCMS_Pos, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateLipidDAHeatmap(selected_contrast=groupKO-groupWT, selected_assay=LCMS_Pos, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
@@ -1384,9 +1385,9 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             "generateLipidDAVolcanoStatic(selected_contrast=groupRES-groupWT, selected_assay=GCMS, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateLipidDAHeatmap(selected_contrast=groupRES-groupWT, selected_assay=GCMS, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "generateLipidDAVolcanoStatic(selected_contrast=KO_vs_WT, selected_assay=Combined, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
-            "generateLipidDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>",
-            "generateLipidDAVolcanoStatic(selected_contrast=KO_vs_WT, selected_assay=Combined, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
+            "generateLipidDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
+            "generateLipidDAVolcanoStatic(selected_contrast=KO_vs_WT, selected_assay=LCMS_Pos, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateLipidDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
@@ -1397,7 +1398,7 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-table_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
-            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> Combined",
+            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> LCMS_Pos",
             "de-heatmap_assay: Combined|LCMS_Pos|GCMS -> Combined",
             "de-table_assay: All|LCMS_Pos|GCMS -> All"),
         tab_status = c(
@@ -1410,19 +1411,20 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             contrasts_available = "<data.frame 2x3>", current_col_clusters = "<hclust>",
             current_heatmap_plot = "<S4 Heatmap>", current_row_clusters = "<NULL>",
             current_state_name = "lipid_correlation_filtered",
-            da_results_list = "<list: contrasts_results,da_lipids_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method>",
+            da_results_list = "<list: contrasts_results,da_lipids_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column>",
             formula_from_s4 = "~ 0 + group"),
         rows = c(da_lipids_long = "24x23 276ea5100bd6ff77"),
         files = c(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "5",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "45",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "46",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/lipid-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/lipid_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/lipid_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.tsv` = "7c5d4512ed93e003a23a40f57eaeeed5ef2fa6d0d543878f367205ef95a86450",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_lipids_groupRES-groupWT_long_annot.tsv` = "e466d918f4639d78b1bc2c92a5c5bff839fcb0405f9398d982853e60cbe07d2b",
@@ -1463,13 +1465,14 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 2b2ba534d9905ad4b105ad32292aae234584d64b4e4da5805ea973da1378dabd",
+            da_results_table = "<text> 9e157007d97d07eef71959e7b4d14333b1bc83b815964b0e8cfee55e1bd8763c",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total lipids: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 lipids, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 lipids up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "generateLipidDAVolcanoStatic(selected_contrast=RES_vs_WT, selected_assay=LCMS_Pos, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateLipidDAHeatmap(selected_contrast=RES_vs_WT, selected_assay=GCMS, top_n=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=FALSE, scale_data=column, color_scheme=viridis, show_lipid_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
@@ -1484,20 +1487,20 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             contrasts_available = "<data.frame 2x3>", current_col_clusters = "<NULL>",
             current_heatmap_plot = "<S4 Heatmap>", current_row_clusters = "<NULL>",
             current_state_name = "lipid_correlation_filtered",
-            da_results_list = "<list: contrasts_results,da_lipids_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method>",
+            da_results_list = "<list: contrasts_results,da_lipids_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column>",
             formula_from_s4 = "~ 0 + group"),
         rows = "<unchanged>",
         files = c(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "5",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "46",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "47",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/lipid-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/lipid_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/lipid_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "2",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.tsv` = "7c5d4512ed93e003a23a40f57eaeeed5ef2fa6d0d543878f367205ef95a86450",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_lipids_groupRES-groupWT_long_annot.tsv` = "e466d918f4639d78b1bc2c92a5c5bff839fcb0405f9398d982853e60cbe07d2b",
@@ -1538,13 +1541,14 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 lipids):\nL_UP, L_TIED\n\nCluster 2 (1 lipids):\nL_DOWN\n\nCluster 3 (1 lipids):\nL_METALESS",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 2b2ba534d9905ad4b105ad32292aae234584d64b4e4da5805ea973da1378dabd",
+            da_results_table = "<text> 9e157007d97d07eef71959e7b4d14333b1bc83b815964b0e8cfee55e1bd8763c",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total lipids: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 lipids, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 lipids up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "generateLipidDAHeatmap(selected_contrast=RES_vs_WT, selected_assay=GCMS, top_n=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_lipid_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=k_clusters, n_clusters=3, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -1556,7 +1560,7 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             contrasts_available = "<data.frame 2x3>", current_col_clusters = "<hclust>",
             current_heatmap_plot = "<S4 Heatmap>", current_row_clusters = "1|2|1|3",
             current_state_name = "lipid_correlation_filtered",
-            da_results_list = "<list: contrasts_results,da_lipids_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method>",
+            da_results_list = "<list: contrasts_results,da_lipids_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column>",
             formula_from_s4 = "~ 0 + group"),
         rows = "<unchanged>",
         files = "<unchanged>",
@@ -1570,13 +1574,14 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 lipids):\nL_UP, L_TIED\n\nCluster 2 (1 lipids):\nL_DOWN\n\nCluster 3 (1 lipids):\nL_METALESS",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 2b2ba534d9905ad4b105ad32292aae234584d64b4e4da5805ea973da1378dabd",
+            da_results_table = "<text> 9e157007d97d07eef71959e7b4d14333b1bc83b815964b0e8cfee55e1bd8763c",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total lipids: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 lipids, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 lipids up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "generateLipidDAHeatmap(selected_contrast=RES_vs_WT, selected_assay=GCMS, top_n=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_lipid_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=height_cutoff, n_clusters=3, cut_height=5, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -1596,13 +1601,14 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 2b2ba534d9905ad4b105ad32292aae234584d64b4e4da5805ea973da1378dabd",
+            da_results_table = "<text> 9e157007d97d07eef71959e7b4d14333b1bc83b815964b0e8cfee55e1bd8763c",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total lipids: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 lipids, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 lipids up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "generateLipidDAHeatmap(selected_contrast=RES_vs_WT, selected_assay=GCMS, top_n=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_lipid_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=dynamic, n_clusters=3, cut_height=5, min_cluster_size=2) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -1614,7 +1620,7 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             contrasts_available = "<data.frame 2x3>", current_col_clusters = "<hclust>",
             current_heatmap_plot = "<S4 Heatmap>", current_row_clusters = "<NULL>",
             current_state_name = "lipid_correlation_filtered",
-            da_results_list = "<list: contrasts_results,da_lipids_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method>",
+            da_results_list = "<list: contrasts_results,da_lipids_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column>",
             formula_from_s4 = "~ 0 + group"),
         rows = "<unchanged>",
         files = "<unchanged>",
@@ -1628,13 +1634,14 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 2b2ba534d9905ad4b105ad32292aae234584d64b4e4da5805ea973da1378dabd",
+            da_results_table = "<text> 9e157007d97d07eef71959e7b4d14333b1bc83b815964b0e8cfee55e1bd8763c",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total lipids: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 lipids, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 lipids up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "save_heatmap_products(output_dir=<ROOT>/publication_graphs, file_prefix=lipid_RES_vs_WT, params_list$contrast=RES_vs_WT, params_list$top_n=20, params_list$clustering_method=average, params_list$distance_method=manhattan, params_list$cluster_rows=TRUE, params_list$cluster_cols=TRUE, params_list$scaling=column, params_list$color_scheme=viridis, params_list$tree_cut_method=dynamic, params_list$n_clusters=3, params_list$cut_height=5, params_list$min_cluster_size=2) -> <list>",
         notes = "[message 5 -] Heatmap and cluster info saved to publication_graphs/Heatmap",
         updates = character(0),
@@ -1646,14 +1653,14 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         files = c(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "5",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "46",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "47",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/lipid-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/lipid_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/lipid_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "2",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.tsv` = "7c5d4512ed93e003a23a40f57eaeeed5ef2fa6d0d543878f367205ef95a86450",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_lipids_groupRES-groupWT_long_annot.tsv` = "e466d918f4639d78b1bc2c92a5c5bff839fcb0405f9398d982853e60cbe07d2b",
@@ -1697,13 +1704,14 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 64348dc0b8e725a0acfa9693e2db2eb90f01f73608aeae6f40856298b8b153df",
+            da_results_table = "<text> ccf3f93e6fe48adf329f7ddb11deee45fd4b5ae2547561785b5b10fe3fb52778",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total lipids: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 6\n  Down-regulated: 2\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 lipids, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 lipids up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 2x8 <HEX>",
         notes = character(0),
         updates = character(0),
@@ -1723,14 +1731,15 @@ omicDaW1Frozen[["lipid_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> c14fe659224eacfa1ef51e87806e03a106b336ea541025e7f97c112f0075209e",
+            da_results_table = "<text> 598e1e6c00a50de71c21b1f42ab70b68d75f2a50cc823c89541ee4841f069757",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total lipids: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 6\n  Down-regulated: 2\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
-        calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 5x8 <HEX>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 lipids, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 lipids up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
+        calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top, caption=Showing the first 5 of 12 rows. Raise Max Rows to see more; Download All Results has every row.) -> data.frame 5x8 <HEX>",
         notes = character(0),
         updates = character(0),
         tab_status = "<unchanged>",
@@ -1754,8 +1763,9 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             da_summary_stats = "Total lipids: 0\nSignificant (adjusted p (BH) < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 lipids, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 lipids up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "DT::datatable() -> <NULL>",
         notes = character(0),
         updates = character(0),
@@ -1780,8 +1790,9 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             da_summary_stats = "Total lipids: 0\nSignificant (adjusted p (BH) < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 lipids, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 lipids up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = character(0),
         notes = character(0),
         updates = character(0),
@@ -1832,7 +1843,7 @@ omicDaW1Frozen[["lipid_no_friendly"]] <- list(
             "de-volcano_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
             "de-heatmap_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
             "de-table_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
-            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> Combined",
+            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> LCMS_Pos",
             "de-heatmap_assay: Combined|LCMS_Pos|GCMS -> Combined",
             "de-table_assay: All|LCMS_Pos|GCMS -> All"),
         tab_status = c(
@@ -1844,17 +1855,18 @@ omicDaW1Frozen[["lipid_no_friendly"]] <- list(
             analysis_complete = "TRUE", assays_available = "<NULL>", contrasts_available = "<NULL>",
             current_col_clusters = "<NULL>", current_heatmap_plot = "<NULL>", current_row_clusters = "<NULL>",
             current_state_name = "<NULL>",
-            da_results_list = "<list: contrasts_results,da_lipids_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method>",
+            da_results_list = "<list: contrasts_results,da_lipids_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column>",
             formula_from_s4 = "<NULL>"),
         rows = c(da_lipids_long = "24x22 7fddbdb5400fbc8c"),
         files = c(
-            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "43",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "44",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.tsv` = "7c5d4512ed93e003a23a40f57eaeeed5ef2fa6d0d543878f367205ef95a86450",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_lipids_groupRES-groupWT_long_annot.tsv` = "e466d918f4639d78b1bc2c92a5c5bff839fcb0405f9398d982853e60cbe07d2b",
@@ -1915,7 +1927,7 @@ omicDaW1Frozen[["lipid_no_friendly"]] <- list(
         tab = "<unchanged>",
         rows = "<unchanged>",
         files = c(
-            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "44",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "45",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid_da_contrast-<ID>` = "2",
@@ -1967,7 +1979,7 @@ omicDaW1Frozen[["metab_refusals"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -1995,7 +2007,7 @@ omicDaW1Frozen[["metab_refusals"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready yet: finish the Normalization tab first (run it, then apply or skip the correlation filter).",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2020,14 +2032,14 @@ omicDaW1Frozen[["metab_mismatch"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Ready. Press 'Run Differential Abundance' to test KO_vs_WT and RES_vs_WT in LCMS_Pos and GCMS.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[error 10 -] Error loading session: Session assay_names do not match current_s4_object assays: session=LCMS_Pos, LCMS_Neg; object=LCMS_Pos, GCMS"),
+            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Session assay_names do not match current_s4_object assays: session=LCMS_Pos, LCMS_Neg; object=LCMS_Pos, GCMS"),
         updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
@@ -2055,14 +2067,14 @@ omicDaW1Frozen[["metab_reordered"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Ready. Press 'Run Differential Abundance' to test KO_vs_WT and RES_vs_WT in LCMS_Pos and GCMS.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[error 10 -] Error loading session: Session assay_names do not match current_s4_object assays: session=GCMS, LCMS_Pos; object=LCMS_Pos, GCMS"),
+            "[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Session assay_names do not match current_s4_object assays: session=GCMS, LCMS_Pos; object=LCMS_Pos, GCMS"),
         updates = character(0),
         tab_status = c(
             setup_import = "complete", design_matrix = "complete", quality_control = "complete",
@@ -2091,7 +2103,7 @@ omicDaW1Frozen[["metab_no_contrasts"]] <- list(
             cluster_summary = "<req>",
             contrasts_display = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab.",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "No contrasts defined.\nLoad a filtered session or define contrasts in the design tab.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2123,7 +2135,7 @@ omicDaW1Frozen[["metab_invalid_preflight"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "Missing_vs_WT", da_residual_df_lines = "<NULL>",
             da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Not ready: The comparison 'groupMISSING-groupWT' needs group 'MISSING', which has no sample. Groups with samples: 'KO', 'RES' and 'WT'. Change the comparison on the Design tab, or keep samples of that group in the earlier steps.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2155,7 +2167,7 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Waiting for data.\nClick 'Load Filtered Session' to begin.",
+            da_status = "Ready. Press 'Run Differential Abundance' to test KO_vs_WT and RES_vs_WT in LCMS_Pos and GCMS.",
             da_summary_stats = "<req>", download_da_results = "<download>",
             heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2186,9 +2198,10 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Data loaded. Ready to run analysis.", da_summary_stats = "<req>",
-            download_da_results = "<download>", heatmap_manual_save_warning = "<NULL>",
-            heatmap_plot = "<req>", ruv_association_warning = "<NULL>", volcano_static = "<req>"),
+            da_status = "Ready. Press 'Run Differential Abundance' to test KO_vs_WT and RES_vs_WT in LCMS_Pos and GCMS.",
+            da_summary_stats = "<req>", download_da_results = "<download>",
+            heatmap_manual_save_warning = "<NULL>", heatmap_plot = "<req>",
+            ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
@@ -2226,13 +2239,14 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> ba9f96f4e35a8dad0ef146744a3a3d69fa2e47824bf72d144b44367d9c50df4b",
+            da_results_table = "<text> 6f00963dafc5c403b37f5cd0242adf4d47fa30b05fbc677ef33065bc934ff69a",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 4\n  Down-regulated: 4\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 50 metabolites, KO_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, KO_vs_WT: 2 metabolites up, 2 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "generateMetabDAVolcanoStatic(selected_contrast=groupKO-groupWT, selected_assay=LCMS_Pos, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateMetabDAHeatmap(selected_contrast=groupKO-groupWT, selected_assay=LCMS_Pos, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_metabolite_names=FALSE, da_q_val_thresh=0.05) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
@@ -2243,9 +2257,9 @@ omicDaW1Frozen[["metab_main"]] <- list(
             "generateMetabDAVolcanoStatic(selected_contrast=groupRES-groupWT, selected_assay=GCMS, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateMetabDAHeatmap(selected_contrast=groupRES-groupWT, selected_assay=GCMS, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_metabolite_names=FALSE, da_q_val_thresh=0.05) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "generateMetabDAVolcanoStatic(selected_contrast=KO_vs_WT, selected_assay=Combined, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
-            "generateMetabDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_metabolite_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>",
-            "generateMetabDAVolcanoStatic(selected_contrast=KO_vs_WT, selected_assay=Combined, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
+            "generateMetabDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_metabolite_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
+            "generateMetabDAVolcanoStatic(selected_contrast=KO_vs_WT, selected_assay=LCMS_Pos, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateMetabDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_metabolite_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
@@ -2256,7 +2270,7 @@ omicDaW1Frozen[["metab_main"]] <- list(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-table_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
-            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> Combined",
+            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> LCMS_Pos",
             "de-heatmap_assay: Combined|LCMS_Pos|GCMS -> Combined",
             "de-table_assay: All|LCMS_Pos|GCMS -> All"),
         tab_status = c(
@@ -2269,19 +2283,20 @@ omicDaW1Frozen[["metab_main"]] <- list(
             contrasts_available = "<data.frame 2x3>", current_col_clusters = "<hclust>",
             current_heatmap_plot = "<S4 Heatmap>", current_row_clusters = "<NULL>",
             current_state_name = "metab_correlation_filtered",
-            da_results_list = "<list: contrasts_results,da_metabolites_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method>",
+            da_results_list = "<list: contrasts_results,da_metabolites_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column>",
             formula_from_s4 = "~ 0 + group"),
         rows = c(da_metabolites_long = "24x24 56abbd25334e3edb"),
         files = c(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "5",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "45",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "46",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/metab-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/metab_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/metab_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.tsv` = "e0cf0e391382b0735f583b77ddcdab4a3197cc3fc3b9e705edb064b090aa23b9",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_metabolites_groupRES-groupWT_long_annot.tsv` = "db9cf3d47e2444075addf031e530a37b2ecb23445f2912c9fa879d2e5e4da410",
@@ -2322,13 +2337,14 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 13ca59d9c17466a9effcf14918deaeccb2de76bd2473ea6a86787760306a4f93",
+            da_results_table = "<text> 6086b49a5ab6c2b49cce08a16470e42c3cbcf47b4b17937a5cb8b9eb59a726f0",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 metabolites, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 metabolites up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "generateMetabDAVolcanoStatic(selected_contrast=RES_vs_WT, selected_assay=LCMS_Pos, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateMetabDAHeatmap(selected_contrast=RES_vs_WT, selected_assay=GCMS, top_n=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=FALSE, scale_data=column, color_scheme=viridis, show_metabolite_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
@@ -2343,20 +2359,20 @@ omicDaW1Frozen[["metab_main"]] <- list(
             contrasts_available = "<data.frame 2x3>", current_col_clusters = "<NULL>",
             current_heatmap_plot = "<S4 Heatmap>", current_row_clusters = "<NULL>",
             current_state_name = "metab_correlation_filtered",
-            da_results_list = "<list: contrasts_results,da_metabolites_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method>",
+            da_results_list = "<list: contrasts_results,da_metabolites_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column>",
             formula_from_s4 = "~ 0 + group"),
         rows = "<unchanged>",
         files = c(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "5",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "46",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "47",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/metab-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/metab_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/metab_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "2",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.tsv` = "e0cf0e391382b0735f583b77ddcdab4a3197cc3fc3b9e705edb064b090aa23b9",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_metabolites_groupRES-groupWT_long_annot.tsv` = "db9cf3d47e2444075addf031e530a37b2ecb23445f2912c9fa879d2e5e4da410",
@@ -2397,13 +2413,14 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 metabolites):\nM_UP, M_TIED\n\nCluster 2 (1 metabolites):\nM_DOWN\n\nCluster 3 (1 metabolites):\nM_METALESS",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 13ca59d9c17466a9effcf14918deaeccb2de76bd2473ea6a86787760306a4f93",
+            da_results_table = "<text> 6086b49a5ab6c2b49cce08a16470e42c3cbcf47b4b17937a5cb8b9eb59a726f0",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 metabolites, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 metabolites up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "generateMetabDAHeatmap(selected_contrast=RES_vs_WT, selected_assay=GCMS, top_n=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_metabolite_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=k_clusters, n_clusters=3, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -2415,7 +2432,7 @@ omicDaW1Frozen[["metab_main"]] <- list(
             contrasts_available = "<data.frame 2x3>", current_col_clusters = "<hclust>",
             current_heatmap_plot = "<S4 Heatmap>", current_row_clusters = "1|2|1|3",
             current_state_name = "metab_correlation_filtered",
-            da_results_list = "<list: contrasts_results,da_metabolites_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method>",
+            da_results_list = "<list: contrasts_results,da_metabolites_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column>",
             formula_from_s4 = "~ 0 + group"),
         rows = "<unchanged>",
         files = "<unchanged>",
@@ -2429,13 +2446,14 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 metabolites):\nM_UP, M_TIED\n\nCluster 2 (1 metabolites):\nM_DOWN\n\nCluster 3 (1 metabolites):\nM_METALESS",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 13ca59d9c17466a9effcf14918deaeccb2de76bd2473ea6a86787760306a4f93",
+            da_results_table = "<text> 6086b49a5ab6c2b49cce08a16470e42c3cbcf47b4b17937a5cb8b9eb59a726f0",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 metabolites, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 metabolites up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "generateMetabDAHeatmap(selected_contrast=RES_vs_WT, selected_assay=GCMS, top_n=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_metabolite_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=height_cutoff, n_clusters=3, cut_height=5, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -2455,13 +2473,14 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 13ca59d9c17466a9effcf14918deaeccb2de76bd2473ea6a86787760306a4f93",
+            da_results_table = "<text> 6086b49a5ab6c2b49cce08a16470e42c3cbcf47b4b17937a5cb8b9eb59a726f0",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 metabolites, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 metabolites up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "generateMetabDAHeatmap(selected_contrast=RES_vs_WT, selected_assay=GCMS, top_n=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_metabolite_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=dynamic, n_clusters=3, cut_height=5, min_cluster_size=2) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -2473,7 +2492,7 @@ omicDaW1Frozen[["metab_main"]] <- list(
             contrasts_available = "<data.frame 2x3>", current_col_clusters = "<hclust>",
             current_heatmap_plot = "<S4 Heatmap>", current_row_clusters = "<NULL>",
             current_state_name = "metab_correlation_filtered",
-            da_results_list = "<list: contrasts_results,da_metabolites_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method>",
+            da_results_list = "<list: contrasts_results,da_metabolites_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column>",
             formula_from_s4 = "~ 0 + group"),
         rows = "<unchanged>",
         files = "<unchanged>",
@@ -2487,13 +2506,14 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 13ca59d9c17466a9effcf14918deaeccb2de76bd2473ea6a86787760306a4f93",
+            da_results_table = "<text> 6086b49a5ab6c2b49cce08a16470e42c3cbcf47b4b17937a5cb8b9eb59a726f0",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 metabolites, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 metabolites up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "save_heatmap_products(output_dir=<ROOT>/publication_graphs, file_prefix=metab_RES_vs_WT, params_list$contrast=RES_vs_WT, params_list$top_n=20, params_list$clustering_method=average, params_list$distance_method=manhattan, params_list$cluster_rows=TRUE, params_list$cluster_cols=TRUE, params_list$scaling=column, params_list$color_scheme=viridis, params_list$tree_cut_method=dynamic, params_list$n_clusters=3, params_list$cut_height=5, params_list$min_cluster_size=2) -> <list>",
         notes = "[message 5 -] Heatmap and cluster info saved to publication_graphs/Heatmap",
         updates = character(0),
@@ -2505,14 +2525,14 @@ omicDaW1Frozen[["metab_main"]] <- list(
         files = c(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "5",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "46",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "47",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/metab-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/metab_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/metab_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
-            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
+            `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "2",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.tsv` = "e0cf0e391382b0735f583b77ddcdab4a3197cc3fc3b9e705edb064b090aa23b9",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_metabolites_groupRES-groupWT_long_annot.tsv` = "db9cf3d47e2444075addf031e530a37b2ecb23445f2912c9fa879d2e5e4da410",
@@ -2556,13 +2576,14 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 4b6d8cc312d53fc52b8c06f5abb3b48a771f5ee584b40d91b90708ff7da41163",
+            da_results_table = "<text> 9d0bdc311f894762144225e9e0c25619ef7223cffe5291575426cdbbf08eb0bb",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 6\n  Down-regulated: 2\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 metabolites, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 metabolites up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 2x8 <HEX>",
         notes = character(0),
         updates = character(0),
@@ -2582,14 +2603,15 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 5592bd9f8eb7cdb27b643aaad5ac9b393824277c5bb49d44af7bf4b597df5bb9",
+            da_results_table = "<text> 8c65a6ee370e49ab07f8cbf5f7e84bceb3219e0531ba2eafbe5ff18d67a222f5",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 6\n  Down-regulated: 2\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
-        calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 5x8 <HEX>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 metabolites, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 metabolites up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
+        calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top, caption=Showing the first 5 of 12 rows. Raise Max Rows to see more; Download All Results has every row.) -> data.frame 5x8 <HEX>",
         notes = character(0),
         updates = character(0),
         tab_status = "<unchanged>",
@@ -2608,14 +2630,15 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 5592bd9f8eb7cdb27b643aaad5ac9b393824277c5bb49d44af7bf4b597df5bb9",
+            da_results_table = "<text> 8c65a6ee370e49ab07f8cbf5f7e84bceb3219e0531ba2eafbe5ff18d67a222f5",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 6\n  Down-regulated: 2\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
-        calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 5x8 <HEX>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 metabolites, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 metabolites up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
+        calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top, caption=Showing the first 5 of 12 rows. Raise Max Rows to see more; Download All Results has every row.) -> data.frame 5x8 <HEX>",
         notes = character(0),
         updates = character(0),
         tab_status = "<unchanged>",
@@ -2634,13 +2657,14 @@ omicDaW1Frozen[["metab_main"]] <- list(
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "KO_vs_WT\nRES_vs_WT", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 5592bd9f8eb7cdb27b643aaad5ac9b393824277c5bb49d44af7bf4b597df5bb9",
+            da_results_table = "<text> 8c65a6ee370e49ab07f8cbf5f7e84bceb3219e0531ba2eafbe5ff18d67a222f5",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 6\n  Down-regulated: 2\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 metabolites, RES_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 metabolites up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = character(0),
         notes = character(0),
         updates = character(0),
@@ -2665,7 +2689,7 @@ omicDaW1Frozen[["metab_no_friendly"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> ba9f96f4e35a8dad0ef146744a3a3d69fa2e47824bf72d144b44367d9c50df4b",
+            da_results_table = "<text> 6f00963dafc5c403b37f5cd0242adf4d47fa30b05fbc677ef33065bc934ff69a",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 4\n  Down-regulated: 4\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
@@ -2692,7 +2716,7 @@ omicDaW1Frozen[["metab_no_friendly"]] <- list(
             "de-volcano_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
             "de-heatmap_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
             "de-table_contrast: groupKO-groupWT|groupRES-groupWT -> groupKO-groupWT",
-            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> Combined",
+            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> LCMS_Pos",
             "de-heatmap_assay: Combined|LCMS_Pos|GCMS -> Combined",
             "de-table_assay: All|LCMS_Pos|GCMS -> All"),
         tab_status = c(
@@ -2704,17 +2728,18 @@ omicDaW1Frozen[["metab_no_friendly"]] <- list(
             analysis_complete = "TRUE", assays_available = "<NULL>", contrasts_available = "<NULL>",
             current_col_clusters = "<NULL>", current_heatmap_plot = "<NULL>", current_row_clusters = "<NULL>",
             current_state_name = "<NULL>",
-            da_results_list = "<list: contrasts_results,da_metabolites_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method>",
+            da_results_list = "<list: contrasts_results,da_metabolites_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column>",
             formula_from_s4 = "<NULL>"),
         rows = c(da_metabolites_long = "24x23 d883b407c56c6eb4"),
         files = c(
-            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "43",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "44",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.tsv` = "e0cf0e391382b0735f583b77ddcdab4a3197cc3fc3b9e705edb064b090aa23b9",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_metabolites_groupRES-groupWT_long_annot.tsv` = "db9cf3d47e2444075addf031e530a37b2ecb23445f2912c9fa879d2e5e4da410",
@@ -2756,7 +2781,7 @@ omicDaW1Frozen[["metab_no_friendly"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> ba9f96f4e35a8dad0ef146744a3a3d69fa2e47824bf72d144b44367d9c50df4b",
+            da_results_table = "<text> 6f00963dafc5c403b37f5cd0242adf4d47fa30b05fbc677ef33065bc934ff69a",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 4\n  Down-regulated: 4\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
@@ -2773,7 +2798,7 @@ omicDaW1Frozen[["metab_no_friendly"]] <- list(
         tab = "<unchanged>",
         rows = "<unchanged>",
         files = c(
-            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "44",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "45",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab_da_contrast-<ID>` = "2",
@@ -2821,7 +2846,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
+            da_status = "Not ready: run the normalisation first.", da_summary_stats = "<req>",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2854,12 +2879,12 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
+            da_status = "Not ready: run the normalisation first.", da_summary_stats = "<req>",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
-        notes = "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+        notes = "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         updates = character(0),
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
@@ -2901,7 +2926,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
+            da_status = "Not ready: run the normalisation first.", da_summary_stats = "<req>",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2923,7 +2948,7 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
+            da_status = "Not ready: run the normalisation first.", da_summary_stats = "<req>",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -2972,12 +2997,12 @@ omicDaW1Frozen[["trx_main"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
+            da_status = "Not ready: run the normalisation first.", da_summary_stats = "<req>",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = "DT::datatable(rownames=FALSE) -> data.frame 6x6 <HEX>",
-        notes = "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+        notes = "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
         updates = character(0),
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
@@ -3022,12 +3047,13 @@ omicDaW1Frozen[["trx_main"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 02d919748e30f5744967ca415051f63563d1bdb1bc23cbc510f901106e67cca0",
+            da_results_table = "<text> 46d417ba80aab4f1d3ac1214c2d97ae6158c84449936654eea20ce484b47d958",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
-            ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, Sera_vs_RPMI: 13 genes up, 23 down and 151 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 36x6 <HEX>",
             "trxDaStaticVolcano(selected_contrast=Sera_vs_RPMI, selected_assay=counts, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
@@ -3050,7 +3076,7 @@ omicDaW1Frozen[["trx_main"]] <- list(
             analysis_complete = "TRUE", assays_available = "<NULL>", contrasts_available = "<NULL>",
             current_col_clusters = "<NULL>", current_heatmap_plot = "<NULL>", current_row_clusters = "<NULL>",
             current_state_name = "<NULL>",
-            da_results_list = "<list: contrasts_results,da_genes_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts>",
+            da_results_list = "<list: contrasts_results,da_genes_long,per_assay_results,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,annotation_column>",
             formula_from_s4 = "<NULL>"),
         rows = c(da_genes_long = "187x11 c20b4c4ec4d91de2"),
         files = c(
@@ -3096,12 +3122,13 @@ omicDaW1Frozen[["trx_main"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 8fde1a618580c30f7bd545c232272f8e205fe3a584bd8e6c8b7094a21a974f71",
+            da_results_table = "<text> 41fa0aba713084e6996aebea1910db207027c1c8246692bf385c64ec40b71494",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
-            ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, Sera_vs_RPMI: 13 genes up, 23 down and 151 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "trxDaStaticVolcano(selected_contrast=Sera_vs_RPMI, selected_assay=counts, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 13x6 <HEX>"),
@@ -3155,12 +3182,13 @@ omicDaW1Frozen[["trx_main"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 9bb86956378326b8036f7e73c82938364a54e48183f6b88a58aff11f4af10389",
+            da_results_table = "<text> d6d85a859dfcfee3fb3a9bbff0fc1d3403d4181f7899383a98afb83261b27912",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
-            ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, Sera_vs_RPMI: 13 genes up, 23 down and 151 not significant at the analysis's threshold (0.05)."),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 23x6 <HEX>",
         notes = character(0),
         updates = character(0),
@@ -3179,13 +3207,14 @@ omicDaW1Frozen[["trx_main"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 6f61bf4fd372187d210591d64f8b89566648c31fda02e8d91842f65974bfce1a",
+            da_results_table = "<text> 8cc3f1d23fa9d1b60040d69655793ad66bdb4f1e6c79a189cc26c3803f092767",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
-            ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
-        calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 5x6 <HEX>",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, Sera_vs_RPMI: 13 genes up, 23 down and 151 not significant at the analysis's threshold (0.05)."),
+        calls = "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top, caption=Showing the first 5 of 187 rows. Raise Max Rows to see more; Download All Results has every row.) -> data.frame 5x6 <HEX>",
         notes = character(0),
         updates = character(0),
         tab_status = "<unchanged>",
@@ -3208,7 +3237,8 @@ omicDaW1Frozen[["trx_main"]] <- list(
             da_summary_stats = "Total genes: 0\nSignificant (FDR (BH) < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
-            ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, Sera_vs_RPMI: 13 genes up, 23 down and 151 not significant at the analysis's threshold (0.05)."),
         calls = "DT::datatable() -> <NULL>",
         notes = character(0),
         updates = character(0),
@@ -3232,7 +3262,8 @@ omicDaW1Frozen[["trx_main"]] <- list(
             da_summary_stats = "Total genes: 0\nSignificant (FDR (BH) < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
-            ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, Sera_vs_RPMI: 13 genes up, 23 down and 151 not significant at the analysis's threshold (0.05)."),
         calls = character(0),
         notes = character(0),
         updates = character(0),
@@ -3262,7 +3293,7 @@ omicDaW1Frozen[["prot_refusals"]] <- list(
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
-        notes = "[error 10 -] Error loading session: No exported session data found. Please export session data from the Normalization tab first.",
+        notes = "[error 10 -] The saved session could not be loaded. No exported session data found. Please export session data from the Normalization tab first.",
         updates = character(0),
         tab_status = c(
             normalization = "complete", differential_expression = "pending", enrichment_analysis = "disabled"),
@@ -3304,8 +3335,8 @@ omicDaW1Frozen[["prot_load"]] <- list(
     load = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
@@ -3351,17 +3382,20 @@ omicDaW1Frozen[["prot_load"]] <- list(
     run = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
-            contrasts_display = "groupB-groupA", da_residual_df_lines = "<ui> 5846db2573eaff941cc41d57f48c71cfc21ad83fd5ed7424e4d6ed6ba745448d", da_results_table = "<req>",
+            contrasts_display = "groupB-groupA",
+            da_residual_df_lines = "<ui> 5846db2573eaff941cc41d57f48c71cfc21ad83fd5ed7424e4d6ed6ba745448d",
+            da_results_table = "<req>",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "<req>", download_da_results = "<download>", heatmap_plot = "<req>",
             ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<req>"),
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-volcano_contrast: B_vs_A -> <none>",
@@ -3390,7 +3424,7 @@ omicDaW1Frozen[["prot_load"]] <- list(
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "21",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "8",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `da_output/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `publication_graphs/Interactive_Volcano_Plots/B_vs_A.html` = "<present>",
             `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf` = "<present>",
@@ -3417,8 +3451,8 @@ omicDaW1Frozen[["prot_main"]] <- list(
     start = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "No contrasts available.\nComplete normalization and\ncorrelation filtering first.",
@@ -3446,8 +3480,8 @@ omicDaW1Frozen[["prot_main"]] <- list(
     open = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
@@ -3476,8 +3510,8 @@ omicDaW1Frozen[["prot_main"]] <- list(
     run = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
@@ -3487,6 +3521,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-volcano_contrast: B_vs_A -> <none>",
@@ -3513,7 +3548,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             `<store entries>..workflow-entities/entities/dia-state-<ID>` = "15",
             `<store entries>..workflow-entities/entities/dia-table-<ID>` = "8",
             `<store entries>..workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `da_output/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `publication_graphs/Interactive_Volcano_Plots/B_vs_A.html` = "<present>",
             `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf` = "<present>",
@@ -3528,17 +3563,19 @@ omicDaW1Frozen[["prot_main"]] <- list(
     select = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 4\n----------------------------------\n\nCluster 1 (1 proteins):\nP1\n\nCluster 2 (1 proteins):\nP2\n\nCluster 3 (1 proteins):\nP3\n\nCluster 4 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = c(
             "generateProtDAVolcanoStatic(selected_contrast=B_vs_A, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=10) -> ggplot <HEX>",
             "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=FALSE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=k_clusters, n_clusters=4, cut_height=0.5, min_cluster_size=3, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
@@ -3569,7 +3606,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             `<store entries>..workflow-entities/entities/dia-table-<ID>` = "8",
             `<store entries>..workflow-entities/entities/dia-volcano-<ID>` = "1",
             `<store entries>..workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `da_output/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `publication_graphs/Interactive_Volcano_Plots/B_vs_A.html` = "<present>",
             `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf` = "<present>",
@@ -3584,16 +3621,18 @@ omicDaW1Frozen[["prot_main"]] <- list(
     volcano_unticked = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 4\n----------------------------------\n\nCluster 1 (1 proteins):\nP1\n\nCluster 2 (1 proteins):\nP2\n\nCluster 3 (1 proteins):\nP3\n\nCluster 4 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<req>", volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>", volcano_glimma = "<req>",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = character(0),
         notes = character(0),
         updates = character(0),
@@ -3608,17 +3647,19 @@ omicDaW1Frozen[["prot_main"]] <- list(
     volcano_ticked = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 4\n----------------------------------\n\nCluster 1 (1 proteins):\nP1\n\nCluster 2 (1 proteins):\nP2\n\nCluster 3 (1 proteins):\nP3\n\nCluster 4 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = character(0),
         notes = character(0),
         updates = character(0),
@@ -3633,17 +3674,19 @@ omicDaW1Frozen[["prot_main"]] <- list(
     volcano_labels = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 4\n----------------------------------\n\nCluster 1 (1 proteins):\nP1\n\nCluster 2 (1 proteins):\nP2\n\nCluster 3 (1 proteins):\nP3\n\nCluster 4 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAVolcanoStatic(selected_contrast=B_vs_A, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=FALSE, n_labels=3) -> ggplot <HEX>",
         notes = character(0),
         updates = character(0),
@@ -3658,17 +3701,19 @@ omicDaW1Frozen[["prot_main"]] <- list(
     tree_k = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=k_clusters, n_clusters=3, cut_height=0.5, min_cluster_size=3, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -3696,7 +3741,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             `<store entries>..workflow-entities/entities/dia-table-<ID>` = "8",
             `<store entries>..workflow-entities/entities/dia-volcano-<ID>` = "1",
             `<store entries>..workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `da_output/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `publication_graphs/Interactive_Volcano_Plots/B_vs_A.html` = "<present>",
             `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf` = "<present>",
@@ -3711,17 +3756,19 @@ omicDaW1Frozen[["prot_main"]] <- list(
     tree_height = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 2\n----------------------------------\n\nCluster 1 (3 proteins):\nP1, P2, P3\n\nCluster 2 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=height_cutoff, n_clusters=3, cut_height=5, min_cluster_size=3, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -3749,7 +3796,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             `<store entries>..workflow-entities/entities/dia-table-<ID>` = "8",
             `<store entries>..workflow-entities/entities/dia-volcano-<ID>` = "1",
             `<store entries>..workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `da_output/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `publication_graphs/Interactive_Volcano_Plots/B_vs_A.html` = "<present>",
             `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf` = "<present>",
@@ -3764,17 +3811,19 @@ omicDaW1Frozen[["prot_main"]] <- list(
     tree_dynamic = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 4\n----------------------------------\n\nCluster 1 (1 proteins):\nP1\n\nCluster 2 (1 proteins):\nP2\n\nCluster 3 (1 proteins):\nP3\n\nCluster 4 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=dynamic, n_clusters=3, cut_height=5, min_cluster_size=2, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -3802,7 +3851,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             `<store entries>..workflow-entities/entities/dia-table-<ID>` = "8",
             `<store entries>..workflow-entities/entities/dia-volcano-<ID>` = "1",
             `<store entries>..workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `da_output/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `publication_graphs/Interactive_Volcano_Plots/B_vs_A.html` = "<present>",
             `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf` = "<present>",
@@ -3817,16 +3866,18 @@ omicDaW1Frozen[["prot_main"]] <- list(
     tree_none = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
-            cluster_summary = "<req>", contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            cluster_summary = "<req>", contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=3, cut_height=5, min_cluster_size=2, show_dendrogram=TRUE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -3854,7 +3905,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             `<store entries>..workflow-entities/entities/dia-table-<ID>` = "8",
             `<store entries>..workflow-entities/entities/dia-volcano-<ID>` = "1",
             `<store entries>..workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `da_output/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `publication_graphs/Interactive_Volcano_Plots/B_vs_A.html` = "<present>",
             `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf` = "<present>",
@@ -3869,17 +3920,19 @@ omicDaW1Frozen[["prot_main"]] <- list(
     dendrogram_off = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "generateProtDAHeatmap(selected_contrast=B_vs_A, top_n_genes=20, clustering_method=average, distance_method=manhattan, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=column, color_scheme=viridis, show_gene_names=TRUE, da_q_val_thresh=0.05, tree_cut_method=k_clusters, n_clusters=3, cut_height=5, min_cluster_size=2, show_dendrogram=FALSE) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
         notes = character(0),
         updates = character(0),
@@ -3907,7 +3960,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             `<store entries>..workflow-entities/entities/dia-table-<ID>` = "8",
             `<store entries>..workflow-entities/entities/dia-volcano-<ID>` = "1",
             `<store entries>..workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `da_output/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `publication_graphs/Interactive_Volcano_Plots/B_vs_A.html` = "<present>",
             `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf` = "<present>",
@@ -3922,17 +3975,19 @@ omicDaW1Frozen[["prot_main"]] <- list(
     save_heatmap = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "save_heatmap_products(output_dir=<ROOT>/publication_graphs, file_prefix=prot_B_vs_A, params_list$contrast=B_vs_A, params_list$top_n=20, params_list$clustering_method=average, params_list$distance_method=manhattan, params_list$cluster_rows=TRUE, params_list$cluster_cols=TRUE, params_list$scaling=column, params_list$color_scheme=viridis, params_list$tree_cut_method=k_clusters, params_list$n_clusters=3, params_list$cut_height=5, params_list$min_cluster_size=2) -> <list>",
         notes = "[message 5 -] Heatmap and cluster info saved to publication_graphs/Heatmap",
         updates = character(0),
@@ -3954,7 +4009,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
             `<store entries>..workflow-entities/entities/dia-table-<ID>` = "8",
             `<store entries>..workflow-entities/entities/dia-volcano-<ID>` = "1",
             `<store entries>..workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "e859bb162eeeec1fe056d1749e1c47e44d5888183e7cd99d73688cb22b8ec204",
+            `da_output/da_proteins_groupB-groupA_long_annot.tsv` = "ec3fc50d19727fc84a926257ec7c5c38dd3f52f9727960049bc393aa7109acdc",
             `da_output/da_proteins_groupB-groupA_long_annot.xlsx` = "<present>",
             `publication_graphs/Heatmap/prot_B_vs_A_clusters.csv` = "297557cb0dfdc9797f9f058e6828e3abaa3bf575fe716b3801f7fd727a4d6c81",
             `publication_graphs/Heatmap/prot_B_vs_A_heatmap.pdf` = "<present>",
@@ -3973,17 +4028,19 @@ omicDaW1Frozen[["prot_main"]] <- list(
     table_down = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 58f224d8a866a5fde18e8b7458bca0a54b811a703c1ac85540106398261d2cb1",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE) -> data.frame 1x5 <HEX>",
         notes = character(0),
         updates = character(0),
@@ -3998,17 +4055,19 @@ omicDaW1Frozen[["prot_main"]] <- list(
     table_limit = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 28d96c7f374d675909ec2329d0752055a00140eb99ffb58df1fe13f98509a13a",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 28d96c7f374d675909ec2329d0752055a00140eb99ffb58df1fe13f98509a13a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = "DT::datatable(extensions=Buttons, rownames=FALSE) -> data.frame 5x5 <HEX>",
         notes = character(0),
         updates = character(0),
@@ -4023,19 +4082,21 @@ omicDaW1Frozen[["prot_main"]] <- list(
     download = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "Total Clusters: 3\n----------------------------------\n\nCluster 1 (2 proteins):\nP1, P2\n\nCluster 2 (1 proteins):\nP3\n\nCluster 3 (1 proteins):\nP6",
-            contrasts_display = "groupB-groupA",
-            da_residual_df_lines = "<NULL>", da_results_table = "<text> 28d96c7f374d675909ec2329d0752055a00140eb99ffb58df1fe13f98509a13a",
+            contrasts_display = "groupB-groupA", da_residual_df_lines = "<NULL>",
+            da_results_table = "<text> 28d96c7f374d675909ec2329d0752055a00140eb99ffb58df1fe13f98509a13a",
             da_status = "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
             da_summary_stats = "Total proteins: 6\nSignificant (adjusted p-value (BH) < 0.050): 4\nUp-regulated: 3\nDown-regulated: 1\nNot tested (no value in a compared group): 0\nFold-change cutoff: 0.00",
-            download_da_results = "<download>", heatmap_plot = "<plot> alt=Plot object",
-            ruv_association_warning = "<NULL>", volcano_glimma = "<ui> c1c244bf2e558b61ea8371699a25ac75c0c5dcb4e70c153997b085a22fbd213c",
-            volcano_plot_static = "<plot> alt=Plot object"),
+            download_da_results = "<download>",
+            heatmap_plot = "<plot> alt=Heatmap of up to 20 proteins, B_vs_A. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_glimma = "<ui> 73c44ae1693604c10844cc5c9de34fb80b1564aa1020ce713c66b11c9420153e",
+            volcano_plot_static = "<plot> alt=Volcano plot, B_vs_A: 3 proteins up, 1 down and 2 not significant at adjusted p-value (BH) < 0.05 and log2 fold change of at least 0."),
         calls = character(0),
-        notes = character(0),
+        notes = "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
         updates = character(0),
         tab_status = "<unchanged>",
         history = "<unchanged>",
@@ -4047,7 +4108,7 @@ omicDaW1Frozen[["prot_main"]] <- list(
         errors = character(0),
         download = c(
             file = "proteomics_da_results_<DATE>.csv",
-            sha256 = "b43ef1776615289192e9636171bc4a7736f1a853813fc5d36cf97f0678378e38")))
+            sha256 = "b1b90ee67bd92e9a362d5d72e3fb404a586a46088174cbcdb41b231e119dc201")))
 
 omicDaW1Frozen[["prot_invalid_preflight"]] <- list(
     open = list(
@@ -4113,8 +4174,8 @@ omicDaW1Frozen[["prot_no_contrasts"]] <- list(
     open = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "groupA-groupB", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
@@ -4146,8 +4207,8 @@ omicDaW1Frozen[["prot_no_contrasts"]] <- list(
     run_no_contrasts = list(
         outputs = c(
             "cluster_summary", "contrasts_display", "da_residual_df_lines", "da_results_table", "da_status",
-            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning", "volcano_glimma",
-            "volcano_plot_static"),
+            "da_summary_stats", "download_da_results", "heatmap_plot", "ruv_association_warning",
+            "volcano_glimma", "volcano_plot_static"),
         values = c(
             cluster_summary = "No clusters defined. Enable clustering and tree cutting on the heatmap.",
             contrasts_display = "groupA-groupB", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
@@ -4157,6 +4218,7 @@ omicDaW1Frozen[["prot_no_contrasts"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_working] Running differential abundance analysis...",
+            "[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before normalisation are not available for these results. To include them, run the analysis again from the imported data.",
             "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"),
         updates = c(
             "differential_expression-volcano_contrast: A_vs_B -> <none>",
@@ -4183,7 +4245,7 @@ omicDaW1Frozen[["prot_no_contrasts"]] <- list(
             `<store entries>..workflow-entities/entities/dia-state-<ID>` = "15",
             `<store entries>..workflow-entities/entities/dia-table-<ID>` = "8",
             `<store entries>..workflow-entities/entities/dia-volcano-html-<ID>` = "1",
-            `da_output/da_proteins_groupA-groupB_long_annot.tsv` = "1f39e8909647cf573ce03b0ce794754f536bf8a34a2c953d3aa7b13c673603c4",
+            `da_output/da_proteins_groupA-groupB_long_annot.tsv` = "55dd3735057513cd7caeb5f3644f87b5899d04fac1bb1d2b8bc15a2e1e26dca1",
             `da_output/da_proteins_groupA-groupB_long_annot.xlsx` = "<present>",
             `publication_graphs/Interactive_Volcano_Plots/A_vs_B.html` = "<present>",
             `publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf` = "<present>",
@@ -4205,13 +4267,14 @@ omicDaW1Frozen[["lipid_managed"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 6bbb8c859ce9a35fe4392d0953ecac87327e15964c8294598fce284b52f4ddb3",
+            da_results_table = "<text> 7ea17ea858f9c94dcf637a426e5e108d3f7743c0bd9b905cb166129f25d21558",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total lipids: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 4\n  Down-regulated: 4\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 50 lipids, KO_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, KO_vs_WT: 2 lipids up, 2 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "generateLipidDAVolcanoStatic(selected_contrast=groupKO-groupWT, selected_assay=LCMS_Pos, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateLipidDAHeatmap(selected_contrast=groupKO-groupWT, selected_assay=LCMS_Pos, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
@@ -4222,7 +4285,7 @@ omicDaW1Frozen[["lipid_managed"]] <- list(
             "generateLipidDAVolcanoStatic(selected_contrast=groupRES-groupWT, selected_assay=GCMS, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateLipidDAHeatmap(selected_contrast=groupRES-groupWT, selected_assay=GCMS, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 16x8 <HEX>",
-            "generateLipidDAVolcanoStatic(selected_contrast=KO_vs_WT, selected_assay=Combined, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
+            "generateLipidDAVolcanoStatic(selected_contrast=KO_vs_WT, selected_assay=LCMS_Pos, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateLipidDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_lipid_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
@@ -4236,12 +4299,14 @@ omicDaW1Frozen[["lipid_managed"]] <- list(
             "[default NULL lipidomics_action_working] Applying lipidomics step ...",
             "remove lipidomics_action_working", "remove da_running",
             "[message 5 -] Differential abundance analysis complete!",
-            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
+            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)",
+            "[default NULL lipidomics_action_working] Applying lipidomics step ...",
+            "remove lipidomics_action_working"),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-table_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
-            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> Combined",
+            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> LCMS_Pos",
             "de-heatmap_assay: Combined|LCMS_Pos|GCMS -> Combined",
             "de-table_assay: All|LCMS_Pos|GCMS -> All"),
         tab_status = c(
@@ -4253,17 +4318,18 @@ omicDaW1Frozen[["lipid_managed"]] <- list(
             analysis_complete = "TRUE", assays_available = "<NULL>", contrasts_available = "<NULL>",
             current_col_clusters = "<hclust>", current_heatmap_plot = "<S4 Heatmap>",
             current_row_clusters = "<NULL>", current_state_name = "<NULL>",
-            da_results_list = "<list: da_lipids_long,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,download_columns,write_download>",
+            da_results_list = "<list: da_lipids_long,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column,download_columns,write_download>",
             formula_from_s4 = "<NULL>"),
         rows = c(da_lipids_long = "24x17 731129c5141db751"),
         files = c(
-            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "14",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "15",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.tsv` = "7c5d4512ed93e003a23a40f57eaeeed5ef2fa6d0d543878f367205ef95a86450",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_lipids_groupRES-groupWT_long_annot.tsv` = "e466d918f4639d78b1bc2c92a5c5bff839fcb0405f9398d982853e60cbe07d2b",
@@ -4294,7 +4360,8 @@ omicDaW1Frozen[["lipid_managed"]] <- list(
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.png` = "<present>"),
         operations = c(
-            "lipid_da_contrast", "lipid_da_contrast", "lipid_da_tab_results", "lipid_da_publication"),
+            "lipid_da_contrast", "lipid_da_contrast", "lipid_da_tab_results", "lipid_da_publication",
+            "lipid_volcano_page"),
         errors = character(0)),
     select = list(
         outputs = c(
@@ -4304,13 +4371,14 @@ omicDaW1Frozen[["lipid_managed"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> c14fe659224eacfa1ef51e87806e03a106b336ea541025e7f97c112f0075209e",
+            da_results_table = "<text> 071c8eea35768ff97b5bd7d2125278c0a19bdb05be690c4fd00da8a883d785fa",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total lipids: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 50 lipids, KO_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 lipids up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "generateLipidDAVolcanoStatic(selected_contrast=RES_vs_WT, selected_assay=GCMS, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 6x8 <HEX>"),
@@ -4324,14 +4392,14 @@ omicDaW1Frozen[["lipid_managed"]] <- list(
         tab = "<unchanged>",
         rows = "<unchanged>",
         files = c(
-            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "15",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "16",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/lipid_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
-            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "2",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.tsv` = "7c5d4512ed93e003a23a40f57eaeeed5ef2fa6d0d543878f367205ef95a86450",
             `da_output/de_gcms_lipids_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_lipids_groupRES-groupWT_long_annot.tsv` = "e466d918f4639d78b1bc2c92a5c5bff839fcb0405f9398d982853e60cbe07d2b",
@@ -4373,13 +4441,14 @@ omicDaW1Frozen[["metab_managed"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> ba9f96f4e35a8dad0ef146744a3a3d69fa2e47824bf72d144b44367d9c50df4b",
+            da_results_table = "<text> 6f00963dafc5c403b37f5cd0242adf4d47fa30b05fbc677ef33065bc934ff69a",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 12\nSignificant (adjusted p (BH) < 0.050): 8 (66.7%)\n  Up-regulated: 4\n  Down-regulated: 4\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 50 metabolites, KO_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, KO_vs_WT: 2 metabolites up, 2 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "generateMetabDAVolcanoStatic(selected_contrast=groupKO-groupWT, selected_assay=LCMS_Pos, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateMetabDAHeatmap(selected_contrast=groupKO-groupWT, selected_assay=LCMS_Pos, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_metabolite_names=FALSE, da_q_val_thresh=0.05) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
@@ -4390,7 +4459,7 @@ omicDaW1Frozen[["metab_managed"]] <- list(
             "generateMetabDAVolcanoStatic(selected_contrast=groupRES-groupWT, selected_assay=GCMS, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateMetabDAHeatmap(selected_contrast=groupRES-groupWT, selected_assay=GCMS, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_metabolite_names=FALSE, da_q_val_thresh=0.05) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 16x8 <HEX>",
-            "generateMetabDAVolcanoStatic(selected_contrast=KO_vs_WT, selected_assay=Combined, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
+            "generateMetabDAVolcanoStatic(selected_contrast=KO_vs_WT, selected_assay=LCMS_Pos, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "generateMetabDAHeatmap(selected_contrast=KO_vs_WT, selected_assay=Combined, top_n=50, clustering_method=ward.D2, distance_method=euclidean, cluster_rows=TRUE, cluster_cols=TRUE, scale_data=row, color_scheme=RdBu, show_metabolite_names=FALSE, da_q_val_thresh=0.05, tree_cut_method=none, n_clusters=4, cut_height=10, min_cluster_size=5) -> list(plot = Heatmap <HEX>, row_clusters = <HEX>)",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 8x8 <HEX>"),
         notes = c(
@@ -4404,12 +4473,14 @@ omicDaW1Frozen[["metab_managed"]] <- list(
             "[default NULL metabolomics_action_working] Applying metabolomics step ...",
             "remove metabolomics_action_working", "remove da_running",
             "[message 5 -] Differential abundance analysis complete!",
-            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)"),
+            "[message 5 -] DA results saved to disk (tables, volcano plots, heatmaps)",
+            "[default NULL metabolomics_action_working] Applying metabolomics step ...",
+            "remove metabolomics_action_working"),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-table_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
-            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> Combined",
+            "de-volcano_assay: Combined|LCMS_Pos|GCMS -> LCMS_Pos",
             "de-heatmap_assay: Combined|LCMS_Pos|GCMS -> Combined",
             "de-table_assay: All|LCMS_Pos|GCMS -> All"),
         tab_status = c(
@@ -4421,17 +4492,18 @@ omicDaW1Frozen[["metab_managed"]] <- list(
             analysis_complete = "TRUE", assays_available = "<NULL>", contrasts_available = "<NULL>",
             current_col_clusters = "<hclust>", current_heatmap_plot = "<S4 Heatmap>",
             current_row_clusters = "<NULL>", current_state_name = "<NULL>",
-            da_results_list = "<list: da_metabolites_long,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,download_columns,write_download>",
+            da_results_list = "<list: da_metabolites_long,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,da_significance_method,annotation_column,download_columns,write_download>",
             formula_from_s4 = "<NULL>"),
         rows = c(da_metabolites_long = "24x18 c768886fb8c68c99"),
         files = c(
-            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "14",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "15",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.tsv` = "e0cf0e391382b0735f583b77ddcdab4a3197cc3fc3b9e705edb064b090aa23b9",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_metabolites_groupRES-groupWT_long_annot.tsv` = "db9cf3d47e2444075addf031e530a37b2ecb23445f2912c9fa879d2e5e4da410",
@@ -4462,7 +4534,8 @@ omicDaW1Frozen[["metab_managed"]] <- list(
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.png` = "<present>"),
         operations = c(
-            "metab_da_contrast", "metab_da_contrast", "metab_da_tab_results", "metab_da_publication"),
+            "metab_da_contrast", "metab_da_contrast", "metab_da_tab_results", "metab_da_publication",
+            "metab_volcano_page"),
         errors = character(0)),
     select = list(
         outputs = c(
@@ -4472,13 +4545,14 @@ omicDaW1Frozen[["metab_managed"]] <- list(
         values = c(
             cluster_summary = "<req>", contrasts_display = "KO_vs_WT\nRES_vs_WT",
             da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 5592bd9f8eb7cdb27b643aaad5ac9b393824277c5bb49d44af7bf4b597df5bb9",
+            da_results_table = "<text> b39eb8e319f971d9736e60993780aabe18edecffa419bdcbd950ed369fdc23e7",
             da_status = "Analysis Complete\n\nLCMS_Pos:\n  Up: 5 | Down: 3 | NS: 4\nGCMS:\n  Up: 5 | Down: 3 | NS: 4",
             da_summary_stats = "Total metabolites: 6\nSignificant (adjusted p (BH) < 0.050): 4 (66.7%)\n  Up-regulated: 3\n  Down-regulated: 1\nNot tested (no value in a compared group): 0",
             download_da_results = "<download>",
             heatmap_manual_save_warning = "<ui> d8f274824ed4309fb02d78cc2743a801e20311d9178a5fe7ce5ed9a2a1b7473e",
-            heatmap_plot = "<plot> alt=Plot object", ruv_association_warning = "<NULL>",
-            volcano_static = "<plot> alt=Plot object"),
+            heatmap_plot = "<plot> alt=Heatmap of up to 50 metabolites, KO_vs_WT. The values are in the Results Table tab.",
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, RES_vs_WT: 3 metabolites up, 1 down and 2 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "generateMetabDAVolcanoStatic(selected_contrast=RES_vs_WT, selected_assay=GCMS, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 6x8 <HEX>"),
@@ -4492,14 +4566,14 @@ omicDaW1Frozen[["metab_managed"]] <- list(
         tab = "<unchanged>",
         rows = "<unchanged>",
         files = c(
-            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "15",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "16",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "7",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab-da-fit-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab_da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/metab_da_contrast-da_contrast-<ID>` = "2",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-<ID>` = "11",
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>` = "19",
-            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "1",
+            `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/omics-volcano-html-<ID>` = "2",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.tsv` = "e0cf0e391382b0735f583b77ddcdab4a3197cc3fc3b9e705edb064b090aa23b9",
             `da_output/de_gcms_metabolites_groupKO-groupWT_long_annot.xlsx` = "<present>",
             `da_output/de_gcms_metabolites_groupRES-groupWT_long_annot.tsv` = "db9cf3d47e2444075addf031e530a37b2ecb23445f2912c9fa879d2e5e4da410",
@@ -4540,7 +4614,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>", da_results_table = "<req>",
-            da_status = "Ready. The analysis runs on the normalised counts.", da_summary_stats = "<req>",
+            da_status = "Ready. Press 'Run Differential Expression' to test Sera_vs_RPMI. The test uses your filtered read counts and allows for sequencing depth (TMM factors). It also adjusts for 2 unwanted factors from the normalisation.", da_summary_stats = "<req>",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
@@ -4562,7 +4636,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
-            "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+            "[message 5 -] Normalisation complete. Next: check the PCA and RLE plots, then open the Differential Expression tab.",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
@@ -4614,12 +4688,13 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 02d919748e30f5744967ca415051f63563d1bdb1bc23cbc510f901106e67cca0",
+            da_results_table = "<text> 46d417ba80aab4f1d3ac1214c2d97ae6158c84449936654eea20ce484b47d958",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
-            ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, Sera_vs_RPMI: 13 genes up, 23 down and 151 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 36x6 <HEX>",
             "trxDaStaticVolcano(selected_contrast=Sera_vs_RPMI, selected_assay=counts, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
@@ -4650,7 +4725,7 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             analysis_complete = "TRUE", assays_available = "<NULL>", contrasts_available = "<NULL>",
             current_col_clusters = "<NULL>", current_heatmap_plot = "<NULL>", current_row_clusters = "<NULL>",
             current_state_name = "<NULL>",
-            da_results_list = "<list: da_genes_long,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,download_columns,write_download>",
+            da_results_list = "<list: da_genes_long,significant_counts,qvalue_warnings,da_q_val_thresh,treat_lfc_cutoff,failed_contrasts,annotation_column,download_columns,write_download>",
             formula_from_s4 = "<NULL>"),
         rows = c(da_genes_long = "187x11 c20b4c4ec4d91de2"),
         files = c(
@@ -4697,12 +4772,13 @@ omicDaW1Frozen[["trx_managed"]] <- list(
             "volcano_glimma", "volcano_static"),
         values = c(
             contrasts_display = "Sera_vs_RPMI", da_residual_df_lines = "<NULL>",
-            da_results_table = "<text> 02d919748e30f5744967ca415051f63563d1bdb1bc23cbc510f901106e67cca0",
+            da_results_table = "<text> 46d417ba80aab4f1d3ac1214c2d97ae6158c84449936654eea20ce484b47d958",
             da_status = "Analysis Complete\n\ncounts:\n  Up: 13 | Down: 23 | NS: 151",
             da_summary_stats = "Total genes: 187\nSignificant (FDR (BH) < 0.050): 36 (19.3%)\n  Up-regulated: 13\n  Down-regulated: 23",
             da_test_notice = "<NULL>", download_da_results = "<download>",
             formula_display = "Run the normalisation first; the model is built from its design.",
-            ruv_association_warning = "<NULL>", volcano_static = "<plot> alt=Plot object"),
+            ruv_association_warning = "<NULL>",
+            volcano_static = "<plot> alt=Volcano plot, Sera_vs_RPMI: 13 genes up, 23 down and 151 not significant at the analysis's threshold (0.05)."),
         calls = c(
             "trxDaStaticVolcano(selected_contrast=Sera_vs_RPMI, selected_assay=counts, da_q_val_thresh=0.05, lfc_threshold=0, show_labels=TRUE, n_labels=15) -> ggplot <HEX>",
             "DT::datatable(extensions=Buttons, rownames=FALSE, filter=top) -> data.frame 187x6 <HEX>"),
@@ -4809,11 +4885,11 @@ test_that("(c) the assay check: lipid compares the session's assay names as a se
     expect_identical(omicDaW1Notes("lipid_reordered", "load_reordered"), loaded)
     expect_identical(omicDaW1Notes("lipid_main", "load"), loaded)
     expect_identical(omicDaW1Notes("metab_main", "load"), loaded)
-    expect_identical(omicDaW1Notes("lipid_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] Error loading session: Loaded lipid",
+    expect_identical(omicDaW1Notes("lipid_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Loaded lipid",
         "session assay_names do not match S4 lipid_data assays: session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"))
-    expect_identical(omicDaW1Notes("metab_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] Error loading session: Session",
+    expect_identical(omicDaW1Notes("metab_mismatch", "load_mismatch")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged. Session",
         "assay_names do not match current_s4_object assays: session=LCMS_Pos, LCMS_Neg; object=LCMS_Pos, GCMS"))
-    expect_identical(omicDaW1Notes("metab_reordered", "load_reordered")[[3L]], paste("[error 10 -] Error loading session:",
+    expect_identical(omicDaW1Notes("metab_reordered", "load_reordered")[[3L]], paste("[error 10 -] The saved session could not be loaded. Your open analysis is unchanged.",
         "Session assay_names do not match current_s4_object assays: session=GCMS, LCMS_Pos; object=LCMS_Pos, GCMS"))
 })
 
@@ -5296,6 +5372,9 @@ omicDaK112RunnerNotes <- c("[default NULL proteomics_action_working] Applying pr
     "remove proteomics_action_working")
 omicDaK112PublicationStart <- "[default NULL da_publication] Applying DA publication ..."
 omicDaK112PublicationDone <- c("remove da_publication", "[message 5 -] DA publication applied successfully")
+# G1-14: this fixture holds no state before normalisation, so writing the results files says why the columns are absent.
+omicDaK112NoBefore <- paste("[warning NULL da_before_reason] The results files have no 'log2_before_normalisation' columns: the values before",
+    "normalisation are not available for these results. To include them, run the analysis again from the imported data.")
 # GUI audit A112-05 (b): what a retry of a pending publication (or of a pending contrast) says.
 omicDaK112RetryNote <- paste("[warning 10 -] Retrying the earlier differential abundance run, whose files could not be written, with",
     "that run's settings. Run again afterwards to apply changed settings.")
@@ -5309,7 +5388,7 @@ test_that("KIT-112 W3 (D3): a managed run with one contrast dispatches DA-contra
     run <- managed$run
     expect_identical(run$operations, c("DA-contrast-output", "da_publication"))
     expect_identical(run$errors, character(0))
-    expect_identical(run$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(run$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(run$requests, 1L)
     expect_true(run$manifest)
     expect_identical(managed$ack$notes, omicDaK112PublicationDone)
@@ -5332,7 +5411,7 @@ test_that("KIT-112 W3 (D3): a managed run with two contrasts dispatches DA-contr
     run <- managed$run
     expect_identical(run$operations, c("DA-contrast-output", "DA-contrast-output", "da_publication"))
     expect_identical(run$notes, c(omicDaK112Working, omicDaK112RunnerNotes, omicDaK112RunnerNotes, "remove da_working",
-        omicDaK112PublicationStart))
+        omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(run$values[["da_status"]], "[OK] Analysis Complete\n Contrasts analyzed: 2\n Results available in all tabs")
     contrasts <- Filter(function(entry) identical(entry$operation, "DA-contrast-output"), case$counts$parameters)
     expect_length(contrasts, 2L)
@@ -5349,7 +5428,7 @@ test_that("KIT-112 W3 (D3): a managed run with two contrasts dispatches DA-contr
     expect_identical(managed$ack$notes, omicDaK112PublicationDone)
     # The same fixture and steps in process.
     unmanaged <- omicDaK112Drive(omicDaK112Steady, omicDaK112TwoContrasts(), managed = FALSE)$captures
-    expect_identical(unmanaged$run$notes, c(omicDaK112Working,
+    expect_identical(unmanaged$run$notes, c(omicDaK112Working, omicDaK112NoBefore,
         "[message 5 -] Differential abundance analysis completed successfully!", "remove da_working"))
     expect_identical(omicDaK112Shared(run), omicDaK112Shared(unmanaged$run))
 })
@@ -5378,7 +5457,7 @@ test_that("KIT-112 W3 (D3): a worker failure shows the DA error, removes da_work
     expect_identical(fail$tab_status, "<unchanged>")
     retry <- captures$retry
     expect_identical(retry$operations, c("DA-contrast-output", "da_publication"))
-    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RunnerNotes, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_true(retry$manifest)
     expect_identical(retry$requests, 2L)
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
@@ -5404,7 +5483,7 @@ test_that("KIT-112 W3 (F112-02): a click while the runner's action runs is refus
     expect_identical(captures$held$notes, c(omicDaK112Working, omicDaK112RunnerNotes[[1L]]))
     click <- captures$click
     expect_identical(click$operations, character(0))
-    expect_identical(click$notes, c(omicDaK112Working, "[warning 5 -] A proteomics step action is already running",
+    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL da_refused] The differential analysis is already running. Its result will appear on this page.",
         "remove da_working"))
     expect_identical(click$requests, 1L)
     expect_identical(click$history, "<unchanged>")
@@ -5412,7 +5491,7 @@ test_that("KIT-112 W3 (F112-02): a click while the runner's action runs is refus
     expect_false(click$manifest)
     release <- captures$release
     expect_identical(release$operations, "da_publication")
-    expect_identical(release$notes, c(omicDaK112RunnerNotes[[2L]], "remove da_working", omicDaK112PublicationStart))
+    expect_identical(release$notes, c(omicDaK112RunnerNotes[[2L]], "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_true(release$manifest)
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
 })
@@ -5430,7 +5509,7 @@ test_that("KIT-112 W3 (F112-02): a click while the publication runs is refused b
     expect_identical(captures$run$operations, c("DA-contrast-output", "da_publication"))
     click <- captures$click
     expect_identical(click$operations, character(0))
-    expect_identical(click$notes, c(omicDaK112Working, "[warning 5 -] A DA publication action is already running",
+    expect_identical(click$notes, c(omicDaK112Working, "[warning NULL da_refused] The differential analysis is already running. Its result will appear on this page.",
         "remove da_working"))
     # Nothing committed: the changed q-value's arguments are not on the head.
     expect_identical(click$requests, 1L)
@@ -5460,7 +5539,7 @@ test_that("KIT-112 W3 (F112-02): a click while the publication holds a pending r
     retry <- captures$retry
     expect_identical(retry$operations, "da_publication")
     # GUI audit A112-05 (b): the retry says that it keeps the earlier run's settings.
-    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(retry$requests, 1L)
     expect_identical(retry$history, "<unchanged>")
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
@@ -5541,7 +5620,7 @@ test_that("GUI audit A112-05 (c): a pending publication is retried with its own 
     captures <- omicDaK112Drive(steps)$captures
     retry <- captures$retry
     expect_identical(retry$operations, "da_publication")
-    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart))
+    expect_identical(retry$notes, c(omicDaK112Working, omicDaK112RetryNote, "remove da_working", omicDaK112PublicationStart, omicDaK112NoBefore))
     expect_identical(retry$requests, 1L)
     expect_identical(captures$ack$notes, omicDaK112PublicationDone)
 })

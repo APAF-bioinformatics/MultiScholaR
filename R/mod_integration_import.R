@@ -32,14 +32,25 @@ mod_integration_import_ui <- function(id) {
         testid(shiny::actionButton(ns("rescan"), texts[["import_rescan"]], icon = shiny::icon("sync")),
             "integration-import-rescan"),
         shiny::h4(texts[["omics_heading"]]),
-        testid(DT::DTOutput(ns("omics_table")), "integration-import-omics"),
+        testid(shiny::div(DT::DTOutput(ns("omics_table"))), "integration-import-omics"),
         shiny::uiOutput(ns("not_ready")),
         shiny::h4(texts[["views_heading"]]),
-        testid(DT::DTOutput(ns("views_table")), "integration-import-views"),
+        testid(shiny::div(DT::DTOutput(ns("views_table"))), "integration-import-views"),
         shiny::uiOutput(ns("view_choice")),
+        # UX review G1-37: the button is off from the press until the app is idle again, so that a second press during an
+        # import does nothing.
         testid(shiny::actionButton(ns("import"), texts[["import_button"]], class = "btn-primary",
-            icon = shiny::icon("file-import")), "integration-import-commit"),
-        shiny::uiOutput(ns("import_status"))))
+            icon = shiny::icon("file-import"), onclick = integrationImportOffScript(ns("import"))), "integration-import-commit"),
+        shiny::uiOutput(ns("import_status"), role = "status")))
+}
+
+#' The script that turns the Import button off from a press until the app is idle again (UX review G1-37; audit N2: also
+#' from the press that accepts a second import).
+#' @param id The Import button's id.
+#' @noRd
+integrationImportOffScript <- function(id) {
+    sprintf(paste("var b = document.getElementById('%s'); setTimeout(function() { b.disabled = true;",
+        "$(document).one('shiny:idle', function() { b.disabled = false; }); }, 0);"), id)
 }
 
 #' The Import tab's server (KIT-138).
@@ -48,17 +59,28 @@ mod_integration_import_ui <- function(id) {
 #' @param paths `project_dirs$integration` (`integration_dir`, `source_dir`).
 #' @param texts `integrationGuiTexts()`.
 #' @param newOwner Opens the integration store under the project's integration scripts folder (a test may pass its own).
+#' @param shown NULL, or a reactive that is TRUE while the tab is on screen (UX review G3-32; NULL: what the browser says of
+#'   the tab's first text, so the folder is searched again each time the page is opened).
 #' @return The scan, as a reactive.
 #' @noRd
 mod_integration_import_server <- function(id, workflow_data, paths, texts = integrationGuiTexts(),
-    newOwner = integrationSessionOwner) {
+    newOwner = integrationSessionOwner, shown = NULL) {
     shiny::moduleServer(id, function(input, output, session) {
         status <- shiny::reactiveVal(NULL)
         imported <- shiny::reactive({
             summary <- workflow_data$integration_import
             if (is.null(summary)) NULL else summary$manifests
         })
-        scan <- shiny::eventReactive(list(input$rescan, imported()), {
+        # UX review G3-32: an omic saved since the last search is found when the page is opened again.
+        if (is.null(shown)) {
+            hidden <- paste0("output_", session$ns("scan_summary"), "_hidden")
+            shown <- shiny::reactive(isFALSE(session$clientData[[hidden]]))
+        }
+        opened <- shiny::reactiveVal(0L)
+        shiny::observeEvent(shown(), if (isTRUE(shown())) opened(shiny::isolate(opened()) + 1L))
+        searched_at <- NULL
+        scan <- shiny::eventReactive(list(input$rescan, imported(), opened()), {
+            searched_at <<- Sys.time()
             integrationScanProject(paths$integration_dir, imported(), texts)
         }, ignoreNULL = FALSE)
         shiny::observe(workflow_data$integration_scan <- scan())
@@ -68,7 +90,8 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             ready <- sum(found$omics$status == "ready")
             text <- if (nrow(found$omics)) sprintf(texts[["import_found"]], ready, nrow(found$omics) - ready) else
                 texts[["import_none"]]
-            shiny::tagList(shiny::p(sprintf(texts[["import_folder"]], found$dir)), shiny::p(text))
+            shiny::tagList(shiny::p(sprintf(texts[["import_folder"]], found$dir),
+                sprintf(texts[["import_searched"]], format(searched_at, "%H:%M"))), shiny::p(text))
         })
         output$omics_table <- DT::renderDT({
             DT::datatable(integrationScanDisplay(scan(), texts), rownames = FALSE, selection = "none",
@@ -99,14 +122,28 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             DT::datatable(table, rownames = FALSE, selection = "none",
                 options = list(dom = "t", paging = FALSE, ordering = FALSE))
         })
+        # The list is drawn with every data set ticked except those the user removed, so a new search keeps the ticks
+        # and ticks what is new, however soon it comes. Only a tick the browser reports as gone counts as removed: the
+        # server's own drawing is not waited for, and a list the browser has not yet shown removes nothing.
+        removed <- NULL
+        drawn <- character()
+        ticked <- NULL
+        shiny::observeEvent(input$views, {
+            removed <<- union(setdiff(removed, input$views), intersect(setdiff(ticked, input$views), drawn))
+            ticked <<- input$views
+        }, ignoreNULL = FALSE, ignoreInit = TRUE, priority = 1)
         output$view_choice <- shiny::renderUI({
             views <- integrationScanReadyViews(scan())
             if (!nrow(views)) return(NULL)
             labels <- sprintf(texts[["view_choice_item"]], views$view, tools::toTitleCase(views$omic),
                 as.integer(views$features), as.integer(views$biological_samples))
-            chosen <- shiny::isolate(workflow_data$integration_import$views) %||% views$view
+            if (is.null(removed)) {
+                saved <- shiny::isolate(workflow_data$integration_import$views)
+                removed <<- if (is.null(saved)) character() else setdiff(views$view, saved)
+            }
+            drawn <<- views$view
             testid(shiny::checkboxGroupInput(session$ns("views"), texts[["view_choice_label"]],
-                choiceNames = labels, choiceValues = views$view, selected = intersect(chosen, views$view)),
+                choiceNames = labels, choiceValues = views$view, selected = setdiff(views$view, removed)),
                 "integration-import-choice")
         })
         output$import_status <- shiny::renderUI({
@@ -117,7 +154,7 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
                 "integration-import-status")
         })
 
-        shiny::observeEvent(input$import, {
+        commit <- function() {
             # Each import is committed on a new integration store: an import is a new integration, and a failed one
             # leaves the previous import and its store as they were.
             manager <- NULL
@@ -145,6 +182,22 @@ mod_integration_import_server <- function(id, workflow_data, paths, texts = inte
             workflow_data$tab_status <- integrationImportStatus(shiny::isolate(workflow_data$tab_status))
             status(list(type = "ok", text = sprintf(texts[["import_done"]], length(result$omics), length(result$views),
                 result$runs, result$biological_samples)))
+        }
+        # UX review G1-37: what a new import would remove.
+        at_stake <- function() !is.null(workflow_data$integration_alignment) || !is.null(workflow_data$integration_model)
+        shiny::observeEvent(input$import, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
+            if (!at_stake()) return(commit())
+            text <- texts[[if (is.null(workflow_data$integration_model)) "import_again_text_table" else "import_again_text"]]
+            shiny::showModal(shiny::modalDialog(title = texts[["import_again_title"]], shiny::p(text),
+                footer = shiny::tagList(shiny::actionButton(session$ns("import_again"), texts[["import_again_yes"]],
+                    class = "btn-danger", onclick = integrationImportOffScript(session$ns("import"))), shiny::modalButton(texts[["import_again_no"]])), easyClose = FALSE))
+        })
+        shiny::observeEvent(input$import_again, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
+            shiny::removeModal()
+            # A second press of the same question finds nothing left to remove.
+            if (at_stake()) commit()
         })
         scan
     })

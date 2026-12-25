@@ -43,7 +43,7 @@ test_that("T16, M13, M20: the app's styles (the head) hold the empty-plot notes 
     css <- paste(c(page$head, page$html), collapse = "\n")
     expect_match(css, "img[alt^='Plot not generated yet']", fixed = TRUE)
     for (note in c("This plot appears after you run normalisation.", "This plot could not be drawn.",
-        "Not produced for this route.", "No assay in this row.", "This figure appears after you run the RUVIII export."))
+        "No RUV was used in this run. Nothing to show here.", "No assay in this row.", "This figure appears after you run the RUVIII export."))
         expect_match(css, note, fixed = TRUE, info = note)
     expect_match(css, "pre.shiny-text-output", fixed = TRUE)
 })

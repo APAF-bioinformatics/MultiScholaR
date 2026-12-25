@@ -179,37 +179,48 @@ readProtImportHeaders <- function(
     , basenameFn = basename
 ) {
   headers <- NULL
+  read_excel_header <- function(path) {
+    if (!requireNamespaceFn("readxl", quietly = TRUE)) {
+      stop("Package 'readxl' needed for .xlsx files.")
+    }
+    names(readExcel(path, n_max = 0))
+  }
+  # The same reading of a first line as the PSM check: quotes and a byte-order mark removed.
+  split_header <- function(line) {
+    if (!length(line) || is.na(line[[1L]])) return(NULL)
+    if (!validUTF8(line[[1L]])) {
+      stop(paste("The column names in this file are not UTF-8 text (a letter such as \u00b5 or an accent saved in",
+        "another encoding). Save the file again as UTF-8 and choose it."), call. = FALSE)
+    }
+    parsePdHeaderLine(line[[1L]])
+  }
 
   if (tolower(fileExt(filePath)) == "zip") {
     zip_contents <- unzipList(filePath)
-    first_data_file <- zip_contents$Name[grep("\\.(xlsx|tsv|csv)$", zip_contents$Name, ignore.case = TRUE)[1]]
+    first_data_file <- selectPdZipMembers(zip_contents$Name)[1]
 
     if (is.na(first_data_file)) {
       stop("No data files (.xlsx, .tsv, .csv) found inside the ZIP archive.")
     }
 
     if (tolower(fileExt(first_data_file)) == "xlsx") {
-      if (!requireNamespaceFn("readxl", quietly = TRUE)) {
-        stop("Package 'readxl' needed for .xlsx files.")
-      }
-
       temp_dir <- tempfileFn()
       dirCreate(temp_dir)
       on.exit(unlinkFn(temp_dir, recursive = TRUE), add = TRUE)
 
       unzipFiles(filePath, files = first_data_file, exdir = temp_dir, junkpaths = TRUE)
-      unzipped_file_path <- file.path(temp_dir, basenameFn(first_data_file))
-      headers <- names(readExcel(unzipped_file_path, n_max = 0))
+      headers <- read_excel_header(file.path(temp_dir, basenameFn(first_data_file)))
     } else {
       con <- unz(filePath, first_data_file)
       on.exit(close(con), add = TRUE)
-      headers <- strsplit(readLinesFn(con, n = 1), "\t|,")[[1]]
+      headers <- split_header(readLinesFn(con, n = 1))
     }
   } else if (grepl("\\.parquet$", filePath, ignore.case = TRUE)) {
     headers <- names(readParquet(filePath, col_select = NULL))
+  } else if (grepl("\\.xlsx$", filePath, ignore.case = TRUE)) {
+    headers <- read_excel_header(filePath)
   } else {
-    preview_lines <- readLinesFn(filePath, n = 10)
-    headers <- strsplit(preview_lines[1], "\t|,")[[1]]
+    headers <- split_header(readLinesFn(filePath, n = 10))
   }
 
   if (is.null(headers)) {
@@ -217,6 +228,79 @@ readProtImportHeaders <- function(
   }
 
   headers
+}
+
+#' What the reader of a format needs and the file's column names do not give.
+#' @param headers The file's column names.
+#' @param format A detected format.
+#' @return Character vector of what is missing, in plain words; empty when the reader has what it needs.
+#' @noRd
+protImportMissingColumns <- function(headers, format) {
+  has <- function(...) any(c(...) %in% headers)
+  absent <- function(columns) sprintf("the column '%s'", columns[!columns %in% headers])
+  switch(format,
+    "diann" = c(absent(c("Protein.Group", "Stripped.Sequence", "Run")),
+      if (!has("Precursor.Normalised", "Precursor.Quantity"))
+        "a quantity column ('Precursor.Normalised' or 'Precursor.Quantity')"),
+    "spectronaut" = absent(c("PG.ProteinGroups", "PG.Quantity", "R.FileName")),
+    "pd_tmt" = c(if (!has("Accession", "Master.Protein.Accessions")) "a protein accession column",
+      if (!any(grepl("^Abundance: |^Abundance[.]", headers))) "'Abundance:' columns"),
+    "maxquant" = {
+      dotted <- normaliseMaxQuantColumnNames(headers)
+      c(if (!any(c("Majority.protein.IDs", "Protein.IDs", "Protein.Ids", "Protein ID") %in% dotted))
+          "a protein ID column",
+        # The reader takes 'Intensity' and 'LFQ intensity' as MaxQuant writes them, with that capital letter.
+        if (!any(grepl("^(LFQ[.]intensity|Intensity)[.]", dotted))) "'Intensity' columns (written with a capital I)")
+    },
+    "fragpipe" = c(if (!any(tolower(headers) %in% c("protein id", "protein.id", "protein_id", "protein")))
+        "a protein ID column",
+      if (!any(grepl("Intensity$", headers, ignore.case = TRUE))) "'Intensity' columns"),
+    character())
+}
+
+#' Why the reader would refuse a file that has the columns it needs, for the format card; NULL otherwise.
+#' @param filePath The chosen file. @param format The detected format. @param headers Its column names, when read.
+#' @noRd
+protImportRefusalReason <- function(filePath, format, headers = NULL) {
+  tryCatch({
+    if (identical(format, "fragpipe") && tolower(tools::file_ext(filePath)) != "zip") {
+      column <- headers[tolower(headers) %in% c("protein id", "protein.id", "protein_id", "protein")]
+      if (!length(column)) return(NULL)
+      ids <- vroom::vroom(filePath, col_select = dplyr::all_of(column[[1L]]), col_types = vroom::cols(.default = "c"),
+        show_col_types = FALSE, .name_repair = "minimal")[[1L]]
+      return(protImportRepeatedIdsText(ids))
+    }
+    if (!identical(format, "pd_tmt")) return(NULL)
+    comma <- if (!identical(classifyPdTableHeader(readPdTableHeader(filePath))$kind, "psm")) pdTmtDecimalCommaText(filePath)
+    if (!is.null(comma)) return(comma)
+    channels <- inspectPdTmtChannels(filePath)
+    if (!length(channels$columns)) return(NULL)
+    if (channels$can_drop || channels$can_keep) {
+      return(sprintf("%d channel column(s) cannot be read as they are. 'Process Imported Data' asks what to do with them.",
+        length(channels$columns)))
+    }
+    abundance <- headers[grepl("^Abundance: |^Abundance[.]", headers)]
+    abundance <- abundance[!grepl("^Abundance[.](Ratio|Count)", abundance)]
+    if (!length(abundance)) return("No abundance column can be read as a TMT channel.")
+    tryCatch({
+      checkPdTmtAbundanceColumns(abundance, basename(channels$columns[[1L]]$file))
+      NULL
+    }, error = conditionMessage)
+  }, error = function(e) NULL)
+}
+
+#' The refusal of a FragPipe table with several rows for one protein ID; NULL when each ID is on one row.
+#' @param ids The protein ID column.
+#' @noRd
+protImportRepeatedIdsText <- function(ids) {
+  ids <- as.character(ids)
+  ids <- ids[!is.na(ids) & nzchar(trimws(ids))]
+  repeated <- unique(ids[duplicated(ids)])
+  if (!length(repeated)) return(NULL)
+  sprintf(paste0("This looks like a FragPipe peptide table (several rows per protein): %d protein IDs are on more than ",
+    "one row, for example %s on %d rows. A protein table also has repeated IDs when several protein tables were ",
+    "pasted into one file. Please choose combined_protein.tsv from the same results folder."),
+    length(repeated), repeated[[1L]], sum(ids == repeated[[1L]]))
 }
 
 #' Read configuration without eager pools only in an owned DIA GUI session.
@@ -340,7 +424,7 @@ loadProtImportOptionalMappings <- function(
 # ----------------------------------------------------------------------------
 PD_PSM_REQUIRED_COLUMNS <- c("Spectrum File", "First Scan", "PSM Ambiguity", "# Proteins", "Protein Accessions")
 PD_PSM_MARKER_COLUMNS <- c("Spectrum File", "First Scan", "PSM Ambiguity")
-PD_PSM_REPORTER_PATTERN <- "^abundance: [0-9]+[nc]?$"
+PD_PSM_REPORTER_PATTERN <- "^abundance: [0-9]+([nc]d?|d)?$"
 
 #' Column names as the PSM check compares them: quotes removed, spaces and dots alike, case ignored.
 #' @param x Character vector of column names.

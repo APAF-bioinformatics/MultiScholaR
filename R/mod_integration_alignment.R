@@ -36,12 +36,14 @@ mod_integration_alignment_ui <- function(id) {
     shiny::fluidRow(shiny::column(12,
         shiny::h3(texts[["align_heading"]]),
         shiny::p(texts[["align_intro"]]),
-        testid(shiny::uiOutput(ns("alignment_status")), "integration-alignment-status"),
+        testid(shiny::uiOutput(ns("alignment_status"), role = "status"), "integration-alignment-status"),
         testid(shiny::uiOutput(ns("facts")), "integration-alignment-facts"),
         shiny::h4(texts[["view_table_heading"]]),
-        testid(DT::DTOutput(ns("view_table")), "integration-alignment-views"),
+        testid(shiny::div(DT::DTOutput(ns("view_table"))), "integration-alignment-views"),
         shiny::h4(texts[["sample_table_heading"]]),
-        testid(DT::DTOutput(ns("sample_table")), "integration-alignment-samples"),
+        shiny::p(texts[["align_pairing"]]),
+        testid(shiny::uiOutput(ns("pairing")), "integration-alignment-pairing"),
+        testid(shiny::div(DT::DTOutput(ns("sample_table"))), "integration-alignment-samples"),
         shiny::h4(texts[["match_heading"]]),
         shiny::p(texts[["match_intro"]]),
         testid(shiny::downloadButton(ns("match_download"), texts[["match_download"]]), "integration-alignment-match-download"),
@@ -49,10 +51,10 @@ mod_integration_alignment_ui <- function(id) {
             "integration-alignment-match-upload"),
         testid(shiny::actionButton(ns("match_clear"), texts[["match_clear"]], icon = shiny::icon("undo")),
             "integration-alignment-match-clear"),
-        testid(shiny::uiOutput(ns("match_status")), "integration-alignment-match-status"),
+        testid(shiny::uiOutput(ns("match_status"), role = "status"), "integration-alignment-match-status"),
         testid(shiny::actionButton(ns("confirm"), texts[["confirm_button"]], class = "btn-primary",
             icon = shiny::icon("check")), "integration-alignment-confirm"),
-        testid(shiny::uiOutput(ns("confirm_status")), "integration-alignment-confirmed")))
+        testid(shiny::uiOutput(ns("confirm_status"), role = "status"), "integration-alignment-confirmed")))
 }
 
 #' The Sample Matching tab's server (KIT-139).
@@ -78,15 +80,22 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 integration_refused = function(error) {
                     structure(list(refusal = integrationAlignmentRefusal(error, summary$views, texts),
                         detail = conditionMessage(error)), class = "integration_alignment_refused")
+                },
+                # UX review G2-11: any other failure is said on the tab; the session is kept.
+                error = function(error) {
+                    structure(list(refusal = sprintf(texts[["align_refused"]], texts[["refusal_other"]]),
+                        detail = conditionMessage(error)), class = "integration_alignment_refused")
                 })
         })
         usable <- function(value) !is.null(value) && !inherits(value, "integration_alignment_refused")
         # A new import is matched again: a confirmation, and an uploaded match, are for the import they were made on.
         shiny::observeEvent(workflow_data$integration_import, {
             workflow_data$integration_alignment <- NULL
+            integrationMarkStaleModel(workflow_data)
             confirm_error(NULL)
             match_table(NULL)
             match_error(NULL)
+            guessed(character())
         }, ignoreInit = TRUE)
 
         output$alignment_status <- shiny::renderUI({
@@ -107,6 +116,12 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             shiny::tagList(shiny::h4(texts[["align_rules_heading"]]),
                 do.call(shiny::tags$ul, lapply(integrationAlignmentFacts(value, texts), shiny::tags$li)),
                 shiny::p(shiny::em(texts[["align_provisional"]])))
+        })
+        guessed <- shiny::reactiveVal(character())
+        output$pairing <- shiny::renderUI({
+            value <- preview()
+            if (!usable(value)) return(NULL)
+            integrationPairingWarningsUi(value, texts)
         })
         output$view_table <- DT::renderDT({
             value <- preview()
@@ -131,6 +146,7 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 quote = FALSE, row.names = FALSE, na = "")
         })
         shiny::observeEvent(input$match_upload, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
             match_error(NULL)
             upload <- input$match_upload
             manager <- workflow_data$state_manager
@@ -145,16 +161,22 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             }, integration_refused = function(error) {
                 match_error(integrationRefusalText(error, texts))
                 NULL
+            }, error = function(error) {
+                match_error(integrationRefusalText(error, texts))
+                NULL
             })
             if (is.null(table)) return()
+            guessed(integrationGuessedNames(upload$datapath[[1L]], table))
             match_table(table)
             # A confirmation made on another match is no longer the table the model would use.
             workflow_data$integration_alignment <- NULL
         })
         shiny::observeEvent(input$match_clear, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
             match_error(NULL)
             if (!is.null(match_table())) workflow_data$integration_alignment <- NULL
             match_table(NULL)
+            guessed(character())
         })
         output$match_status <- shiny::renderUI({
             error <- match_error()
@@ -162,8 +184,17 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
                 error$detail, texts = texts)
             value <- preview()
             if (is.null(match_table()) || !usable(value) || is.null(value$match)) return(refused)
+            names <- guessed()
+            if (length(names) > INTEGRATION_PAIRING_LISTED) {
+                names <- c(names[seq_len(INTEGRATION_PAIRING_LISTED)],
+                    sprintf(texts[["pairing_more"]], length(names) - INTEGRATION_PAIRING_LISTED))
+            }
             shiny::tagList(refused, shiny::div(class = "alert alert-info", shiny::p(texts[["match_active"]]),
-                do.call(shiny::tags$ul, lapply(integrationSampleMatchFacts(value$match$report, texts), shiny::tags$li))))
+                do.call(shiny::tags$ul, lapply(integrationSampleMatchFacts(value$match$report, texts), shiny::tags$li))),
+                if (length(names)) shiny::div(class = "alert alert-warning",
+                    sprintf(texts[["match_guessed"]], paste(names, collapse = ", "))),
+                if (is.null(workflow_data$integration_alignment)) shiny::div(class = "alert alert-warning",
+                    sprintf(texts[["match_unconfirmed"]], texts[["confirm_button"]])))
         })
 
         output$confirm_status <- shiny::renderUI({
@@ -176,6 +207,7 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
         })
 
         shiny::observeEvent(input$confirm, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
             confirm_error(NULL)
             summary <- workflow_data$integration_import
             manager <- workflow_data$state_manager
@@ -187,21 +219,31 @@ mod_integration_alignment_server <- function(id, workflow_data, paths, texts = i
             value <- tryCatch(integrationAlignmentPreview(integrationImportedObject(manager, INTEGRATION_PREVIEW_FIELDS),
                 summary$views, match_table(), manager = manager),
                 integration_refused = function(error) list(text = integrationAlignmentRefusal(error, summary$views, texts),
+                    detail = conditionMessage(error)),
+                error = function(error) list(text = sprintf(texts[["align_refused"]], texts[["refusal_other"]]),
                     detail = conditionMessage(error)))
             if (!is.null(value[["text", exact = TRUE]])) {
                 confirm_error(value)
                 return()
             }
             dir <- paths$multiomic_inputs_dir %||% file.path(paths$results_dir, "multiomic_inputs")
-            file <- integrationSaveDesign(value$aligned$samples, dir)
-            confirmed <- list(samples = value$aligned$samples,
-                view_summary = value$aligned$view_summary, parameters = value$parameters,
-                manifests = summary$manifests, file = file, confirmed_at = Sys.time())
-            # KIT-063 item A: the match the model will use is saved beside the design.
-            if (!is.null(value$parameters$sample_match_table)) {
-                confirmed$sample_match_file <- integrationSaveSampleMatch(value$parameters$sample_match_table, dir)
-            }
+            # UX review G2-11: a file that cannot be written (open in another program) is said; nothing is confirmed.
+            confirmed <- tryCatch({
+                files <- integrationSaveConfirmed(value$aligned$samples, value$parameters$sample_match_table, dir)
+                confirmed <- list(samples = value$aligned$samples,
+                    view_summary = value$aligned$view_summary, parameters = value$parameters,
+                    manifests = summary$manifests, file = files$design, confirmed_at = Sys.time())
+                # KIT-063 item A: the match the model will use is saved beside the design.
+                confirmed$sample_match_file <- files$sample_match
+                confirmed
+            }, integration_file_not_saved = function(error) {
+                confirm_error(list(text = sprintf(texts[["design_not_saved"]], error$file, texts[["confirm_button"]]),
+                    detail = conditionMessage(error)))
+                NULL
+            })
+            if (is.null(confirmed)) return()
             workflow_data$integration_alignment <- confirmed
+            integrationMarkStaleModel(workflow_data)
             tab_status <- workflow_data$tab_status
             tab_status$integration_alignment <- "complete"
             workflow_data$tab_status <- tab_status

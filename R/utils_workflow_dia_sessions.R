@@ -432,7 +432,9 @@ stageDIANativeSession <- function(manager, metadata_reference, extra_references,
         generation = request$generation, workflow = store$identity$workflow_id,
         route = workflowRouteForType(store$identity$workflow_id), identity = store$identity,
         software = as.character(utils::packageVersion("MultiScholaR")),
-        dependencies = dependency_map, files = inventory)
+        dependencies = dependency_map, files = inventory,
+        # which project wrote the file, so that loading it elsewhere can be asked about first
+        origin = list(project = sessionProjectName(paths$root), saved = format(Sys.time(), "%Y-%m-%d %H:%M")))
     jsonlite::write_json(manifest, file.path(paths$request_dir, "manifest.json"),
         auto_unbox = TRUE, pretty = TRUE, null = "null", digits = NA)
     writeBin(store_members, file.path(paths$request_dir, "store-members.nul"))
@@ -1222,6 +1224,9 @@ describeProtImportData <- function(result) {
     if (!is.null(result$psm_rollup)) summary$psm_rollup <- result$psm_rollup
     # KIT-409: the import choices a FragPipe or MaxQuant reader actually applied, the same way.
     if (!is.null(result$import_options)) summary$import_options <- result$import_options
+    # Which file or F number each TMT batch came from.
+    if (!is.null(result$tmt_plexes)) summary$tmt_plexes <- result$tmt_plexes
+    if (!is.null(result$tmt_unused_plexes)) summary$tmt_unused_plexes <- result$tmt_unused_plexes
     summary
 }
 
@@ -1630,6 +1635,11 @@ ingestWorkflowOmicsLegacySession <- function(value, workflow_data, source_dir, o
     metadata[c("current_s4_object", "state_manager")] <- NULL
     context$native_metadata_reference <- saveDIAStateValue(context, metadata, "legacy-import-metadata", codec = "rds")
     context$native_extra_references <- list()
+    # G2-06: the import tables the replaced owner held would point into a closed store; a later read of one ended the
+    # session. They are released with it, as the proteomics adoption does.
+    for (field in c("data_tbl", "data_cln", "ruv_normalised_for_da_analysis_obj")) {
+        if (isSavedWorkflowReference(workflow_data[[field]])) workflow_data[[field]] <- NULL
+    }
     closeDIAStateAdapter(previous)
     previous <- NULL
     workflow_data$state_manager <- attachDIAStateSession(manager, session, workflow_data, omic_type = omic_type)
@@ -1660,6 +1670,21 @@ resolveWorkflowOmicsOwnedSession <- function(manager, path) {
     session$state_metadata <- withWorkflowStateScope(manager, function() readWorkflowStateMetadata(manager, session$current_s4_object)$data$slots)
     session$owned_generation <- TRUE
     session
+}
+
+#' G2-06: whether `path` is the file the owner itself exported and the tables it holds are still the open ones (the
+#' analysis since then added results, not tables). Loading it would replace the analysis with itself.
+#' @noRd
+workflowSessionExportIsOpen <- function(manager, path) {
+    if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
+    request <- manager$.context$owned_export
+    if (is.null(request$state_reference) || !file.exists(path) ||
+        !identical(request$identity, manager$.context$store$identity) ||
+        !identical(normalizePath(path, winslash = "/"), normalizePath(request$path, winslash = "/", mustWork = FALSE))) {
+        return(FALSE)
+    }
+    identical(getWorkflowStateReference(manager)$entity_id, request$state_reference$entity_id) &&
+        identical(digest::digest(file = path, algo = "sha256"), request$sha256)
 }
 
 #' KIT-071: the state a summary tab reports and exports as the workflow's final state. On an owner it is the head's

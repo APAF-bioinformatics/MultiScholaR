@@ -96,8 +96,11 @@ setMethod(
         design_matrix <- methods::slot(theObject, "design_matrix")
         sample_id_col <- methods::slot(theObject, "sample_id")
         itsd_regex <- methods::slot(theObject, "internal_standard_regex")
+        regex_usable <- is.character(itsd_regex) && length(itsd_regex) == 1L && !is.na(itsd_regex) && nzchar(itsd_regex)
         annotation_col <- methods::slot(theObject, "annotation_id_column") # Default ITSD column
 
+        # S-5: with the default columns, an assay without the annotation column is searched in the identifier column.
+        search_id <- is.null(itsd_pattern_columns) && omicsItsdSearchFallsBack()
         # Set default for itsd_pattern_columns if NULL (only relevant for regex mode)
         if (!use_manual_itsd) {
             if (is.null(itsd_pattern_columns)) {
@@ -107,8 +110,8 @@ setMethod(
                 message(sprintf("Using column(s) '%s' to identify ITSDs.", paste(itsd_pattern_columns, collapse = "', '")))
             }
 
-            # Validate regex is available for regex mode
-            if (is.null(itsd_regex) || itsd_regex == "") {
+            # Validate regex is available for regex mode. An import with no pattern is "no standards": each assay says so.
+            if (!regex_usable && !omicsItsdSearchFallsBack()) {
                 stop("The `internal_standard_regex` slot is empty and no manual itsd_feature_ids provided. Cannot identify ITSDs.")
             }
         }
@@ -198,8 +201,15 @@ setMethod(
             # Only check pattern columns if using regex mode
             actual_itsd_cols <- NULL
             if (!use_manual_itsd) {
-                # Check if *any* of the itsd_pattern_columns exist
-                if (!any(itsd_pattern_columns %in% colnames(assay_tibble))) {
+                if (!regex_usable) {
+                    notApplied("no_import_pattern", sprintf(
+                        "Assay '%s': The import gave no ITSD pattern. Cannot identify ITSDs. Skipping normalization.",
+                        assay_index_name))
+                    return(assay_tibble)
+                }
+                searched <- intersect(itsd_pattern_columns, colnames(assay_tibble))
+                if (!length(searched) && search_id) searched <- lipid_id_col
+                if (!length(searched)) {
                     notApplied("no_pattern_column", sprintf(
                         "Assay '%s': None of the specified ITSD pattern columns ('%s') found. Cannot identify ITSDs. Skipping normalization.",
                         assay_index_name, paste(itsd_pattern_columns, collapse = "', '")
@@ -207,7 +217,7 @@ setMethod(
                     return(assay_tibble)
                 }
                 # Filter itsd_pattern_columns to only those present in the current assay
-                actual_itsd_cols <- intersect(itsd_pattern_columns, colnames(assay_tibble))
+                actual_itsd_cols <- searched
                 if (length(actual_itsd_cols) == 0) { # Should be caught above, but double check
                     notApplied("no_pattern_column", sprintf("Assay '%s': No ITSD identification columns found after checking existence. Skipping normalization.", assay_index_name))
                     return(assay_tibble)
@@ -260,6 +270,8 @@ setMethod(
                     dplyr::mutate(dplyr::across(dplyr::everything(), ~ stringr::str_detect(as.character(.), itsd_regex))) |>
                     # Row is ITSD if pattern matches in *any* of the specified columns
                     purrr::reduce(`|`)
+                # A blank annotation cell matches nothing; left as NA, its row would drop out of both parts below.
+                itsd_rows_logical <- itsd_rows_logical %in% TRUE
 
                 if (!any(itsd_rows_logical, na.rm = TRUE)) {
                     notApplied("no_standard_matched", sprintf(
@@ -360,7 +372,7 @@ setMethod(
                 # Here, we keep them unnormalized as their purpose was the factor calculation.
                 final_assay_tibble <- dplyr::bind_rows(normalized_non_itsd_data, itsd_data) |>
                     # Optional: arrange back by original ID or similar if needed
-                    dplyr::arrange(!!rlang::sym(lipid_id_col))
+                    omicsArrangeById(lipid_id_col)
                 message(sprintf("   Kept %d ITSD features (unnormalized) in the output.", n_itsd))
             }
 
@@ -405,6 +417,7 @@ setMethod(
             }
             theObject@args$ITSDNormalization$method_type <- "average_centered"
             theObject@args$ITSDNormalization$itsd_aggregation <- tolower(itsd_aggregation)
+            if (search_id && !use_manual_itsd && all(is.na(itsd_pattern_columns))) itsd_pattern_columns <- lipid_id_col
             theObject@args$ITSDNormalization$itsd_pattern_columns <- itsd_pattern_columns # Record actual columns used (potentially default)
             theObject@args$ITSDNormalization$removed_itsd <- remove_itsd_after_norm
             theObject@args$ITSDNormalization$timestamp <- Sys.time()
@@ -1019,11 +1032,12 @@ setMethod(
             design_matrix <- theObject@design_matrix
             group_id <- theObject@group_id
             has_group_column <- group_id %in% names(design_matrix)
-            count_settings <- omicsIntensityFilterCountSettings(if (has_group_column) design_matrix[[group_id]],
+            count_settings <- omicsIntensityFilterCountSettings(if (has_group_column)
+                    omicsFilterGroupLabels(design_matrix, group_id, design_samples, theObject@sample_id),
                 raw_min_values, raw_min_groups, group_id, has_group_column)
             theObject <- updateParamInObject(theObject, config_min_values)
             theObject <- updateParamInObject(theObject, config_min_groups)
-            group_labels_of <- function(sample_cols) as.character(design_matrix[[group_id]])[match(sample_cols, design_samples)]
+            group_labels_of <- function(sample_cols) omicsFilterGroupLabels(design_matrix, group_id, sample_cols, theObject@sample_id)
         }
         # KIT-312: the supplied controls each assay's filter kept although they failed it.
         exempt_entries <- list()
@@ -1045,6 +1059,8 @@ setMethod(
 
             # KIT-202 (VAL-118 (1)): the design's samples of this assay, less the id column (every numeric column under
             # the earlier rule of a record made before); an absent or non-numeric design sample is refused.
+            assay_table <- omicsEarlierRuleTable(assay_table, c(lipid_id_col, theObject@annotation_id_column),
+                "intensity_filter_samples")
             sample_cols <- omicsIntensityFilterSampleColumns(names(assay_table),
                 names(assay_table)[sapply(assay_table, is.numeric)], design_samples, lipid_id_col, assay_name_for_msg)
 
@@ -1054,8 +1070,9 @@ setMethod(
             }
 
             # Extract intensity values for this assay
+            threshold_cols <- omicsOrdinarySamples(sample_cols, theObject@design_matrix, theObject@sample_id)
             all_intensity_values <- assay_table |>
-                dplyr::select(all_of(sample_cols)) |>
+                dplyr::select(all_of(threshold_cols)) |>
                 unlist()
 
             if (length(all_intensity_values) == 0 || all(is.na(all_intensity_values))) {

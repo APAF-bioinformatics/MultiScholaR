@@ -223,8 +223,8 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 w6ProtDesignFrozen <- list(
   # KIT-389 (DRAFT line in the control-features box): re-frozen once; digest from run-tests 49196506392 (was b41bce0ea349...).
   # UX review A7/A19/A38 (design package): help and label wording, reset text; digests from run-tests 50937314277.
-  frame = "0d5208577a8739d60b3fa90392d687084077f78fc3f4d75e273eb0f0518b4866",
-  builder = "fdbe1dca424853095faf951a8f1d866122ccc4fdfaecfd88d23a78833ec641c6",
+  frame = "d36e9fe5737fd7c690891640d289fb8fa21bce39abd58ae2680596a00ddbe788",
+  builder = "4b4f164b0eb045ea69f6184a9b60b54e869196e6959d00a0d18a344e08c53c5e",
   reset_modal = "b3228fd656ec6e71fa3017e1d6051e1648eb0c2b133108a3db16cf6bf7cedca0",
   # KIT-350 changed the import window's text (a design file alone is accepted); digest from run 48625416200.
   # KIT-369/387/384 changed its text only (the organism prefill falls back to 9606 here); digest from run 49185436610.
@@ -236,7 +236,8 @@ w6ProtDesignFrozen <- list(
   saved_config = "c36b9360aa43c39a08e22b919202b1a8",
   frame_outputs = c("builder-available_factors_display", "builder-contrast_factors_info", "builder-data_table",
     "builder-defined_contrasts_display", "builder-range_preview", "builder-removed_samples_display",
-    "builder-replicate_inputs", "builder-residual_df_line", "builder-session_info", "builder-tech_rep_summary", "contrasts_preview", "data_available",
+    "builder-replicate_inputs", "builder-residual_df_line", "builder-sample_role_summary", "builder-session_info",
+    "builder-tech_rep_summary", "builder-technical_use_note", "contrasts_preview", "data_available",
     "design_matrix_exists", "design_matrix_preview", "fasta_detection_status", "import_dir_path",
     "ruv_control_list_count"))
 

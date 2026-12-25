@@ -642,7 +642,7 @@ updateProteinFiltering <- function(data, step_name,
         )
         saved <- tryCatch(
           {
-            ggsave(filename,
+            saveFigureFile(filename,
               plot = plot_list[[plot_name]],
               width = 10,
               height = 8,
@@ -703,7 +703,7 @@ updateProteinFiltering <- function(data, step_name,
               derived_time_dir,
               sprintf("%s_combined_plots.%s", step_name, fmt)
             )
-            ggsave(filename,
+            saveFigureFile(filename,
               plot = grid_plot,
               width = 15,
               height = if (!is_protein_quant || !all(is.na(filtering_progress@total_peptides))) 18 else 12,

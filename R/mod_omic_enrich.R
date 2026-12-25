@@ -116,7 +116,7 @@ omicEnrichSettingsColumn <- function(ns, config) {
         value = config$taxon$default,  # Default to human, will be updated by server
         placeholder = "e.g., 9606 for human"
       ),
-      shiny::helpText("NCBI taxonomy ID for organism"),
+      shiny::helpText("NCBI taxonomy number: 9606 human, 10090 mouse, 10116 rat, 4932 yeast, 3702 Arabidopsis."),
 
       # KIT-432 B3: the annotation source, only when the group offers the choice. DRAFT WORDING FOR THE OWNER: the
       # two choices, the file label, both column labels and the help text.
@@ -688,6 +688,7 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
                                   session = NULL, background = NULL) {
   # KIT-418: a run in progress is not started twice (the Run button is disabled; this is the guard behind it).
   if (!is.null(background) && isTRUE(background$active)) return(invisible(FALSE))
+  if (workflowPressRefused()) return(invisible(FALSE))
   cat("=== STARTING ENRICHMENT ANALYSIS ===\n")
   shiny::req(input$selected_contrast, tab$da_results_data)
   if (!nzchar(trimws(input$organism_taxid %||% ""))) {

@@ -14,12 +14,20 @@ createDaResultsLongFormat <- function(lfc_qval_tbl,
                                       design_matrix_raw,
                                       expression_column = log_intensity,
                                       protein_id_table) {
+  # The sample columns are those the design names, whatever the names look like. `group_pattern` stays for callers and
+  # chooses nothing. With one comparison a column is named for its sample (`log2norm.<sample>.<group>`); with several,
+  # the columns stay numbered, and `log2norm.1`, `log2norm.2`, ... are that group's samples in the table in name order
+  # (`dplyr::arrange`), `raw.*` likewise.
+  design_matrix_norm[[sample_id]] <- as.character(design_matrix_norm[[sample_id]])
+  design_matrix_raw[[sample_id]] <- as.character(design_matrix_raw[[sample_id]])
+  norm_samples <- daSampleColumns(norm_counts_input_tbl, design_matrix_norm[[sample_id]])
+  raw_samples <- daSampleColumns(raw_counts_input_tbl, design_matrix_raw[[sample_id]])
 
   norm_counts <- norm_counts_input_tbl |>
     as.data.frame() |>
     rownames_to_column(row_id) |>
     pivot_longer(
-      cols = matches(group_pattern),
+      cols = dplyr::all_of(norm_samples),
       names_to = sample_id,
       values_to = "log2norm"
     ) |>
@@ -43,7 +51,7 @@ createDaResultsLongFormat <- function(lfc_qval_tbl,
     as.data.frame() |>
     rownames_to_column(row_id) |>
     pivot_longer(
-      cols = matches(group_pattern),
+      cols = dplyr::all_of(raw_samples),
       names_to = sample_id,
       values_to = "raw"
     ) |>
@@ -117,16 +125,18 @@ createDaResultsLongFormat <- function(lfc_qval_tbl,
     if (length(this_left_group) == 1 && length(this_right_group) == 1) {
       message(sprintf("   createDaResultsLongFormat: Renaming columns for contrast %s vs %s", this_left_group, this_right_group))
 
-      # Helper to get sorted sample IDs for a group
-      get_samples_for_group <- function(dm, grp) {
+      # Helper to get sorted sample IDs for a group, of those its table holds
+      get_samples_for_group <- function(dm, grp, present) {
         dm |>
-          dplyr::filter(!!sym(group_id) == grp) |>
+          dplyr::filter(!!sym(group_id) == grp, !!sym(sample_id) %in% present) |>
           dplyr::arrange(!!sym(sample_id)) |>
           dplyr::pull(!!sym(sample_id))
       }
 
-      left_samples <- get_samples_for_group(design_matrix_norm, this_left_group)
-      right_samples <- get_samples_for_group(design_matrix_norm, this_right_group)
+      left_samples <- get_samples_for_group(design_matrix_norm, this_left_group, norm_samples)
+      right_samples <- get_samples_for_group(design_matrix_norm, this_right_group, norm_samples)
+      left_raw_samples <- get_samples_for_group(design_matrix_raw, this_left_group, raw_samples)
+      right_raw_samples <- get_samples_for_group(design_matrix_raw, this_right_group, raw_samples)
 
       # Helper to generate rename mapping using vectorized operations
       # Returns: named vector c(new_name = old_name) for dplyr::rename
@@ -147,9 +157,9 @@ createDaResultsLongFormat <- function(lfc_qval_tbl,
 
       # Generate mappings for all 4 sets of columns
       map1 <- generate_rename_map(da_proteins_long, "log2norm", ".left", left_samples, this_left_group)
-      map2 <- generate_rename_map(da_proteins_long, "raw", ".left", left_samples, this_left_group)
+      map2 <- generate_rename_map(da_proteins_long, "raw", ".left", left_raw_samples, this_left_group)
       map3 <- generate_rename_map(da_proteins_long, "log2norm", ".right", right_samples, this_right_group)
-      map4 <- generate_rename_map(da_proteins_long, "raw", ".right", right_samples, this_right_group)
+      map4 <- generate_rename_map(da_proteins_long, "raw", ".right", right_raw_samples, this_right_group)
 
       # Combine all mappings
       all_mappings <- c(map1, map2, map3, map4)
@@ -169,6 +179,23 @@ createDaResultsLongFormat <- function(lfc_qval_tbl,
 
   da_proteins_long
 }
+#' The columns of a per-sample table that hold the design's samples, in the table's order.
+#' @noRd
+daSampleColumns <- function(table, samples) {
+  columns <- colnames(table)
+  twice <- unique(c(samples[duplicated(samples)], columns[duplicated(columns)]))
+  if (length(twice)) {
+    stop("The results table was not written: more than one sample is named '", paste(twice, collapse = "', '"),
+      "'. Give every sample its own name in the design and run the analysis again.", call. = FALSE)
+  }
+  found <- columns[columns %in% samples]
+  if (!length(found)) {
+    stop("The results table was not written: no column of the data is named for a sample of the design. ",
+      "Check that the sample names in the design match the data.", call. = FALSE)
+  }
+  found
+}
+
 # ----------------------------------------------------------------------------
 # getTypeOfGrouping
 # ----------------------------------------------------------------------------

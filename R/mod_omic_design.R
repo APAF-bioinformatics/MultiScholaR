@@ -157,6 +157,12 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     shiny::outputOptions(output, "design_matrix_exists", suspendWhenHidden = FALSE)
 
     builder_results <- plugins$builder(workflow_data, config, design_imported)
+    # G3-10: the builder's sentence on technical replicates, for the project's route (only proteomics' builder shows it).
+    if (identical(config$shell$omic_type, "proteomics")) output[["builder-technical_use_note"]] <- shiny::renderUI({
+        workflow_data$state_update_trigger
+        workflow_data$processing_log
+        shiny::helpText(protDesignTechnicalUseText(tryCatch(workflow_data$state_manager$workflow_type, error = function(e) NULL)))
+    })
     registerOmicsDesignControlList(input, output, session, workflow_data, config)
     plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
         qc_trigger, config)
@@ -356,6 +362,8 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
         workflowData$tab_status <- status
         shiny::removeModal()
         shiny::showNotification("Design matrix and contrasts saved successfully!", type = "message")
+        roleNote <- omicsSavedSampleRoleNote(results$design_matrix, results$config_list, config$shell$omic_type) # VAL-1253: once it is saved
+        if (!is.null(roleNote)) shiny::showNotification(roleNote, type = "warning", duration = NULL)
         if (didCut) completeOmicsDesignCut(workflowData, config$shell$omic_type, experimentPaths)
         # KIT-128: transcriptomics sums technical replicates per biological unit at this step (trxDesignObject).
         summed <- if (methods::.hasSlot(committed$object, "args")) committed$object@args$technical_replicates_summed
@@ -461,6 +469,7 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
         importDir()
     })
     shiny::observeEvent(input$confirm_import, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         # KIT-380: the box's text is read when Import is clicked, so a path pasted in the same moment is the one used.
         if (testMode) shiny::req(input$import_dir) else if (!isTRUE(syncTypedDir())) return(invisible(NULL))
         importPath <- importDir()
@@ -563,6 +572,7 @@ showOmicsDesignFileChoice <- function(session, importPath, candidates) {
 registerOmicsDesignFileChoice <- function(input, session, workflow_data, experiment_paths, qc_trigger, config,
                                           design_imported = NULL) {
     shiny::observeEvent(input$confirm_design_file, {
+        if (workflowPressRefused(session)) return(invisible(NULL))
         shiny::req(input$design_choice_dir, input$design_file_choice)
         shiny::removeModal()
         runOmicsDesignOnlyImport(workflow_data, experiment_paths, input$design_choice_dir, qc_trigger, config, session,
