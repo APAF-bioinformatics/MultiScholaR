@@ -433,6 +433,8 @@ initializeProtDesignImportedWorkflowState <- function(
       is.null(omicsDesignSaveRefusal(keyed, unmarkedWithoutColumn = FALSE))) {
     bindWorkflowOmicsOwnerAtImport(workflowData, savedType, NULL)
   }
+  # The record is this design's own: the folder's is put here by `adoptProtDesignFolderRecord()`.
+  workflowData$design_renames <- NULL
   workflowData$design_matrix <- importedDesign
   workflowData <- setDIAOwnedPayload(workflowData, "data_cln", importedDataCln)
   workflowData$contrasts_tbl <- importedContrasts

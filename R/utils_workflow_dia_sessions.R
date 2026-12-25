@@ -602,13 +602,6 @@ runDIANativeSessionExport <- function(manager, metadata, output_dir,
             "correlation_filtered_s4", "state_manager") %in% names(metadata))) {
             cli::cli_abort("native session metadata contains legacy history fields", class = "saved_entity_invalid")
         }
-        # A project started with "Import Existing Design" has a pending owner, which has no session route: refused
-        # here, before a pending export exists, so that the differential analysis and the copy are not blocked.
-        if (isDIASessionOwnerPending(manager)) {
-            rlang::abort(paste("a session file cannot yet be made for a project started with 'Import Existing Design'.",
-                "The differential analysis and 'Copy to Publication Directory' still work. For a session file, import the",
-                "original data files into a new project."), class = "workflow_export_owner_pending")
-        }
         # KIT-206 (SD-3): a declared file that is absent is refused before the request, its journal or the pending
         # export exist, so a failed export of this kind blocks no dependent action. A resumed request is unchanged.
         assertDIANativeDependenciesPresent(dependencies)

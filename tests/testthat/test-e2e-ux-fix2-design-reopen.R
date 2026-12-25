@@ -55,6 +55,16 @@ library(testthat)
   .uxp_set(app, "new_sample_name", "uxp_renamed")
   .uxp_click(app, "rename_sample")
   e2e_wait_for_idle(app$driver, timeout = 120000L)
+  # Lipids and metabolites: a KO sample also takes the renamed sample's old name, so that going by name alone after a
+  # new import would put it in the wrong group.
+  if (!identical(app$omic, "proteomics")) {
+    freed <- design$sample[design$group == groups[[1L]]][[1L]]
+    taken <- design$sample[design$group == groups[[2L]]][[1L]]
+    e2e_set_selectize_values(app$driver, .uxp_id(app, "sample_to_rename"), taken, timeout = 60000L, multiple = FALSE)
+    .uxp_set(app, "new_sample_name", freed)
+    .uxp_click(app, "rename_sample")
+    e2e_wait_for_idle(app$driver, timeout = 120000L)
+  }
   contrast <- strsplit(lane$expected_contrasts[[1L]], "_vs_", fixed = TRUE)[[1L]]
   .uxp_set(app, "main_tabs", "Contrasts")
   choices <- e2e_selectize_option_values(app$driver, .uxp_id(app, "contrast_group1"), timeout = 60000L)
@@ -181,10 +191,32 @@ library(testthat)
       expect_match(note, "nothing changed", fixed = TRUE)
       expect_length(changed, 0L)
     } else {
+      # a reset that needs the data is refused and the page goes on
+      .uxp_set(second, "reset_scope", "all")
+      .uxp_click(second, "reset_changes")
+      e2e_wait_for_input_id(second$driver, .uxp_id(second, "confirm_reset"), timeout = 60000L)
+      .uxp_click(second, "confirm_reset")
+      e2e_wait_for_idle(second$driver, timeout = 120000L)
+      expect_match(.uxp_said(second), "Nothing was reset", fixed = TRUE)
+      expect_identical(.uxp_page(second, "after the refused reset")$table, shown$table)
       # the refusal is still on the page after 12 s
-      expect_match(.uxp_said(second), "Import the data on the Setup & Import tab, then save the design", fixed = TRUE)
-      expect_match(note, "Import the data on the Setup & Import tab, then save the design", fixed = TRUE)
+      expect_match(.uxp_said(second), "Import the data on the Setup & Import tab first", fixed = TRUE)
+      expect_match(note, "Import the data on the Setup & Import tab first", fixed = TRUE)
       expect_length(changed, 0L)
+      # the same data imported again and saved: every sample keeps the group it was given, by its imported name
+      .uxp_tab(second, "setup_import")
+      e2e_upload_lane_inputs(second$driver, lane)
+      e2e_click_process_import(second$driver, omic)
+      e2e_wait_for_step_status(second$driver, omic, "setup_import", "complete", timeout = 180000L)
+      again <- .uxp_page(second, "after the data are imported again")
+      .uxp_click(second, "save_results")
+      e2e_wait_for_idle(second$driver, timeout = 180000L)
+      Sys.sleep(5)
+      saved_design <- utils::read.delim(file.path(second$source_dir, "design_matrix.tab"))
+      given <- e2e_read_lane_design(lane)
+      got <- stats::setNames(saved_design$group, saved_design$Run)
+      cat("UXP", second$label, "saved after the new import:", paste(names(got), got, sep = "=", collapse = " "), "\n")
+      expect_identical(got[order(names(got))], stats::setNames(given$group, given$sample)[order(given$sample)])
     }
   })
 }

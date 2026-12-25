@@ -953,7 +953,7 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     workflowData$config_list <- imported$config_list
     workflowData$column_mapping <- imported$column_mapping
     contrasts <- omicsOfferedContrasts(contrasts, imported$design_matrix, settled$left_out)
-    workflowData$design_renames <- imported$design_renames
+    workflowData$design_renames <- imported$design_renames %||% omicsDesignRenameRecord(imported$column_mapping)
     workflowData$design_matrix <- imported$design_matrix
     workflowData$contrasts_tbl <- contrasts
     # KIT-359: the supplied RUV control list the folder records (a folder that records none leaves the bus's).
