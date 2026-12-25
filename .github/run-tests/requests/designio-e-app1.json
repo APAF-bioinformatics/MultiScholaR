@@ -1,0 +1,38 @@
+{
+  "requested_by": "designio-d: formula after load and session sequences, five proteomics types",
+  "label": "designio-e-app1",
+  "package_commit": "de951f912e5345957b89ef81d29172e5b480cc92",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-d-b1-limpa.R",
+    "test-e2e-ux-fix2-designio-d-b2-limpa.R",
+    "test-e2e-ux-fix2-designio-d-b3-limpa.R",
+    "test-e2e-ux-fix2-designio-d-b1-dia.R",
+    "test-e2e-ux-fix2-designio-d-b2-dia.R",
+    "test-e2e-ux-fix2-designio-d-b3-dia.R",
+    "test-e2e-ux-fix2-designio-d-b1-lfq.R",
+    "test-e2e-ux-fix2-designio-d-b2-lfq.R",
+    "test-e2e-ux-fix2-designio-d-b3-lfq.R",
+    "test-e2e-ux-fix2-designio-d-b1-tmt.R",
+    "test-e2e-ux-fix2-designio-d-b2-tmt.R",
+    "test-e2e-ux-fix2-designio-d-b3-tmt.R",
+    "test-e2e-ux-fix2-designio-d-b1-fragpipe.R",
+    "test-e2e-ux-fix2-designio-d-b2-fragpipe.R",
+    "test-e2e-ux-fix2-designio-d-b3-fragpipe.R"
+  ],
+  "shards": 15,
+  "file_timeout_minutes": 170,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
