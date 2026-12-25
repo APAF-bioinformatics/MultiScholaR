@@ -395,3 +395,74 @@ test_that("unrecorded replicate handling is said only for a design with technica
     expect_identical(reportTechRepUnrecordedText(c("a", "b", "c")), "")
     expect_identical(reportTechRepUnrecordedText(NULL), "")
 })
+
+# A report made without the record, when the folder cannot take the marker the templates read.
+test_that("in a read-only folder the templates are still told that the record is missing", {
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        workflowSummaryFinalState = function(...) list(), workflowSummaryRecords = function(...) TRUE,
+        workflowSummaryNoteReportSettings = function(...) NULL)
+    root <- withr::local_tempdir()
+    paths <- list(source_dir = file.path(root, "scripts"), results_summary_dir = file.path(root, "report"))
+    for (path in paths) dir.create(path)
+    writeLines("Study Parameters", file.path(paths$source_dir, "study_parameters.txt"))
+    Sys.chmod(paths$source_dir, "0555")
+    withr::defer(Sys.chmod(paths$source_dir, "0755"))
+    skip_if(file.access(paths$source_dir, 2L) == 0L, "this user can write a read-only folder")
+    done <- workflowSummaryReportSettings(list(), list(state_manager = NULL), paths, "proteomics", "uxa", "d",
+        createFn = function(source_dir_path, ...) file.path(source_dir_path, "study_parameters.txt"),
+        recordFn = function(manager, path) stop("subscript out of bounds"))
+    expect_true(isTRUE(attr(done, "noRecord")))
+    told <- NA
+    workflowSummaryRenderReport(list(), list(), paths, "proteomics", "uxa", "made.rmd", NULL, function(...) NULL,
+        function(...) NULL, renderFn = function(...) { told <<- reportMadeWithoutRecord(paths$source_dir); NULL },
+        exportRecordFn = function(...) NULL, noRecord = TRUE)
+    expect_true(told)
+    expect_false(reportMadeWithoutRecord(paths$source_dir))
+    done()
+})
+
+test_that("the report keeps its content when the notice line cannot be written into it", {
+    folder <- withr::local_tempdir()
+    source <- file.path(folder, "made.Rmd")
+    writeLines(c("---", "output: word_document", "---", "", "Body of the report."), source)
+    skip_if_not(rmarkdown::pandoc_available())
+    path <- rmarkdown::render(source, quiet = TRUE)
+    before <- unname(tools::md5sum(path))
+    testthat::local_mocked_bindings(zip = function(zipfile, ...) {
+        writeLines("part", zipfile)
+        stop("disk full")
+    }, .package = "zip")
+    expect_error(workflowSummaryAddReportNote(path, "A line."), "disk full")
+    expect_identical(unname(tools::md5sum(path)), before)
+    expect_identical(sort(list.files(folder, all.files = TRUE, no.. = TRUE)), sort(c("made.Rmd", basename(path))))
+})
+
+test_that("Report says when the published copy of the settings could not be replaced", {
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE,
+        workflowSummaryFinalState = function(...) list(), workflowSummaryRecords = function(...) FALSE,
+        workflowSummaryNoteReportSettings = function(...) NULL)
+    root <- withr::local_tempdir()
+    paths <- list(source_dir = file.path(root, "scripts"), study_report_dir = file.path(root, "report"))
+    for (path in paths) dir.create(path)
+    published <- file.path(paths$study_report_dir, "study_parameters.txt")
+    writeLines("earlier settings", published)
+    Sys.chmod(published, "0444")
+    withr::defer(Sys.chmod(published, "0644"))
+    skip_if(file.access(published, 2L) == 0L, "this user can write a read-only file")
+    notes <- character()
+    done <- workflowSummaryReportSettings(list(), list(state_manager = NULL), paths, "proteomics", "uxa", "d",
+        createFn = uxa2Settings, notify = function(message, ...) notes <<- c(notes, message))
+    expect_true(is.function(done))
+    expect_match(notes, "still holds earlier settings", all = FALSE)
+    expect_match(notes, paths$study_report_dir, fixed = TRUE, all = FALSE)
+    done()
+})
+
+test_that("a marker left by a report during which R stopped is removed when a saved record is there", {
+    testthat::local_mocked_bindings(usesWorkflowReferenceStates = function(...) TRUE)
+    source <- withr::local_tempdir()
+    file.create(file.path(source, c(".report_without_record", "analysis_record.json")))
+    workflowSummaryReportSettings(list(), list(state_manager = NULL), list(source_dir = source), "proteomics", "uxa", "d")
+    expect_identical(list.files(source, all.files = TRUE, no.. = TRUE), "analysis_record.json")
+    expect_false(reportMadeWithoutRecord(source))
+})

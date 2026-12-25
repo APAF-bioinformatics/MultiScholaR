@@ -45,7 +45,7 @@ test_that("runTestsContrasts handles technical replicates correctly", {
   
   # 3. Verify results structure
   expect_type(results, "list")
-  expect_named(results, c("results", "fit.eb", "qvalue_warnings"))
+  expect_named(results, c("results", "fit.eb", "qvalue_warnings", "replicate_averaging")) # declared: now returned too
   expect_s3_class(results$results[[1]], "data.frame")
   expect_true(nrow(results$results[[1]]) == 2)
 })

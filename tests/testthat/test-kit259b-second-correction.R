@@ -414,7 +414,8 @@ k259bSentence <- function(file, list = NULL, composite = TRUE, markers = charact
     env$params <- list(omic_type = "proteomics")
     env$report_qc_figures_dir <- figures
     env$current_project_paths <- list(feature_qc_dir = feature)
-    env$results_data <- list(numbers = list(ruv_applied = FALSE))
+    # declared edit: Figure 1 names a between-sample normalisation only where its method is recorded
+    env$results_data <- list(numbers = list(ruv_applied = FALSE, normalisation_method = "cyclicloess"))
     rmd <- tempfile(fileext = ".Rmd")
     writeLines(chunk, rmd, useBytes = TRUE)
     code <- tempfile(fileext = ".R")
