@@ -1,0 +1,24 @@
+{
+ "requested_by": "UX fix round two, import-omics N1 N2: button states: Run and QC Undo off on DIA, TMT and LFQ after Save Design and after the last undo",
+ "label": "fix2-io-bsd-28810b13",
+ "package_commit": "28810b13e061635f11b9917174280c8d901a7298",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-button-state.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
