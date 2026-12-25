@@ -696,6 +696,15 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
                 rows = manifest$results[[name]]$rows %||% NA_integer_),
                 workflowRecordDaFdrMethod(da_operation, manifest$results[[name]],
                     daSignificanceMethod(manifest$parameters$significance_method %||% "storey")))))
+        # results fitted before a column of numbers was read as labels say so (page, reports and record)
+        if (!identical(context$omic_type, "transcriptomics")) {
+            fitted <- tryCatch(materializeWorkflowTable(context,
+                records[[analyses$differential_abundance$source_state]]$data$components$design_matrix),
+                error = function(e) NULL)
+            earlier <- daEarlierNumberColumns(manifest$model, fitted,
+                manifest$model$formula_used %||% manifest$parameters$formula_string)
+            if (length(earlier)) analyses$differential_abundance$model <- c(manifest$model, earlier)
+        }
         if (identical(output$version, 2L)) {
             analyses$differential_abundance$failures <- unlist(lapply(names(manifest$results), function(name) {
                 errors <- manifest$results[[name]]$errors

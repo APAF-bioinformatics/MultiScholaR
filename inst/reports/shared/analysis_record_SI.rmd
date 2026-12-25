@@ -84,6 +84,8 @@ if (nrow(tables$analyses)) {
     cat("\n\n# Analyses\n\n")
     show(tables$analyses)
 }
+earlier <- MultiScholaR:::daEarlierNumberColumnLine(record$analyses$differential_abundance$model)
+if (length(earlier)) cat("\n\n", earlier, "\n", sep = "")
 ```
 
 # External resources

@@ -404,6 +404,38 @@ daResidualDfBatchLines <- function(tracking, texts) {
         formatRuvDiagnosticNumber(k, "count"), formatRuvDiagnosticNumber(rate / 100, "percent")), character(1L))
 }
 
+#' Stored results fitted before a column of numbers was read as labels (VAL-1259). A DA model record names
+#' `design_columns` when the label rule shaped it; one that does not was fitted with such a column as a measurement, which
+#' a replay of it does too. With two different numbers both readings give the same model, so nothing is added.
+#' @param model The DA model record. @param design The design the results were fitted on, or NULL when it cannot be read.
+#' @param formula The formula fitted, or NULL when the record holds none.
+#' @return Fields for the model record: `fitted_as_numbers` (column names), `fitted_as_numbers_unknown`, or none.
+#' @noRd
+daEarlierNumberColumns <- function(model, design, formula = model[["formula_used", exact = TRUE]]) {
+    if (identical(as.character(unlist(model[["design_columns", exact = TRUE]])), "labels")) return(list())
+    columns <- tryCatch({
+        design <- as.data.frame(design)
+        stopifnot(nrow(design) > 0L)
+        Filter(function(column) length(unique(stats::na.omit(design[[column]]))) > 2L,
+            omicsDesignNumberLabelColumns(design, as.character(unlist(formula))[[1L]]))
+    }, error = function(e) NULL)
+    if (is.null(columns)) return(list(fitted_as_numbers_unknown = TRUE))
+    if (length(columns)) list(fitted_as_numbers = columns) else list()
+}
+
+#' The sentence that goes with such results, on the analysis page and in the reports; none for any other record.
+#' @param model The DA model record, in memory or read back from JSON.
+#' @noRd
+daEarlierNumberColumnLine <- function(model) {
+    if (isTRUE(model[["fitted_as_numbers_unknown", exact = TRUE]])) {
+        return("The app cannot tell whether these results used the numbers in the design as measurements or as labels.")
+    }
+    columns <- as.character(unlist(model[["fitted_as_numbers", exact = TRUE]]))
+    if (!length(columns)) return(character())
+    sprintf(paste("These results were fitted with the numbers in %s used as a measurement (one straight-line effect).",
+        "A new run treats them as labels, so p-values can change."), paste(sprintf("'%s'", columns), collapse = " and "))
+}
+
 #' The report paragraph of the DA model's residual degrees of freedom (all seven templates, one call each): empty for a
 #' record made before KIT-331. One block per assay where the record has one per assay.
 #' @param model The record's DA model. @param texts,features As `daResidualDfLines`.
@@ -411,7 +443,7 @@ daResidualDfBatchLines <- function(tracking, texts) {
 #' @noRd
 daResidualDfReportText <- function(model, texts, features) {
     entries <- daResidualDfEntries(model)
-    refused <- daNotEstimableLines(model[["not_estimable", exact = TRUE]])
+    refused <- c(daEarlierNumberColumnLine(model), daNotEstimableLines(model[["not_estimable", exact = TRUE]]))
     if (!length(entries)) return(paste(refused, collapse = "\n\n"))
     blocks <- vapply(names(entries), function(name) {
         lines <- paste(c(daResidualDfLines(entries[[name]], texts, features), daModelNoteLines(entries[[name]])), collapse = " ")
@@ -529,6 +561,8 @@ omicDaResidualDfTags <- function(manager, omic = NULL, said = character()) {
     features <- omicsDesignControlListFeatures(omic %||% "")
     lines <- daResidualDfTags(daResidualDfEntries(model), omicGuiRuvTexts(features), features,
         batch = omicGuiRuvDesignEnabled(omic), said = said)
+    earlier <- daEarlierNumberColumnLine(model)
+    if (length(earlier)) lines <- shiny::tagList(shiny::tags$p(class = "da-fitted-as-numbers", earlier), lines)
     refused <- daNotEstimableLines(model[["not_estimable", exact = TRUE]])
     if (!length(refused)) return(lines)
     shiny::tagList(lapply(refused, function(line) {

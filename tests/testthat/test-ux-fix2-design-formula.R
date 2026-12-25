@@ -259,3 +259,30 @@ test_that("unused configuration columns are named before the normalisation has m
       fixed = TRUE)
   })
 })
+
+test_that("results fitted with numbered replicates as a measurement are marked from what their record holds", {
+  design <- data.frame(Run = letters[1:6], group = rep(c("KO", "WT"), each = 3L), replicates = rep(1:3, 2L))
+  old <- list(formula_used = "~ 0 + group + replicates")
+  expect_identical(daEarlierNumberColumns(old, design), list(fitted_as_numbers = "replicates"))
+  # a record of the label rule, labels held as text, a model without the column, and two numbers (the same model)
+  expect_identical(daEarlierNumberColumns(c(old, list(design_columns = "labels")), design), list())
+  expect_identical(daEarlierNumberColumns(old, transform(design, replicates = as.character(replicates))), list())
+  expect_identical(daEarlierNumberColumns(list(formula_used = "~ 0 + group"), design), list())
+  expect_identical(daEarlierNumberColumns(old, transform(design, replicates = rep(c(1L, 2L, 2L), 2L))), list())
+  # not knowable: no design, or no formula
+  expect_identical(daEarlierNumberColumns(old, NULL), list(fitted_as_numbers_unknown = TRUE))
+  expect_identical(daEarlierNumberColumns(list(), design), list(fitted_as_numbers_unknown = TRUE))
+})
+
+test_that("the page and the report paragraph say that stored results used replicates as a measurement", {
+  model <- list(formula_used = "~ 0 + group + replicates", fitted_as_numbers = list("replicates"))
+  words <- "numbers in 'replicates' used as a measurement"
+  expect_match(daResidualDfReportText(model, omicGuiRuvTexts("proteins"), "proteins"), words, fixed = TRUE)
+  testthat::local_mocked_bindings(buildWorkflowAnalysisRecord = function(...) {
+    list(analyses = list(differential_abundance = list(model = model)))
+  })
+  shown <- paste(as.character(omicDaResidualDfTags(structure(list(), class = "DIAStateAdapter"))), collapse = "")
+  expect_match(gsub("&#39;", "'", shown), words, fixed = TRUE)
+  # and nothing for a record without the mark
+  expect_identical(daResidualDfReportText(list(formula_used = "~ 0 + group"), omicGuiRuvTexts("proteins"), "proteins"), "")
+})
