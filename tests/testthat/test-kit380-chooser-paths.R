@@ -289,7 +289,7 @@ test_that("KIT-380 the feature-table import sets what Browse sets from a typed p
   seen <- kit380Capture()
   seen$previews <- character()
   testthat::local_mocked_bindings(
-    omicImportFeatureTablePreview = function(path, config) {
+    omicImportFeatureTablePreview = function(path, config, ...) {
       seen$previews <- c(seen$previews, path)
       list(headers = c("a", "b"), detected_format = "custom", format_confidence = 1,
         import_result = list(sample_columns = "b"), assay_data = data.frame(a = "x", b = 1),

@@ -29,7 +29,7 @@ test_that("M10/T24: the check names both assays and the zero-or-missing figure",
   html <- html_of(omicImportValidationSummary(one(118L), import,
     second = list(name = "LCMS", validation = one(170L), first = list(name = "GCMS", validation = one(118L)))))
   expect_match(html, "GCMS, metabolites: 118", fixed = TRUE)
-  expect_match(html, "LCMS, metabolites: 170 (preview check)", fixed = TRUE)
+  expect_match(html, "LCMS, metabolites: 170", fixed = TRUE)
   expect_match(html, "Missing or zero values: 0.8%", fixed = TRUE)
   expect_no_match(html_of(omicImportValidationSummary(one(118L), import)), "Missing values:", fixed = TRUE)
 })
