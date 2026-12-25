@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-d: updated tests and the B1, S1 and lows unit tests",
+  "label": "designio-d-fixups",
+  "package_commit": "93e4481b20765548a5e4b910b3e02d7a65e32767",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-design-module.R",
+    "test-ux-fix-model.R",
+    "test-ux-fix2-design-formula.R",
+    "test-ux-fix2-design-folder.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
