@@ -455,7 +455,7 @@ test_that("a report refused after a stopped copy says why, and a report without 
             session$setInputs(copy_to_publication = 1)
             session$setInputs(generate_report = 1)
             expect_true(paste("The report was not made: the last copy to the publication directory stopped. Reason:",
-                reason, "Then press 'Copy to Publication Directory' again before generating the report.") %in% seen$notes)
+                paste0(reason, "."), "Then press 'Copy to Publication Directory' again before generating the report.") %in% seen$notes)
             stopCopy <<- FALSE
             session$setInputs(copy_to_publication = 2)
             expect_match(output$copy_status, "No differential analysis has been run", fixed = TRUE)

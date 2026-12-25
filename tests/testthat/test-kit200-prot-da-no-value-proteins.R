@@ -233,7 +233,7 @@ kit200Managed <- function(fixture, dispatch, settings, contrasts) {
     for (step in request$steps) {
         delivered <- dispatch("DA-contrast-output", c(step, list(route = route)), request$source)
         results[[step$name]] <- delivered$value
-        if (!is.null(delivered$display$base_fit)) manager$.context$da_base_fit_reference <- delivered$display$base_fit
+        noteDIADaContrastFit(manager$.context, delivered$value, delivered$display$base_fit)
     }
     manifest <- withDIAStateScope(manager, function() acceptDIADaManifest(manager, request$manifest, results))
     published <- dispatch("da_publication", list(annotations = saveDIADisplayTable(manager,

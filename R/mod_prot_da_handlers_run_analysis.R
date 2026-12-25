@@ -134,7 +134,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
           deliver <- function(name) function(result) {
             results[[name]] <<- result$value
             # R1: the controller holds the base fit an in-process run would, for the manifest's model.
-            if (!is.null(result$display$base_fit)) manager$.context$da_base_fit_reference <- result$display$base_fit
+            noteDIADaContrastFit(manager$.context, result$value, result$display$base_fit)
           }
           runner$run(lapply(request$steps, function(step) protNormManagedAction(entry$operation, c(step, route = route),
             request$source, NULL, deliver(step$name))),

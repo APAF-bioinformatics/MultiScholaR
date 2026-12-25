@@ -559,8 +559,6 @@ setMethod(
       da_model$replicate_averaging <- contrasts_results$replicate_averaging
       if (isTRUE(contrasts_results$replicate_averaging$replicates_averaged)) da_model$block_reason <- replicateAveragedBlockReason()
     }
-    # the replicate fields of the fit these tables came from, so that they stay with the saved result
-    da_model <- c(da_model, contrasts_results$fit_record[setdiff(names(contrasts_results$fit_record), names(da_model))])
     # KIT-201 (D3): the legacy test records the TREAT moderation it ran under (the replay rule marker); the declared
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).
     if (is.null(ruv_model)) {

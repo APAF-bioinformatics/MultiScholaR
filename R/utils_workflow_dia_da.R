@@ -615,7 +615,9 @@ runDIAReferenceDaAnalysis <- function(settings, da_data, workflow, paths, contra
         route <- diaActiveRoute(manager)
         results <- list()
         for (parameters in request$steps) {
-            run <- computeDIAReferenceDaContrast(manager, request$source, parameters, route)$run
+            computed <- computeDIAReferenceDaContrast(manager, request$source, parameters, route)
+            run <- computed$run
+            noteDIADaContrastFit(context, run$value, computed$base_fit)
             if (identical(run$status, "computed")) {
                 snapshot <- context$snapshot
                 snapshot$da_dependencies[[run$reference$entity_id]] <- collectDIANativeReferences(run$value)
@@ -762,6 +764,7 @@ computeDIAReferenceDaContrast <- function(manager, source, parameters, route) {
     # KIT-129 integration item 1: a source of a new RUV design runs the declaration naming its method, on both paths.
     method <- workflowSourceRuvDaMethod(manager, source)
     if (!is.null(method)) parameters$ruv_da_method <- method
+    context$da_base_fit_reference <- NULL # only this call's fit is handed back
     run <- runSavedOperation(manager, diaContrastOperation(route, method), source, parameters)
     list(run = run, base_fit = if (identical(run$status, "computed")) context$da_base_fit_reference)
 }
@@ -785,20 +788,25 @@ acceptDIADaManifest <- function(manager, manifest, results) {
     manifest$results <- results
     clearDIAStepProvenance(manager) # KIT-025 audit PH-01: the contrasts commit no state
     snapshot <- context$snapshot
-    # KIT-053: the kernel's own account of the model (limma or dpcDE with the W terms). It travels with each contrast's
-    # saved result, so a result used again keeps the replicate fields of its own fit, not those of the last fit made
-    # (KIT-035). A result saved without them leaves them blank, and the dpcDE branch has no base fit to name them.
+    # KIT-035: the model that ran, from the base fit's recorded factors (provenance; not part of any identity). The fit is
+    # the one noted when these tables were computed, so a result used again never takes the fields of another analysis's fit.
+    fit_factors <- context$da_fit_by_tables[[diaDaTablesKey(manifest$results[[1L]])]]$metadata$factors
+    # KIT-053: the kernel's own account of the model (limma or dpcDE with the W terms) first; the limma base fit's
+    # factors beside it (NULL on the dpcDE branch, which fits no saved base fit).
     kernel_model <- manifest$results[[1L]]$model %||% list(model = "limma")
-    fit <- kernel_model[c("group_id", "technical_replicate_id", "block_reason", "uses_duplicate_correlation",
-        "consensus_correlation")]
-    kernel_model[c("group_id", "technical_replicate_id", "block_reason", "uses_duplicate_correlation",
-        "consensus_correlation")] <- NULL
     manifest$model <- c(kernel_model, list(route = diaActiveRoute(manager),
-        group_id = fit[[1L]], technical_replicate_id = fit[[2L]], block_reason = fit[[3L]],
-        uses_duplicate_correlation = fit[[4L]], consensus_correlation = fit[[5L]]),
+        group_id = fit_factors$group_id, technical_replicate_id = fit_factors$technical_replicate_id,
+        block_reason = kernel_model$block_reason %||% fit_factors$block_reason,
+        uses_duplicate_correlation = kernel_model$uses_duplicate_correlation %||% fit_factors$uses_duplicate_correlation,
+        consensus_correlation = fit_factors$consensus_correlation),
         # KIT-434 (B1): the replicate decision of this run (the classic and limpa kernels return it in their model; the
         # saved base fit's factors name the rule) and the rule token the replay reads
-        workflowReplicateAveragingRuleField())
+        workflowReplicateAveragingRuleField(),
+        if (is.null(kernel_model$replicate_averaging) && !is.null(fit_factors$replicate_variant))
+            list(replicate_averaging = list(replicates_averaged = isTRUE(fit_factors$replicates_averaged),
+                variant = fit_factors$replicate_variant, consensus_correlation = fit_factors$consensus_correlation,
+                threshold = fit_factors$replicate_threshold, rule = fit_factors$replicate_rule,
+                n_units = fit_factors$replicate_units, n_measurements = fit_factors$replicate_measurements)))
     # The same tables as the head's analysis (run again, nothing recomputed): the model that made them is the one already
     # recorded. A reopened session holds no base fit to name it again, and another run may have left its own fit here.
     earlier <- diaDaModelOfSameResults(context, snapshot$da_results, manifest)
@@ -809,6 +817,18 @@ acceptDIADaManifest <- function(manager, manifest, results) {
         list(manifest$source, manifest$results))
     publishDIAStateHead(context, snapshot)
     manifest
+}
+
+#' The saved tables of one contrast's value, as one key.
+#' @noRd
+diaDaTablesKey <- function(value) paste(c("tables", sort(unname(vapply(collectDIANativeReferences(value),
+    function(reference) reference$entity_id, character(1))))), collapse = ":")
+
+#' Note the base fit a contrast was computed with, for the session, beside its tables; nothing when the call fitted none.
+#' @noRd
+noteDIADaContrastFit <- function(context, value, base_fit) {
+    if (!is.null(base_fit)) context$da_fit_by_tables[[diaDaTablesKey(value)]] <- base_fit
+    invisible(NULL)
 }
 
 #' The model record of the head's DA manifest when `manifest` holds exactly its tables of its source; else NULL.
