@@ -1494,10 +1494,8 @@ e2e_run_prot_dia_normalization_export <- e2e_run_prot_normalization_export
 e2e_finish_without_filter <- function(driver, qc, timeout) {
   id <- qc("s4_finalize-finalize_without_filter")
   # The question can arrive after the page first looks idle; a journey that applied a filter is not asked.
-  asked_at <- Sys.time()
   tryCatch(e2e_wait_for_js(driver, script = sprintf("!!document.getElementById('%s')", id), timeout = 30000L),
     error = function(e) NULL)
-  cat("UNDOT-TIMING no-filter question arrived after", round(as.numeric(difftime(Sys.time(), asked_at, units = "secs")), 2), "s\n")
   if (isTRUE(e2e_call_driver_method(driver, "get_js", script = sprintf("!!document.getElementById('%s')", id)))) {
     e2e_click_input_id(driver, id, timeout = timeout)
   }
