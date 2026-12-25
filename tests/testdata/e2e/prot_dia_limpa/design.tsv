@@ -1,9 +1,9 @@
 sample	group
-WT_1	WT
-WT_2	WT
-WT_3	WT
-WT_4	WT
-KO_1	KO
-KO_2	KO
-KO_3	KO
-KO_4	KO
+control	WT
+WT_a	WT
+wt_4	WT
+wt_5	WT
+plain	KO
+treated	KO
+ko_3	KO
+ko_4	KO
