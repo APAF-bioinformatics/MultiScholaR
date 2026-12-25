@@ -381,6 +381,7 @@ mod_integration_results_server <- function(id, workflow_data, paths, texts = int
         output$tsne_plot <- map_plot("tsne")
 
         shiny::observeEvent(input$save, {
+            if (workflowPressRefused(session)) return(invisible(NULL))
             saved$error <- NULL
             value <- results()
             model <- workflow_data$integration_model

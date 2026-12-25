@@ -901,6 +901,7 @@ omicNormExportDir <- function(experimentPaths) {
 #' serialises the state and the owner's retry path publishes it (KIT-082).
 #' @noRd
 exportOmicNormSession <- function(input, workflowData, experimentPaths, experimentLabel, normData, addLog, config) {
+    if (workflowPressRefused(own = "export_session")) return(invisible(FALSE))
     logger::log_info("=== EXPORT NORMALIZED SESSION BUTTON CLICKED ===")
     shiny::req(workflowData$state_manager)
     if (!normData$normalization_complete) {

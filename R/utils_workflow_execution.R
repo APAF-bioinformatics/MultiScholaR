@@ -1074,7 +1074,7 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         if (is.null(application)) cli::cli_abort("no managed application on this session", class = "workflow_execution_scope")
         if (!is.null(shiny::isolate(managed_action()))) {
             logger::log_warn(paste("A press was refused:", ui$label, "is already running"))
-            shiny::showNotification(workflowBusyTexts()$same, type = "warning", duration = NULL)
+            workflowShowRefusal(workflowBusyTexts()$same)
             return(invisible(NULL))
         }
         action <- list(owner = NULL, phase = "starting", operation = operation_name)
@@ -1085,9 +1085,13 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
             busy <- inherits(action$reservation, "workflow_execution_busy")
             if (busy) {
                 logger::log_warn(paste("A press of", ui$label, "was refused:", conditionMessage(action$reservation)))
-                action$reservation <- rlang::error_cnd("workflow_execution_busy", message = workflowBusyTexts()$press)
+                running <- shiny::isolate(workflowSessionRunningStep(session))
+                action$reservation <- rlang::error_cnd("workflow_execution_busy",
+                    message = if (is.null(running)) workflowBusyTexts()$press else workflowPressRefusalText(workflowStepName(running)))
             }
-            shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15)
+            # One notice however often the button is pressed, taken away when no step runs.
+            shiny::showNotification(conditionMessage(action$reservation), type = "error", duration = if (busy) NULL else 15,
+                id = if (busy) "workflow_press_refused")
             if (is.function(ui$failed)) ui$failed(action$reservation)
             return(invisible(NULL))
         }
@@ -1214,6 +1218,10 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         data$workflow_steps <- c(data$workflow_steps, list(step))
         if (is.null(data$workflow_steps_changed)) data$workflow_steps_changed <- shiny::reactiveVal(0L)
         data$workflow_steps_changed(shiny::isolate(data$workflow_steps_changed()) + 1L)
+        # A refusal is no longer true once no step runs: it is taken away then.
+        if (is.null(data$workflow_refusal_watch)) data$workflow_refusal_watch <- shiny::observe({
+            if (is.null(workflowSessionRunningStep(session))) shiny::removeNotification("workflow_press_refused")
+        })
     }
     step
 }

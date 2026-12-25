@@ -318,6 +318,7 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
         shiny::req(workflow_data$state_manager)
         # A filter pressed while Finalize QC draws its figure would change the table its summary counts.
         if (omicQcFinalising(session, binding$prefix)) return(workflowShowRefusal(workflowPressRefusalText("Finalize QC step")))
+        if (workflowPressRefused(session, own = "intensity_filter")) return(invisible(NULL))
         shiny::showNotification(texts[["intensity_working"]], id = working, duration = NULL)
         tryCatch({
             # KIT-075: the counts come from the declaration's result and the figure from the committed state read for
@@ -539,6 +540,7 @@ registerOmicQcDuplicates <- function(input, output, session, workflow_data, omic
     resolve_after_start <- qcClickAfterStart(input, "resolve_duplicates") # KIT-101 F-24
     shiny::observeEvent(input$resolve_duplicates, {
         if (!resolve_after_start()) return(invisible(NULL))
+        if (workflowPressRefused(session, own = "duplicate")) return(invisible(NULL))
         shiny::req(workflow_data$state_manager)
         shiny::showNotification("Resolving duplicate features...", id = working, duration = NULL)
         tryCatch({

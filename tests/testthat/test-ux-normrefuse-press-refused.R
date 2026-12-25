@@ -318,3 +318,158 @@ test_that("an omics design import and the omics and integration data imports cha
     expect_identical(touched$count, 0L)
     expect_identical(notices, stepText())
 })
+
+# ------------------------------------------------------------------------------------------------
+# One double press per button: the second press arrives while the step the first one started runs. It is told that the
+# step is already running and reaches nothing.
+# ------------------------------------------------------------------------------------------------
+
+second <- function(result) {
+    expect_identical(result$touched, 0L)
+    expect_identical(result$notices, workflowBusyTexts()$same)
+}
+
+# The press of `button` on a module or observer server, with `operation` running.
+doublePress <- function(server, button, operation, args = NULL, set = list()) {
+    notices <- character()
+    touched$count <- 0L
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) notices <<- c(notices, ui), .package = "shiny")
+    body <- as.call(list(quote(shiny::testServer), server, quote({
+        session$flushReact()
+        runningStep(session, operation)
+        if (length(set)) do.call(session$setInputs, set)
+        do.call(session$setInputs, stats::setNames(list(0L), button))
+        do.call(session$setInputs, stats::setNames(list(1L), button))
+    })))
+    if (!is.null(args)) body$args <- args
+    eval(body)
+    list(notices = notices, touched = touched$count)
+}
+
+test_that("double press: Apply Filter, Resolve Duplicates and Remove Samples of the omics", {
+    testthat::local_mocked_bindings(omicQcHeadMetadata = touch, assertOmicQcHeadNotNormalised = touch)
+    for (omic in c("lipidomics", "metabolomics")) {
+        prefix <- if (omic == "lipidomics") "lipid" else "metab"
+        args <- list(workflow_data = bus(), omic_type = omic, experiment_label = "x", config = omicGuiConfig(omic))
+        second(doublePress(mod_omic_qc_intensity_server, "apply_filter", paste0(prefix, "_intensity_filter"), args))
+        second(doublePress(mod_omic_qc_duplicates_server, "resolve_duplicates", paste0(prefix, "_duplicate_resolution"), args))
+        second(doublePress(mod_omic_qc_samples_server, "remove_samples", paste0(prefix, "_remove_samples"), args,
+            list(samples_to_remove = "A_1")))
+    }
+})
+
+test_that("double press: the RNA expression filter", {
+    testthat::local_mocked_bindings(runTrxQcExpressionFilter = touch, isDIASessionOwnerPending = function(...) FALSE)
+    second(doublePress(mod_trx_qc_filter_server, "apply_filter", "trx_expression_filter",
+        list(workflow_data = bus(), omic_type = "transcriptomics", experiment_label = "x")))
+})
+
+test_that("double press: proteomics Run Normalization and session export, and the omics session export", {
+    handlers <- list()
+    register <- function(event, code, ...) handlers[[deparse(substitute(event))]] <<- function() code
+    registerProtNormServerObservers(input = list(), output = list(), session = NULL, selectedTab = NULL,
+        workflowData = bus(), normData = flags(), experimentPaths = list(), omicType = "proteomics", experimentLabel = "x",
+        observeEventFn = register, observeFn = function(...) NULL, runNormalizationWorkflowFn = touch,
+        runExportObserverFn = touch, renderUIFn = function(...) NULL)
+    second(pressed(handlers[["input$run_normalization"]](), "normalization-ruv"))
+    refused(pressed(handlers[["input$export_filtered_session"]]()))
+    second(pressed(exportOmicNormSession(list(), bus(), list(), "x", flags(), touch, list()), "export_session"))
+})
+
+test_that("double press: differential analysis, enrichment and the RNA export of the Summary", {
+    testthat::local_mocked_bindings(omicDaRunData = touch)
+    second(pressed(runOmicDaAnalysis(list(), NULL, bus(), list(), list(), list(), list()), "lipid_da_contrast"))
+    refused(pressed(runOmicEnrichAnalysis(list(), list(), bus(), list(), list())))
+    testthat::local_mocked_bindings(runWorkflowSummaryExportStep = touch)
+    server <- function(input, output, session) registerOmicSummaryExportStep(input, output, session,
+        list(button = list(input = "run_ruviii_export"), choice = list(input = "m", output = "m_ui", available = function(...) TRUE,
+            choices = function(...) "a", selected = "a", label = "m"), status = list(output = "status", idle = ""),
+            figure = list(output = "figure", dir = "d", file = "f", alt_idle = "")), bus(), list(), "transcriptomics")
+    second(doublePress(server, "run_ruviii_export", "trx_ruviii_export"))
+})
+
+test_that("Summary: saving, copying, the report and the session state change nothing while a step runs", {
+    testthat::local_mocked_bindings(omicSummarySave = touch, omicSummaryCopy = touch, omicSummaryReport = touch,
+        omicSummaryGithub = touch, writeWorkflowSummarySessionState = touch)
+    for (button in c("save_workflow_args", "copy_to_publication", "generate_report", "push_to_github",
+        "export_session_state")) {
+        result <- doublePress(mod_omic_summary_server, button, "lipid_integration_export",
+            list(project_dirs = list(), omic_type = "lipidomics", experiment_label = "x",
+                workflow_data = shiny::reactiveValues(state_manager = manager(), tab_status = list()),
+                config = omicGuiConfig("lipidomics")), list(experiment_label = "x"))
+        expect_identical(result$touched, 0L, label = button)
+        expect_identical(result$notices, "The lipidomics export is still running, so nothing was done. Press the button again when it has finished.", label = button)
+    }
+})
+
+test_that("reference mapping and the peptide checkpoint change nothing while a step runs", {
+    testthat::local_mocked_bindings(referenceMappingKeepInput = touch, runReferenceMappingImport = touch,
+        saveDIAPeptideCheckpoint = touch, openDIAPeptideCheckpoint = touch)
+    server <- function(input, output, session) referenceMappingImportServer(input, output, session, bus(), list(),
+        list(shell = list(omic_type = "proteomics")))
+    refused(doublePress(server, "refmap_run", "lipid_log2"))
+    checkpoint <- function(input, output, session) protPeptideCheckpointServer(input, output, session,
+        list(workflow_data = bus(), experiment_paths = list()))
+    refused(doublePress(checkpoint, "save_peptide_checkpoint", "lipid_log2"))
+    refused(doublePress(checkpoint, "open_peptide_checkpoint", "lipid_log2"))
+})
+
+test_that("integration: confirm, match, model run, saves and enrichment change nothing while a step runs", {
+    testthat::local_mocked_bindings(integrationWriteRecordBundle = touch, integrationSaveResults = touch,
+        integrationReadSampleMatch = touch, integrationAlignmentPreview = touch, integrationImportedObject = touch,
+        integrationModelParameters = touch, integrationSaveEnrichment = touch, integrationEnrichmentRequest = touch)
+    data <- function() shiny::reactiveValues(state_manager = manager(), tab_status = list())
+    paths <- list(results_dir = tempdir())
+    cases <- list(list(mod_integration_record_server, "save"), list(mod_integration_results_server, "save"),
+        list(mod_integration_alignment_server, "confirm"), list(mod_integration_alignment_server, "match_clear"),
+        list(mod_integration_model_server, "run"), list(mod_integration_enrichment_server, "run"),
+        list(mod_integration_enrichment_server, "save"))
+    for (case in cases) {
+        result <- doublePress(case[[1L]], case[[2L]], "lipid_log2", list(workflow_data = data(), paths = paths))
+        expect_identical(result$touched, 0L, label = case[[2L]])
+        expect_identical(result$notices, stepText(), label = case[[2L]])
+    }
+})
+
+test_that("a proteomics Quality Control step repeats one notice, names the running step and it is taken away when none runs", {
+    shown <- list()
+    removed <- character()
+    testthat::local_mocked_bindings(showNotification = function(ui, ..., id = NULL) shown[[length(shown) + 1L]] <<- list(ui, id),
+        removeNotification = function(id, ...) removed <<- c(removed, id), .package = "shiny")
+    testthat::local_mocked_bindings(workflowSessionApplication = function(session) list(),
+        beginWorkflowGUIAction = function(...) cli::cli_abort("another", class = "workflow_execution_busy"))
+    other <- shiny::reactiveVal(list(operation = "pearson-pairs"))
+    server <- function(input, output, session) {
+        session$userData$workflow_steps <- list(list(label = "proteomics step", active = other))
+        session$userData$workflow_steps_changed <- shiny::reactiveVal(0L)
+        step <- installWorkflowManagedStep(session, input, list(state_manager = NULL), "op", publication = NULL,
+            ui = list(notification = "n", label = "sample quality filter"), deliver = identity)
+    }
+    shiny::testServer(server, {
+        step$apply(list())
+        step$apply(list())
+        expect_length(shown, 2L)
+        for (note in shown) expect_identical(note, list(paste("The proteomics correlation filter is still running,",
+            "so nothing was done. Press the button again when it has finished."), "workflow_press_refused"))
+        session$flushReact()
+        expect_false("workflow_press_refused" %in% removed)
+        other(NULL)
+        session$flushReact()
+        expect_true("workflow_press_refused" %in% removed)
+    })
+})
+
+test_that("the page holds every step button from its click", {
+    script <- pressGuardScript()
+    pattern <- sub("';?$", "", regmatches(script, regexpr("var step = /[^\n]*/;", script)))
+    pattern <- sub("^var step = /(.*)/;$", "\\1", pattern)
+    held <- c("lipid-qc-intensity-apply_filter", "x-revert_filter", "x-resolve_duplicates", "x-remove_samples", "x-finalize_qc",
+        "x-run_normalization", "x-reset_normalization", "x-skip_correlation_filter", "x-apply_correlation_filter",
+        "x-apply_ruv_covariates", "x-export_session", "x-export_filtered_session", "x-export_session_state", "x-save_results",
+        "x-confirm_design_resave", "x-process_import", "x-process_data", "x-run_da_analysis", "x-run_enrichment_analysis",
+        "x-run_ruviii_export", "x-copy_to_publication", "x-generate_report", "x-save_workflow_args", "x-apply_log2_matrix",
+        "x-revert_log2_matrix", "x-apply_iq_rollup", "x-revert_iq_rollup_confirm", "x-refmap_run", "x-open_peptide_checkpoint")
+    expect_identical(held[!grepl(pattern, held)], character())
+    free <- c("x-add_contrast", "x-add_factor", "x-rename_sample", "toggle_log", "x-browse_dir", "x-show_import_modal")
+    expect_identical(free[grepl(pattern, free)], character())
+})
