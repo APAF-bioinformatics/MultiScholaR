@@ -2136,7 +2136,6 @@ omicGuiRuvRecordTexts <- function() {
         k_estimate = "Estimated number of factors",
         # %s: the estimated number, its random seed and its permutations
         k_estimate_value = "%s (random seed %s, %s permutations)",
-        k_estimate_value_uncounted = "%s (random seed %s, number of permutations not recorded)",
         controls = "Controls used (measured in every sample)",
         list = "Supplied control list",
         # %s: identifiers listed, found in the data, the list's sha256

@@ -159,10 +159,8 @@ omicsSessionAnalysisKey <- function(files) {
 
 #' Whether the second line of the project file (the project another analysis was loaded from, and that analysis) covers
 #' this session: the same project, and the same analysis both in the session and still in this project.
-#' @param design For a session that carries no design or data table (proteomics): the session's design record
-#'   (`protSessionDesignRecord`). It stands in for the tables only while the project folder holds none either.
 #' @noRd
-omicsSessionLoadedFrom <- function(source_dir, identity, targets, design = NULL) {
+omicsSessionLoadedFrom <- function(source_dir, identity, targets) {
     path <- file.path(source_dir, TRX_SESSION_PROJECT_FILE)
     if (!file.exists(path) || is.null(identity)) return(FALSE)
     lines <- readLines(path, n = 2L, warn = FALSE)
@@ -172,18 +170,16 @@ omicsSessionLoadedFrom <- function(source_dir, identity, targets, design = NULL)
     in_source <- Filter(function(entry) identical(entry$area, "source"), targets)
     held <- vapply(in_source, function(entry) entry$source, "")
     held <- omicsSessionAnalysisKey(stats::setNames(held, basename(vapply(in_source, function(entry) entry$target, ""))))
-    if (is.null(here) && is.null(held) && !is.null(design)) here <- held <- paste0("design:", design)
     !is.null(here) && identical(here, held) && identical(lines[[2L]], paste(identity, here))
 }
 
 #' Record what a load brought: the project keeps its own identity; a session of another project adds that project's and
 #' the analysis on a second line.
 #' @noRd
-recordOmicsSessionLoaded <- function(source_dir, identity, design = NULL) {
+recordOmicsSessionLoaded <- function(source_dir, identity) {
     own <- ensureTrxSessionProject(source_dir)
     here <- list.files(source_dir, full.names = TRUE)
     key <- omicsSessionAnalysisKey(stats::setNames(here, basename(here)))
-    if (is.null(key) && !is.null(design)) key <- paste0("design:", design)
     writeLines(c(own, if (!identical(own, identity) && !is.null(key)) paste(identity, key)),
         file.path(source_dir, TRX_SESSION_PROJECT_FILE))
 }
@@ -996,20 +992,17 @@ loadTrxDaSession <- function(session, workflowData, tab, experimentPaths, chosen
 
 #' Ask before a load sets files of the project aside, and load on agreement.
 #' @param load `function()` loading with the agreement.
-#' @param replaces Whether files of the project are moved: the dialog names a replacement only then.
 #' @noRd
-askOmicDaSessionReplace <- function(session, message, load, replaces = TRUE) {
+askOmicDaSessionReplace <- function(session, message, load) {
     previous <- session$userData$session_replace_observer
     if (!is.null(previous)) previous$destroy()
     session$userData$session_replace_observer <- shiny::observeEvent(session$input$confirm_replace_session, {
         shiny::removeModal()
         load()
     }, ignoreInit = TRUE, once = TRUE)
-    shiny::showModal(shiny::modalDialog(
-        title = if (replaces) "Replace this project's files?" else "Load this session?", shiny::tags$p(message),
+    shiny::showModal(shiny::modalDialog(title = "Replace this project's files?", shiny::tags$p(message),
         footer = shiny::tagList(shiny::modalButton("Cancel"),
-            shiny::actionButton(session$ns("confirm_replace_session"), if (replaces) "Load and replace" else "Load",
-                class = "btn-primary")),
+            shiny::actionButton(session$ns("confirm_replace_session"), "Load and replace", class = "btn-primary")),
         easyClose = FALSE))
 }
 
