@@ -1,0 +1,6 @@
+library(testthat)
+options(chromote.timeout = 90)
+source(testthat::test_path("zz6-prot-body.R"))
+source(testthat::test_path("zz8-body.R"))
+source(testthat::test_path("zz13-body.R"))
+test_that("prot_dia: other data over an analysis, with and without a load", zz13("prot_dia"))
