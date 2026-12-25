@@ -1079,7 +1079,16 @@ for (class in c("lipid", "metab")) {
         da(paste0(prefix, "_correlation_filtered"), 1L)
         selectWorkflowStateReference(k194Owner(fx), paste0(prefix, "_normalized"))
         k194Skip(fx, nd)
-        for (head in paste0(prefix, c("_norm_complete", "_normalized"))) da(head, 1L)
+        da(paste0(prefix, "_norm_complete"), 1L)
+        # The run's result with the correlation filter neither applied nor skipped is refused (UX audit, differential analysis).
+        pending <- function(fx, info) {
+            seen$notes <- character()
+            out <- k194Da(fx)
+            expect_identical(out$runs, 0L, info = paste(info, paste(seen$notes, collapse = " | ")))
+            expect_true(k194Noted(seen, "apply or skip the correlation filter"), info = info)
+        }
+        selectWorkflowStateReference(k194Owner(fx), paste0(prefix, "_normalized"))
+        pending(fx, paste("T8", class, "normalized"))
         # Refused heads: a state inside the normalisation, and the QC table after a Revert.
         for (head in paste0(prefix, c("_log2", "_itsd_norm", "_qc_complete"))) da(head, 0L)
         # After Reset (no Revert needed): `<prefix>_reset`.
@@ -1105,7 +1114,7 @@ for (class in c("lipid", "metab")) {
             k194ExpectRun(fx3, nd3, "T8 ruv")
             k194SetNormStatus(fx3, "complete")
             expect_identical(k194Head(fx3), paste0(prefix, "_ruv_corrected"))
-            expect_identical(k194Da(fx3)$runs, 1L)
+            pending(fx3, "T8 lipid ruv_corrected")
         }
         # A bus without an owner, and transcriptomics: as before (both commits).
         bare <- list(contrasts_tbl = kit172Contrasts(), tab_status = list(normalization = "complete"))

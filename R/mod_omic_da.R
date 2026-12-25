@@ -478,7 +478,10 @@ omicDaLoadedStateRefused <- function(binding, state) {
 #' @noRd
 omicDaRunData <- function(tab, workflowData, da, binding) {
     loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
-    if (is.null(loaded) && omicDaFilterPending(workflowData, binding)) return(list(refusal = "filter_pending"))
+    # where the tab is not complete the fallback is closed anyway and keeps its own refusal (no_data)
+    if (is.null(loaded) && omicDaHeadFallbackAllowed(workflowData, binding) && omicDaFilterPending(workflowData, binding)) {
+        return(list(refusal = "filter_pending"))
+    }
     current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))
     if (!is.list(current) || !identical(current$class, da$source$class)) return(list(refusal = "no_data"))
     normalised <- if (is.null(loaded)) omicDaFallbackHeadNormalised(workflowData, binding) else
