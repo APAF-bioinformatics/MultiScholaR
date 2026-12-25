@@ -298,7 +298,6 @@ run_case <- function() {
       if (argument == "groups") {
         file <- file.path(donor, "design_matrix.tab"); design <- utils::read.delim(file, check.names = FALSE, stringsAsFactors = FALSE)
         for (one in setdiff(names(design), "Run")) if (is.character(design[[one]])) design[[one]] <- gsub("KO", "MUT", design[[one]], fixed = TRUE)
-        design <- design[-nrow(design), ]
         utils::write.table(design, file, sep = "\t", row.names = FALSE, quote = FALSE)
         file <- file.path(donor, "contrast_strings.tab"); writeLines(gsub("KO", "MUT", readLines(file), fixed = TRUE), file)
         note("donor design", paste(design$group, collapse = " ")); note("donor contrasts", readLines(file))
