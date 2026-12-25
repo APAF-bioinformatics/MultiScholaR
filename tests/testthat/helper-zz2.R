@@ -17,7 +17,7 @@ zz2App <- function(omic, root) {
     e2e_set_input_and_idle(d, b("main_tabs"), "Contrasts", timeout = timeout)
     for (x in contrasts) { p <- strsplit(x, "_vs_", fixed = TRUE)[[1]]; ch <- e2e_selectize_option_values(d, b("contrast_group1"), timeout = timeout)
       for (k in 1:2) e2e_set_selectize_values(d, b(paste0("contrast_group", k)), e2e_match_available_values(p[[k]], ch), timeout = timeout, multiple = FALSE); e2e_click_input_id(d, b("add_contrast"), timeout = timeout); Sys.sleep(1) }
-    e2e_click_input_id(d, b("save_results"), timeout = timeout); Sys.sleep(2); q <- zzText(d, ".modal-dialog"); if (nzchar(trimws(q))) cat("design asks:", q, "\n")
+    e2e_click_input_id(d, b("save_results"), timeout = timeout); Sys.sleep(2); q <- zzText(d, ".modal-dialog"); if (nzchar(trimws(q))) { cat("design asks:", q, "\n"); d$get_js("var b=document.querySelector('.modal-footer .btn-warning,.modal-footer .btn-primary'); if (b) b.click(); true"); Sys.sleep(5); e2e_wait_for_idle(d, timeout = timeout) }
     e2e_wait_for_step_status(d, omic, "design_matrix", "complete", timeout = 180000L)
     list(lipidomics = e2e_run_lipid_qc_finalize, metabolomics = e2e_run_metab_qc_finalize)[[omic]](d, timeout = 120000L); e2e_wait_for_step_status(d, omic, "quality_control", "complete", timeout = 120000L) }
   app$norm <- function(d, set, corr, untick = NULL) { e2e_switch_workflow_tab(d, omic, "norm", timeout = timeout); for (n in names(untick)) app$untick(d, n, untick[[n]]); app$set(d, set); app$normalise(d); app$correlation(d, corr) }
