@@ -127,3 +127,92 @@ test_that("a project with another analysis and an extra figure refuses the sessi
     expect_identical(uxpOpen(paths, archive, replace = TRUE)$status, "refused")
     expect_identical(uxpTree(paths), before)
 })
+
+# The `.rds` route (sessions written before the session archive): parity with lipidomics and metabolomics.
+for (e in parse(testthat::test_path("test-workflow-native-session.R"))) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
+}
+
+uxpLegacy <- function(envir = parent.frame()) {
+    fixture <- makeDIANativeSessionFixture(withr::local_tempdir(.local_envir = envir))
+    withr::defer(closeDIAStateAdapter(fixture$manager), envir = envir)
+    value <- c(fixture$metadata, list(r6_complete_states = fixture$manager$states,
+        r6_state_history = fixture$manager$getHistory(), r6_current_state_name = fixture$manager$current_state,
+        current_s4_object = fixture$final, correlation_filtered_s4 = fixture$final))
+    value$ruv_mode <- "automatic"
+    value$export_timestamp <- Sys.time()
+    value
+}
+
+uxpIngest <- function(value, paths, workflow = NULL, replace = FALSE, own = FALSE, envir = parent.frame()) {
+    if (is.null(workflow)) {
+        workflow <- new.env(parent = emptyenv())
+        workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
+    }
+    out <- list(status = "loaded", message = NULL, workflow = workflow)
+    tryCatch({
+        protNormCoreQuiet(ingestDIANativeLegacySession(value, workflow, makeDIANativeFixtureSession(), paths$source_dir,
+            paths, replace, own))
+        withr::defer(closeDIAStateAdapter(workflow$state_manager), envir = envir)
+    }, prot_session_confirm = function(condition) {
+        out$status <<- "asked"
+        out$message <<- conditionMessage(condition)
+    }, error = function(error) {
+        out$status <<- "refused"
+        out$message <<- cli::ansi_strip(conditionMessage(error))
+    })
+    out
+}
+
+test_that("an .rds loaded into an empty project writes the report's design files and keeps the run's RUV choice", {
+    withr::local_options(multischolar.dia_native_sessions = TRUE)
+    paths <- makeDIANativeGuiPaths(withr::local_tempdir())
+    value <- uxpLegacy()
+    loaded <- uxpIngest(value, paths)
+    expect_identical(loaded$status, "loaded", info = loaded$message)
+    expect_true(file.exists(file.path(paths$source_dir, "design_matrix.tab")))
+    expect_true(file.exists(file.path(paths$source_dir, "contrast_strings.tab")))
+    manager <- loaded$workflow$state_manager
+    metadata <- resolveDIAStateValue(manager$.context, manager$.context$native_metadata_reference)
+    expect_identical(metadata$ruv_run_inputs, list(ruv_mode = "automatic"))
+    expect_true(isTRUE(loaded$workflow$rds_session_loaded))
+    # A later import's table is asked about and set aside.
+    later <- file.path(paths$source_dir, "data_cln_second.tab")
+    writeLines("a second import", later)
+    Sys.setFileTime(later, Sys.time() + 3600)
+    asked <- uxpIngest(value, paths, workflow = loaded$workflow, own = TRUE)
+    expect_identical(asked$status, "asked", info = asked$message)
+    again <- uxpIngest(value, paths, workflow = loaded$workflow, own = TRUE, replace = TRUE)
+    expect_identical(again$status, "loaded", info = again$message)
+    expect_false(file.exists(later))
+})
+
+test_that("an .rds in a project that holds another analysis is refused saying what is known", {
+    withr::local_options(multischolar.dia_native_sessions = TRUE)
+    paths <- makeDIANativeGuiPaths(withr::local_tempdir())
+    writeLines("another analysis", file.path(paths$protein_qc_dir, "another_analysis.png"))
+    before <- uxpTree(paths)
+    refused <- uxpIngest(uxpLegacy(), paths)
+    expect_identical(refused$status, "refused")
+    expect_match(refused$message, "MultiScholaR cannot tell whether it is this analysis", fixed = TRUE)
+    expect_identical(uxpTree(paths), before)
+})
+
+test_that("an .rds whose design is another table is refused, and a failed attach keeps the open analysis", {
+    withr::local_options(multischolar.dia_native_sessions = TRUE)
+    paths <- makeDIANativeGuiPaths(withr::local_tempdir())
+    value <- uxpLegacy()
+    bad <- value
+    bad$design_matrix <- mtcars
+    before <- uxpTree(paths)
+    refused <- uxpIngest(bad, paths)
+    expect_identical(refused$status, "refused", info = refused$message)
+    expect_identical(uxpTree(paths), before)
+    loaded <- uxpIngest(value, paths)
+    open <- loaded$workflow$state_manager
+    testthat::local_mocked_bindings(attachDIAStateSession = function(...) stop("attach failed"))
+    failed <- uxpIngest(value, paths, workflow = loaded$workflow, own = TRUE, replace = TRUE)
+    expect_identical(failed$status, "refused")
+    expect_identical(loaded$workflow$state_manager, open)
+    expect_false(open$.context$store$closed)
+})

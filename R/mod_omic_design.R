@@ -160,7 +160,8 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
         !is.null(workflow_data$data_tbl) && !is.null(workflow_data$config_list)
     })
     shiny::outputOptions(output, "data_available", suspendWhenHidden = FALSE)
-    output$rds_loaded <- shiny::reactive(isTRUE(workflow_data$session_norm_tab$ruv_inputs$from_rds))
+    output$rds_loaded <- shiny::reactive(isTRUE(workflow_data$session_norm_tab$ruv_inputs$from_rds) ||
+        isTRUE(workflow_data$rds_session_loaded))
     shiny::outputOptions(output, "rds_loaded", suspendWhenHidden = FALSE)
     output$design_matrix_exists <- shiny::reactive({
         !is.null(workflow_data$design_matrix)

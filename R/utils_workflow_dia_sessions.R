@@ -1482,7 +1482,7 @@ ingestDIANativeLegacySession <- function(value, workflow_data, session, source_d
         # is refused by name; adoption carries peptide and protein states only.
         if (is.list(record) && isS4(record$data) && !methods::is(record$data, "PeptideQuantitativeData") &&
             !methods::is(record$data, "ProteinQuantitativeData")) {
-            cli::cli_abort("state {.val {name}} holds a {.cls {class(record$data)[1]}} object; a session saved after enrichment cannot be adopted (export the session from the Normalization tab, before enrichment)",
+            cli::cli_abort("state {.val {name}} holds results that are not a peptide or protein table; a session saved after enrichment cannot be adopted (export the session from the Normalization tab, before enrichment)",
                 class = "workflow_session_unsupported")
         }
         if (!is.list(record) || isSavedWorkflowReference(record$data) ||
@@ -1537,6 +1537,10 @@ ingestDIANativeLegacySession <- function(value, workflow_data, session, source_d
     }
     metadata <- value
     metadata[c("r6_complete_states", "current_s4_object", "correlation_filtered_s4", "state_manager")] <- NULL
+    # The run's RUV choice goes back on the Normalization tab, so that an export does not record the page's default.
+    if (is.null(metadata$ruv_run_inputs) && is.character(value$ruv_mode) && length(value$ruv_mode) == 1L) {
+        metadata$ruv_run_inputs <- list(ruv_mode = value$ruv_mode)
+    }
     if (!is.null(metadata$ruv_optimization_result$best_cancor_plot) &&
         !inherits(metadata$ruv_optimization_result$best_cancor_plot, "grob")) {
         metadata$ruv_optimization_result$best_cancor_plot <- ggplot2::ggplotGrob(
@@ -1546,18 +1550,25 @@ ingestDIANativeLegacySession <- function(value, workflow_data, session, source_d
         metadata, "legacy-import-metadata", codec = "rds")
     manager$.context$native_extra_references <- list()
     previous <- workflow_data$state_manager
+    # The open owner is closed only once the new one is attached; a failure leaves the bus as it was.
+    held <- list()
+    on.exit(if (!adopted) for (field in names(held)) workflow_data[[field]] <- held[[field]], add = TRUE, after = FALSE)
     if (inherits(previous, "DIAStateAdapter")) {
         # KIT-042: the bus payloads the replaced owner held (the import's table references) would dangle once
         # that store closes; the legacy envelope carries no import table, so they are released.
         for (field in c("data_tbl", "data_cln", "ruv_normalised_for_da_analysis_obj")) {
-            if (isSavedWorkflowReference(workflow_data[[field]])) workflow_data[[field]] <- NULL
+            if (isSavedWorkflowReference(workflow_data[[field]])) {
+                held[[field]] <- workflow_data[[field]]
+                workflow_data[[field]] <- NULL
+            }
         }
-        closeDIAStateAdapter(previous)
     }
-    previous <- NULL
     workflow_data$state_manager <- attachDIAStateSession(manager, session, workflow_data)
-    workflow_data$native_session_restored <- Sys.time()
     adopted <- TRUE
+    if (inherits(previous, "DIAStateAdapter")) closeDIAStateAdapter(previous)
+    previous <- NULL
+    workflow_data$rds_session_loaded <- TRUE
+    workflow_data$native_session_restored <- Sys.time()
     structure(TRUE, note = moved)
 }
 
@@ -1743,6 +1754,13 @@ restoreDIANativeLegacyArtifacts <- function(value, manager, paths, root, previou
         experimentPaths = list(protein_qc_dir = protein), normRuvOptimizationResult = ruv,
         compatibilityExport = FALSE)
     saveProtNormExportMetadataFiles(value, source, strict = TRUE)
+    # The report reads the design and the comparisons from the source folder, and an `.rds` holds no files.
+    contrasts <- value$contrasts_tbl
+    if (is.data.frame(contrasts) && nrow(contrasts) && !"contrasts" %in% names(contrasts)) {
+        contrasts$contrasts <- as.character(contrasts[[1L]])
+    }
+    staged <- stageOmicsRdsDesignFiles(list(design = value$design_matrix, contrasts = if (NROW(contrasts)) contrasts))
+    file.copy(staged, file.path(source, names(staged)))
     dependencies <- list()
     for (area in c("source", "protein_qc")) {
         directory <- if (area == "source") source else protein
@@ -1752,7 +1770,7 @@ restoreDIANativeLegacyArtifacts <- function(value, manager, paths, root, previou
         }
     }
     files <- protRestoreSessionFiles(list(manager = manager, dependencies = dependencies), value, previous, paths,
-        replace, own)
+        replace, own, rds = TRUE)
     if (!is.null(paths$source_dir)) recordProtSessionLoaded(paths$source_dir, value$project_identity)
     invisible(protSessionAsideText(files$aside))
 }
@@ -2003,7 +2021,7 @@ exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
 #' @return `list(created, aside)`: `restoreDIANativeGuiFiles`' value and `setAsideOmicsSessionFiles`' value or NULL. A
 #'   condition of class `prot_session_confirm` asks the question; `trx_session_refused` refuses.
 #' @noRd
-protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace = FALSE, own = FALSE) {
+protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace = FALSE, own = FALSE, rds = FALSE) {
     if (is.null(paths$source_dir)) return(list(created = restoreDIANativeGuiFiles(imported, paths), aside = NULL))
     roots <- diaNativeGuiRoots(paths)
     targets <- trxSessionTargets(imported, roots)
@@ -2030,6 +2048,10 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
     }, logical(1)) & !differs
     own <- own || !is.null(identity) && identical(readTrxSessionProject(paths$source_dir), identity) || any(evidence)
     if (!empty && !own) {
+        # An `.rds` records no project identity, so only that much can be said of it.
+        if (rds && is.null(identity)) {
+            rlang::abort(sprintf(trxSessionRefusalTexts("proteomics")$unknown, "no project name"), class = "trx_session_refused")
+        }
         named <- c(conflicting[!derived & conflicting != "source/config.ini"], files)[[1L]]
         rlang::abort(sprintf(paste("This project holds a different analysis (its file %s does not belong to the one in the",
             "session), so the session was not loaded and nothing was changed. Start another project and load the session",
@@ -2043,7 +2065,10 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
         results <- area == "da" | grepl("^publication_graphs/(Volcano_Plots|NumSigDaMolecules|Heatmap)/", files)
         newer <- area %in% c("protein_qc", "peptide_qc", "publication_graphs") &
             file.mtime(as.character(names(files))) > saved + 60
-        later <- c(files[!same & (results | newer)], omicsSessionOutsideFiles(paths, "proteomics", saved + 60))
+        # An `.rds` holds no import tables: those written after it was saved are of a later import.
+        imported_later <- rds & area == "source" & basename(as.character(names(files))) != "config.ini" &
+            file.mtime(as.character(names(files))) > saved + 60
+        later <- c(files[!same & (results | newer | imported_later)], omicsSessionOutsideFiles(paths, "proteomics", saved + 60))
         unsaved <- length(history) > 0L &&
             !identical(previous$.context$owned_export$generation, previous$.context$head$entity_id) &&
             !identical(previous$.context$trx_saved_generation, previous$.context$head$entity_id)

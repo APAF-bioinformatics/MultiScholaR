@@ -374,7 +374,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
         logger::log_error(error_msg)
 
         shiny::showNotification(
-          error_msg,
+          if (isOmicsSessionWriteFailure(e)) trxSessionRefusalTexts("proteomics")$write else error_msg,
           type = "error",
           duration = 10
         )
