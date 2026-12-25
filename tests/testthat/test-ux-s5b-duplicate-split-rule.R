@@ -26,7 +26,7 @@ test_that("without an annotation column the split finds the standards by their i
     for (omic in c("lipid", "metab")) {
         for (none in list(NA_character_, "")) {
             resolved <- s5bResolve(omic, none, s5bTable(omic))
-            expect_identical(resolved$id, c("Mix_1", "Mix_2", "X"), info = omic)
+            expect_identical(resolved$id, c("ISTD_1_1", "ISTD_1_2", "X"), info = omic)
             expect_identical(resolved$S1, c(30, 10, 50), info = omic)
         }
     }
@@ -37,5 +37,15 @@ test_that("with an annotation column only that column is searched", {
         table <- s5bTable(omic)
         table$annotation <- c("a1", "a2", "a3", "a4")
         expect_identical(s5bResolve(omic, "annotation", table)$id, c("ISTD_1", "X"), info = omic)
+    }
+})
+
+test_that("where the identifier is searched, a standard keeps it and the pattern still finds it (fails before)", {
+    for (omic in c("lipid", "metab")) {
+        table <- s5bTable(omic)
+        table$id <- c("ISTD_1", "ISTD_2", "X", "X")
+        resolved <- s5bResolve(omic, NA_character_, table)
+        expect_identical(resolved$id, c("ISTD_1", "ISTD_2", "X"), info = omic)
+        expect_identical(sum(grepl("^ISTD", resolved$id)), 2L, info = omic)
     }
 })

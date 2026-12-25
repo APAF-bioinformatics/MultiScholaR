@@ -59,4 +59,26 @@ for (omic in c("lipidomics", "metabolomics")) local({
         expect_identical(seen$ids[[assay]], chosen)
         expect_true(seen$rule$selected_by_hand)
     })
+
+    test_that(sprintf("VAL-1252: %s, one row ticked where the pattern matches every row: only the ticked row (fails before)", omic), {
+        binding <- omicsDeclarationBindings()[[omic]]
+        matching <- object()
+        tables <- methods::slot(matching, binding$data_slot)
+        for (assay in names(tables)) tables[[assay]][[annotation]] <- "IS_class"
+        methods::slot(matching, binding$data_slot) <- tables
+        assay <- names(tables)[[1L]]
+        chosen <- tables[[assay]][[id]][[2L]]
+        step <- paste0(prefix, "_itsd_norm")
+        given <- function(value) list(.context = list(snapshot = list(step_provenance = stats::setNames(
+            list(list(values = list(itsd_feature_ids = value))), step))))
+        seen <- g116bMarks(matching, binding, given(stats::setNames(list(chosen), assay)), stats::setNames(list(list()), step))
+        # As the run: with a hand selection no assay falls back to the pattern.
+        expect_identical(unname(lengths(seen$ids)), c(1L, rep(0L, length(tables) - 1L)))
+        # A selection too large for the record: the run removed it, and no other row is marked.
+        seen <- g116bMarks(matching, binding, given(list(omitted = "character", bytes = 1e6)), stats::setNames(list(list()), step))
+        expect_identical(sum(lengths(seen$ids)), 0L)
+        expect_true(seen$rule$selected_by_hand)
+        # Without a selection the pattern decides.
+        expect_identical(sum(lengths(g116bMarks(matching, binding)$ids)), sum(vapply(tables, nrow, integer(1))))
+    })
 })
