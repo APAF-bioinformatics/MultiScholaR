@@ -58,7 +58,7 @@ plr_journey <- function(lane_id) {
       body <- body[body$content_type == "table cell", ]
       trimws(body$text[!is.na(body$text) & nzchar(trimws(body$text))])
     }))
-    clean <- function(x) gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>",
+    clean <- function(x) gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+([.][0-9]+)?([+][0-9]{4}|Z)?)?", "<date>",
       gsub(paste(labels, collapse = "|"), "<project>", x))
     lines <- gsub(paste(labels, collapse = "|"), "<project>", lines)
     lines <- gsub("[0-9]{4}-[0-9]{2}-[0-9]{2}([ T][0-9:]+)?", "<date>", lines)
@@ -125,6 +125,9 @@ plr_journey <- function(lane_id) {
     cat("\n---- ", what, ": report lines ", length(run$lines), " (without a load ", length(without$lines), ") ----\n", sep = "")
     cat("only without a load:", setdiff(without$lines, run$lines), sep = "\n  ")
     cat("\nonly after the load:", setdiff(run$lines, without$lines), sep = "\n  ")
+    counted <- function(x) { n <- table(x); paste0(names(n), " [", as.integer(n), "]") }
+    cat("\ncells only without a load:", setdiff(counted(without$cells), counted(run$cells)), sep = "\n  ")
+    cat("\ncells only after the load:", setdiff(counted(run$cells), counted(without$cells)), sep = "\n  ")
     for (part in c("cells", "design")) {
       same <- length(without[[part]]) > 0L && identical(run[[part]], without[[part]])
       cat("\nCOMPARED |", what, "|", part, "| entries:", length(without[[part]]), "| identical:", same, "\n")
