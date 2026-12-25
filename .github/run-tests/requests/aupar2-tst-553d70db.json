@@ -1,0 +1,17 @@
+{
+  "requested_by": "Re-audit of the session repair; synthetic data: projects of the testers version opened by this commit",
+  "label": "aupar2-tst",
+  "package_commit": "553d70db0c431941d391140f461e048e49dd2931",
+  "base_commit": "none",
+  "tests": [],
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/audit/zz2-old-sessions.R",
+      "args": [],
+      "out": "audit-old",
+      "out_pattern": "[.](txt)$",
+      "timeout_minutes": 150
+    }
+  ]
+}
