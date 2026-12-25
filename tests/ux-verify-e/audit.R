@@ -283,6 +283,7 @@ run_case <- function() {
         if (side == "new" && how != "plain") {
           step("export", export(x, "refused"))
           if (how == "undone") step("save design", save_design(x, "recover"))
+          if (how == "undone") step("own folder", { own <- dirname(list.files(x$project_root, "^data_cln\\.tab$", recursive = TRUE, full.names = TRUE)); note("own folder", own); foreign_import(x, own[[1L]], "own"); probe(x, "own-imported") })
           if (how == "undone") first_run(x, "recover", "skip", TRUE) else step("recover", { normalise(x, "apply", "recover"); covariates(x, "recover"); analyse(x, "recover"); summarise(x, "recover", TRUE) })
           da_tables(x, "recover")
         }
