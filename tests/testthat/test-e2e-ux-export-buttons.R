@@ -18,9 +18,14 @@ library(testthat)
 
 .uxf_copy_status <- function(driver, omic, text, timeout = 120000L) {
   id <- e2e_input_id(omic, "summary", "copy_status")
-  e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent && document.getElementById(%s).textContent.indexOf(%s)!==-1",
+  tryCatch(e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent && document.getElementById(%s).textContent.indexOf(%s)!==-1",
     jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(id, auto_unbox = TRUE),
-    jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout)
+    jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout), error = function(e) {
+    cat("UXF probe notes:", .uxf_notes(driver), "\n")
+    cat("UXF probe status:", driver$get_js(sprintf("(document.getElementById(%s)||{}).textContent", jsonlite::toJSON(id, auto_unbox = TRUE))), "\n")
+    cat("UXF probe buttons:", driver$get_js("Array.from(document.querySelectorAll('.action-button.msr-pressed,.action-button:disabled')).map(b => b.id).join(' ')"), "\n")
+    stop(e)
+  })
   status <- driver$get_js(sprintf("document.getElementById(%s).textContent", jsonlite::toJSON(id, auto_unbox = TRUE)))
   cat("UXF", omic, "copy status:", status, "\n")
   status
