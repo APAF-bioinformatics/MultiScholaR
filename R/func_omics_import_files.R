@@ -238,7 +238,7 @@ omicsImportDecimalMark <- function(path, delim, layout, columns, force = FALSE) 
         note("comma", "comma", which(vapply(found, function(x) {
             has(x, "comma") && !has(x, "plain_comma")
         }, logical(1))))
-    } else if (!plain_dot) {
+    } else {
         # Masses, retention times and scores are written with three decimals: a left-out one of these asks nothing.
         measure <- other & grepl("m/z|m\\.z|mz|mass|mw|rt|retention|score|similarity|s/n|product", tolower(headers))
         note("point", "dot", setdiff(which(!measure & vapply(found, function(x) {

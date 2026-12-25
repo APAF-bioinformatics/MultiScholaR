@@ -1012,9 +1012,18 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
         }
         # KIT-417 (VAL-943, VAL-944; DRAFT wording): the columns a vendor reader left out of the samples, and the sample cells
         # read as missing, go to the card's warnings, or to its errors when the card is red.
-        notice <- omicImportTextColumnLines(local_data$assay1_import_result, sample_columns(), samples_from_reader())
+        refused <- mark_refusals()
+        # A stopped import does not also say how a number "is read": nothing is.
+        stated <- function(result) {
+            if (length(refused)) {
+                result$number_notes <- result$number_notes[result$number_notes$kind %in% c("spaced", "unread"), ]
+            }
+            result
+        }
+        notice <- omicImportTextColumnLines(stated(local_data$assay1_import_result), sample_columns(),
+            samples_from_reader())
         if (!is.null(second_notice_source)) {
-            notice <- c(notice, omicImportTextColumnLines(second_notice_source$result, second_notice_source$samples, FALSE,
+            notice <- c(notice, omicImportTextColumnLines(stated(second_notice_source$result), second_notice_source$samples, FALSE,
                 paste0(local_data$assay2_shown, ": ")))
         }
         # The import's own check, without writing anything: the card is red whenever Process would refuse.
@@ -1036,7 +1045,6 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
                 "Column %s only numbers the rows, so it is not ticked as a sample. Tick it if it is one.",
                 omicsImportPrintable(ordinal)))
         }
-        refused <- mark_refusals()
         if (length(refused)) {
             first$errors <- c(first$errors, refused)
             first$valid <- FALSE
