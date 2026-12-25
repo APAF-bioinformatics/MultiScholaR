@@ -1,0 +1,21 @@
+{
+  "requested_by": "Re-check of the .rds session route; synthetic data",
+  "label": "auc3-app-2",
+  "package_commit": "443cbfbd0d2b42e580009fa67980b36e9725d407",
+  "base_commit": "none",
+  "tests": [
+    "test-zz4-first-lipid.R",
+    "test-zz4-first-metab.R",
+    "test-zz4-stale-lipid.R",
+    "test-zz4-stale-metab.R",
+    "test-zz4-late-lipid.R",
+    "test-zz4-late-metab.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 90,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
