@@ -125,17 +125,8 @@ test_that("B3: choosing (None) for the gene names reaches the app", {
   on.exit(app$driver$stop(), add = TRUE)
   dir <- tempfile("made-up")
   dir.create(dir)
-  named <- app_table(app_runs, "GeneID", "Symbol")
-  named$GeneName <- paste0("gene", seq_len(nrow(named)))
-  names(named)[2] <- "Note"
+  named <- app_table(app_runs, "GeneID", "GeneName")
   app$upload(app_write(named, "named.tsv", dir))
-  options <- unlist(app$js("Object.keys($('#%s')[0].selectize.options)", app$id("annotation_col")))
-  if (!"(none)" %in% options) {
-    # A table without a name column is where "(None)" is offered.
-    plain <- app_table(app_runs, "GeneID", "Name")
-    plain$Name <- NULL
-    app$upload(app_write(plain, "plain.tsv", dir))
-  }
   app$choose("annotation_col", "KO_1")
   app$choose("annotation_col", "(none)")
   expect_identical(app$js("$('#%s').val()", app$id("annotation_col")), "(none)")
@@ -406,6 +397,6 @@ for (route in c("typed", "folder")) local({
             full.names = TRUE)
         expect_gt(length(tables), 0L)
         header <- names(utils::read.delim(tables[[1L]], check.names = FALSE, nrows = 1L, fileEncoding = "UTF-8"))
-        expect_true(all(samples %in% header))
+        expect_true(all(paste0("intensity.", samples, ".", groups) %in% header), info = paste(header, collapse = " | "))
     })
 })

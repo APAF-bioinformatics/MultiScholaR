@@ -82,7 +82,7 @@ test_that("the count of samples on the card is the number of samples imported", 
                 type = "text/plain", datapath = path))
             chosen <- annotation %||% preview$updates$annotation$selected
             session$setInputs(vendor_format = "trx_counts", assay1_name = "RNAseq", sanitize_names = FALSE,
-                is_pattern = "", gene_id_col = preview$updates$id$selected,
+                is_pattern = "", lipid_id_col = preview$updates$id$selected,
                 annotation_col = if (nzchar(chosen)) chosen else "(none)", sample_cols_pattern = "")
             if (length(untick)) {
                 offered <- setdiff(preview$import_result$sample_columns, untick)
