@@ -1,0 +1,18 @@
+{
+  "requested_by": "Re-check of the session repairs, new head of session-c: .rds browser cases and digests; synthetic data",
+  "label": "auc5-rds",
+  "package_commit": "c00b1254054f7b5acf3f8dcec1fa90781c5583ae",
+  "tests": [
+    "test-ux-fix2-rds-load-e2e.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R"
+  ],
+  "shards": 2,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "check": false
+}

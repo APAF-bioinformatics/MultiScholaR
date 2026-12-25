@@ -1,0 +1,15 @@
+{
+  "requested_by": "Re-check of the session repairs, new heads: design page digests and session tests; synthetic data",
+  "label": "auc5-pins",
+  "package_commit": "7b0d3e5c4423d2eb827b229e1a0bbc39a3801729",
+  "tests": [
+    "test-zz12-alert.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-ux-fix2-session-prot.R"
+  ],
+  "shards": 2,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "check": false
+}
