@@ -1,0 +1,35 @@
+{
+ "requested_by": "ux-fix2 design lane: final head, the files that differed and the applet, with R CMD check",
+ "label": "uxfix2-design-c-final",
+ "package_commit": "b29781f9e77b6082b0f18aecba6d79c1022beae9",
+ "base_commit": "696b3b4b9f9fdcd3e9b0680f47379268ddc36f09",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-design.R",
+  "test-omics-design-core.R",
+  "test-prot-04b-design-server-shared.R",
+  "test-applets-direct-shared.R",
+  "test-workflow-ruv-pearson-diagnostic.R",
+  "test-workflow-saved-exports.R",
+  "test-workflow-native-session.R",
+  "test-ci-impact-source-map.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit277-resave-carried-through.R": 90,
+  "test-e2e-trx-journey.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
