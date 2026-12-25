@@ -138,6 +138,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           workflow_data$design_renames <- session_data$design_renames
           workflow_data$config_list <- session_data$config_list
           workflow_data$design_session_loaded <- list(at = Sys.time())
+          # The counts the report states are the file's own: without this, those of the analysis held before stay (a
+          # session archive's are restored as it is adopted).
+          if (!native_requested) workflow_data$protein_counts <- session_data$protein_counts
           # The session's design and data are what a later design save is compared with: without this, data imported
           # after the load would be compared with itself. A file without its data counts any import as new.
           session_table <- session_data$data_cln
