@@ -1,0 +1,20 @@
+{
+  "requested_by": "ux fix2 .rds route: fail-first unit tests on the base",
+  "label": "ux2c-rds-ff",
+  "package_commit": "bfc685f43d81a0bc25fa6a0e0a505b9253e99e3a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-rds.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
