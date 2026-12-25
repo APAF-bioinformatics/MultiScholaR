@@ -1426,10 +1426,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
         view$moved_aside_note <- protSessionAsideText(aside)
         view$kept_files_note <- diaNativeKeptFilesText(attr(restored, "kept"), experiment_paths$source_dir,
             attr(restored, "left_out"), attr(restored, "project_only"))
-        # a session with a record writes only what the project lacks; an earlier one is brought to its design below
-        if (!is.null(view$project_inputs)) {
-            added <- c(added, addDIAMissingSessionDesign(view, experiment_paths$source_dir))
-        }
+        # what the project lacks is written, and taken back when the load fails
+        added <- c(added, addDIAMissingSessionDesign(view, experiment_paths$source_dir))
         manager$.context$session_notices <- alignDIAEarlierSessionDesign(view, experiment_paths$source_dir)
         # Compared once the session's files are in place: a result the project keeps is the one that differs.
         manager$.context$session_results_differ <- diaNativeResultsDiffer(imported, experiment_paths)
