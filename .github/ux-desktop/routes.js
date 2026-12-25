@@ -1141,6 +1141,10 @@ async function earlyRoute() {
       const stages = [['setup', null], ['import', importData], ['design', design], ['qc', qc], ['norm', normalise], ['da', () => analyse(omic !== 'transcriptomics' && omic !== 'proteomics')]];
       for (const [stage, run] of stages) {
         if (run) { try { await run(); put({ stage, step: 'done' }); } catch (e) { put({ stage, step: 'failed', error: e.message.slice(0, 300) }); shot(`early-${arm}-${stage}-step-failed`); } }
+        if (run) {
+          const notes = await page.eval(`Array.from(document.querySelectorAll('.shiny-notification')).map(n=>n.innerText.replace(/\\s+/g,' ').slice(0,200))`).catch((e) => e.message);
+          log('NOTES', arm, stage, JSON.stringify(notes));
+        }
         await see(stage, arm === 'early' ? all : due[stage]);
         // What gets the user out of a page left saying that the design is not there: away and back, then Save Design again.
         if (stage === 'design' && arm === 'early' && /complete the 'Design Matrix' step first|opens after you import/.test((await lookAt(TAB.qc)).text)) {
@@ -1151,6 +1155,7 @@ async function earlyRoute() {
       }
     } catch (e) { put({ stage: 'driver', error: e.message.slice(0, 400) }); shot(`early-${arm}-failed`); }
     try { await L.stop(); } catch (e) { log('close', e.message); }
+    try { fs.cpSync(L.logsDir(), path.join(L.OUT, `applogs-${arm}`), { recursive: true }); } catch (e) { log('logs', e.message); }
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
