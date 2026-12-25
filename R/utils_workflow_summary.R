@@ -967,14 +967,18 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
     earlier <- if (file.exists(own)) tempfile("study-parameters-")
     if (!is.null(earlier) && !file.copy(own, earlier, copy.date = TRUE)) earlier <- NA_character_
     written <- FALSE
-    reason <- NULL
+    recordFailed <- FALSE
     tryCatch({
         state <- workflowSummaryFinalState(config, workflowData, omicType, catFn)
         settings <- createFn(workflow_name = label, description = description, source_dir_path = paths$source_dir,
             final_s4_object = state$finalS4Object, contrasts_tbl = state$contrastsTbl, workflow_data = workflowData,
             omic_type = omicType)
+        if (workflowSummaryRecords(config, workflowData)) {
+            recordFailed <- TRUE
+            recordFn(manager, record)
+            recordFailed <- FALSE
+        }
         written <- TRUE
-        if (workflowSummaryRecords(config, workflowData)) recordFn(manager, record)
         # The copy of the settings in the publication folder is the one of the report.
         copied <- paths$study_report_dir %||% file.path(paths$results_summary_dir %||% "", "Study_report")
         if (is.character(settings) && file.exists(settings) && dir.exists(copied)) {
@@ -982,7 +986,6 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
             workflowSummaryNoteReportSettings(manager, paths$source_dir, file.path(copied, "study_parameters.txt"))
         }
     }, error = function(e) {
-        reason <<- cli::ansi_strip(conditionMessage(e))
         logger::log_warn(logger::skip_formatter(paste("Settings for the report not written:",
             cli::ansi_strip(conditionMessage(e)))))
     })
@@ -1000,12 +1003,17 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
     }
     if (written && (!file.exists(own) || workflowSummaryFileWritable(own))) return(restore)
     restore()
-    # R's message is in the session's language: the file itself is asked whether it can be written.
+    # R's message is in the session's language: the file itself is asked whether it can be written. The message itself
+    # is in the log.
     notify(paste0("The report was not made: ", if (!workflowSummaryFileWritable(own)) {
         paste0("the settings file study_parameters.txt in ", paths$source_dir, " could not be written. If it is open ",
             "in another program, close it and make the report again.")
+    } else if (recordFailed) {
+        paste0("the analysis record (analysis_record.json) was not written in ", paths$source_dir, ". Check that the ",
+            "folder can be written and has free space, then make the report again.")
     } else {
-        paste("the current settings could not be written. Reason:", reason)
+        paste("the current settings could not be written. Press 'Save Workflow Arguments', then make the report",
+            "again. If that fails too, the application log says why.")
     }), "error", NULL)
     NULL
 }
@@ -1043,7 +1051,9 @@ workflowSummaryHeldReportSettings <- function(manager, paths) {
     held <- readBin(published, "raw", file.size(published))
     function() {
         dir.create(dirname(published), recursive = TRUE, showWarnings = FALSE)
-        writeBin(held, published)
+        # A file another program holds cannot be put back: the copy's own list of files not copied says so.
+        tryCatch(suppressWarnings(writeBin(held, published)), error = function(e) logger::log_warn(logger::skip_formatter(
+            paste("The report's settings could not be put back in the publication folder:", conditionMessage(e)))))
     }
 }
 
