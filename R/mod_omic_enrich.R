@@ -988,11 +988,11 @@ omicEnrichNoDaText <- function(source_dir = NULL, held = FALSE) {
     "Then come back to this tab and press 'Run Enrichment Analysis'.")
 }
 
-#' Whether the session's table is at the last normalisation step, from which the differential analysis tab runs.
+#' Whether the session holds a normalised table: the steps from which the differential analysis tab runs without a load.
 #' @noRd
 omicEnrichHoldsNormalised <- function(workflowData) {
-  isTRUE(tryCatch(shiny::isolate(workflowData$state_manager)$current_state == "correlation_filtered",
-    error = function(e) FALSE))
+  isTRUE(tryCatch(shiny::isolate(workflowData$state_manager)$current_state %in%
+    c("ruv_covariates", "normalized", "ruv_corrected", "correlation_filtered"), error = function(e) FALSE))
 }
 
 #' What the page says when it shows no results and the project folder holds result tables of an earlier run (a project

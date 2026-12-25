@@ -543,6 +543,8 @@ test_that("N1: a session that holds the normalised table is sent to 'Run DA Anal
     list(state_manager = list(current_state = state)), list(source_dir = dir), list()))
   ask("correlation_filtered")
   ask("initial")
+  for (state in c("ruv_covariates", "normalized", "ruv_corrected")) ask(state)
+  expect_match(shown[3:5], "press 'Run DA Analysis'.", fixed = TRUE)
   expect_match(shown[[1L]], "press 'Run DA Analysis'.", fixed = TRUE)
   expect_no_match(shown[[1L]], "Load Filtered Session", fixed = TRUE)
   expect_match(shown[[2L]], "press 'Load Filtered Session'", fixed = TRUE)
