@@ -1,0 +1,29 @@
+{
+ "requested_by": "Independent re-audit of the design folder: made-up projects written by v0.9.0",
+ "label": "audit-designio-1225-o90-p",
+ "package_commit": "270fc584103691909cd84234f983cee9e754f5b4",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-apr-proj-lipid-canonical.R",
+  "test-e2e-apr-proj-metab-lc.R",
+  "test-e2e-apr-proj-prot-dia-limpa.R",
+  "test-e2e-apr-proj-prot-dia.R",
+  "test-e2e-apr-proj-prot-lfq.R",
+  "test-e2e-apr-proj-prot-tmt.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
