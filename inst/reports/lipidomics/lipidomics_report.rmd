@@ -575,10 +575,10 @@ FormatMethodDetails <- function(numbers) {
       "The dataset contains {num_assays} assays: {assay_names}. ",
       # KIT-236 (D6, I09): what is done per assay; there is no integration step. Not "removed from every assay": a
       # sample the correlation filter sets missing in one assay stays in the others (KIT-255).
-      "Each assay was processed and tested for differential abundance separately; ",
-      if (is.null(numbers$report_facts$failures)) "the results of the {num_assays} assays are reported together." else
+      if (!get0("da_present", ifnotfound = TRUE)) "Each assay was processed separately." else paste0("Each assay was processed and tested for differential abundance separately; ",
+      if (is.null(numbers$report_facts$failures)) sprintf("the results of the %s assays are reported together.", num_assays) else
         paste("the results are reported together for the assays and comparisons where the test could be computed",
-          "(see Differential Abundance Analysis).")
+          "(see Differential Abundance Analysis)."))
     )
   } else {
     glue::glue("The dataset contains a single assay: {assay_names}.")
@@ -766,6 +766,16 @@ variation across samples.")
   qc <- MultiScholaR:::reportStepFacts(get0("report_source_dir", ifnotfound = NULL))
   filtering_text <- paste(MultiScholaR:::reportOmicsIntensityText(qc, "lipid", "lipids", "lipid"),
     MultiScholaR:::reportOmicsDuplicateText(qc, "lipid", "lipid"))
+  # Without the record which checks were run is not known.
+  checks_text <- if (isTRUE(numbers$record_missing)) "Which batch-effect checks were run is not recorded for this analysis." else
+    paste0("At each stage of data normalisation, samples were checked for batch effects using:
+• Principal component analysis (PCA) to visualise sample clustering
+• Box plots of the samples' scores on the first two principal components of every lipid with at least two values, a separate analysis from the PCA panels, which use the tenth of the lipids with the largest ratio of standard deviation to mean
+• Relative log-expression (RLE) plots to detect systematic biases
+• Pearson correlation matrices to evaluate replicate consistency
+
+Per-Assay Quality Metrics
+Per-assay quality control: the quality-control figures were drawn separately for each assay.", same_samples_text, "")
   correlation_text <- MultiScholaR:::reportOmicsCorrelationText(qc, "lipid")
   normalisation_removed_text <- MultiScholaR:::reportNormalisationRemovedText(qc,
     c("lipid_normalized", "lipid_norm_complete"), "normalisation_samples_removed")
@@ -798,14 +808,7 @@ Batch Effect Correction
 {numbers$ruv_design_methods %||% ruv_text}
 
 Quality Control
-At each stage of data normalisation, samples were checked for batch effects using:
-• Principal component analysis (PCA) to visualise sample clustering
-• Box plots of the samples' scores on the first two principal components of every lipid with at least two values, a separate analysis from the PCA panels, which use the tenth of the lipids with the largest ratio of standard deviation to mean
-• Relative log-expression (RLE) plots to detect systematic biases
-• Pearson correlation matrices to evaluate replicate consistency
-
-Per-Assay Quality Metrics
-Per-assay quality control: the quality-control figures were drawn separately for each assay.{same_samples_text}
+{checks_text}
 
 {correlation_text}
 
@@ -1469,7 +1472,8 @@ AnalyzeSamples <- function(design_matrix, study_params) {
       # KIT-129 sixth pass item 6: a new RUV design's methods sentence, from the study parameters' section
       # "Unwanted variation (RUV)" (absent for today's design, whose text is unchanged)
       ruv_design_methods <- safe_extract(study_params, c("Unwanted variation (RUV)", "Methods text"), NULL)
-      if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- ruv_design_methods
+      if (is.character(ruv_design_methods) && length(ruv_design_methods) == 1L && nzchar(ruv_design_methods)) final_numbers$ruv_design_methods <- if (get0("da_present", ifnotfound = TRUE)) ruv_design_methods else
+      MultiScholaR:::reportRuvDesignWithoutDa(ruv_design_methods)
       # KIT-341: the methods sentence for the samples the analyst removed (absent when none)
       sample_removal_methods <- safe_extract(study_params, c("Sample removal", "Methods text"), NULL)
       if (is.character(sample_removal_methods) && length(sample_removal_methods) == 1L && nzchar(sample_removal_methods)) final_numbers$sample_removal_methods <- sample_removal_methods

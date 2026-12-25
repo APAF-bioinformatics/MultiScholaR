@@ -66,7 +66,7 @@ ux3_study <- function(kind, ruv, itsd, method, settings = character(), itsd_remo
 
 ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cyclicloess", steps = NULL,
                        record = !scenario %in% c("norecord", "failedrecord"), settings = character(), da = TRUE,
-                       itsd_removed = "Yes") {
+                       itsd_removed = "Yes", rich = FALSE) {
     spec <- ux3_templates[[kind]]
     omic <- spec[[1L]]
     root <- tempfile("ux3-")
@@ -83,8 +83,15 @@ ux3_render <- function(kind, scenario, ruv = FALSE, itsd = FALSE, method = "cycl
     if (da) file.create(file.path(paths$da_output_dir,
         if (identical(kind, "trx")) "de_results_KO_vs_WT.csv" else "da_proteins_long_annot.xlsx"))
     runs <- paste0(rep(c("KO_", "WT_"), each = 3L), 1:3)
+    # a design with two assays, technical replicates and an enrichment result folder
+    if (rich) {
+        cat(c("", "Assay Information:", "-------------------", "* Number of Assays: 2", "* Assay Names: LCMS_Pos, LCMS_Neg"),
+            file = file.path(paths$source_dir, "study_parameters.txt"), sep = "\n", append = TRUE)
+        dir.create(file.path(paths$publication_figures_dir, "Enrichment_Plots"))
+        writeLines("plot", file.path(paths$publication_figures_dir, "Enrichment_Plots", "terms.txt"))
+    }
     utils::write.table(data.frame(Run = runs, group = rep(c("KO", "WT"), each = 3L), replicates = rep(1:3, 2L),
-        tech_rep_group = runs), file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", quote = FALSE,
+        tech_rep_group = if (rich) rep(runs[c(1L, 2L, 4L, 5L)], c(2L, 1L, 2L, 1L)) else runs), file.path(paths$source_dir, "design_matrix.tab"), sep = "\t", quote = FALSE,
         row.names = FALSE)
     if (record) {
         steps <- steps %||% ux3_steps(kind)
@@ -387,4 +394,72 @@ test_that("a report made without the record of a project with no differential an
         expect_match(text, "No differential analysis result is in this project", info = kind)
         expect_false(grepl("residual degrees of freedom|technical replicates were modelled", text), info = kind)
     }
+})
+
+test_that("without the record, two assays, technical replicates and RUV: no rule, test or check is stated as known", {
+    skip_if_not(rmarkdown::pandoc_available())
+    claims <- c("q-value \\(Storey, 2002\\) was below", "clusterProfiler R package", "simulat", "dpcDE", "samples were checked for batch effects using", "correction was not applied", "covariates of the differential")
+    for (kind in names(ux3_templates)) for (ruv in c(FALSE, TRUE)) {
+        lines <- ux3_render(kind, "failedrecord", ruv = ruv, rich = TRUE)
+        ux3_clean(lines, paste(kind, "rich without a record"))
+        text <- paste(lines, collapse = " ")
+        for (claim in claims) {
+            expect_false(grepl(claim, text, perl = TRUE), info = paste(kind, ruv, "states:",
+                paste(grep(claim, lines, value = TRUE, perl = TRUE), collapse = " / ")))
+        }
+        if (kind == "limpa") expect_false(grepl("lmFit|eBayes|TREAT", text), info = kind)
+        if (kind %in% c("dia", "limpa", "lfq", "tmt")) expect_match(text,
+            "the term family and the significance rule are not recorded", info = kind)
+        if (kind %in% c("lipid", "metab")) expect_match(text, "Which batch-effect checks were run is not recorded", info = kind)
+    }
+})
+
+test_that("a marker left beside a record does not speak for the report", {
+    folder <- withr::local_tempdir()
+    file.create(file.path(folder, ".report_without_record"))
+    expect_true(MultiScholaR:::reportMadeWithoutRecord(folder))
+    writeLines("{}", file.path(folder, "analysis_record.json"))
+    expect_false(MultiScholaR:::reportMadeWithoutRecord(folder))
+    expect_identical(MultiScholaR:::daResidualDfReportParagraph(folder, "proteins"), "")
+})
+
+# DIA with limpa: the record names the quantification engine and the RUV step in one of its two modes.
+ux3_limpa_steps <- function(mode) c(ux3_steps("limpa"), list(ux3_step("protein_dpc_quant", list(engine = "limpa")),
+    ux3_step("protein_ruv_covariates", list(k = 2L, percentage_as_neg_ctrl = 10, control_count = 30L,
+        replicate_structure = "group", ruv_mode = mode))))
+
+ux3_no_da_claims <- c("processed and tested for differential", "differential abundance model", "differential expression model",
+    "differential model", "modelled as a block", "replicates were averaged", "lmFit", "dpcDE")
+
+test_that("without a differential analysis, two assays, technical replicates and RUV claim none", {
+    skip_if_not(rmarkdown::pandoc_available())
+    methods <- paste("Unwanted variation was estimated with RUV-III, using group as replicate sets and all features as",
+        "negative controls. 2 factor(s) were used (rule) and included as covariates in the differential model fitted to",
+        "the uncorrected values; the corrected matrix was used for figures and export only. Standard errors: s. Test: t.")
+    design_section <- c("", "Unwanted variation (RUV):", "-------------------------", paste("* Methods text:", methods))
+    check <- function(lines, label) {
+        text <- paste(lines, collapse = " ")
+        expect_true(grepl("No differential analysis result is in this project", text, fixed = TRUE), info = label)
+        for (claim in c(ux3_da_claims, ux3_no_da_claims)) expect_false(grepl(claim, text, perl = TRUE),
+            info = paste(label, "has", claim, ":", paste(grep(claim, lines, value = TRUE, perl = TRUE), collapse = " / ")))
+    }
+    for (kind in names(ux3_templates)) for (ruv in c(FALSE, TRUE)) {
+        check(ux3_render(kind, "failedrecord", ruv = ruv, rich = TRUE, da = FALSE), paste(kind, ruv, "without the record"))
+        check(ux3_render(kind, "all", ruv = ruv, rich = TRUE, da = FALSE), paste(kind, ruv, "with a record"))
+        # the transcriptomics report is not made for a project without any record
+        if (kind != "trx") check(ux3_render(kind, "norecord", ruv = ruv, rich = TRUE, da = FALSE), paste(kind, ruv, "older project"))
+    }
+    for (mode in c("covariates", "correction")) check(ux3_render("limpa", "all", rich = TRUE, da = FALSE,
+        steps = ux3_limpa_steps(mode)), paste("limpa", mode))
+    expect_identical(MultiScholaR:::reportRuvDesignWithoutDa(methods), paste("Unwanted variation was estimated with RUV-III,",
+        "using group as replicate sets and all features as negative controls. 2 factor(s) were used (rule)."))
+})
+
+test_that("a readable record without a differential analysis decides, whatever files are left in the folder", {
+    root <- withr::local_tempdir()
+    paths <- list(da_output_dir = root)
+    file.create(file.path(root, "da_proteins_long_annot.xlsx"))
+    expect_true(MultiScholaR:::reportHasDa(root, paths, "proteomics"))
+    writeLines('{"analyses": {}}', file.path(root, "analysis_record.json"))
+    expect_false(MultiScholaR:::reportHasDa(root, paths, "proteomics"))
 })

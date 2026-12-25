@@ -212,19 +212,27 @@ reportNormalisedStageText <- function(method) {
 
 #' Whether the project holds a differential analysis result: the record's differential analysis block, or a result table
 #' of the analysis in its folder (an older project has tables and no record).
+#' A readable record decides alone.
 #' @param source_dir The omic's source directory. @param paths The omic's project folders. @param omic_type The omic.
 #' @return TRUE or FALSE; TRUE when the folders are not known.
 #' @noRd
 reportHasDa <- function(source_dir, paths, omic_type) {
     if (is.null(source_dir) || is.null(paths$da_output_dir)) return(TRUE)
-    record <- file.path(source_dir, "analysis_record.json")
-    block <- if (file.exists(record)) tryCatch(
-        jsonlite::read_json(record, simplifyVector = FALSE)$analyses$differential_abundance,
+    path <- file.path(source_dir, "analysis_record.json")
+    record <- if (file.exists(path)) tryCatch(jsonlite::read_json(path, simplifyVector = FALSE),
         error = function(e) {
             logger::log_warn(logger::skip_formatter(paste("The analysis record could not be read:", conditionMessage(e))))
             NULL
         })
-    !is.null(block) || workflowSummaryHasDaResults(paths, omic_type)
+    if (!is.null(record)) return(!is.null(record$analyses$differential_abundance))
+    workflowSummaryHasDaResults(paths, omic_type)
+}
+
+#' The methods text of an unwanted-variation design without the sentences on a differential model and its test.
+#' @param text The study parameters' "Methods text". @return The text.
+#' @noRd
+reportRuvDesignWithoutDa <- function(text) {
+    sub(" and included as covariates in the differential model.*?Test: [^.]*[.]", ".", text, perl = TRUE)
 }
 
 #' What a report says in place of its differential analysis when the project holds none.

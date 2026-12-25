@@ -2016,10 +2016,12 @@ reportTechRepUnrecordedText <- function(ids) {
     " How technical replicates were modelled was not recorded for these results."
 }
 
-#' Was this report made without the analysis record, because the record could not be made?
+#' Was this report made without the analysis record, because the record could not be made? A marker left beside a
+#' record (R stopped during a report) does not count.
 #' @noRd
 reportMadeWithoutRecord <- function(source_dir) {
-    length(source_dir) == 1L && file.exists(file.path(source_dir, ".report_without_record"))
+    length(source_dir) == 1L && file.exists(file.path(source_dir, ".report_without_record")) &&
+        !file.exists(file.path(source_dir, "analysis_record.json"))
 }
 
 #' The report's settings when the record could not be made: without it, the values of study_parameters.txt for
