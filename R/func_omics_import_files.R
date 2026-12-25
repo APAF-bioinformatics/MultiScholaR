@@ -57,13 +57,15 @@ omicsImportCheckTextFile <- function(path) {
 #' between two digits, a quote; and, when there are bytes above ASCII, whether it is UTF-8.
 #' @noRd
 omicsImportScanBytes <- function(path, chunk = 4194304L) {
-    found <- list(high = FALSE, comma = FALSE, quote = FALSE)
+    found <- list(high = FALSE, comma = FALSE, quote = FALSE, undefined = FALSE)
     connection <- gzfile(path, "rb")
     tail <- raw()
     repeat {
         bytes <- readBin(connection, "raw", n = chunk)
         if (!length(bytes)) break
         if (!found$high) found$high <- any(bytes >= as.raw(128L))
+        # The five bytes Windows-1252 gives no letter.
+        if (!found$undefined && found$high) found$undefined <- any(bytes %in% as.raw(c(129L, 141L, 143L, 144L, 157L)))
         joined <- c(tail, bytes)
         if (!found$quote) found$quote <- length(grepRaw("\"", joined, fixed = TRUE)) > 0L
         # The pattern is searched only where there is a comma at all (the search itself is slow).
@@ -74,15 +76,22 @@ omicsImportScanBytes <- function(path, chunk = 4194304L) {
     }
     close(connection)
     found$utf8 <- TRUE
+    found$utf8_letters <- FALSE
     if (found$high) {
         connection <- file(path, "r")
         repeat {
             lines <- readLines(connection, n = 100000L, warn = FALSE)
             if (!length(lines)) break
-            if (!all(validUTF8(lines))) {
-                found$utf8 <- FALSE
-                break
+            valid <- validUTF8(lines)
+            if (!all(valid)) found$utf8 <- FALSE
+            # UTF-8 letters (two bytes: accented Latin or Greek; three bytes: dashes, quotes, symbols, Japanese and
+            # others) beside bytes that are not UTF-8.
+            if (!found$utf8_letters) {
+                found$utf8_letters <- any(grepl(
+                    "[\xc2\xc3\xce\xcf][\x80-\xbf]|[\xe1-\xef][\x80-\xbf][\x80-\xbf]", lines,
+                    useBytes = TRUE, perl = TRUE))
             }
+            if (!found$utf8 && found$utf8_letters) break
         }
         close(connection)
     }
@@ -97,10 +106,15 @@ omicsImportScanBytes <- function(path, chunk = 4194304L) {
 #' @noRd
 omicsImportTextLayout <- function(path) {
     scan <- omicsImportScanBytes(path)
-    # A file that is not UTF-8 is read as Latin-1 (accented letters in names saved by Excel).
-    encoding <- if (scan$utf8) "UTF-8" else "latin1"
+    if (!scan$utf8 && scan$utf8_letters) {
+        omicsImportAbort(paste("This file mixes two text encodings (some letters are UTF-8 and some are not), so it was",
+            "not read. Save it again as UTF-8 and choose it."), "omics_import_unreadable")
+    }
+    # A file that is not UTF-8 is read as Windows-1252 (accented letters, dashes and quotes in names saved by Excel),
+    # or as Latin-1 when it holds a byte Windows-1252 gives no letter.
+    encoding <- if (scan$utf8) "UTF-8" else if (scan$undefined) "latin1" else "windows-1252"
     lines <- readLines(path, n = 50L, warn = FALSE)
-    if (!scan$utf8) lines <- iconv(lines, "latin1", "UTF-8")
+    if (!scan$utf8) lines <- iconv(lines, encoding, "UTF-8")
     lines <- sub("^\ufeff", "", lines)
     first <- utils::head(lines, 10L)
     named <- vapply(strsplit(first, "[\t;,]"), function(fields) {

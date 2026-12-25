@@ -218,7 +218,8 @@ trxExpressionFilterOperation <- function(binding, protected = FALSE) {
         kernel = function(object, parameters, store) {
             x <- trxAssayInputs(object)
             listed <- qcProtectedFeatures(parameters)
-            f <- trxExpressionFilter(x$counts, x$design$group, protected = listed)
+            f <- trxExpressionFilter(x$counts, x$design$group, protected = listed,
+                excluded = colnames(x$counts) %in% omicsExcludedRuns(x$design, object@sample_id))
             kept <- which(f$keep_expr)[f$keep_var]
             table <- object@count_data[[1L]][kept, , drop = FALSE]
             rownames(table) <- NULL
@@ -249,6 +250,9 @@ trxPartitionedFilter <- function(binding, store, label, protected = character())
         median_lib_size = stats::median(effective))
     runs <- colnames(x$counts)
     group <- x$design$group
+    excluded <- runs %in% omicsExcludedRuns(x$design, "Run")
+    if (any(excluded)) statistics$min_sample_size <- trxFilterMinSampleSize(group[!excluded])
+    if (any(excluded)) statistics$median_lib_size <- stats::median(effective[!excluded])
     id_column <- x$id_column
     x <- dge <- NULL
     kept_expr <- 0L
@@ -256,12 +260,13 @@ trxPartitionedFilter <- function(binding, store, label, protected = character())
     page_filter <- function(page) {
         if (!nrow(page)) return(page)
         m <- as.matrix(page[, runs, drop = FALSE])
-        keep <- edgeR::filterByExpr(m, group = group, lib.size = effective)
+        keep <- if (!any(excluded)) edgeR::filterByExpr(m, group = group, lib.size = effective) else
+            trxFilterKeepCounted(m, excluded, effective, statistics)
         # KIT-312: the supplied controls are exempt from this mask only (the zero-variance rule below still applies).
         passed <- keep
         if (length(protected)) keep <- keep | as.character(page[[id_column]]) %in% protected
         kept_expr <<- kept_expr + sum(keep)
-        variable <- if (any(keep)) apply(m[keep, , drop = FALSE], 1, stats::var) > 0 else logical()
+        variable <- if (any(keep)) apply(m[keep, !excluded, drop = FALSE], 1, stats::var) > 0 else logical()
         out <- page[which(keep)[variable], , drop = FALSE]
         if (length(protected)) {
             rescued <- which(keep & !passed)
@@ -399,7 +404,9 @@ trxRuvDesignOperation <- function(binding, first_pass = FALSE, batch = FALSE) {
                 choice$separation_plot <- ggplot2::ggplotGrob(stripProtNormQcPlotOwners(separated$plot))
             }
             if (user) {
-                beside <- recordRuvFactorCountBesideUserK(log_cpm, as.character(x$design$group))
+                # VAL-1257: the count is made, as the factors are, on the ordinary samples.
+                ordinary <- trxOrdinary(x$counts, x$design)
+                beside <- recordRuvFactorCountBesideUserK(log_cpm[, ordinary$columns, drop = FALSE], as.character(ordinary$design$group))
                 choice$k_record[c("k_estimate", "k_estimate_reason")] <- beside[c("k_estimate", "k_estimate_reason")]
                 choice$k_record$k_seed <- beside$seed
                 choice$k_estimate <- beside$estimate
@@ -421,6 +428,11 @@ trxSeparationRuleK <- function(x, log_cpm, parameters, first_pass = list(share =
     trxRuvCheckAlignment(x$counts, x$design, log_cpm)
     controls <- trxRuvDesignControls(x$counts, x$design, parameters$ruv_design, parameters$ruv_control_ids, first_pass$share,
         first_pass$min)
+    # VAL-1257: k is chosen on the ordinary samples.
+    ordinary <- trxOrdinary(x$counts, x$design)
+    log_cpm <- log_cpm[, ordinary$columns, drop = FALSE]
+    x$counts <- ordinary$counts
+    x$design <- ordinary$design
     groups <- as.character(x$design$group)
     limit <- ruvFactorCountLimit(ncol(x$counts), length(unique(groups)), length(unique(groups)), length(controls$control_genes),
         batch_residual_df = if (!is.null(parameters$ruv_batch_column)) assertProtRuvBatchEstimable(x$design, "group")$residual_df)
@@ -451,7 +463,8 @@ trxChooseRuv <- function(x, log_cpm, parameters) {
     grid <- trxRuvGrid(x$counts, log_cpm, x$design, list(percentage_range = range, k_penalty_weight = parameters$k_penalty_weight))
     k <- if (manual) as.integer(parameters$manual_k) else grid$best$best_k
     if (k > grid$max_acceptable_k) {
-        trxAbort(sprintf("manual k %d is above the cap of %d for %d samples", k, grid$max_acceptable_k, ncol(x$counts)),
+        trxAbort(sprintf("manual k %d is above the cap of %d for %d samples", k, grid$max_acceptable_k,
+            sum(omicsDesignSampleRoles(x$design) == "sample")),
             c("trx_ruv_k_above_cap", "trx_error"))
     }
     # KIT-318 (VAL-643): the counts the legacy RUVs step estimates its factors on; absent = the default (upper quartile).
@@ -510,7 +523,7 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL, b
     parameters <- trxCanonicalRuvDesignParameters(parameters)
     none <- ruv_design %in% TRX_RUV_DESIGNS_WITHOUT_FACTORS
     # KIT-314: the batch designs carry the declared batch; it must be estimable beside the groups.
-    batch_declaration <- if (!is.null(batch_column)) assertProtRuvBatchEstimable(x$design, "group")
+    batch_declaration <- if (!is.null(batch_column)) assertProtRuvBatchEstimable(omicsOrdinaryRows(x$design), "group")
     supplied <- parameters$ruv_control_ids
     estimated <- !none && is.null(k_record) && is.na(parameters$ruv_k) && identical(parameters$ruv_k_rule, "num_sv_be")
     if (is.null(k_record)) k_record <- list(k = parameters$ruv_k, k_rule = parameters$ruv_k_rule)
@@ -533,11 +546,12 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL, b
     if (estimated) {
         if (!is.matrix(log_cpm)) invalid("the estimated count (ruv_k_rule num_sv_be with no ruv_k) needs the TMM logCPM")
         trxRuvCheckAlignment(x$counts, x$design, log_cpm)
-        groups <- as.character(x$design$group)
-        limit <- ruvFactorCountLimit(ncol(x$counts), length(unique(groups)), length(unique(groups)), length(controls$control_genes),
+        ordinary <- trxOrdinary(x$counts, x$design)
+        groups <- as.character(ordinary$design$group)
+        limit <- ruvFactorCountLimit(ncol(ordinary$counts), length(unique(groups)), length(unique(groups)), length(controls$control_genes),
             batch_residual_df = batch_declaration$residual_df)
         k_record <- resolveRuvFactorCount("num_sv_be", controls$control_rule, limit,
-            estimate_count = \() estimateRuvFactorCount(log_cpm, groups, seed = parameters$ruv_k_seed))
+            estimate_count = \() estimateRuvFactorCount(log_cpm[, ordinary$columns, drop = FALSE], groups, seed = parameters$ruv_k_seed))
         k <- k_record$k
         k_rule <- k_record$k_rule
     }
@@ -620,7 +634,10 @@ trxRuvsOperation <- function(binding, raw = FALSE) {
             # KIT-313: the joint check of W against the groups under the design first_pass_nulls at the current rule only
             # (VAL-592: the earlier rule runs no check and records none of its fields); a refusal stops the step before anything is saved.
             first_pass_check <- if (!is.null(declared) && identical(declared$id, "first_pass_nulls") && ruvFirstPassCurrent()) {
-                check <- ruvDesignCorrelationCheck(if (length(s$W)) s$W, as.character(x$design$group), "transcriptomics", declared$method)
+                # VAL-1257: the factors are tested against the groups of the ordinary samples.
+                tested <- omicsDesignSampleRoles(x$design) == "sample"
+                check <- ruvDesignCorrelationCheck(if (length(s$W)) s$W[tested, , drop = FALSE], as.character(x$design$group)[tested],
+                    "transcriptomics", declared$method)
                 ruvSignalDesignCorrelation(check, "transcriptomics", declared$first_pass_share %||% NA_real_, grid$chosen$k)
             }
             for (w in names(s$W)) object@design_matrix[[w]] <- unname(s$W[[w]])
@@ -647,7 +664,9 @@ trxRuvsOperation <- function(binding, raw = FALSE) {
                     if (identical(declared$control_rule, "supplied_list") && !is.null(qcKeptByExemptionIds(object@args)))
                         list(ruv_control_count_kept_by_exemption = length(qcKeptByExemptionIds(object@args))),
                     # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (statistic, threshold, outcome).
-                    ruvGroupAssociationCheck(if (length(s$W)) s$W, as.character(x$design$group), "transcriptomics",
+                    # VAL-1257: pooled samples are not in the statistic.
+                    ruvGroupAssociationCheck(if (length(s$W)) s$W[omicsDesignSampleRoles(x$design) == "sample", , drop = FALSE],
+                        as.character(x$design$group)[omicsDesignSampleRoles(x$design) == "sample"], "transcriptomics",
                         declared$id, declared$k_rule, grid$chosen$k, grid$k_record$k_estimate %||% NA_integer_)[ruvGroupAssociationRecordFields],
                     if (!is.null(first_pass_check)) ruvFirstPassRecordFields(first_pass_check, declared$first_pass_share,
                         declared$first_pass_min, declared$method)))
@@ -708,6 +727,13 @@ trxDaFit <- function(counts, pdata, formula, da_test = NULL) {
     requireOptionalPackage("edgeR", "the transcriptomics differential expression")
     dge_final <- edgeR::DGEList(counts = counts, group = pdata$group)
     dge_final <- edgeR::calcNormFactors(dge_final, method = "TMM")
+    # VAL-1253: pooled and QC samples take part in the TMM factors, as before, and not in the model.
+    modelled <- omicsDesignSampleRoles(pdata) == "sample"
+    if (!all(modelled)) {
+        dge_final <- dge_final[, modelled]
+        counts <- counts[, modelled, drop = FALSE]
+        pdata <- droplevels(pdata[modelled, , drop = FALSE])
+    }
     design_final <- trxDaModelMatrix(pdata, formula)
     # KIT-331 (VAL-814): with no residual degree of freedom there is no dispersion and no test. The fold changes come
     # from the Poisson fit (dispersion 0; for a model of group means alone the maximum-likelihood coefficients are the
@@ -1074,7 +1100,7 @@ trxStateCorrectedLogCpm <- function(x) {
     pdata <- data.frame(x$design, row.names = x$design$Run, check.names = FALSE)
     w_matrix <- pdata[, startsWith(names(pdata), "W_"), drop = FALSE]
     log_cpm_tmm <- trxTmmLogCpm(x$counts, x$design$group)$log_cpm_tmm
-    limma::removeBatchEffect(log_cpm_tmm, covariates = w_matrix, design = stats::model.matrix(~ group, data = pdata))
+    trxRemoveFactors(log_cpm_tmm, w_matrix, pdata)
 }
 
 #' One normalisation stage's matrix (genes by runs) for a RUVs state: raw and TMM logCPM, the RUVs display matrix, the
@@ -1431,7 +1457,8 @@ trxIntegrationInputSource <- function(manager) {
         product <- list(type = "trx.tmm_logcpm", entity_id = state$ruvs$logcpm$entity_id, sha256 = state$ruvs$logcpm$payload$sha256)
     }
     sample_ids <- as.character(design[[slots$sample_id]])
-    runs <- intersect(sample_ids, colnames(values))
+    all_runs <- intersect(sample_ids, colnames(values))
+    runs <- omicsOrdinarySamples(all_runs, design, slots$sample_id)
     samples <- design[match(runs, sample_ids), , drop = FALSE]
     rownames(samples) <- NULL
     ids <- rownames(values)
@@ -1476,6 +1503,7 @@ trxIntegrationInputSource <- function(manager) {
             gene_id_column = gene_column, annotation_id_column = name_column, product = product),
         sample_id_column = slots$sample_id, group_column = slots$group_id, technical_replicate_column = technical,
         biological_sample_column = integrationInputBiologicalSampleColumn(samples, technical, slots$sample_id))
+    manifest$left_out_samples <- omicsLeftOutSamples(all_runs, design, slots$sample_id, manifest$biological_sample_column)
     list(manifest = manifest, samples = samples, matrix = matrix, features = features, corrected = corrected)
 }
 
@@ -1573,8 +1601,9 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
     grid <- trxProductValue(manager, ruvs$grid)
     log_cpm <- trxSavedMatrix(manager, trxProductValue(manager, ruvs$logcpm)$log_cpm)
     declared <- grid[["ruv_design", exact = TRUE]]
-    runs <- colnames(log_cpm)
     design <- as.data.frame(object@design_matrix)
+    # VAL-1257: the diagnostics read the ordinary samples.
+    runs <- omicsOrdinarySamples(colnames(log_cpm), design, object@sample_id)
     rows <- design[match(runs, as.character(design[[object@sample_id]])), , drop = FALSE]
     technical <- resolveProtTechnicalReplicateBlock(rows, object@group_id, object@technical_replicate_id, check = FALSE)
     W <- as.matrix(ruvs$W)
@@ -1588,16 +1617,18 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
             tryCatch({
                 fit <- trxRuvFactors(x$counts[keep, , drop = FALSE], log_cpm[rownames(x$counts)[keep], , drop = FALSE], x$design,
                     rownames(x$counts)[keep & rownames(x$counts) %in% control_ids], k, declared$method)
-                list(status = "ok", reason = NA_character_, W = as.matrix(fit$W))
+                estimated <- as.matrix(fit$W)
+                if (nrow(estimated) == ncol(x$counts)) rownames(estimated) <- colnames(x$counts)
+                list(status = "ok", reason = NA_character_, W = estimated)
             }, error = function(e) list(status = "refused", reason = conditionMessage(e), W = NULL))
         }
     } else {
         function(control_ids, excluded_ids) list(status = "refused", reason = "the state before the RUV step was not found", W = NULL)
     }
     run <- list(legacy = FALSE, terms = if (ncol(W) > 0L) W[runs, , drop = FALSE],
-        test_values = log_cpm[rownames(log_cpm) %in% rownames(trxAssayInputs(object)$counts), , drop = FALSE],
+        test_values = log_cpm[rownames(log_cpm) %in% rownames(trxAssayInputs(object)$counts), runs, drop = FALSE],
         all_features = identical(declared$control_rule, "all_features"), estimate = grid$k_estimate, supplied = supplied, k = k,
-        ruv_values = log_cpm, kernel = kernel,
+        ruv_values = log_cpm[, runs, drop = FALSE], kernel = kernel,
         # D6: this step's outcomes keep the largest per-factor value of UVR-070 only, so D6 calls UVR-070's function on W
         first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes),
         # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
@@ -1608,7 +1639,7 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
         setting = list(omic = "transcriptomics", ruv_design = declared$id, ruv_k_rule = declared$k_rule,
             earlier_approach = is.null(declared)))
     list(scale = "tmm_log_cpm", group_column = object@group_id, sample_column = object@sample_id,
-        technical_replicate_column = object@technical_replicate_id, assays = list(genes = list(values = log_cpm, design = rows,
+        technical_replicate_column = object@technical_replicate_id, assays = list(genes = list(values = log_cpm[, runs, drop = FALSE], design = rows,
         units = if (isTRUE(technical$technical)) technical$block, offset = 0, estimate = grid$k_estimate, run = run)))
 }
 
@@ -1669,6 +1700,7 @@ transcriptomicsDeclarationBinding <- list(
     # The shared DA declaration's edgeR QL settings, design, halves and model record (decision 2).
     da_fixed = list(model = "edgeR_QL", dispersion_robust = TRUE, fit_robust = TRUE, adjust = "BH", treat = FALSE),
     da_design = trxDaDesign,
+    da_fit_takes_pooled = TRUE, # VAL-1253: `trxDaFit` takes them out after its TMM factors
     da_preflight = trxDaPreflight,
     da_assay_input = trxDaAssayInput,
     da_fit = function(data, design, formula_string, sample_id, ..., da_test = NULL) trxDaFit(data, design, formula_string, da_test = da_test),

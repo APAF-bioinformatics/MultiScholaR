@@ -183,6 +183,12 @@ removePeptidesWithOnlyOneReplicateHelper <- function(input_table,
     dplyr::left_join(mapping, by = ".qc_run")
   features <- observations |>
     dplyr::distinct(.data$.qc_protein, .data$.qc_peptide)
+  # VAL-1253: pooled and QC samples do not support a peptide; every peptide is still decided.
+  excluded_runs <- omicsExcludedRuns(samples_id_tbl, sample_tbl_sample_str)
+  if (length(excluded_runs)) {
+    observations <- observations[!observations$.qc_run %in% excluded_runs, , drop = FALSE]
+    mapping <- mapping[!mapping[[1L]] %in% excluded_runs, , drop = FALSE]
+  }
   replicate_groups <- mapping |>
     dplyr::distinct(.data$.qc_replicate_group)
   observed_support <- observations |>

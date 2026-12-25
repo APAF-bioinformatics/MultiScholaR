@@ -154,10 +154,13 @@ test_that("(a) parity: trx refuses a misaligned design at finalise, with no comm
 # (b) Identity: the QC UI's digests and namespaced ids, frozen at b423b764.
 # ------------------------------------------------------------------------------------------------
 
-# UX qc-text (2026-12-22): the proteomics tabs/subtabs digests were re-frozen from a runner after the A17, A22-A25 and A44 text and class changes
+# G1-29, G1-30 (2026-12-24): the lipid, metab and proteomics QC digests were re-frozen for the added help lines (run
+# 51562697330). UX qc-text (2026-12-22): the proteomics tabs/subtabs digests were re-frozen from a runner after the A17, A22-A25 and A44 text and class changes
 # (tabs, peptide_DIA, protein_DIA/TMT/LFQ); ids, id_counts and outputs are unchanged.
 # UX wrap-up (2026-12-24): re-frozen from run 51422410939 after "Revert" became "Undo last step" and the replicate filter's
 # control sentence changed; ids, id_counts and outputs are unchanged.
+# VAL-1257 (2026-12-25): the lipid and metabolite intensity filter's share help now says that pooled, QC, blank and empty
+# samples are left out; re-frozen from run 51729010070 (lipid_qc, metab_qc tabs; lipid_intensity, metab_intensity).
 # UX fix2 lane qcnorm (2026-12-24): re-frozen for the status line (G1-32, qc_step_status) and the live intensity rule
 # (G4-11, lipid and metab), from run 51565531298.
 omicQcFrozen <- list(

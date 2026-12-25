@@ -138,7 +138,8 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
         # assigned when the filter finishes; the revert's note has its own output.
         output$filter_results <- shiny::renderText({
             shiny::req(shown()$counts)
-            trxQcFilterText(shown()$counts)
+            pooled <- omicsPooledNoteLine(shiny::isolate(workflow_data$design_matrix)) # VAL-1253
+            paste0(trxQcFilterText(shown()$counts), if (nzchar(pooled)) "\n\n", pooled)
         })
         registerOmicQcRevertObserver(input, output, "revert_filter", workflow_data, "revert_note",
             function() shown(NULL), "Reverted the expression filter to")

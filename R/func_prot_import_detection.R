@@ -187,7 +187,12 @@ readProtImportHeaders <- function(
   }
   # The same reading of a first line as the PSM check: quotes and a byte-order mark removed.
   split_header <- function(line) {
-    if (!length(line) || is.na(line[[1L]])) NULL else parsePdHeaderLine(line[[1L]])
+    if (!length(line) || is.na(line[[1L]])) return(NULL)
+    if (!validUTF8(line[[1L]])) {
+      stop(paste("The column names in this file are not UTF-8 text (a letter such as \u00b5 or an accent saved in",
+        "another encoding). Save the file again as UTF-8 and choose it."), call. = FALSE)
+    }
+    parsePdHeaderLine(line[[1L]])
   }
 
   if (tolower(fileExt(filePath)) == "zip") {

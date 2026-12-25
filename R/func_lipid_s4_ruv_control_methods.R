@@ -190,10 +190,14 @@ setMethod(
                     class = c("multischolar_ruv_grouping_unusable", "multischolar_refusal")
                 )
             }
-            group_counts <- table(design_matrix_filtered[[ruv_grouping_variable_final]])
+            # VAL-1257: the groups counted are those of the ordinary samples.
+            counted <- omicsOrdinaryRows(design_matrix_filtered)
+            counted_groups <- counted[[ruv_grouping_variable_final]]
+            if (nrow(counted) < nrow(design_matrix_filtered)) counted_groups <- as.character(counted_groups)
+            group_counts <- table(counted_groups)
             if (length(group_counts) < 2 || any(group_counts < 2)) {
                 log_warn(sprintf("Assay '%s': Insufficient groups (%s) or samples per group (<2) for ANOVA based on '%s' after filtering. Skipping.", assay_name, length(group_counts), ruv_grouping_variable_final))
-                all_groups <- unique(as.character(design_matrix[[ruv_grouping_variable_final]]))
+                all_groups <- unique(as.character(omicsOrdinaryRows(design_matrix)[[ruv_grouping_variable_final]]))
                 skip_collector$reasons[[assay_name]] <- list(reason = "group_counts", groups = unique(c(names(group_counts)[group_counts < 2],
                     setdiff(all_groups[!is.na(all_groups)], names(group_counts)))))
                 return(NULL)
@@ -296,7 +300,8 @@ setMethod(
                     } else {
                         design_matrix_filtered |>
                             tibble::column_to_rownames(var = sample_id) |>
-                            dplyr::select(dplyr::all_of(ruv_grouping_variable_final))
+                            # VAL-1257: with the sample types, so that they decide, not a group's name.
+                            dplyr::select(dplyr::all_of(ruv_grouping_variable_final), dplyr::any_of(OMICS_SAMPLE_ROLE_COLUMN))
                     }
                 },
                 error = function(e) {
@@ -311,11 +316,13 @@ setMethod(
 
             # --- Call Helper ---
             # **ASSUMPTION**: getNegCtrlProtAnovaHelper can handle the data
+            # VAL-1257: pooled and QC samples take no part in choosing the controls.
+            left_out <- omicsExcludedRuns(design_matrix_filtered, sample_id)
             control_indices_assay <- tryCatch(
                 {
                     getNegCtrlProtAnovaHelper(
-                        assay_matrix_filt, # Matrix with features as rows, samples as cols
-                        design_matrix = design_matrix_for_helper,
+                        assay_matrix_filt[, !colnames(assay_matrix_filt) %in% left_out, drop = FALSE],
+                        design_matrix = design_matrix_for_helper[!rownames(design_matrix_for_helper) %in% left_out, , drop = FALSE],
                         grouping_variable = ruv_grouping_variable_final,
                         # Pass the specifically resolved percentage and number for *this* assay
                         percentage_as_neg_ctrl = percentage_to_use_for_assay,

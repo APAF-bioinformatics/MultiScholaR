@@ -199,6 +199,7 @@
 
 
     # Prepare design matrix for limma
+    theObject <- omicsModelObject(theObject) # VAL-1253
 
     rownames(theObject@design_matrix) <- theObject@design_matrix |> dplyr::pull(one_of(theObject@sample_id))
 

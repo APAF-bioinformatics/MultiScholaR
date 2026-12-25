@@ -114,6 +114,7 @@ protein_deAnalysisWrapperFunction <- function(
 
   ## Compare the different experimental groups and obtain lists of differentially expressed proteins.")
 
+  theObject <- omicsModelObject(theObject) # VAL-1253: pooled and QC samples are not in the model
   rownames(theObject@design_matrix) <- theObject@design_matrix |> pull(one_of(theObject@sample_id))
 
 

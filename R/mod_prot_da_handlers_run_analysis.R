@@ -164,6 +164,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
             # The runner calls `done` outside the owner's scope.
             done = function() withDIAStateScope(manager, function() {
               entry$accept(manager, request$manifest, results)
+              recordFittedDaFormula(workflow_data, experiment_paths$source_dir, settings$formula_string)
               shiny::removeNotification("da_working")
               # KIT-243 (S2 (b)): the earlier files under this DA's names removed at the accept, so a worker-side
               # publication failure (which never reaches `publishWorkflowDaResult`) leaves none; the marker refuses Copy.
@@ -184,6 +185,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
         }
         manifest <- runDIAReferenceDaAnalysis(settings, da_data, workflow_data, experiment_paths,
           contrasts, annotations, publish = !managed)
+        recordFittedDaFormula(workflow_data, experiment_paths$source_dir, settings$formula_string)
         if (managed) {
           shiny::removeNotification("da_working")
           publication()

@@ -268,6 +268,7 @@ mod_prot_design_builder_ui <- function(id) {
             # Design matrix display on the right
             shiny::column(
                 8,
+                omicsSampleRolePanel(ns),
                 shiny::wellPanel(
                     shiny::h4("Current Design Matrix (All Runs) - Proteomics"),
                     DT::DTOutput(ns("data_table"))

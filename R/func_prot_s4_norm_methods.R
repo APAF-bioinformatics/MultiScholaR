@@ -218,9 +218,10 @@ prepareRuvCancorInput <- function(theObject, num_components_to_impute) {
 #' The canonical-correlation plot for one control set on a prepared input (see `prepareRuvCancorInput`).
 #' @noRd
 ruvCancorFromInput <- function(Y, theObject, ctrl, ruv_grouping_variable) {
-  cancorplot_r2 <- ruv_cancorplot(Y,
-    X = theObject@design_matrix |>
-      dplyr::pull(!!sym(ruv_grouping_variable)),
+  # VAL-1257: the factors are estimated from the ordinary samples (imputation above used every sample).
+  ordinary <- omicsDesignSampleRoles(theObject@design_matrix) == "sample"
+  cancorplot_r2 <- ruv_cancorplot(Y[ordinary, , drop = FALSE],
+    X = dplyr::pull(theObject@design_matrix, !!sym(ruv_grouping_variable))[ordinary],
     ctl = ctrl
   )
   cancorplot_r2

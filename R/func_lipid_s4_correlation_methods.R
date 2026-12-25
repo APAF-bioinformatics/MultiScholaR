@@ -194,6 +194,12 @@ setMethod(
             if (is.null(correlation_results_raw)) {
                 # If calculation failed earlier, correlation_results_raw is NULL
                 return(NULL)
+            } else if (omicsDesignDeclaresRoles(theObject@design_matrix)) {
+                # VAL-1253: the marks say which samples are pooled or QC; no group name is read.
+                marked <- omicsExcludedRuns(theObject@design_matrix, sample_id_col_name)
+                correlation_results_filtered <- correlation_results_raw[
+                    !correlation_results_raw[[run_id_col_x]] %in% marked &
+                    !correlation_results_raw[[run_id_col_y]] %in% marked, ]
             } else if (!is.null(tech_rep_remove_regex_final) && tech_rep_remove_regex_final != "") {
                 # Ensure the replicate group column exists in the result before filtering
                 if (replicate_group_column_name %in% colnames(correlation_results_raw)) {

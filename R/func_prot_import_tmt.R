@@ -493,6 +493,8 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
       stop("No data files (.xlsx, .csv, .tsv) found in the ZIP archive.")
     }
     
+    for (member in files_to_process) protImportCheckUtf8(member)
+    
     message(sprintf("   Files found: %s", paste(basename(files_to_process), collapse = ", ")))
     log_info(sprintf("Found %d files in ZIP: %s", length(files_to_process), 
                      paste(basename(files_to_process), collapse = ", ")))
