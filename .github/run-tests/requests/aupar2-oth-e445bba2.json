@@ -1,0 +1,18 @@
+{
+  "requested_by": "Re-audit of the session repair: journeys over own, other, renamed and re-imported projects; synthetic data",
+  "label": "aupar2-oth",
+  "package_commit": "e445bba24f89e10bcc51d5e1b0ddae5a5dfe0e71",
+  "base_commit": "none",
+  "tests": [
+    "test-zz2-other-lipid.R",
+    "test-zz2-other-metab.R",
+    "test-zz2-trx.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 100,
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
