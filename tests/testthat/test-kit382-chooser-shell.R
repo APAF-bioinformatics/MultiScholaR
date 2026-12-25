@@ -44,7 +44,8 @@ test_that("KIT-382: every shinyFiles button in R/ has a path box that the script
     slot <- grepl("paste0\\(slot", regmatches(one, gregexpr(box_pattern, one, perl = TRUE))[[1L]])
     ifelse(slot, paste0("assay1", ids), ids)
   }), use.names = FALSE)
-  box_ids <- c(box_ids, "project_dir")
+  # The setup window writes these two boxes with a label of their own.
+  box_ids <- c(box_ids, "project_dir", "browse_earlier_typed")
   # 12 buttons today: five proteomics imports, the design folder and FASTA, the checkpoint, the DA session, the feature
   # table import and the wide design import's folder, and the project folder. A new chooser needs a box the rule finds.
   expect_gte(length(button_ids), 12L)
