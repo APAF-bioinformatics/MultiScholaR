@@ -347,3 +347,100 @@ test_that("UXD2 lipidomics: renamed and swapped samples give the differential an
     cat("UXD2 largest logFC difference:", max(abs(table$logFC - truth$logFC), na.rm = TRUE), "\n")
   })
 })
+
+# B3: a swap saved, analysed and exported; the app started again on the project; the session loaded; then "Undo changes
+# since the last save" and Save. What is on disk afterwards must be what was saved before the restart, sample by sample.
+.uxd3_app <- function(case_id, root, reuse) {
+  driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L)
+  e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+  e2e_select_omics(driver, "proteomics", assert_digest = TRUE, timeout = 60000L)
+  e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+  if (reuse) e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+  app <- list(driver = driver, omic = "proteomics", paths = e2e_proteomics_project_paths(root, case_id))
+  guiEntryInstallUniprotCache(app$paths)
+  app
+}
+
+# Each run's group in design_matrix.tab and the sum of its values in data_cln.tab.
+.uxd3_disk <- function(app) {
+  table <- utils::read.delim(.uxd_file(app, "data_cln.tab"))
+  quantity <- intersect(c("Abundance", "Precursor.Normalised", "Intensity"), names(table))[[1L]]
+  sums <- tapply(table[[quantity]], table$Run, sum, na.rm = TRUE)
+  design <- .uxd_design_file(app)
+  design <- design[order(design$Run), ]
+  data.frame(run = design$Run, group = design$group, sum = signif(as.numeric(sums[design$Run]), 8))
+}
+
+test_that("UXD3 proteomics: Undo after a restart leaves every sample its own values and group (B3)", {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[["prot_lfq"]]
+  case_id <- "UXD3-prot-restart"
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+
+  app <- .uxd3_app(case_id, root, reuse = FALSE)
+  Sys.sleep(10)
+  e2e_upload_lane_inputs(app$driver, lane)
+  e2e_click_process_import(app$driver, app$omic)
+  e2e_wait_for_step_status(app$driver, app$omic, "setup_import", "complete", timeout = 300000L)
+  e2e_switch_workflow_tab(app$driver, app$omic, "design_matrix", timeout = 120000L)
+  e2e_wait_for_idle(app$driver, timeout = 120000L)
+  design <- e2e_read_lane_design(lane)
+  groups <- lapply(split(design$sample, design$group), e2e_match_available_values, available = .uxd_runs(app))
+  .uxd_set(app, "main_tabs", "Factors")
+  for (name in names(groups)) {
+    .uxd_set(app, "new_factor", name)
+    .uxd_click(app, "add_factor")
+  }
+  for (name in names(groups)) {
+    .uxd_set(app, "main_tabs", "Assign Metadata")
+    .uxd_select(app, "selected_runs", groups[[name]], TRUE)
+    e2e_wait_for_input_id(app$driver, .uxd_id(app, "replicate_start"), timeout = 60000L)
+    .uxd_select(app, "factor1_select", name)
+    .uxd_click(app, "assign_metadata")
+  }
+  .uxd_set(app, "main_tabs", "Contrasts")
+  .uxd_select(app, "contrast_group1", unlist(lane$groups)[[2L]])
+  .uxd_select(app, "contrast_group2", unlist(lane$groups)[[1L]])
+  .uxd_click(app, "add_contrast")
+  first <- groups[[1L]][[1L]]
+  second <- groups[[2L]][[1L]]
+  .uxd_set(app, "main_tabs", "Rename Samples")
+  for (step in list(c(first, "t1"), c(second, first), c("t1", second))) {
+    .uxd_select(app, "sample_to_rename", step[[1L]])
+    .uxd_set(app, "new_sample_name", step[[2L]])
+    .uxd_click(app, "rename_sample")
+  }
+  .uxd_save(app, "swap saved")
+  saved <- .uxd3_disk(app)
+  print(saved)
+  e2e_run_prot_protein_qc(app$driver, timeout = 300000L)
+  e2e_wait_for_step_status(app$driver, app$omic, "quality_control", "complete", timeout = 300000L)
+  e2e_run_prot_normalization_export(app$driver, timeout = 300000L)
+  e2e_wait_for_step_status(app$driver, app$omic, "normalization", "complete", timeout = 300000L)
+  e2e_wait_for_idle(app$driver, timeout = 300000L)
+  e2e_stop_driver(app$driver)
+
+  app <- .uxd3_app(case_id, root, reuse = TRUE)
+  withr::defer(e2e_stop_driver(app$driver))
+  e2e_run_prot_da(app$driver, timeout = 300000L)
+  e2e_wait_for_step_status(app$driver, app$omic, "differential_analysis", "complete", timeout = 300000L)
+  e2e_switch_workflow_tab(app$driver, app$omic, "design_matrix", timeout = 120000L)
+  e2e_wait_for_idle(app$driver, timeout = 120000L)
+  said <- .uxd_reset(app, "last_save")
+  expect_false(grepl("was not restored", said, fixed = TRUE))
+  expect_setequal(.uxd_runs(app), saved$run)
+  before <- file.mtime(.uxd_file(app, "design_matrix.tab"))
+  .uxd_click(app, "save_results")
+  Sys.sleep(8)
+  e2e_wait_for_idle(app$driver, timeout = 180000L)
+  try(e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_design_resave"), timeout = 10000L))
+  Sys.sleep(8)
+  e2e_wait_for_idle(app$driver, timeout = 180000L)
+  .uxd_notes(app, "saved after Undo")
+  # The save writes the folder again, or finds nothing changed: either way the files hold the user's design.
+  cat("UXD proteomics written again:", file.mtime(.uxd_file(app, "design_matrix.tab")) > before, "\n")
+  after <- .uxd3_disk(app)
+  print(after)
+  expect_identical(after, saved)
+})
