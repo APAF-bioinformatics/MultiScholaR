@@ -683,7 +683,7 @@ uxFix2ProtOwner <- function(quantity, envir = parent.frame()) {
 }
 
 # The same for proteomics (long tables; LFQ and DIA name the quantity differently).
-uxFix2ProtJourney <- function(quantity, kind, transition, undo, record = TRUE) {
+uxFix2ProtJourney <- function(quantity, kind, transition, undo, record = TRUE, held = FALSE) {
   steps <- uxFix2Renames[[kind]]
   owner <- uxFix2ProtOwner(quantity)
   settings <- owner$settings
@@ -723,6 +723,8 @@ uxFix2ProtJourney <- function(quantity, kind, transition, undo, record = TRUE) {
     session$setInputs(save_results = 1L)
     saved <- shiny::isolate(returned())
     workflow$design_matrix <- saved$design_matrix
+    # What a restored session holds besides: the saved long table, from which an older project's names are matched.
+    if (held) workflow$data_cln <- saved$data_reference
     if (record && exists("omicsDesignRenameRecord")) {
       workflow$design_renames <- omicsDesignRenameRecord(mapping, saved$sample_renames)
     }
@@ -754,6 +756,47 @@ test_that("B3 and M3, proteomics: Undo gives the saved names to the samples that
       }
     }
   }
+})
+
+test_that("M5: an older project's saved names are matched to the samples by their values", {
+  for (quantity in c("Intensity", "Precursor.Quantity")) {
+    for (kind in names(uxFix2Renames)) {
+      got <- uxFix2ProtJourney(quantity, kind, "restart", TRUE, record = FALSE, held = TRUE)
+      expect_identical(got$saved, uxFix2Expected(uxFix2Renames[[kind]]), info = paste(quantity, kind))
+    }
+  }
+  long <- uxFix2Long("Intensity")
+  mapping <- list(run_col = "Run", quantity_col = "Intensity")
+  swapped <- long
+  swapped$Run <- unname(c(s1 = "s4", s2 = "s2", s3 = "s3", s4 = "s1", s5 = "s5", s6 = "s6")[swapped$Run])
+  expect_identical(omicsDesignRecordByValues(long, swapped, mapping)$renames, c(s4 = "s1", s1 = "s4")[c("s4", "s1")])
+  # Two samples with the same values, or a saved sample no imported one has: no record.
+  twins <- long
+  twins$Intensity[twins$Run == "s2"] <- twins$Intensity[twins$Run == "s1"]
+  expect_null(omicsDesignRecordByValues(twins, twins, mapping))
+  other <- swapped
+  other$Intensity[other$Run == "s2"] <- other$Intensity[other$Run == "s2"] + 1
+  expect_null(omicsDesignRecordByValues(long, other, mapping))
+})
+
+test_that("a record that cannot be used counts as none, and is said to be unreadable", {
+  folder <- withr::local_tempdir()
+  path <- file.path(folder, "manifest.json")
+  for (text in c('{"sample_renames":["a","b"]}', '{"sample_renames":{"a":"c","b":"c"}}', '{"sample_renames":{"a":""}}',
+      '{"sample_renames":{"a":"b","a":"c"}}', '{"sample_renames":"text"}', '{"sample_renames":{"a":["b","c"]}}',
+      '{"sample_renames":')) {
+    writeLines(text, path)
+    got <- omicsDesignFolderMapping(list(run_col = "Run"), folder)
+    expect_true(got$record$unreadable, info = text)
+    expect_true(got$mapping$folder_unknown, info = text)
+    expect_match(omicsDesignRestoreRefusal(got$record), "cannot be read", fixed = TRUE)
+  }
+  writeLines('{"sample_renames":{}}', path)
+  expect_true(omicsDesignFolderRenames(folder)$from_original)
+  writeLines('{"data_path":"x"}', path)
+  expect_null(omicsDesignFolderRenames(folder))
+  expect_match(omicsDesignRestoreRefusal(NULL), "does not record", fixed = TRUE)
+  expect_match(omicsDesignRestoreRefusal(NULL), "replaces the data", fixed = TRUE)
 })
 
 test_that("B3: without a record, Undo is refused and nothing changes", {
