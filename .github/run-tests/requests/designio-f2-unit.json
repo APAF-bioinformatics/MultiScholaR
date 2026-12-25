@@ -1,0 +1,25 @@
+{
+  "requested_by": "designio-f: earlier-session rule, unit files",
+  "label": "designio-f2-unit",
+  "package_commit": "eb467815e92ec6237be09cccddd9b833b8e3f7b6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-folder.R",
+    "test-ux-fix-model.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
