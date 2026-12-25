@@ -1,0 +1,28 @@
+{
+  "requested_by": "Last check of ux-fix-export-1224: probes, 0478ec54 versus 39749503",
+  "label": "audit-export-d-probes-1",
+  "package_commit": "aa80ac682f11326d44ec8c53496a37226f9521e0",
+  "base_commit": "d7c0912efa7f1512f230eb53c284ffc0156596f2",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-export-probes.R",
+    "test-audit-export2-probes.R",
+    "test-audit-export3-probes.R",
+    "test-audit-export4-probes.R",
+    "test-audit-export6-probes.R",
+    "test-audit-export7-probes.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
