@@ -1113,6 +1113,21 @@ appendOmicsDesignContrast <- function(currentContrasts, group1, group2) {
         stringsAsFactors = FALSE))
 }
 
+#' Why Add Contrast adds nothing for this choice, or NULL when it adds a comparison. DRAFT wording for the owner.
+#' @noRd
+omicsDesignContrastRefusal <- function(currentContrasts, group1, group2) {
+    if (is.null(group1) || is.null(group2) || !nzchar(group1) || !nzchar(group2)) {
+        return("No comparison was added: choose a group in both Group 1 and Group 2.")
+    }
+    if (identical(group1, group2)) {
+        return("No comparison was added: Group 1 and Group 2 are the same group. Choose two different groups.")
+    }
+    if (paste0(group1, ".vs.", group2) %in% currentContrasts$contrast_name) {
+        return(sprintf("No comparison was added: %s against %s is already in the list.", group1, group2))
+    }
+    NULL
+}
+
 #' C4. Add runs to the removed runs.
 #' @noRd
 appendOmicsDesignRemovedSamples <- function(currentRemovedSamples, selectedSamples) {
