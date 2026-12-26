@@ -25,8 +25,7 @@ disconnectNoticeText <- function() {
 
 #' Plain JavaScript (no dependency). A button that changes a table, saves a state or writes results is held from its click:
 #' further clicks do not reach the server until the application has been idle again. After a press made while it was idle,
-#' the server's next idle ends the hold, but not before 500 ms after the click (the second click of a double click) and
-#' only if no step is running then, so
+#' the server's next idle ends the hold, but not before 500 ms after the click (the second click of a double click), so
 #' that a step started right afterwards does not keep this button held. A step that runs on a worker leaves the server
 #' idle between its polls: the server says when such a step starts and ends (`msr-step`), and a button stays held while
 #' a step that started after its click is running, however long it runs; only a lost or regained connection lets it go
@@ -48,16 +47,6 @@ pressGuardScript <- function() {
     "  var releaseAll = function() { held.slice().forEach(release); };",
     "  var steps = function() { var d = window.msrDesktop; return d && d.running ? Object.keys(d.running) : []; };",
     "  var working = function(e) { return steps().some(function(id) { return e.before.indexOf(id) < 0; }); };",
-    "  var busy = function() { return document.documentElement.classList.contains('shiny-busy'); };",
-    "  var watch = function(entry) {",
-    "    var quiet = 0;",
-    "    entry.timer = setInterval(function() {",
-    "      if (busy()) { entry.worked = true; quiet = 0; return; }",
-    "      quiet += 100;",
-    "      if (working(entry)) return;",
-    "      if ((entry.worked && quiet >= 400) || quiet >= 1500) release(entry);",
-    "    }, 100);",
-    "  };",
     "  window.msrPressGuard = { releaseAll: releaseAll };",
     "  document.addEventListener('click', function(event) {",
     "    var button = event.target && event.target.closest && event.target.closest('.action-button');",
@@ -70,9 +59,14 @@ pressGuardScript <- function() {
     "      return;",
     "    }",
     "    button.classList.add('msr-pressed');",
-    "    var idle = !busy() && held.every(function(e) { return e.done; });",
-    "    var entry = { button: button, fromIdle: idle, at: Date.now(), before: steps() };",
-    "    watch(entry);",
+    "    var idle = !document.documentElement.classList.contains('shiny-busy') && held.every(function(e) { return e.done; });",
+    "    var entry = { button: button, fromIdle: idle, at: Date.now(), before: steps() }, quiet = 0;",
+    "    entry.timer = setInterval(function() {",
+    "      if (document.documentElement.classList.contains('shiny-busy')) { entry.worked = true; quiet = 0; return; }",
+    "      quiet += 100;",
+    "      if (working(entry)) return;",
+    "      if ((entry.worked && quiet >= 400) || quiet >= 1500) release(entry);",
+    "    }, 100);",
     "    held.push(entry);",
     "  }, true);",
     "  var connection = function() {",
@@ -84,10 +78,7 @@ pressGuardScript <- function() {
     "        if (!e.fromIdle || !e.worked || e.done || working(e)) return;",
     "        e.done = true;",
     "        clearInterval(e.timer);",
-    "        e.timer = setTimeout(function() {",
-    "          // that idle may have been another output's: a step that has started since keeps the button",
-    "          if (busy() || working(e)) { e.done = false; watch(e); } else release(e);",
-    "        }, Math.max(0, e.at + 500 - Date.now()));",
+    "        e.timer = setTimeout(function() { release(e); }, Math.max(0, e.at + 500 - Date.now()));",
     "      });",
     "    });",
     "  };",
