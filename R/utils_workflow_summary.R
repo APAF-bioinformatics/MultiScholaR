@@ -663,6 +663,40 @@ workflowSummaryNotMadeText <- function(paths, omicType) {
     "No heat map was saved, so the copy holds none."
 }
 
+#' How a contrasts table says that the design held no comparisons, so the analysis compared every pair of groups.
+#' @noRd
+WORKFLOW_ALL_PAIRS_MARK <- "every pair of groups (the design was saved without comparisons)"
+
+#' The comparisons of the current differential analysis, for a proteomics design that was saved without any (the
+#' analysis then compares every pair of groups): the table the copy writes. The other omics refuse such a run.
+#' @return A data frame (`contrasts`, `friendly_names`, `chosen_by`), or NULL when no analysis holds comparisons.
+#' @noRd
+workflowDaAllPairs <- function(workflowData) {
+    manager <- workflowData$state_manager
+    if (!usesWorkflowReferenceStates(manager)) return(NULL)
+    contrasts <- withWorkflowStateScope(manager, function() {
+        reference <- manager$.context$snapshot$da_results
+        if (isSavedWorkflowReference(reference)) resolveWorkflowStateValue(manager$.context, reference)$contrasts
+    })
+    if (!NROW(contrasts)) return(NULL)
+    raw <- as.character(contrasts$contrasts)
+    data.frame(contrasts = raw, friendly_names = as.character(contrasts$friendly_names %||% raw),
+        chosen_by = WORKFLOW_ALL_PAIRS_MARK, stringsAsFactors = FALSE)
+}
+
+#' The comparisons as the report's differential-analysis sentence names them, read from the copied contrasts table.
+#' @param summaryDir The omic's results summary folder, or NULL.
+#' @noRd
+reportComparisonsText <- function(summaryDir) {
+    path <- if (length(summaryDir)) file.path(summaryDir, "Study_report", "contrasts_tbl.tab") else ""
+    table <- if (file.exists(path)) utils::read.delim(path, stringsAsFactors = FALSE, check.names = FALSE)
+    if (!"chosen_by" %in% names(table) || !identical(table$chosen_by[[1L]], WORKFLOW_ALL_PAIRS_MARK)) {
+        return("for the comparisons defined in the contrast table")
+    }
+    sprintf("for every pair of groups, because the design was saved without comparisons (%d comparison%s: %s)",
+        nrow(table), if (nrow(table) == 1L) "" else "s", paste(table$friendly_names, collapse = ", "))
+}
+
 #' Copy the results to the publication directory: the fallback `study_parameters.txt` when the parameters were not
 #' saved; the contrasts and design from the bus, else the source directory's tables; the `project_dirs` global, assigned
 #' only when absent (`copy$inherits`); the gate (`copy$gate`); the exported `copyToResultsSummary(..., force = TRUE)`;
@@ -700,6 +734,10 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         if (is.null(contrastsTbl) && file.exists(file.path(paths$source_dir, "contrasts_tbl.tab"))) {
             contrastsTbl <- readr::read_tsv(file.path(paths$source_dir, "contrasts_tbl.tab"), show_col_types = FALSE)
         }
+        # A design saved without comparisons: the table is the pairs the analysis compared; before one, there is none.
+        noComparisons <- identical(omicType, "proteomics") && !NROW(contrastsTbl) &&
+            usesWorkflowReferenceStates(workflowData$state_manager)
+        if (noComparisons) contrastsTbl <- workflowDaAllPairs(workflowData)
         if (identical(omicType, "proteomics")) protSummaryEnsureSessionFile(workflowData, paths$source_dir)
         # After the session file: it then never holds this placeholder.
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
@@ -730,7 +768,7 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         }
         # A report's settings in the publication folder that are of this analysis stay: the placeholder says less.
         ownReport <- if (!isTRUE(argsSaved)) workflowSummaryHeldReportSettings(workflowData$state_manager, paths)
-        notMade <- workflowSummaryNotDue(workflowData, omicType)
+        notMade <- c(workflowSummaryNotDue(workflowData, omicType), if (noComparisons && is.null(contrastsTbl)) "Contrasts Table")
         copy <- function(...) copyFn(omic_type = omicType, experiment_label = label, contrasts_tbl = contrastsTbl,
             design_matrix = designMatrix, force = TRUE, ...)
         failures <- tryCatch(do.call(copy, c(list(), if (!is.null(enrichmentFiles)) list(enrichment_files = enrichmentFiles),
@@ -739,6 +777,9 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
                 if (!is.null(ownReport)) ownReport()
             })
         failures <- workflowSummaryDueFailures(failures, workflowData, omicType)
+        # Before an analysis a design without comparisons has no contrasts table to lack.
+        if (noComparisons && is.null(contrastsTbl) && is.list(failures)) failures <- Filter(function(failure)
+            !identical(failure$display_name, "Contrasts Table"), failures)
         required <- list()
         optional <- list()
         failed <- list()

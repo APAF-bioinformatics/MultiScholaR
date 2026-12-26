@@ -1280,7 +1280,8 @@ omicDaPluginRunBlocker <- function(workflowData) {
 #' @noRd
 registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
     output$contrasts_display <- shiny::renderText(omicsDaSampleRoleNote( # VAL-1253
-        diaDaContrastsView(tab$contrasts_available, da$texts),
+        daAllPairsNote(diaDaContrastsView(tab$contrasts_available, da$texts),
+            if (!is.null(workflowData)) workflowData$contrasts_tbl, tab$contrasts_available, !is.null(workflowData)),
         if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list))
     output$da_status <- shiny::renderText({
         # While another step holds the application, that is what is said. The differential analysis' own steps leave the
@@ -1294,6 +1295,14 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
     })
     if (!is.null(workflowData)) registerDaRunRefusalReset(tab, workflowData)
     invisible(output)
+}
+
+#' The proteomics contrasts list, headed by why it holds every pair when the design was saved without comparisons.
+#' @noRd
+daAllPairsNote <- function(text, contrastsTbl, offered, workflow = TRUE) {
+    if (!workflow || NROW(contrastsTbl) || !length(offered)) return(text)
+    paste(sprintf("The design was saved without comparisons, so every pair of groups is compared (%d comparison%s).",
+        length(offered), if (length(offered) == 1L) "" else "s"), text, sep = "\n")
 }
 
 #' The running step the lipid, metabolite and RNA Run button has to wait for, or NULL. A quiet picture of the same omic

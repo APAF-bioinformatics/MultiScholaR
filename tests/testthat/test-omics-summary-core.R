@@ -788,3 +788,19 @@ test_that("a refused copy says the earlier report is still there, and a made rep
     expect_identical(output$copy_status,
         "Error: nothing was copied\nGenerate the report again. The earlier report is still in the results folder.")
 })
+
+test_that("a design saved without comparisons: the report's sentence and the analysis page say every pair was compared", {
+  dir <- withr::local_tempdir()
+  dir.create(file.path(dir, "Study_report"))
+  table <- file.path(dir, "Study_report", "contrasts_tbl.tab")
+  expect_identical(reportComparisonsText(dir), "for the comparisons defined in the contrast table")
+  utils::write.table(data.frame(contrasts = "groupA-groupB"), table, sep = "\t", row.names = FALSE, quote = FALSE)
+  expect_identical(reportComparisonsText(dir), "for the comparisons defined in the contrast table")
+  utils::write.table(data.frame(contrasts = c("groupA-groupB", "groupA-groupC"), friendly_names = c("A_vs_B", "A_vs_C"),
+    chosen_by = WORKFLOW_ALL_PAIRS_MARK), table, sep = "\t", row.names = FALSE, quote = FALSE)
+  expect_identical(reportComparisonsText(dir),
+    "for every pair of groups, because the design was saved without comparisons (2 comparisons: A_vs_B, A_vs_C)")
+  expect_identical(daAllPairsNote("groupA-groupB", NULL, "groupA-groupB"),
+    "The design was saved without comparisons, so every pair of groups is compared (1 comparison).\ngroupA-groupB")
+  expect_identical(daAllPairsNote("x", data.frame(contrasts = "x"), "x"), "x")
+})

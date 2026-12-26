@@ -1123,7 +1123,8 @@ e2e_read_lane_design <- function(lane) {
 e2e_complete_prot_design_from_manifest <- function(
     driver,
     lane,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    listed = TRUE
 ) {
   design <- e2e_read_lane_design(lane)
   groups <- unique(design$group)
@@ -1162,6 +1163,11 @@ e2e_complete_prot_design_from_manifest <- function(
   }
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Contrasts", timeout = timeout)
+  # A late refresh of these two boxes after a design change empties a choice already made: choose once they are still.
+  e2e_wait_for_js(driver, sprintf(paste0("(function(){var e=[%s,%s].map(function(i){return document.getElementById(i);});",
+    "var now=e.map(function(x){return x.innerHTML;}).join('|'); if(window.__seen!==now){window.__seen=now; window.__since=Date.now();}",
+    "return Date.now()-window.__since>3000;})()"), jsonlite::toJSON(builder("contrast_group1"), auto_unbox = TRUE),
+    jsonlite::toJSON(builder("contrast_group2"), auto_unbox = TRUE)), timeout = timeout)
   contrast_choices <- e2e_selectize_option_values(driver, builder("contrast_group1"), timeout = timeout)
   contrast_group1 <- e2e_match_available_values(contrast_parts[[1]], contrast_choices)
   contrast_group2 <- e2e_match_available_values(contrast_parts[[2]], contrast_choices)
@@ -1180,8 +1186,18 @@ e2e_complete_prot_design_from_manifest <- function(
     multiple = FALSE
   )
   e2e_click_input_id(driver, builder("add_contrast"), timeout = timeout)
+  # The comparison is listed before Save.
+  if (listed) e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent.indexOf(%s)!==-1",
+    jsonlite::toJSON(builder("defined_contrasts_display"), auto_unbox = TRUE),
+    jsonlite::toJSON(contrast_group1, auto_unbox = TRUE)), timeout = timeout)
   e2e_click_input_id(driver, builder("save_results"), timeout = timeout)
   invisible(driver)
+}
+
+# The proteomics design saved as above, for a caller that holds back the Add Contrast press in the browser: the
+# comparison is then never listed, so Save is pressed without waiting for it.
+e2e_complete_prot_design_without_comparisons <- function(driver, lane, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  e2e_complete_prot_design_from_manifest(driver, lane, timeout = timeout, listed = FALSE)
 }
 
 e2e_complete_metab_design_from_manifest <- function(

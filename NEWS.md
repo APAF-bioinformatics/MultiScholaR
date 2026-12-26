@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Proteomics: for a design saved without comparisons, 'Copy to Publication Directory' writes the contrasts table with the pairs the differential analysis compared (it listed the table as not copied), and the analysis page and the report say that every pair of groups was compared.
  * Differential analysis, all omics: when a later run is refused or fails, the earlier results stay and the status area says, until the next successful run, why, and which formula and q-value threshold the results shown are from. A comparison that names a term the model does not have is named in the reason.
  * Settings file before any differential analysis: the RUV section says what will be in the model and prints no standard errors or test. Summary copy: a refused copy says the earlier report is still in the results folder, and the request for a new report goes once one is made.
  * DRAFT WORDING FOR THE OWNER. "Revert" and "Undo last step" stop at the saved design. In lipidomics, metabolomics and transcriptomics "Revert" now says "There is no quality control step left to undo. The data are as they were when the design was saved.", and the processing history follows a "Revert" at once. Before, one press more than there were steps lost the design, and the next step stopped with an error; in proteomics "Undo last step" was offered on the saved design with the same effect.
