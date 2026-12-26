@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane probe: the same journey on the code before the repair (must fail)",
+  "label": "uxfix2-design-x-role-probe",
+  "package_commit": "b4451d9867917df9133782e81bc5a844cabce9de",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-sample-role-pick.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-sample-role-pick.R": 90
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

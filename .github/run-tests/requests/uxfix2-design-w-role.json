@@ -1,0 +1,35 @@
+{
+  "requested_by": "design lane: Set sample type keeps both picks; affected files and check",
+  "label": "uxfix2-design-w-role",
+  "package_commit": "702b7aad1e293fc44aa3bdeebd0201dc8f36b86d",
+  "base_commit": "94b6dd03ff185d07c2e0d7bdce8804a0a0906126",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-sample-role-pick.R",
+    "test-ux-fix2-sample-role-pick.R",
+    "test-ux-g130-sample-role.R",
+    "test-kit368-builder-adopts-import.R",
+    "test-omic-design-module.R",
+    "test-ux-fix2-design.R",
+    "test-e2e-ux-fix2-design.R",
+    "test-ux-fix2-contrast-race.R",
+    "test-e2e-ux-fix2-contrast-race.R",
+    "test-e2e-ux-fix2-keep-choices.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-e2e-ux-fix2-sample-role-pick.R": 90
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
