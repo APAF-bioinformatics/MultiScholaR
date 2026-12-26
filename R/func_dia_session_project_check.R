@@ -200,10 +200,11 @@ diaNativeHoldsSessionDesign <- function(view, sourceDir) {
     identical(designs$saved, designs$project)
 }
 
-#' The session's design and the project's file in the form they are compared in. v0.9.2 guessed the column types when it
-#' imported a design folder, so its session can hold 1, 1e+05 or FALSE where the file says 1.0, 100000 or F: a column of
-#' the file that gives the session's values when read that way holds them. Sample and group names are compared as written
-#' ("01" and "1" are two names).
+#' The session's design and the project's file in the form they are compared in: as text. A session without a record is
+#' of an earlier version, and v0.9.2 guessed the column types when it imported a design folder, so its session can hold
+#' 1, 1e+05 or FALSE where the file says 1.0, 100000 or F: for it, a column of the file that gives the session's values
+#' when read that way holds them. Sample and group names are compared as written ("01" and "1" are two names). A session
+#' with a record holds factor and batch labels as text, where "1" and "1.0" are two labels.
 #' @return `list(saved, project)`.
 #' @noRd
 diaNativeComparedDesigns <- function(view, file) {
@@ -211,6 +212,7 @@ diaNativeComparedDesigns <- function(view, file) {
     diaNativeWriteSessionDesign(view, written)
     saved <- diaNativeCanonicalDesignFile(written)
     project <- diaNativeCanonicalDesignFile(file)
+    if (!is.null(view$project_inputs)) return(list(saved = saved, project = project))
     # as v0.9.2 read a design file, written out as the session's design is
     guessed <- withr::local_tempfile(fileext = ".tab")
     read <- tryCatch({
