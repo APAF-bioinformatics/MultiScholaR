@@ -160,6 +160,9 @@ for (managed in c(FALSE, TRUE)) local({
             seen$history <- unlist(fixture$manager$getHistory())
             seen$table <- getWorkflowStateReference(fixture$manager)$entity_id
             seen$notes <- length(log$notes)
+            cat("PROBE", managed, "history", paste(unlist(fixture$manager$getHistory()), collapse = ">"), "operations",
+                paste(vapply(probe$actions, function(a) a$operation, ""), collapse = ","), "notes",
+                paste(log$notes, collapse = " | "), "\n", file = stderr())
             # An unknown method means "none" for proteins, so the second run is made to fail in the normaliser itself.
             testthat::local_mocked_bindings(resolveProtLimmaNormalizer = function(name) function(...) stop("normfail boom"),
                 .package = "MultiScholaR")
