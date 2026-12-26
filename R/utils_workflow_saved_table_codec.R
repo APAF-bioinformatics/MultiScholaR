@@ -487,6 +487,8 @@ workflowTableFileIdentity <- function(path) {
     info <- file.info(path)
     if (!file.exists(path) || !is.na(link) && nzchar(link) || nrow(info) != 1L ||
         is.na(info$size) || isTRUE(info$isdir)) {
+        logger::log_info(logger::skip_formatter(paste("PROBE table missing:", path, "|| calls:",
+            paste(vapply(tail(sys.calls(), 45L), function(x) substr(paste(deparse(x[[1L]]), collapse = ""), 1L, 60L), ""), collapse = " > "))))
         cli::cli_abort("saved table changed during read", class = "saved_entity_corrupt")
     }
     list(path = normalizePath(path, winslash = "/", mustWork = TRUE), size = info$size,
@@ -606,6 +608,10 @@ checkWorkflowTableReadScope <- function(scope) {
     }
     checkWorkflowEntityStore(scope$store)
     if (!identical(scope$file_identity, workflowTableFileIdentity(scope$path))) {
+        now <- workflowTableFileIdentity(scope$path)
+        logger::log_info(logger::skip_formatter(paste("PROBE table changed:", scope$path, paste(vapply(names(now), function(n)
+            if (identical(now[[n]], scope$file_identity[[n]])) "" else paste(n, format(scope$file_identity[[n]], digits = 20), format(now[[n]], digits = 20)), ""), collapse = " | "),
+            "|| calls:", paste(vapply(tail(sys.calls(), 45L), function(x) substr(paste(deparse(x[[1L]]), collapse = ""), 1L, 60L), ""), collapse = " > "))))
         cli::cli_abort("saved table changed during read", class = "saved_entity_corrupt")
     }
     if (!is.null(scope$map_path) &&
