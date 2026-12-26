@@ -770,7 +770,9 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             history = c(
                 "initial", "lipid_qc_complete", "lipid_log2", "lipid_normalized",
                 "lipid_correlation_filtered", "lipid_reset"),
-            tab_status = "<unchanged>",
+            tab_status = c(
+                setup_import = "complete", design_matrix = "complete", quality_control = "complete",
+                normalization = "pending", differential_analysis = "locked"),
             log = "Reset to pre-normalization state",
             notes = "[message] Reset to pre-normalization state",
             norm = c(
@@ -1004,7 +1006,9 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             history = c(
                 "initial", "metab_qc_complete", "metab_log2", "metab_normalized",
                 "metab_correlation_filtered", "metab_reset"),
-            tab_status = "<unchanged>",
+            tab_status = c(
+                setup_import = "complete", design_matrix = "complete", quality_control = "complete",
+                normalization = "pending", differential_analysis = "locked"),
             log = "Reset to pre-normalization state",
             notes = "[message] Reset to pre-normalization state",
             norm = c(
@@ -1174,7 +1178,9 @@ omicNormFrozen[["lipid"]][["manual"]] <- list(
             history = c(
                 "initial", "lipid_qc_complete", "lipid_itsd_norm", "lipid_log2", "lipid_normalized",
                 "lipid_ruv_corrected", "lipid_norm_complete", "lipid_reset"),
-            tab_status = "<unchanged>",
+            tab_status = c(
+                setup_import = "complete", design_matrix = "complete", quality_control = "complete",
+                normalization = "pending", differential_analysis = "locked"),
             log = "Reset to pre-normalization state",
             notes = "[message] Reset to pre-normalization state",
             norm = c(
@@ -1323,7 +1329,9 @@ omicNormFrozen[["metab"]][["manual"]] <- list(
             history = c(
                 "initial", "metab_qc_complete", "metab_itsd_norm", "metab_log2", "metab_normalized",
                 "metab_ruv_corrected", "metab_norm_complete", "metab_reset"),
-            tab_status = "<unchanged>",
+            tab_status = c(
+                setup_import = "complete", design_matrix = "complete", quality_control = "complete",
+                normalization = "pending", differential_analysis = "locked"),
             log = "Reset to pre-normalization state",
             notes = "[message] Reset to pre-normalization state",
             norm = c(
