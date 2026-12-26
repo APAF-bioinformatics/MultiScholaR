@@ -80,7 +80,8 @@ finalizeProtNormCorrelationWorkflowState <- function(
   status <- workflowData$tab_status
   # KIT-306 (VAL-498): while a RUV covariates request stands failed (DIA with limpa), this step does not complete the tab.
   failed <- protNormRuvFailed(workflowData)
-  status$normalization <- if (failed) "pending" else "complete"
+  # G3-19: nor while the chosen RUV-III step is still to be run.
+  status$normalization <- if (failed || protNormRuvPendingForDa(workflowData)) "pending" else "complete"
   status$differential_expression <- if (failed) "disabled" else "pending"
   workflowData$tab_status <- status
   workflowData$protein_counts$final_for_de <- checkpoint$metadata$proteins

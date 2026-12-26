@@ -134,13 +134,18 @@ enrichmentKernelBody <- function(args, progress = NULL) {
     call <- as.call(c(list(as.name("processEnrichments")),
         lapply(stats::setNames(nm = names(arguments)), function(name) bquote(arguments[[.(name)]]))))
     error <- NULL
-    value <- tryCatch(
+    # G3-41: as in process, the first list without an answer ends the kernel.
+    stopped <- function(cnd) {
+        collect(cnd)
+        invokeRestart("multischolar_enrichment_stop")
+    }
+    value <- withRestarts(tryCatch(
         withCallingHandlers(eval(call),
-            multischolar_enrichment_service_failure = collect, multischolar_enrichment_no_identifiers = collect),
+            multischolar_enrichment_service_failure = stopped, multischolar_enrichment_no_identifiers = collect),
         error = function(e) {
             error <<- backgroundPlainCondition(e, redactUniprotDetail)
             NULL
-        })
+        }), multischolar_enrichment_stop = function() NULL)
     if (is.function(progress)) progress(1, 1)
     list(value = value, conditions = conditions, error = error)
 }

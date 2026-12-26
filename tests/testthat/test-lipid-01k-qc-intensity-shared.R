@@ -480,7 +480,7 @@ test_that("lipidomics intensity module preserves revert success behavior", {
   )
 
   expect_identical(captured$reverted_state, "lipid_intensity_filtered")
-  expect_identical(captured$output$filter_results, "Reverted to previous state: lipid_intensity_filtered")
+  expect_identical(captured$output$filter_results, "Undone. The table is now at: Intensity Filter")
   expect_true(any(grepl("Reverted lipid intensity filter to lipid_intensity_filtered", captured$log_info, fixed = TRUE)))
   expect_true(any(vapply(
     captured$notifications,

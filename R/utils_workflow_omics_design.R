@@ -290,7 +290,7 @@ writeOmicsDesignSetFiles <- function(sourceDir, results, columnMapping, configLi
     if (!is.null(configList)) {
         configPath <- file.path(sourceDir, "config.ini")
         tryCatch({
-            ini::write.ini(configList, configPath)
+            writeOmicConfigIni(configList, configPath)
             stampOmicsDaFormulaTime(configPath)
             paths$config <- configPath
         }, error = function(e) {
@@ -1027,9 +1027,14 @@ readOmicsDesignImport <- function(importPath, config, sourceDir = NULL) {
     }
     mappingNote <- NULL
     columnMapping <- if (file.exists(files$column_mapping)) {
-        # A choice left empty is written as `{}` and read back as an empty list: it is no choice.
-        Filter(function(value) length(value) > 0L, readOmicsDesignFile(files$column_mapping,
+        # A column the import did not name is written `{}` (or `null`), which reads back as an empty list: no value.
+        saved <- Filter(function(value) length(value) > 0L, readOmicsDesignFile(files$column_mapping,
             jsonlite::read_json(files$column_mapping, simplifyVector = TRUE)))
+        if (is.null(saved[[config$design$id_mapping_key]])) {
+            fail(paste("The column_mapping.json in this folder does not name the ID column, so its saved data cannot",
+                "be read. Import your data files again on Setup & Import, or choose another folder."))
+        }
+        saved
     } else {
         logger::log_warn("column_mapping.json not found. Inferring from data structure.")
         inferred <- inferOmicsDesignImportMapping(assayList, designMatrix, config)
@@ -1549,9 +1554,11 @@ removeOmicIntegrationInput <- function(integrationDir, omicType) {
 #' @param omicType The omic.
 #' @param experimentPaths The project paths (`integration_dir`, `base_dir`).
 #' @param notify `shiny::showNotification`'s contract.
+#' @param removedStates The states that left the history, where only part of the Quality Control was set aside; NULL
+#'   after a design save, which sets all of it aside.
 #' @noRd
 completeOmicsDesignCut <- function(workflowData, omicType, experimentPaths, notify = shiny::showNotification,
-                                   cutText = omicsDesignCutText) {
+                                   cutText = omicsDesignCutText, removedStates = NULL) {
     status <- workflowData$tab_status
     names_status <- names(status)
     at <- match("quality_control", names_status)
@@ -1559,6 +1566,9 @@ completeOmicsDesignCut <- function(workflowData, omicType, experimentPaths, noti
         status$quality_control <- "pending"
         for (name in names_status[seq_along(names_status) > at]) status[[name]] <- "disabled"
         workflowData$tab_status <- status
+        # G3-01: the pages let go of the figures, results and report made with the previous design.
+        clearUndoneStepResults(workflowData, head = "", undone = character(), after = names_status[seq_along(names_status) >= at],
+            qc = omicQcStateTabs(removedStates, omicType))
     }
     integrationDir <- experimentPaths$integration_dir %||%
         if (!is.null(experimentPaths$base_dir)) file.path(experimentPaths$base_dir, "integration")
@@ -1911,4 +1921,25 @@ runOmicsDesignUnchangedSave <- function(workflowData, results, config, formula =
             })
     }
     invisible(carried)
+}
+
+#' Write a project's config.ini. A section the file holds and `config` does not have is kept, so that a setting that was
+#' not loaded is not lost from the project.
+#' @param config The configuration, a named list of sections.
+#' @param path The file.
+#' @noRd
+writeOmicConfigIni <- function(config, path) {
+    if (file.exists(path)) {
+        saved <- tryCatch(ini::read.ini(path), error = function(e) list())
+        # The removed blank and empty samples are the session's own record: the file never brings them back.
+        saved$sampleRoles <- NULL
+        # A section or a single setting the session does not hold is kept as the file has it.
+        for (section in intersect(names(saved), names(config))) {
+            if (is.list(config[[section]])) {
+                config[[section]] <- c(config[[section]], saved[[section]][setdiff(names(saved[[section]]), names(config[[section]]))])
+            }
+        }
+        config <- c(config, saved[setdiff(names(saved), names(config))])
+    }
+    ini::write.ini(config, path)
 }

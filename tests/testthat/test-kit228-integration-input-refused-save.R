@@ -182,6 +182,7 @@ k194Revert <- function(fixture, until = NULL, times = 10L) {
         while (press < times && (is.null(until) || !identical(fixture$workflow$state_manager$current_state, until))) {
             press <- press + 1L
             session$setInputs(revert_filter = press)
+            session$setInputs(revert_filter_confirm = press) # G1-34: the Undo asks first
         }
     })))
     k194Head(fixture)
@@ -716,8 +717,8 @@ for (class in c("lipid", "metab")) {
         k228ExpectNoNotice(rec, k228Folder(fresh, omic), paste("G2 G4", class))
         expect_true(paste0("[error] ", k207Refused(paste("The current table is not the result of the last normalisation: Quality",
             "Control was reverted, or the normalisation was reset, after it ran. Run the normalisation (and the correlation filter",
-            "or its Skip) again, or, if you have only just pressed Reset, press Revert once in a Quality Control sub-tab; then",
-            "press this button again."))) %in% rec$notes, info = paste("G2", class))
+            "or its Skip) again, or, if you have only just pressed Reset, open the Quality Control tab, then Finalize QC, and",
+            "press 'Undo last step' once; then press this button again."))) %in% rec$notes, info = paste("G2", class))
         rec <- k228Save(q$fx$workflow, omic, dirs)
         k228Line("I07", omic, rec, folder)
         k228ExpectRemoved(rec, folder, k228Texts$failed(omic), paste("I07", class))

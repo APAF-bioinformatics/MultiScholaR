@@ -86,28 +86,31 @@ omicQcNothingToUndoText <- function() {
 #' @param results_output The output id of the sub-tab's results text.
 #' @param clear Function of no arguments clearing the sub-tab's display.
 #' @param log_label The log line's start ("Reverted lipid intensity filter to").
+#' @param button_text The button's label while there is something to undo.
 #' @return `input`, invisibly.
 #' @noRd
-registerOmicQcRevertObserver <- function(input, output, button, workflow_data, results_output, clear, log_label) {
-    click_after_start <- qcClickAfterStart(input, button)
-    shiny::observeEvent(input[[button]], {
-        if (!click_after_start()) return(invisible(NULL))
-        if (workflowPressRefused()) return(invisible(NULL))
+registerOmicQcRevertObserver <- function(input, output, button, workflow_data, results_output, clear, log_label,
+                                       button_text = "Revert") {
+    # G1-34: the proteomics Undo (question, floor at the saved design, off with nothing to undo).
+    installQcUndoGuard(input, button, workflow_data, label_button = button_text, accept = qcClickAfterStart(input, button),
+        nothing_text = omicQcNothingToUndoText(), undo = function() {
         tryCatch({
             history <- workflow_data$state_manager$getHistory()
             if (length(history) <= 1) stop("No previous state to revert to.")
             previous <- history[[length(history) - 1]]
-            # "initial" holds no data: going back to it would lose the saved design.
-            if (identical(previous, "initial")) {
+            # The rule of `qcUndoPlan`, for a press without a session (a unit test of the wiring).
+            if (qcUndoBelowFloor(previous)) {
                 shiny::showNotification(omicQcNothingToUndoText(), id = "qc_nothing_to_undo", type = "warning")
                 return(invisible(NULL))
             }
             selectWorkflowStateReference(workflow_data$state_manager, previous)
             shiny::removeNotification("qc_filter_done")
-            output[[results_output]] <- shiny::renderText(paste("Reverted to previous state:", previous))
+            title <- qcUndoStepTitle(previous)
+            output[[results_output]] <- shiny::renderText(paste("Undone. The table is now at:",
+                if (is.na(title)) previous else title))
             clear()
             logger::log_info(paste(log_label, previous))
-            shiny::showNotification("Reverted successfully", type = "message")
+            shiny::showNotification("Undone.", type = "message")
         }, error = function(e) {
             message <- paste("Error reverting:", e$message)
             logger::log_error(message)
@@ -331,6 +334,24 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
         route(routes[[1L]])
     }
 
+    # KIT-075: the state's metadata answers whether there is data; no object is read.
+    has_data <- function() tryCatch(
+        !is.null(workflow_data$state_manager) && !is.null(read_metadata(workflow_data$state_manager)),
+        error = function(e) FALSE)
+    # The owner stays the same object while the design puts data into it, so a page that was opened before then is told
+    # when the data appear. It is drawn again only from "no data", so that later steps do not rebuild the sub-tabs.
+    waiting <- new.env(parent = emptyenv())
+    appeared <- shiny::reactiveVal(0L)
+    if (!by_route) shiny::observe({
+        workflow_data$state_update_trigger
+        workflow_data$tab_status
+        if (is.function(qc_trigger)) qc_trigger()
+        if (isTRUE(waiting$for_data) && has_data()) {
+            waiting$for_data <- FALSE
+            appeared(shiny::isolate(appeared()) + 1L)
+        }
+    })
+
     output$dynamic_qc_tabs <- shiny::renderUI({
         if (by_route) {
             # UX A44: the steps depend on the route chosen at import and have nothing behind them before the design
@@ -341,11 +362,10 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
             }
             shiny::req(route())
         } else {
-            # KIT-075: the state's metadata answers whether there is data; no object is read.
-            has_data <- tryCatch({
-                !is.null(workflow_data$state_manager) && !is.null(read_metadata(workflow_data$state_manager))
-            }, error = function(e) FALSE)
-            if (!has_data) {
+            appeared()
+            there <- has_data()
+            waiting$for_data <- !there
+            if (!there) {
                 return(shiny::div(class = "alert alert-info", shiny::icon("info-circle"),
                     " Please complete the 'Design Matrix' step first. QC tabs will appear here once data is available."))
             }

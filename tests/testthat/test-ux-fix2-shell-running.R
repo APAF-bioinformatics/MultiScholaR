@@ -117,7 +117,12 @@ test_that("G1-41: Start Analysis pressed while metabolomics quality control and 
   e2e_switch_workflow_tab(driver, "metabolomics", "qc", timeout = 60000L)
   e2e_wait_for_selector(driver, "metab-tab-qc", timeout = 60000L)
   Sys.sleep(5)
-  uxf6AskDuring(driver, "metabolomics finalise QC", e2e_input_id("metabolomics", "qc", "s4_finalize-finalize_qc"))
+  # No filter has been applied, so Finalize QC first asks; the finalise starts with the answer.
+  driver$run_js(sprintf("document.getElementById('%s').click();", e2e_input_id("metabolomics", "qc", "s4_finalize-finalize_qc")))
+  anyway <- e2e_input_id("metabolomics", "qc", "s4_finalize-finalize_without_filter")
+  expect_true(uxf6Wait(driver, sprintf("!!document.getElementById('%s')", anyway), 120))
+  Sys.sleep(2)
+  uxf6AskDuring(driver, "metabolomics finalise QC", anyway)
   e2e_wait_for_step_status(driver, "metabolomics", "quality_control", "complete", timeout = 180000L)
   norm <- function(input) e2e_input_id("metabolomics", "norm", input)
   e2e_switch_workflow_tab(driver, "metabolomics", "norm", timeout = 60000L)

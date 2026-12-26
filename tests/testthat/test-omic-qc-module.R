@@ -159,6 +159,7 @@ test_that("(a) parity: trx refuses a misaligned design at finalise, with no comm
 # (tabs, peptide_DIA, protein_DIA/TMT/LFQ); ids, id_counts and outputs are unchanged.
 # UX wrap-up (2026-12-24): re-frozen from run 51422410939 after "Revert" became "Undo last step" and the replicate filter's
 # control sentence changed; ids, id_counts and outputs are unchanged.
+# G3-02 (2026-12-25): one id more in the three shared omics, "Undo last step" on Finalize QC.
 # VAL-1257 (2026-12-25): the lipid and metabolite intensity filter's share help now says that pooled, QC, blank and empty
 # samples are left out; re-frozen from run 51729010070 (lipid_qc, metab_qc tabs; lipid_intensity, metab_intensity).
 # UX fix2 lane qcnorm (2026-12-24): re-frozen for the status line (G1-32, qc_step_status) and the live intensity rule
@@ -180,17 +181,18 @@ omicQcFrozen <- list(
         prot_DIA_LIMPA = "b56781da002b537efdbd5c22fd4a74c5a6b12dd1aea7e85bc2a68446f70e9623", # VAL-1214 (3) W8 (the None help sentence): was 3f9f39b2c131... (run 50444148163 re-freeze)
         prot_TMT = "ae9b92898e2170b106986e1bd3f50971041c99d78020cd86bede496fb98e5b1a",
         prot_LFQ = "ae9b92898e2170b106986e1bd3f50971041c99d78020cd86bede496fb98e5b1a"),
-    # The exported sub-tab and group UIs.
+    # The exported sub-tab and group UIs. G1-34 (run 51563277741): the lipid, metab and trx finalize panels and the three
+    # tabsets that hold them re-frozen, for the sentence that says how to undo a step.
     subtabs = c(lipid_intensity = "881660f459e0b34dc78a775fb43608e508877367ba12a58834c5a8f49b4b4512",
         lipid_duplicates = "c88cc0cdacba66e19b7e6457d0223b520c7f8745b60312cf1f06640b2271de02",
         lipid_itsd = "761d476a5351e85ab3cd6f9d3bdfb122ee05e55a82193f1dd6667e177ab37333",
-        lipid_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
+        lipid_finalize = "95bb55a2f280c3f0ea49878b8b7f780bab7d406e114ddf79eaf2d9b80b7f4476",
         metab_intensity = "10bf5ad82945668a7f06b84d2204d387343f52f3db677d16659187bfa80adbf9",
         metab_duplicates = "66efd831f2ccd79b8c23087be763115fd43f0fbfae068f187ead5173a36e722c",
         metab_itsd = "16ad0f387b95e135d52d14d3337930ce21f485d992180fb2a1aa38592dda65ad",
-        metab_finalize = "28a729156715813ad043c3e60dc493ec8166fc6020baec8ea344be89622367ee",
+        metab_finalize = "95bb55a2f280c3f0ea49878b8b7f780bab7d406e114ddf79eaf2d9b80b7f4476",
         trx_filter = "63236dc8af7b446786fe2bf4a4f9339cf626b813080afc0ac493c666f2b46aad",
-        trx_finalize = "bb5978191704f746d821032c894afaee695f9b6f0dc17319ba9ead806e0ae0b8",
+        trx_finalize = "4ab0cc3d4f8ff27a315a83caa11aaa1b2c221846c1bd561a5ff3d33afaea090f",
         prot_peptide_DIA = "5ae4a6ad69b010fa88caf0ecea5ffdee2c94356e24799022f75cf9b3cf730004",
         prot_peptide_DIA_LIMPA = "f13d290cf5efff682219d28508655fb728883a74db4a4ab2792225a8290f5bd5",
         prot_protein_DIA = "ce622766dd9c6d540299eedeb4510aa9710ff587797f2197df10516bc2fd8066",

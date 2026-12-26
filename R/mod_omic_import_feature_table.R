@@ -606,7 +606,8 @@ omicImportSampleNameLines <- function(samples, second_data, second_samples, file
 processOmicImportFeatureTable <- function(workflow_data, request, config, complete,
                                           showNotification = shiny::showNotification,
                                           removeNotification = shiny::removeNotification,
-                                          logError = logger::log_error, logInfo = logger::log_info) {
+                                          logError = logger::log_error, logInfo = logger::log_info,
+                                          beforeCommit = function() invisible(NULL)) {
     working <- config$import$notification_id
     showNotification("Processing imported data...", id = working, duration = NULL)
     tryCatch({
@@ -630,6 +631,8 @@ processOmicImportFeatureTable <- function(workflow_data, request, config, comple
             logInfo(paste(negative_notice, collapse = " "))
             showNotification(paste(negative_notice, collapse = " "), type = "warning", duration = 20)
         }
+        # Audit M2: the earlier analysis is set aside only now that the new file has passed every check.
+        beforeCommit()
         commitOmicImportFeatureTable(workflow_data, payload, config, logInfo)
         showOmicsDesignDataPending(workflow_data, showNotification)
         removeNotification(working)
@@ -1131,6 +1134,7 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             text_sample_columns = local_data$assay1_import_result$text_sample_columns,
             text_cells_read_as_missing = local_data$assay1_import_result$text_cells_read_as_missing)
     }
+    askBeforeImport <- installReimportGuard(input, session, workflow_data, config) # G1-07
     shiny::observeEvent(input$process_import, {
         if (workflowPressRefused(session)) return(invisible(NULL))
         stop_with <- function(text) shiny::showNotification(text, type = "error", duration = NULL)
@@ -1163,11 +1167,14 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             return(stop_with(paste("The ticked boxes did not match the columns to be imported, so nothing was imported.",
                 "Check the boxes, then press Process Imported Data again.")))
         }
-        outcome <- processOmicImportFeatureTable(workflow_data, import_request(experiment_paths), config, complete)
-        if (identical(outcome$status, "success")) {
-            local_data$imported_choice <- local_data$choice
-            local_data$imported_files <- c(local_data$assay1_shown, local_data$assay2_shown)
-        }
+        askBeforeImport(function(restart) {
+            outcome <- processOmicImportFeatureTable(workflow_data, import_request(experiment_paths), config, complete,
+                beforeCommit = restart)
+            if (identical(outcome$status, "success")) {
+                local_data$imported_choice <- local_data$choice
+                local_data$imported_files <- c(local_data$assay1_shown, local_data$assay2_shown)
+            }
+        })
     })
     invisible(NULL)
 }

@@ -181,7 +181,7 @@ runProteinAccessionCleanupApplyObserver <- function(workflowData,
   }, error = function(e) {
     errorMessage <- paste("Error in protein accession cleanup:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("accession_cleanup_working")
 
     list(
@@ -298,6 +298,7 @@ mod_prot_qc_protein_cleanup_server <- function(id, workflow_data, experiment_pat
     
     accession_cleanup_plot <- shiny::reactiveVal(NULL)
     accession_cleanup_plot_identity <- shiny::reactiveVal("Protein accession cleanup summary")
+    dropOmicQcOnRestart(workflow_data, output, "protein_qc-cleanup", list(accession_cleanup_plot), "accession_cleanup_results") # G3-01, G1-07
     accession_cleanup_plot_value <- accession_cleanup_plot
 
     # KIT-015: the managed worker when the session carries a managed application (KIT-008 pattern), else the

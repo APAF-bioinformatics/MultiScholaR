@@ -400,7 +400,8 @@ kit277State <- function(api, probe) {
 #' design_matrix.tab (as test-kit247-design-resave.R's `kit247ExportedDesign`).
 kit277ExportedDesign <- function(probe, edit) {
     source <- probe$paths$source_dir
-    target <- file.path(tempfile("k277-export-"))
+    # Inside the project: a folder outside it is asked about first (G1-07), which these scenarios are not about.
+    target <- tempfile("k277-export-", tmpdir = if (identical(basename(dirname(source)), "scripts")) dirname(dirname(source)) else source)
     dir.create(target)
     files <- list.files(source, pattern = "^(design_matrix|data_cln.*|contrast_strings|assay_manifest|column_mapping|config)\\.(tab|txt|json|ini)$")
     file.copy(file.path(source, files), target)
@@ -1039,10 +1040,23 @@ kit277FastaCut <- function(lane_id, until, rerun) {
         out$cancelled <- list(history = probe$history(), head = probe$head(), entity = probe$entity(), status = probe$status(),
             bus = kit277TableText(probe$bus("aa_seq_tbl_final")))
         out$before <- before
+        params_before <- probe$bus("qc_params")
         kit277Import(api, lane, folder)
         if (out$asked) kit277Click(api, "design_matrix-confirm_design_resave")
         probe$flush()
         out$notes <- probe$notes()
+        # The steps before the cleanup stay in force: their pages are not emptied and their settings stay.
+        removed <- history[match(cleanup, history):length(history)]
+        out$emptied <- probe$bus("analysis_undone")$qc
+        out$removed_tabs <- omicQcStateTabs(removed, "proteomics")
+        out$kept_tabs <- setdiff(omicQcStateTabs(history[seq_len(match(cleanup, history) - 1L)], "proteomics"), out$removed_tabs)
+        kept_settings <- function(params) Reduce(function(all, tab) {
+            level <- sub("-.*$", "", tab)
+            all[[tab]] <- params[[level]][[sub("^[^-]*-", "", tab)]]
+            all
+        }, out$kept_tabs, list())
+        out$kept_settings_before <- kept_settings(params_before)
+        out$kept_settings_after <- kept_settings(probe$bus("qc_params"))
         out$history_after <- probe$history()
         out$head_after <- probe$head()
         out$status_after <- probe$status()
@@ -1104,6 +1118,9 @@ for (lane_id in names(kit277FastaRoutes)) {
         expect_identical(out$cancelled, out$before, info = lane_id)
         expect_identical(out$head_after, out$expected, info = lane_id)
         expect_identical(utils::tail(out$history_after, 1L), out$expected, info = lane_id)
+        expect_setequal(out$emptied, out$removed_tabs)
+        expect_length(intersect(out$emptied, out$kept_tabs), 0L)
+        expect_identical(out$kept_settings_after, out$kept_settings_before, info = lane_id)
         if (!is.null(route$design)) expect_identical(out$expected, route$design, info = lane_id)
         if (is.null(route$design)) expect_false(identical(out$expected, out$design), info = lane_id)
         expect_identical(out$status_after$quality_control, "pending", info = lane_id)

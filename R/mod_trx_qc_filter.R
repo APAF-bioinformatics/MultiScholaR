@@ -149,6 +149,7 @@ mod_trx_qc_filter_server <- function(id, workflow_data, omic_type, experiment_la
         })
         registerOmicQcRevertObserver(input, output, "revert_filter", workflow_data, "revert_note",
             function() shown(NULL), "Reverted the expression filter to")
+        dropOmicQcOnRestart(workflow_data, output, "filter", list(shown), "revert_note") # G3-01, G1-07
         output$sample_metrics <- DT::renderDT({
             shiny::req(shown()$metrics)
             DT::datatable(trxQcMetricsTable(shown()$metrics), options = list(dom = "tp", pageLength = 12), rownames = FALSE)

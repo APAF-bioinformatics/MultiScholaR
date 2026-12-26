@@ -100,7 +100,7 @@ runProteinPeptideCountApplyObserver <- function(workflowData, minPeptides, minPe
   }, error = function(e) {
     errorMessage <- paste("Error in peptide count filter:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("peptide_count_working")
     list(status = "error", errorMessage = errorMessage)
   })
@@ -135,6 +135,7 @@ mod_prot_qc_protein_peptide_count_server <- function(id, workflow_data, experime
   shiny::moduleServer(id, function(input, output, session) {
     peptide_count_plot <- shiny::reactiveVal(NULL)
     peptide_count_plot_identity <- shiny::reactiveVal("Peptide count filter summary")
+    dropOmicQcOnRestart(workflow_data, output, "protein_qc-peptide_count", list(peptide_count_plot), "peptide_count_results") # G3-01, G1-07
 
     managed_step <- installWorkflowManagedStep(session, input, workflow_data, "protein_peptide_count_filter",
       publication = list(experiment_label = experiment_label, experiment_paths = experiment_paths, omic_type = omic_type),

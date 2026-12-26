@@ -200,6 +200,14 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
         workflow_data$processing_log
         shiny::helpText(protDesignTechnicalUseText(tryCatch(workflow_data$state_manager$workflow_type, error = function(e) NULL)))
     })
+    # A later import that was refused or cancelled put the earlier one back: the builder takes its design again. Under a
+    # state owner the builder keeps its own page for the same table, with what is assigned and not yet saved, so the
+    # saved design is not put over it.
+    shiny::observeEvent(workflow_data$import_restored, {
+        if (!is.null(workflow_data$design_matrix) && !inherits(workflow_data$state_manager, "DIAStateAdapter")) {
+            signalOmicsDesignImported(design_imported, workflow_data, readOmicsDesignGroupOrder(experiment_paths$source_dir))
+        }
+    }, ignoreInit = TRUE)
     registerOmicsDesignControlList(input, output, session, workflow_data, config)
     plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
         qc_trigger, config)
@@ -538,14 +546,15 @@ registerOmicsDesignFeatureImport <- function(input, output, session, workflow_da
         if (testMode) shiny::req(input$import_dir) else shiny::req(importDir())
         importDir()
     })
+    askBeforeForeign <- installForeignDesignGuard(input, session, workflow_data, experiment_paths) # G1-07
     shiny::observeEvent(input$confirm_import, {
         if (workflowPressRefused(session)) return(invisible(NULL))
         # KIT-380: the box's text is read when Import is clicked, so a path pasted in the same moment is the one used.
         if (testMode) shiny::req(input$import_dir) else if (!isTRUE(syncTypedDir())) return(invisible(NULL))
         importPath <- importDir()
         shiny::req(importPath)
-        runOmicsDesignImport(workflow_data, experiment_paths, importPath, qc_trigger, config,
-            designImported = design_imported)
+        askBeforeForeign(importPath, function() runOmicsDesignImport(workflow_data, experiment_paths, importPath, qc_trigger,
+            config, designImported = design_imported))
     })
     registerOmicsDesignFileChoice(input, session, workflow_data, experiment_paths, qc_trigger, config, design_imported)
     invisible(NULL)

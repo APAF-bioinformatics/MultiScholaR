@@ -1040,7 +1040,8 @@ validateWorkflowAnalysisRecord <- function(record) {
 #' Replay rule markers (KIT-187, VAL-71; KIT-190 adds two rows, `ruv_control_grouping` and `ruv_k_bound`; KIT-205,
 #' VAL-129 (2), adds `enrichment_background`; KIT-202 adds `intensity_filter_samples`; KIT-214 adds `duplicate_resolution_samples`; KIT-224 adds `ruv_feature_levels`;
 #' KIT-201 adds `treat_moderation`, which no declaration fixes: it is read from the DA model record by the DA's
-#' replay, `workflowDaReplayRuleOptions`; KIT-217 adds `intensity_filter_missing`; KIT-258 adds `duplicate_resolution_rank`; KIT-255 adds `correlation_exclusion`; KIT-242 adds `normalisation_fallback`, `protein_normalisation_fallback`, `itsd_outcome` and `ruv_fallback`; KIT-280 adds `threshold_values_in_filter`): for
+#' replay, `workflowDaReplayRuleOptions`; G1-18 adds `enrichment_cutoff_sign`, which no declaration fixes either: a record
+#' that holds a negative cutoff was made before, and the enrichment's replay reads that from the recorded values; KIT-217 adds `intensity_filter_missing`; KIT-258 adds `duplicate_resolution_rank`; KIT-255 adds `correlation_exclusion`; KIT-242 adds `normalisation_fallback`, `protein_normalisation_fallback`, `itsd_outcome` and `ruv_fallback`; KIT-280 adds `threshold_values_in_filter`): for
 #' each marker that a step's declaration may fix, the option that selects the rule inside the package, its current
 #' token (the declaration's fixed value) and its earlier token. A step lists the marker, with source `fixed`, only when
 #' it was computed under the current rule: the record builder never back-fills it, `setWorkflowStepProvenance` omits it
@@ -1063,6 +1064,9 @@ workflowReplayRuleMarkers <- list(
     # KIT-432 (VAL-1041, VAL-1043): the clusterProfiler route shows each comparison's annotated share, warns below 50
     # percent and refuses below 10 percent ("floors_50_10"); records made before replay without the rule ("none").
     enrichment_coverage = list(option = "MultiScholaR.enrichment_coverage", current = "floors_50_10", earlier = "none"),
+    # G1-18: a negative fold-change cutoff is refused ("non_negative"); records made before could hold one ("signed").
+    enrichment_cutoff_sign = list(option = "MultiScholaR.enrichment_cutoff_sign", current = "non_negative",
+        earlier = "signed"),
     # KIT-202 (VAL-118 (1)): the lipid and metabolite intensity filter counts the design's samples ("design"); records
     # made before counted every numeric column of the assay ("numeric_columns").
     intensity_filter_samples = list(option = "MultiScholaR.intensity_filter_samples", current = "design",

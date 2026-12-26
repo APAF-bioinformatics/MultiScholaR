@@ -300,7 +300,8 @@ resetProtImportWorkflowStateOnError <- function(
 
   # A failed second import keeps the project as it was; only a failed first import is cleared.
   if (!is.null(earlierImport)) {
-    restoreProtImportState(workflowData, localData, earlierImport)
+    lost <- restoreProtImportState(workflowData, localData, earlierImport)
+    if (length(lost)) localData$import_error <- protImportEarlierKeptText(errorMessage, lost)
     return(invisible(shiny::isolate(workflowData$tab_status)))
   }
   invisible(clearProtImportWorkflowState(workflowData))
@@ -308,9 +309,17 @@ resetProtImportWorkflowStateOnError <- function(
 
 #' The text shown when a second import failed.
 #' @noRd
-protImportEarlierKeptText <- function(errorMessage) {
-  paste0("The new file was not imported: ", sub("[[:space:]]*[.]?[[:space:]]*$", "", errorMessage),
-    ". Your earlier import is unchanged.")
+protImportEarlierKeptText <- function(errorMessage, lost = character()) {
+  paste0("The new file was not imported: ", sub("[[:space:]]*[.]?[[:space:]]*$", "", errorMessage), ". ",
+    protImportEarlierStateText(lost))
+}
+
+#' What became of the earlier import: kept, or the files that could not be put back.
+#' @noRd
+protImportEarlierStateText <- function(lost = character()) {
+  if (!length(lost)) return("Your earlier import is unchanged.")
+  sprintf("Your earlier import could not be fully restored: %s could not be put back. Import the earlier data again.",
+    paste(basename(lost), collapse = ", "))
 }
 
 #' @noRd
@@ -340,29 +349,40 @@ PROT_IMPORT_KEPT_FIELDS <- c("data_tbl", "data_cln", "data_format", "data_type",
   "aa_seq_tbl_final", "fasta_metadata", "config_list", "processing_log", "tab_status", "taxon_id", "organism_name",
   "uniprot_mapping", "uniparc_mapping", "organism_distribution", "mixed_species_analysis", "state_manager")
 
+#' What the state owner keeps beside its record.
+#' @noRd
+PROT_IMPORT_KEPT_NOTES <- c("normalisation_undone", "kit247_design_compared", "pending_provenance", "import_metadata_cache",
+  "native_extra_references", "native_metadata_reference", "input_file_leases", "input_files_ready")
+
 #' What a failed second import must put back: the bus fields, the state owner's type and record, what the panel keeps,
 #' and the project files an import overwrites.
 #' @noRd
 snapshotProtImportState <- function(workflowData, localData, experimentPaths = NULL) {
   manager <- shiny::isolate(workflowData$state_manager)
   owner <- inherits(manager, "DIAStateAdapter")
+  fields <- setdiff(unique(c(PROT_IMPORT_KEPT_FIELDS, names(omicGuiConfig("proteomics")$shell$bus), OMIC_RESTART_DERIVED,
+    "design_matrix", "contrasts_tbl", "ruv_control_list", "ruv_correction_selected", "ruv_run_failed")),
+    c("analysis_restart", "analysis_undone", "state_update_trigger", "import_restored"))
   files <- c(
     if (!is.null(experimentPaths$source_dir)) file.path(experimentPaths$source_dir,
-      c("aa_seq_tbl_final.RDS", "fasta_metadata.RDS", "psm_rollup_counts.tsv")),
+      c("aa_seq_tbl_final.RDS", "fasta_metadata.RDS", "psm_rollup_counts.tsv", "config.ini")),
     if (!is.null(experimentPaths$results_dir)) file.path(experimentPaths$results_dir, "cache", "aa_seq_tbl.RDS"))
   copies <- vapply(files, function(path) {
     if (!file.exists(path)) return(NA_character_)
     copy <- tempfile("kept-import-")
     if (file.copy(path, copy)) copy else NA_character_
   }, character(1))
+  # Whether each file was there is kept apart from its copy: a file that could not be copied is left as it is.
+  existed <- vapply(files, file.exists, logical(1))
   list(
-    fields = lapply(stats::setNames(nm = PROT_IMPORT_KEPT_FIELDS),
+    fields = lapply(stats::setNames(nm = fields),
       function(field) shiny::isolate(workflowData[[field]])),
     type = tryCatch(manager$workflow_type, error = function(e) NULL),
     record = if (owner) manager$.context$snapshot,
+    notes = if (owner) lapply(stats::setNames(nm = PROT_IMPORT_KEPT_NOTES), function(note) manager$.context[[note]]),
     local = lapply(stats::setNames(nm = c("psm_rollup", "organism_distribution", "organism_mapping")),
       function(field) shiny::isolate(localData[[field]])),
-    files = files, copies = copies
+    files = files, copies = copies, existed = existed
   )
 }
 
@@ -376,21 +396,31 @@ dropProtImportSnapshotCopies <- function(snapshot) {
 
 #' @noRd
 restoreProtImportState <- function(workflowData, localData, snapshot) {
-  for (field in PROT_IMPORT_KEPT_FIELDS) workflowData[[field]] <- snapshot$fields[[field]]
+  for (field in names(snapshot$fields)) workflowData[[field]] <- snapshot$fields[[field]]
   for (field in names(snapshot$local)) localData[[field]] <- snapshot$local[[field]]
   manager <- shiny::isolate(workflowData$state_manager)
   if (!is.null(snapshot$record) && !identical(manager$.context$snapshot, snapshot$record)) {
     publishDIAStateHead(manager$.context, snapshot$record)
   }
+  if (!is.null(snapshot$notes)) {
+    for (note in names(snapshot$notes)) manager$.context[[note]] <- snapshot$notes[[note]]
+  }
   if (!is.null(snapshot$type) && !identical(manager$workflow_type, snapshot$type)) {
     manager$setWorkflowType(snapshot$type)
   }
+  lost <- character()
   for (i in seq_along(snapshot$files)) {
-    if (is.na(snapshot$copies[[i]])) unlink(snapshot$files[[i]]) else
-      file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)
+    if (!snapshot$existed[[i]]) {
+      unlink(snapshot$files[[i]])
+    } else if (is.na(snapshot$copies[[i]]) || !file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)) {
+      logger::log_warn(paste("The file could not be restored and is left as it is:", snapshot$files[[i]]))
+      lost <- c(lost, unname(snapshot$files[[i]]))
+    }
   }
   dropProtImportSnapshotCopies(snapshot)
-  invisible(workflowData)
+  # The design and differential analysis pages show the kept import again (`import_restored`).
+  workflowData$import_restored <- (shiny::isolate(workflowData$import_restored) %||% 0L) + 1L
+  invisible(lost)
 }
 
 #' The workflow fields an import writes, cleared, and `setup_import` written `incomplete`: the error path's

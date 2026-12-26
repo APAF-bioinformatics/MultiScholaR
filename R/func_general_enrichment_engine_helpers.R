@@ -92,7 +92,8 @@ perform_enrichment <- function(data_subset,
   last_error <- NULL
 
 
-  while (is.null(result) && attempt <= max_retries) {
+  # G3-41: an answer of no terms is an answer; only an attempt that got none is repeated.
+  while (!answered && attempt <= max_retries) {
     message(sprintf("   perform_enrichment Attempt %d: Calling gprofiler2::gost()...", attempt))
     
     tryCatch({
@@ -104,7 +105,9 @@ perform_enrichment <- function(data_subset,
       message(sprintf("      gost custom_bg: %d background IDs", length(custom_bg)))
       message(sprintf("      gost exclude_iea: %s", exclude_iea))
       
-      result <- gprofiler2::gost(
+      reply_has_result <- FALSE # set only by a reply that holds a result
+      gost <- gprofilerGostNotingReply(function(has_result) reply_has_result <<- has_result)
+      result <- gost(
         query = protein_ids,
         organism = species,
         ordered_query = FALSE,
@@ -118,8 +121,14 @@ perform_enrichment <- function(data_subset,
         significant = TRUE,
         highlight = TRUE
       )
-      answered <- TRUE
-      
+      # `gost` gives NULL both for no terms and for a reply that holds no result at all; only the first is an answer.
+      answered <- !is.null(result) || reply_has_result
+      if (!answered) {
+        last_error <- "the reply held no result"
+        message(sprintf("   perform_enrichment Attempt %d: %s; will wait %d seconds before retry...", attempt,
+          last_error, wait_time))
+        Sys.sleep(wait_time)
+      }
       
     }, error = function(e) {
       last_error <<- e$message
@@ -146,6 +155,30 @@ perform_enrichment <- function(data_subset,
   return(result)
 }
 
+
+#' `gprofiler2::gost`, noting whether the reply it got has a result field
+#'
+#' `gost` reads the reply itself and returns NULL with or without one, so the request it makes is looked at: a copy of
+#' `gost` is given its own `gprofiler_request`, which calls the package's one. The package is not changed.
+#' @param note Called with TRUE or FALSE for each reply.
+#' @return A function like `gprofiler2::gost`.
+#' @noRd
+gprofilerGostNotingReply <- function(note) {
+  ask <- gprofiler2::gost
+  request <- get0("gprofiler_request", envir = environment(ask), mode = "function")
+  if (is.null(request)) {
+    note(TRUE) # the reply cannot be looked at: `gost`'s NULL is taken as "no terms"
+    return(ask)
+  }
+  own <- new.env(parent = environment(ask))
+  own$gprofiler_request <- function(...) {
+    reply <- request(...)
+    note(is.list(reply) && is.list(reply[["result"]])) # a table or an empty list is a result; null or a text is not
+    reply
+  }
+  environment(ask) <- own
+  ask
+}
 
 # ----------------------------------------------------------------------------
 # Enrichment plots, built from the stored result (KIT-119)
@@ -203,7 +236,7 @@ buildEnrichmentGgplot <- function(enrichment_result, contrast, direction) {
     # Add a line for the significance threshold
     ggplot2::geom_hline(yintercept = -log10(significance_threshold), linetype = "dashed", color = "red") +
     ggplot2::geom_jitter(ggplot2::aes(color = source, size = term_size), alpha = 0.7,
-      position = ggplot2::position_jitter(width = 0.2, seed = ENRICHMENT_PLOT_SEED)) +
+      position = ggplot2::position_jitter(width = 0.2, height = 0, seed = ENRICHMENT_PLOT_SEED)) +
     ggrepel::geom_text_repel(
       data = top_terms,
       ggplot2::aes(label = term_name),
@@ -324,7 +357,7 @@ buildClusterProfilerEnrichmentGgplot <- function(enrichment_result, contrast, di
     ggplot2::geom_jitter(ggplot2::aes(size = .data$gene_count,
                                       color = -log10(.data[[value]])),
                          alpha = 0.7,
-                         position = ggplot2::position_jitter(width = 0.2, seed = ENRICHMENT_PLOT_SEED)) +
+                         position = ggplot2::position_jitter(width = 0.2, height = 0, seed = ENRICHMENT_PLOT_SEED)) +
     # Add labels for significant terms
     ggrepel::geom_text_repel(
       data = top_terms,

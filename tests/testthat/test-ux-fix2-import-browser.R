@@ -43,6 +43,12 @@ ux2Press <- function(driver) {
   e2e_wait_for_idle(driver, timeout = 120000L)
 }
 
+# G1-07: with an analysis in the project, "Process" first asks whether to start again. Nothing is removed until the
+# new file is imported, so the cases below go on to the importer's own window or message.
+ux2Restart <- function(driver) {
+  if (grepl("Import and start again", ux2Text(driver, "shiny-modal"), fixed = TRUE)) ux2Answer(driver, "reimport_confirm")
+}
+
 # The app as a user starts it. The shared e2e driver switches the RUV design panel off, and with it the pre-selection of
 # the batch in the model; the two TMT runs must see the page's real defaults.
 ux2DefaultDriver <- function(case_id) {
@@ -204,6 +210,7 @@ test_that("G1-08 and G2-08 in the app: two plexes, then imports that fail leave 
     ux2Import(driver, wrong[[name]]$file, wrong[[name]]$format, run$fasta)
     ux2Say("after DA, %s card: %s", name, ux2Text(driver, e2e_input_id("proteomics", "import", "format_detection")))
     ux2Press(driver)
+    ux2Restart(driver)
     if (name == "channel") {
       ux2Say("after DA, channel question: %s", ux2Text(driver, "shiny-modal"))
       ux2Answer(driver, "tmt_cancel_channels")
@@ -222,6 +229,7 @@ test_that("G1-08 and G2-08 in the app: two plexes, then imports that fail leave 
   }
   e2e_set_input(driver, e2e_input_id("proteomics", "import", "taxon_id"), -1)
   ux2Press(driver)
+  ux2Restart(driver)
   ux2Say("taxon -1 status: %s", ux2Text(driver, status))
   expect_match(ux2Text(driver, status), "Taxonomy ID -1 is not an NCBI taxonomy number", fixed = TRUE)
   e2e_switch_workflow_tab(driver, "proteomics", "design_matrix")
@@ -512,6 +520,7 @@ test_that("re-audit in the app: unsaved Design entries last as long as the table
     ux2Import(driver, file, "auto", ux2Fasta())
     e2e_set_input(driver, id("mixed_species_fasta"), TRUE)
     ux2Press(driver)
+    ux2Restart(driver)
     expect_match(ux2Text(driver, "shiny-modal"), "rganism", fixed = TRUE)
     ux2Answer(driver, answer)
   }
