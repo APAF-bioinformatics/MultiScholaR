@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: emptied project takes its session, test on old code; synthetic data",
+  "label": "ux2em-red",
+  "package_commit": "eb23152fb56f43649f3bb9b01893604b24c1eda1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-nocontrasts.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
