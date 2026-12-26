@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent check of N12, number format: which design files count as the same, this version (corrected: recorded designs held in memory)",
+ "label": "audit-designio-1225-j10",
+ "package_commit": "a2ed6ad7c64123bf25a00cee9c14bb84e4076b6f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/audit-format.R",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
