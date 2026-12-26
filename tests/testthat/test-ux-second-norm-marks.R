@@ -97,7 +97,12 @@ norm2Journey <- function(root, managed) {
         session$userData$probe_owner <- fx$owner
         presses <- new.env(parent = emptyenv())
         press <- function(button, ..., done = TRUE) {
-            if (done) fx$workflow$tab_status <- norm2Done
+            if (done) {
+                # The differential analysis the marks speak of, of the table now in use.
+                kit172Quiet(runWorkflowOmicsReferenceDaAnalysis(fx$binding, fx$owner, getWorkflowStateReference(fx$owner),
+                    list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), kit172Contrasts()))
+                fx$workflow$tab_status <- norm2Done
+            }
             fx$workflow$analysis_undone <- NULL
             presses[[button]] <- (presses[[button]] %||% 0L) + 1L
             inputs <- norm2Inputs(...)
@@ -131,12 +136,14 @@ norm2Expect <- function(rows) {
     expect_null(rows$first_run$steps)
     expect_null(rows$first_filter$steps)
     expect_identical(samples("stricter_filter"), samples("first_filter") - 1L)
-    for (row in c("same_filter", "no_sample_left")) {
-        expect_identical(rows[[row]]$status[names(norm2Done)], norm2Done, info = row)
-        expect_null(rows[[row]]$steps, info = row)
-    }
+    expect_identical(rows$no_sample_left$status[names(norm2Done)], norm2Done)
+    expect_null(rows$no_sample_left$steps)
+    # The same filter again gives the identical table, but the app holds the differential analysis out of date against the
+    # newly saved state, so the later steps follow it.
+    expect_identical(rows$same_filter$table, rows$first_filter$table)
+    expect_identical(rows$same_filter$steps, later)
     expect_identical(rows$no_sample_left$table, rows$stricter_filter$table)
-    for (row in c("stricter_filter", "skip", "other_method")) {
+    for (row in c("same_filter", "stricter_filter", "skip", "other_method")) {
         expect_identical(rows[[row]]$status[later], norm2Back()[later], info = row)
         expect_identical(rows[[row]]$steps, later, info = row)
     }
