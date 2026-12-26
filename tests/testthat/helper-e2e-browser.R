@@ -1176,6 +1176,12 @@ e2e_complete_prot_design_from_manifest <- function(
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = timeout)
   }
 
+  # a lane without comparisons saves the design as it is: every pair of groups is then compared
+  if (!length(lane$expected_contrasts)) {
+    e2e_click_input_id(driver, builder("save_results"), timeout = timeout)
+    return(invisible(driver))
+  }
+
   contrast <- lane$expected_contrasts[[1]]
   contrast_parts <- strsplit(contrast, "_vs_", fixed = TRUE)[[1]]
   if (length(contrast_parts) != 2L) {
