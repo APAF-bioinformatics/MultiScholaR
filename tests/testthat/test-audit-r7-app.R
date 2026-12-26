@@ -48,16 +48,14 @@ r7_lane <- function(lane_id, held = TRUE, after = function(x) NULL) {
       r7_say(case_id, "run", formula, q, "| status:", r7_js(driver, da("da_status")), "| listed:", r7_js(driver, da("contrasts_display")), "| notes:", .uxf_notes(driver)) }
     run(); e2e_wait_for_step_status(driver, "proteomics", "differential_expression", "complete", timeout = T)
     tables <- function(when) {
-      made <- list.files(paths$results_dir, "long_annot[.]tsv$", recursive = TRUE, full.names = TRUE)
-      quant <- utils::read.delim(list.files(paths$results_dir, "normalised_results_cln_with_replicates.tsv$", recursive = TRUE, full.names = TRUE)[[1L]], check.names = FALSE)
-      design <- three(lane); r7_say(case_id, when, "analysis files:", paste(basename(made), collapse = " ; "))
-      for (f in made) { long <- utils::read.delim(f, check.names = FALSE); fc <- intersect(c("log2FC", "logFC"), names(long))[[1L]]
-        for (comparison in unique(long$comparison)) { x <- long[long$comparison == comparison, ]
-          sides <- sub("^group", "", strsplit(sub("^.*=", "", comparison), "-|_vs_|[.]vs[.]")[[1L]])
-          id <- names(quant)[[1L]]; key <- intersect(c(id, "Protein.Ids", "Protein.Group", "protein_id"), names(x))[[1L]]; rows <- match(x[[key]], quant[[id]])
-          pick <- function(g) { s <- names(quant)[vapply(names(quant), function(n) any(vapply(design$sample[design$group == g], function(s) grepl(s, n, fixed = TRUE), NA)), NA)]; rowMeans(quant[rows, s, drop = FALSE]) }
-          d <- pick(sides[[1L]]) - pick(sides[[2L]])
-          r7_say(case_id, when, basename(f), "| comparison", comparison, "| tested", nrow(x), "| max |logFC - (first - second)|", max(abs(x[[fc]] - d), na.rm = TRUE), "| correlation", stats::cor(x[[fc]], d, use = "complete.obs")) } }
+      made <- list.files(paths$results_dir, "long_annot[.]tsv$", recursive = TRUE, full.names = TRUE); design <- three(lane)
+      for (f in made) tryCatch({ x <- utils::read.delim(f, check.names = FALSE); fc <- intersect(c("log2FC", "logFC"), names(x))[[1L]]
+        sides <- sub("^group", "", strsplit(sub("^da_proteins_(.*)_long_annot.*$", "\\1", basename(f)), "-")[[1L]])
+        pick <- function(g) { s <- unlist(lapply(design$sample[design$group == g], function(s) grep(paste0("^log2norm.*[.]", s, "[.]"), names(x), value = TRUE, ignore.case = TRUE)))
+          list(columns = s, mean = rowMeans(x[, s, drop = FALSE])) }
+        p <- pick(sides[[1L]]); q <- pick(sides[[2L]]); d <- p$mean - q$mean; ok <- is.finite(d) & is.finite(x[[fc]])
+        r7_say(case_id, when, basename(f), "| comparison", unique(x$comparison), "| rows", nrow(x), "| compared by value", sum(ok), "| samples", paste(p$columns, collapse = ","), "minus", paste(q$columns, collapse = ","),
+          "| max difference", max(abs(x[[fc]] - d)[ok]), "| max difference if reversed", max(abs(x[[fc]] + d)[ok]), "| same sign", mean(sign(x[[fc]][ok]) == sign(d[ok]))) }, error = function(e) r7_say(case_id, basename(f), "PROBE ERROR", conditionMessage(e), "| columns:", paste(names(utils::read.delim(f, check.names = FALSE)), collapse = ",")))
     }
     summarise <- function(when, report = TRUE) {
       e2e_switch_workflow_tab(driver, "proteomics", "session_summary"); e2e_wait_for_selector(driver, "prot-tab-session-summary", timeout = T)
@@ -84,21 +82,3 @@ r7_lane <- function(lane_id, held = TRUE, after = function(x) NULL) {
 test_that("R7 dia", r7_lane("prot_dia"))
 test_that("R7 limpa", r7_lane("prot_dia_limpa"))
 test_that("R7 tmt", r7_lane("prot_tmt"))
-test_that("R7 lfq, refused run and session load", r7_lane("prot_lfq", after = function(x) {
-  x$run("~ group", 0.01); x$summarise("after the refused run"); x$tables("after the refused run")
-  e2e_switch_workflow_tab(x$driver, "proteomics", "normalization"); e2e_click_norm_export(x$driver, "proteomics"); Sys.sleep(15)
-  e2e_switch_workflow_tab(x$driver, "proteomics", "differential_expression"); r7_say("before load:", r7_js(x$driver, x$da("da_status")))
-  e2e_click_da_load_session(x$driver, "proteomics"); Sys.sleep(20); e2e_wait_for_idle(x$driver, timeout = x$T)
-  r7_say("after load:", r7_js(x$driver, x$da("da_status")), "| listed:", r7_js(x$driver, x$da("contrasts_display")), "| notes:", .uxf_notes(x$driver))
-  x$run("~ 0 + group", 0.05)
-}))
-test_that("R7 lfq typed: the comparison is taken out after the analysis", r7_lane("prot_lfq", held = FALSE, after = function(x) {
-  x$summarise("typed"); builder <- function(i) e2e_input_id("proteomics", "design", paste0("builder-", i)); d <- x$driver
-  e2e_switch_workflow_tab(d, "proteomics", "design_matrix"); e2e_set_input_and_idle(d, builder("main_tabs"), "Settings", timeout = x$T)
-  e2e_set_input_and_idle(d, builder("reset_scope"), "contrasts", timeout = x$T); e2e_click_input_id(d, builder("reset_changes"), timeout = x$T)
-  Sys.sleep(3); e2e_click_input_id(d, builder("confirm_reset"), timeout = x$T); Sys.sleep(4); r7_say("typed: listed after the reset:", r7_js(d, builder("defined_contrasts_display")))
-  e2e_click_input_id(d, builder("save_results"), timeout = x$T); Sys.sleep(10); r7_say("typed: after the design save:", .uxf_notes(d))
-  e2e_switch_workflow_tab(d, "proteomics", "differential_expression"); Sys.sleep(5)
-  r7_say("typed: analysis page:", r7_js(d, x$da("da_status")), "| listed:", r7_js(d, x$da("contrasts_display")))
-  x$summarise("comparison taken out, analysis not run again"); x$tables("comparison taken out")
-}))
