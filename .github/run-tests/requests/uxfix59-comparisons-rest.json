@@ -1,0 +1,27 @@
+{
+ "requested_by": "Reports: unrun steps, export nits, read-only folder: affected tests, R CMD check",
+ "label": "uxfix59-comparisons-rest",
+ "package_commit": "dc95b0e3da78c47d612daf3f64dabcc8f7276d7e",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-da-module.R",
+  "test-e2e-ux-no-comparisons.R",
+  "test-e2e-proteomics-dia-limpa.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "lobstr",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
