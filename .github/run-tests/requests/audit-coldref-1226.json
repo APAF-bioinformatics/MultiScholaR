@@ -1,0 +1,36 @@
+{
+ "requested_by": "Audit: reset repair (report only)",
+ "label": "audit-coldref-1226",
+ "package_commit": "50af7173a23d58e586ec2553aad6a0836a7c425c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-rollback.R",
+  "test-audit-guardcost.R",
+  "test-audit-rst-dia.R",
+  "test-audit-rst-lfq.R",
+  "test-ux-fix2-reset-guard-cold.R",
+  "test-ux-fix2-reset-names.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-audit-rollback.R": 60,
+  "test-audit-guardcost.R": 60,
+  "test-audit-rst-dia.R": 60,
+  "test-audit-rst-lfq.R": 60,
+  "test-ux-fix2-reset-guard-cold.R": 60,
+  "test-ux-fix2-reset-names.R": 60
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
