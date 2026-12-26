@@ -1051,6 +1051,15 @@ e2e_click_process_import <- function(driver, omic) {
   e2e_click_testid(driver, test_id)
 }
 
+# With an analysis open, an import or a saved folder first asks to start again: answer it when it asks.
+e2e_answer_start_again <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  e2e_wait_for_idle(driver, timeout = timeout)
+  asked <- isTRUE(driver$get_js(
+    "(function(){var b=document.querySelector('[id$=\"reimport_confirm\"]'); if (b) b.click(); return !!b;})()"))
+  if (asked) e2e_wait_for_idle(driver, timeout = timeout)
+  invisible(asked)
+}
+
 e2e_click_norm_export <- function(driver, omic) {
   test_id <- switch(
     omic,
