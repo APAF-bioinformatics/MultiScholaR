@@ -429,7 +429,8 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
             "initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs",
             "trx_reset"),
         states = "7c18d7014df011102bfbb089c88cad112534146ff4e9f4fa95ad51c8673a303b",
-        outcomes = "ed69a6f33d5780c4aa83c1086c9b4f288b616ccc7c6fc8c261ebfea561d99ba1",
+        # The record after a Reset names no step it undid, so no `trx_ruvs` outcomes.
+        outcomes = "743a1d2c832c72b269ed1dc4181d24657bf9c7296c6f9b1c4934328d5583605e",
         tab_status = c(
             quality_control = "complete", normalization = "pending", differential_analysis = "disabled",
             session_summary = "disabled"),
