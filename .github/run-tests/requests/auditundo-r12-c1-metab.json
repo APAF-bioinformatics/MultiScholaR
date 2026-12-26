@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: r12-c1-metab",
+  "package_commit": "52cc78eb78a5c9af4a386fdab2bbcb49839ef8d7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "metab_lc",
+        "fail-m.cyclicloess+d.groups_all_features.1-m.quantile+d.none-c.1-panel-managed"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/c1-metab"
+      },
+      "out": "ux-out/c1-metab",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
