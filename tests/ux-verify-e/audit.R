@@ -112,7 +112,7 @@ managed_driver <- function(case_id) {
 old_tree <- function(ref) {
   folder <- file.path(tempdir(), paste0("old-tree-", substr(gsub("[^A-Za-z0-9]", "", ref), 1L, 12L)))
   if (!dir.exists(folder)) {
-    if (system2("git", c("rev-parse", "--verify", "-q", paste0(ref, "^{commit}")), stdout = FALSE) != 0L) system2("git", c("fetch", "origin", "tag", ref, "--no-tags"))
+    if (system2("git", c("rev-parse", "--verify", "-q", paste0(ref, "^{commit}")), stdout = FALSE) != 0L) system2("git", if (nchar(ref) == 40L) c("fetch", "--depth=1", "origin", ref) else c("fetch", "origin", "tag", ref, "--no-tags"))
     if (system2("git", c("worktree", "add", "--detach", folder, ref)) != 0L) stop("no tree of ", ref)
   }
   normalizePath(folder)
@@ -217,6 +217,7 @@ run_case <- function() {
   on.exit(stop_app(x))
   if (grepl("managed", argument)) managed$on <- TRUE
   if (identical(case, "audit-old")) app_tree <<- old_tree("v0.9.2")
+  if (grepl("staging", argument)) app_tree <<- old_tree("6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf")
   if (nzchar(Sys.getenv("UXVE_KEEP"))) x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
   if (!case %in% c("audit-reopen", "audit-foreign", "audit-refuse", "audit-noann")) step("prepare", prepare(x))
   switch(case,
@@ -522,7 +523,7 @@ run_case <- function() {
       do <- function(which, tag) for (s in S) if (s[[2L]] %in% which) one(s[[1L]], s[[2L]], s[[3L]], paste(tag, s[[2L]]), if (length(s) > 3L) s[[4L]] else list())
       names_all <- vapply(S, `[[`, "", 2L)
       rest <- function(label) {
-        step(paste(label, "normalise"), { normalise(x, "apply", label); if (limpa) covariates(x, label) })
+        step(paste(label, "normalise"), { normalise(x, if (omic == "metabolomics") "skip" else "apply", label); if (limpa) covariates(x, label) })
         step(paste(label, "export"), if (omic != "transcriptomics") export(x, label))
         step(paste(label, "da"), analyse(x, label)); step(paste(label, "enrichment"), enrich(x, label)); step(paste(label, "summary"), summarise(x, label, TRUE))
         snap(label); da_tables(x, label)
@@ -537,7 +538,7 @@ run_case <- function() {
         marks("before-q"); step("q first", do("Q-Value Filter", "own place")); marks("after-q"); snap("after-q")
         step("qc", do(setdiff(names_all, "Q-Value Filter"), "first")); rest("first")
       } else if (grepl("steps", argument)) {
-        least <- if (feature_omic || lane$workflow_type != "DIA") character() else if (limpa) c("Precursor Rollup", "Log2 Matrix", "DPC Quantification") else c("Precursor Rollup", "IQ Protein Rollup")
+        least <- if (feature_omic || lane$workflow_type != "DIA") character() else if (limpa) c("Precursor Rollup", "Log2 Matrix", "DPC Quantification") else c("Precursor Rollup", "Imputation", "IQ Protein Rollup")
         step("least qc", if (feature_omic) stages$qc(x) else if (length(least)) do(least, "least") else do("Accession Cleanup", "least")); rest("first")
         for (s in S) if (s[[2L]] != "Q-Value Filter") { step(paste("late", s[[2L]]), do(s[[2L]], "late")); snap(paste0("late-", gsub("[^A-Za-z0-9]+", "-", s[[2L]]))) }
       } else {
@@ -545,7 +546,7 @@ run_case <- function() {
         step("again", { go(x, tabs$norm); note("method", js(x, sprintf("(function(){var e=document.getElementById(%s);return e?e.value+' of '+Object.keys(e.selectize?e.selectize.options:{}).join(','):null;})()", q(id("norm", "norm_method")))))
           if (!limpa && omic != "transcriptomics") set(x, id("norm", "norm_method"), if (omic == "proteomics") "none" else "quantile")
           press(x, id("norm", "run_normalization"), "again run", 900); answer("again") }); snap("again-run")
-        step("again correlation", if (omic != "transcriptomics") correlation(x, "apply", "again")); if (limpa) step("again covariates", covariates(x, "again")); snap("again-correlation")
+        step("again correlation", if (omic != "transcriptomics") correlation(x, if (omic == "metabolomics") "skip" else "apply", "again")); if (limpa) step("again covariates", covariates(x, "again")); snap("again-correlation")
         step("copy and report without a new analysis", { go(x, tabs$summary); press(x, id("summary", "copy_to_publication"), "stale copy", 300); press(x, id("summary", "generate_report"), "stale report", 900) }); report_link(x, "stale")
       }
     },
