@@ -1,0 +1,42 @@
+{
+ "requested_by": "Audit of the press guard repair (report only)",
+ "label": "audit-pg3-scen-1226",
+ "package_commit": "d10092badb6eee1d1b706f6f4e28802572452594",
+ "base_commit": "none",
+ "tools_ref": "64eaa049db50d3c6e248be238d5727d9064f331d",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/audit-pg/toy2.R",
+   "args": [],
+   "env": {},
+   "out": "tools/audit-pg/none",
+   "timeout_minutes": 15
+  },
+  {
+   "path": "tools/audit-pg/journey.R",
+   "args": [
+    "test-e2e-audit-pg3.R"
+   ],
+   "env": {
+    "AUDIT_BG": "1"
+   },
+   "out": "tools/audit-pg/out-test-e2e-audit-pg3.R",
+   "timeout_minutes": 100
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
