@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: probe of omics Copy and reopen on ab3651b7; synthetic data",
+  "label": "ux2om2-probe-head",
+  "package_commit": "ee612d3ecad4faa9045ade98572c8782229d4aec",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-probe-omics-copy.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
