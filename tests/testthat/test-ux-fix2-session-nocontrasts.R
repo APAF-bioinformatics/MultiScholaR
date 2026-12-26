@@ -164,3 +164,27 @@ test_that("results of a session without comparisons belong only to every pair of
     expect_false(diaSessionResultsBelong(results("groupb-groupa"), session, "~ 0 + group"))
     expect_false(diaSessionResultsBelong(results(every[1:2]), session, "~ 0 + group"))
 })
+
+test_that("an earlier version's .rds without comparisons sets the project's list aside", {
+    withr::local_options(multischolar.dia_native_sessions = TRUE)
+    for (file in c("test-workflow-native-session.R", "test-ux-fix2-session-prot.R")) {
+        for (e in parse(testthat::test_path(file))) {
+            if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
+        }
+    }
+    paths <- makeDIANativeGuiPaths(withr::local_tempdir())
+    value <- uxpLegacy()
+    value$contrasts_tbl <- NULL
+    file <- file.path(paths$source_dir, "contrast_strings.tab")
+    writeLines("grouptreated-groupcontrol", file)
+    workflow <- new.env(parent = emptyenv())
+    workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
+    loaded <- protNormCoreQuiet(ingestDIANativeLegacySession(value, workflow, makeDIANativeFixtureSession(),
+        paths$source_dir, paths, FALSE, FALSE))
+    withr::defer(closeDIAStateAdapter(workflow$state_manager))
+    expect_false(file.exists(file))
+    kept <- list.files(paths$source_dir, "^earlier_design_", full.names = TRUE)
+    expect_length(kept, 1L)
+    expect_identical(readLines(file.path(kept, "contrast_strings.tab")), "grouptreated-groupcontrol")
+    expect_match(paste(attr(loaded, "note")), "so every pair of groups is compared", fixed = TRUE)
+})

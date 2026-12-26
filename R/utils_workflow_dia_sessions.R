@@ -1823,8 +1823,12 @@ restoreDIANativeLegacyArtifacts <- function(value, manager, paths, root, previou
         project_inputs = value$project_inputs), paths$source_dir)
     files <- protRestoreSessionFiles(list(manager = manager, dependencies = dependencies), value, previous, paths,
         replace, own, rds = TRUE, timed = !is.null(value$project_inputs))
+    # An earlier version's file without comparisons: the project's list is set aside, as for its session archives.
+    notices <- if (!NROW(contrasts) && !is.null(paths$source_dir) && diaProjectHoldsComparisons(paths$source_dir))
+        alignDIAEarlierSessionDesign(list(project_inputs = value$project_inputs), paths$source_dir)
     if (!is.null(paths$source_dir)) recordProtSessionLoaded(paths$source_dir, value$project_identity, manager)
-    invisible(protSessionAsideText(files$aside))
+    said <- c(protSessionAsideText(files$aside), notices)
+    invisible(if (length(said)) paste(said, collapse = "\n\n"))
 }
 
 #' Identify the explicitly selected native-session route without hydrating state.
