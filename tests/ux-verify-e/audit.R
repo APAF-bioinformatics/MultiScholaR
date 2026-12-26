@@ -621,6 +621,10 @@ run_case <- function() {
         step("da after reset", analyse(x, "after-reset"))
         run(x, B, "second"); rest(x, "second"); stop_app(x)
         y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); run(y, B, "fresh"); rest(y, "fresh"); stop_app(y)
+      } else if (part[[1L]] == "resetload") {
+        step("reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "reset", 300) }); snap("after-reset"); marks("reset"); stale("reset")
+        step("load", load_session(x, "loaded")); yes("loaded"); snap("loaded"); marks("loaded"); stale("loaded"); rest(x, "afterload")
+        run(x, B, "second"); rest(x, "second")
       } else if (part[[1L]] == "same") {
         if (omic != "transcriptomics") { step("same correlation", correlation(x, how, "same")); snap("same-after-correlation"); if (limpa) { step("same covariates", covariates(x, "same")); snap("same-after-covariates") } }
         stale("same"); run(x, A, "repeat", TRUE); stale("repeat"); rest(x, "redone"); 
