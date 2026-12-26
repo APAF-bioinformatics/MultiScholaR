@@ -100,7 +100,8 @@ omicEnrichSetRunEnabled <- function(session, enabled) {
 #' @param state `omicEnrichBackgroundState`.
 #' @param parameters The run's parameters (as the in-process run builds them).
 #' @noRd
-startOmicEnrichBackground <- function(session, state, tab, workflowData, experimentPaths, config, parameters, ran) {
+startOmicEnrichBackground <- function(session, state, tab, workflowData, experimentPaths, config, parameters, ran,
+    unfinished = function(...) NULL) {
   if (isTRUE(state$active)) return(invisible(NULL))
   owner <- getDIAActiveManager()
   captured <- tab$da_results_data
@@ -111,7 +112,8 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   run <- new.env(parent = emptyenv())
   run$context <- NULL
   run$private_dir <- NULL
-  notify <- function(message, type, duration) shiny::showNotification(message, type = type, duration = duration, session = session)
+  notify <- function(message, type, duration) omicEnrichRememberNotice(session,
+    shiny::showNotification(message, type = type, duration = omicEnrichNoticeDuration(type, duration), session = session))
   progress <- list(inc = function(amount, detail) NULL, set = function(value, detail) NULL, close = function() NULL)
   # The manager the run started with (I418-02): a project loaded meanwhile is not this run's.
   started_with <- shiny::isolate(workflowData$state_manager)
@@ -146,14 +148,15 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   failed <- function(e) {
     message(sprintf("*** ERROR in enrichment analysis: %s", conditionMessage(e)))
     cat(sprintf("*** ERROR in enrichment analysis: %s ***\n", conditionMessage(e)))
-    shiny::showNotification(sprintf("Error in enrichment analysis: %s", conditionMessage(e)), type = "error",
-      duration = 10, session = session)
+    omicEnrichRememberNotice(session, shiny::showNotification(sprintf("Error in enrichment analysis: %s",
+      conditionMessage(e)), type = "error", duration = NULL, session = session))
+    if (inherits(e, "workflow_enrichment_service")) unfinished(omicEnrichUnreachableText()) # G3-41
     conclude(FALSE)
   }
   cancelled <- function() {
     teardown()
-    shiny::showNotification(omicEnrichCancelNotice(), type = "warning", duration = NULL, id = "enrichment_cancelled",
-      session = session)
+    omicEnrichRememberNotice(session, shiny::showNotification(omicEnrichCancelNotice(), type = "warning", duration = NULL,
+      id = "enrichment_cancelled", session = session))
     invisible(FALSE)
   }
   # A stage's end: only the current run's current stage answers, once, in the owner's scope; any failure is the
@@ -242,7 +245,8 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
   }
   stale <- function(text) {
     teardown()
-    shiny::showNotification(text, type = "warning", duration = NULL, id = "enrichment_stale", session = session)
+    omicEnrichRememberNotice(session, shiny::showNotification(text, type = "warning", duration = NULL,
+      id = "enrichment_stale", session = session))
     invisible(FALSE)
   }
   prepare <- function(fetch = NULL, defer = TRUE) {

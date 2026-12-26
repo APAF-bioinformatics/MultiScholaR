@@ -101,13 +101,35 @@ buildProtEnrichProcessEnrichmentsArgs <- function(daResultsForEnrichment,
   )
 }
 
+#' Which terms of one clusterProfiler list are significant, and how many terms were tested (G1-17)
+#'
+#' The flag is the run's rule, as the saved table's `significant` column has it (`p_adjust_family` or `qvalue` below the
+#' run's cutoff, both carried by the result's `enrichment_plot_inputs`). The number tested is the saved table's
+#' `family_size`, else the number of size-filtered terms. Under the q-value rule it is the number of rows of the result:
+#' the q-value is computed over those terms, and they are the rows of the saved table and of the workbook.
+#' @param entry One stored list's result.
+#' @return `list(flag, tested)`, or NULL when the entry is not an `enrichResult` with that value.
+#' @noRd
+enrichmentTermSignificance <- function(entry) {
+  if (!isS4(entry) || !all(c("result", "pvalueCutoff", "geneSets") %in% methods::slotNames(entry))) return(NULL)
+  inputs <- attr(entry, "enrichment_plot_inputs", exact = TRUE)
+  column <- if (identical(inputs$significance_rule, "bh_whole_family")) "p_adjust_family" else "qvalue"
+  if (!column %in% names(entry@result)) return(NULL)
+  flag <- entry@result[[column]] < (inputs$q_cutoff %||% entry@pvalueCutoff)
+  tested <- if (column != "p_adjust_family") NROW(entry@result) else if (length(entry@result$family_size)) {
+    entry@result$family_size[[1L]]
+  } else length(entry@geneSets)
+  list(flag = !is.na(flag) & flag, tested = as.integer(tested))
+}
+
 #' The per-comparison results tables the enrichment tab shows, built from an `EnrichmentResults`
 #'
 #' Each comparison's up and down results are bound into one table per method, with `directionality` and
 #' `analysis_method` added. On the g:Profiler route (KIT-226, VAL-196) g:Profiler returns only adjusted p-values:
 #' `p.adjust` holds the service's `p_value` (no `pvalue` or `qvalue` column is made), `p_adjust_method` the correction
 #' each direction's answer states (`gprofilerAdjustmentMethod`), and `Count` the answer's `intersection_size` (the
-#' list's genes annotated to the term). The clusterProfiler route's tables are bound as they are.
+#' list's genes annotated to the term). The clusterProfiler route's tables gain a `Significant` column (yes or no) after
+#' the term's name, and the attribute `term_counts`: per direction the significant and the tested number of terms (G1-17).
 #' @param enrichmentResults `EnrichmentResults`.
 #' @param methodInfo List whose `method` is `"gprofiler2"` or `"clusterprofiler"`.
 #' @param isEnrichResultFn,catFn Injectable `methods::is` and `cat`.
@@ -181,6 +203,14 @@ buildProtEnrichAllContrastResults <- function(enrichmentResults,
       contrastResults$gprofiler_results <- gprofilerResults
     } else if (identical(methodInfo$method, "clusterprofiler")) {
       clusterprofilerResults <- data.frame()
+      termCounts <- list()
+      addSignificance <- function(table, entry, direction) {
+        found <- enrichmentTermSignificance(entry)
+        if (is.null(found)) return(table)
+        termCounts[[direction]] <<- c(significant = sum(found$flag), tested = found$tested)
+        table$Significant <- ifelse(found$flag, "yes", "no")
+        dplyr::relocate(table, "Significant", .after = dplyr::any_of(c("ID", "Description")) |> utils::tail(1L))
+      }
 
       if (!is.null(contrastEnrichment$up) || !is.null(contrastEnrichment$down)) {
         if (!is.null(contrastEnrichment$up)) {
@@ -189,7 +219,7 @@ buildProtEnrichAllContrastResults <- function(enrichmentResults,
           if (!is.null(upResults) &&
               (isTRUE(isEnrichResultFn(upResults, "enrichResult")) || upHasResultSlot) &&
               nrow(upResults@result) > 0) {
-            upDf <- upResults@result
+            upDf <- addSignificance(upResults@result, upResults, "up")
             upDf$directionality <- "up"
             upDf$analysis_method <- "clusterprofiler"
             clusterprofilerResults <- rbind(clusterprofilerResults, upDf)
@@ -202,7 +232,7 @@ buildProtEnrichAllContrastResults <- function(enrichmentResults,
           if (!is.null(downResults) &&
               (isTRUE(isEnrichResultFn(downResults, "enrichResult")) || downHasResultSlot) &&
               nrow(downResults@result) > 0) {
-            downDf <- downResults@result
+            downDf <- addSignificance(downResults@result, downResults, "down")
             downDf$directionality <- "down"
             downDf$analysis_method <- "clusterprofiler"
             clusterprofilerResults <- rbind(clusterprofilerResults, downDf)
@@ -210,6 +240,7 @@ buildProtEnrichAllContrastResults <- function(enrichmentResults,
         }
       }
 
+      if (length(termCounts)) attr(clusterprofilerResults, "term_counts") <- termCounts
       contrastResults$clusterprofiler_results <- clusterprofilerResults
     }
 
@@ -545,6 +576,31 @@ normaliseProtEnrichTaxonId <- function(organismTaxid) {
   taxonId
 }
 
+#' Refuse a negative fold-change cutoff (G1-18)
+#'
+#' The lists are `log2FC > up_cutoff` and `log2FC < -down_cutoff`, so both cutoffs are entered as positive numbers. A
+#' negative one puts features that went one way into the list of the other; it is refused, and its sign is never changed.
+#' A replay of a step recorded with a negative cutoff runs under the earlier rule (marker `enrichment_cutoff_sign`).
+#' @param up_cutoff,down_cutoff The run's cutoffs.
+#' @return TRUE, invisibly; otherwise a condition of class `workflow_enrichment_input`.
+#' @noRd
+checkEnrichmentCutoffs <- function(up_cutoff, down_cutoff) {
+  marker <- workflowReplayRuleMarkers$enrichment_cutoff_sign
+  if (identical(getOption(marker$option), marker$earlier)) return(invisible(TRUE))
+  negative <- function(value) length(value) == 1L && isTRUE(suppressWarnings(as.numeric(value)) < 0)
+  texts <- enrichmentNegativeCutoffTexts()
+  problems <- c(if (negative(up_cutoff)) texts[["up"]], if (negative(down_cutoff)) texts[["down"]])
+  if (length(problems)) rlang::abort(paste(problems, collapse = " "), class = "workflow_enrichment_input")
+  invisible(TRUE)
+}
+
+#' DRAFT wording (the owner sets it): what is said of a negative cutoff, under its box and by the run.
+#' @noRd
+enrichmentNegativeCutoffTexts <- function() {
+  c(up = "Enter the up cutoff without a minus sign. 1 means more than two-fold up.",
+    down = "Enter the down cutoff without a minus sign. 1 means more than two-fold down.")
+}
+
 validateProtEnrichProcessParameters <- function(organismTaxid,
                                                 upCutoff,
                                                 downCutoff,
@@ -556,18 +612,16 @@ validateProtEnrichProcessParameters <- function(organismTaxid,
     down_cutoff = downCutoff,
     q_cutoff = qCutoff
   )
+  boxes <- c(up_cutoff = "up cutoff", down_cutoff = "down cutoff", q_cutoff = "Q-value cutoff")
   numericParams <- lapply(names(numericParams), function(name) {
     value <- numericParams[[name]]
-    if (is.null(value) || length(value) != 1L || is.na(value)) {
-      stop(sprintf("%s must be a single finite numeric value.", name), call. = FALSE)
-    }
-    value <- suppressWarnings(as.numeric(value))
-    if (!is.finite(value)) {
-      stop(sprintf("%s must be a single finite numeric value.", name), call. = FALSE)
-    }
+    value <- if (length(value) == 1L) suppressWarnings(as.numeric(value)) else NA_real_
+    if (!is.finite(value)) stop(sprintf("Enter a number in the %s box.", boxes[[name]]), call. = FALSE) # DRAFT
     value
   }) |>
     stats::setNames(names(numericParams))
+
+  checkEnrichmentCutoffs(numericParams$up_cutoff, numericParams$down_cutoff)
 
   if (numericParams$q_cutoff < 0 || numericParams$q_cutoff > 1) {
     stop("q_cutoff must be between 0 and 1.", call. = FALSE)
@@ -989,6 +1043,7 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     if (!isTRUE(config$da_source$manifest(manifest))) {
         rlang::abort("Enrichment needs an accepted DA result manifest.", class = "workflow_enrichment_input")
     }
+    checkEnrichmentCutoffs(parameters$up_cutoff, parameters$down_cutoff) # G1-18: before anything is read or written
     manager <- workflow$state_manager
     # KIT-016: the source state's design and id table, hydrated without the quant table, for this run only.
     source_object <- readDIAExecutionComponents(manager, manifest$source, fields = config$da_source$components)
@@ -1196,7 +1251,9 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
     # the selected correction was not used follows when the selection is not g:Profiler's `fdr` (Benjamini-Hochberg
     # under another name) or BH, and makes the notice a warning.
     if (!is.null(significance_rule)) {
-        unused <- !isTRUE(parameters$correction_method %in% c("fdr", "BH"))
+        # G3-37: the g:Profiler box is hidden on this route, so it is named only when the user changed it.
+        unused <- !isTRUE(parameters$correction_method %in% c("fdr", "BH")) &&
+            !identical(parameters$correction_method, config$correction$selected)
         notify(paste0(ENRICHMENT_SIGNIFICANCE_RULES$notice[ENRICHMENT_SIGNIFICANCE_RULES$rule == significance_rule],
             if (unused) sprintf(" The selected correction, %s, applies to g:Profiler only and was not used.",
                 parameters$correction_method)), if (unused) "warning" else "message", 8)
@@ -1250,6 +1307,60 @@ workflowEnrichmentPrepare <- function(workflow, config, manifest, parameters, pa
         selected = selected, selection = selection, source_object = source_object, matching = matching,
         organism_filter = organism_filter, manager = manager, annotation_input = annotation_input,
         annotation_origin = annotation_origin, annotations = annotations)
+}
+
+#' Move the result files of earlier enrichment runs out of the pathway folder (G1-21)
+#'
+#' Called once a run is saved. Only the app's own file names (`<comparison>_<up|down>_enrichment_results.tsv`, `..._plot.html`
+#' and `..._plot.png`, top level only) of a comparison this project knows, that this run did not write, are moved, into a folder named by their date beside the
+#' pathway folder. Every other file stays where it is and nothing is deleted.
+#' @param pathway_dir The run's pathway folder.
+#' @param results The run's `EnrichmentResults`.
+#' @param comparisons The names of the project's comparisons, besides those of `results`.
+#' @return The folder the files were moved to, or NULL when there was nothing to move. A file that cannot be moved is
+#'   left and reported by a warning of class `workflow_enrichment_earlier_files`.
+#' @noRd
+archiveEarlierEnrichmentFiles <- function(pathway_dir, results, comparisons = character()) {
+    # A file the app did not write can end like its own, so a whole name of a known comparison is asked for.
+    known <- unique(c(names(methods::slot(results, "enrichment_data")), as.character(comparisons)))
+    known <- unique(c(known, gsub("[^A-Za-z0-9_.-]", "_", known)))
+    own <- as.vector(outer(as.vector(outer(known, c("_up", "_down"), paste0)),
+        c("_enrichment_results.tsv", "_enrichment_plot.html", "_enrichment_plot.png"), paste0))
+    found <- intersect(list.files(pathway_dir), own)
+    # A direction with a result of no rows writes no file, so a file under its name is an earlier run's.
+    written <- methods::slot(results, "enrichment_data")
+    for (contrast in names(written)) {
+        written[[contrast]] <- Filter(function(entry) {
+            table <- if (isS4(entry)) entry@result else entry$result
+            !is.null(entry) && NROW(table) > 0L
+        }, written[[contrast]])
+    }
+    results@enrichment_data <- written
+    earlier <- setdiff(found, workflowEnrichmentResultFileNames(results))
+    earlier <- earlier[!dir.exists(file.path(pathway_dir, earlier))]
+    if (!length(earlier)) return(NULL)
+    made <- max(file.mtime(file.path(pathway_dir, earlier)))
+    parent <- paste0(sub("/+$", "", pathway_dir), "_earlier_runs")
+    folder <- file.path(parent, format(made, "%Y-%m-%d_%H%M%S"))
+    n <- 1L
+    while (file.exists(folder)) {
+        n <- n + 1L
+        folder <- file.path(parent, paste0(format(made, "%Y-%m-%d_%H%M%S"), "-", n))
+    }
+    dir.create(folder, recursive = TRUE, showWarnings = FALSE)
+    moved <- vapply(earlier, function(file) {
+        isTRUE(suppressWarnings(file.rename(file.path(pathway_dir, file), file.path(folder, file))))
+    }, logical(1))
+    if (!any(moved)) {
+        unlink(folder, recursive = TRUE)
+        if (!length(list.files(parent, all.files = TRUE, no.. = TRUE))) unlink(parent, recursive = TRUE)
+    }
+    if (!all(moved)) {
+        cli::cli_warn(c(paste("Files of an earlier enrichment run could not be moved and are still in {pathway_dir}:",
+            "{.val {earlier[!moved]}}"), if (any(moved)) "The others were moved to {folder}."),
+            class = "workflow_enrichment_earlier_files") # DRAFT
+    }
+    if (any(moved)) folder
 }
 
 #' The enrichment run from the kernel call on (KIT-418: the segment after the kernel): the declaration's run (identity,
@@ -1310,7 +1421,8 @@ workflowEnrichmentFinish <- function(context, process_fn) {
             parameters$up_cutoff, parameters$down_cutoff, workflow = workflow)
         if (!is.null(fasta_found)) {
             outcomes$enrichment_fasta_gene_names <- fasta_found$outcome
-            notify(workflowEnrichmentFastaNotice(fasta_found), "message", NULL)
+            # G3-36: a known count is a line in the tab's status box (none when it is zero), not a notice.
+            if (is.null(fasta_found$counts)) notify(workflowEnrichmentFastaNotice(fasta_found), "message", NULL)
         }
     }
     results <- declared$results
@@ -1356,6 +1468,17 @@ workflowEnrichmentFinish <- function(context, process_fn) {
         directories$pathwayDir, outcomes = outcomes, not_tested = declared$not_tested, no_list = declared$no_list,
         small_list = declared$small_list, source = manifest$source)
     if (isTRUE(saved$saved)) {
+        # G1-21: the files an earlier run left in the pathway folder do not stay beside this run's.
+        earlier <- tryCatch(archiveEarlierEnrichmentFiles(directories$pathwayDir, results,
+            c(contrasts_tbl$friendly_names, contrasts_tbl$contrasts)),
+            workflow_enrichment_earlier_files = function(warning) {
+                notify(conditionMessage(warning), "warning", NULL)
+                NULL
+            })
+        if (!is.null(earlier)) {
+            notify(sprintf("Result files of an earlier enrichment run that this run did not write again were moved to %s.",
+                earlier), "message", 10) # DRAFT
+        }
         # KIT-432 B4: the user's annotation file, recorded as an input by role (basename, bytes, SHA-256).
         # Fold-in 5 (L1): the copy is made here, once the run is saved, so a refused or cancelled run never replaces a
         # copy that an earlier record names; a failed copy aborts.
@@ -1689,6 +1812,14 @@ replayWorkflowEnrichmentStep <- function(manager, step, parameters, manifest, co
         go_propagation = parameters$go_propagation %||% "none",
         # KIT-203 (OD6): a record made before the rule, or with the q-value, replays with the q-value.
         significance_rule = parameters$significance_rule %||% "qvalue")
+    # G1-18: only a step made before could record a negative cutoff; it replays as it was computed then, and says so.
+    if (isTRUE(any(c(parameters$up_cutoff, parameters$down_cutoff) < 0))) {
+        marker <- workflowReplayRuleMarkers$enrichment_cutoff_sign
+        withr::local_options(stats::setNames(list(marker$earlier), marker$option))
+        cli::cli_warn(paste("Replayed step {.val {step$state}} was recorded with a negative fold-change cutoff, which new",
+            "runs refuse. The earlier rule was used, so its protein lists are as they were then: a negative cutoff also",
+            "puts proteins that changed the other way into that list."), class = "workflow_replay_earlier_rule")
+    }
     # KIT-167: a step recorded with the reference identifiers replays with them, the tool switched on for this step
     # only; its recorded mapping and GO-table SHA-256 are then compared below like every declared value.
     # KIT-432 B4: a step recorded with the user's annotation file replays with that file (its SHA-256 was checked

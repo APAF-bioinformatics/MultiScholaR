@@ -334,6 +334,24 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
         route(routes[[1L]])
     }
 
+    # KIT-075: the state's metadata answers whether there is data; no object is read.
+    has_data <- function() tryCatch(
+        !is.null(workflow_data$state_manager) && !is.null(read_metadata(workflow_data$state_manager)),
+        error = function(e) FALSE)
+    # The owner stays the same object while the design puts data into it, so a page that was opened before then is told
+    # when the data appear. It is drawn again only from "no data", so that later steps do not rebuild the sub-tabs.
+    waiting <- new.env(parent = emptyenv())
+    appeared <- shiny::reactiveVal(0L)
+    if (!by_route) shiny::observe({
+        workflow_data$state_update_trigger
+        workflow_data$tab_status
+        if (is.function(qc_trigger)) qc_trigger()
+        if (isTRUE(waiting$for_data) && has_data()) {
+            waiting$for_data <- FALSE
+            appeared(shiny::isolate(appeared()) + 1L)
+        }
+    })
+
     output$dynamic_qc_tabs <- shiny::renderUI({
         if (by_route) {
             # UX A44: the steps depend on the route chosen at import and have nothing behind them before the design
@@ -344,11 +362,10 @@ registerOmicQcShell <- function(output, session, workflow_data, experiment_paths
             }
             shiny::req(route())
         } else {
-            # KIT-075: the state's metadata answers whether there is data; no object is read.
-            has_data <- tryCatch({
-                !is.null(workflow_data$state_manager) && !is.null(read_metadata(workflow_data$state_manager))
-            }, error = function(e) FALSE)
-            if (!has_data) {
+            appeared()
+            there <- has_data()
+            waiting$for_data <- !there
+            if (!there) {
                 return(shiny::div(class = "alert alert-info", shiny::icon("info-circle"),
                     " Please complete the 'Design Matrix' step first. QC tabs will appear here once data is available."))
             }

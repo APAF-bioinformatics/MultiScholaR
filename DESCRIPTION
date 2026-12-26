@@ -493,7 +493,7 @@ Suggests:
     svglite,
     iheatmapr,
     reticulate,
-    gprofiler2,
+    gprofiler2 (>= 0.2.3),
     webshot2,
     shinytest2
 Config/testthat/edition: 3

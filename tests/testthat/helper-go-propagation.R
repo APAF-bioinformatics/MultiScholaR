@@ -115,7 +115,7 @@ goPropRunEvidence <- function(state, pathway_dir) {
 #' proteins, the DA fitted, published with the annotation table, then the enrichment as the tab runs it, with the
 #' annotation table the project's `uniprot_dat_cln.RDS` (as the replay reads it). Writes the analysis record.
 #' @param go_propagation NULL (the tab's case: the run takes its default) or a value passed in the run's inputs.
-goPropRunProject <- function(root, annotations, go_propagation = NULL, process_fn = processEnrichments) {
+goPropRunProject <- function(root, annotations, go_propagation = NULL, process_fn = processEnrichments, down_cutoff = 0) {
     roles <- goPropReadTsv("t7-fixture-entries.tsv")
     paths <- goPropPaths(root)
     for (p in paths) dir.create(p, recursive = TRUE, showWarnings = FALSE)
@@ -142,7 +142,7 @@ goPropRunProject <- function(root, annotations, go_propagation = NULL, process_f
         friendly_names = "B_vs_A", stringsAsFactors = FALSE)
     workflow <- list2env(list(state_manager = manager, contrasts_tbl = contrasts, tab_status = list(),
         qc_params = list(protein_qc = list()), config_list = list()))
-    parameters <- c(list(selected_contrast = "B_vs_A", organism_taxid = "999999", up_cutoff = 0, down_cutoff = 0,
+    parameters <- c(list(selected_contrast = "B_vs_A", organism_taxid = "999999", up_cutoff = 0, down_cutoff = down_cutoff,
         q_cutoff = 0.05, correction_method = "gSCS", enable_organism_filter = FALSE),
         if (!is.null(go_propagation)) list(go_propagation = go_propagation))
     run <- NULL

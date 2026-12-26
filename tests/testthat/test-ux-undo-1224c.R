@@ -265,3 +265,15 @@ test_that("an unreadable file leaves nothing of the earlier file to be imported 
         expect_identical(length(imported), 1L, info = omic) # the page itself says why (G1-02, G2-07)
     }
 })
+
+test_that("an empty figure slot still gives width and height, so that the browser drops the old picture", {
+    directory <- withr::local_tempdir()
+    normData <- shiny::reactiveValues(assay_names = "proteins", normalization_complete = FALSE, plot_refresh_trigger = 0)
+    answer <- NULL
+    shiny::testServer(function(input, output, session) {
+        output$image <- omicNormQcImageRenderer(normData, list(qc = directory), qcDirKey = "qc")(1L, "pca", "post_norm")
+    }, answer <<- output$image)
+    expect_identical(answer$width, "100%")
+    expect_identical(answer$height, "auto")
+    expect_identical(answer$alt, "Plot not generated yet: proteins_post_norm_pca.png")
+})

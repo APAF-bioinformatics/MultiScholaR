@@ -145,8 +145,8 @@ test_that("MCI-010.3 thresholds, filters, top-N, and empty-result boundaries are
 
   expect_error(validateProtEnrichProcessParameters("9606", 1, 0, -0.01), "q_cutoff")
   expect_error(validateProtEnrichProcessParameters("9606", 1, 0, 1.01), "q_cutoff")
-  expect_error(validateProtEnrichProcessParameters("9606", Inf, 0, 0.05), "up_cutoff")
-  expect_error(validateProtEnrichProcessParameters("9606", 1, NA, 0.05), "down_cutoff")
+  expect_error(validateProtEnrichProcessParameters("9606", Inf, 0, 0.05), "up cutoff box")
+  expect_error(validateProtEnrichProcessParameters("9606", 1, NA, 0.05), "down cutoff box")
   expect_error(validateProtEnrichProcessParameters("9606", 1, 0, 0.05, ""), "correction_method")
 
   args <- buildProtEnrichProcessEnrichmentsArgs(
@@ -180,7 +180,8 @@ test_that("MCI-010.3 thresholds, filters, top-N, and empty-result boundaries are
     catFn = function(...) invisible(NULL)
   )
   expect_true(all(gprofiler_table$data$directionality == "positive"))
-  expect_true(all(c("pvalue", "p.adjust", "qvalue") %in% attr(gprofiler_table, "rounded_columns")))
+  expect_true(all(c("p_value", "pvalue", "qvalue") %in% attr(gprofiler_table, "rounded_columns")))
+  expect_false("p.adjust" %in% names(gprofiler_table$data)) # G3-38: it repeats p_value, so the screen leaves it out
   expect_equal(formatProtEnrichGprofilerSummaryText(gprofiler_results, "down"), "Showing 5 down-regulated pathways\n\nResults displayed in table below.")
   expect_equal(formatProtEnrichGprofilerSummaryText(gprofiler_results[0, ], "all"), "No gprofiler2 results available.")
 

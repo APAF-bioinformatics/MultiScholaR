@@ -237,13 +237,29 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
     qvalue_plot_identity <- shiny::reactiveVal("Q-value filtering summary")
     dropOmicQcOnRestart(workflow_data, output, "peptide_qc-qvalue_filter", list(qvalue_plot), "qvalue_results") # G3-01, G1-07
 
+    # G1-32 follow-on: applied after later steps, this filter cuts the history back to the imported table. What was made
+    # with the cut steps is set aside as after an Undo (`markStepsUndone`).
+    held <- new.env(parent = emptyenv())
+    history_now <- function() {
+      tryCatch(shiny::isolate(diaStateHistory(workflow_data$state_manager)), error = function(e) character())
+    }
+    mark_replaced <- function() {
+      after <- history_now()
+      undone <- setdiff(held$history, after)
+      if (length(after) && length(undone)) markStepsUndone(workflow_data, after, undone = undone, session = session)
+      held$history <- after
+      invisible(undone)
+    }
+
     # KIT-014: the managed worker when the session carries a managed application (KIT-008 pattern), else the
     # same registered declaration in process.
     managed_step <- installWorkflowManagedStep(session, input, workflow_data, "peptide_qvalue_filter",
       publication = list(experiment_label = experiment_label, experiment_paths = experiment_paths, omic_type = omic_type),
       ui = list(text = "qvalue_results", plot = "qvalue_plot", ack = "workflow_ack", notification = "qvalue_working",
-        label = "Q-value filter", step_label = "2_qval_filtered", plot_identity = qvalue_plot_identity),
+        label = "Q-value filter", step_label = "2_qval_filtered", plot_identity = qvalue_plot_identity,
+        failed = function(error) mark_replaced()), # the filter can be saved and its figure still fail
       deliver = function(result) {
+        mark_replaced()
         arguments <- list(output = output, qvaluePlot = qvalue_plot, qvalueResult = result, omicType = omic_type, experimentLabel = experiment_label)
         if (!is.null(experiment_paths)) arguments$projectDirs <- stats::setNames(list(experiment_paths),
           paste(omic_type, experiment_label, sep = "_"))
@@ -254,6 +270,7 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
     shiny::observeEvent(input$apply_qvalue_filter, {
       if (!is.null(workflowSessionApplication(session))) {
         if (!protQcManagedApplyAllowed(workflow_data, "Q-value filter", "qvalue_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
+        held$history <- history_now()
         managed_step$apply(list(qvalue_threshold = .diaNnIdentificationQvalueCutoff,
           global_qvalue_threshold = .diaNnIdentificationQvalueCutoff,
           global_pg_qvalue_threshold = .diaNnIdentificationQvalueCutoff,
@@ -271,7 +288,9 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
         experimentLabel = experiment_label
       )
       if (!is.null(experiment_paths)) apply_arguments$experimentPaths <- experiment_paths
+      held$history <- history_now()
       do.call(runPeptideQvalueApplyObserver, apply_arguments)
+      mark_replaced()
     })
     
     # Revert Q-Value Filter

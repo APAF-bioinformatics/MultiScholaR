@@ -77,23 +77,25 @@ omicEnrichSettingsColumn <- function(ns, config) {
       shiny::h5("Enrichment Settings"),
       shiny::numericInput(
         ns("up_cutoff"),
-        "Up Log2FC Cutoff:",
+        "Up list: log2 fold change above",
         value = cutoffs$up$value,
         min = cutoffs$up$min,
         max = cutoffs$up$max,
         step = cutoffs$up$step
       ),
-      shiny::helpText("Minimum log2 fold change for up-regulated genes"),
+      shiny::helpText("0 or a positive number. 1 means more than two-fold up."), # DRAFT WORDING FOR THE OWNER
+      omicEnrichNegativeCutoffNote(ns, "up"),
 
       shiny::numericInput(
         ns("down_cutoff"),
-        "Down Log2FC Cutoff:",
+        "Down list: log2 fold change below minus",
         value = cutoffs$down$value,
         min = cutoffs$down$min,
         max = cutoffs$down$max,
         step = cutoffs$down$step
       ),
-      shiny::helpText("Minimum log2 fold change for down-regulated genes"),
+      shiny::helpText("0 or a positive number, without a minus sign. 1 means more than two-fold down."),
+      omicEnrichNegativeCutoffNote(ns, "down"),
 
       shiny::numericInput(
         ns("q_cutoff"),
@@ -215,6 +217,15 @@ omicEnrichSettingsColumn <- function(ns, config) {
   )
 }
 
+#' The note under a cutoff box while it holds a negative number (G1-18; a client-side condition, no server output).
+#' @noRd
+omicEnrichNegativeCutoffNote <- function(ns, direction) {
+  shiny::conditionalPanel(
+    condition = sprintf("input['%s'] < 0", ns(paste0(direction, "_cutoff"))),
+    shiny::div(class = "text-danger", role = "alert", enrichmentNegativeCutoffTexts()[[direction]])
+  )
+}
+
 #' The clusterProfiler route's significance rule (KIT-203): the selector, its help, and each rule's note shown while
 #' that rule is selected (client-side conditions; no server output is added).
 #' @noRd
@@ -296,6 +307,8 @@ omicEnrichServiceTab <- function(service, ns) {
             
             # gprofiler2 results table
             DT::DTOutput(ns("gprofiler_results_table")),
+            shiny::helpText("g:Profiler gives adjusted p-values only."), # DRAFT WORDING FOR THE OWNER (G3-38)
+            shiny::helpText(omicEnrichWholeTableText()),
             
             shiny::br(),
             
@@ -362,6 +375,7 @@ omicEnrichServiceTab <- function(service, ns) {
             
             # clusterProfileR results table
             DT::DTOutput(ns("clusterprofiler_results_table")),
+            shiny::helpText(omicEnrichWholeTableText()),
             # KIT-203: what the adjusted columns are (OD1: the kept-terms column named with its family)
             shiny::helpText(paste("p.adjust: Benjamini-Hochberg over the terms with at least one listed protein.",
               "p_adjust_family: Benjamini-Hochberg over every term of 10 to 500 tested proteins. qvalue: Storey's",
@@ -509,15 +523,43 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   })
   shiny::observe(tryCatch(shinyjs::toggleState(id = "download_enrichment_results", condition = !stale()),
     error = function(e) logger::log_warn(paste("The download button could not be changed:", conditionMessage(e)))))
-  registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale)
+  # G1-19: the organism and method of the shown results are those of their run, never of the box as it now reads.
+  run_method <- function(used) omicEnrichRunMethod(used, config, supported())
+  # G3-41: what the status says of a run that did not finish, until the next Run.
+  unfinished <- shiny::reactiveVal(NULL)
+  held_way <- function() {
+    # read as dependencies, so the sentence follows the Normalization tab
+    workflowData$state_update_trigger
+    workflowData$tab_status
+    workflowData$ruv_correction_selected
+    workflowData$ruv_run_failed
+    omicEnrichHeldWay(workflowData)
+  }
+  registerOmicEnrichStatusOutputs(output, input, tab, method, ran, stale, run_method, unfinished,
+    function() omicEnrichRecordedFastaGeneNames(workflowData, config),
+    function() omicEnrichEarlierRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir, held_way()),
+    function() omicEnrichNoDaText(experimentPaths$source_dir, held_way()))
   if (isTRUE(config$annotation_table$supported)) registerOmicEnrichAnnotationColumns(input, session)
   # KIT-418: the Run goes to a background task with a Cancel button when the application is running.
   background <- omicEnrichBackgroundState(session)
   shiny::observeEvent(input$enrichment_cancel, cancelOmicEnrich(background), ignoreInit = TRUE)
+  # The Run is off until the tab holds a differential analysis (the status says what to do). A run in progress keeps it
+  # off by its own rule.
+  shiny::observe({
+    # Sent again when a tab is opened: a change sent before the page holds the button is lost.
+    if (!is.null(selectedTab)) selectedTab()
+    ready <- !is.null(tab$da_results_data)
+    if (!isTRUE(background$active)) tryCatch(omicEnrichSetRunEnabled(session, ready),
+      error = function(e) logger::log_warn(paste("The Run button could not be changed:", conditionMessage(e))))
+  })
   shiny::observeEvent(input$run_enrichment_analysis,
     runOmicEnrichAnalysis(input, tab, workflowData, experimentPaths, config, ran, session = session,
-      background = background))
-  registerOmicEnrichResultOutputs(output, input, tab, workflowData, config)
+      background = background, unfinished = unfinished))
+  unused <- function(service) {
+    if (!isTRUE(tab$analysis_complete)) return(NULL)
+    omicEnrichUnusedTabMessage(run_method(ran())$method, service)
+  }
+  registerOmicEnrichResultOutputs(output, input, tab, workflowData, config, unused)
   # KIT-167: the 2 x 2 counts, the unmapped download and the taxon pre-fill, only when the group offers the choice.
   if (!is.null(config$id_column$mapped)) registerReferenceMappingEnrichOutputs(input, output, session, workflowData)
   output$download_enrichment_results <- shiny::downloadHandler(
@@ -525,19 +567,31 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
     content = function(file) {
       # KIT-449 (K449P-04): checked at the click, shown, then refused.
       if (omicEnrichResultsStale(tab, workflowData, config)) {
-        shiny::showNotification(omicEnrichResultsNotCurrentNotice(), type = "warning", duration = NULL)
+        omicEnrichRememberNotice(session,
+          shiny::showNotification(omicEnrichResultsNotCurrentNotice(), type = "warning", duration = NULL))
         stop(omicEnrichResultsNotCurrentNotice())
+      }
+      # A run that was not saved leaves its results on the tab; they are never paired with another run's settings.
+      if (!isTRUE(tab$analysis_complete) && (!is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results))) {
+        shiny::showNotification(omicEnrichUnsavedRunText(), type = "warning", duration = 10)
+        stop(omicEnrichUnsavedRunText())
       }
       used <- ran()
       writeProtEnrichResultsDownloadArchive(file = file, selectedContrast = input$selected_contrast,
         significanceRule = used$significance_rule %||% "qvalue",
-        methodInfo = method(), organismTaxid = used$organism_taxid %||% input$organism_taxid,
+        # Without a run an empty organism box leaves the method unnamed; the download is still written.
+        methodInfo = run_method(used) %||% tryCatch(method(), shiny.silent.error = function(e) list()), organismTaxid = used$organism_taxid %||% input$organism_taxid,
         upCutoff = used$up_cutoff %||% input$up_cutoff, downCutoff = used$down_cutoff %||% input$down_cutoff,
         qCutoff = used$q_cutoff %||% input$q_cutoff, gprofilerResults = tab$gprofiler_results,
         clusterprofilerResults = tab$clusterprofiler_results, stringdbResults = tab$stringdb_results,
         notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list, # KIT-215
         coverageShare = omicEnrichRecordedCoverageShare(workflowData, config), # KIT-432 plan 2c
-        fastaGeneNames = omicEnrichRecordedFastaGeneNames(workflowData, config)) # VAL-1204
+        fastaGeneNames = omicEnrichRecordedFastaGeneNames(workflowData, config), # VAL-1204
+        correctionMethod = used$correction_method %||% input$correction_method, # G3-37
+        notRunNote = if (!isTRUE(tab$analysis_complete)) {
+          omicEnrichNotRunNote(tab, experimentPaths$pathway_dir, experimentPaths$source_dir,
+            omicEnrichHeldWay(workflowData))
+        })
     })
 
   tab
@@ -609,9 +663,10 @@ registerOmicEnrichSelectedContrastObserver <- function(input, tab, workflowData,
     if (restoreProtEnrichResultsFromState(tab, workflowData, config)) {
       # KIT-115 (A107-09): the restored run's cutoffs, when its step provenance holds them (KIT-107 D4).
       recorded <- shiny::isolate(workflowData$state_manager)$.context$snapshot$step_provenance[[config$state_name]]$values
-      # KIT-203: and its significance rule; a run recorded without one used the q-value.
-      ran(c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff"), names(recorded))],
-        list(significance_rule = recorded$significance_rule %||% "qvalue")))
+      # KIT-203: and its significance rule; a run recorded without one used the q-value. G1-19: and its organism.
+      ran(c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff", "correction_method"), names(recorded))],
+        list(significance_rule = recorded$significance_rule %||% "qvalue"),
+        if (length(recorded$taxon_id)) list(organism_taxid = format(recorded$taxon_id, scientific = FALSE, trim = TRUE))))
     }
     shiny::req(tab$analysis_complete)
     shiny::req(tab$all_enrichment_results)
@@ -690,6 +745,30 @@ omicEnrichManifestCurrent <- function(workflowData, held) {
   })
 }
 
+#' Show a notice of a run and remember it, so that the next run can take it away (G3-36). A success notice leaves by
+#' itself; a warning or an error stays until the next run when its caller gives no duration.
+#' @param session The tab's session, or NULL (the notice is then not remembered). @param ... `shiny::showNotification`'s.
+#' @noRd
+omicEnrichRememberNotice <- function(session, id) {
+  force(id) # the notice is shown also when there is no session to remember it in
+  if (is.null(session) || !is.character(id)) return(invisible(NULL))
+  session$userData$omicEnrichNotices <- c(session$userData$omicEnrichNotices, id)
+  invisible(NULL)
+}
+
+#' How long a notice stays: as asked; a success notice with no duration leaves after 10 seconds.
+#' @noRd
+omicEnrichNoticeDuration <- function(type, duration) if (identical(type, "message")) duration %||% 10 else duration
+
+#' Take away the notices of the run before (G3-36).
+#' @noRd
+omicEnrichClearNotices <- function(session) {
+  if (is.null(session)) return(invisible(NULL))
+  for (id in unique(session$userData$omicEnrichNotices)) shiny::removeNotification(id)
+  session$userData$omicEnrichNotices <- NULL
+  invisible(NULL)
+}
+
 #' The Run (mod_prot_enrich_observer_helpers.R:1-162 at 6129b546, the manifest path): the working notice, the core's run
 #' on the manifest the tab holds, inside the progress, then the tab's values from the core's returned list and the
 #' completion notice; on failure the error notice. The tab keeps its manifest (F107-01); the source reference is held
@@ -698,12 +777,20 @@ omicEnrichManifestCurrent <- function(workflowData, held) {
 #' failed the core has shown its warning, the tab holds the results and is not marked complete.
 #' @noRd
 runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, config, ran = function(...) NULL,
-                                  session = NULL, background = NULL) {
+                                  session = NULL, background = NULL, unfinished = function(...) NULL) {
   # KIT-418: a run in progress is not started twice (the Run button is disabled; this is the guard behind it).
   if (!is.null(background) && isTRUE(background$active)) return(invisible(FALSE))
   if (workflowPressRefused()) return(invisible(FALSE))
   cat("=== STARTING ENRICHMENT ANALYSIS ===\n")
-  shiny::req(input$selected_contrast, tab$da_results_data)
+  if (is.null(tab$da_results_data)) { # never a silent Run
+    omicEnrichRememberNotice(session, shiny::showNotification(
+      omicEnrichNoDaText(experimentPaths$source_dir, omicEnrichHeldWay(workflowData)),
+      type = "warning", duration = 10))
+    return(invisible(FALSE))
+  }
+  shiny::req(input$selected_contrast)
+  omicEnrichClearNotices(session) # G3-36: the notices of the run before are no longer about anything
+  unfinished(NULL)
   if (!nzchar(trimws(input$organism_taxid %||% ""))) {
     # KIT-116 (AX-11): the Run stops before anything is written, as since KIT-107, and now says why.
     shiny::showNotification("Enter the organism's taxonomy ID before running the enrichment analysis.",
@@ -716,10 +803,20 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
     shiny::showNotification("Choose your annotation file, or select UniProt (default).", type = "warning") # DRAFT
     return(invisible(FALSE))
   }
+  # G1-18: a negative cutoff is refused before the run, in its own words; the box is left as typed.
+  refused <- tryCatch({
+    checkEnrichmentCutoffs(input$up_cutoff, input$down_cutoff)
+    NULL
+  }, workflow_enrichment_input = conditionMessage)
+  if (!is.null(refused)) {
+    shiny::showNotification(refused, type = "warning", duration = 10)
+    return(invisible(FALSE))
+  }
   # KIT-216 item 13 (KIT-212 F3): the tab keeps its DA manifest after the DA tab clears it; the Run is refused when that
   # manifest is no longer the current DA of the head's table.
   if (!omicEnrichManifestCurrent(workflowData, tab$da_results_data)) {
-    shiny::showNotification(protSessionAfterEnrichmentTexts()$enrichment_da_stale, type = "warning", duration = NULL)
+    omicEnrichRememberNotice(session,
+      shiny::showNotification(protSessionAfterEnrichmentTexts()$enrichment_da_stale, type = "warning", duration = NULL))
     return(invisible(FALSE))
   }
   parameters <- c(list(selected_contrast = input$selected_contrast, organism_taxid = input$organism_taxid,
@@ -730,7 +827,7 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
     omicEnrichAnnotationTableParameter(input, config)) # KIT-432 B3
   if (!is.null(background) && !is.null(session) && omicEnrichBackgroundRoute()) {
     return(invisible(startOmicEnrichBackground(session, background, tab, workflowData, experimentPaths, config,
-      parameters, ran)))
+      parameters, ran, unfinished)))
   }
   shiny::showNotification("Running enrichment analysis...", id = "enrichment_working", duration = NULL)
   completed <- tryCatch({
@@ -738,14 +835,17 @@ runOmicEnrichAnalysis <- function(input, tab, workflowData, experimentPaths, con
       holdOmicEnrichRun(tab, runWorkflowEnrichment(workflowData, config, tab$da_results_data,
         parameters = parameters,
         paths = experimentPaths,
-        notify = function(message, type, duration) shiny::showNotification(message, type = type, duration = duration),
+        notify = function(message, type, duration) omicEnrichRememberNotice(session,
+          shiny::showNotification(message, type = type, duration = omicEnrichNoticeDuration(type, duration))),
         progress = function(value, detail) shiny::incProgress(value, detail = detail),
         refuse_missing_da = TRUE)))
     isTRUE(run$saved$saved)
   }, error = function(e) {
     message(sprintf("*** ERROR in enrichment analysis: %s", e$message))
     cat(sprintf("*** ERROR in enrichment analysis: %s ***\n", e$message))
-    shiny::showNotification(sprintf("Error in enrichment analysis: %s", e$message), type = "error", duration = 10)
+    omicEnrichRememberNotice(session, shiny::showNotification(sprintf("Error in enrichment analysis: %s", e$message),
+      type = "error", duration = NULL))
+    if (inherits(e, "workflow_enrichment_service")) unfinished(omicEnrichUnreachableText()) # G3-41
     FALSE
   })
   # The tab holds the source reference after the run, success or failure (the start commit's `on.exit`).
@@ -797,39 +897,178 @@ holdOmicEnrichOptionalFields <- function(tab, source) {
 # The outputs.
 # ------------------------------------------------------------------------------------------------
 
+#' DRAFT wording (the owner sets it): the status after a run that g:Profiler did not answer (G3-41).
+#' @noRd
+omicEnrichUnreachableText <- function() {
+  paste("Not finished: g:Profiler did not answer or could not be reached, so nothing was saved. Check the connection or",
+    "try again later. Your settings are kept.")
+}
+
+#' The status line on the gene names taken from the FASTA file (G3-36; DRAFT), for the shown comparison; NULL when the
+#' run recorded no count or none came from the file.
+#' @param recorded The step's `enrichment_fasta_gene_names` outcome. @param selectedContrast The shown comparison.
+#' @noRd
+omicEnrichFastaStatusLine <- function(recorded, selectedContrast) {
+  if (!is.character(recorded) || length(recorded) != 1L || is.na(recorded)) return(NULL)
+  entries <- strsplit(recorded, "; ", fixed = TRUE)[[1L]]
+  entry <- entries[startsWith(entries, paste0(selectedContrast, ": "))]
+  if (!length(entry)) return(NULL)
+  found <- regmatches(entry[[1L]], regexec("background ([0-9]+) of ([0-9]+)$", entry[[1L]]))[[1L]]
+  if (length(found) != 3L || as.integer(found[[2L]]) == 0L) return(NULL)
+  sprintf("Gene names tested in this comparison: %s. Of these, %s came from the FASTA file.", found[[3L]], found[[2L]])
+}
+
+#' The method information of the run whose results the tab shows (G1-19), from that run's taxonomy ID; NULL before a run.
+#' @param used The run's parameters (`ran()`). @param config The omic's `enrichment` group. @param supported g:Profiler's
+#'   organisms.
+#' @noRd
+omicEnrichRunMethod <- function(used, config, supported) {
+  if (is.null(used$organism_taxid)) return(NULL)
+  config[["organism"]]$method(organismTaxid = used$organism_taxid, supportedOrganisms = supported)$methodInfo
+}
+
+#' DRAFT wording (the owner sets it): the line shown while the organism box no longer holds the run's taxonomy ID.
+#' @noRd
+omicEnrichOrganismChangedNotice <- function() {
+  "You changed the organism after this run. Press 'Run Enrichment Analysis' to use it."
+}
+
 #' The method, contrasts and status texts (mod_prot_enrich_registration_helpers.R at 6129b546).
 #' @noRd
 registerOmicEnrichStatusOutputs <- function(output, input, tab, method, ran = function(...) NULL,
-                                            stale = function() FALSE) {
+                                            stale = function() FALSE, runMethod = function(used) NULL,
+                                            unfinished = function() NULL, fastaGeneNames = function() NULL,
+                                            earlierRun = function() NULL, noDa = function() NULL) {
   output$analysis_method_display <- shiny::renderText(formatProtEnrichAnalysisMethodText(method()))
   output$contrasts_display <- shiny::renderText(formatProtEnrichContrastsText(tab$contrasts_available))
   output$enrichment_status <- shiny::renderText({
     used <- ran() # KIT-115 (A107-09)
     text <- formatProtEnrichStatusText(analysisComplete = tab$analysis_complete,
-      methodInfo = if (tab$analysis_complete) method(), selectedContrast = input$selected_contrast,
+      methodInfo = if (tab$analysis_complete) runMethod(used) %||% method(), selectedContrast = input$selected_contrast,
       upCutoff = used$up_cutoff %||% input$up_cutoff, downCutoff = used$down_cutoff %||% input$down_cutoff,
       qCutoff = used$q_cutoff %||% input$q_cutoff,
       gprofilerResults = tab$gprofiler_results, clusterprofilerResults = tab$clusterprofiler_results,
       stringdbResults = tab$stringdb_results,
       significanceRule = used$significance_rule %||% "qvalue",
-      notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list) # KIT-203: the run's rule, never the selector's
+      notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list, # KIT-203: the run's rule, never the selector's
+      correctionMethod = used$correction_method %||% input$correction_method)
+    if (isTRUE(tab$analysis_complete)) { # G3-36: a line in the status box, not a notice
+      text <- paste(c(text, omicEnrichFastaStatusLine(fastaGeneNames(), input$selected_contrast)), collapse = "\n\n")
+    }
+    if (!is.null(unfinished())) { # G3-41
+      text <- if (isTRUE(tab$analysis_complete)) {
+        paste(unfinished(), "The result below is from the earlier run.", text, sep = "\n\n")
+      } else unfinished()
+    } else if (!is.null(note <- earlierRun())) {
+      # Without a differential analysis the note says what to do; the steps of a ready page would not apply.
+      text <- if (is.null(tab$da_results_data)) note else paste(note, text, sep = "\n\n")
+    } else if (is.null(tab$da_results_data) && !isTRUE(tab$analysis_complete)) {
+      text <- noDa() %||% text
+    }
+    if (isTRUE(tab$analysis_complete) && !is.null(used$organism_taxid) &&
+        !identical(trimws(input$organism_taxid %||% ""), trimws(used$organism_taxid))) {
+      text <- paste(omicEnrichOrganismChangedNotice(), text, sep = "\n\n")
+    }
     # KIT-449 (KIT-277 I09b): results that are no longer current are not presented as current.
     if (isTRUE(stale())) paste(omicEnrichResultsNotCurrentNotice(), text, sep = "\n\n") else text
   })
   invisible(output)
 }
 
+#' DRAFT wording: a download asked for while the results on the tab are of a run that was not saved.
+#' @noRd
+omicEnrichUnsavedRunText <- function() {
+  "The last run was not saved, so its results cannot be downloaded. Press 'Run Enrichment Analysis' again."
+}
+
+#' DRAFT wording (G1-27): the table's buttons save one page; where the whole table is.
+#' @noRd
+omicEnrichWholeTableText <- function() {
+  paste("The Copy, CSV and Excel buttons save the page on screen. 'Download results for this comparison (.zip)' has every",
+    "row, in both directions.")
+}
+
+#' DRAFT wording: what is missing when the tab holds no differential analysis, and the shortest way to one. A project
+#' that saved its normalised data needs no earlier step again: 'Load Filtered Session' brings that data back. A session
+#' that holds the normalised table needs no load (`held_way`, from `omicEnrichHeldWay()`).
+#' @noRd
+omicEnrichNoDaText <- function(source_dir = NULL, held_way = NULL) {
+  saved <- length(source_dir) && any(file.exists(file.path(source_dir,
+    c("filtered_session_latest.json", "filtered_session_data_latest.rds"))))
+  way <- if (!is.null(held_way)) {
+    held_way
+  } else if (saved) {
+    paste("On the Differential Expression tab, press 'Load Filtered Session', and if no results appear there,",
+      "'Run DA Analysis'. Loading brings the data back as saved at the last export from the Normalization tab,",
+      "without changes made since. If loading stops with an error, run the analysis again from the import.")
+  } else "Run the analysis up to the differential analysis (Differential Expression tab)."
+  paste("There is no differential analysis to test yet, so 'Run Enrichment Analysis' is off.", way,
+    "Then come back to this tab and press 'Run Enrichment Analysis'.")
+}
+
+#' DRAFT wording: the way to a differential analysis in a session that holds the normalised table. What the
+#' differential analysis tab would refuse to run on is named first, by the conditions of its own Run button
+#' (`omicDaPluginRunBlocker()`; a step that is running is left out, as it ends by itself): no sample left, the
+#' correlation filter neither applied nor skipped, the RUV-III covariates of DIA with limpa failed or not computed.
+#' @return The text, or NULL when the session holds no normalised table.
+#' @noRd
+omicEnrichHeldWay <- function(workflowData) {
+  manager <- tryCatch(shiny::isolate(workflowData$state_manager), error = function(e) NULL)
+  if (!isTRUE(tryCatch(manager$current_state %in% c("ruv_covariates", "normalized", "ruv_corrected",
+    "correlation_filtered"), error = function(e) FALSE))) return(NULL)
+  run <- "press 'Run DA Analysis' on the Differential Expression tab."
+  empty <- protDaNoSamplesText(manager)
+  if (!is.null(empty)) return(paste(empty, "After that,", run))
+  correlation <- protDaCorrelationPending(manager)
+  failed <- protNormRuvFailed(workflowData)
+  ruv <- failed || protNormRuvPendingForDa(workflowData)
+  if (!correlation && !ruv) return("On the Differential Expression tab, press 'Run DA Analysis'.")
+  steps <- c(
+    if (correlation) "press 'Apply Correlation Filter' or 'Skip the correlation filter (keep all samples)'",
+    if (failed) {
+      paste0("press 'Compute RUV-III Covariates' again (with other settings if needed), or choose ",
+        protNormNoRuvPhrase(), " and press 'Compute RUV-III Covariates' to confirm that you go on without the correction")
+    } else if (ruv) paste0("press 'Compute RUV-III Covariates', or choose ", protNormNoRuvPhrase()))
+  paste0(if (failed) "The RUV-III step did not run. ", "First, on the Normalization tab, ",
+    paste(steps, collapse = "; then "), ". After that, ", run)
+}
+
+#' DRAFT wording: what a download made before any finished run says, with the next step when there is no differential
+#' analysis, whether or not the project folder holds tables of an earlier run.
+#' @noRd
+omicEnrichNotRunNote <- function(tab, pathway_dir, source_dir = NULL, held_way = NULL) {
+  earlier <- omicEnrichEarlierRunNote(tab, pathway_dir, source_dir, held_way)
+  paste(c("No enrichment analysis has finished on this page, so there are no results to download.",
+    earlier %||% if (is.null(tab$da_results_data)) omicEnrichNoDaText(source_dir, held_way)), collapse = "\n")
+}
+
+#' What the page says when it shows no results and the project folder holds result tables of an earlier run (a project
+#' opened again): where they are, and how to see results here. NULL otherwise. DRAFT wording.
+#' @noRd
+omicEnrichEarlierRunNote <- function(tab, pathway_dir, source_dir = NULL, held_way = NULL) {
+  shown <- isTRUE(tab$analysis_complete) || !is.null(tab$gprofiler_results) || !is.null(tab$clusterprofiler_results)
+  if (shown || !length(pathway_dir) ||
+      !length(list.files(pathway_dir, pattern = "_enrichment_results[.]tsv$"))) return(NULL)
+  # A project opened again holds no differential analysis yet, and the Run needs one.
+  again <- if (is.null(tab$da_results_data)) {
+    omicEnrichNoDaText(source_dir, held_way)
+  } else "Press 'Run Enrichment Analysis' to run again and see results here."
+  paste0("The result tables of an earlier enrichment run are in the project folder: ", pathway_dir,
+    "\nThey are not shown on this page. ", again)
+}
+
 #' Each configured service's table and summary, then its plot (the STRING-DB placeholder's plot last), in today's order.
 #' The reactive reads are passed as accessors and read inside the render expressions (KIT-064, roar BUG-08).
 #' @noRd
-registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, config) {
+registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, config, unused = function(service) NULL) {
   services <- config$services
   if ("gprofiler2" %in% services) {
     output$gprofiler_results_table <- renderProtEnrichGprofilerResultsTable(
       gprofilerResults = function() tab$gprofiler_results,
       directionFilter = function() input$gprofiler_direction_filter,
       gprofilerResultsTable = function() tab$gprofiler_results_table,
-      emptyMessage = function() omicEnrichEmptyTabMessage(tab, "gprofiler2"))
+      emptyMessage = function() omicEnrichEmptyTabMessage(tab, "gprofiler2"),
+      unusedMessage = function() unused("gprofiler2"))
     output$gprofiler_summary_stats <- shiny::renderText(formatProtEnrichGprofilerSummaryText(
       gprofilerResults = tab$gprofiler_results, directionFilter = input$gprofiler_direction_filter,
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list,
@@ -840,7 +1079,8 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
       clusterprofilerResults = function() tab$clusterprofiler_results,
       directionFilter = function() input$clusterprofiler_direction_filter,
       clusterprofilerResultsTable = function() tab$clusterprofiler_results_table,
-      emptyMessage = function() omicEnrichEmptyTabMessage(tab, "clusterprofiler"))
+      emptyMessage = function() omicEnrichEmptyTabMessage(tab, "clusterprofiler"),
+      unusedMessage = function() unused("clusterprofiler"))
     output$clusterprofiler_summary_stats <- shiny::renderText(formatProtEnrichClusterProfilerSummaryText(
       clusterprofilerResults = tab$clusterprofiler_results, directionFilter = input$clusterprofiler_direction_filter,
       notTested = tab$enrichment_not_tested, noList = tab$enrichment_no_list,
@@ -853,7 +1093,8 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
       enrichmentResultsFull = function() tab$enrichment_results_full,
       rawContrast = raw_contrast,
       directionFilter = function() input$gprofiler_direction_filter,
-      notTested = function() tab$enrichment_not_tested) # KIT-215
+      notTested = function() tab$enrichment_not_tested, # KIT-215
+      unusedMessage = function() unused("gprofiler2"))
   }
   if ("clusterprofiler" %in% services) {
     output$clusterprofiler_plot <- renderProtEnrichClusterProfilerPlot(
@@ -861,7 +1102,8 @@ registerOmicEnrichResultOutputs <- function(output, input, tab, workflowData, co
       enrichmentResultsFull = function() tab$enrichment_results_full,
       rawContrast = raw_contrast,
       directionFilter = function() input$clusterprofiler_direction_filter,
-      notTested = function() tab$enrichment_not_tested) # KIT-215
+      notTested = function() tab$enrichment_not_tested, # KIT-215
+      unusedMessage = function() unused("clusterprofiler"))
   }
   invisible(output)
 }
