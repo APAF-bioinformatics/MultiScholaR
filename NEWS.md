@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* DRAFT WORDING FOR THE OWNER. Session Summary, every omic: when Copy to Publication Directory or Generate Report refuses older results files (for example from comparisons changed since), a dialog now lists them and offers one button that moves exactly those files into a set_aside_before_copy_ folder in the project's scripts folder, then copies or makes the report. Nothing is deleted.
 
  * Design page: "Set sample type" pressed with no sample picked now says to pick samples first.
  * Design page: an empty, non-whole or below-1 replicate number is now refused by Assign and by Technical Replicates, with nothing changed. Before, proteomics and RNA-seq designs could be saved with samples that had no replicate number.

@@ -681,10 +681,11 @@ trxSessionLoadRule <- function(imported, metadata, workflowData, paths) {
     if (unsaved || length(found$different)) "confirm" else "load"
 }
 
-#' A new folder for the files a load replaces; an earlier one is never written into.
+#' A new folder for the files a load replaces (or, with another `prefix`, for files set aside for another reason); an
+#' earlier one is never written into.
 #' @noRd
-newTrxSessionReplacedFolder <- function(source_dir) {
-    stem <- file.path(source_dir, paste0("replaced_by_session_load_", format(Sys.time(), "%Y%m%d_%H%M%S")))
+newTrxSessionReplacedFolder <- function(source_dir, prefix = "replaced_by_session_load_") {
+    stem <- file.path(source_dir, paste0(prefix, format(Sys.time(), "%Y%m%d_%H%M%S")))
     folder <- stem
     n <- 1L
     while (file.exists(folder)) {
@@ -731,12 +732,13 @@ omicsRdsReplacedFiles <- function(paths, omic_type, saved) {
 
 #' Move files into a new folder for replaced files; all or none.
 #' @param files `<area>/<relative path>`, named by the full path.
+#' @param prefix The new folder's name before its date and time.
 #' @return `list(folder, rollback)`.
 #' @noRd
-setAsideOmicsSessionFiles <- function(files, source_dir) {
+setAsideOmicsSessionFiles <- function(files, source_dir, prefix = "replaced_by_session_load_") {
     # A figure of the run folder is listed twice where that folder is also one of the session's: it moves once.
     files <- files[!duplicated(normalizePath(as.character(names(files)), winslash = "/", mustWork = FALSE))]
-    folder <- newTrxSessionReplacedFolder(source_dir)
+    folder <- newTrxSessionReplacedFolder(source_dir, prefix)
     moved <- character()
     rollback <- function() {
         for (path in moved) file.rename(file.path(folder, files[[path]]), path)
