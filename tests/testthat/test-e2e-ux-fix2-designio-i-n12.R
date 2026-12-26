@@ -122,12 +122,76 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
 # The project's own folder imported in a new window: the analysis runs. The `control` case does this without ever
 # loading the session; where the folder holds the same samples under other names, the statistics are the control's.
 .uxf_control <- new.env(parent = emptyenv())
+# Probe only: every table the two builds wrote, compared value by value, in the order the new build wrote them.
+.uxf_tables <- function(root) list.files(root, "[.](tsv|tab|csv|parquet|RDS|rds|ini|txt|json)$", recursive = TRUE)
+.uxf_read <- function(file) {
+  ext <- tolower(tools::file_ext(file))
+  x <- tryCatch(switch(ext, parquet = as.data.frame(arrow::read_parquet(file)), rds = readRDS(file),
+    csv = utils::read.csv(file, check.names = FALSE), ini = , txt = , json = data.frame(line = readLines(file, warn = FALSE)),
+    utils::read.delim(file, check.names = FALSE)), error = function(e) NULL)
+  if (isS4(x)) {
+    slots <- methods::slotNames(x)
+    tables <- Filter(function(n) is.data.frame(methods::slot(x, n)) || is.matrix(methods::slot(x, n)), slots)
+    return(stats::setNames(lapply(tables, function(n) as.data.frame(methods::slot(x, n))), paste0("@", tables)))
+  }
+  if (is.matrix(x)) x <- data.frame(row = rownames(x), x, check.names = FALSE)
+  if (is.data.frame(x)) list(" " = as.data.frame(x))
+}
+.uxf_compare <- function(label, before, root) {
+  now <- .uxf_tables(root)
+  then <- .uxf_tables(before)
+  now <- now[order(file.mtime(file.path(root, now)))]
+  cat("TRACE", label, "only v0.9.2 wrote:", paste(setdiff(then, now), collapse = " "), "\n")
+  cat("TRACE", label, "only this build wrote:", paste(setdiff(now, then), collapse = " "), "\n")
+  for (file in intersect(now, then)) {
+    if (identical(unname(tools::md5sum(file.path(before, file))), unname(tools::md5sum(file.path(root, file))))) next
+    a <- .uxf_read(file.path(before, file))
+    b <- .uxf_read(file.path(root, file))
+    if (is.null(a) || is.null(b)) {
+      cat("TRACE", label, file, "| differs, not a table\n")
+      next
+    }
+    for (part in intersect(names(a), names(b))) {
+      x <- a[[part]]
+      y <- b[[part]]
+      if (identical(x, y)) next
+      key <- names(x)[!vapply(x, is.double, logical(1))]
+      key <- intersect(key, names(y))
+      if (length(key) && nrow(x) && nrow(y)) {
+        x <- x[do.call(order, unname(lapply(x[key], as.character))), , drop = FALSE]
+        y <- y[do.call(order, unname(lapply(y[key], as.character))), , drop = FALSE]
+      }
+      columns <- intersect(names(x), names(y))
+      gaps <- character()
+      if (nrow(x) == nrow(y)) for (column in columns) {
+        u <- x[[column]]
+        v <- y[[column]]
+        if (is.numeric(u) && is.numeric(v)) {
+          gap <- suppressWarnings(max(abs(u - v), na.rm = TRUE))
+          if (is.finite(gap) && gap > 1e-8 || !identical(is.na(u), is.na(v))) gaps <- c(gaps, paste0(column, "=", signif(gap, 3)))
+        } else if (!identical(as.character(u), as.character(v))) gaps <- c(gaps, paste0(column, "(text)"))
+      }
+      if (nrow(x) == nrow(y) && !length(gaps) && setequal(names(x), names(y))) next
+      cat("TRACE", label, file, part, "| rows", nrow(x), "->", nrow(y), "| columns", ncol(x), "->", ncol(y),
+        "| only old:", paste(utils::head(setdiff(names(x), names(y)), 6), collapse = ","),
+        "| only new:", paste(utils::head(setdiff(names(y), names(x)), 6), collapse = ","),
+        "| differing:", length(gaps), paste(utils::head(gaps, 6), collapse = " "), "\n")
+    }
+  }
+}
 .uxf_import_own <- function(project, app, case) {
+  before <- tempfile("v092-tables-")
+  for (file in .uxf_tables(project$root)) {
+    dir.create(dirname(file.path(before, file)), recursive = TRUE, showWarnings = FALSE)
+    file.copy(file.path(project$root, file), file.path(before, file), copy.date = TRUE)
+  }
+  on.exit(.uxf_compare(app$label, before, project$root))
   .uxd_import(app, app$source_dir)
   .uxr_qc_norm(app, project$lane_id)
   .uxr_go_da(app)
   .uxr_run(app, .uxb_last)
   now <- .uxm_results(app, paste0("own", project$sessions))
+  .uxb_summary(project, app)
   old <- project$results[[.uxb_last]]
   seen <- if (case == "control") old else .uxf_control[[project$lane_id]]
   numbers <- c("log2FC", "raw_pvalue", "fdr_qvalue")
@@ -173,20 +237,14 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
       cat("UXB1", lane_id, case, "old app was", version, "\n")
       expect_true(any(grepl("^0[.]9[.]2.*has this change: FALSE", version)))
       if (case == "control") {
-        return(.uxb_session(project, function(app) expect_true(.uxf_import_own(project, app, case))))
+        return(.uxb_session(project, function(app) {
+          expect_true(.uxf_import_own(project, app, case))
+        }, old = nzchar(Sys.getenv("UXB1_OWN_OLD"))))
       }
       seen <- new.env(parent = emptyenv())
       .uxb_session(project, function(app) {
         before <- .uxf_folder(app)
         said <- .uxb_load(app)
-        if (case == "imported") {
-          cat("UXB1", app$label, "staging says in full:", said, "\n")
-          published <- .uxf_groups(.uxb_copy(project, app))
-          cat("UXB1", app$label, "published design equals fitted:", identical(published, project$fitted), "|",
-            paste(names(published), published, sep = "=", collapse = " "), "\n")
-          .uxb_check(project, app, .uxb_last)
-          skip("staging observed")
-        }
         if (!nzchar(differs)) {
           # the lasting notice comes only with a load that succeeded; the success message goes away by itself
           expect_false(grepl("Error loading session", said, fixed = TRUE))
