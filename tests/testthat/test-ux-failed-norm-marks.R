@@ -154,12 +154,18 @@ for (managed in c(FALSE, TRUE)) local({
             fixture$workflow$tab_status <- done
             seen$history <- unlist(fixture$manager$getHistory())
             seen$table <- getWorkflowStateReference(fixture$manager)$entity_id
-            click("run_normalization", norm_method = "no-such-method")(session)
+            seen$notes <- length(log$notes)
+            # An unknown method means "none" for proteins, so the second run is made to fail in the normaliser itself.
+            testthat::local_mocked_bindings(resolveProtLimmaNormalizer = function(name) function(...) stop("normfail boom"),
+                .package = "MultiScholaR")
+            click("run_normalization", norm_method = "cyclicloess")(session)
             session$flushReact()
         })))
         cat("NORMFAIL proteomics", managed, "history", paste(unlist(fixture$manager$getHistory()), collapse = ">"),
             "same table", identical(getWorkflowStateReference(fixture$manager)$entity_id, seen$table), "marks",
-            paste(unlist(shiny::isolate(fixture$workflow$tab_status)), collapse = ","), "\n", file = stderr())
+            paste(unlist(shiny::isolate(fixture$workflow$tab_status)), collapse = ","), "notes",
+            paste(utils::tail(log$notes, length(log$notes) - seen$notes), collapse = " | "), "\n", file = stderr())
+        expect_true(any(grepl("normfail boom", log$notes, fixed = TRUE)))
         expect_identical(unlist(fixture$manager$getHistory()), seen$history)
         expect_identical(getWorkflowStateReference(fixture$manager)$entity_id, seen$table)
         expect_identical(shiny::isolate(fixture$workflow$tab_status)[names(done)], done)
