@@ -1,0 +1,35 @@
+{
+  "requested_by": "ux fix2 session lane: the failed journeys after the repair and test corrections; synthetic data",
+  "label": "ux2n-app",
+  "package_commit": "54ac2b5e2f70209c10b9ad3a6da8d98d84d9c6af",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-d-e2e.R",
+    "test-ux-fix2-session-d-folder-e2e.R",
+    "test-ux-fix2-rds-load-e2e.R",
+    "test-e2e-ux-fix2-session-newdata-dia.R",
+    "test-ux-fix2-session-prot-e2e.R",
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-e2e-ux-fix2-designio-b-reload.R",
+    "test-e2e-ux-fix2-designio-b.R",
+    "test-e2e-ux-fix2-design-dates.R",
+    "test-ux-fix-trx-session-e2e.R"
+  ],
+  "shards": 10,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
