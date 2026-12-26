@@ -53,3 +53,43 @@ test_that("the background worker takes the imported table for that filter, and o
     expect_error(assertWorkflowActionInputSelected("precursor_rollup", manager, imported),
         class = "workflow_execution_stale")
 })
+
+# The tab itself: what was made with the replaced steps is set aside, as after an Undo.
+test_that("a late Q-value filter marks the later steps as to do again and tells their pages", {
+    for (route in c("DIA", "DIA_LIMPA")) {
+        workflow <- g132bFixture(route)
+        g132bRollup(workflow)
+        manager <- workflow$state_manager
+        suppressMessages(manager$saveState("normalized", manager$getState("raw_data_s4"), list(), "g132b normalised"))
+        done <- list(setup_import = "complete", design_matrix = "complete", quality_control = "complete",
+            normalization = "complete", differential_expression = "complete", enrichment_analysis = "complete",
+            session_summary = "complete")
+        bus <- do.call(shiny::reactiveValues, c(as.list(workflow), list(tab_status = done)))
+        testthat::local_mocked_bindings(updatePeptideQvalueOutputs = function(...) invisible(NULL))
+        shiny::testServer(mod_prot_qc_peptide_qvalue_server,
+            args = list(workflow_data = bus, omic_type = "proteomics", experiment_label = "g132b"), {
+                suppressMessages(session$setInputs(apply_qvalue_filter = 1L))
+            })
+        expect_identical(g132bHistory(workflow), c("raw_data_s4", "qvalue_filtered"), info = route)
+        expect_identical(unlist(shiny::isolate(bus$tab_status)), c(setup_import = "complete",
+            design_matrix = "complete", quality_control = "pending", normalization = "disabled",
+            differential_expression = "disabled", enrichment_analysis = "disabled", session_summary = "disabled"),
+            info = route)
+        expect_identical(shiny::isolate(bus$analysis_undone$steps), c("normalization", "differential_expression",
+            "enrichment_analysis", "session_summary"), info = route)
+    }
+})
+
+test_that("a Q-value filter applied in its own place leaves the step marks as they are", {
+    workflow <- g132bFixture("DIA")
+    done <- list(quality_control = "pending", normalization = "disabled")
+    bus <- do.call(shiny::reactiveValues, c(as.list(workflow), list(tab_status = done)))
+    testthat::local_mocked_bindings(updatePeptideQvalueOutputs = function(...) invisible(NULL))
+    shiny::testServer(mod_prot_qc_peptide_qvalue_server,
+        args = list(workflow_data = bus, omic_type = "proteomics", experiment_label = "g132b"), {
+            suppressMessages(session$setInputs(apply_qvalue_filter = 1L))
+        })
+    expect_identical(g132bHistory(workflow), c("raw_data_s4", "qvalue_filtered"))
+    expect_identical(shiny::isolate(bus$tab_status), done)
+    expect_null(shiny::isolate(bus$analysis_undone))
+})

@@ -108,6 +108,12 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             workflow_data$state_manager$current_state <- session_data$r6_current_state_name
           }
 
+          # G1-06: a project of an earlier version whose normalised table was made from an undone table.
+          stale <- discardDIAStaleNormalisation(workflow_data$state_manager,
+            (if (inherits(workflow_data$state_manager, "DIAStateAdapter"))
+              workflow_data$state_manager$.context$native_extra_references$normalization_input_reference) %||%
+              session_data$normalization_input_reference)
+
           cat("*** LOAD DA: R6 state manager completely restored ***\n")
           cat(sprintf("*** LOAD DA: Restored %d states ***\n", if (owned_generation)
             length(workflow_data$state_manager$.context$snapshot$states) else length(r6_complete_states)))
@@ -292,7 +298,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # KIT-306 (AUDIT-KIT-306 F04 a): while a failed RUV covariates request stands the statuses stay as it left them.
           if (!protNormRuvFailed(workflow_data)) {
             updated_status <- workflow_data$tab_status
-            updated_status$normalization <- "complete"
+            updated_status$normalization <- if (is.null(stale)) "complete" else "pending"
             updated_status$differential_expression <- "pending"
             workflow_data$tab_status <- updated_status
           }
@@ -332,8 +338,25 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             workflow_data$da_analysis_results_list <- NULL
           }
           setDaRunState(da_data, "refusal", NULL)
+          if (!is.null(stale)) {
+            da_data$da_results_list <- NULL
+            workflow_data$da_analysis_results_list <- NULL
+            integration <- experiment_paths$integration_dir %||%
+              if (!is.null(experiment_paths$base_dir)) file.path(experiment_paths$base_dir, "integration")
+            tryCatch(removeOmicIntegrationInput(integration, "proteomics"), error = function(e) {
+              shiny::showNotification(cli::ansi_strip(conditionMessage(e)), type = "warning", duration = NULL)
+            })
+            da_data$current_s4_object <- NULL
+            da_data$analysis_complete <- FALSE
+          }
           workflow_data$state_update_trigger <- Sys.time()
         })
+
+        if (!is.null(stale)) {
+          logger::log_warn(stale)
+          shiny::showNotification(stale, type = "warning", duration = NULL)
+          return(invisible(NULL))
+        }
 
         # Create summary message
         summary_msg <- sprintf(

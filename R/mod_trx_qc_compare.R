@@ -104,6 +104,7 @@ mod_trx_qc_compare_ui <- function(id) {
 mod_trx_qc_compare_server <- function(id, workflow_data, omic_type, experiment_label) {
     shiny::moduleServer(id, function(input, output, session) {
         shown <- shiny::reactiveVal(NULL)
+        dropOmicQcOnRestart(workflow_data, output, "compare", list(shown)) # G3-01, G1-07
         output$step_choice <- shiny::renderUI({
             workflow_data$state_update_trigger # a head change made in another tab
             manager <- workflow_data$state_manager

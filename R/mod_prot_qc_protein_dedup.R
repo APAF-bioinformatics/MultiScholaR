@@ -154,7 +154,7 @@ runProteinDuplicateRemovalApplyObserver <- function(workflowData,
   }, error = function(e) {
     errorMessage <- paste("Error removing duplicate proteins:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("duplicate_removal_working")
 
     list(
@@ -229,6 +229,7 @@ mod_prot_qc_protein_dedup_server <- function(id, workflow_data, experiment_paths
     
     duplicate_removal_plot <- shiny::reactiveVal(NULL)
     duplicate_removal_plot_identity <- shiny::reactiveVal("Duplicate protein removal summary")
+    dropOmicQcOnRestart(workflow_data, output, "protein_qc-duplicate_removal", list(duplicate_removal_plot), "duplicate_removal_results") # G3-01, G1-07
     duplicate_removal_plot_value <- duplicate_removal_plot
 
     # KIT-015: the managed worker when the session carries a managed application (KIT-008 pattern), else the

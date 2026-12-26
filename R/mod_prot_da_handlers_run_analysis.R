@@ -51,6 +51,14 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     withDIAStateScope(getDIAActiveManager(), function() {
     cat("=== STARTING DIFFERENTIAL EXPRESSION ANALYSIS ===\n")
 
+    # A press while a step runs says so before anything is said about the data.
+    busy <- shiny::isolate(workflowDaBusyText(workflowSessionRunningStep(session)))
+    if (!is.null(busy)) {
+      logger::log_warn(paste("A differential analysis was refused while a step was running:", busy))
+      shiny::showNotification(busy, id = "da_refused", type = "warning", duration = NULL)
+      return(invisible(NULL))
+    }
+
     empty <- protDaNoSamplesText(workflow_data$state_manager)
     if (!is.null(empty)) {
       logger::log_warn(paste("A differential analysis was refused:", empty))

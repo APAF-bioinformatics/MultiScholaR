@@ -529,7 +529,7 @@ test_that("the page holds every step button from its click", {
     expect_identical(free[grepl(pattern, free)], character())
 })
 
-test_that("the notice of a waiting step that did not run stays when no step runs", {
+test_that("the notice of a waiting step that did not run stays until a later step has run", {
     held <- new.env(parent = emptyenv())
     held$shown <- list()
     held$removed <- character()
@@ -539,6 +539,7 @@ test_that("the notice of a waiting step that did not run stays when no step runs
     testthat::local_mocked_bindings(workflowSessionApplication = function(session) TRUE,
         installWorkflowManagedStep = function(session, input, workflow_data, operation, publication, ui, ...) {
             held$failed <- ui$failed
+            held$delivered <- ui$delivered
             # The real step, so that the observer that takes refusals away is the page's own; only its run is faked.
             step <- real(session, input, workflow_data, operation, publication = publication, ui = ui, ...)
             fake <- list2env(as.list(step), parent = emptyenv())
@@ -562,6 +563,16 @@ test_that("the notice of a waiting step that did not run stays when no step runs
         dropped <- Filter(function(note) identical(note[[1L]], workflowDroppedText()), held$shown)
         expect_length(dropped, 1L)
         expect_false(dropped[[1L]][[2L]] %in% held$removed)
+        # A picture drawn afterwards is not the step pressed again: the notice stays.
+        held$runner$run(workflowPictureActions(action("lipid_final_pca")))
+        held$active <- NULL
+        held$delivered()
+        expect_false(dropped[[1L]][[2L]] %in% held$removed)
+        # Pressed again, and the step has run: the notice goes.
+        held$runner$run(action("lipid_log2"))
+        held$active <- NULL
+        held$delivered()
+        expect_true(dropped[[1L]][[2L]] %in% held$removed)
     })
 })
 
@@ -709,4 +720,29 @@ test_that("two clicks or two Enter presses give one action, and the next button 
         settle()
         expect_identical(c(count(pair[1L]), count(pair[2L])) - before, c(1L, 1L), label = paste(pair, collapse = " then "))
     }
+})
+
+test_that("proteomics Run Differential Analysis during a step says so before it looks at the data", {
+    notices <- character()
+    looked <- 0L
+    testthat::local_mocked_bindings(showNotification = function(ui, ...) notices <<- c(notices, ui),
+        removeNotification = function(...) NULL, .package = "shiny")
+    testthat::local_mocked_bindings(installWorkflowManagedStep = function(...) list(active = function() NULL),
+        workflowSessionApplication = function(session) TRUE, getDIAActiveManager = function() NULL,
+        withDIAStateScope = function(manager, operation) operation(),
+        protDaNoSamplesText = function(...) {
+            looked <<- looked + 1L
+            "No samples are left."
+        })
+    workflow_data <- shiny::reactiveValues(state_manager = list())
+    server <- function(input, output, session) {
+        runningStep(session)
+        session$userData$workflow_omics_actions <- list(proteomics = list())
+        da_server_run_analysis_handler(input, output, session, session$ns, shiny::reactiveValues(), workflow_data, list())
+    }
+    utils::capture.output(shiny::testServer(server, {
+        session$setInputs(run_da_analysis = 1)
+    }))
+    expect_identical(notices, workflowBusyTexts()$step)
+    expect_identical(looked, 0L)
 })

@@ -235,8 +235,10 @@ enrichmentGoTestable <- function(term2gene, background) {
 #'
 #' @param da_results S4 object containing differential expression results
 #' @param taxon_id NCBI taxonomy ID for the organism
-#' @param up_cutoff Log2 fold change cutoff for up-regulated proteins (default: 0)
-#' @param down_cutoff Log2 fold change cutoff for down-regulated proteins (default: 0)
+#' @param up_cutoff Log2 fold change cutoff for up-regulated proteins, 0 or positive (default: 0): the up list holds
+#'   `log2FC > up_cutoff`. A negative value is refused.
+#' @param down_cutoff Log2 fold change cutoff for down-regulated proteins, 0 or positive (default: 0): the down list
+#'   holds `log2FC < -down_cutoff`. A negative value is refused.
 #' @param q_cutoff Cutoff for the differential-abundance q-value that forms the lists and for the term's significance
 #'   value (default: 0.05)
 #' @param pathway_dir Directory for saving pathway results
@@ -302,6 +304,8 @@ processEnrichments <- function(da_results,
                                coverage_strain_hint = TRUE) {
 
   message("--- RUNNING processEnrichments VERSION [Timestamp: ", Sys.time(), "] ---")
+
+  checkEnrichmentCutoffs(up_cutoff, down_cutoff) # G1-18
 
   # KIT-325 (VAL-714): the column that decided significance in the DA tables (Storey's q-value for a table with no record)
   significance_column <- daEnrichmentColumn(da_results@da_data)

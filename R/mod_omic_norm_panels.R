@@ -1427,9 +1427,13 @@ omicNormPlotAestheticsGetter <- function(input) {
 #' `<sanitised assay>_<stagePrefix>_<plotType>.png` in `experimentPaths[[qcDirKey]]`.
 #' @param sanitizeAssayNameFn The file stem of an assay name (trx: `trx`, its `norm$image_stem`).
 #' @param qcDirKey The QC directory's key in `experimentPaths`.
+#' @param normalisedFn Whether the project holds a normalised table (a reopened project that was undone does not).
 #' @noRd
 omicNormQcImageRenderer <- function(normData, experimentPaths,
-    sanitizeAssayNameFn = function(assayName) gsub("[^A-Za-z0-9]", "_", tolower(assayName)), qcDirKey, noRuvNote = FALSE, ruvPendingFn = function() FALSE) {
+    sanitizeAssayNameFn = function(assayName) gsub("[^A-Za-z0-9]", "_", tolower(assayName)), qcDirKey, noRuvNote = FALSE, ruvPendingFn = function() FALSE, normalisedFn = function() TRUE) {
+    # No image: width and height stay in the answer, so that the browser takes away only the old `src` (with all
+    # three leaving at once, shiny's image binding can skip `src` and the old picture stays on screen).
+    noImage <- function(alt) list(src = "", width = "100%", height = "auto", alt = alt)
     function(assaySlot, plotType, stagePrefix) {
         # Bind this output's own spec now: the registrars call this in a loop (F105-01).
         force(assaySlot)
@@ -1438,15 +1442,19 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
         shiny::renderImage({
             normData$plot_refresh_trigger
             assay_names <- normData$assay_names
-            if (is.null(assay_names) || length(assay_names) < assaySlot) return(list(src = "", alt = "Assay not detected yet"))
+            if (is.null(assay_names) || length(assay_names) < assaySlot) return(noImage("Assay not detected yet"))
             assay_name <- assay_names[[assaySlot]]
             # KIT-120: an empty stem gives `<stagePrefix>_<plotType>.png` (`norm$image_stemless`).
             stem <- sanitizeAssayNameFn(assay_name)
             filename <- paste0(if (nzchar(stem)) paste0(stem, "_"), stagePrefix, "_", plotType, ".png")
             qc_dir <- experimentPaths[[qcDirKey]]
-            if (is.null(qc_dir)) return(list(src = "", alt = "QC directory not configured"))
+            if (is.null(qc_dir)) return(noImage("QC directory not configured"))
             img_path <- file.path(qc_dir, filename)
-            if (!file.exists(img_path)) {
+            # A file the earlier analysis left in the folder is not this one's figure.
+            earlier <- file.exists(img_path) && (identical(omicNormFigureStamp(img_path), normData$stale_figures[[filename]]) ||
+                (!identical(unname(stagePrefix), "pre_norm") && !startsWith(stagePrefix, "raw") &&
+                    !isTRUE(normData$normalization_complete) && !isTRUE(normalisedFn())))
+            if (!file.exists(img_path) || earlier) {
                 # KIT-344 (M1): before the run the plot is to come; after it, a RUV stage that was not run (Skip RUV keeps the normalised object as the corrected one) is not produced
                 # for the route, and any other missing plot failed to draw. The app's styles turn each alt into a plain note.
                 # Proteomics keeps the two objects under `normalized_protein_obj` and `ruv_normalized_obj`.
@@ -1455,19 +1463,33 @@ omicNormQcImageRenderer <- function(normData, experimentPaths,
                 # Proteomics (`noRuvNote`): the RUV view is decided from the run, not from the objects' identity. While the chosen RUV
                 # step is still to be done it says when the view appears; after a skipped or declared-none RUV it says there is none.
                 if (noRuvNote && grepl("^ruv", stagePrefix) && isTRUE(normData$normalization_complete)) {
-                    if (isTRUE(ruvPendingFn())) return(list(src = "", alt = "Appears after you press 'Compute RUV-III Covariates'."))
-                    if (isTRUE(normData$ruv_optimization_result$ruv_skipped)) return(list(src = "", alt = "No RUV in this run, so there is no RUV view."))
+                    if (isTRUE(ruvPendingFn())) return(noImage("Appears after you press 'Compute RUV-III Covariates'."))
+                    if (isTRUE(normData$ruv_optimization_result$ruv_skipped)) return(noImage("No RUV in this run, so there is no RUV view."))
                 }
                 reason <- if (!isTRUE(normData$normalization_complete)) "Plot not generated yet:"
                     else if (grepl("^ruv", stagePrefix) && !is.null(post) && identical(ruv, post)) "Plot not produced for this route:"
                     else "Plot could not be drawn:"
                 # Proteomics (`noRuvNote`): a skipped RUV is the user's choice, said so, without the file name.
-                if (noRuvNote && identical(reason, "Plot not produced for this route:")) return(list(src = "", alt = "No RUV in this run, so there is no RUV view."))
-                return(list(src = "", alt = paste(reason, filename)))
+                if (noRuvNote && identical(reason, "Plot not produced for this route:")) return(noImage("No RUV in this run, so there is no RUV view."))
+                return(noImage(paste(reason, filename)))
             }
             list(src = img_path, contentType = "image/png", width = "100%", height = "auto", alt = paste(plotType, "-", assay_name))
         }, deleteFile = FALSE)
     }
+}
+
+#' What tells one writing of a figure file from another.
+#' @noRd
+omicNormFigureStamp <- function(path) {
+    info <- file.info(path, extra_cols = FALSE)
+    paste(format(as.numeric(info$mtime), digits = 17), info$size)
+}
+
+#' The figure files now in a QC directory, by name: what `omicNormQcImageRenderer` no longer shows until written again.
+#' @noRd
+omicNormFigureStamps <- function(directory) {
+    files <- if (is.null(directory)) character() else list.files(directory, pattern = "[.]png$", full.names = TRUE)
+    stats::setNames(lapply(files, omicNormFigureStamp), basename(files))
 }
 
 #' The stage grid's image slots `<kind>_<post_filter|post_norm|ruv_corrected>_assay<n>`, for `assaySlots` assays, each the
