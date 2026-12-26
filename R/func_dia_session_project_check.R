@@ -135,7 +135,9 @@ assertDIASessionDesignCurrent <- function(view, sourceDir, openHere = FALSE) {
         if (differs("contrasts") && !diaNativeHoldsSessionComparisons(view, sourceDir) ||
             # saved without comparisons, and the project has some since
             is.null(recorded$contrasts) && !length(view$contrasts_tbl$contrasts) &&
-                diaProjectHoldsComparisons(sourceDir)) "list of comparisons")
+                diaProjectHoldsComparisons(sourceDir) ||
+            # in the window that exported: every comparison removed since (elsewhere a missing file is written)
+            openHere && !is.null(recorded$contrasts) && is.null(current$contrasts)) "list of comparisons")
     if (length(changed)) {
         elsewhere <- !is.null(recorded$project) &&
             !identical(recorded$project, normalizePath(sourceDir, winslash = "/", mustWork = FALSE))

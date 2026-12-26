@@ -188,3 +188,11 @@ test_that("an earlier version's .rds without comparisons sets the project's list
     expect_identical(readLines(file.path(kept, "contrast_strings.tab")), "grouptreated-groupcontrol")
     expect_match(paste(attr(loaded, "note")), "so every pair of groups is compared", fixed = TRUE)
 })
+
+test_that("in the window that exported, comparisons all removed since refuse the load; elsewhere they are written", {
+    folder <- withr::local_tempdir()
+    view <- list(design_matrix = data.frame(Run = "r1", group = "a"),
+        contrasts_tbl = data.frame(contrasts = "groupa-groupb"), project_inputs = list(contrasts = "held"))
+    expect_true(assertDIASessionDesignCurrent(view, folder))
+    expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE), "analysis can go on", fixed = TRUE)
+})
