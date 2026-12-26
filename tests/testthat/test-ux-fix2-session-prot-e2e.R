@@ -188,11 +188,12 @@ library(testthat)
       ran <- e2e_read_until(stats, function(text) grepl("Fold-change cutoff: 0.50", text, fixed = TRUE) &&
         !grepl("differs from the cutoff", text, fixed = TRUE), timeout = 240000L)
       expect_false(grepl("differs from the cutoff", ran, fixed = TRUE), info = ran)
-      # the same run's results with the box at 0: other results are marked
-      e2e_set_input_and_idle(second, da("treat_lfc_cutoff"), 0, timeout = 60000L)
-      unmarked <- e2e_read_until(stats, "Fold-change cutoff: 0.00")
+      # The same run's results with the box at 10: other results are marked. (At 0 and 0.5 the same ones are: every
+      # significant protein of this data changes by more than 0.5.)
+      e2e_set_input_and_idle(second, da("treat_lfc_cutoff"), 10, timeout = 60000L)
+      unmarked <- e2e_read_until(stats, "Fold-change cutoff: 10.00")
       expect_false(identical(marked(ran), marked(unmarked)), info = paste(ran, unmarked, sep = "\n---\n"))
-      cat("\n---- ", lane_id, " marked at 0.5 and at 0 ----\n", ran, "\n---\n", unmarked, "\n", sep = "")
+      cat("\n---- ", lane_id, " marked at 0.5 and at 10 ----\n", ran, "\n---\n", unmarked, "\n", sep = "")
     } else {
       # The app can be idle before the run has rewritten its tables: wait for the change, then for the run to end.
       e2e_read_until(function() .uxp_da_tables(paths), function(x) !identical(x[names(tables)], tables), timeout = 240000L)
