@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux fix2 session lane: load then late Q-value filter, DIA and limpa; synthetic data",
+  "label": "ux2t-app",
+  "package_commit": "8a50b8c0d81bf08d83a479eb584f780d396162fb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-late-filter-load-e2e.R",
+    "test-e2e-ux-fix2-designio-i-n12.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
