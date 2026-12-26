@@ -28,8 +28,8 @@ disconnectNoticeText <- function() {
 #' the server's next idle ends the hold, but not before 500 ms after the click (the second click of a double click), so
 #' that a step started right afterwards does not keep this button held. A step that runs on a worker leaves the server
 #' idle between its polls: the server says when such a step starts and ends (`msr-step`), and a button stays held while
-#' a step that started after its click is running. A step never reported as ended lets the button go after two minutes
-#' without any work of the server. Steps that run in the application's own
+#' a step that started after its click is running, however long it runs; only a lost or regained connection lets it go
+#' before the step is reported ended (finished, failed, stopped or its worker gone). Steps that run in the application's own
 #' process answer the second click only after the first has finished, so the server cannot refuse it there. The button's own
 #' `disabled` state, which the server sets, is not touched; the hold also ends on a lost or regained connection.
 #' @noRd
@@ -64,7 +64,7 @@ pressGuardScript <- function() {
     "    entry.timer = setInterval(function() {",
     "      if (document.documentElement.classList.contains('shiny-busy')) { entry.worked = true; quiet = 0; return; }",
     "      quiet += 100;",
-    "      if (working(entry)) { if (quiet >= 120000) release(entry); return; }",
+    "      if (working(entry)) return;",
     "      if ((entry.worked && quiet >= 400) || quiet >= 1500) release(entry);",
     "    }, 100);",
     "    held.push(entry);",
