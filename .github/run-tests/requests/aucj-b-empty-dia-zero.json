@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the joined saved-session version 8bf050beb; synthetic data",
+  "label": "aucj-b-empty-dia-zero",
+  "package_commit": "20168ea4105b82b18da9ded30407decc56ff743c",
+  "tests": [
+    "test-zzjb-empty-dia-zero.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
