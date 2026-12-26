@@ -1,0 +1,17 @@
+{
+  "requested_by": "Audit of the reopened export, 49ff03417; synthetic data",
+  "label": "aucj-rb-look-lfq-stag",
+  "package_commit": "5befb9616537715541b659415f50b96ba06b055f",
+  "tests": [
+    "test-zzrb-look-lfq.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
