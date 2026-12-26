@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the joined saved-session version 8bf050beb, the same probe on staging; synthetic data",
+  "label": "aucj-t-page-staging",
+  "package_commit": "8f61d6f2ef2d8f2467823a79ac84560ab77117e0",
+  "tests": [
+    "test-zzjt-page.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
