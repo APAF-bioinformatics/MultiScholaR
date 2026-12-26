@@ -43,7 +43,7 @@ uxpOpen <- function(paths, archive, replace = FALSE, held = WorkflowState$new(au
 }
 
 uxpTree <- function(paths) {
-    folders <- unique(unlist(paths[c("source_dir", "protein_qc_dir")]))
+    folders <- unique(unlist(paths[intersect(c("source_dir", "protein_qc_dir", "results_summary_dir"), names(paths))]))
     files <- unlist(lapply(folders, list.files, recursive = TRUE, all.files = TRUE, full.names = TRUE))
     files <- files[!grepl("[.]dia-native|[.]workflow", files)]
     stats::setNames(unname(tools::md5sum(files)), files)
@@ -85,6 +85,7 @@ test_that("a project reopens its own session after it has normalised again, aski
     asked <- uxpOpen(fixture$paths, archive)
     expect_identical(asked$status, "asked")
     expect_match(asked$message, "moves those files into a folder named replaced_by_session_load", fixed = TRUE)
+    expect_match(asked$message, "come from a later analysis", fixed = TRUE)
     expect_identical(uxpTree(fixture$paths), before)
     loaded <- uxpOpen(fixture$paths, archive, replace = TRUE)
     expect_identical(loaded$status, "loaded", info = loaded$message)
@@ -102,8 +103,37 @@ test_that("a session file without an identity is its project's own by its result
     figure <- file.path(fixture$paths$protein_qc_dir, "proteomics_composite_QC_figure.png")
     writeLines("a figure made after the export", figure)
     Sys.setFileTime(figure, Sys.time() + 3600)
+    loaded <- uxpOpen(fixture$paths, uxpHeld(fixture))
+    expect_identical(loaded$status, "loaded", info = loaded$message)
+    expect_identical(readLines(figure), "a figure made after the export")
+})
+
+test_that("files that only add to the newest session ask nothing and stay; a table it does not hold is asked about", {
+    uxfShiny()
+    fixture <- uxpExported()
+    summary_dir <- fixture$paths$results_summary_dir <- file.path(fixture$root, "results_summary", "proteomics")
+    fixture$paths$da_output_dir <- file.path(fixture$root, "results", "proteomics", "da_proteins")
+    added <- c(file.path(summary_dir, "Publication_tables", "copied.tsv"),
+        file.path(summary_dir, "report.docx"), file.path(fixture$paths$protein_qc_dir, "a_later_figure.png"))
+    for (path in added) {
+        dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+        writeLines("added after the session was saved", path)
+        Sys.setFileTime(path, Sys.time() + 3600)
+    }
+    before <- uxpTree(fixture$paths)
+    loaded <- uxpOpen(fixture$paths, uxpHeld(fixture))
+    expect_identical(loaded$status, "loaded", info = loaded$message)
+    expect_true(all(file.exists(added)))
+    expect_identical(uxpTree(fixture$paths)[names(before)], before)
+    expect_length(list.files(fixture$paths$source_dir, "^replaced_by_session_load"), 0L)
+    later <- file.path(fixture$paths$da_output_dir, "a_later_comparison.tsv")
+    dir.create(dirname(later), recursive = TRUE, showWarnings = FALSE)
+    writeLines("protein\tq", later)
+    Sys.setFileTime(later, Sys.time() + 3600)
     asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
     expect_identical(asked$status, "asked", info = asked$message)
+    expect_match(asked$message, "come from a later analysis", fixed = TRUE)
+    expect_match(asked$message, "where they are kept", fixed = TRUE)
 })
 
 test_that("a session loads into an empty project, which then holds its identity", {

@@ -86,6 +86,9 @@ library(testthat)
     run_da(first)
     e2e_run_prot_summary_report(first, lane = lane, project_base_dir = base, experiment_label = case_id,
       case_id = paste0(case_id, "-report"), description = "VAL-1254 session journey", timeout = 240000L)
+    # a copy and a report made after the newest session only add to it
+    for (action in c("copy_publication", "generate_report")) e2e_click_summary_action(first, "proteomics", action)
+    e2e_wait_for_idle(first, timeout = 600000L)
     tables
   }), finally = e2e_stop_driver(first))
   expect_gt(length(tables), 0L)
@@ -102,6 +105,8 @@ library(testthat)
     question <- as.character(second$get_js(
       "Array.from(document.querySelectorAll('.modal-body,.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"))
     cat("\n---- ", lane_id, " after Load ----\n", question, "\n")
+    # its own newest session: no question about files, nothing moved
+    expect_false(grepl("replaced_by_session_load|Load it\\?", question), info = question)
     second$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
       jsonlite::toJSON(da("confirm_replace_session"), auto_unbox = TRUE)))
     .uxp_wait_note(second, "Next: press 'Run DA Analysis'.")
@@ -111,6 +116,26 @@ library(testthat)
     again <- .uxp_da_tables(paths)
     cat("\n---- files set aside ----\n", list.files(paths$source_dir, "^replaced_by_session_load_"), "\n")
     expect_identical(again[names(tables)], tables)
+    expect_length(list.files(paths$source_dir, "^replaced_by_session_load_"), 0L)
+    # A later analysis that differs (another fold-change cutoff), not saved by the Summary: loading asks and says so.
+    e2e_set_input_and_idle(second, da("treat_lfc_cutoff"), 0.5, timeout = 60000L)
+    e2e_click_da_run(second, "proteomics")
+    e2e_click_optional_input_id(second, da("acknowledge_qvalue_warning"), timeout = 240000L)
+    e2e_wait_for_idle(second, timeout = 600000L)
+    later <- .uxp_da_tables(paths)
+    expect_false(identical(later[names(tables)], tables))
+    e2e_click_da_load_session(second, "proteomics")
+    modal <- function() as.character(second$get_js(
+      "Array.from(document.querySelectorAll('.modal-body')).map(function(e){return e.innerText;}).join(' | ')"))
+    until <- Sys.time() + 240
+    while (!grepl("replaced_by_session_load", modal()) && Sys.time() < until) {
+      second$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
+        jsonlite::toJSON(da("confirm_load_session"), auto_unbox = TRUE)))
+      Sys.sleep(3)
+    }
+    cat("\n---- ", lane_id, " after a later analysis ----\n", modal(), "\n")
+    expect_match(modal(), "come from a later analysis", fixed = TRUE)
+    expect_identical(.uxp_da_tables(paths), later)
   })
 }
 
