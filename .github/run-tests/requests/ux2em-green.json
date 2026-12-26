@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux fix2 session lane: emptied project takes its session, journey and affected tests; synthetic data",
+  "label": "ux2em-green",
+  "package_commit": "b8372e35b68b92ef22e7b2fd430976e25b7b56cd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-refresh.R",
+    "test-ux-fix2-session-nocontrasts.R",
+    "test-ux-fix2-session-nocontrasts-omics.R",
+    "test-ux-fix2-design-folder.R",
+    "test-ux-fix2-session-audit.R",
+    "test-ux-fix2-session-c.R",
+    "test-ux-fix2-session-prot.R",
+    "test-ux-fix2-session-undo.R",
+    "test-workflow-native-session.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
