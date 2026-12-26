@@ -555,6 +555,11 @@ run_case <- function() {
       part <- strsplit(argument, "-", fixed = TRUE)[[1L]]; A <- part[[2L]]; B <- part[[3L]]; how <- if (omic == "metabolomics") "skip" else "apply"
       marks <- function(label) note(paste(label, "STEPS"), js(x, "Array.from(document.querySelectorAll('[class*=step]')).filter(function(e){return e.checkVisibility()&&(e.innerText||'').trim().length<30;}).map(function(e){return (e.innerText||'').trim()+'='+e.className;}).slice(0,30).join(' ; ')"))
       snap <- function(label, y = x) { probe(y, label); report_link(y, label); boxes(y, label); tree(y, label); go(y, tabs$summary); note(paste(label, "copy status"), text_of(y, id("summary", "copy_status"))); shot(y, paste0(label, "-summary-page"), label) }
+      yes <- function(label) for (i in 1:3) {
+        open <- strsplit(open_buttons(x) %||% "", "|", fixed = TRUE)[[1L]]; if (!length(open)) break
+        note(paste(label, "window", i), open); chosen <- grep("cancel|keep|close|dismiss|go back|~$", open, ignore.case = TRUE, value = TRUE, invert = TRUE); if (!length(chosen)) break
+        press(x, sub("~.*", "", chosen[[1L]]), paste(label, "answer:", sub(".*~", "", chosen[[1L]])), 900)
+      }
       choose <- function(y, code) {
         go(y, tabs$norm); if (omic != "transcriptomics" && !limpa) set(y, id("norm", "norm_method"), "none")
         if (code == "0") return(invisible())
@@ -586,8 +591,8 @@ run_case <- function() {
         step("reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "reset", 300) }); snap("after-reset"); marks("reset"); stale("reset"); step("da after reset", analyse(x, "after-reset"))
         run(x, A, "last"); rest(x, "last")
       } else {
-        step("load", load_session(x, "loaded")); press(x, id("da", "confirm_load_session"), "load it", 300); snap("loaded"); stale("loaded")
-        rest(x, "afterload"); step("load again", load_session(x, "loaded2")); press(x, id("da", "confirm_load_session"), "load it 2", 300); snap("loaded2")
+        step("load", load_session(x, "loaded")); yes("loaded"); snap("loaded"); stale("loaded")
+        rest(x, "afterload"); step("load again", load_session(x, "loaded2")); yes("loaded2"); snap("loaded2")
         run(x, B, "second", TRUE); stale("between"); rest(x, "second")
       }
     },
