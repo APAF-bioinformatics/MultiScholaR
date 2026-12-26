@@ -21,6 +21,7 @@ library(testthat)
   hit <- grep("Session file not made|\\[FAIL\\]|already running|CPDBG|ERROR", logs$message, value = TRUE)
   for (line in utils::tail(hit, 60L)) cat("\nCPLOG|", omic, label, "|", substr(line, 1L, 300L), "\n")
   notes <- tryCatch(driver$get_js("(window.__notes||[]).join(' ## ')"), error = function(e) conditionMessage(e))
+  cat("\nCPPRESS|", omic, label, "|", paste(tryCatch(driver$get_js("(window.__press||[]).join(' ; ')"), error = function(e) conditionMessage(e)), collapse = " "), "\n")
   cat("\nCPNOTES|", omic, label, "|", paste(notes, collapse = " "), "\n")
 }
 
@@ -42,6 +43,10 @@ library(testthat)
   driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
   withr::defer(e2e_stop_driver(driver), envir = envir)
   e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
+  driver$run_js(paste0("window.__press=[]; var P=function(s){window.__press.push(Math.round(performance.now())+' '+s);};",
+    "window.addEventListener('click',function(e){var b=e.target.closest('.action-button'); if(b&&/copy_to_publication|generate_report/.test(b.id)) P('click '+b.id.split('-').pop()+' held='+b.classList.contains('msr-pressed')+' disabled='+b.disabled+' busy='+document.documentElement.classList.contains('shiny-busy'));},true);",
+    "$(document).on('shiny:inputchanged',function(e){if(/copy_to_publication|generate_report/.test(e.name)) P('sent '+e.name.split('-').pop()+'='+e.value);});",
+    "var H={}; setInterval(function(){document.querySelectorAll('.action-button').forEach(function(b){if(!/copy_to_publication|generate_report/.test(b.id))return; var h=b.classList.contains('msr-pressed'); if(H[b.id]!==h){H[b.id]=h; P('hold '+b.id.split('-').pop()+'='+h);}});},100);"))
   driver$run_js(paste0("window.__notes=[]; new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){",
     "if(n.nodeType===1){var e=n.matches('.shiny-notification')?[n]:Array.from(n.querySelectorAll('.shiny-notification'));",
     "e.forEach(function(x){var at=Math.round(performance.now()); setTimeout(function(){window.__notes.push(at+' '+x.textContent.replace(/\\s+/g,' ').trim().slice(0,220));},200);});}});});})",
