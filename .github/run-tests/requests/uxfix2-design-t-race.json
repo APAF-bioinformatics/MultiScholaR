@@ -1,0 +1,39 @@
+{
+  "requested_by": "design lane: contrast race branch with the latest session tip, affected files and check",
+  "label": "uxfix2-design-t-race",
+  "package_commit": "9680a71ef004375f49cc70fce8a61d51b0e39d0f",
+  "base_commit": "8bf050beb6cd61b50017c89c9b35606f293c61cb",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-contrast-race.R",
+    "test-e2e-ux-fix2-contrast-race.R",
+    "test-e2e-ux-fix2-keep-choices.R",
+    "test-kit256-tech-rep-selection-cleared.R",
+    "test-kit392-select-runs-cleared.R",
+    "test-kit445-gui-defects.R",
+    "test-omic-design-module.R",
+    "test-kit247-design-resave.R",
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-kit-401-trx-technical-replicates-text.R",
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-e2e-ux-fix2-design-reopen.R": 200,
+    "test-e2e-ux-fix-model.R": 150
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

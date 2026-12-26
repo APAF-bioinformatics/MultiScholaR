@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane: the figure file again with a longer limit (two head timeouts; base also times out on some runners)",
+  "label": "uxfix2-design-s-kit266",
+  "package_commit": "25c020393ad3cd5aa42c5d8652c1b76c272f4564",
+  "base_commit": "8bf050beb6cd61b50017c89c9b35606f293c61cb",
+  "tools_ref": "",
+  "tests": [
+    "test-kit266-limpa-combined-qc-figure.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit266-limpa-combined-qc-figure.R": 90
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
