@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: lipid and LFQ design-input journeys, expected texts corrected; synthetic data",
+  "label": "ux2ro-lipid",
+  "package_commit": "ddcf62a7b34c7b3bd8bd6499d4cd34ec0c8a2b6d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix-designio.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
