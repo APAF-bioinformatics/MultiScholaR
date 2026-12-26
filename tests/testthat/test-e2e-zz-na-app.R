@@ -1,9 +1,9 @@
 # Probe (never merged), staging, in the browser, nothing patched: what a user can reach with missing replicate numbers.
 
 na_app_watch <- function(driver) driver$run_js(paste0(
-  "window.__notes = []; new MutationObserver(function(list){ list.forEach(function(m){ m.addedNodes.forEach(function(n){",
-  "var found = n.nodeType === 1 ? (n.matches('.shiny-notification') ? [n] : Array.from(n.querySelectorAll('.shiny-notification'))) : [];",
-  "found.forEach(function(e){ window.__notes.push(e.innerText); }); }); }); }).observe(document.body, {childList: true, subtree: true});"))
+  "window.__notes = []; new MutationObserver(function(){ document.querySelectorAll('.shiny-notification, .modal-content')",
+  ".forEach(function(e){ var t = e.innerText.trim(); if (t.length > 2 && window.__notes.indexOf(t) < 0) window.__notes.push(t); }); })",
+  ".observe(document.body, {childList: true, subtree: true, characterData: true});"))
 na_app_notes <- function(driver) {
   notes <- unlist(driver$get_js("var n = window.__notes || []; window.__notes = []; n;"))
   gsub("[[:space:]]+", " ", paste(notes, collapse = " || "))
@@ -66,13 +66,18 @@ test_that("probe: proteomics DIA, the KO group's Starting replicate number empti
     e2e_click_input_id(driver, builder("add_contrast"))
     na_say("prot design table before Save: ", na_app_text(driver, builder("data_table")))
     e2e_click_input_id(driver, builder("save_results"))
-    e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
+    Sys.sleep(30)
+    e2e_wait_for_idle(driver, timeout = 180000L)
     na_say("prot Save notices: ", na_app_notes(driver))
+    status <- tryCatch(e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 5000L),
+      error = function(e) conditionMessage(e))
+    na_say("prot design step after Save: ", if (is.character(status)) status else "complete")
     na_say("prot design table after Save: ", na_app_text(driver, builder("data_table")))
     saved <- list.files(project_root, pattern = "^design_matrix[.]tab$", recursive = TRUE, full.names = TRUE)
     for (file in saved) na_say("prot file ", basename(dirname(file)), "/design_matrix.tab: ",
       paste(gsub("\t", " ", readLines(file)), collapse = " ; "))
 
+    if (is.character(status)) return(invisible())
     qc <- function(input) e2e_input_id("proteomics", "qc", input)
     e2e_switch_workflow_tab(driver, "proteomics", "quality_control")
     e2e_wait_for_selector(driver, "prot-tab-qc", timeout = 120000L)
@@ -187,7 +192,10 @@ test_that("probe: transcriptomics, Import Existing Design with the Sera numbers 
     driver <- second$driver
     e2e_click_input_id(driver, step("design", "show_import_modal"))
     Sys.sleep(2)
-    e2e_set_input_and_idle(driver, step("design", "import_dir"), case$path)
+    typed <- tryCatch(e2e_set_input_and_idle(driver, step("design", "import_dir_typed"), case$path), error = function(e) NULL)
+    set <- tryCatch(e2e_set_input_and_idle(driver, step("design", "import_dir"), case$path), error = function(e) NULL)
+    na_say("trx ", case$name, ": path box set ", !is.null(typed), ", chooser set ", !is.null(set), "; dialog: ",
+      substr(gsub("[[:space:]]+", " ", driver$get_js("(document.querySelector('.modal-content') || {innerText: ''}).innerText")), 1, 600))
     na_app_notes(driver)
     e2e_click_input_id(driver, step("design", "confirm_import"))
     Sys.sleep(20)
