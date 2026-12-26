@@ -103,8 +103,8 @@ test_that("a session file without an identity is its project's own by its result
     figure <- file.path(fixture$paths$protein_qc_dir, "proteomics_composite_QC_figure.png")
     writeLines("a figure made after the export", figure)
     Sys.setFileTime(figure, Sys.time() + 3600)
-    loaded <- uxpOpen(fixture$paths, uxpHeld(fixture))
-    expect_identical(loaded$status, "loaded", info = loaded$message)
+    asked <- uxpOpen(fixture$paths, uxpHeld(fixture))
+    expect_identical(asked$status, "asked", info = asked$message)
     expect_identical(readLines(figure), "a figure made after the export")
 })
 

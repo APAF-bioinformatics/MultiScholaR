@@ -37,7 +37,7 @@ for (file in c("test-ux-fix-export.R", "test-ux-fix-export-audit.R", "test-ux-fi
   steps
 }
 
-test_that("proteomics: undo after loading the archive or the .rds gives the tables as they were before the export", {
+test_that("proteomics: undo after loading the archive gives the tables as they were before the export", {
   uxfShiny()
   fixture <- uxpExported()
   before <- .uxu_tables(fixture$manager)
@@ -55,10 +55,20 @@ test_that("proteomics: undo after loading the archive or the .rds gives the tabl
   expect_identical(.uxu_history(workflow$state_manager), names(before))
   expect_identical(.uxu_tables(workflow$state_manager), before)
   expect_gt(.uxu_undo_all(workflow$state_manager, before), 0L)
+})
 
-  latest <- list.files(fixture$paths$source_dir, "filtered_session_data_latest[.]rds$", full.names = TRUE)
-  expect_length(latest, 1L)
-  loaded <- uxpIngest(readRDS(latest), makeDIANativeGuiPaths(withr::local_tempdir()))
+# The proteomics `.rds` is the form written before the session archive: the whole history is in the file.
+test_that("proteomics: undo after loading an .rds gives the tables the file holds for each state", {
+  uxfShiny()
+  old <- makeDIANativeSessionFixture(withr::local_tempdir())
+  withr::defer(closeDIAStateAdapter(old$manager))
+  before <- .uxu_tables(old$manager)
+  expect_gt(length(before), 1L)
+  value <- c(old$metadata, list(r6_complete_states = old$manager$states, r6_state_history = old$manager$getHistory(),
+    r6_current_state_name = old$manager$current_state, current_s4_object = old$final,
+    correlation_filtered_s4 = old$final))
+  value$export_timestamp <- Sys.time()
+  loaded <- uxpIngest(value, makeDIANativeGuiPaths(withr::local_tempdir()))
   expect_identical(loaded$status, "loaded", info = loaded$message)
   manager <- loaded$workflow$state_manager
   expect_identical(.uxu_history(manager), names(before))
