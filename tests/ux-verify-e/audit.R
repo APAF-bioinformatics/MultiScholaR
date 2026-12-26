@@ -550,6 +550,47 @@ run_case <- function() {
         step("copy and report without a new analysis", { go(x, tabs$summary); press(x, id("summary", "copy_to_publication"), "stale copy", 300); press(x, id("summary", "generate_report"), "stale report", 900) }); report_link(x, "stale")
       }
     },
+    # a normalisation run again with other settings (B) on a finished analysis (A), then redone, and compared with a new project on B
+    "audit-second" = {
+      part <- strsplit(argument, "-", fixed = TRUE)[[1L]]; A <- part[[2L]]; B <- part[[3L]]; how <- if (omic == "metabolomics") "skip" else "apply"
+      marks <- function(label) note(paste(label, "STEPS"), js(x, "Array.from(document.querySelectorAll('[class*=step]')).filter(function(e){return e.checkVisibility()&&(e.innerText||'').trim().length<30;}).map(function(e){return (e.innerText||'').trim()+'='+e.className;}).slice(0,30).join(' ; ')"))
+      snap <- function(label, y = x) { probe(y, label); report_link(y, label); boxes(y, label); tree(y, label); go(y, tabs$summary); note(paste(label, "copy status"), text_of(y, id("summary", "copy_status"))); shot(y, paste0(label, "-summary-page"), label) }
+      choose <- function(y, code) {
+        go(y, tabs$norm); if (omic != "transcriptomics" && !limpa) set(y, id("norm", "norm_method"), "none")
+        if (code == "0") return(invisible())
+        for (one in strsplit(code, "+", fixed = TRUE)[[1L]]) {
+          bit <- strsplit(one, ".", fixed = TRUE)[[1L]]
+          if (bit[[1L]] == "m") set(y, id("norm", "norm_method"), bit[[2L]])
+          if (bit[[1L]] == "r") set(y, id("norm", "ruv_mode"), bit[[2L]])
+          if (bit[[1L]] == "d") { set(y, id("norm", "ruv_design"), bit[[2L]]); if (length(bit) > 2L) { set(y, id("norm", "ruv_k_rule"), "user"); set(y, id("norm", "ruv_k_user"), as.integer(bit[[3L]])) } }
+        }
+        note("chosen", js(y, sprintf("(function(){return ['ruv_design','ruv_k_rule','ruv_mode'].map(function(n){var e=document.querySelector('input[name=\"%s'+n+'\"]:checked');return n+'='+(e?e.value:null);}).join(' ')+' method='+(document.getElementById(%s)||{}).value+' k='+(document.getElementById(%s)||{}).value;})()", sub("X$", "", id("norm", "X")), q(id("norm", "norm_method")), q(id("norm", "ruv_k_user")))))
+      }
+      run <- function(y, code, label, look = FALSE) {
+        step(paste(label, "run"), { choose(y, code); press(y, id("norm", "run_normalization"), paste(label, "run"), 900); probe(y, paste0(label, "-run")) }); if (look) snap(paste0(label, "-after-run"), y)
+        if (omic != "transcriptomics") step(paste(label, "correlation"), correlation(y, how, label)); if (look && limpa) snap(paste0(label, "-after-correlation"), y)
+        if (limpa) step(paste(label, "covariates"), covariates(y, label)); if (look) snap(paste0(label, "-replaced"), y)
+      }
+      rest <- function(y, label, render = TRUE) {
+        step(paste(label, "export"), export(y, label)); step(paste(label, "da"), analyse(y, label))
+        step(paste(label, "enrichment"), enrich(y, label)); step(paste(label, "summary"), summarise(y, label, render)); snap(label, y); da_tables(y, label)
+      }
+      stale <- function(label) { step(paste(label, "copy and report"), { go(x, tabs$summary); press(x, id("summary", "save_workflow_args"), paste(label, "save"), 300); press(x, id("summary", "copy_to_publication"), paste(label, "copy"), 300); press(x, id("summary", "generate_report"), paste(label, "report"), 900) }); report_link(x, label) }
+      step("qc", stages$qc(x)); run(x, A, "first"); rest(x, "first"); marks("first")
+      if (part[[1L]] == "other") {
+        run(x, B, "second", TRUE); marks("second"); stale("between"); tree(x, "between"); rest(x, "second"); stop_app(x)
+        y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); run(y, B, "fresh"); rest(y, "fresh"); stop_app(y)
+      } else if (part[[1L]] == "same") {
+        if (omic != "transcriptomics") { step("same correlation", correlation(x, how, "same")); snap("same-after-correlation"); if (limpa) { step("same covariates", covariates(x, "same")); snap("same-after-covariates") } }
+        stale("same"); run(x, A, "repeat", TRUE); stale("repeat"); rest(x, "redone"); 
+        step("reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "reset", 300) }); snap("after-reset"); marks("reset"); stale("reset"); step("da after reset", analyse(x, "after-reset"))
+        run(x, A, "last"); rest(x, "last")
+      } else {
+        step("load", load_session(x, "loaded")); press(x, id("da", "confirm_load_session"), "load it", 300); snap("loaded"); stale("loaded")
+        rest(x, "afterload"); step("load again", load_session(x, "loaded2")); press(x, id("da", "confirm_load_session"), "load it 2", 300); snap("loaded2")
+        run(x, B, "second", TRUE); stale("between"); rest(x, "second")
+      }
+    },
     # as audit-fasta, with groups the cleanup resolves by the FASTA file; the steps set aside are done again, and compared with a new project on the changed file
     "audit-ranks" = {
       first_run(x, "first", "skip", FALSE); state_check(x, "first"); files(x, "first"); da_tables(x, "first")
