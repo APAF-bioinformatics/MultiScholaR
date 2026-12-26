@@ -735,6 +735,7 @@ omicNormResetNothingText <- function() {
 resetOmicNorm <- function(workflowData, normData, addLog, config) {
     if (workflowPressRefused()) return(invisible(FALSE))
     shiny::req(workflowData$state_manager)
+    at_press <- normRunStartState(workflowData)
     tryCatch({
         held <- omicNormResetStartHeld(workflowData$state_manager, normData$post_filter_obj)
         if (!is.null(normData$post_filter_obj) && held) {
@@ -759,6 +760,7 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
             addLog("Reset to pre-normalization state")
             shiny::showNotification("Reset to pre-normalization state", type = "message")
         }
+        settleNormResetSteps(workflowData, at_press)
         invisible(TRUE)
     }, error = function(e) {
         addLog(paste("ERROR during reset:", e$message))
@@ -807,8 +809,10 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
 #' @noRd
 resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
     if (workflowPressRefused()) return(invisible(FALSE))
+    at_press <- normRunStartState(workflowData)
     config$norm$reset(workflowData$state_manager, normData, workflowData$config_list, addLog,
         notify = function(...) shiny::showNotification(...), setStatus = omicNormStatusSetter(workflowData))
+    settleNormResetSteps(workflowData, at_press)
 }
 
 #' KIT-305 (VAL-494, O-4; DRAFT wording, VAL-41): why Apply and Skip refuse after a run that asked for RUV stopped.

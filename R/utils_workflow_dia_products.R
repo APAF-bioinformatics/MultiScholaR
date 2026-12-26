@@ -1467,6 +1467,15 @@ settleNormFailedSteps <- function(workflowData, before, session = shiny::getDefa
     setNormLaterStepsBack(workflowData, manager, done, status, text = text, session = session)
 }
 
+#' "Reset to Pre-Normalization": where it moved the table, the finished later steps follow it, as at a replaced table.
+#' A Reset that failed, was refused or had nothing to bring back leaves the table, and so every mark, as it was.
+#' @param before `normRunStartState()` of the press.
+#' @noRd
+settleNormResetSteps <- function(workflowData, before, omicType = "", session = shiny::getDefaultReactiveDomain()) {
+    if (identical(normTableInUse(shiny::isolate(workflowData$state_manager)), before$table)) return(invisible(NULL))
+    settleNormReplacedSteps(workflowData, before$status, omicType, session = session)
+}
+
 #' The state names a normalisation, or a step after it that keeps its table, leaves.
 #' @noRd
 OMIC_NORMALISED_STATE <- "(^|_)(itsd_norm|log2|normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|norm_complete)$"
