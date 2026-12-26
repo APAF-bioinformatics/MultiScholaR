@@ -18,10 +18,16 @@ library(testthat)
 
 .uxf_copy_status <- function(driver, omic, text, timeout = 120000L) {
   id <- e2e_input_id(omic, "summary", "copy_status")
-  e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent && document.getElementById(%s).textContent.indexOf(%s)!==-1",
+  read <- function() driver$get_js(sprintf("(document.getElementById(%s)||{}).textContent",
+    jsonlite::toJSON(id, auto_unbox = TRUE)))
+  # A wait that times out says what the status line and the notices last read.
+  tryCatch(e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent && document.getElementById(%s).textContent.indexOf(%s)!==-1",
     jsonlite::toJSON(id, auto_unbox = TRUE), jsonlite::toJSON(id, auto_unbox = TRUE),
-    jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout)
-  status <- driver$get_js(sprintf("document.getElementById(%s).textContent", jsonlite::toJSON(id, auto_unbox = TRUE)))
+    jsonlite::toJSON(text, auto_unbox = TRUE)), timeout = timeout), error = function(e) {
+    cat("UXF", omic, "wanted:", text, "| last status:", paste(read(), collapse = " "), "| notices:", paste(.uxf_notes(driver), collapse = " "), "\n")
+    stop(e)
+  })
+  status <- read()
   cat("UXF", omic, "copy status:", status, "\n")
   status
 }

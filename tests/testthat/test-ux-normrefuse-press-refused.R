@@ -605,3 +605,32 @@ test_that("the browser holds a double click until the page is idle and gives the
     app$wait_for_js("document.getElementById('finals').textContent === '1'", timeout = 20000)
     expect_identical(state("finalize_qc"), "false,true")
 })
+
+test_that("a button is free again when its step ends, also when another button is pressed at once", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    app_dir <- withr::local_tempdir()
+    writeLines(c(
+        sprintf("script <- %s", paste(deparse(pressGuardScript()), collapse = "\n")),
+        "ui <- shiny::fluidPage(shiny::tags$head(shiny::tags$script(shiny::HTML(script))),",
+        "  shiny::actionButton('copy_to_publication', 'Copy'), shiny::actionButton('generate_report', 'Report'),",
+        "  shiny::textOutput('copies'), shiny::textOutput('reports'))",
+        "server <- function(input, output, session) {",
+        "  shiny::observeEvent(input$copy_to_publication, Sys.sleep(1))",
+        "  shiny::observeEvent(input$generate_report, Sys.sleep(1))",
+        "  output$copies <- shiny::renderText(as.integer(input$copy_to_publication))",
+        "  output$reports <- shiny::renderText(as.integer(input$generate_report))",
+        "}",
+        "shiny::shinyApp(ui, server)"), file.path(app_dir, "app.R"))
+    app <- shinytest2::AppDriver$new(app_dir, name = "press-next", load_timeout = 60000)
+    withr::defer(app$stop())
+    app$wait_for_js("document.getElementById('copies').textContent === '0'", timeout = 20000)
+    # Each next press is made the moment the step before it has written its result.
+    app$run_js(paste0("var when = function(id, text, button) { var o = document.getElementById(id);",
+        "new MutationObserver(function(_, seen) { if (o.textContent === text) { seen.disconnect();",
+        "setTimeout(function() { document.getElementById(button).click(); }, 20); } }).observe(o, {childList: true, subtree: true}); };",
+        "when('copies', '1', 'generate_report'); when('reports', '1', 'copy_to_publication');",
+        "document.getElementById('copy_to_publication').click(); true"))
+    app$wait_for_js("document.getElementById('copies').textContent === '2'", timeout = 15000)
+    expect_identical(app$get_js("document.getElementById('copies').textContent"), "2")
+})

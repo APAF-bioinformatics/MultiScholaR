@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * A button pressed just as the step before it ended was sometimes ignored without a message (for example 'Copy to Publication Directory' straight after 'Generate Report'); a button is now free again as soon as its step ends.
  * Proteomics: for a design saved without comparisons, 'Copy to Publication Directory' writes the contrasts table with the pairs the differential analysis compared (it listed the table as not copied), and the analysis page and the report say that every pair of groups was compared.
  * Differential analysis, all omics: when a later run is refused or fails, the earlier results stay and the status area says, until the next successful run, why, and which formula and q-value threshold the results shown are from. A comparison that names a term the model does not have is named in the reason.
  * Settings file before any differential analysis: the RUV section says what will be in the model and prints no standard errors or test. Summary copy: a refused copy says the earlier report is still in the results folder, and the request for a new report goes once one is made.
