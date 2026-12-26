@@ -1,0 +1,47 @@
+{
+ "requested_by": "Reports: unrun steps, export nits, read-only folder: affected tests, R CMD check",
+ "label": "uxfix42-nocomp",
+ "package_commit": "031f85ee571660379118dbf03226e50b5383aa2c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-browser-harness.R",
+  "test-e2e-ux-no-comparisons.R",
+  "test-general-filemgmt-report-helpers-shared.R",
+  "test-kit227-report-ruv-sentences.R",
+  "test-kit235-lipid-metab-report-parser.R",
+  "test-kit236-report-sentences.R",
+  "test-kit327-report-paragraph.R",
+  "test-omics-summary-core.R",
+  "test-prot-02r-qc-reporting-helpers-shared.R",
+  "test-prot-summary-report-templates.R",
+  "test-ux-fix-export-audit.R",
+  "test-ux-fix-report-enrichment.R",
+  "test-ux-fix2-report-sentences.R",
+  "test-ux-fix3-rendered-reports.R",
+  "test-ux-merge-report-steps-once.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-e2e-ux-report-probe.R": 90,
+  "test-e2e-trx-journey.R": 60,
+  "test-e2e-proteomics-dia.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 60,
+  "test-e2e-proteomics-tmt-lfq.R": 60
+ },
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
