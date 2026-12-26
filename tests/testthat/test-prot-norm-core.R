@@ -256,7 +256,7 @@ test_that("the legacy restore writes the recorded correlation table and metadata
         "saveProtNormExportMetadataFiles"),
         testthat::with_mocked_bindings(
             protNormCoreQuiet(restoreDIANativeLegacyArtifacts(value, NULL, NULL, root)),
-            restoreDIANativeGuiFiles = function(request, paths) {
+            restoreDIANativeGuiFiles = function(request, paths, ...) {
                 captured <<- vapply(request$dependencies, function(entry) entry$destination, character(1))
                 invisible(TRUE)
             }))
