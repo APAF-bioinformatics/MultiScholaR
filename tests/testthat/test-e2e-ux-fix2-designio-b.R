@@ -149,6 +149,7 @@ library(testthat)
     jsonlite::toJSON(field, auto_unbox = TRUE)), timeout = 60000L)
   e2e_set_input_and_idle(app$driver, field, folder, timeout = 60000L)
   e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_import"), timeout = 120000L)
+  e2e_answer_start_again(app$driver)
   e2e_wait_for_idle(app$driver, timeout = 180000L)
   e2e_wait_for_step_status(app$driver, app$omic, "design_matrix", "complete", timeout = 180000L)
 }
@@ -233,6 +234,7 @@ library(testthat)
     if (identical(lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(first$driver,
       e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
     e2e_click_process_import(first$driver, "proteomics")
+    e2e_answer_start_again(first$driver)
     e2e_wait_for_step_status(first$driver, "proteomics", "setup_import", "complete", timeout = 180000L)
     .uxd_design(first, lane)
     original <- .uxd_sums(.uxd_read(first$source_dir, "data_cln.tab"))
@@ -304,6 +306,7 @@ test_that("UXD TMT: the Design page of a project opened from a saved folder", {
     } else {
       e2e_upload_lane_inputs(first$driver, lane)
       e2e_click_process_import(first$driver, omic)
+      e2e_answer_start_again(first$driver)
     }
     e2e_wait_for_step_status(first$driver, omic, "setup_import", "complete", timeout = 180000L)
     .uxd_design(first, lane)
@@ -344,6 +347,7 @@ test_that("UXD transcriptomics: the Design page of a project opened from a saved
     }
     e2e_upload_lane_inputs(first$driver, lane)
     e2e_click_process_import(first$driver, omic)
+    e2e_answer_start_again(first$driver)
     e2e_wait_for_step_status(first$driver, omic, "setup_import", "complete", timeout = 180000L)
     .uxd_design(first, lane)
     .uxd_copy(first, saved)
