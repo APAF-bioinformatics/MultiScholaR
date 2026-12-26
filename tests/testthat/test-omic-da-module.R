@@ -4836,6 +4836,11 @@ for (step in names(omicDaW1Frozen$prot_no_contrasts)) {
         "The design was saved without comparisons, so every pair of groups is compared (1 comparison).\ngroupA-groupB"),
         omicDaW1Frozen$prot_no_contrasts[[step]]$values[["contrasts_display"]])
 }
+# Its results record that the run generated the pairs.
+for (step in names(omicDaW1Frozen$prot_no_contrasts)) if (length(omicDaW1Frozen$prot_no_contrasts[[step]]$tab)) {
+    omicDaW1Frozen$prot_no_contrasts[[step]]$tab[["da_results_list"]] <- sub(",parameters,model>", ",parameters,comparisons_generated,model>",
+        omicDaW1Frozen$prot_no_contrasts[[step]]$tab[["da_results_list"]], fixed = TRUE)
+}
 
 expectOmicDaW1Case <- function(case) {
     seen <- omicDaW1Case(case)$captures
