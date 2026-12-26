@@ -4830,6 +4830,13 @@ omicDaW1Frozen$trx_refusals$run_invalid$values[["da_status"]] <- sub("Not ready:
 omicDaW1Frozen$trx_refusals$norm$values[["da_status"]] <- paste0(omicDaW1Frozen$trx_refusals$norm$values[["da_status"]],
     "\n\nThe last run was refused: ", omicDaRefusedLines$trx_refusals$run_no_data, ".")
 
+# A proteomics design saved without comparisons: the page says that every pair of groups is compared.
+for (step in names(omicDaW1Frozen$prot_no_contrasts)) {
+    omicDaW1Frozen$prot_no_contrasts[[step]]$values[["contrasts_display"]] <- sub("^groupA-groupB$", paste0(
+        "The design was saved without comparisons, so every pair of groups is compared (1 comparison).\ngroupA-groupB"),
+        omicDaW1Frozen$prot_no_contrasts[[step]]$values[["contrasts_display"]])
+}
+
 expectOmicDaW1Case <- function(case) {
     seen <- omicDaW1Case(case)$captures
     frozen <- omicDaW1Frozen[[case]]
