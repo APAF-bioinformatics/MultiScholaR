@@ -62,7 +62,7 @@ test_that("UXK: a refresh keeps a choice that is still offered and empties one t
     want[names(given)] <- given
     browser <- vapply(ids, function(id) paste(unlist(app$get_js(sprintf(
       "[].concat(document.getElementById('%s').selectize.getValue())", id))), collapse = ","), "")
-    echo <- strsplit(app$get_value(output = "echo"), ";", fixed = TRUE)[[1L]]
+    echo <- strsplit(app$get_js("document.getElementById('echo').textContent"), ";", fixed = TRUE)[[1L]]
     server <- stats::setNames(sub("^[^=]*=", "", echo), sub("=.*$", "", echo))[ids]
     cat("UXK", label, "| browser:", paste(ids, browser, sep = "=", collapse = " "), "\n")
     expect_identical(browser, want, info = label)

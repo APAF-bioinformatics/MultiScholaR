@@ -184,7 +184,7 @@ test_that("KIT-256 E3: the next sample's runs added to what the box shows give t
   }
 })
 
-test_that("KIT-256 G1: a refused Assign sends no clear; the next design change re-sends the user's selection", {
+test_that("KIT-256 G1: a refused Assign sends no clear, and the next design change sends none either (the browser keeps the selection)", {
   run <- kit256SharedBuilder("lipidomics", function(api) {
     kit256SetupClicks(api$set)
     # Too few runs.
@@ -197,7 +197,7 @@ test_that("KIT-256 G1: a refused Assign sends no clear; the next design change r
     mark <- api$mark()
     api$set(sample_to_rename = "S8", new_sample_name = "S8b")
     api$set(rename_sample = 1L)
-    expect_identical(kit256Obs("G1 too_few after a rename", kit256Last(api$log, "tech_rep_samples", mark)), "S1")
+    expect_null(kit256Obs("G1 too_few after a rename", kit256Last(api$log, "tech_rep_samples", mark)))
     # Two groups.
     api$set(tech_rep_samples = c("S5", "S6"))
     mark <- api$mark()
@@ -208,8 +208,7 @@ test_that("KIT-256 G1: a refused Assign sends no clear; the next design change r
     mark <- api$mark()
     api$set(sample_to_rename = "S7", new_sample_name = "S7b")
     api$set(rename_sample = 2L)
-    expect_identical(kit256Obs("G1 groups after a rename", kit256Last(api$log, "tech_rep_samples", mark)),
-      c("S5", "S6"))
+    expect_null(kit256Obs("G1 groups after a rename", kit256Last(api$log, "tech_rep_samples", mark)))
   })
 })
 
@@ -220,7 +219,7 @@ test_that("KIT-256 G2: after an Assign, an unrelated design change keeps a new s
     mark <- api$mark()
     api$set(sample_to_rename = "S8", new_sample_name = "S8b")
     api$set(rename_sample = 1L)
-    expect_identical(kit256Obs("G2", kit256Last(api$log, "tech_rep_samples", mark)), c("S5", "S6"))
+    expect_null(kit256Obs("G2", kit256Last(api$log, "tech_rep_samples", mark)))
   })
 })
 
@@ -240,7 +239,7 @@ test_that("KIT-256 G3: an Assign that leaves the design identical also empties t
     mark <- api$mark()
     api$set(sample_to_rename = "S8", new_sample_name = "S8b")
     api$set(rename_sample = 1L)
-    expect_identical(kit256Obs("G3 then G2", kit256Last(api$log, "tech_rep_samples", mark)), c("S5", "S6"))
+    expect_null(kit256Obs("G3 then G2", kit256Last(api$log, "tech_rep_samples", mark)))
   })
 })
 
