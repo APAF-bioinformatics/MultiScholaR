@@ -1,0 +1,34 @@
+{
+  "requested_by": "fifth audit of ux-fix2-enrich-b-1224 (84bd8a54): trial merge into ux-fix2-merged-1225 (80df9d48), compared with staging 6fec0c6c",
+  "label": "audit enrich e staging real 1",
+  "package_commit": "184633c83c16a5fae2eddce206501b5467e581c9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-capture/run-route.R",
+      "args": [
+        "real_diareal",
+        "journey"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out"
+      },
+      "out": "ux-out/real_diareal/journey",
+      "timeout_minutes": 110
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
