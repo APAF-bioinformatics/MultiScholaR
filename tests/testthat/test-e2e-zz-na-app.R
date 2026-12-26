@@ -192,19 +192,24 @@ test_that("probe: transcriptomics, Import Existing Design with the Sera numbers 
     driver <- second$driver
     e2e_click_input_id(driver, step("design", "show_import_modal"))
     Sys.sleep(2)
-    typed <- tryCatch(e2e_set_input_and_idle(driver, step("design", "import_dir_typed"), case$path), error = function(e) NULL)
     set <- tryCatch(e2e_set_input_and_idle(driver, step("design", "import_dir"), case$path), error = function(e) NULL)
-    na_say("trx ", case$name, ": path box set ", !is.null(typed), ", chooser set ", !is.null(set), "; dialog: ",
+    na_say("trx ", case$name, ": chooser set ", !is.null(set), "; dialog: ",
       substr(gsub("[[:space:]]+", " ", driver$get_js("(document.querySelector('.modal-content') || {innerText: ''}).innerText")), 1, 600))
     na_app_notes(driver)
     e2e_click_input_id(driver, step("design", "confirm_import"))
     Sys.sleep(20)
     e2e_wait_for_idle(driver, timeout = 180000L)
     na_say("trx ", case$name, ": notices: ", na_app_notes(driver))
+    logged <- function() {
+      logs <- paste(utils::capture.output(print(driver$get_logs())), collapse = "\n")
+      unique(sub("^.*?(Technical replicates:.*)$", "\\1", grep("summed into", strsplit(logs, "\n")[[1L]], value = TRUE)))
+    }
+    na_say("trx ", case$name, ": app log: ", paste(logged(), collapse = " || "))
+    imported <- identical(case$name, "saved folder")
     written <- file.path(second$source, "design_matrix.tab")
     na_say("trx ", case$name, ": design_matrix.tab in the project: ",
       if (file.exists(written)) paste(gsub("\t", " ", readLines(written)), collapse = " ; ") else "none")
-    if (file.exists(written)) {
+    if (imported) {
       na_say("trx ", case$name, ": design table: ", na_app_text(driver, builder("data_table")))
       e2e_switch_workflow_tab(driver, "transcriptomics", "qc", timeout = 180000L)
       e2e_click_testid(driver, "trx-qc-apply-filter", timeout = 180000L)
@@ -222,6 +227,13 @@ test_that("probe: transcriptomics, Import Existing Design with the Sera numbers 
       Sys.sleep(10)
       e2e_wait_for_idle(driver, timeout = 300000L)
       na_say("trx ", case$name, ": after differential analysis, notices: ", na_app_notes(driver))
+      na_say("trx ", case$name, ": differential analysis step: ", tryCatch({
+        e2e_wait_for_step_status(driver, "transcriptomics", "differential_analysis", "complete", timeout = 120000L)
+        "complete"
+      }, error = function(e) conditionMessage(e)))
+      for (file in list.files(file.path(dirname(dirname(second$source)), "results"), pattern = "[.](tsv|tab|csv)$",
+        recursive = TRUE, full.names = TRUE)) if (grepl("de_|da_|_vs_|long", basename(file), ignore.case = TRUE))
+        na_say("trx ", case$name, ": result file ", basename(file), " header: ", substr(readLines(file, n = 1L), 1L, 600L))
       na_say("trx ", case$name, ": DA tab text: ", substr(gsub("[[:space:]]+", " ",
         driver$get_js("(document.querySelector('.tab-pane.active .tab-pane.active') || document.body).innerText")), 1, 900))
     }
