@@ -218,22 +218,6 @@ onOmicAnalysisRestart <- function(workflowData, clear, step = NULL) {
     if (!is.null(step)) shiny::observeEvent(workflowData$analysis_undone, {
         if (step %in% workflowData$analysis_undone$steps) keeping_marks()
     }, ignoreInit = TRUE)
-    # A loaded session brings no summary, copy or report: what the Summary holds is of the analysis before the load.
-    if (identical(step, "session_summary")) shiny::observeEvent(workflowData$native_session_restored, {
-        keeping_marks()
-        markOmicStepNotDone(workflowData, step)
-    }, ignoreInit = TRUE)
-}
-
-#' A step marked done goes back to not done. One that was not done keeps its mark.
-#' @noRd
-markOmicStepNotDone <- function(workflowData, step) {
-    status <- shiny::isolate(workflowData$tab_status)
-    if (identical(status[[step]], "complete")) {
-        status[[step]] <- "pending"
-        workflowData$tab_status <- status
-    }
-    invisible(workflowData)
 }
 
 #' The question before a saved folder of another project replaces the open project's data: asked for a folder that holds

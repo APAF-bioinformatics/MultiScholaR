@@ -1707,7 +1707,6 @@ ingestWorkflowOmicsLegacySession <- function(value, workflow_data, source_dir, o
     adopted <- TRUE
     closeDIAStateAdapter(previous)
     previous <- NULL
-    workflow_data$da_analysis_results_list <- NULL
     workflow_data$native_session_restored <- Sys.time()
     TRUE
 }
@@ -2132,23 +2131,16 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
         unsaved <- length(history) > 0L &&
             !identical(previous$.context$owned_export$generation, previous$.context$head$entity_id) &&
             !identical(previous$.context$trx_saved_generation, previous$.context$head$entity_id)
-        # A Summary save, a report, a copy or a figure only adds to an analysis: where the session holds every result and
-        # normalised table of the folders byte for byte, nothing is asked or moved. An `.rds` holds no tables.
-        tables <- area %in% c("da", "protein_qc", "peptide_qc") & grepl("[.](tsv|tab|csv|xlsx|parquet)$", files)
-        only_adds <- !rds && !unsaved && any(tables) && all(same[tables]) && !any(!derived)
-        if (!only_adds && (unsaved || length(later) || any(!derived))) {
+        if (unsaved || length(later) || any(!derived)) {
             if (!replace) {
-                newer_tables <- any(tables & !same & file.mtime(as.character(names(files))) > saved)
-                rlang::abort(paste(c(if (newer_tables)
-                    "The results or normalised data in this project's folder come from a later analysis.",
-                    sprintf(paste("This project holds results, figures or work that are not part of the data saved %s.",
-                        "Loading it moves those files into a folder named replaced_by_session_load in %s, where they are",
-                        "kept. Work that was not exported is lost. Load it?"), format(saved, "%Y-%m-%d %H:%M"),
-                        paths$source_dir)), collapse = " "), class = "prot_session_confirm")
+                rlang::abort(sprintf(paste("This project holds results, figures or work that are not part of the data saved",
+                    "%s. Loading it moves those files into a folder named replaced_by_session_load in %s. Work that was not",
+                    "exported is lost. Load it?"), format(saved, "%Y-%m-%d %H:%M"), paths$source_dir),
+                    class = "prot_session_confirm")
             }
             aside <- c(conflicting, later[!names(later) %in% names(conflicting)])
         } else {
-            aside <- conflicting[0L] # nothing differs but settings texts and added files: the project's own are kept
+            aside <- conflicting[0L] # only the settings texts differ: the project's own are kept
         }
     }
     aside <- if (length(aside)) setAsideOmicsSessionFiles(aside, paths$source_dir)
