@@ -1460,7 +1460,7 @@ settleNormFailedSteps <- function(workflowData, before, session = shiny::getDefa
     shown <- c(differential_expression = "Differential abundance", differential_analysis = "Differential abundance",
         enrichment_analysis = "Enrichment", session_summary = "Summary")
     if (any(grepl("^trx_", diaStateHistory(manager)))) shown[1:2] <- "Differential expression"
-    text <- sprintf("The normalisation did not finish. Your table is back at %s; run Normalisation, %s again.", place,
+    text <- sprintf("The normalisation did not finish. Your table is at %s; run Normalisation, %s again.", place,
         paste(unique(unname(shown[done])), collapse = ", "))
     status <- shiny::isolate(workflowData$tab_status)
     status$normalization <- "pending"

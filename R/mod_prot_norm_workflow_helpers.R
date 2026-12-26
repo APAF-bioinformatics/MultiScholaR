@@ -612,6 +612,7 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
   entry <- proteomicsDiaBinding$norm$ruv_covariates
   state <- if (identical(settings$ruv_mode, "correction")) "ruv_corrected" else "ruv_covariates"
   held <- new.env(parent = emptyenv())
+  at_press <- normRunStartState(workflowData)
   publish <- function(result) {
     prior_plot <- ggplot2::get_last_plot()
     on.exit(ggplot2::set_last_plot(prior_plot), add = TRUE)
@@ -628,6 +629,7 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
   stopped <- function(e) {
     settleProtNormRuvRequest(workflowData, TRUE)
     failed(e)
+    settleNormFailedSteps(workflowData, at_press)
   }
   figures <- function() runner$run(list(protNormFiguresAction(held$result$value$adjusted,
     omicNormPlotAestheticsGetter(settings)(), deliver = publish)),
@@ -1005,8 +1007,13 @@ dispatchProtNormNormalization <- function(runner, settings, workflowData, normDa
   entry <- proteomicsDiaBinding$norm$run
   state <- if (identical(settings$ruv_mode, "skip")) "normalized" else "ruv_corrected"
   held <- new.env(parent = emptyenv())
-  # AUDIT-KIT-257-impl I05: a failure after the removal carries the removed files, for the tab's notice.
-  stopped <- function(error) failed(protNormTagRemovedFiles(error, held$removed))
+  at_press <- normRunStartState(workflowData)
+  # AUDIT-KIT-257-impl I05: a failure after the removal carries the removed files, for the tab's notice. The table is
+  # saved before its figures are drawn, so a later failure leaves it in use: the finished later steps follow it.
+  stopped <- function(error) {
+    failed(protNormTagRemovedFiles(error, held$removed))
+    settleNormFailedSteps(workflowData, at_press)
+  }
   publish <- function(result) {
     prior_plot <- ggplot2::get_last_plot()
     on.exit(ggplot2::set_last_plot(prior_plot), add = TRUE)
