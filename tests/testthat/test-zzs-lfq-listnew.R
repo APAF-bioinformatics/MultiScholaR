@@ -1,0 +1,10 @@
+library(testthat)
+source(testthat::test_path("zzs.R"), local = TRUE)
+test_that("ZZS lfq-listnew", { a <- zsApp("lfq-listnew", "prot_lfq", "KO_vs_WT"); local({
+  d <- prep(); files("after the export")
+  part("1", { da(d, "1. analysis"); copy(d, "1. copy", save = TRUE); files("after the first copy"); look("first copy") })
+  part("2", { change(d, "HET_vs_WT", "2. another comparison saved, no analysis"); copy(d, "2. save and copy", save = TRUE); files("after save and copy"); look("second copy", "first copy") })
+  part("3", { d <- empty("3."); copy(d, "3. copy without an analysis in the new project", save = TRUE, rep = TRUE); da(d, "3. analysis in the new project"); copy(d, "3. copy", save = TRUE, rep = TRUE) })
+  part("4", { d <- start(TRUE, "one"); loading(d, "4. closed and reopened,"); change(d, "KO_vs_HET", "4. second day, another comparison saved, no analysis"); copy(d, "4. save and copy", save = TRUE); files("after the second day") })
+  part("5", { d <- start(TRUE, "one"); loading(d, "5. closed and reopened,"); state(d, "5. right after the load, nothing pressed", TRUE) })
+}, envir = new.env(parent = a)); expect_true(TRUE) })
