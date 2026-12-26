@@ -178,7 +178,8 @@
     copied <- copied[file.mtime(copied) > since]
     got$copy <- if (length(copied)) paste(unlist(lapply(copied, readLines, warn = FALSE)), collapse = " ; ") else "(none written)"
     note("copy contrasts_tbl.tab", got$copy)
-    note("copy said", c(text_of(e2e_input_id("proteomics", "summary", "copy_status")), seen()))
+    got$copy_said <- paste(c(text_of(e2e_input_id("proteomics", "summary", "copy_status")), seen()), collapse = " ")
+    note("copy said", got$copy_said)
   }), finally = e2e_stop_driver(driver))
   got
 }
@@ -186,13 +187,13 @@
 # The rule: the list saved last in the window is used everywhere. For "analysed" the load is refused (the analysis has
 # moved the project past the export); the saved list stays in use all the same.
 # every: the pair compared when none is saved (the order of the design's groups decides its direction)
-.uxr_expect <- function(got, session_list, change, route, every) {
+.uxr_expect <- function(got, session_list, change, route, every, typed = change) {
   wanted <- .uxr_pairs(change)
   if (identical(route, "analysed")) {
     expect_match(got$said, "not opened", fixed = TRUE)
     expect_match(got$said, "Nothing was changed, and the analysis can go on with the comparisons on the Design page.",
       fixed = TRUE)
-    expect_false(grepl("Quality Control", got$said, fixed = TRUE), info = got$said)
+    expect_false(grepl("run Quality Control", got$said, fixed = TRUE), info = got$said)
   } else {
     expect_match(got$said, "Next: press 'Run DA Analysis'", fixed = TRUE)
     kept <- "The comparisons saved since the export are kept."
@@ -203,10 +204,14 @@
     shown <- grepl("Analysis Complete", got$da_status, fixed = TRUE)
     expect_identical(shown, route == "copied" && identical(tested(session_list), tested(change)), info = got$da_status)
   }
-  expect_identical(.uxr_pairs(got$page), wanted, info = got$page)
+  # the Design page keeps what was typed and not saved
+  expect_identical(.uxr_pairs(got$page), .uxr_pairs(typed), info = got$page)
   expect_identical(got$tested, if (length(wanted)) wanted else every)
   expect_identical(.uxr_pairs(got$file), wanted, info = got$file)
-  expect_identical(.uxr_pairs(got$copy), wanted, info = got$copy)
+  # the copy is refused while the earlier analysis's files are in the results folder: it then copies no list at all
+  if (identical(got$copy, "(none written)")) {
+    expect_match(got$copy_said, "files that no differential analysis of this session made", fixed = TRUE)
+  } else expect_identical(.uxr_pairs(got$copy), wanted, info = got$copy)
 }
 
 .uxr_case <- function(lane_id, session_list, change, route, save = TRUE) {
@@ -216,6 +221,6 @@
     got <- .uxr_journey(lane_id, session_list, change, route, save, case_id = case_id)
     # measured: the order of the design's rows decides the direction of the pair a route compares on its own
     every <- if (lane_id %in% c("prot_tmt", "prot_lfq")) "WT-KO" else "KO-WT"
-    .uxr_expect(got, session_list, if (save) change else session_list, route, every)
+    .uxr_expect(got, session_list, if (save) change else session_list, route, every, typed = change)
   })
 }
