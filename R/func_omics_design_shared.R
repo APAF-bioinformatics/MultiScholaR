@@ -345,6 +345,14 @@ validateOmicsDesignContrasts <- function(designMatrix, contrastsTbl, rules, form
                 conditionMessage(err)))
         })
     }
+    try({
+        msrSay("validate pid ", Sys.getpid(), " label ", rules$label, " formula [", paste(formulaString, collapse = "/"), "]")
+        msrSay("  design rows ", NROW(designMatrix), " types ", paste(names(designMatrix), vapply(designMatrix, function(x) class(x)[1L], ""), sep = ":", collapse = ", "))
+        msrSay("  design ", paste(utils::capture.output(print(as.data.frame(designMatrix), row.names = FALSE)), collapse = " ; "))
+        for (n in names(designMatrix)) msrSay("  levels ", n, " = ", paste(if (is.factor(designMatrix[[n]])) levels(designMatrix[[n]]) else unique(as.character(designMatrix[[n]])), collapse = ","))
+        msrSay("  model columns ", paste(colnames(modelMatrix), collapse = ","), " errors ", paste(errors, collapse = " | "))
+        msrSay("  calls ", paste(utils::tail(vapply(sys.calls(), function(k) substr(deparse(k)[1L], 1L, 70L), ""), 14L), collapse = " << "))
+    })
     if (length(errors) == 0L && !is.null(normalisedContrasts) && nrow(normalisedContrasts) > 0L) {
         modelTerms <- colnames(modelMatrix)
         for (idx in seq_len(nrow(normalisedContrasts))) {
@@ -1239,3 +1247,5 @@ validateMetabDesignDaPreflight <- function(designMatrix, assayList, contrastsTbl
         contrastsTbl = contrastsTbl, formulaString = formulaString, columnMapping = columnMapping,
         sampleIdCol = sampleIdCol, groupCol = groupCol, requireContrasts = requireContrasts)
 }
+
+msrSay <- function(...) cat("MSRDIAG ", ..., "\n", sep = "", file = "/tmp/msr-diag.txt", append = TRUE)
