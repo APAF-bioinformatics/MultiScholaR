@@ -63,16 +63,44 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
     config <- file.path(app$paths$source_dir, "config.ini")
     lines <- grep("^; formula saved:", readLines(config), value = TRUE, invert = TRUE)
     writeLines(sub("^\\s*formula_string\\s*=.*", "formula_string = ~ 0 + group", lines), config)
-    # Lipidomics asks before it loads over an analysis it would replace; the formula question follows the answer.
-    load_again <- function() {
-      e2e_click_da_load_session(app$driver, omic)
-      Sys.sleep(5)
+    load_again <- function() e2e_click_da_load_session(app$driver, omic)
+    if (identical(omic, "lipidomics")) {
+      # Lipidomics loads the session's files, so it asks once: replace this project's files? No changes nothing; yes sets
+      # the edited config.ini aside and uses the session's formula.
+      edited <- unname(tools::md5sum(config))
+      aside <- function() list.files(file.path(app$paths$source_dir), "^config[.]ini$", recursive = TRUE, full.names = TRUE)
+      aside_before <- grep("replaced_by_session_load", aside(), value = TRUE)
+      question <- function() {
+        app$driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();}); true")
+        load_again()
+        e2e_wait_for_js(app$driver, "document.querySelector('[id$=confirm_replace_session]') !== null", timeout = 240000L)
+        Sys.sleep(2)
+        app$driver$get_js("document.querySelector('[id$=confirm_replace_session]').closest('.modal-content').textContent")
+      }
+      asked <- question()
+      cat("UXM", omic, "the replacement question:", gsub("\\s+", " ", asked), "\n")
+      app$driver$get_js(paste0("document.querySelector('.modal-footer [data-dismiss=modal], ",
+        ".modal-footer [data-bs-dismiss=modal]').click(); true"))
+      Sys.sleep(3)
       e2e_wait_for_idle(app$driver, timeout = 240000L)
-      asked <- app$driver$get_js(paste0("(function(){var b=document.querySelector('[id$=confirm_load_session], ",
-        "[id$=confirm_replace_session]'); if (!b) return 'no question'; var t=b.closest('.modal-content, .shiny-notification');",
-        " b.click(); return t ? t.innerText : 'asked';})()"))
-      cat("UXM", omic, "before the load:", asked, "\n")
-    }
+      expect_identical(unname(tools::md5sum(config)), edited)
+      expect_identical(grep("replaced_by_session_load", aside(), value = TRUE), aside_before)
+      question()
+      app$driver$get_js("document.querySelector('[id$=confirm_replace_session]').click(); true")
+      said("loaded.")
+      e2e_wait_for_idle(app$driver, timeout = 240000L)
+      kept <- setdiff(grep("replaced_by_session_load", aside(), value = TRUE), aside_before)
+      expect_length(kept, 1L)
+      expect_identical(unname(tools::md5sum(kept)), edited)
+      expect_identical(.uxm_box(app), "~ 0 + group + batch")
+      told <- paste(.uxm_said(app, "after the answer yes"), collapse = " ")
+      app$driver$get_js("document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();}); true")
+      e2e_click_da_run(app$driver, omic, timeout = 60000L)
+      said("the design has no value in 'batch' for")
+      # What is not yet so is asserted last, after everything that is.
+      expect_match(asked, "config.ini", fixed = TRUE)
+      expect_match(told, "~ 0 + group + batch", fixed = TRUE)
+    } else {
     load_again()
     said("Which model formula?")
     text <- .uxm_said(app, "the question")
@@ -87,6 +115,7 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
     e2e_wait_for_idle(app$driver, timeout = 240000L)
     expect_false(isTRUE(app$driver$get_js("document.querySelector('.modal.show, .modal.in') !== null")))
     expect_identical(.uxm_box(app), "~ 0 + group")
+    }
   })
   e2e_stop_driver(app$driver)
 }
