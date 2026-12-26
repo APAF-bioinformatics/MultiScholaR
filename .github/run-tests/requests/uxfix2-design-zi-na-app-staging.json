@@ -1,0 +1,24 @@
+{
+  "requested_by": "design lane probe 2 in the browser on staging: the text shown after Save and after Import Existing Design",
+  "label": "uxfix2-design-zi-na-app-staging",
+  "package_commit": "63f885e6e262b0f219301d6cd2105add5b44dfce",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-zz-na-app.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
