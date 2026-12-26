@@ -582,8 +582,8 @@ run_case <- function() {
       }
       stale <- function(label) { step(paste(label, "copy and report"), { go(x, tabs$summary); press(x, id("summary", "save_workflow_args"), paste(label, "save"), 300); press(x, id("summary", "copy_to_publication"), paste(label, "copy"), 300); press(x, id("summary", "generate_report"), paste(label, "report"), 900) }); report_link(x, label) }
       step("qc", stages$qc(x)); run(x, A, "first"); rest(x, "first"); marks("first")
-      if (part[[1L]] == "other") {
-        run(x, B, "second", TRUE); marks("second"); stale("between"); tree(x, "between"); rest(x, "second"); stop_app(x)
+      if (part[[1L]] %in% c("other", "direct")) {
+        if (part[[1L]] == "direct") { step("second direct covariates", { choose(x, B); covariates(x, "second") }); snap("second-replaced") } else run(x, B, "second", TRUE); marks("second"); stale("between"); tree(x, "between"); rest(x, "second"); stop_app(x)
         y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); run(y, B, "fresh"); rest(y, "fresh"); stop_app(y)
       } else if (part[[1L]] == "same") {
         if (omic != "transcriptomics") { step("same correlation", correlation(x, how, "same")); snap("same-after-correlation"); if (limpa) { step("same covariates", covariates(x, "same")); snap("same-after-covariates") } }
