@@ -1,0 +1,17 @@
+{
+  "requested_by": "Audit of sessions saved without comparisons, 11a0d8614; synthetic data",
+  "label": "aucj-k-same-lfq-stag",
+  "package_commit": "8bf741aff3de68e2263e28bc1324a0648d847b38",
+  "tests": [
+    "test-zzk-same-lfq.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
