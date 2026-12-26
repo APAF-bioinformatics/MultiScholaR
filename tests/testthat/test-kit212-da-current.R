@@ -1278,7 +1278,7 @@ uxAsideProject <- function(omic, root, env = parent.frame()) {
         return(list(workflow = fx$workflow, dirs = k212Dirs(file.path(root, "s"), omic)))
     }
     if (identical(omic, "transcriptomics")) {
-        project <- module_ci_trx_project(module_ci_trx_corpus())
+        project <- module_ci_trx_project(module_ci_trx_corpus(), env = env)
         owner <- project$owner
         nd <- omicNormReactiveState()
         seen <- new.env(parent = emptyenv())
