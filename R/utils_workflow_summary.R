@@ -663,25 +663,38 @@ workflowSummaryNotMadeText <- function(paths, omicType) {
     "No heat map was saved, so the copy holds none."
 }
 
-#' How a contrasts table says that the design held no comparisons, so the analysis compared every pair of groups.
+#' How a contrasts table says that the design held no comparisons when the analysis compared every pair of groups.
 #' @noRd
 WORKFLOW_ALL_PAIRS_MARK <- "every pair of groups (the design was saved without comparisons)"
 
-#' The comparisons of the current differential analysis, for a proteomics design that was saved without any (the
-#' analysis then compares every pair of groups): the table the copy writes. The other omics refuse such a run.
-#' @return A data frame (`contrasts`, `friendly_names`, `chosen_by`), or NULL when no analysis holds comparisons.
+#' The comparisons of the current proteomics differential analysis, as it was run; marked when the run generated every
+#' pair because the design held none. An analysis that does not record that is written without the mark.
+#' @return A data frame (`contrasts`, `friendly_names`, `chosen_by` when generated), or NULL without an analysis.
 #' @noRd
-workflowDaAllPairs <- function(workflowData) {
+workflowDaComparisons <- function(workflowData) {
     manager <- workflowData$state_manager
     if (!usesWorkflowReferenceStates(manager)) return(NULL)
-    contrasts <- withWorkflowStateScope(manager, function() {
+    manifest <- withWorkflowStateScope(manager, function() {
         reference <- manager$.context$snapshot$da_results
-        if (isSavedWorkflowReference(reference)) resolveWorkflowStateValue(manager$.context, reference)$contrasts
+        if (isSavedWorkflowReference(reference)) resolveWorkflowStateValue(manager$.context, reference)
     })
+    contrasts <- manifest$contrasts
     if (!NROW(contrasts)) return(NULL)
     raw <- as.character(contrasts$contrasts)
-    data.frame(contrasts = raw, friendly_names = as.character(contrasts$friendly_names %||% raw),
-        chosen_by = WORKFLOW_ALL_PAIRS_MARK, stringsAsFactors = FALSE)
+    table <- data.frame(contrasts = raw, friendly_names = as.character(contrasts$friendly_names %||% raw),
+        stringsAsFactors = FALSE)
+    if (isTRUE(manifest$comparisons_generated)) table$chosen_by <- WORKFLOW_ALL_PAIRS_MARK
+    table
+}
+
+#' The table the copy writes: the design's own when it names the analysed comparisons, else the analysis's.
+#' @noRd
+workflowAnalysedContrasts <- function(contrastsTbl, workflowData) {
+    analysed <- workflowDaComparisons(workflowData)
+    if (is.null(analysed)) return(contrastsTbl)
+    same <- is.null(analysed$chosen_by) && NROW(contrastsTbl) &&
+        setequal(normaliseProtDaContrastsTable(contrastsTbl)$contrasts, analysed$contrasts)
+    if (same) contrastsTbl else analysed
 }
 
 #' The comparisons as the report's differential-analysis sentence names them, read from the copied contrasts table.
@@ -734,10 +747,11 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         if (is.null(contrastsTbl) && file.exists(file.path(paths$source_dir, "contrasts_tbl.tab"))) {
             contrastsTbl <- readr::read_tsv(file.path(paths$source_dir, "contrasts_tbl.tab"), show_col_types = FALSE)
         }
-        # A design saved without comparisons: the table is the pairs the analysis compared; before one, there is none.
-        noComparisons <- identical(omicType, "proteomics") && !NROW(contrastsTbl) &&
-            usesWorkflowReferenceStates(workflowData$state_manager)
-        if (noComparisons) contrastsTbl <- workflowDaAllPairs(workflowData)
+        # After an analysis the table is what it compared, whatever the design holds now; before one, a design saved
+        # without comparisons has no table.
+        proteomics <- identical(omicType, "proteomics") && usesWorkflowReferenceStates(workflowData$state_manager)
+        if (proteomics) contrastsTbl <- workflowAnalysedContrasts(contrastsTbl, workflowData)
+        noComparisons <- proteomics && !NROW(contrastsTbl)
         if (identical(omicType, "proteomics")) protSummaryEnsureSessionFile(workflowData, paths$source_dir)
         # After the session file: it then never holds this placeholder.
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")

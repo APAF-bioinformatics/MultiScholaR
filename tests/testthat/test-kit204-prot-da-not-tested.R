@@ -417,3 +417,102 @@ test_that("KIT-204 N8 (guard): printCountDaGenesTable without a p-value column k
     expect_identical(k204Count(result$table, "Significant and Down"), 1)
     expect_true(all(k204Drawn(result$plot) %in% k204Significant))
 })
+
+# The comparisons a result is said to be about are those of the run that made it, never those of the design as it is now.
+
+k204Pairs <- c("groupA-groupB", "groupA-groupC", "groupB-groupC")
+
+# The DA as the tab runs it for a design without comparisons: the pairs the tab offers.
+k204ClickNone <- function(fixture, offered = k204Pairs) {
+    fixture$workflow$contrasts_tbl <- NULL
+    fixture$da$contrasts_available <- offered
+    k204Quiet(runDIAReferenceDaAnalysis(list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0),
+        fixture$da, fixture$workflow, fixture$paths, NULL, NULL, publish = FALSE))
+}
+
+# "Copy to Publication Directory" with a recording copy, then the report's sentence on the copied table.
+k204Copied <- function(fixture) {
+    testthat::local_mocked_bindings(protSummaryEnsureSessionFile = function(...) NULL,
+        workflowOmicsManagedActions = function(omic_type) NULL)
+    root <- tempfile("k204-copy-", fixture$root)
+    paths <- list(source_dir = file.path(root, "source"), base_dir = root, da_output_dir = file.path(root, "da"),
+        publication_graphs_dir = file.path(root, "graphs"), results_summary_dir = file.path(root, "summary"))
+    for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    dir.create(file.path(paths$results_summary_dir, "Study_report"))
+    had <- exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)
+    old <- if (had) get("project_dirs", envir = .GlobalEnv, inherits = FALSE)
+    withr::defer(if (had) assign("project_dirs", old, envir = .GlobalEnv) else
+        if (exists("project_dirs", envir = .GlobalEnv, inherits = FALSE)) rm("project_dirs", envir = .GlobalEnv))
+    table <- NULL
+    value <- NULL
+    k204Quiet(value <- copyWorkflowSummaryResults(omicGuiConfig("proteomics")$summary, fixture$workflow,
+        list(proteomics = paths), "proteomics", "k204", "d", argsSaved = TRUE, notify = function(...) NULL,
+        copyFn = function(..., contrasts_tbl) {
+            table <<- as.data.frame(contrasts_tbl)
+            list()
+        }, catFn = function(...) NULL))
+    expect_null(value$error)
+    if (!is.null(table)) utils::write.table(table, file.path(paths$results_summary_dir, "Study_report", "contrasts_tbl.tab"),
+        sep = "\t", row.names = FALSE, quote = FALSE)
+    list(table = table, report = reportComparisonsText(paths$results_summary_dir))
+}
+
+k204Note <- function(fixture, manifest, offered) k204Call(daAllPairsNote, list(text = "list",
+    contrastsTbl = fixture$workflow$contrasts_tbl, offered = offered, results = manifest,
+    design = k204Design(k204Sizes(fixture))))
+
+k204Sizes <- function(fixture) fixture$sizes %||% c(A = 4L, B = 4L, C = 4L)
+
+k204Chosen <- "for the comparisons defined in the contrast table"
+
+test_that("comparisons: one chosen of three, then reset without a new run, stays the chosen one", {
+    fixture <- k204Owner(k204Object(k204Values()))
+    manifest <- k204Click(fixture, k204Contrasts("B.vs.A"))
+    fixture$workflow$contrasts_tbl <- NULL
+    copied <- k204Copied(fixture)
+    expect_identical(copied$table$contrasts, "groupB-groupA")
+    expect_false("chosen_by" %in% names(copied$table))
+    expect_identical(copied$report, k204Chosen)
+    expect_identical(k204Note(fixture, manifest, "groupB-groupA"), "list")
+})
+
+test_that("comparisons: analysed without any, then comparisons added without a new run, stays every pair", {
+    fixture <- k204Owner(k204Object(k204Values()))
+    manifest <- k204ClickNone(fixture)
+    copied <- k204Copied(fixture)
+    expect_identical(copied$table$contrasts, k204Pairs)
+    expect_match(copied$report, "because the design was saved without comparisons (3 comparisons:", fixed = TRUE)
+    expect_identical(k204Note(fixture, manifest, k204Pairs), paste0(
+        "The design was saved without comparisons, so every pair of groups is compared (3 comparisons).\nlist"))
+    fixture$workflow$contrasts_tbl <- k204Contrasts("B.vs.A")
+    copied <- k204Copied(fixture)
+    expect_identical(copied$table$contrasts, k204Pairs)
+    expect_match(copied$report, "because the design was saved without comparisons (3 comparisons:", fixed = TRUE)
+    expect_identical(k204Note(fixture, manifest, "groupB-groupA"), paste0("The results shown compare every pair of groups, ",
+        "because the design had no comparisons when the analysis was run (3 comparisons).\nlist"))
+})
+
+test_that("comparisons: of two groups, the one chosen is not said to be generated", {
+    sizes <- c(A = 4L, B = 4L)
+    fixture <- k204Owner(k204Object(k204Matrix(sizes), k204Design(sizes)))
+    fixture$sizes <- sizes
+    manifest <- k204Click(fixture, k204Contrasts("B.vs.A"))
+    for (reset in c(FALSE, TRUE)) {
+        if (reset) fixture$workflow$contrasts_tbl <- NULL
+        copied <- k204Copied(fixture)
+        expect_identical(copied$table$contrasts, "groupB-groupA", label = paste("reset", reset))
+        expect_false("chosen_by" %in% names(copied$table))
+        expect_identical(copied$report, k204Chosen)
+        expect_identical(k204Note(fixture, manifest, "groupB-groupA"), "list")
+    }
+})
+
+test_that("comparisons: a run on a list left over from a reset design is not said to compare every pair", {
+    fixture <- k204Owner(k204Object(k204Values()))
+    manifest <- k204ClickNone(fixture, offered = "groupB-groupA")
+    copied <- k204Copied(fixture)
+    expect_identical(copied$table$contrasts, "groupB-groupA")
+    expect_false("chosen_by" %in% names(copied$table))
+    expect_identical(copied$report, k204Chosen)
+    expect_identical(k204Note(fixture, manifest, "groupB-groupA"), "list")
+})
