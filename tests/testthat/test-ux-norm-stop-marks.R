@@ -4,15 +4,10 @@
 
 library(testthat)
 
-local({
-    helpers <- new.env()
-    for (call in parse(test_path("test-ux-failed-norm-marks.R"))) {
-        if (is.call(call) && identical(call[[1L]], as.name("<-")) && startsWith(as.character(call[[2L]]), "normFail")) {
-            eval(call, helpers)
-        }
-    }
-    list2env(as.list(helpers), envir = parent.frame(2L))
-})
+# The fixtures of the failed-run file, evaluated here.
+for (call in parse(test_path("test-ux-failed-norm-marks.R"))) {
+    if (is.call(call) && identical(call[[1L]], as.name("<-")) && startsWith(as.character(call[[2L]])[[1L]], "normFail")) eval(call)
+}
 
 stopDone <- list(design_matrix = "complete", quality_control = "complete", normalization = "complete",
     differential_analysis = "complete", session_summary = "complete")
