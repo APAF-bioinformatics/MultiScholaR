@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the reopened export, 49ff03417; synthetic data",
+  "label": "aucj-rb-limpa-analysed-removed",
+  "package_commit": "0cae07f09c6fa54f9686f1b16775cac3d5b7e735",
+  "tests": [
+    "test-zzrb-limpa-analysed-removed.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
