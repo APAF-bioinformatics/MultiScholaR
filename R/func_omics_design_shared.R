@@ -1331,6 +1331,70 @@ omicsDesignMissingNumberRuns <- function(design) {
     as.character(rows$Run)[sort(joined)]
 }
 
+#' Why Normalisation and the differential analysis are not run on the design in use for want of a replicate number (one
+#' rule for both presses, whether or not RUV is chosen): runs that would be blocked or averaged as one sample only because their number is missing, or (transcriptomics) runs whose counts were
+#' already added together for that reason. NULL when a missing number changes nothing.
+#' @param state A state as `readWorkflowOmicsMetadata` reads it: `design_matrix` and `slots` (`sample_id`, `group_id`,
+#'   `technical_replicate_id`, `args`).
+#' @noRd
+omicsMissingNumberRefusal <- function(state) {
+    design <- as.data.frame(state$design_matrix)
+    slots <- state$slots
+    if (!nrow(design) || !length(slots$sample_id) || !slots$sample_id %in% names(design)) return(NULL)
+    design$Run <- as.character(design[[slots$sample_id]])
+    summed <- slots$args$technical_replicates_summed
+    if (length(summed) && all(c("group", "replicates") %in% names(design))) {
+        # one row per unit is left, the first run's: no number and no mark means the sum was for want of the number
+        marks <- if ("tech_reps" %in% names(design)) design$tech_reps else rep(NA, nrow(design))
+        number <- trimws(as.character(design$replicates))
+        unnumbered <- design$Run[(is.na(number) | number %in% c("", "NA")) & is.na(marks) &
+            omicsDesignSampleRoles(design) == "sample"]
+        runs <- unlist(summed[intersect(names(summed)[lengths(summed) > 1L], unnumbered)], use.names = FALSE)
+        if (length(runs)) {
+            return(sprintf(paste("The counts of runs %s were added together as one sample because they have no replicate",
+                "number: import your data again, and give each run its replicate number on the Design page or in the",
+                "design file."), paste(runs, collapse = ", ")))
+        }
+    }
+    runs <- omicsDesignMissingNumberRuns(design)
+    if (!length(runs)) return(NULL)
+    block <- resolveProtTechnicalReplicateBlock(design, slots$group_id, slots$technical_replicate_id, check = FALSE)
+    if (!isTRUE(block$technical)) return(NULL)
+    runs <- intersect(runs, design$Run[block$block %in% block$block[duplicated(block$block)]])
+    if (!length(runs)) return(NULL)
+    sprintf(paste("Runs %s have no replicate number, so the runs of a group would be analysed as one sample: give each its",
+        "replicate number on the Design page, save the design, and run Quality Control, Normalisation and the later steps again."),
+        paste(runs, collapse = ", "))
+}
+
+#' `omicsMissingNumberRefusal` of a state (the head by default), from its stored design and settings; no table of
+#' values is read. NULL too when there is no state to read (the step's own checks say so).
+#' @noRd
+workflowMissingNumberRefusal <- function(manager, reference = NULL) {
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    state <- tryCatch(withWorkflowStateScope(manager, function() {
+        if (is.character(reference)) reference <- getWorkflowStateReference(manager, reference)
+        reference <- reference %||% getWorkflowStateReference(manager)
+        if (is.null(reference)) return(NULL)
+        spec <- readWorkflowStateMetadata(manager, reference)$data
+        list(design_matrix = materializeWorkflowTable(manager$.context, spec$components$design_matrix), slots = spec$slots)
+    }), error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The design in use could not be read:", conditionMessage(error))))
+        NULL
+    })
+    if (is.null(state)) NULL else omicsMissingNumberRefusal(state)
+}
+
+#' A press of Normalisation or of the differential analysis refused for want of a replicate number: said, and TRUE.
+#' @noRd
+refuseMissingReplicateNumber <- function(manager, reference = NULL, id = "missing_replicate_number") {
+    text <- workflowMissingNumberRefusal(manager, reference)
+    if (is.null(text)) return(FALSE)
+    logger::log_warn(logger::skip_formatter(paste("A step was refused:", text)))
+    if (!is.null(shiny::getDefaultReactiveDomain())) shiny::showNotification(text, id = id, type = "error", duration = NULL)
+    TRUE
+}
+
 #' KIT-222. A saved or imported design's refusal text, or NULL: KIT-128's rule (K128-2: a replicate number shared
 #' inside a group by a run that was not marked by the technical-replicate action) and rule D1 (a key holding runs of
 #' two marking actions).

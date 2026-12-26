@@ -84,6 +84,8 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
       return(invisible(NULL))
     }
 
+    if (refuseMissingReplicateNumber(workflow_data$state_manager, id = "da_refused")) return(invisible(NULL))
+
     if (protDaCorrelationPending(workflow_data$state_manager)) {
       logger::log_warn("A differential analysis was refused: the correlation filter was neither applied nor skipped")
       shiny::showNotification(protDaCorrelationPendingText(), id = "da_refused", type = "error", duration = NULL)
