@@ -1462,6 +1462,7 @@ beginWorkflowGUIAction <- function(application, manager, operation, publication)
     ready <- TRUE
     reservation$session <- shiny::getDefaultReactiveDomain()
     sendDesktopStep(reservation$session, id, TRUE)
+    auditMark("BEGIN", operation, id)
     reservation
 }
 
@@ -1501,6 +1502,7 @@ finishWorkflowGUIAction <- function(reservation, status, acknowledgement = NULL)
         reservation$admission <- NULL
         reservation$closed <- TRUE
         if (identical(application$active, reservation$id)) application$active <- NULL
+        auditMark("FINISH", reservation$operation, reservation$id, status)
         sendDesktopStep(reservation$session, reservation$id, FALSE)
     }, add = TRUE)
     browser <- workflowBrowserMembership(application)
@@ -2163,6 +2165,7 @@ workflowWorkerMain <- function(arguments) {
     if (!identical(Sys.getenv("MULTISCHOLAR_WORKFLOW_WORKER"), "1")) stop("worker role is missing")
     workflowWorkerApplyOptions()
     result <- tryCatch({
+        auditHook("worker", request$operation)
         handler <- workflowActionSpec(request$operation)$compute
         # The registry's compute role selects the worker's entry: the fixture, or the scientific action for
         # the peptide and protein roles (KIT-010) and the omics role (KIT-078), whose handler the entry names.
@@ -2202,6 +2205,7 @@ workflowWorkerMain <- function(arguments) {
 runWorkflowAction <- function(operation, input_references, parameters, resource_policy,
     reservation = NULL, completion_context = NULL) {
     entered <- proc.time()[["elapsed"]]
+    auditHook("launch", operation)
     owner <- resource_policy
     if (!inherits(owner, "WorkflowExecutionController") || owner$closed) cli::cli_abort("controller required")
     app <- owner$application

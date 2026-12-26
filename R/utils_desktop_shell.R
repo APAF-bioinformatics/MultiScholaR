@@ -207,3 +207,21 @@ registerDesktopState <- function(session, values) {
   }, once = FALSE)
   invisible(NULL)
 }
+
+# Audit tooling, never merged: what really ran, and a delay or fault on request.
+auditMark <- function(...) if (nzchar(Sys.getenv("AUDIT_DIR"))) cat(sprintf("%.0f", as.numeric(Sys.time()) * 1000), ..., "\n",
+  file = file.path(Sys.getenv("AUDIT_DIR"), "marks"), append = TRUE)
+auditHook <- function(place, operation) {
+  dir <- Sys.getenv("AUDIT_DIR")
+  if (!nzchar(dir)) return(invisible(NULL))
+  if (identical(place, "worker")) auditMark("WORKER", operation, "pid", Sys.getpid())
+  file <- file.path(dir, "control")
+  control <- if (file.exists(file)) strsplit(readLines(file, n = 1L), "|", fixed = TRUE)[[1L]]
+  if (length(control) == 4L && identical(control[[1L]], place) && grepl(control[[2L]], operation)) {
+    unlink(file)
+    auditMark("CONTROL", control[[3L]], control[[4L]], operation)
+    Sys.sleep(as.numeric(control[[3L]]))
+    if (identical(control[[4L]], "error")) stop("audit failure")
+  } else if (identical(place, "worker")) Sys.sleep(as.numeric(Sys.getenv("AUDIT_DELAY", "0")))
+  invisible(NULL)
+}
