@@ -1,0 +1,12 @@
+library(testthat)
+source(testthat::test_path("zzs.R"), local = TRUE)
+test_that("ZZS dia-more", { a <- zsApp("dia-more", "prot_dia", "KO_vs_WT"); local({
+  d <- prep(); state(d, "1. exported"); files("after the export"); look("first export")
+  part("1", { da(d, "1. analysis"); copy(d, "1. copy", save = TRUE); files("after the first copy"); look("first copy", "first export") })
+  part("2", { change(d, c("KO_vs_WT", "HET_vs_WT"), "2. a comparison added and saved"); da(d, "2. analysis"); typed(d, "HET_vs_KO"); copy(d, "2. copy", save = TRUE, rep = TRUE); files("after the second copy"); look("second copy", "first copy") })
+  part("2b", { copy(d, "2b. copy again, nothing changed"); files("after a copy without changes"); copy(d, "2b. save and copy again, nothing changed", save = TRUE); files("after a save and copy without changes") })
+  part("3", { d <- start(TRUE); loading(d, "3. closed and reopened,"); state(d, "3. right after the load, nothing pressed", TRUE); files("after the load") })
+  part("4", { change(d, c("KO_vs_WT", "HET_vs_WT", "HET_vs_KO"), "4. second day, another comparison added"); da(d, "4. analysis"); copy(d, "4. copy", save = TRUE); files("after the second day's copy"); look("second day", "second copy") })
+  part("5", { d <- start(TRUE); loading(d, "5. closed and reopened again,"); state(d, "5. right after the load, nothing pressed", TRUE); da(d, "5. analysis"); copy(d, "5. copy", save = TRUE, rep = TRUE) })
+  part("6", { d <- empty("6."); da(d, "6. analysis in the new project"); copy(d, "6. copy", save = TRUE, rep = TRUE) })
+}, envir = new.env(parent = a)); expect_true(TRUE) })
