@@ -1,0 +1,33 @@
+{
+  "requested_by": "UX layout, shared page parts lane: new test file, the tests that scan R/, and R CMD check against the base",
+  "label": "page frame parts, audit corrections",
+  "package_commit": "9f17b7d159a003e9f43905cb59c19619def38527",
+  "base_commit": "b04021a293f800b220cf2b7d8dd64d4fb8f5d6fc",
+  "tools_ref": "",
+  "tests": [
+    "test-page-frame.R",
+    "test-omics-module-globals.R",
+    "test-f04-log-placeholders.R",
+    "test-kit320-batch-exact-se.R",
+    "test-ux-fix2-da-pdf-greek.R",
+    "test-general-filemgmt-duplicate-resolution-contracts.R",
+    "test-run-packaged-application.R",
+    "test-kit382-chooser-shell.R",
+    "test-omic-norm-module.R",
+    "test-ux-fix2-da-figure-words.R",
+    "test-page-frame-browser.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
