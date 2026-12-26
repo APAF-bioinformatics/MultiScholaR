@@ -149,9 +149,11 @@ norm2Expect <- function(rows) {
     }
     expect_identical(rows$stricter_filter$status$normalization, "complete")
     expect_identical(rows$skip$status$normalization, "complete")
+    # A failed or cancelled run after a finished one has moved the table back, so the later steps follow it too.
     for (row in intersect(c("failed_run", "cancelled_run"), names(rows))) {
-        expect_identical(rows[[row]]$status[later], norm2Done[later], info = row)
-        expect_null(rows[[row]]$steps, info = row)
+        expect_identical(rows[[row]]$status[later], norm2Back()[later], info = row)
+        expect_identical(rows[[row]]$status$normalization, "pending", info = row)
+        expect_identical(rows[[row]]$steps, later, info = row)
     }
 }
 

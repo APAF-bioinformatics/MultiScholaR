@@ -33,7 +33,7 @@ test_that("the moved functions are the namespace's, defined in utils_workflow_tr
     expect_identical(names(formals(runTrxNormInProcess)),
         c("binding", "manager", "settings", "normData", "config", "addLog", "experimentPaths", "finish", "failed"))
     expect_identical(names(formals(runTrxNormalisation)),
-        c("run", "binding", "manager", "settings", "normData", "config", "experimentPaths", "addLog", "notify", "setStatus"))
+        c("run", "binding", "manager", "settings", "normData", "config", "experimentPaths", "addLog", "notify", "setStatus", "on_failed"))
     expect_identical(names(formals(resetTrxNormalisation)), c("manager", "normData", "config", "addLog", "notify", "setStatus"))
 })
 
