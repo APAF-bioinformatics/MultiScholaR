@@ -132,7 +132,10 @@ for (name in names(changed)) for (column in c("factor2", "batch", "x")) {
   put(before)
   imported <- list(design_matrix = old_read())
   typed <- list(design_matrix = before)
-  now <- list(design_matrix = as.data.frame(readOmicsDesignTable(file, labels = TRUE)))
+  now <- as.data.frame(readOmicsDesignTable(file, labels = TRUE))
+  # held in memory, as a session file gives it back: the project's file is written again below
+  now[] <- lapply(now, function(x) unserialize(serialize(x[seq_along(x)], NULL)))
+  now <- list(design_matrix = now)
   recorded <- diaProjectInputFingerprint(folder)
   put(after)
   results <- c(imported = verdict(imported), typed = verdict(typed), record = with_record(now, recorded),
@@ -141,4 +144,13 @@ for (name in names(changed)) for (column in c("factor2", "batch", "x")) {
   cat(sprintf("AUDIT changed | %s | %s | v0.9.2 session, folder imported: %s | v0.9.2 session, design typed: %s | session of this version, imported: %s | typed: %s | labels in the file %d, in the session %d\n",
     name, column, results[[1L]], results[[2L]], results[[3L]], results[[4L]], levels(after[[column]]), levels(as.character(imported$design_matrix[[column]]))))
 }
+# 3. A file of another length: which differences are named.
+full <- frame("x", c("1.0", "2.0", "1.0", "low")); put(full)
+view <- list(design_matrix = old_read()); put(full[-4L, ])
+cat("AUDIT length | the sample with the only word is gone |", verdict(view), "\n")
+short_one <- frame("x", c("1.0", "2.0", "1.0")); put(short_one)
+view <- list(design_matrix = old_read()); put(full)
+cat("AUDIT length | a sample with a word was added |", verdict(view), "\n")
+put(frame("x", c("1.0", "2.0", "1.0", "2.0")))
+cat("AUDIT length | a sample with a number was added |", verdict(view), "\n")
 cat("AUDIT done\n")
