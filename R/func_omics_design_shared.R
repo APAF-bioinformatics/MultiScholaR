@@ -1331,8 +1331,8 @@ omicsDesignMissingNumberRuns <- function(design) {
     as.character(rows$Run)[sort(joined)]
 }
 
-#' Why Normalisation and the differential analysis are not run on the design in use for want of a replicate number (one
-#' rule for both presses, whether or not RUV is chosen): runs that would be blocked or averaged as one sample only because their number is missing, or (transcriptomics) runs whose counts were
+#' Why Normalisation, the differential analysis and (proteomics, DIA) the peptide replicate filter and imputation are not
+#' run on the design in use for want of a replicate number (one rule for every press, whether or not RUV is chosen): runs that would be blocked or averaged as one sample only because their number is missing, or (transcriptomics) runs whose counts were
 #' already added together for that reason. NULL when a missing number changes nothing.
 #' @param state A state as `readWorkflowOmicsMetadata` reads it: `design_matrix` and `slots` (`sample_id`, `group_id`,
 #'   `technical_replicate_id`, `args`).

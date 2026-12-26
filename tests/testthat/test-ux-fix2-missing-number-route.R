@@ -114,6 +114,11 @@ for (lane_id in c("prot_dia", "prot_dia_limpa", "lipid_canonical")) local({
       run_norm <- if (prot) "normalization-run_normalization" else "norm-run_normalization"
       run_da <- if (prot) "differential_expression-run_da_analysis" else "de-run_da_analysis"
       head <- probe$head()
+      # DIA: the two Quality Control steps that group runs by the number
+      if (identical(lane_id, "prot_dia")) {
+        out$filter_refused <- press("qc", "quality_control-peptide_qc-replicate_filter-apply_replicate_filter")
+        out$impute_refused <- press("qc", "quality_control-peptide_qc-imputation-apply_imputation")
+      }
       out$norm_refused <- press(norm_tab, run_norm)
       out$da_refused <- press(da_tab, run_da)
       out$head_kept <- identical(probe$head(), head)
@@ -147,6 +152,10 @@ for (lane_id in c("prot_dia", "prot_dia_limpa", "lipid_canonical")) local({
       out
     })
 
+    if (identical(lane_id, "prot_dia")) {
+      expect_match(route$filter_refused, "have no replicate number", all = FALSE)
+      expect_match(route$impute_refused, "have no replicate number", all = FALSE)
+    }
     expect_match(route$norm_refused, "have no replicate number", all = FALSE)
     expect_match(route$da_refused, "have no replicate number", all = FALSE)
     expect_true(route$head_kept)
