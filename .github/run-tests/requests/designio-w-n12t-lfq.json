@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-i",
+  "label": "designio-w-n12t-lfq",
+  "package_commit": "3b38bdcbaeebce9587da8d9ec6a4bf14eeebf7ff",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/uxb1/n12t-lfq.R",
+      "timeout_minutes": 220
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
