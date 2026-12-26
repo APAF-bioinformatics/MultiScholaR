@@ -54,7 +54,11 @@ library(testthat)
   }
   load <- function(driver, archive = NULL) {
     e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
-    if (!is.null(archive)) e2e_set_input_and_idle(driver, da("session_archive_typed"), archive, timeout = 60000L)
+    if (!is.null(archive)) { # the app under test takes another project's file through its file box
+      e2e_upload_file(driver, da("session_archive_standard"), archive)
+      Sys.sleep(5)
+      e2e_wait_for_idle(driver, timeout = 240000L)
+    }
     e2e_click_da_load_session(driver, "proteomics")
     until <- Sys.time() + 600
     said <- ""
@@ -107,12 +111,13 @@ library(testthat)
     made$listed <- text_of(first, da("contrasts_display"))
     message(sprintf("---- %s the maker lists: %s", case_id, made$listed))
     expect_true(length(made$tables) > 0L)
+    # the session file of the normalisation export; the copy below makes another
+    made$archive <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
     deliver(first, "maker")
   }), finally = e2e_stop_driver(first))
-  archive <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
-  expect_length(archive, 1L)
-  held <- file.path(folder(paste0(case_id, "-held")), basename(archive))
-  file.copy(archive, held)
+  expect_length(made$archive, 1L)
+  held <- file.path(folder(paste0(case_id, "-held")), basename(made$archive))
+  file.copy(made$archive, held)
 
   check <- function(driver, project, what) {
     run_da(driver)
