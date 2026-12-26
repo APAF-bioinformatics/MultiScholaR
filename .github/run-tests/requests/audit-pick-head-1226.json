@@ -1,0 +1,38 @@
+{
+ "requested_by": "Audit: reset repair (report only)",
+ "label": "audit-pick-head-1226",
+ "package_commit": "403486315fb564f3dd41a171544ece4ae5a050b5",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-pick-1.R",
+  "test-audit-pick-2.R",
+  "test-audit-pick-3.R",
+  "test-audit-pick-4.R",
+  "test-audit-num-lc.R",
+  "test-audit-num-lfq.R",
+  "test-audit-num-screen.R"
+ ],
+ "shards": 7,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-audit-pick-1.R": 60,
+  "test-audit-pick-2.R": 60,
+  "test-audit-pick-3.R": 60,
+  "test-audit-pick-4.R": 60,
+  "test-audit-num-lc.R": 60,
+  "test-audit-num-lfq.R": 60,
+  "test-audit-num-screen.R": 60
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
