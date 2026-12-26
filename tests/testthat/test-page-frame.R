@@ -6,6 +6,19 @@ pfRoutes <- function() {
         c("lipidomics", "LIPIDOMICS"), c("metabolomics", "METABOLOMICS"), c("transcriptomics", "TRANSCRIPTOMICS"))
 }
 
+# The saved facts of a page with nothing owed and no state yet; `pfCall()` fills in what a case leaves out.
+pfNone <- list(tab_status = NULL, ruv = FALSE, ruv_failed = FALSE, ruv_open = FALSE, filter_open = FALSE, normalised = NA,
+    no_samples = FALSE, comparisons = 1L, step = NULL, ruviii_needed = FALSE)
+
+pfCall <- function(omic, route, facts) {
+    given <- pfNone[setdiff(names(pfNone), c(names(facts), "step", "ruviii_needed"))]
+    if (identical(facts$page, "quality_control") && !"step" %in% names(facts)) {
+        given$step <- omicQcSubStepTitles(omic, route)[[1L]]
+    }
+    if (identical(facts$page, "session_summary") && !"ruviii_needed" %in% names(facts)) given$ruviii_needed <- FALSE
+    omicNextStep(omic, route, c(given, facts))
+}
+
 # The statuses with every step before `at` complete and `at` open.
 pfStatus <- function(tabs, at) {
     keys <- vapply(tabs, `[[`, character(1), "status_key")
@@ -13,7 +26,7 @@ pfStatus <- function(tabs, at) {
 }
 
 pfNext <- function(omic, route, page, state, ..., button = "B") {
-    omicNextStep(omic, route, list(page = page, state = state, button = button, ...))$text
+    pfCall(omic, route, list(page = page, state = state, button = button, ...))$text
 }
 
 # A workflow bus with the omic's starting statuses, as the shell makes it.
@@ -44,10 +57,15 @@ pfAgree <- function(omic, route, facts, expected) {
     for (page in keys) {
         for (state in c("not_ready", "ready", "done")) {
             if (page == "quality_control" && state != "not_ready") next
-            out <- omicNextStep(omic, route, utils::modifyList(facts, list(page = page, state = state, button = "B")))
+            out <- pfCall(omic, route, utils::modifyList(facts, list(page = page, state = state, button = "B")))
             behind <- match(page, keys) < match(expected, keys)
             if (page == expected) next
             if (page %in% omicPageOptional(omic) && behind) next
+            # An earlier page that is ready keeps its own sentence.
+            if (state == "ready" && behind) {
+                expect_identical(out$page, page, info = paste(omic, route, page, state, out$text))
+                next
+            }
             expect_identical(out$page, expected, info = paste(omic, route, page, state, out$text))
             expect_false(is.null(out$button))
         }
@@ -86,10 +104,10 @@ test_that("no sentence names a button the page has not given", {
     for (case in list(c("setup_import", "ready"), c("design_matrix", "ready"), c("quality_control", "ready"),
         c("normalization", "ready"), c("differential_expression", "refused"), c("enrichment_analysis", "ready"),
         c("session_summary", "ready"))) {
-        expect_error(omicNextStep("proteomics", "DIA", list(page = case[[1L]], state = case[[2L]])),
+        expect_error(pfCall("proteomics", "DIA", list(page = case[[1L]], state = case[[2L]])),
             class = "omic_page_frame_input", info = paste(case, collapse = " "))
     }
-    expect_error(omicNextStep("proteomics", "DIA", list(page = "quality_control", state = "refused", box = "x")),
+    expect_error(pfCall("proteomics", "DIA", list(page = "quality_control", state = "refused", box = "x")),
         class = "omic_page_frame_input")
 })
 
@@ -112,7 +130,7 @@ test_that("quality control of proteomics walks the tabs of each route", {
         titles <- omicQcSubStepTitles("proteomics", route)
         expect_length(titles, count[[route]])
         step <- function(state, ...) {
-            omicNextStep("proteomics", route,
+            pfCall("proteomics", route,
                 list(page = "quality_control", state = state, button = "Apply Filter", ...))
         }
         expect_identical(step("not_ready")$text, "Next: go to Design, give every sample a group and save.")
@@ -143,7 +161,7 @@ test_that("quality control of proteomics walks the tabs of each route", {
 test_that("quality control of lipids, metabolites and RNA says the design table's sentences", {
     for (omic in c("lipidomics", "metabolomics")) {
         step <- function(state, ...) {
-            omicNextStep(omic, NULL, list(page = "quality_control", state = state, button = "Apply Filter", ...))
+            pfCall(omic, NULL, list(page = "quality_control", state = state, button = "Apply Filter", ...))
         }
         expect_identical(step("not_ready")$text, "Next: go to Design, give every sample a group and save.")
         expect_identical(step("ready")$text, paste("Next: check the settings, then press Apply Filter. To go on without",
@@ -193,7 +211,7 @@ test_that("normalisation counts its steps by omic and route", {
             expect_identical(line("refused", variant = "filter"), "Next, step 2 of 2: press Skip (or Apply) again.")
             expect_identical(line("refused", variant = "empty", threshold = 0.9),
                 "Next, step 2 of 2: set the threshold to 0.9 or lower and press Apply, or press Skip.")
-            expect_identical(line("refused", variant = "empty"), "Next, step 2 of 2: press Skip.")
+            expect_identical(line("refused", variant = "empty", threshold = NA), "Next, step 2 of 2: press Skip.")
             expect_identical(line("refused", variant = "ruv"),
                 "Next: change the RUV settings or choose no removal, then run again.")
         }
@@ -307,7 +325,7 @@ test_that("integration says the design table's sentences", {
 test_that("a running step says the same on every page and the bar names the step", {
     for (case in pfRoutes()) {
         for (tab in omicPageTabs(case[[1L]])) {
-            running <- omicNextStep(case[[1L]], case[[2L]],
+            running <- pfCall(case[[1L]], case[[2L]],
                 list(page = tab$status_key, state = "running", step = "Imputation", started = "14:20"))
             expect_identical(running$text, "Please wait. The result appears on this page.")
             expect_identical(running$bar,
@@ -321,7 +339,7 @@ test_that("lipid, metabolite and RNA need a comparison, and the step list says D
     for (omic in c("lipidomics", "metabolomics", "transcriptomics")) {
         tabs <- omicPageTabs(omic)
         facts <- list(tab_status = pfStatus(tabs, 5L), comparisons = 0L)
-        out <- omicNextStep(omic, NULL, c(facts, list(page = "differential_analysis", state = "ready", button = "B")))
+        out <- pfCall(omic, NULL, c(facts, list(page = "differential_analysis", state = "ready", button = "B")))
         expect_identical(out$text, "Next: go to Design, add a comparison and save.")
         expect_identical(out$button, "Go to Design")
         expect_identical(pfNow(omic, facts), "design_matrix")
@@ -391,7 +409,7 @@ test_that("an opened peptide checkpoint holds the step list and the line at Qual
             facts <- list(tab_status = shiny::isolate(bus$tab_status))
             expect_identical(facts$tab_status$quality_control, "in_progress")
             pfAgree("proteomics", "DIA", facts, "quality_control")
-            done <- omicNextStep("proteomics", "DIA", c(facts, list(page = "normalization", state = "done")))
+            done <- pfCall("proteomics", "DIA", c(facts, list(page = "normalization", state = "done")))
             expect_identical(done$button, "Go to Quality control")
         })
     }
@@ -418,10 +436,11 @@ test_that("limpa with RUV: a filter refused, then step 3, then on, each sentence
     bus <- pfLimpa("normalized")
     facts <- function() shiny::isolate(omicSavedFacts(bus))
     line <- function(page, state, ...) {
-        omicNextStep("proteomics", "DIA_LIMPA", c(facts(), list(page = page, state = state, button = "Run", ...)))
+        pfCall("proteomics", "DIA_LIMPA", c(facts(), list(page = page, state = state, button = "Run", ...)))
     }
     expect_true(facts()$filter_open)
-    expect_false(facts()$ruv_open)
+    # RUV is owed too; the filter comes first.
+    expect_true(facts()$ruv_open)
     expect_identical(line("normalization", "refused", variant = "empty", threshold = 0.95)$text,
         "Next, step 2 of 3: set the threshold to 0.95 or lower and press Apply, or press Skip.")
     expect_identical(line("enrichment_analysis", "not_ready")$text, paste("Next: go to Normalisation, apply or skip",
@@ -461,7 +480,7 @@ test_that("enrichment names the correlation filter on the other routes too", {
     bus <- pfLimpa("normalized", ruv = FALSE)
     manager <- pfManager(bus)
     manager$workflow_type <- "DIA"
-    out <- omicNextStep("proteomics", "DIA", c(shiny::isolate(omicSavedFacts(bus)),
+    out <- pfCall("proteomics", "DIA", c(shiny::isolate(omicSavedFacts(bus)),
         list(page = "enrichment_analysis", state = "not_ready")))
     expect_identical(out$text, "Next: go to Normalisation and apply or skip the correlation filter.")
 })
@@ -469,8 +488,8 @@ test_that("enrichment names the correlation filter on the other routes too", {
 test_that("the report without differential results can still be made", {
     facts <- list(tab_status = pfStatus(omicPageTabs("proteomics"), 5L), page = "session_summary", state = "ready",
         button = "Save Workflow Arguments")
-    expect_identical(omicNextStep("proteomics", "DIA", facts)$button, "Go to Differential abundance")
-    out <- omicNextStep("proteomics", "DIA", c(facts, list(without_da = TRUE)))
+    expect_identical(pfCall("proteomics", "DIA", facts)$button, "Go to Differential abundance")
+    out <- pfCall("proteomics", "DIA", c(facts, list(without_da = TRUE)))
     expect_identical(out$text, "Next, step 1 of 3: press Save Workflow Arguments.")
 })
 
@@ -586,7 +605,7 @@ test_that("a lost Skip press leaves step 2 of 2 and a Run button that says why",
             expect_identical(states$key[states$state == "now"], "normalization")
             expect_identical(pfNext(omic, case[[2L]], "normalization", "filter"),
                 "Next, step 2 of 2: look at the PCA, then apply or skip the correlation filter.")
-            early <- omicNextStep(omic, case[[2L]], list(page = pfDaKey(omic), state = "not_ready",
+            early <- pfCall(omic, case[[2L]], list(page = pfDaKey(omic), state = "not_ready",
                 tab_status = status()))
             expect_identical(early$button, "Go to Normalisation")
             expect_false(utils::tail(calls$seen, 1L))
@@ -632,7 +651,7 @@ test_that("the frame shows where the user is, the next line and its button, with
     ns <- shiny::NS("prot")
     tabs <- omicPageTabs("proteomics")
     states <- omicStepStates(tabs, pfStatus(tabs, 2L), "enrichment_analysis")
-    step <- omicNextStep("proteomics", "DIA", list(page = "setup_import", state = "done"))
+    step <- pfCall("proteomics", "DIA", list(page = "setup_import", state = "done"))
     html <- as.character(omicPageFrameUi(ns, list(omic = hostile, experiment = hostile, folder = hostile), step, states))
     expect_false(grepl("<script>alert", html, fixed = TRUE))
     expect_match(html, "&lt;script&gt;", fixed = TRUE)
@@ -642,9 +661,9 @@ test_that("the frame shows where the user is, the next line and its button, with
     expect_match(html, "data-steps=", fixed = TRUE)
     expect_match(html, "Do this now", fixed = TRUE)
     home <- as.character(omicPageFrameUi(ns, list(omic = "MultiScholaR"),
-        omicNextStep("proteomics", NULL, list(page = "home", state = "ready"))))
+        pfCall("proteomics", NULL, list(page = "home", state = "ready"))))
     expect_false(grepl("Experiment:|Saved in:|omic-copy|data-steps", sub("(?s)<script.*</script>", "", home, perl = TRUE)))
-    here <- omicNextStep("proteomics", "DIA", list(page = "setup_import", state = "ready", button = "Import data"))
+    here <- pfCall("proteomics", "DIA", list(page = "setup_import", state = "ready", button = "Import data"))
     expect_false(grepl("next_go", as.character(omicPageFrameUi(ns, list(omic = "o", experiment = "e", folder = "f"),
         here, states)), fixed = TRUE))
     # A name in braces from a file is not filled in again.
@@ -707,4 +726,341 @@ test_that("the text table is plain British English with no internal codes", {
     texts <- vapply(omicNextStepTexts(), `[[`, character(1), "text")
     expect_true(all(nzchar(texts)))
     expect_false(any(grepl("Normaliz|analyz|KIT-|VAL-|G[0-9]-|S4", texts)))
+})
+
+# ------------------------------------------------------------------------------------------------
+# The walk: each omic and route through the app's own writes; line, step list and buttons name one step.
+# ------------------------------------------------------------------------------------------------
+
+# The state names each omic's steps leave on the session owner.
+pfStates <- function(omic) {
+    if (omic == "proteomics") {
+        return(list(raw = "raw_data_s4", qc = "protein_replicate_filtered", norm = "normalized",
+            filtered = "correlation_filtered", ruv = "ruv_covariates"))
+    }
+    prefix <- c(lipidomics = "lipid", metabolomics = "metab", transcriptomics = "trx")[[omic]]
+    list(raw = paste0(prefix, "_raw_data_s4"), qc = paste0(prefix, "_qc_complete"),
+        norm = if (omic == "transcriptomics") "trx_ruvs" else paste0(prefix, "_normalized"),
+        filtered = if (omic != "transcriptomics") paste0(prefix, "_correlation_filtered"))
+}
+
+# The app's own in-memory state owner, classed as the session's owner is, so that the app's readiness checks apply.
+pfOwner <- function(route) {
+    manager <- WorkflowState$new(audit_enabled = FALSE)
+    manager$workflow_type <- route
+    class(manager) <- c("DIAStateAdapter", class(manager))
+    manager
+}
+
+pfSave <- function(bus, state) {
+    shiny::isolate(bus$state_manager)$saveState(state, NULL, list(), state)
+    shiny::isolate(bus$state_update_trigger <- as.numeric(bus$state_update_trigger %||% 0) + 1)
+}
+
+pfRevert <- function(bus, state) {
+    manager <- shiny::isolate(bus$state_manager)
+    manager$revertToState(state)
+    history <- manager$getHistory()
+    markStepsUndone(bus, history, notify = function(...) NULL, undone = "later", session = NULL)
+    shiny::isolate(bus$state_update_trigger <- as.numeric(bus$state_update_trigger %||% 0) + 1)
+}
+
+pfSetStatus <- function(bus, key, value) {
+    status <- bus$tab_status
+    status[[key]] <- value
+    bus$tab_status <- status
+}
+
+# What gates the buttons: Run on differential analysis, and the correlation filter's two buttons.
+pfRunEnabled <- function(omic, bus) {
+    manager <- shiny::isolate(bus$state_manager)
+    head <- manager$current_state
+    if (omic == "proteomics") {
+        return(!protDaNotNormalised(manager) && is.null(shiny::isolate(omicDaPluginRunBlocker(bus))))
+    }
+    if (omic == "transcriptomics") return(identical(head, "trx_ruvs"))
+    binding <- list(lipidomics = lipidomicsDeclarationBinding, metabolomics = metabolomicsDeclarationBinding)[[omic]]
+    head %in% paste0(binding$prefix, c("_correlation_filtered", "_norm_complete")) &&
+        !shiny::isolate(omicDaFilterPending(bus, binding))
+}
+
+pfFilterEnabled <- function(omic, bus) {
+    if (omic == "transcriptomics") return(FALSE)
+    if (omic == "proteomics") return(protDaCorrelationPending(shiny::isolate(bus$state_manager)))
+    binding <- list(lipidomics = lipidomicsDeclarationBinding, metabolomics = metabolomicsDeclarationBinding)[[omic]]
+    shiny::isolate(omicDaFilterPending(bus, binding))
+}
+
+# One point of the walk. `expected` is the step the user works on; NA when everything is finished.
+pfAt <- function(omic, route, bus, expected, where) {
+    facts <- shiny::isolate(omicSavedFacts(bus))
+    keys <- vapply(omicPageTabs(omic), `[[`, character(1), "status_key")
+    states <- omicFactStates(omic, facts)
+    now <- states$key[states$state == "now"]
+    info <- paste(omic, route, where)
+    expect_identical(if (length(now)) now else NA_character_, expected, info = info)
+    da <- pfDaKey(omic)
+    expect_identical(pfRunEnabled(omic, bus), is.na(expected) || match(expected, keys) >= match(da, keys),
+        info = paste(info, "Run button"))
+    if (identical(expected, "normalization") && pfFilterEnabled(omic, bus)) {
+        line <- omicNextStep(omic, route, c(facts, list(page = "normalization", state = "not_ready", button = "Run",
+            step = omicQcSubStepTitles(omic, route)[[1L]])))
+        expect_match(line$text, "correlation filter", fixed = TRUE, info = info)
+    }
+    for (page in keys) {
+        for (state in c("not_ready", "done")) {
+            if (page == "quality_control" && state == "done") next
+            out <- omicNextStep(omic, route, c(facts, list(page = page, state = state, button = "B",
+                ruviii_needed = FALSE, step = omicQcSubStepTitles(omic, route)[[1L]])))
+            here <- paste(info, page, state, out$text)
+            expect_false(grepl("check this page", out$text, fixed = TRUE), info = here)
+            if (is.na(expected)) {
+                if (page != keys[[length(keys)]]) expect_match(out$text, "^Finished", info = here)
+                next
+            }
+            behind <- match(page, keys) < match(expected, keys)
+            if (page == expected) {
+                expect_false(grepl("Next: go to Import", out$text, fixed = TRUE) && page != "setup_import", info = here)
+            } else if (!(page %in% omicPageOptional(omic) && behind)) {
+                expect_identical(out$page, expected, info = here)
+            }
+        }
+    }
+}
+
+pfWalk <- function(omic, route, ruv = FALSE) {
+    config <- omicGuiConfig(omic)
+    at <- pfStates(omic)
+    da <- pfDaKey(omic)
+    filtered <- !is.null(at$filtered)
+    pfSession(omic, function(bus, step) {
+        shiny::isolate(bus$state_manager <- pfOwner(route))
+        point <- function(expected, where) pfAt(omic, route, bus, expected, where)
+        point("setup_import", "start")
+        step(completeOmicImport(bus, config, notify = FALSE))
+        point("design_matrix", "imported")
+        step({
+            pfSave(bus, at$raw)
+            bus$design_matrix <- data.frame(Run = "S1", group = "A")
+            bus$contrasts_tbl <- data.frame(contrasts = "groupB-groupA")
+            bus$ruv_correction_selected <- ruv
+            finishProtDesignPostCheckpoint(bus, NULL, "saved", NULL)
+        })
+        point("quality_control", "design saved")
+        step({
+            pfSave(bus, at$qc)
+            completeOmicQcTabStatus(bus, TRUE)
+        })
+        point("normalization", "quality control done")
+        normalise <- function() {
+            step({
+                pfSave(bus, at$norm)
+                if (!filtered) completeOmicNormTab(bus)
+            })
+            if (!filtered) return(invisible(NULL))
+            point("normalization", "normalised, filter open")
+            step({
+                if (omic == "proteomics") {
+                    finalizeProtNormCorrelationWorkflowState("object", bus, skipped = TRUE,
+                        messageFn = function(...) NULL, catFn = function(...) NULL)
+                } else {
+                    pfSave(bus, at$filtered)
+                    completeOmicNormTab(bus)
+                }
+            })
+        }
+        normalise()
+        if (ruv) {
+            point("normalization", "filtered, RUV owed")
+            step(markProtNormRuvCovariatesFailed(bus))
+            point("normalization", "RUV failed")
+            step({
+                pfSave(bus, at$ruv)
+                clearProtNormRuvCovariatesFailed(bus)
+            })
+        }
+        point(da, "normalisation finished")
+        if (filtered) {
+            step(pfRevert(bus, at$norm))
+            point("normalization", "filter undone")
+            step({
+                if (omic == "proteomics") {
+                    finalizeProtNormCorrelationWorkflowState("object", bus, skipped = TRUE,
+                        messageFn = function(...) NULL, catFn = function(...) NULL)
+                } else {
+                    pfSave(bus, at$filtered)
+                    completeOmicNormTab(bus)
+                }
+                if (ruv) pfSave(bus, at$ruv)
+            })
+            point(da, "filtered again")
+        }
+        step(pfSetStatus(bus, da, "complete"))
+        point("session_summary", "differential analysis done")
+        step(pfSetStatus(bus, "session_summary", "complete"))
+        point(NA_character_, "report made")
+        step(pfRevert(bus, at$qc))
+        point("quality_control", "normalisation undone")
+        step(completeOmicQcTabStatus(bus, TRUE))
+        point("normalization", "quality control done again")
+        normalise()
+        if (ruv) step(pfSave(bus, at$ruv))
+        point(da, "normalised again")
+    })
+}
+
+# The correlation step's storage, replaced: the app's own function decides the statuses, the owner takes the state.
+pfStorage <- function(env = parent.frame()) {
+    testthat::local_mocked_bindings(
+        readDIAStateMetadata = function(manager, reference = NULL) list(data = list(components = 1,
+            metadata = list(proteins = 2L), dimensions = list(columns = c("Protein.Ids", "S1")),
+            slots = list(protein_id_column = "Protein.Ids"))),
+        getDIAStateReference = function(...) "reference",
+        commitDIAReferenceState = function(manager, state_name, checkpoint, config, description, ...) {
+            manager$saveState(state_name, NULL, config, description)
+        }, .env = env)
+}
+
+pfWalks <- list(list("proteomics", "DIA"), list("proteomics", "DIA_LIMPA"), list("proteomics", "DIA_LIMPA", TRUE),
+    list("proteomics", "TMT"), list("proteomics", "LFQ"), list("lipidomics", "LIPIDOMICS"),
+    list("metabolomics", "METABOLOMICS"), list("transcriptomics", "TRANSCRIPTOMICS"))
+
+test_that("the walk: line, step list and buttons name one step at every point", {
+    pfStorage()
+    for (walk in pfWalks) do.call(pfWalk, walk)
+})
+
+# A loaded session in a fresh app: the head is the file's state; the load writes what its own code writes.
+test_that("the walk after a load: every load's writes lead to the differential analysis", {
+    for (walk in pfWalks[-3L]) {
+        omic <- walk[[1L]]
+        route <- walk[[2L]]
+        at <- pfStates(omic)
+        heads <- c(at$filtered %||% at$norm, if (omic != "proteomics") "loaded_for_de")
+        writes <- list(none = function(bus) NULL,
+            proteomics = function(bus) {
+                pfSetStatus(bus, "normalization", "complete")
+                pfSetStatus(bus, "differential_expression", "pending")
+            },
+            ticked = function(bus) {
+                for (key in c("setup_import", "design_matrix", "quality_control", "normalization")) {
+                    pfSetStatus(bus, key, "complete")
+                }
+                pfSetStatus(bus, pfDaKey(omic), "pending")
+            })
+        for (name in if (omic == "proteomics") c("proteomics", "ticked") else c("none", "ticked")) {
+            for (head in heads) {
+                pfSession(omic, function(bus, step) {
+                    manager <- pfOwner(route)
+                    step({
+                        bus$state_manager <- manager
+                        pfSave(bus, head)
+                        bus$contrasts_tbl <- data.frame(contrasts = "groupB-groupA")
+                        writes[[name]](bus)
+                    })
+                    facts <- shiny::isolate(omicSavedFacts(bus))
+                    states <- omicFactStates(omic, facts)
+                    expect_identical(states$key[states$state == "now"], pfDaKey(omic), info = paste(omic, name, head))
+                    for (page in c("setup_import", "design_matrix", "normalization", pfDaKey(omic))) {
+                        out <- omicNextStep(omic, route, c(facts, list(page = page, state = "not_ready", button = "B",
+                            ruviii_needed = FALSE, step = omicQcSubStepTitles(omic, route)[[1L]])))
+                        here <- paste(omic, name, head, page, out$text)
+                        expect_false(grepl("check this page|go to Import", out$text), info = here)
+                        expect_identical(out$page, pfDaKey(omic), info = here)
+                    }
+                })
+            }
+        }
+    }
+})
+
+test_that("a missing or misspelt fact aborts, page by page", {
+    saved <- pfNone[setdiff(names(pfNone), c("step", "ruviii_needed"))]
+    for (omic in c("proteomics", "lipidomics", "metabolomics", "transcriptomics")) {
+        route <- if (omic == "proteomics") "DIA"
+        for (tab in omicPageTabs(omic)) {
+            page <- tab$status_key
+            facts <- c(saved, list(page = page, state = "done", button = "B"),
+                if (page == "quality_control") list(step = omicQcSubStepTitles(omic, route)[[1L]]),
+                if (page == "session_summary" && omic == "transcriptomics") list(ruviii_needed = FALSE))
+            expect_type(omicNextStep(omic, route, facts)$text, "character")
+            required <- omicRequiredFacts(omic, page, facts)
+            expect_true("tab_status" %in% required, info = page)
+            for (name in c(required, "page", "state")) {
+                expect_error(omicNextStep(omic, route, facts[names(facts) != name]), class = "omic_page_frame_input",
+                    info = paste(omic, page, name))
+            }
+            expect_error(omicNextStep(omic, route, c(facts, list(ruv_opne = TRUE))), "ruv_opne",
+                class = "omic_page_frame_input")
+        }
+    }
+    empty <- c(saved, list(page = "normalization", state = "refused", variant = "empty", button = "B"))
+    expect_error(omicNextStep("proteomics", "DIA", empty), "threshold", class = "omic_page_frame_input")
+    # Home, the design window and integration have no saved workflow facts.
+    expect_type(omicNextStep("integration", NULL, list(page = "integration_record", state = "ready"))$text, "character")
+    expect_type(omicNextStep("proteomics", NULL, list(page = "home", state = "ready"))$text, "character")
+})
+
+test_that("the RNA integration export is not asked for before a save that has happened", {
+    facts <- list(page = "session_summary", ruviii_needed = TRUE, button = "Save")
+    done <- pfCall("transcriptomics", NULL, c(facts, list(state = "done")))
+    expect_identical(done$text, "Next: press Run RUVIII Export. The integration file still needs it.")
+    expect_false(grepl("before you save", done$text))
+})
+
+test_that("an earlier page keeps its own sentence for its own inputs, and names the open step when finished", {
+    tabs <- omicPageTabs("lipidomics")
+    facts <- list(tab_status = pfStatus(tabs, 5L))
+    line <- function(page, state, ...) pfCall("lipidomics", NULL, c(facts, list(page = page, state = state, ...)))
+    expect_identical(line("design_matrix", "incomplete", samples = "S3")$text, "Next: give S3 a group.")
+    expect_identical(line("design_matrix", "ready", button = "Save Design")$page, "design_matrix")
+    step <- omicQcSubStepTitles("lipidomics")[[2L]]
+    finished <- line("quality_control", "done", step = step)
+    expect_identical(finished$text, "Next: open Differential abundance.")
+    expect_identical(line("quality_control", "refused", step = step, variant = "again")$page, "differential_analysis")
+    # Without a comparison, Design is the step to work on and the finished steps stay finished.
+    states <- omicFactStates("lipidomics", c(facts, list(comparisons = 0L)))
+    expect_identical(states$state[1:4], c("done", "now", "done", "done"))
+})
+
+test_that("a button outside a bar has its sentence beside it and follows its reason", {
+    html <- as.character(omicActionWhyUi("m-alone"))
+    expect_match(html, 'data-omic-why="m-alone"', fixed = TRUE)
+    expect_match(html, 'id="m-alone_why"', fixed = TRUE)
+    bar <- as.character(omicActionBarUi(shiny::NS("m"), shiny::actionButton("m-alone", "Run")))
+    expect_match(bar, 'data-omic-why="m-alone"', fixed = TRUE)
+})
+
+# The real load of a lipid or metabolite session, as the app runs it: what it writes today, and what the session branch
+# adds, must both lead to the differential analysis.
+test_that("a lipid or metabolite session loaded through the app's own load leads to the differential analysis", {
+    skip_if_not(exists("workflowOwnerCapable") && workflowOwnerCapable())
+    specs <- list(lipidomics = list(session = module_ci_lipid_da_session_data,
+            contrasts = module_ci_lipid_da_contrasts("multi_group"), binding = lipidomicsDeclarationBinding),
+        metabolomics = list(session = module_ci_metab_da_session_data,
+            contrasts = module_ci_metab_da_contrasts("multi_group"), binding = metabolomicsDeclarationBinding))
+    for (omic in names(specs)) {
+        spec <- specs[[omic]]
+        root <- normalizePath(withr::local_tempdir(), mustWork = TRUE)
+        paths <- list(source_dir = file.path(root, "source"), da_output_dir = file.path(root, "da"),
+            publication_graphs_dir = file.path(root, "graphs"))
+        for (path in paths) dir.create(path)
+        bus <- list2env(as.list(omicWorkflowInitialBus(omicGuiConfig(omic)$shell)), parent = emptyenv())
+        bus$config_list <- list()
+        bus <- omicsTestOwner(workflow = bus, omic_type = omic, experiment_paths = paths)
+        session_load <- omicGuiConfig(omic)$da$session_load
+        saveRDS(spec$session(), file.path(paths$source_dir, session_load$file))
+        tab <- new.env(parent = emptyenv())
+        out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(),
+            loadWorkflowOmicsDaSession(spec$binding, bus, tab, paths, session_load)))
+        expect_identical(out$status, "success", info = paste(omic, out$message))
+        facts <- shiny::isolate(omicSavedFacts(bus))
+        states <- omicFactStates(omic, facts)
+        expect_identical(states$key[states$state == "now"], "differential_analysis", info = omic)
+        for (page in c("setup_import", "design_matrix", "normalization", "differential_analysis")) {
+            line <- omicNextStep(omic, NULL, c(facts, list(page = page, state = "not_ready", button = "Run")))
+            expect_identical(line$page, "differential_analysis", info = paste(omic, page, line$text))
+            expect_false(grepl("go to Import|check this page", line$text), info = paste(omic, page))
+        }
+    }
 })

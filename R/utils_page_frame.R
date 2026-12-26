@@ -17,7 +17,8 @@
 # The shared parts of the page layout (where am I, step list, next line, action bar, result card, number box). No page
 # calls them yet. ALL WORDING HERE IS A PROPOSAL FOR THE OWNER.
 # WIRING: a page removes its old button gate (register*Gate, register*ButtonState) in the same commit as it adopts
-# `registerOmicAction()`, and its reason includes the busy text and the quiet-picture exception.
+# `registerOmicAction()`, and its reason includes the busy text and the quiet-picture exception. One owner per button:
+# no other code may disable or enable it. Every workflow page passes all of `omicSavedFacts()` to `omicNextStep()`.
 
 # ------------------------------------------------------------------------------------------------
 # The step list.
@@ -36,13 +37,16 @@ omicStepWords <- function() {
 #' @param tab_status Named list of statuses; "complete" is done, "in_progress" (an opened peptide checkpoint) holds
 #'   the work at its step.
 #' @param optional Status keys of the steps that may be left out.
-#' @param ruv_open TRUE while the normalisation still owes its RUV step.
+#' @param ruv_open TRUE while the normalisation still owes a step (correlation filter, RUV, or a filter that left no
+#'   sample).
+#' @param normalised Whether the state owner's head is a normalised table: TRUE makes the steps up to the normalisation
+#'   done whatever the statuses say, FALSE none from the normalisation on; NA when the head cannot tell.
 #' @param no_comparisons TRUE when the differential analysis has no comparison to test.
 #' @param outdated Status keys whose results no longer match the data.
 #' @return A data frame: `key`, `value`, `name`, `state` (`done`, `now`, `wait`, `optional`, `outdated`) and `word`.
 #' @noRd
 omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, no_comparisons = FALSE,
-                           outdated = character()) {
+                           outdated = character(), normalised = NA) {
     keys <- vapply(tabs, `[[`, character(1), "status_key")
     status <- vapply(keys, \(key) as.character(tab_status[[key]] %||% "disabled"), character(1), USE.NAMES = FALSE)
     core <- !keys %in% c(optional, "session_summary", "integration_record")
@@ -50,14 +54,14 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
     # The chain never opens a step past a closed one, so an open step after a closed one was reached another way.
     reached <- which(core & status != "disabled" & c(FALSE, cumsum(core & status == "disabled")[-length(keys)] > 0L))
     done[seq_len(max(0L, which(core & done), utils::head(reached, 1L) - 1L))] <- TRUE
-    held <- c(which(status == "in_progress"), if (ruv_open) match("normalization", keys))
-    if (!length(held) && no_comparisons) {
-        first <- which(core & !done)
-        if (length(first) && keys[[first[[1L]]]] %in% c("differential_expression", "differential_analysis")) {
-            held <- match("design_matrix", keys)
-        }
-    }
+    norm <- match("normalization", keys)
+    if (!is.na(norm) && isTRUE(normalised)) done[seq_len(norm)] <- TRUE
+    if (!is.na(norm) && isFALSE(normalised)) done[seq(norm, length(keys))] <- FALSE
+    held <- c(which(status == "in_progress"), if (ruv_open) norm)
     if (length(held)) done[seq(min(held), length(keys))] <- FALSE
+    # No comparison to test: Design is the step to work on; what is finished after it stays finished.
+    da <- which(keys %in% c("differential_expression", "differential_analysis"))
+    if (no_comparisons && length(da) && !done[[da[[1L]]]]) done[[match("design_matrix", keys)]] <- FALSE
     state <- ifelse(done, "done", ifelse(keys %in% optional, "optional", "wait"))
     open <- which(state == "wait")
     if (length(open)) state[[open[[1L]]]] <- "now"
@@ -71,25 +75,40 @@ omicStepStates <- function(tabs, tab_status, optional = NULL, ruv_open = FALSE, 
 #' @noRd
 omicFactStates <- function(omic, facts) {
     wide <- omic %in% c("lipidomics", "metabolomics", "transcriptomics")
-    omicStepStates(omicPageTabs(omic), facts$tab_status, omicPageOptional(omic), ruv_open = isTRUE(facts$ruv_open),
-        no_comparisons = wide && isTRUE(facts$comparisons == 0), outdated = facts$outdated)
+    owes <- isTRUE(facts$ruv_open) || isTRUE(facts$filter_open) || isTRUE(facts$no_samples)
+    omicStepStates(omicPageTabs(omic), facts$tab_status, omicPageOptional(omic), ruv_open = owes,
+        no_comparisons = wide && isTRUE(facts$comparisons == 0), outdated = facts$outdated,
+        normalised = facts$normalised %||% NA)
 }
 
-#' What the next line and the step list read from the workflow bus; read reactively, it follows the bus.
-#' The open correlation filter and RUV step are those `omicEnrichHeldWay()` names.
-#' @return A list: `tab_status`, `ruv` (RUV chosen), `ruv_failed`, `ruv_open`, `filter_open`, `comparisons`.
+#' The state names a finished normalisation run, or a step after it, leaves on the state owner.
+#' @noRd
+OMIC_PAGE_NORMALISED_STATE <- paste0("(^|_)(normalized|ruv_corrected|ruv_covariates|ruvs|correlation_filtered|",
+    "norm_complete|enrichment_completed|loaded_for_de)$")
+
+#' What the next line and the step list read from the workflow bus; read reactively, it follows the bus. The facts come
+#' from what the state owner holds and from the functions that gate the buttons; `tab_status` is for what they cannot
+#' tell (the steps before the normalisation, and the finished steps after it).
+#' @return A list: `tab_status`, `ruv` (RUV chosen), `ruv_failed`, `ruv_open`, `filter_open`, `normalised` (NA when no
+#'   state is saved), `no_samples` (the normalised table has none left), `comparisons`.
 #' @noRd
 omicSavedFacts <- function(workflowData) {
     workflowData$state_update_trigger
     status <- workflowData$tab_status
     selected <- isTRUE(workflowData$ruv_correction_selected)
     workflowData$ruv_run_failed
+    manager <- workflowData$state_manager
+    head <- if (!is.null(manager)) manager$current_state
+    normalised <- if (is.null(head) || identical(head, "initial")) NA else grepl(OMIC_PAGE_NORMALISED_STATE, head)
+    filter_open <- protDaCorrelationPending(manager) ||
+        omicDaFilterPending(workflowData, lipidomicsDeclarationBinding) ||
+        omicDaFilterPending(workflowData, metabolomicsDeclarationBinding)
     failed <- protNormRuvFailed(workflowData)
-    held <- omicEnrichHeldWay(workflowData) %||% ""
     contrasts <- workflowData$contrasts_tbl
     list(tab_status = status, ruv = selected, ruv_failed = failed,
-        ruv_open = failed || (protNormRuvPendingForDa(workflowData) && identical(status$normalization, "complete")),
-        filter_open = grepl("'Apply Correlation Filter'", held, fixed = TRUE),
+        ruv_open = failed || (isTRUE(normalised) && protNormRuvPendingForDa(workflowData)),
+        filter_open = filter_open, normalised = normalised,
+        no_samples = isTRUE(normalised) && !is.null(protDaNoSamplesText(manager)),
         comparisons = if (is.null(contrasts)) 0L else nrow(contrasts))
 }
 
@@ -119,7 +138,6 @@ omicNextStepTexts <- function() {
         running.bar = say("Running {step}. Started {started}. Other buttons are paused until it has finished."),
         early = say("Next: go to {page}. This page opens after it."),
         later = say("Next: open {page}."),
-        here = say("Next: check this page."),
 
         home.not_ready = say("Next: choose what you want to analyse."),
         home.ready = say("Next: press Start Analysis."),
@@ -182,6 +200,8 @@ omicNextStepTexts <- function() {
         differential.not_ready.run = say("Next: go to Normalisation and run it.", "normalization"),
         differential.not_ready.ruv = say("Next: go to Normalisation and press Compute RUV-III Covariates.",
             "normalization"),
+        differential.not_ready.samples = say(paste("Next: go to Normalisation and apply the correlation filter with a",
+            "lower threshold, or skip it."), "normalization"),
         differential.not_ready.contrasts = say("Next: go to Design, add a comparison and save.", "design_matrix"),
         differential.ready = say("Next: check the settings, then press {button}."),
         differential.done = say("Next: open Summary and report.", "session_summary"),
@@ -217,6 +237,7 @@ omicNextStepTexts <- function() {
         session_summary.refused = say("Next, step {n} of 3: close {file}, then press {button} again."),
         session_summary.ruviii = say(paste("Next: press Run RUVIII Export. The integration file needs it before you save",
             "the analysis settings.")),
+        session_summary.ruviii.done = say("Next: press Run RUVIII Export. The integration file still needs it."),
 
         integration_import.not_ready = say(paste("Next: finish at least two omics and press Save analysis settings on",
             "their Summary pages.")),
@@ -345,7 +366,7 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
     if (key == "normalization.ready" && limpa) variant <- if (isTRUE(facts$ruv)) "limpa" else "limpa_no_ruv"
     if (key %in% c("normalization.ready", "normalization.done", "normalization.refused", "normalization.filter") &&
         omic == "transcriptomics") variant <- "trx"
-    if (key == "normalization.refused" && identical(variant, "empty") && is.null(facts$threshold)) {
+    if (key == "normalization.refused" && identical(variant, "empty") && !isTRUE(!is.na(facts$threshold))) {
         variant <- "empty_none"
     }
     if (key == "design_matrix.ready" && omic == "proteomics") variant <- "proteomics"
@@ -355,44 +376,76 @@ omicNextStepKey <- function(omic, route, page, state, facts) {
     paste(c(key, variant), collapse = ".")
 }
 
-#' What the saved state says before the page's own state: a RUV step still owed, the correlation filter open, no
-#' comparison, or the export the RNA integration file needs. NULL when none of these holds.
+#' What the saved state says before the page's own state: the export the RNA integration file needs, a correlation
+#' filter or RUV step still owed, a filter that left no sample, or no comparison. NULL when none of these holds.
 #' @noRd
 omicOwedKey <- function(omic, route, page, facts) {
     ruv <- isTRUE(facts$ruv_open)
+    filter <- isTRUE(facts$filter_open)
+    after <- page %in% c("differential", "enrichment_analysis")
     if (page == "session_summary" && isTRUE(facts$ruviii_needed) && !identical(facts$state, "not_ready")) {
-        return("session_summary.ruviii")
+        return(paste0("session_summary.ruviii", if (identical(facts$state, "done")) ".done"))
     }
-    if (page == "normalization" && ruv) {
+    if (page == "normalization" && filter && !identical(facts$state, "refused")) return("normalization.filter")
+    if (page == "normalization" && ruv && !filter) {
         if (!identical(route, "DIA_LIMPA")) return("normalization.refused.ruv")
         return(if (isTRUE(facts$ruv_failed)) "normalization.refused.ruv_limpa" else "normalization.ruv")
     }
-    if (page == "enrichment_analysis" && isTRUE(facts$filter_open)) {
+    if (after && isTRUE(facts$no_samples)) return("differential.not_ready.samples")
+    if (page == "enrichment_analysis" && filter) {
         limpa_ruv <- identical(route, "DIA_LIMPA") && (isTRUE(facts$ruv) || isTRUE(facts$ruv_failed))
         return(paste0("enrichment_analysis.not_ready.", if (limpa_ruv) "filter_ruv" else "filter"))
     }
-    if (page %in% c("differential", "enrichment_analysis") && ruv && !isTRUE(facts$filter_open)) {
-        return(paste0(page, ".not_ready.ruv"))
-    }
+    if (page == "differential" && filter) return("differential.not_ready")
+    if (after && ruv) return(paste0(page, ".not_ready.ruv"))
     if (page == "differential" && omic != "proteomics" && isTRUE(facts$comparisons == 0)) {
         return("differential.not_ready.contrasts")
     }
     NULL
 }
 
+#' The facts a page must give beside `page` and `state`, so that a forgotten one cannot pick a wrong sentence.
+#' @noRd
+omicRequiredFacts <- function(omic, page, facts) {
+    if (identical(omic, "integration") || page %in% c("home", "applet") || identical(facts$state, "running")) return(NULL)
+    shown <- !identical(facts$state, "not_ready")
+    c("tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "normalised", "no_samples", "comparisons",
+        if (page == "quality_control" && shown) "step",
+        if (page == "session_summary" && identical(omic, "transcriptomics") && shown) "ruviii_needed",
+        if (page == "normalization" && identical(facts$variant, "empty")) "threshold")
+}
+
+#' Aborts on a missing or misspelt fact.
+#' @noRd
+omicCheckFacts <- function(omic, facts) {
+    page <- facts$page
+    if (is.null(page) || is.null(facts$state)) {
+        cli::cli_abort("The next line needs the page and its state.", class = "omic_page_frame_input")
+    }
+    known <- c("page", "state", "button", "variant", "step", "normalised", "threshold", "ruviii_needed", "without_da",
+        "tab_status", "ruv", "ruv_failed", "ruv_open", "filter_open", "no_samples", "comparisons", "outdated",
+        names(omicNextStepDefaults(omic, page)), "of", "n", "name", "finish")
+    unknown <- setdiff(names(facts), known)
+    if (length(unknown)) cli::cli_abort("Unknown fact: {unknown}.", class = "omic_page_frame_input")
+    missed <- setdiff(omicRequiredFacts(omic, page, facts), names(facts))
+    if (length(missed)) cli::cli_abort("Missing fact for {page}: {missed}.", class = "omic_page_frame_input")
+    invisible(facts)
+}
+
 #' The next line: what the user does now, and where.
 #' @param omic `proteomics`, `lipidomics`, `metabolomics`, `transcriptomics` or `integration`.
 #' @param route The proteomics route, or NULL.
-#' @param facts `omicSavedFacts()` plus what the page knows: `page` (a status key, `home` or `applet`), `state`
-#'   (`not_ready`, `ready`, `running`, `done`, `refused`; `incomplete` on Design; `filter`, `ruv` on Normalisation;
-#'   `collect`, `report` on Summary), and as needed `button` (the page's own button, required where the sentence names
-#'   it), `variant` (the last part of a key of the text table), `step` (the open quality-control tab), `normalised`
-#'   (FALSE: not run), `threshold` (the highest that keeps samples), `ruviii_needed`, `without_da` (the user goes on to
-#'   the report without differential results) and any `{name}` of the text table.
+#' @param facts `omicSavedFacts()` (all of it on a workflow page) plus what the page knows: `page` (a status key,
+#'   `home` or `applet`), `state` (`not_ready`, `ready`, `running`, `done`, `refused`; `incomplete` on Design; `filter`,
+#'   `ruv` on Normalisation; `collect`, `report` on Summary), and as needed `button` (the page's own button, required
+#'   where the sentence names it), `variant` (the last part of a key of the text table), `step` (the open quality-control
+#'   tab), `threshold` (the highest that keeps samples, NA for none), `ruviii_needed`, `without_da` (the user goes on to
+#'   the report without differential results) and any `{name}` of the text table. A missing or misspelt fact aborts.
 #' @return A list: `text`; `bar` (running only); `page` (status key of the page to act on); `tab` (its tab value);
 #'   `step` (the quality-control tab); `button` (the label of the "go to" button, or NULL when the action is here).
 #' @noRd
 omicNextStep <- function(omic, route = NULL, facts) {
+    omicCheckFacts(omic, facts)
     page <- facts$page
     state <- facts$state
     isDa <- \(key) key %in% c("differential_expression", "differential_analysis")
@@ -435,6 +488,9 @@ omicNextStep <- function(omic, route = NULL, facts) {
         if (length(work) && work != page) {
             later <- at > match(work, status_keys)
             own <- identical(go, work) || (page == "session_summary" && isTRUE(facts$without_da))
+            # An earlier page keeps what it says of its own inputs and of a refused press.
+            keeps <- state %in% c("ready", "incomplete") ||
+                (state == "refused" && !identical(facts$variant, "again"))
             if (later && !own) {
                 if (page == "session_summary" && isDa(work)) {
                     entry <- texts$session_summary.not_ready
@@ -442,13 +498,17 @@ omicNextStep <- function(omic, route = NULL, facts) {
                 } else {
                     to <- "early"
                 }
-            } else if (!later && !own && !page %in% omicPageOptional(omic) &&
-                (state != "refused" || identical(facts$variant, "again"))) {
+            } else if (!later && !own && !keeps && !(page %in% omicPageOptional(omic) && state == "done")) {
                 to <- "later"
             }
-        } else if (length(work) && state == "not_ready" && !is.null(go) && go != page) {
-            entry <- texts$here
-            go <- NULL
+        } else if (length(work) && state == "not_ready" && is.null(owed) && !is.null(go) && go != page) {
+            # The step list says the work is here and nothing is owed: the page's sentence for ready.
+            facts$state <- "ready"
+            return(omicNextStep(omic, route, facts))
+        } else if (!length(work) && "session_summary" %in% status_keys && page != "session_summary" &&
+            state %in% c("done", "not_ready")) {
+            entry <- texts$session_summary.done
+            go <- "session_summary"
         }
         if (!is.null(to)) {
             entry <- texts[[to]]
@@ -508,6 +568,15 @@ omicPageFrameUi <- function(ns, where, next_step, states = NULL) {
             if (!is.null(next_step$button)) shiny::actionButton(ns("next_go"), next_step$button)), "omic-next"))
 }
 
+#' The sentence beside a button that says why it is off; the page script greys the button from it. An action bar holds
+#' one for each of its buttons; a button outside a bar needs its own, or nothing shows the reason and a button drawn
+#' later stays on.
+#' @param id The button's full id.
+#' @noRd
+omicActionWhyUi <- function(id) {
+    shiny::tagAppendAttributes(shiny::textOutput(paste0(id, "_why"), inline = TRUE), `data-omic-why` = id)
+}
+
 #' The action bar around a page's own buttons. The buttons are passed as they are (ids and test ids unchanged); a
 #' button drawn by the server is passed as its `uiOutput` with the attribute `data-button` = the button's full id.
 #' Only `main` is filled; `main = NULL` leaves every button outlined. Beside them: `<id>-<bar>_status`
@@ -533,8 +602,7 @@ omicActionBarUi <- function(ns, main = NULL, others = list(), filled = TRUE, bar
         others,
         shiny::div(class = "omic-status", role = "status",
             shiny::uiOutput(ns(paste0(bar, "_status")), inline = TRUE),
-            lapply(ids, \(id) shiny::tagAppendAttributes(shiny::textOutput(paste0(id, "_why"), inline = TRUE),
-                `data-omic-why` = id)))), "omic-action-bar")
+            lapply(ids, omicActionWhyUi))), "omic-action-bar")
 }
 
 #' The bar's one word and the sentence on what the app did.
@@ -560,7 +628,8 @@ omicReasonText <- function(why) {
 }
 
 #' One reason gives both the grey state of a button and the sentence that says why, so the two cannot differ. The page
-#' script greys a button that appears later (drawn by the server) from the same sentence.
+#' script greys a button that appears later (drawn by the server) from the same sentence. The button belongs in an
+#' `omicActionBarUi()` of the module, or has `omicActionWhyUi()` beside it; this is its only owner.
 #' @param session The page's module session.
 #' @param button The button's input id in the module.
 #' @param reason `function()` read reactively: NULL when the button works, else why it does not, as sentences.
@@ -751,7 +820,12 @@ pageFrameScript <- function() {
     });
     document.addEventListener('mousedown', function(e) { if (held && e.target !== held.el) held = null; });
     document.addEventListener('click', function(e) {
-      if (e.target.closest('.omic-next button')) { going = {pane: null}; held = null; }
+      if (e.target.closest('.omic-next button')) {
+        var wanted = going = {pane: null};
+        held = null;
+        // No tab opened (it is already open, or the server did not switch): forget it.
+        setTimeout(function() { if (going === wanted && !wanted.pane) going = null; }, 3000);
+      }
       var copy = e.target.closest('.omic-copy');
       if (!copy) return;
       var path = copy.parentElement.querySelector('.omic-path');
@@ -791,28 +865,30 @@ pageFrameCss <- function() {
     "
   .omic-where { display: flex; flex-wrap: wrap; gap: 2px 20px; align-items: center; margin-bottom: 8px; }
   .omic-path { overflow-wrap: anywhere; margin: 0 6px; }
-  /* AdminLTE's .wrapper scrolls its own overflow, which stops the bar from sticking. Only a page with a bar changes:
-     the window scrolls as before, and sideways overflow is still cut off. */
+  /* AdminLTE's .wrapper scrolls its own overflow, which stops the bar from sticking. All pages of the app share that
+     one wrapper, so this applies to the whole app once any page in the document holds a bar: the window scrolls, and
+     sideways overflow is still cut off. */
   .wrapper:has(.omic-bar) { height: auto; min-height: 100%; overflow-x: clip; overflow-y: visible; }
   .omic-card summary { display: list-item; cursor: pointer; text-decoration: underline; color: #23527c; }
   body.dark-mode .omic-card summary { color: #7fc4ff; }
   /* Quality-control steps in rows of equal widths: up to 5 in one row, then 3, 4, 5 or 6 to a row. */
-  .omic-substeps .nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
-  .omic-substeps .nav::before, .omic-substeps .nav::after { display: none; }
-  .omic-substeps .nav > li { float: none; margin: 0; }
-  .omic-substeps .nav:has(> li:nth-child(6)) { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .omic-substeps .nav:has(> li:nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .omic-substeps .nav:has(> li:nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-  .omic-substeps .nav:has(> li:nth-child(11)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .omic-substeps > .tabbable > .nav { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; }
+  .omic-substeps > .tabbable > .nav::before, .omic-substeps > .tabbable > .nav::after { display: none; }
+  .omic-substeps > .tabbable > .nav > li { float: none; margin: 0; }
+  .omic-substeps > .tabbable > .nav:has(> li:nth-child(6)) {
+    grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .omic-substeps > .tabbable > .nav:has(> li:nth-child(7)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .omic-substeps > .tabbable > .nav:has(> li:nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .omic-substeps > .tabbable > .nav:has(> li:nth-child(11)) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   @media (max-width: 860px) {
-    .omic-substeps .nav, .omic-substeps .nav:has(> li) { display: flex; overflow-x: auto; }
-    .omic-substeps .nav > li { flex: 0 0 170px; }
+    .omic-substeps > .tabbable > .nav, .omic-substeps > .tabbable > .nav:has(> li) { display: flex; overflow-x: auto; }
+    .omic-substeps > .tabbable > .nav > li { flex: 0 0 170px; }
   }
   .omic-copy { background: transparent; color: inherit; border: 1px solid #767e88; border-radius: 3px; padding: 1px 8px; }
   .omic-next { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; margin: 8px 0 12px; padding: 8px 12px;
     border-left: 5px solid #1f6fa8; background: #fff; }
   .omic-next p { margin: 0; flex: 1 1 320px; }
-  .omic-bar { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
+  .omic-bar { position: sticky; top: 0; z-index: 1000; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
     background: #fff; border: 1px solid #767e88; border-radius: 4px; padding: 8px 12px; margin: 10px 0 14px; }
   @media (max-height: 520px) { .omic-bar { position: static; } }
   .omic-bar .btn.btn { background: transparent; color: inherit !important; border: 1px solid #767e88; white-space: normal; }

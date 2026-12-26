@@ -17,7 +17,8 @@ pfAppDir <- function(env = parent.frame()) {
         "      shiny::actionButton(ns('redraw'), 'Redraw'), shiny::textOutput(ns('runs')),",
         "      omicResultCard('done', 'Kept 1 of 2', details = 'log'),",
         "      shiny::tags$div(class = 'omic-substeps', do.call(shiny::tabsetPanel, lapply(1:12, function(i) {",
-        "        shiny::tabPanel(paste('Step', i, if (i %% 3 == 0) 'with a much longer name' else ''), value = paste0('s', i))",
+        "        shiny::tabPanel(paste('Step', i, if (i %% 3 == 0) 'with a much longer name' else ''), value = paste0('s', i),",
+        "          if (i == 1) shiny::tabsetPanel(id = ns('inner'), shiny::tabPanel('a', 'x'), shiny::tabPanel('b', 'y')))",
         "      }))),",
         "      shiny::tags$div(style = 'height: 3000px;')),",
         "    shiny::tabPanel('two', shiny::uiOutput(ns('two')))))",
@@ -138,10 +139,35 @@ test_that("copy path answers, details look clickable and the steps stand in equa
     expect_identical(app$get_js(paste0(summary, ".display")), "list-item")
     expect_identical(app$get_js(paste0(summary, ".cursor")), "pointer")
     rows <- app$get_js("(function() {
-        var steps = Array.from(document.querySelectorAll('.omic-substeps .nav > li'));
+        var steps = Array.from(document.querySelectorAll('.omic-substeps > .tabbable > .nav > li'));
         var places = steps.map(function(x) { return x.getBoundingClientRect(); });
         return [new Set(places.map(function(r) { return Math.round(r.width); })).size,
             new Set(places.map(function(r) { return Math.round(r.top); })).size, steps.length];
     })()")
     expect_identical(as.integer(unlist(rows)), c(1L, 2L, 12L))
+})
+
+test_that("an inner tab set keeps its own layout, and the bar lies above the page and below a window", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    app <- pfApp()
+    expect_identical(app$get_js("getComputedStyle(document.getElementById('m-inner')).display"), "block")
+    z <- as.integer(app$get_js("getComputedStyle(document.querySelector('.omic-bar')).zIndex"))
+    expect_gt(z, 90L)
+    expect_lt(z, 1030L)
+})
+
+test_that("a go to that opens no tab is forgotten, so a later tab click keeps its focus", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    app <- pfApp()
+    app$run_js("document.querySelector('#m-next_go').click();")
+    app$wait_for_js("document.activeElement.textContent === 'Step two'", timeout = 20000L)
+    # Already on that page: nothing opens. (The first one's own timers have run out by then.)
+    Sys.sleep(2)
+    app$run_js("document.querySelector('#m-next_go').click();")
+    Sys.sleep(4)
+    app$run_js("var tab = document.querySelector('#m-tabs a[data-value=one]'); tab.focus(); tab.click();")
+    Sys.sleep(2)
+    expect_identical(app$get_js("document.activeElement.getAttribute('data-value')"), "one")
 })
