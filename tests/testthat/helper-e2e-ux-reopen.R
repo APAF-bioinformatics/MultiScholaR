@@ -185,7 +185,8 @@
 
 # The rule: the list saved last in the window is used everywhere. For "analysed" the load is refused (the analysis has
 # moved the project past the export); the saved list stays in use all the same.
-.uxr_expect <- function(got, session_list, change, route) {
+# every: the pair compared when none is saved (the order of the design's groups decides its direction)
+.uxr_expect <- function(got, session_list, change, route, every) {
   wanted <- .uxr_pairs(change)
   if (identical(route, "analysed")) {
     expect_match(got$said, "not opened", fixed = TRUE)
@@ -198,13 +199,12 @@
     if (identical(.uxr_pairs(session_list), wanted)) expect_false(grepl(kept, got$said, fixed = TRUE)) else
       expect_match(got$said, kept, fixed = TRUE)
     # results are shown as complete only beside the comparisons they were made with
-    tested <- function(x) if (length(x)) .uxr_pairs(x) else "KO-WT"
+    tested <- function(x) if (length(x)) .uxr_pairs(x) else every
     shown <- grepl("Analysis Complete", got$da_status, fixed = TRUE)
     expect_identical(shown, route == "copied" && identical(tested(session_list), tested(change)), info = got$da_status)
   }
   expect_identical(.uxr_pairs(got$page), wanted, info = got$page)
-  # without any, every pair of groups is compared: KO-WT for two groups
-  expect_identical(got$tested, if (length(wanted)) wanted else "KO-WT")
+  expect_identical(got$tested, if (length(wanted)) wanted else every)
   expect_identical(.uxr_pairs(got$file), wanted, info = got$file)
   expect_identical(.uxr_pairs(got$copy), wanted, info = got$copy)
 }
@@ -214,6 +214,8 @@
   case_id <- paste("E2E-REOPEN", lane_id, route, label(session_list), label(change), if (save) "saved" else "typed", sep = "-")
   testthat::test_that(case_id, {
     got <- .uxr_journey(lane_id, session_list, change, route, save, case_id = case_id)
-    if (save) .uxr_expect(got, session_list, change, route) else .uxr_expect(got, session_list, session_list, route)
+    # measured: the order of the design's rows decides the direction of the pair a route compares on its own
+    every <- if (lane_id %in% c("prot_tmt", "prot_lfq")) "WT-KO" else "KO-WT"
+    .uxr_expect(got, session_list, if (save) change else session_list, route, every)
   })
 }
