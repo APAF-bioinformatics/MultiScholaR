@@ -853,6 +853,15 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     loaded <- data$loaded
     current <- data$current
     contrasts <- workflowData$contrasts_tbl
+    try({
+        msrSay("PRESS pid ", Sys.getpid(), " ", binding$omic_type, " formula box [", paste(input$formula_string, collapse = "/"), "] source ", paste(current$class, collapse = ""))
+        msrSay("  contrasts ", paste(utils::capture.output(print(contrasts, row.names = FALSE)), collapse = " ; "))
+        obj <- readWorkflowOmicsState(binding, workflowData$state_manager, current$reference)
+        msrSay("  object design ", paste(utils::capture.output(print(as.data.frame(obj@design_matrix), row.names = FALSE)), collapse = " ; "))
+        msrSay("  object design types ", paste(names(obj@design_matrix), vapply(obj@design_matrix, function(x) class(x)[1L], ""), sep = ":", collapse = ", "))
+        slot <- intersect(c("metabolite_data", "lipid_data"), methods::slotNames(obj))
+        if (length(slot)) for (a in names(methods::slot(obj, slot))) msrSay("  assay ", a, " columns ", paste(names(methods::slot(obj, slot)[[a]]), collapse = ","))
+    })
     if (is.null(contrasts) || nrow(contrasts) == 0) {
         shiny::showNotification("No contrasts defined. Please define contrasts in the design tab.", type = "error", duration = 5)
         return(invisible(NULL))
