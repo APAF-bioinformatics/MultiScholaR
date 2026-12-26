@@ -1,0 +1,31 @@
+{
+  "requested_by": "Independent audit of the design-page repairs: audn-odd-before",
+  "label": "audn-odd-before",
+  "package_commit": "709e088de9413dfab49b2d448daa4fa6418fa4b7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-omics-application-reads.R",
+    "test-workflow-saved-projection.R",
+    "test-workflow-partitions.R",
+    "test-kit302-psm-import.R",
+    "test-workflow-dia-products.R",
+    "test-workflow-saved-da.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "AUDN": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
