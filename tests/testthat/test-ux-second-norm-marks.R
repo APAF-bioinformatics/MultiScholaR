@@ -110,6 +110,9 @@ norm2Journey <- function(root, managed) {
             do.call(session$setInputs, stats::setNames(list(presses[[button]]), paste0("norm-", button)))
             session$flushReact()
             for (i in seq_len(40L)) session$elapse(100)
+            cat("NORM2ROW", managed, button, paste(inputs$norm_method, inputs$min_pearson_correlation_threshold), "head", norm2Head(fx), "da",
+                workflowDaResultStatus(fx$workflow$state_manager), "marks", paste(unlist(fx$workflow$tab_status), collapse = ","),
+                "table", digest::digest(norm2Table(fx)), "\n", file = stderr())
             list(status = fx$workflow$tab_status, steps = fx$workflow$analysis_undone$steps, table = norm2Table(fx))
         }
         probe$rows$first_run <- press("run_normalization", done = FALSE)
