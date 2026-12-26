@@ -620,6 +620,43 @@ runOmicsDesignGuardedSave <- function(operation) {
         })
 }
 
+#' Runs a reset or a rename so that an error cannot end the session: the design is put back as it was before the press,
+#' the error is logged and a plain notification shown. A silent condition (`req()`, `validate()`) passes through, and
+#' outside a session the error is raised again.
+#' @param state The builder's reactive values.
+#' @param adapter The builder's data adapter (its `scope` and `read_data`).
+#' @param action "reset" or "rename".
+#' @param operation The edit, a function of no arguments.
+#' @noRd
+runOmicsDesignGuardedEdit <- function(state, adapter, action, operation) {
+    fields <- intersect(c("design_matrix", "data_cln", "sample_names", "groups", "factors", "contrasts",
+        "removed_samples", "renames", "snapshots", "reset_all_tick"), names(state))
+    held <- function() shiny::isolate(lapply(stats::setNames(fields, fields), function(name) state[[name]]()))
+    before <- NULL
+    tryCatch({
+        before <- adapter$scope(held)
+        operation()
+    }, error = function(e) {
+        if (inherits(e, c("shiny.silent.error", "validation")) || is.null(shiny::getDefaultReactiveDomain())) stop(e)
+        logger::log_error(gsub("[{}]", "", paste0("Design page ", action, " failed: ", conditionMessage(e))))
+        no_data <- FALSE
+        adapter$scope(function() {
+            if (!is.null(before)) {
+                now <- held()
+                for (name in fields) if (!identical(now[[name]], before[[name]])) state[[name]](before[[name]])
+                no_data <<- is.null(before[["data_cln"]])
+            }
+        })
+        shiny::removeModal()
+        # DRAFT wording for the owner.
+        shiny::showNotification(if (no_data) paste("Nothing was changed. This session holds no imported data. Import",
+            "the data on the Setup & Import tab first.") else sprintf(paste("The %s did not finish, so the design is as",
+            "it was before. Try again; if it fails again, restart the app. The details are in the log."), action),
+            type = "error", duration = NULL)
+        invisible(NULL)
+    })
+}
+
 #' The builder's observers and outputs, created in today's order: the initial state, the sample
 #' and factor dropdowns, the design table, the summaries, the adjacent outputs, the rename,
 #' metadata, technical-replicate, contrast and removal edits, the reset and the save.
@@ -642,7 +679,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     shiny::observeEvent(input$reset_changes, {
         shiny::showModal(adapter$reset_modal(input$reset_scope, session$ns))
     })
-    shiny::observeEvent(input$confirm_reset, {
+    shiny::observeEvent(input$confirm_reset, runOmicsDesignGuardedEdit(state, adapter, "reset", function() {
         scope <- input$reset_scope
         # These scopes start again from the imported data, which a reopened session does not hold.
         if (scope %in% c("all", "last_save", "sample_names") &&
@@ -661,10 +698,12 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
             state$kept_ordinary$runs <- character()
         }
         shiny::removeModal()
-        if (is.character(refused)) {
+        if (inherits(refused, "omics_design_nothing_reset")) {
+            shiny::showNotification(unclass(refused), type = "message", duration = 15)
+        } else if (is.character(refused)) {
             shiny::showNotification(refused, type = "error", duration = NULL)
         } else shiny::showNotification(adapter$reset_toast(scope), type = "message")
-    })
+    }))
     # KIT-351: the guard is outermost, so an error entering or leaving the owner's scope is caught too.
     save <- function() runOmicsDesignGuardedSave(function() adapter$scope(function() {
         clearOmicsDesignRefusal()
@@ -1133,15 +1172,19 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         state$sample_names(renamed$sampleNames)
         state$renames(omicsDesignComposeRenames(state$renames(), renameMap))
     }
-    shiny::observeEvent(input$rename_sample, adapter$scope(function() {
-        shiny::req(input$sample_to_rename, input$new_sample_name)
-        applyRename(stats::setNames(input$new_sample_name, input$sample_to_rename))
-        shiny::updateTextInput(session, "new_sample_name", value = "")
+    shiny::observeEvent(input$rename_sample, runOmicsDesignGuardedEdit(state, adapter, "rename", function() {
+        adapter$scope(function() {
+            shiny::req(input$sample_to_rename, input$new_sample_name)
+            applyRename(stats::setNames(input$new_sample_name, input$sample_to_rename))
+            shiny::updateTextInput(session, "new_sample_name", value = "")
+        })
     }))
-    shiny::observeEvent(input$bulk_rename, adapter$scope(function() {
-        shiny::req(input$samples_to_transform)
-        applyRename(buildOmicsDesignBulkRenameMap(input$samples_to_transform, input$transform_mode,
-            input$range_start, input$range_end))
+    shiny::observeEvent(input$bulk_rename, runOmicsDesignGuardedEdit(state, adapter, "rename", function() {
+        adapter$scope(function() {
+            shiny::req(input$samples_to_transform)
+            applyRename(buildOmicsDesignBulkRenameMap(input$samples_to_transform, input$transform_mode,
+                input$range_start, input$range_end))
+        })
     }))
     shiny::observeEvent(input$add_factor, {
         shiny::req(input$new_factor)

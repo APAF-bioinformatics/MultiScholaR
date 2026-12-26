@@ -420,6 +420,10 @@ resetOmicsDesignBuilder <- function(scope, imported, saved, state, adapter, upda
     }
     renames <- state$renames() %||% character(0)
     if (scope == "sample_names") {
+        # With no rename there is nothing to give back: stats::setNames(NULL, character(0)) is an error.
+        # DRAFT wording for the owner.
+        if (!length(renames)) return(structure(paste("Nothing was reset: no sample has been renamed, so every",
+            "sample already has its imported name."), class = "omics_design_nothing_reset"))
         inverse <- stats::setNames(names(renames), renames)
         renamed <- omicsDesignRenameAll(state$design_matrix(), adapter$read_data(state$data_cln),
             state$sample_names(), inverse, adapter$rename)
