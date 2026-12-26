@@ -1,0 +1,24 @@
+{
+  "requested_by": "report audit: pairs compared, refused runs, trial merge",
+  "label": "audrep probe42",
+  "package_commit": "ad02271c94d22680ab3f253b994defa1989a700b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-r9-load.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
