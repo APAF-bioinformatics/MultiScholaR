@@ -1192,7 +1192,7 @@ computeWorkflowTrxCompositeFigureAction <- function(manager, request, variant) {
                 }
             }, error = function(e) {
                 logger::log_warn(paste("The figure of the RUV factors against the design could not be drawn:", conditionMessage(e)))
-                unlink(file.path(graphs, ruvFactorsDesignFileName()))
+                unlink(path.expand(file.path(graphs, ruvFactorsDesignFileName())), expand = FALSE)
                 NULL
             })
             if (is.null(factors)) {

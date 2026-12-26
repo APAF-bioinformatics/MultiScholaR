@@ -1035,7 +1035,7 @@ bindDIASessionOwnerType <- function(manager, format, workflow_type, workflow_dat
     workflow_data$state_manager <- attachDIAStateSession(bound, session, workflow_data, omic_type = bound$.context$omic_type)
     carryReferenceMappingToBoundOwner(manager, workflow_data$state_manager)
     closeDIAStateAdapter(manager)
-    unlink(placeholder_root, recursive = TRUE)
+    unlink(path.expand(placeholder_root), recursive = TRUE, expand = FALSE)
     invisible(workflow_data$state_manager)
 }
 
@@ -1605,7 +1605,7 @@ ingestWorkflowOmicsLegacySession <- function(value, workflow_data, source_dir, o
     adopted <- FALSE
     on.exit(if (!adopted) {
         closeDIAStateAdapter(manager)
-        unlink(state_root, recursive = TRUE)
+        unlink(path.expand(state_root), recursive = TRUE, expand = FALSE)
     }, add = TRUE)
     manager$.context$sql_rollup <- TRUE
     manager$.context$session_format <- "native_v1"
@@ -1947,7 +1947,7 @@ assertDIACompatibilityGuard <- function() {
 exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
     assertDIACompatibilityGuard()
     temporary <- tempfile(".s4-compatibility-", tmpdir = dirname(path))
-    on.exit(unlink(temporary), add = TRUE)
+    on.exit(unlink(path.expand(temporary), expand = FALSE), add = TRUE)
     withDIAStateScope(manager, function() {
         object <- manager$getState(state_name)
         if (!isS4(object)) cli::cli_abort("compatibility export requires a scientific state")
@@ -2012,7 +2012,7 @@ restoreDIANativeGuiFiles <- function(imported, paths) {
 #' @return NULL invisibly.
 #' @noRd
 discardDIANativeGuiFiles <- function(created) {
-    for (target in created) if (file.exists(target)) unlink(target)
+    for (target in created) if (file.exists(target)) unlink(path.expand(target), expand = FALSE)
     invisible(NULL)
 }
 
@@ -2037,7 +2037,7 @@ removeDIAReplacedSessionFolder <- function(root, keep, paths) {
         !grepl("^[.]dia-(native|native-import|gui-adoption)-", basename(root))) {
         return(invisible(FALSE))
     }
-    unlink(root, recursive = TRUE)
+    unlink(path.expand(root), recursive = TRUE, expand = FALSE)
     invisible(!dir.exists(root))
 }
 
@@ -2211,7 +2211,7 @@ copyDIANativeSessionArtifact <- function(source_dir, destination) {
     root <- normalizePath(dirname(destination), winslash = "/", mustWork = TRUE)
     temporary <- tempfile(".native-copy-", tmpdir = root)
     log_path <- tempfile(".native-copy-log-", tmpdir = root)
-    on.exit(unlink(c(temporary, log_path)), add = TRUE)
+    on.exit(unlink(path.expand(c(temporary, log_path)), expand = FALSE), add = TRUE)
     expected <- artifact$description
     if (file.exists(destination) && identical(describeDIANativeFile(destination, log_path), expected)) {
         return(destination)

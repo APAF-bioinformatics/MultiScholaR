@@ -637,7 +637,7 @@ writeOmicsImportArtifacts <- function(assays, column_mapping, experiment_paths, 
     for (name in assay_names) {
         path <- file.path(source_dir, paste0("data_cln_", name, ".tab"))
         # a new file: a Save may hold the earlier one set aside by a hard link
-        unlink(path)
+        unlink(path.expand(path), expand = FALSE)
         utils::write.table(assays[[name]], file = path, sep = "\t", row.names = FALSE,
             quote = FALSE)
         paths[[paste0("data_cln_", name)]] <- path

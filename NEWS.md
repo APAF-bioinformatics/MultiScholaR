@@ -2,7 +2,8 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
- * DRAFT WORDING FOR THE OWNER. Push to GitHub: folders holding earlier copies of the design and data, and `data_cln.tab` in any subfolder, are no longer sent.
+* DRAFT WORDING FOR THE OWNER. Push to GitHub: folders holding earlier copies of the design and data, and `data_cln.tab` in any subfolder, are no longer sent. If one cannot be left out, the push stops before anything is created and names it.
+* DRAFT WORDING FOR THE OWNER. A `*` or `?` in an assay or project folder name is no longer read as a wildcard when files are replaced or removed, so no other file is deleted with them.
  * DRAFT WORDING FOR THE OWNER. Lipids and metabolites: a loaded session now brings its own record of renamed samples. A session saved earlier carries none: after the data are imported again, assign the groups again.
  * DRAFT WORDING FOR THE OWNER. Design page: date and time columns of a design are read as text, so such a design saves. A Save that fails now leaves the earlier design in use, on disk and in the session; before, the project's design files could already hold the new design while the analysis used the old one.
  * DRAFT WORDING FOR THE OWNER. Design page: opening the project's own saved design folder and pressing Save Design no longer garbles the sample names held in the session (in RNA it could stop R). The files on disk were right.

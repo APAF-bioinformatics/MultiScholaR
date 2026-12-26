@@ -145,7 +145,7 @@ writeWorkflowExecutionControl <- function(store, control) {
     if (as.numeric(object.size(control)) > 65536) cli::cli_abort("oversized execution control")
     path <- file.path(store$directory, ".workflow-execution-control.rds")
     temp <- tempfile("execution-control-", tmpdir = store$directory)
-    on.exit(if (file.exists(temp)) unlink(temp))
+    on.exit(if (file.exists(temp)) unlink(path.expand(temp), expand = FALSE))
     saveRDS(control, temp, compress = FALSE, version = 3)
     syncSavedWorkflowPaths(store, c(temp, store$directory))
     if (!file.rename(temp, path)) cli::cli_abort("execution control publication failed")
@@ -1768,7 +1768,7 @@ writeWorkflowExecutionMessage <- function(path, value) {
     if (hasMutableWorkflowEntityOwner(value) || as.numeric(object.size(value)) > 8388608)
         cli::cli_abort("execution handoff must be bounded immutable metadata")
     tmp <- tempfile("message-", tmpdir = dirname(path))
-    on.exit(if (file.exists(tmp)) unlink(tmp))
+    on.exit(if (file.exists(tmp)) unlink(path.expand(tmp), expand = FALSE))
     saveRDS(value, tmp, compress = FALSE, version = 3)
     if (!file.rename(tmp, path)) cli::cli_abort("execution message publication failed")
     invisible(NULL)
@@ -1837,7 +1837,7 @@ workflowMonitorMain <- function(arguments) {
                 } else {
                     stop_reason <- "invalid_monitor_snapshot"
                 }
-                unlink(snapshot_path)
+                unlink(path.expand(snapshot_path), expand = FALSE)
             }
             injection <- file.path(request$directory, "application-guard-inject.rds")
             if (file.exists(injection)) {
@@ -2417,7 +2417,7 @@ finishWorkflowExecutionJob <- function(owner, status) {
                 "application-active-worker.rds")
             if (file.exists(active_path)) {
                 active <- readRDS(active_path)
-                if (identical(active$request_id, job$request$token$request_id)) unlink(active_path)
+                if (identical(active$request_id, job$request$token$request_id)) unlink(path.expand(active_path), expand = FALSE)
             }
         }
         if (is.null(job$outer_reservation)) owner$application$active <- NULL
@@ -2428,7 +2428,7 @@ finishWorkflowExecutionJob <- function(owner, status) {
     roles <- if (job$monitor_borrowed) "worker" else c("worker", "monitor")
     if (valid_store) for (role in roles) {
         scratch <- file.path(job$paths$request_dir, paste0(role, "-scratch"))
-        if (dir.exists(scratch) && !nzchar(Sys.readlink(scratch))) unlink(scratch, recursive = TRUE)
+        if (dir.exists(scratch) && !nzchar(Sys.readlink(scratch))) unlink(path.expand(scratch), recursive = TRUE, expand = FALSE)
     }
     new_entities <- if (valid_store) setdiff(list.files(file.path(owner$manager$.context$store$directory,
         "entities")), job$existing_entities) else character()
@@ -3306,7 +3306,7 @@ publishWorkflowOmicsResult <- function(owner, paths, result) {
     staged_root <- publication_folder$path
     # An empty file means a figure with nothing to draw; the journal refuses one, and no reader wants it.
     files <- list.files(staged_root, recursive = TRUE, full.names = TRUE)
-    unlink(files[file.size(files) == 0])
+    unlink(path.expand(files[file.size(files) == 0]), expand = FALSE)
     folders <- list.dirs(staged_root, full.names = FALSE, recursive = FALSE)
     folders <- folders[vapply(folders, function(folder) length(list.files(file.path(staged_root, folder), recursive = TRUE)) > 0L,
         logical(1))]

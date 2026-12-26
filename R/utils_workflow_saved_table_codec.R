@@ -393,7 +393,7 @@ abortWorkflowTableWriter <- function(writer) {
     writer$closed <- TRUE
     writer$progress <- NULL
     # Native abort owns its private temporary; a final destination may belong to another writer.
-    if (owned_destination) unlink(writer$path)
+    if (owned_destination) unlink(path.expand(writer$path), expand = FALSE)
     invisible(NULL)
 }
 

@@ -11,11 +11,11 @@ createOutputDir <- function(output_dir, no_backup) {
     }
     if (dir.exists(output_dir)) {
         if (no_backup) {
-            unlink(output_dir, recursive = TRUE)
+            unlink(path.expand(output_dir), recursive = TRUE, expand = FALSE)
         } else {
             backup_name <- paste(output_dir, "_prev", sep = "")
             if (dir.exists(backup_name)) {
-                unlink(backup_name, recursive = TRUE)
+                unlink(path.expand(backup_name), recursive = TRUE, expand = FALSE)
             }
             system(paste("mv", output_dir, backup_name))
         }
@@ -75,9 +75,9 @@ setupAndShowDirectories <- function(base_dir = here::here(), label = NULL, force
         if (tolower(substr(response_overwrite, 1, 1)) == "y") {
             # User chose to overwrite: Delete existing directories
             message("Overwriting existing directories as requested...")
-            if (dir.exists(results_path)) unlink(results_path, recursive = TRUE, force = TRUE)
-            if (dir.exists(results_summary_path)) unlink(results_summary_path, recursive = TRUE, force = TRUE)
-            if (dir.exists(scripts_path)) unlink(scripts_path, recursive = TRUE, force = TRUE)
+            if (dir.exists(results_path)) unlink(path.expand(results_path), recursive = TRUE, force = TRUE, expand = FALSE)
+            if (dir.exists(results_summary_path)) unlink(path.expand(results_summary_path), recursive = TRUE, force = TRUE, expand = FALSE)
+            if (dir.exists(scripts_path)) unlink(path.expand(scripts_path), recursive = TRUE, force = TRUE, expand = FALSE)
             # reuse_existing remains FALSE, proceed to create new structure
         } else {
             # User chose NOT to overwrite
@@ -92,9 +92,9 @@ setupAndShowDirectories <- function(base_dir = here::here(), label = NULL, force
         }
     } else if (force) {
         message("Force=TRUE: Overwriting existing directories if they exist.")
-        if (dir.exists(results_path)) unlink(results_path, recursive = TRUE, force = TRUE)
-        if (dir.exists(results_summary_path)) unlink(results_summary_path, recursive = TRUE, force = TRUE)
-        if (dir.exists(scripts_path)) unlink(scripts_path, recursive = TRUE, force = TRUE)
+        if (dir.exists(results_path)) unlink(path.expand(results_path), recursive = TRUE, force = TRUE, expand = FALSE)
+        if (dir.exists(results_summary_path)) unlink(path.expand(results_summary_path), recursive = TRUE, force = TRUE, expand = FALSE)
+        if (dir.exists(scripts_path)) unlink(path.expand(scripts_path), recursive = TRUE, force = TRUE, expand = FALSE)
     }
 
     # --- Timestamp and Final Path Definitions ---

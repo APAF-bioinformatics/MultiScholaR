@@ -33,7 +33,7 @@ writeOmicsDesignControlList <- function(sourceDir, results) {
     if (!"ruv_control_list" %in% names(results)) return(invisible(NULL))
     path <- file.path(sourceDir, OMICS_DESIGN_CONTROL_LIST_FILE)
     ids <- omicsDesignControlIds(results$ruv_control_list)
-    if (length(ids)) writeLines(ids, path) else if (file.exists(path)) unlink(path)
+    if (length(ids)) writeLines(ids, path) else if (file.exists(path)) unlink(path.expand(path), expand = FALSE)
     invisible(path)
 }
 
@@ -130,7 +130,7 @@ omicsDesignGroupOrder <- function(designMatrix, recorded = NULL, used = TRUE) {
 writeOmicsDesignContrastsFile <- function(sourceDir, contrasts_tbl) {
     path <- file.path(sourceDir, "contrast_strings.tab")
     if (is.null(contrasts_tbl) || nrow(contrasts_tbl) == 0L) {
-        unlink(path)
+        unlink(path.expand(path), expand = FALSE)
         return(NULL)
     }
     logger::log_info(paste("Writing contrasts to:", path))
@@ -180,7 +180,7 @@ keepOmicsDesignSave <- function(workflowData, sourceDir) {
             suppressWarnings(file.copy(from, to)) && identical(file.size(from), file.size(to))
         }, logical(1)))
         if (!set) {
-            unlink(copies, recursive = TRUE)
+            unlink(path.expand(copies), recursive = TRUE, expand = FALSE)
             omicsDesignRefuse(omicsDesignNotSetAsideText(sourceDir))
         }
     }
@@ -191,7 +191,7 @@ keepOmicsDesignSave <- function(workflowData, sourceDir) {
         }
         if (!folder) return(TRUE)
         added <- file.path(sourceDir, setdiff(written(), before))
-        unlink(added)
+        unlink(path.expand(added), expand = FALSE)
         back <- vapply(before, function(name) {
             kept <- file.path(copies, name)
             target <- file.path(sourceDir, name)
@@ -204,7 +204,7 @@ keepOmicsDesignSave <- function(workflowData, sourceDir) {
         logger::log_error(paste("Design files could not be put back:", paste(c(before[!back], basename(added)[file.exists(added)]),
             collapse = ", "), "; the earlier files are in", copies))
         structure(FALSE, folder = basename(copies %||% ""))
-    }, drop = function() if (!keepCopies) unlink(copies, recursive = TRUE))
+    }, drop = function() if (!keepCopies) unlink(path.expand(copies), recursive = TRUE, expand = FALSE))
 }
 
 #' Why a Save is refused when the earlier design files cannot be set aside. DRAFT wording for the owner.
@@ -244,7 +244,7 @@ writeOmicsDesignArtifacts <- function(sourceDir, results, columnMapping, configL
         assayPath <- file.path(sourceDir, paste0("data_cln_", assayName, ".tab"))
         logger::log_info(paste("Writing assay data to:", assayPath))
         # a new file, never into the earlier one: `keepOmicsDesignSave()` holds that one by a hard link
-        unlink(assayPath)
+        unlink(path.expand(assayPath), expand = FALSE)
         utils::write.table(results$data_cln[[assayName]], file = assayPath, sep = "\t", row.names = FALSE,
             quote = FALSE)
         paths$assays <- c(paths$assays, assayPath)

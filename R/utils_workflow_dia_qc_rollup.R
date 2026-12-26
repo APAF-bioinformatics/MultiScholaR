@@ -1036,7 +1036,7 @@ writeDIAIQInput <- function(manager, reference, path, mapping, sample_column,
     scope <- newWorkflowTableReadScope(manager$.context$store, reference, reader = "arrow")
     on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
     temporary <- tempfile("iq-input-", tmpdir = dirname(path), fileext = ".tsv")
-    on.exit(unlink(temporary), add = TRUE)
+    on.exit(unlink(path.expand(temporary), expand = FALSE), add = TRUE)
     streamWorkflowTableRows(scope, scope$metadata$columns, function(data, offset, row_names) {
         data$Q.Value <- rep(0.0009, nrow(data))
         data$PG.Q.Value <- rep(0.009, nrow(data))

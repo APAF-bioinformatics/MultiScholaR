@@ -3459,7 +3459,7 @@ computeWorkflowOmicsIntegrationExportAction <- function(manager, request, varian
     source <- request$input_references$state
     parameters <- request$parameters
     temporary <- tempfile("omics-integration-", tmpdir = dirname(parameters$path), fileext = ".RDS")
-    on.exit(unlink(temporary), add = TRUE)
+    on.exit(unlink(path.expand(temporary), expand = FALSE), add = TRUE)
     if (is.function(binding$integration_export)) binding$integration_export(manager, parameters, temporary) else
         saveRDS(manager$getState(parameters$state_name), temporary)
     if (!file.rename(temporary, parameters$path)) cli::cli_abort("cannot write the integration object", class = "saved_entity_write")

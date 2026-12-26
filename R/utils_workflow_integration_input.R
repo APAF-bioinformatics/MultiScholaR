@@ -730,7 +730,7 @@ writeIntegrationInput <- function(dir, manifest, samples, matrices, features, no
     dir.create(parent, recursive = TRUE, showWarnings = FALSE)
     staging <- tempfile(paste0(".", basename(dir), "-"), tmpdir = parent)
     if (!dir.create(staging)) abortIntegrationInput(sprintf("the staging folder %s could not be created", staging))
-    on.exit(unlink(staging, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(staging), recursive = TRUE, expand = FALSE), add = TRUE)
     write <- function(table, name) {
         writeIntegrationInputParquet(table, file.path(staging, name))
         name
@@ -800,7 +800,7 @@ writeIntegrationInput <- function(dir, manifest, samples, matrices, features, no
         abortIntegrationInput(if (is.null(previous)) sprintf("the integration input could not be published at %s", dir) else
             sprintf("the integration input could not be published at %s; the previous input is kept", dir))
     }
-    if (!is.null(previous) && (unlink(previous, recursive = TRUE) != 0L || file.exists(previous))) {
+    if (!is.null(previous) && (unlink(path.expand(previous), recursive = TRUE, expand = FALSE) != 0L || file.exists(previous))) {
         cli::cli_warn(sprintf("the replaced integration input could not be removed from %s", previous))
     }
     invisible(file.path(dir, INTEGRATION_INPUT_MANIFEST))
@@ -811,7 +811,7 @@ writeIntegrationInput <- function(dir, manifest, samples, matrices, features, no
 #' @return TRUE invisibly, or an `integration_input_invalid` error when the folder cannot be removed.
 #' @noRd
 removeIntegrationInput <- function(dir) {
-    if (file.exists(dir) && (unlink(dir, recursive = TRUE) != 0L || file.exists(dir))) {
+    if (file.exists(dir) && (unlink(path.expand(dir), recursive = TRUE, expand = FALSE) != 0L || file.exists(dir))) {
         abortIntegrationInput(sprintf("the earlier integration input at %s could not be removed", dir))
     }
     invisible(TRUE)

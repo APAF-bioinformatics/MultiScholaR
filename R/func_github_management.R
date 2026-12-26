@@ -318,7 +318,7 @@ pushProjectToGithub <- function(base_dir,
     )
   }
   # Set-aside copies hold earlier data tables: neither those folders nor a data table in any subfolder is sent.
-  unlinkStagedSetAside(scripts_proteomics_dir)
+  unlinkStagedSetAside(scripts_proteomics_dir, source_dir)
   
   # KIT-245 Part S item 3: GitHub refuses a file over 100 MiB; checked before the repository is created. The file is
   # named by its path in the project's source folder, not the staged one (scripts/proteomics for every omic).
@@ -470,15 +470,25 @@ pushProjectToGithub <- function(base_dir,
 }
 
 #' Take out of the staged copy the folders the application sets earlier files aside in, and every `data_cln.tab`, at any
-#' depth. A file that merely has such a folder's name stays.
+#' depth. A file that merely has such a folder's name stays. One that cannot be removed stops the push.
 #' @param staged The staged copy of the source folder.
+#' @param sourceDir The source folder, named in the refusal.
 #' @noRd
-unlinkStagedSetAside <- function(staged) {
+unlinkStagedSetAside <- function(staged, sourceDir) {
   entries <- list.files(staged, recursive = TRUE, all.files = TRUE, include.dirs = TRUE, no.. = TRUE, full.names = TRUE)
   aside <- grepl("^(design-kept-|design-write-|earlier_design_|replaced_by_session_load)", basename(entries)) &
     dir.exists(entries)
   data <- grepl("data_cln[.]tab$", basename(entries)) & !dir.exists(entries)
-  unlink(entries[aside | data], recursive = TRUE, expand = FALSE)
+  leave <- entries[aside | data]
+  unlink(leave, recursive = TRUE, force = TRUE, expand = FALSE)
+  left <- leave[file.exists(leave)]
+  if (length(left)) {
+    names_left <- as.character(fs::path_rel(left, start = staged))
+    cli::cli_abort(
+      "{names_left} must not be sent to GitHub and could not be left out, so nothing was created on GitHub. Move {?it/them} out of {sourceDir}, then push again.",
+      class = "multischolar_github_set_aside_left"
+    )
+  }
   invisible(NULL)
 }
 

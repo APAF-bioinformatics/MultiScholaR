@@ -329,7 +329,7 @@ persistDIARelationalRollup <- function(scope, input, persist, rows) {
             on.exit(abortWorkflowTableWriter(writer), add = TRUE)
             appendWorkflowTableWriter(writer, persist$prototype, integer())
             stage_paths <- character()
-            on.exit(unlink(unique(stage_paths[file.exists(stage_paths)])), add = TRUE)
+            on.exit(unlink(path.expand(unique(stage_paths[file.exists(stage_paths)])), expand = FALSE), add = TRUE)
             record_stage <- function(file) {
                 intermediate_bytes_written <<- intermediate_bytes_written + file.size(file)
                 intermediate_bytes <<- max(intermediate_bytes,
@@ -379,7 +379,7 @@ persistDIARelationalRollup <- function(scope, input, persist, rows) {
                     calls <- phase("staged_result_read_summary_write", \()
                         streamDIARelationalResultFile(result$path, consume, result$rows))
                     fastduckdb_calls <<- fastduckdb_calls + calls
-                    unlink(result$path)
+                    unlink(path.expand(result$path), expand = FALSE)
                 })
             batch_sizes <<- partition$batch_sizes
             phase("final_writer_finish", \() finishWorkflowTableWriter(writer))

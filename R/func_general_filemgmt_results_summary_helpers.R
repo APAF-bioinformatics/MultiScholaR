@@ -275,7 +275,7 @@ copyToResultsSummary <- function(omic_type,
                 logger::log_info(sprintf("Clearing original results_summary_dir: %s", current_paths$results_summary_dir))
                 unlink_success <- tryCatch(
                     {
-                        unlink(current_paths$results_summary_dir, recursive = TRUE, force = TRUE)
+                        unlink(path.expand(current_paths$results_summary_dir), recursive = TRUE, force = TRUE, expand = FALSE)
                         TRUE # Return TRUE on success
                     },
                     error = function(e) {

@@ -60,7 +60,7 @@ backgroundTaskStart <- function(code, args = list()) {
             stdout = file.path(dir, "child.log"), stderr = "2>&1", cleanup = TRUE, cleanup_tree = TRUE,
             supervise = TRUE, windows_hide_window = TRUE),
         error = function(e) {
-            unlink(dir, recursive = TRUE, force = TRUE)
+            unlink(path.expand(dir), recursive = TRUE, force = TRUE, expand = FALSE)
             stop(e)
         })
     # The payload can exceed a pipe buffer (64 KiB on Linux): write until nothing is left, then close the input.
@@ -99,7 +99,7 @@ backgroundTaskStart <- function(code, args = list()) {
             invisible(NULL)
         },
         cleanup = function() {
-            unlink(dir, recursive = TRUE, force = TRUE)
+            unlink(path.expand(dir), recursive = TRUE, force = TRUE, expand = FALSE)
             invisible(NULL)
         }
     )

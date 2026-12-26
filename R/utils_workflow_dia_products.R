@@ -2912,7 +2912,7 @@ drawDiaRuvFactorsDesignFigure <- function(qc_dir, value, texts, signal = TRUE) {
         NULL
     })
     if (!identical(d6$status, "ok")) {
-        unlink(file.path(qc_dir, paste0(name, c("", ".placeholder"))))
+        unlink(path.expand(file.path(qc_dir, paste0(name, c("", ".placeholder")))), expand = FALSE)
         return(NULL)
     }
     size <- ruvFactorsDesignSize(d6)
