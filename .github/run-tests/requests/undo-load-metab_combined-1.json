@@ -1,0 +1,37 @@
+{
+ "requested_by": "UX repair round two, undo lane: synthetic app runs",
+ "label": "real session load then second run: metab_combined",
+ "package_commit": "100e6e18d2fd9a4e2b66c373ab72ebc3db2c6112",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-load",
+    "metab_combined",
+    ""
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-load-metab_combined"
+   },
+   "out": "ux-out/audit-load-metab_combined",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 200
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
