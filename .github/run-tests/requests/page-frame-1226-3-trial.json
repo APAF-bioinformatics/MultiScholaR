@@ -1,0 +1,24 @@
+{
+  "requested_by": "UX layout, shared page parts lane: new test file, the tests that scan R/, and R CMD check against the base",
+  "label": "page frame parts merged with the session branch (trial)",
+  "package_commit": "7021c719fd8f2eff7ebfdef8893203f6cfe86ee1",
+  "base_commit": "6aeaf1c5f596812955c63869f674e16cd4e43ea2",
+  "tools_ref": "",
+  "tests": [
+    "test-page-frame.R",
+    "test-page-frame-browser.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "shinytest2"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
