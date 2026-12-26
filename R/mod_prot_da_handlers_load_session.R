@@ -414,7 +414,6 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           # The state update below refills the box with the loaded configuration's formula.
           session$userData[[session$ns("daFormulaRefill")]] <- NULL
           setDaRunState(da_data, "refusal", NULL)
-          omicDaForgetNotTested(session)
           workflow_data$state_update_trigger <- Sys.time()
         })
 
