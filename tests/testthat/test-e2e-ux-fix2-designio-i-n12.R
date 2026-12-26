@@ -118,11 +118,11 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
 # loading the session; where the folder holds the same samples under other names, the statistics are the control's.
 .uxf_control <- new.env(parent = emptyenv())
 # Probe only: every table the two builds wrote, compared value by value, in the order the new build wrote them.
-.uxf_tables <- function(root) list.files(root, "[.](tsv|tab|csv|parquet|RDS|rds|ini)$", recursive = TRUE)
+.uxf_tables <- function(root) list.files(root, "[.](tsv|tab|csv|parquet|RDS|rds|ini|txt|json)$", recursive = TRUE)
 .uxf_read <- function(file) {
   ext <- tolower(tools::file_ext(file))
   x <- tryCatch(switch(ext, parquet = as.data.frame(arrow::read_parquet(file)), rds = readRDS(file),
-    csv = utils::read.csv(file, check.names = FALSE), ini = data.frame(line = readLines(file)),
+    csv = utils::read.csv(file, check.names = FALSE), ini = , txt = , json = data.frame(line = readLines(file, warn = FALSE)),
     utils::read.delim(file, check.names = FALSE)), error = function(e) NULL)
   if (isS4(x)) {
     slots <- methods::slotNames(x)
@@ -186,6 +186,7 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   .uxr_go_da(app)
   .uxr_run(app, .uxb_last)
   now <- .uxm_results(app, paste0("own", project$sessions))
+  .uxb_summary(project, app)
   old <- project$results[[.uxb_last]]
   seen <- if (case == "control") old else .uxf_control[[project$lane_id]]
   numbers <- c("log2FC", "raw_pvalue", "fdr_qvalue")
@@ -231,7 +232,9 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
       cat("UXB1", lane_id, case, "old app was", version, "\n")
       expect_true(any(grepl("^0[.]9[.]2.*has this change: FALSE", version)))
       if (case == "control") {
-        return(.uxb_session(project, function(app) expect_true(.uxf_import_own(project, app, case))))
+        return(.uxb_session(project, function(app) {
+          expect_true(.uxf_import_own(project, app, case))
+        }, old = nzchar(Sys.getenv("UXB1_OWN_OLD"))))
       }
       seen <- new.env(parent = emptyenv())
       .uxb_session(project, function(app) {
