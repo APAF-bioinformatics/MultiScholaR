@@ -206,7 +206,9 @@ test_that("a refusal over the comparisons alone names a way that works; none sav
     view <- list(design_matrix = data.frame(Run = "r1", group = "a"),
         contrasts_tbl = data.frame(contrasts = "groupa-groupb"),
         project_inputs = list(contrasts = "held", project = normalizePath(folder, winslash = "/")))
-    # reopened after the application was closed: all comparisons removed since the file was written
+    # reopened after the application was closed: all comparisons removed since the file was written, the design kept
+    utils::write.table(view$design_matrix, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE,
+        quote = FALSE)
     expect_error(assertDIASessionDesignCurrent(view, folder), "make a new, empty project and load this session there",
         fixed = TRUE)
     expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE),
