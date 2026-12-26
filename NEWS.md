@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * Design page: "Set sample type" pressed with no sample picked now says to pick samples first.
  * Design page: an empty, non-whole or below-1 replicate number is now refused by Assign and by Technical Replicates, with nothing changed. Before, proteomics and RNA-seq designs could be saved with samples that had no replicate number.
  * DRAFT WORDING FOR THE OWNER. Design page: samples picked right after an Assign are no longer dropped from the "Set sample type" box by the page's own refresh, and the page now says how many samples were set and which.
  * Design page: Reset "Sample names only" no longer ends the session when no sample has been renamed; it says that nothing was reset. An error inside a reset or a rename now leaves the design as it was and shows a message.
