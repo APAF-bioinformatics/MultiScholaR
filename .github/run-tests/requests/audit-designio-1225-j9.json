@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent check of N12, number format: a ratio such as 1:10 in the design file of the earlier version",
+ "label": "audit-designio-1225-j9",
+ "package_commit": "d4dc4f3a7486decfe1a5d10fd8582d0b0612cd24",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/audit-j-ratio-lfq.R",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

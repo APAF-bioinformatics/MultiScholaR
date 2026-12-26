@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent check of N12, number format: which design files count as the same, before the change",
+ "label": "audit-designio-1225-j2",
+ "package_commit": "4276d5f8d6489acb08df4a596df0d46b0ff2db01",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/audit-format.R",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
