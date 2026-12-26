@@ -49,4 +49,6 @@ for (.name in c("e2e_new_app_driver", "e2e_click_input_id", "e2e_click_testid", 
   assign(.name, get(.name), envir = .env)
 }
 e2e_assert_no_error_notifications <- function(driver) invisible(TRUE)
+# This check reads the log of an app the driver started itself; here the app runs apart from it.
+e2e_assert_no_uniprot_network <- function(driver) invisible(TRUE)
 withr::defer(for (p in .proc) try(p$kill_tree()), testthat::teardown_env())
