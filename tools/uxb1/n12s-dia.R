@@ -1,3 +1,3 @@
 source("tools/uxb1/v092-common.R")
-Sys.setenv(UXB1_CASES = "imported,swapped")
-uxbV092("tests/testthat/test-e2e-ux-fix2-designio-i-n12.R", "prot_dia", 2L)
+Sys.setenv(UXB1_CASES = "imported")
+uxbV092("tests/testthat/test-e2e-ux-fix2-designio-i-n12.R", "prot_dia", 1L)
