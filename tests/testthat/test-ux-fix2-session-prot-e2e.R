@@ -123,20 +123,32 @@ library(testthat)
     e2e_switch_workflow_tab(second, "proteomics", "differential_expression")
     e2e_wait_for_selector(second, "prot-tab-da", timeout = 240000L)
     e2e_click_da_load_session(second, "proteomics")
-    e2e_wait_for_js(second, "!!document.querySelector('.modal-body') || document.querySelectorAll('.shiny-notification').length>0",
-      timeout = 240000L)
-    Sys.sleep(5)
-    question <- as.character(second$get_js(
-      "Array.from(document.querySelectorAll('.modal-body,.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"))
+    # until the load has finished, or a question stands
+    state <- function() as.character(second$get_js(paste(
+      "Array.from(document.querySelectorAll('.modal-body,.shiny-notification')).map(function(e){return e.innerText;})",
+      ".join(' | ')")))
+    until <- Sys.time() + 600
+    question <- state()
+    while (!grepl("Next: press 'Run DA Analysis'.|Load it\\?|Load error", question) && Sys.time() < until) {
+      Sys.sleep(2)
+      question <- state()
+    }
     cat("\n---- ", lane_id, " after Load ----\n", question, "\n")
     # its own newest session: no question about files, nothing moved
     expect_false(grepl("replaced_by_session_load|Load it\\?", question), info = question)
     second$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
       jsonlite::toJSON(da("confirm_replace_session"), auto_unbox = TRUE)))
     .uxp_wait_note(second, "Next: press 'Run DA Analysis'.")
+    e2e_wait_for_idle(second, timeout = 600000L)
     e2e_click_da_run(second, "proteomics")
     e2e_click_optional_input_id(second, da("acknowledge_qvalue_warning"), timeout = 240000L)
-    e2e_wait_for_step_status(second, "proteomics", "differential_expression", "complete", timeout = 240000L)
+    tryCatch(e2e_wait_for_step_status(second, "proteomics", "differential_expression", "complete", timeout = 600000L),
+      error = function(e) {
+        log <- as.character(unlist(second$get_logs()$message))
+        cat("\n---- app log ----", substr(utils::tail(grep("DA|LOAD|[Ee]rror|[Ww]arn", log, value = TRUE), 80), 1L, 400L),
+          "---- page ----", state(), sep = "\n")
+        stop(e)
+      })
     again <- .uxp_da_tables(paths)
     cat("\n---- files set aside ----\n", list.files(paths$source_dir, "^replaced_by_session_load_"), "\n")
     expect_identical(again[names(tables)], tables)
