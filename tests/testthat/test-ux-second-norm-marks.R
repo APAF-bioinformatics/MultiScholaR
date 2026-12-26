@@ -166,7 +166,7 @@ test_that("a proteomics filter that gives the identical table leaves the finishe
     fx <- protNormCoreOwner()
     workflow <- fx$workflow
     press <- function() suppressMessages(withWorkflowStateScope(workflow$state_manager, function()
-        completeProtNormCorrelationStep(workflow, skipped = TRUE, finalS4ForDe = "protein_replicate_filtered",
+        finalizeProtNormCorrelationWorkflowState(workflowData = workflow, skipped = TRUE, finalS4ForDe = "protein_replicate_filtered",
             messageFn = function(...) NULL)))
     press()
     done <- list(quality_control = "complete", normalization = "complete", differential_expression = "complete",
