@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: corrected saved-folder and reload tests; synthetic data",
+  "label": "ux2y2-unit",
+  "package_commit": "b72ef9f4903ab7be8142265b6dd8b5b8a0779bad",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-folder.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
