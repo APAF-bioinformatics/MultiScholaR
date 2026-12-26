@@ -646,17 +646,20 @@ runOmicsDesignGuardedSave <- function(operation) {
 #' @param adapter The builder's data adapter (its `scope` and `read_data`).
 #' @param action "reset" or "rename".
 #' @param operation The edit, a function of no arguments.
+#' @param formula An environment in which the edit sets `sent` when it writes the formula box; NULL for one that never does.
 #' @noRd
-runOmicsDesignGuardedEdit <- function(state, adapter, action, operation) {
+runOmicsDesignGuardedEdit <- function(state, adapter, action, operation, formula = NULL) {
     fields <- intersect(c("design_matrix", "data_cln", "sample_names", "groups", "factors", "contrasts",
         "removed_samples", "renames", "snapshots", "reset_all_tick"), names(state))
     # The table as the builder holds it (proteomics: the saved reference, never read into memory here).
     held <- function() shiny::isolate(lapply(stats::setNames(fields, fields), function(name) {
         if (identical(name, "data_cln")) adapter$read_data(state$data_cln) else state[[name]]()
     }))
-    # The formula box is an input of the page, not part of the state; transcriptomics has none to type in.
+    # The formula box is an input of the page, not part of the state (transcriptomics has none to type in). It is put
+    # back only when this edit wrote it: otherwise the box, and what is typed in it meanwhile, is left alone.
     domain <- shiny::getDefaultReactiveDomain()
     typed <- shiny::isolate(domain$input$formula_string)
+    if (!is.null(formula)) formula$sent <- FALSE
     before <- NULL
     tryCatch({
         before <- adapter$scope(held)
@@ -672,7 +675,7 @@ runOmicsDesignGuardedEdit <- function(state, adapter, action, operation) {
                 no_data <<- is.null(before[["data_cln"]])
             }
         })
-        if (!is.null(typed)) shiny::updateTextInput(domain, "formula_string", value = typed)
+        if (isTRUE(formula$sent) && !is.null(typed)) shiny::updateTextInput(domain, "formula_string", value = typed)
         shiny::removeModal()
         # DRAFT wording for the owner.
         shiny::showNotification(if (no_data) paste("Nothing was changed. This session holds no imported data. Import",
@@ -705,7 +708,9 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     shiny::observeEvent(input$reset_changes, {
         shiny::showModal(adapter$reset_modal(input$reset_scope, session$ns))
     })
-    shiny::observeEvent(input$confirm_reset, runOmicsDesignGuardedEdit(state, adapter, "reset", function() {
+    formulaBox <- new.env(parent = emptyenv())
+    shiny::observeEvent(input$confirm_reset, runOmicsDesignGuardedEdit(state, adapter, "reset", formula = formulaBox,
+            operation = function() {
         scope <- input$reset_scope
         # These scopes start again from the imported data, which a reopened session does not hold.
         if (scope %in% c("all", "last_save", "sample_names") &&
@@ -718,7 +723,10 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         }
         refused <- adapter$scope(function() resetOmicsDesignBuilder(scope,
             function() adapter$imported(initialState, dataTbl, configList, columnMapping), state$saved_design(), state,
-            adapter, function(value) shiny::updateTextInput(session, "formula_string", value = value)))
+            adapter, function(value) {
+                formulaBox$sent <- TRUE
+                shiny::updateTextInput(session, "formula_string", value = value)
+            }))
         # VAL-1253: back to the imported sample list, the answers on sample types are asked again.
         if (identical(scope, "all") && !is.character(refused) && is.environment(state$kept_ordinary)) {
             state$kept_ordinary$runs <- character()
