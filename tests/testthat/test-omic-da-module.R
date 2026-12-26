@@ -4818,6 +4818,18 @@ for (case in names(omicDaRefusedLines)) {
     }
 }
 
+# A refusal line makes the status render again, so these two steps say the present state, not the one last rendered
+# before the normalisation; the line of the refusal before the normalisation stays until a run succeeds.
+omicDaW1Frozen$trx_refusals$run_no_contrasts$values[["da_status"]] <- sub("Not ready: run the normalisation first.",
+    "No contrasts defined.\nDefine contrasts in the design tab.",
+    omicDaW1Frozen$trx_refusals$run_no_contrasts$values[["da_status"]], fixed = TRUE)
+omicDaW1Frozen$trx_refusals$run_invalid$values[["da_status"]] <- sub("Not ready: run the normalisation first.",
+    paste("Ready. Press 'Run Differential Expression' to test Missing_vs_RPMI. The test uses your filtered read counts and",
+        "allows for sequencing depth (TMM factors). It also adjusts for 2 unwanted factors from the normalisation."),
+    omicDaW1Frozen$trx_refusals$run_invalid$values[["da_status"]], fixed = TRUE)
+omicDaW1Frozen$trx_refusals$norm$values[["da_status"]] <- paste0(omicDaW1Frozen$trx_refusals$norm$values[["da_status"]],
+    "\n\nThe last run was refused: ", omicDaRefusedLines$trx_refusals$run_no_data, ".")
+
 expectOmicDaW1Case <- function(case) {
     seen <- omicDaW1Case(case)$captures
     frozen <- omicDaW1Frozen[[case]]
