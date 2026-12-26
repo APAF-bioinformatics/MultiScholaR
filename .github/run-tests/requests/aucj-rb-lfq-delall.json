@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the reopened export, 49ff03417; synthetic data",
+  "label": "aucj-rb-lfq-delall",
+  "package_commit": "63ddc2a706e00bb82735ad459fa93e1f1dfac9c1",
+  "tests": [
+    "test-zzrb-lfq-delall.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
