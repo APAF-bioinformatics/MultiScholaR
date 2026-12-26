@@ -1,0 +1,29 @@
+{
+ "requested_by": "Reports: merge into the merged branch, both sides, R CMD check",
+ "label": "uxfix62-merge-slow",
+ "package_commit": "f0d7fb53c3ac337b80258da766d02be1f16f2b8d",
+ "base_commit": "13a99e77b23effa2649c3055825ac7abf36e1b08",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-rds-load-e2e.R",
+  "test-e2e-ux-fix2-designio-b-reload.R",
+  "test-e2e-ux-fix-model.R",
+  "test-e2e-transcriptomics-screen.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
