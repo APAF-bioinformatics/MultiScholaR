@@ -9,6 +9,15 @@ lineQuiet <- function(expr) {
     value
 }
 
+lineBorrow <- function(files) {
+    env <- new.env(parent = parent.frame())
+    for (file in files) {
+        for (e in parse(testthat::test_path(file))) {
+            if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, env)
+        }
+    }
+    env
+}
 lineSettings <- function(ruv = TRUE, k = 1L, itsd = TRUE, correlation = TRUE, declared = FALSE) {
     list(ruv = ruv, k = k, itsd = itsd, correlation = correlation, declared = declared)
 }
@@ -34,6 +43,14 @@ lineProject <- function(omic, env = parent.frame()) {
     c(fixture, list(omic = omic, prefix = prefix, start = getWorkflowStateReference(fixture$owner)))
 }
 
+lineStandards <- function(project) {
+    lipid <- identical(project$omic, "lipidomics")
+    lapply(methods::slot(project$object, if (lipid) "lipid_data" else "metabolite_data"), function(assay) {
+        ids <- as.character(assay[[if (lipid) project$object@lipid_id_column else project$object@metabolite_id_column]])
+        utils::head(grep("^IS_", ids, value = TRUE), 2L)
+    })
+}
+
 # The normalisation the tab runs, then the differential analysis.
 lineRun <- function(project, settings) {
     lipid <- identical(project$omic, "lipidomics")
@@ -41,7 +58,8 @@ lineRun <- function(project, settings) {
     config <- project$workflow$config_list
     step <- function(name, ...) get(sprintf("run%sReference%s", if (lipid) "Lipid" else "Metab", name))(owner, ...)
     lineQuiet({
-        if (settings$itsd) step("ItsdNormalisation", "median", NULL, config, hydrate = FALSE)
+        if (!isFALSE(settings$itsd)) step("ItsdNormalisation", "median", if (identical(settings$itsd, "hand")) lineStandards(project),
+            config, hydrate = FALSE)
         step("Log2", 1, config, hydrate = FALSE)
         step("BetweenSampleNormalisation", "cyclicloess", config, hydrate = FALSE)
         if (settings$ruv) {
@@ -78,6 +96,14 @@ lineStrip <- function(value) {
     lapply(value, lineStrip)
 }
 
+# A file or content hash differs between any two projects.
+lineNoHashes <- function(value) {
+    if (is.character(value)) return(sub("^[0-9a-f]{64}$", "<sha256>", value))
+    if (!is.list(value)) return(value)
+    value[] <- lapply(value, lineNoHashes)
+    value
+}
+
 # By value: the matrix that entered RUV and every number of the diagnostics "after" part, and the integration input.
 lineValues <- function(project) {
     owner <- project$owner
@@ -85,7 +111,8 @@ lineValues <- function(project) {
     lineQuiet(withWorkflowStateScope(owner, function() {
         source <- ruvDiagnosticsRunState(owner, project$prefix)
         inputs <- if (!is.null(source)) omicsRuvDiagnosticsRunInputs(binding, owner, source)
-        product <- if (!is.null(inputs)) buildRuvDiagnosticsProduct("after", "cheap", inputs, control_ids = character(),
+        controls <- if (!is.null(inputs)) utils::head(rownames(inputs$assays[[1L]]$values), 6L)
+        product <- if (!is.null(inputs)) buildRuvDiagnosticsProduct("after", "cheap", inputs, control_ids = controls,
             requested = FALSE, state = "state", deadline = NULL)
         integration <- omicsIntegrationInputSource(binding, owner)
         list(entered = lapply(inputs$assays, function(assay) assay$values), diagnostics = lineStrip(product),
@@ -94,13 +121,13 @@ lineValues <- function(project) {
 }
 
 # What the record says, without ids and times.
-lineDescription <- function(owner) {
+lineDescription <- function(owner, until = character()) {
     record <- buildWorkflowAnalysisRecord(owner)
-    list(steps = lapply(record$steps, function(step) step[c("operation", "state", "variant", "step_label", "parameters",
+    lineNoHashes(list(steps = lapply(record$steps, function(step) step[c("operation", "state", "variant", "step_label", "parameters",
             "outcomes", "preceded_by", "dimensions")]),
         inputs = lengths(lapply(record$steps, function(step) step$input_entity_ids)),
         ruv = workflowRuvDesignSummary(record), analyses = names(record$analyses),
-        lineage = names(protIntegrationInputLineage(owner, character())))
+        lineage = names(protIntegrationInputLineage(owner, until))))
 }
 
 lineCases <- list(
@@ -112,6 +139,7 @@ lineCases <- list(
     "declared design: without RUV, then with" = list(first = lineSettings(ruv = FALSE), second = lineSettings(declared = TRUE)),
     "declared design: with RUV, then with another k" = list(first = lineSettings(declared = TRUE),
         second = lineSettings(k = 2L, declared = TRUE)),
+    "internal standards picked by hand, then none" = list(first = lineSettings(itsd = "hand"), second = lineSettings(itsd = FALSE)),
     "correlation filter, then Skip" = list(first = lineSettings(), second = lineSettings(ruv = FALSE, correlation = FALSE)))
 
 for (omic in c("lipidomics", "metabolomics")) {
@@ -184,21 +212,13 @@ for (omic in c("lipidomics", "metabolomics")) {
 
 # ---- proteomics (label-free and DIA with limpa) and transcriptomics, on the fixtures of their own files ----------------
 
-lineBorrow <- function(files) {
-    env <- new.env(parent = parent.frame())
-    for (file in files) {
-        for (e in parse(testthat::test_path(file))) {
-            if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, env)
-        }
-    }
-    env
-}
 borrowed <- lineBorrow(c("test-kit225-prot-norm-reset-source.R", "test-kit276-ruv-superseded.R",
     "test-kit264-trx-export-current.R"))
 
-lineSame <- function(manager, fresh) {
-    said <- lineDescription(manager)
-    expected <- lineDescription(fresh)
+# Proteomics' integration input reads the lineage as far as the normalisation.
+lineSame <- function(manager, fresh, until = c("normalized", "ruv_corrected")) {
+    said <- lineDescription(manager, until)
+    expected <- lineDescription(fresh, until)
     for (field in names(expected)) expect_identical(said[[field]], expected[[field]], info = field)
 }
 
@@ -259,7 +279,7 @@ for (case in list(c("k264Legacy2", "k264Design"), c("k264Design", "k264Legacy2")
             run(project, data, case[[2L]])
             fresh <- module_ci_trx_project(corpus)
             run(fresh, omicNormReactiveState(), case[[2L]])
-            lineSame(project$owner, fresh$owner)
+            lineSame(project$owner, fresh$owner, character())
         })
     }
 }
