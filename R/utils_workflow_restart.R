@@ -219,7 +219,7 @@ onOmicAnalysisRestart <- function(workflowData, clear, step = NULL) {
         if (step %in% workflowData$analysis_undone$steps) keeping_marks()
     }, ignoreInit = TRUE)
     # A loaded session brings no summary, copy or report: what the Summary holds is of the analysis before the load.
-    if (identical(step, "session_summary")) shiny::observeEvent(workflowData$native_session_restored, {
+    if (identical(step, "session_summary")) shiny::observeEvent(list(workflowData$native_session_restored, workflowData$session_reloaded), {
         keeping_marks()
         markOmicStepNotDone(workflowData, step)
     }, ignoreInit = TRUE)

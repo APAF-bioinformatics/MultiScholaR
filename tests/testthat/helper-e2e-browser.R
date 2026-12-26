@@ -1053,11 +1053,16 @@ e2e_click_process_import <- function(driver, omic) {
 
 # With an analysis open, an import or a folder of another project asks first: answer it when it asks.
 e2e_answer_start_again <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  # The question arrives after the press has reached the server.
+  Sys.sleep(3)
   e2e_wait_for_idle(driver, timeout = timeout)
   asked <- isTRUE(driver$get_js(
     paste0("(function(){var b=document.querySelector('[id$=\"reimport_confirm\"], [id$=\"foreign_design_confirm\"]');",
       " if (b) b.click(); return !!b;})()")))
-  if (asked) e2e_wait_for_idle(driver, timeout = timeout)
+  if (asked) {
+    Sys.sleep(3)
+    e2e_wait_for_idle(driver, timeout = timeout)
+  }
   invisible(asked)
 }
 

@@ -169,6 +169,9 @@ library(testthat)
     e2e_click_da_load_session(second$driver, omic, timeout = 120000L)
     said <- ""
     for (attempt in 1:90) {
+      # the load may ask first
+      second$driver$get_js(paste0("document.querySelectorAll('[id$=confirm_load_session], ",
+        "[id$=confirm_replace_session]').forEach(function(b){b.click();}); true"))
       said <- .uxp_watched(second)
       if (grepl("Session (of [^\n]*)?loaded|Error loading session", said)) break
       Sys.sleep(2)

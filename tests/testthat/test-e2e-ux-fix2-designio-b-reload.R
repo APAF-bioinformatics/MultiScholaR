@@ -133,6 +133,9 @@ for (.uxr_call in parse(testthat::test_path("test-e2e-ux-fix2-designio-b.R"))) {
     e2e_click_da_load_session(second$driver, omic, timeout = 120000L)
     said <- ""
     for (attempt in 1:90) {
+      # the load may ask first
+      second$driver$get_js(paste0("document.querySelectorAll('[id$=confirm_load_session], ",
+        "[id$=confirm_replace_session]').forEach(function(b){b.click();}); true"))
       said <- .uxr_said(second)
       if (grepl("Session (of [^\n]*)?loaded|Error loading session", said)) break
       Sys.sleep(2)
@@ -195,6 +198,9 @@ for (.uxr_call in parse(testthat::test_path("test-e2e-ux-fix2-designio-b.R"))) {
     e2e_click_da_load_session(driver, "proteomics", timeout = 120000L)
     said <- ""
     for (attempt in 1:90) {
+      # the load may ask first
+      driver$get_js(paste0("document.querySelectorAll('[id$=confirm_load_session], ",
+        "[id$=confirm_replace_session]').forEach(function(b){b.click();}); true"))
       said <- .uxr_said(app)
       if (grepl("Session (of [^\n]*)?loaded|Error loading session", said)) break
       Sys.sleep(2)

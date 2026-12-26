@@ -10,6 +10,18 @@ library(testthat)
   "Array.from(document.querySelectorAll(%s)).map(function(e){return e.innerText;}).join('\\n')",
   jsonlite::toJSON(selector, auto_unbox = TRUE))))
 
+# A load may ask first, after a while: answer until it says it has loaded.
+.rds_answer_load <- function(driver, input) {
+  until <- Sys.time() + 180
+  said <- ""
+  while (!grepl("loaded[.]", said) && Sys.time() < until) {
+    Sys.sleep(2)
+    for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
+      "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(input("da", button), auto_unbox = TRUE)))
+    said <- .rds_text(driver, ".shiny-notification")
+  }
+}
+
 .rds_journey <- function(omic, lane_id, ruv, reimport = FALSE) {
   skip_if_no_e2e_browser()
   testthat::skip_if_not_installed("officer")
@@ -206,9 +218,7 @@ library(testthat)
       # A reopened project holds no data until its latest session is loaded.
       e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
       e2e_click_testid(driver, paste0(prefix, "-da-load-session"), timeout = 240000L)
-      Sys.sleep(5)
-      for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
-        "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(input("da", button), auto_unbox = TRUE)))
+      .rds_answer_load(driver, input)
       e2e_wait_for_step_status(driver, omic, "differential_analysis", "pending", timeout = 240000L)
       e2e_wait_for_idle(driver, timeout = 240000L)
       same_analysis(finish(driver, labels[["b"]]), without, "load, new import, closed and opened again")
@@ -271,7 +281,7 @@ library(testthat)
     Sys.sleep(3)
     e2e_wait_for_idle(second, timeout = 240000L)
     # The notes the page shows; a hidden one still has a text.
-    note <- as.character(second$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .alert-info'))",
+    note <- as.character(second$get_js(paste0("Array.from(document.querySelectorAll('.tab-pane.active .alert-warning'))",
       ".filter(function(e){return e.offsetParent !== null;}).map(function(e){return e.innerText;}).join('\\n')")))
     cat("\n---- Design tab after the load ----\n", note, "\n")
     compare(finish(second, labels[["b"]]), without, "empty project")
@@ -308,11 +318,7 @@ library(testthat)
   e2e_with_failure_artifacts(fourth, paste0(labels[["b"]], "-archive"), {
     e2e_switch_workflow_tab(fourth, omic, "de", timeout = 240000L)
     e2e_click_testid(fourth, paste0(prefix, "-da-load-session"), timeout = 240000L)
-    Sys.sleep(5)
-    fourth$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
-      jsonlite::toJSON(input("da", "confirm_load_session"), auto_unbox = TRUE)))
-    fourth$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
-      jsonlite::toJSON(input("da", "confirm_replace_session"), auto_unbox = TRUE)))
+    .rds_answer_load(fourth, input)
     e2e_wait_for_step_status(fourth, omic, "differential_analysis", "pending", timeout = 240000L)
     e2e_wait_for_idle(fourth, timeout = 240000L)
     compare(finish(fourth, labels[["b"]]), without, "archive of the loaded project, opened again")
