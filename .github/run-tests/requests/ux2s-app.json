@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux fix2 session lane: the six journeys whose test was repaired; synthetic data",
+  "label": "ux2s-app",
+  "package_commit": "d4794e4fe97f0a40540fae59ff495b91ff5716cf",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-h-dia.R",
+    "test-e2e-ux-fix2-designio-h-lfq.R",
+    "test-e2e-ux-fix2-designio-h-limpa.R",
+    "test-e2e-ux-fix2-designio-h-tmt.R",
+    "test-e2e-ux-fix2-designio-g-n10.R",
+    "test-e2e-ux-fix-designio.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
