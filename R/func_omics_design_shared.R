@@ -1304,6 +1304,33 @@ readWorkflowHeadDesignForKeyCheck <- function(manager) {
     }), error = function(error) NULL)
 }
 
+#' The runs that would be joined only because their replicate number is missing: ordinary samples (not pooled, QC,
+#' blank or empty, as declared or as their names suggest) of one group that would share the group's `_NA` name. None
+#' when nothing would be summed or averaged: every group is one name (no technical replicates), or the group's runs
+#' without a number were marked in one action.
+#' @param design The design (`Run`, `group`, `replicates`; `tech_reps` and `sample_role` when it has them).
+#' @return The run names (character, possibly empty).
+#' @noRd
+omicsDesignMissingNumberRuns <- function(design) {
+    design <- as.data.frame(design)
+    if (!all(c("Run", "group", "replicates") %in% names(design))) return(character())
+    roles <- stats::setNames(omicsDesignSampleRoles(design), design$Run)
+    suggested <- omicsSuggestedSampleRoles(design)
+    roles[names(suggested)] <- suggested
+    rows <- design[roles == "sample" & !is.na(design$group) & nzchar(as.character(design$group)), , drop = FALSE]
+    group <- as.character(rows$group)
+    number <- trimws(as.character(rows$replicates))
+    missing <- is.na(number) | number %in% c("", "NA")
+    name <- paste(group, ifelse(missing, "NA", number), sep = "_")
+    if (all(vapply(split(name, group), function(names) length(unique(names)) == 1L, logical(1)))) return(character())
+    marks <- if ("tech_reps" %in% names(rows)) rows$tech_reps else rep(NA, nrow(rows))
+    joined <- unlist(lapply(split(which(missing), group[missing]), function(at) {
+        one_action <- !anyNA(marks[at]) && !anyDuplicated(marks[at])
+        if (length(at) < 2L || one_action) NULL else at
+    }), use.names = FALSE)
+    as.character(rows$Run)[sort(joined)]
+}
+
 #' KIT-222. A saved or imported design's refusal text, or NULL: KIT-128's rule (K128-2: a replicate number shared
 #' inside a group by a run that was not marked by the technical-replicate action) and rule D1 (a key holding runs of
 #' two marking actions).
@@ -1320,6 +1347,12 @@ omicsDesignSaveRefusal <- function(designMatrixFinal, unmarkedWithoutColumn = TR
         mixed <- key %in% intersect(key[ordinary], key[!ordinary])
         if (any(mixed)) return(sprintf(paste("Runs %s are technical replicates of one sample but have different sample",
             "types. Give them the same type."), paste(designMatrixFinal$Run[mixed], collapse = ", ")))
+    }
+    unnumbered <- omicsDesignMissingNumberRuns(designMatrixFinal)
+    if (length(unnumbered)) {
+        return(sprintf(paste("Runs %s have no replicate number, so runs of the same group would be analysed as one",
+            "sample. Give each its replicate number on the Design page or in the design file."),
+            paste(unnumbered, collapse = ", ")))
     }
     hasMarks <- "tech_reps" %in% names(designMatrixFinal)
     if (!hasMarks && !unmarkedWithoutColumn) return(NULL)
