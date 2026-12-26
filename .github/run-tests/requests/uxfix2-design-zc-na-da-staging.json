@@ -1,0 +1,26 @@
+{
+  "requested_by": "design lane probe 2: empty replicate numbers, proteomics save and RNA (staging)",
+  "label": "uxfix2-design-zc-na-da-staging",
+  "package_commit": "9fd85808dcb7bde49fc74124439f82fb5cba3b27",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-design-na-da.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {
+    "NADA_LANES": "prot_dia,prot_dia_limpa,prot_tmt,prot_lfq,trx_screen"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
