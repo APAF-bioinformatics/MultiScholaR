@@ -1,0 +1,27 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix82-record-line-reset",
+ "package_commit": "4eda9cbc78db285d2628c76dc62f39c395fd1012",
+ "base_commit": "d965cb0253d99d0cedfda4f9eb8c4f68e8c0cfd2",
+ "tools_ref": "",
+ "tests": [
+  "test-trx-norm-module.R",
+  "test-kit264-trx-export-current.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
