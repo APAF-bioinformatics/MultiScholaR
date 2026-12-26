@@ -1,0 +1,28 @@
+{
+  "requested_by": "report audit: pairs compared, refused runs, trial merge",
+  "label": "audrep probe44",
+  "package_commit": "137872c21966e44e4160c9f16399e0a93a587728",
+  "base_commit": "07f163943bbd0f31b33897b25c008fde22c2d3b8",
+  "tools_ref": "",
+  "tests": [
+    "test-audit-r11-press.R",
+    "test-e2e-ux-fix-model.R",
+    "test-e2e-ux-fix2-designio-b-reload.R",
+    "test-ux-fix2-rds-load-e2e.R",
+    "test-e2e-transcriptomics-screen.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
