@@ -105,6 +105,11 @@ library(testthat)
     e2e_run_prot_normalization_export(driver, timeout = 240000L)
   }
   e2e_wait_for_idle(driver, timeout = 240000L)
+  # the export writes its files in the worker: they can follow the page going idle, and the app is stopped next
+  written <- file.path(app$source_dir, c("filtered_session_latest.json", "filtered_session_data_latest.rds"))
+  until <- Sys.time() + 300
+  while (!any(file.exists(written)) && Sys.time() < until) Sys.sleep(2)
+  cat("UXP", lane_id, "session export written:", any(file.exists(written)), "\n")
 }
 
 .uxp_start <- function(lane_id, omic, root, reuse, envir = parent.frame()) {

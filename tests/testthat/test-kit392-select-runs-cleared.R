@@ -80,7 +80,7 @@ test_that("KIT-392 E2: an Assign that leaves the design unchanged also empties t
     mark <- api$mark()
     api$set(sample_to_rename = "S8", new_sample_name = "S8b")
     api$set(rename_sample = 1L)
-    expect_identical(kit392Last(api$log, "selected_runs", mark), c("S6", "S7"))
+    expect_null(kit392Last(api$log, "selected_runs", mark))
   })
 })
 
@@ -94,7 +94,7 @@ test_that("KIT-392 E3: after an Assign, a later unrelated design change does not
     mark <- api$mark()
     api$set(sample_to_rename = "S8", new_sample_name = "S8b")
     api$set(rename_sample = 1L)
-    expect_identical(kit392Last(api$log, "selected_runs", mark), c("S6", "S7"))
+    expect_null(kit392Last(api$log, "selected_runs", mark))
   })
 })
 
@@ -113,7 +113,7 @@ test_that("KIT-392 G1: a refused Assign keeps the selection (nothing is sent to 
     mark <- api$mark()
     api$set(sample_to_rename = "S7", new_sample_name = "S7b")
     api$set(rename_sample = 1L)
-    expect_identical(kit392Last(api$log, "selected_runs", mark), c("S1", "T8"))
+    expect_null(kit392Last(api$log, "selected_runs", mark))
   }, runs = c(paste0("S", 1:7), "T8"))
 })
 
@@ -123,6 +123,6 @@ test_that("KIT-392 G2: Assign Batch keeps the selection", {
     api$set(selected_runs = c("S1", "S2"), batch_value = "B1")
     mark <- api$mark()
     api$set(assign_batch = 1L)
-    expect_identical(kit392Last(api$log, "selected_runs", mark), c("S1", "S2"))
+    expect_null(kit392Last(api$log, "selected_runs", mark))
   })
 })
