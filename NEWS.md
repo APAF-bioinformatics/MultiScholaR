@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * In lipidomics, metabolomics and transcriptomics, Quality Control opened before the design was saved now shows its steps once the design is saved. Before, it went on saying to complete the Design Matrix step.
  * DRAFT WORDING FOR THE OWNER. "Revert" and "Undo last step" stop at the saved design. In lipidomics, metabolomics and transcriptomics "Revert" now says "There is no quality control step left to undo. The data are as they were when the design was saved.", and the processing history follows a "Revert" at once. Before, one press more than there were steps lost the design, and the next step stopped with an error; in proteomics "Undo last step" was offered on the saved design with the same effect.
  * Installed application: the message that a waiting step did not run stays on screen until it is closed; it vanished at once.
  * In lipidomics, metabolomics and transcriptomics a second "Apply Filter" is now refused until "Revert" is pressed, as in proteomics Quality Control. Before, it filtered the already filtered table again while the history showed one filter; results differ only for users who applied the filter more than once without "Revert".
