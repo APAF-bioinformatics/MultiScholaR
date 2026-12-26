@@ -168,7 +168,7 @@ test_that("(KIT-445 item 7 G1) a refused Assign keeps the factor boxes", {
     }, runs = c(paste0("S", 1:7), "T8"))
 })
 
-test_that("(KIT-445 item 7 G2) the flag does not leak: a later factor change re-sends the user's choice", {
+test_that("(KIT-445 item 7 G2) the flag does not leak: a later factor change does not empty the user's choice", {
     k445Builder(function(api) {
         k445Groups(api$set)
         api$set(selected_runs = paste0("S", 1:5), factor1_select = "Ctrl", factor2_select = "", factor3_select = "", replicate_start = 1L)
@@ -176,7 +176,8 @@ test_that("(KIT-445 item 7 G2) the flag does not leak: a later factor change re-
         api$set(factor1_select = "Trt")
         mark <- api$mark()
         api$set(new_factor = "Third"); api$set(add_factor = 3L)
-        expect_identical(k445Last(api$log, "factor1_select", mark), "Trt")
+        # the refresh carries no value: the browser keeps the user's choice; a leaked flag would send ""
+        expect_null(k445Last(api$log, "factor1_select", mark))
     })
 })
 
