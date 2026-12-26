@@ -5,7 +5,13 @@ nada <- function(lane_id, empty) {
   if (empty) {
     save_design <- get("buildOmicsDesignSaveDesignMatrix", asNamespace("MultiScholaR"))
     validate <- get("validateOmicsDesignAlignment", asNamespace("MultiScholaR"))
+    prot_save <- get("buildProtDesignSaveResultsPayload", asNamespace("MultiScholaR"))
     testthat::local_mocked_bindings(
+      # proteomics has its own save: the same emptied numbers go into it, and the real function does the rest
+      buildProtDesignSaveResultsPayload = function(designMatrix, ...) {
+        designMatrix$replicates[designMatrix$group %in% "KO"] <- NA
+        prot_save(designMatrix, ...)
+      },
       buildOmicsDesignSaveDesignMatrix = function(...) {
         d <- save_design(...)
         d$replicates[d$group %in% c("KO", "Sera")] <- NA
@@ -22,7 +28,9 @@ nada <- function(lane_id, empty) {
   }
   out <- new.env(parent = emptyenv())
   out$tables <- list()
-  res <- tryCatch(kit247Lane(lane_id, "da_load", function(api, probe) {
+  ids <- vapply(guiEntrySteps(guiEntryLane(lane_id)), `[[`, "", "id")
+  before_da <- ids[[match("da", ids) - 1L]]
+  res <- tryCatch(kit247Lane(lane_id, before_da, function(api, probe) {
     api$set(stats::setNames(list(probe$steps$da$tab), probe$tabs))
     probe$clear_notes()
     probe$steps$da$run(api)
@@ -34,13 +42,13 @@ nada <- function(lane_id, empty) {
         if (!isS4(object)) next
         slot <- function(name) if (methods::.hasSlot(object, name)) methods::slot(object, name)
         table <- NULL
-        for (name in c("protein_quant_table", "peptide_data", "lipid_data", "metabolite_data", "count_data")) {
+        for (name in c("protein_quant_table", "peptide_data", "lipid_data", "metabolite_data", "count_data", "count_table", "data")) {
           value <- slot(name)
           if (!is.null(value)) { table <- if (is.data.frame(value)) value else value[[1L]]; break }
         }
         design <- slot("design_matrix")
         out$tables[[state]] <- list(id = slot("technical_replicate_id"), design_rows = NROW(design),
-          dim = dim(table), digest = if (!is.null(table)) digest::digest(as.data.frame(table)))
+          dim = dim(table), na_reps = sum(is.na(design$replicates)), digest = if (!is.null(table)) digest::digest(as.data.frame(table)))
       }
     })
     files <- list.files(dirname(probe$paths$source_dir), pattern = "[.](tsv|tab|csv)$", recursive = TRUE)
@@ -66,7 +74,7 @@ test_that("probe: empty KO replicate numbers to the DA table", {
       a <- base$tables[[state]]
       b <- none$tables[[state]]
       say("state ", state, " tech_id=", paste(a$id, b$id, collapse = "/"), " numbered=", paste(a$dim, collapse = "x"), " rows ",
-        a$design_rows %||% 0L, " empty=", paste(b$dim, collapse = "x"), " rows ", b$design_rows %||% 0L,
+        a$design_rows %||% 0L, " empty=", paste(b$dim, collapse = "x"), " rows ", b$design_rows %||% 0L, " NA-numbers ", a$na_reps %||% 0L, "/", b$na_reps %||% 0L,
         " same=", identical(a$digest, b$digest))
     }
     say("DA files numbered=", length(base$da), " empty=", length(none$da))
