@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session lane: the design-folder journey answering the foreign-folder question; synthetic data",
+  "label": "ux2m-folder",
+  "package_commit": "6aeaf1c5f596812955c63869f674e16cd4e43ea2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-d-folder-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
