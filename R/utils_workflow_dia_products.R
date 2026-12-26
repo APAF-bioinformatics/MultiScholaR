@@ -1768,7 +1768,7 @@ withDIAProteinProgressIds <- function(manager, reference, summary, step = NA_cha
         assertWorkflowPhysicalTableScope(scope)
         key <- as.character(DBI::dbQuoteIdentifier(scope$connection, spec$slots$protein_id_column))
         summary$protein_ids <- as.character(DBI::dbGetQuery(scope$connection,
-            paste0("SELECT DISTINCT ", key, " FROM read_parquet(?)"), params = list(duckDbLiteralPath(scope$path)))[[1L]])
+            paste0("SELECT DISTINCT ", key, " FROM read_parquet(?, hive_partitioning = false)"), params = list(duckDbLiteralPath(scope$path)))[[1L]])
         summary
     }, error = function(e) {
         # KIT-329: a failure is logged with the step named, never swallowed; the display then carries the earlier peptide totals.
@@ -1810,7 +1810,7 @@ readDIAProteinProgress <- function(manager, reference, summary = NULL) {
             expressions <- paste0("count(*) FILTER (WHERE ", quoted,
                 " IS NOT NULL AND NOT isnan(", quoted, ")) AS ", quoted)
             value <- DBI::dbGetQuery(scope$connection, paste0("SELECT ",
-                paste(expressions, collapse = ", "), " FROM read_parquet(?)"), params = list(duckDbLiteralPath(scope$path)))
+                paste(expressions, collapse = ", "), " FROM read_parquet(?, hive_partitioning = false)"), params = list(duckDbLiteralPath(scope$path)))
             counts[block] <- as.integer(value[1L, ])
         }
         per_run <- data.frame(Run = columns, n_proteins = counts[columns])

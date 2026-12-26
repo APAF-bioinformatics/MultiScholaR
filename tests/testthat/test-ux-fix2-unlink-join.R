@@ -140,6 +140,34 @@ test_that("DuckDB reads the file named, not one the name matches", {
   }
 })
 
+# DuckDB takes a folder named name=value for a partition: the column of that name would hold the folder's value.
+test_that("a folder named name=value changes no column of a saved table or a PSM file read from it", {
+  testthat::skip_if_not_installed("duckdb")
+  identity <- list(input = "i", design = "d", parameters = "p", selectors = "s", software = "v")
+  values <- data.frame(id = c("a", "b"), batch = c("B1", "B2"), value = c(1, 2))
+  for (folder in c("batch=2", "Batch=3", "value=10", "id=7", "dose=10")) {
+    root <- withr::local_tempdir()
+    dir.create(file.path(root, folder, "state"), recursive = TRUE)
+    store <- newWorkflowEntityStore(file.path(root, folder, "state"), "P", "W", max_cache_bytes = 0)
+    reference <- saveWorkflowTable(store, values, "request", identity, "id")
+    page <- as.data.frame(readSavedWorkflowTable(store, reference, names(values), limit = 10L)$data)
+    expect_equal(page[names(values)], values, ignore_attr = TRUE, info = folder)
+    keyed <- as.data.frame(readSavedWorkflowTable(store, reference, names(values), keys = "b", limit = 10L)$data)
+    expect_equal(keyed[names(values)], values[2L, ], ignore_attr = TRUE, info = folder)
+    selected <- readWorkflowSelectedOrdinals(store, reference, names(values), 2L)
+    selected <- as.data.frame(if (is.data.frame(selected)) selected else selected$data)
+    expect_equal(selected[names(values)], values[2L, ], ignore_attr = TRUE, info = folder)
+
+    psm <- file.path(root, folder, "psm.txt")
+    writeLines(c("Spectrum File\tbatch", "run.raw\tB1"), psm)
+    connection <- DBI::dbConnect(duckdb::duckdb())
+    rows <- DBI::dbGetQuery(connection, paste0("SELECT * FROM ", pdPsmReadCsvSql(connection, psm)))
+    DBI::dbDisconnect(connection, shutdown = TRUE)
+    expect_identical(names(rows), c("Spectrum File", "batch"), info = folder)
+    expect_identical(rows$batch, "B1", info = folder)
+  }
+})
+
 # Guards over R/. A new unlink() says expand = FALSE (with path.expand() for a leading "~"); a path given to
 # read_parquet() or read_csv() goes through duckDbLiteralPath(). Add a site here only for a name the code itself makes.
 uxuSources <- function() {
@@ -176,4 +204,14 @@ test_that("every DuckDB read of a file in R/ takes its path through duckDbLitera
     rep(basename(file), sum(grepl("duckDbLiteralPath", lines[!grepl("^\\s*#", lines)])))
   }))
   expect_identical(setdiff(unique(reads), unique(literal)), character())
+})
+
+test_that("every DuckDB read of a file in R/ says hive_partitioning = false", {
+  count <- function(lines, pattern) sum(lengths(regmatches(lines, gregexpr(pattern, lines, perl = TRUE))))
+  for (file in uxuSources()) {
+    lines <- readLines(file, warn = FALSE)
+    lines <- lines[!grepl("^\\s*#", lines)]
+    expect_identical(count(lines, "hive_partitioning = false"),
+      count(lines, "(?<![A-Za-z0-9_:.])(read_parquet|read_csv)\\("), info = basename(file))
+  }
 })

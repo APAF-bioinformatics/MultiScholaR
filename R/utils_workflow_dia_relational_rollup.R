@@ -126,7 +126,7 @@ validateDIARelationalInput <- function(scope, input, samples) {
         paste(workflowQueryQuoteString(con, samples), collapse = ","), ")")
     workflowQueryExecute(con, paste0("CREATE TEMP VIEW qc_input AS SELECT ",
         paste(q(c(fields, ".multischolar_order")), collapse = ","), " FROM read_parquet(",
-        workflowQueryQuoteString(con, duckDbLiteralPath(scope$path)), ")", selector))
+        workflowQueryQuoteString(con, duckDbLiteralPath(scope$path)), ", hive_partitioning = false)", selector))
     keys <- c(roles$sample, roles$protein, roles$peptide, roles$modified, roles$precursor)
     bad_keys <- vapply(keys, function(name) {
         blank <- if (identical(metadata$column_metadata[[name]]$typeof, "character"))
@@ -368,7 +368,7 @@ persistDIARelationalRollup <- function(scope, input, persist, rows) {
                     record_stage(result_file)
                     result_rows <- as.numeric(workflowQueryCollect(con,
                         paste0("SELECT count(*) AS n FROM read_parquet(",
-                            workflowQueryQuoteString(con, duckDbLiteralPath(result_file)), ")"))$n)
+                            workflowQueryQuoteString(con, duckDbLiteralPath(result_file)), ", hive_partitioning = false)"))$n)
                     list(path = result_file, rows = result_rows)
                 },
                 between = function() {

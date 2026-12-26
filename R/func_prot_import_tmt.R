@@ -701,7 +701,7 @@ pdPsmReadCsvSql <- function(connection, path) {
     first <- readLines(path, n = 1L, warn = FALSE)
     delim <- if (grepl("\t", first, fixed = TRUE)) "\t" else ","
     paste0("read_csv(", DBI::dbQuoteString(connection, duckDbLiteralPath(path)), ", delim = ", DBI::dbQuoteString(connection, delim),
-        ", quote = '\"', header = true, all_varchar = true)")
+        ", quote = '\"', header = true, all_varchar = true, hive_partitioning = false)")
 }
 
 #' The number of matches and of distinct spectrum files of one PSM file (aggregate counts only).

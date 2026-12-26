@@ -468,7 +468,7 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
     }
     fc <- q(parameters$log2fc_column)
     top <- DBI::dbGetQuery(con, paste0("SELECT ", paste(q(workflowTableStorageColumns(result_scope$metadata, columns)), collapse = ", "),
-        " FROM read_parquet(?) WHERE ", q(parameters$qvalue_column), " < ? ORDER BY ",
+        " FROM read_parquet(?, hive_partitioning = false) WHERE ", q(parameters$qvalue_column), " < ? ORDER BY ",
         "CASE WHEN isnan(", fc, ") THEN NULL ELSE abs(", fc, ") END DESC NULLS LAST, ",
         '".multischolar_order" LIMIT ?'), params = list(duckDbLiteralPath(result_scope$path),
             parameters$da_q_val_thresh, as.integer(parameters$top_n_genes)))
@@ -481,7 +481,7 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
     on.exit(releaseWorkflowTableReadScope(expression_scope), add = TRUE)
     assertWorkflowPhysicalTableScope(expression_scope)
     DBI::dbExecute(expression_scope$connection, paste0("CREATE TEMP VIEW dia_heatmap_expression AS SELECT * FROM read_parquet(",
-        DBI::dbQuoteString(expression_scope$connection, duckDbLiteralPath(expression_scope$path)), ")"))
+        DBI::dbQuoteString(expression_scope$connection, duckDbLiteralPath(expression_scope$path)), ", hive_partitioning = false)"))
     quant <- materializeDIATable(manager$.context, spec$components$protein_quant_table,
         scope = expression_scope, relation = "dia_heatmap_expression", filter_column = manifest$protein_id_column,
         filter_value = unique(as.character(top[[manifest$protein_id_column]])))

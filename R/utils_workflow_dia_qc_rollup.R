@@ -112,7 +112,7 @@ computeSavedWorkflowPrecursorRollup <- function(store, input, persist = NULL, no
     quote_name <- function(value) as.character(DBI::dbQuoteIdentifier(connection, value))
     DBI::dbExecute(connection, paste0("CREATE TEMP VIEW qc_input AS SELECT ",
         paste(quote_name(fields), collapse = ", "), " FROM read_parquet(",
-        DBI::dbQuoteString(connection, duckDbLiteralPath(scope$path)), ")"))
+        DBI::dbQuoteString(connection, duckDbLiteralPath(scope$path)), ", hive_partitioning = false)"))
     keys <- c(roles$sample, roles$protein, roles$peptide, roles$modified, roles$precursor)
     bad_keys <- vapply(keys, function(name) {
         quoted <- quote_name(name)
@@ -1471,7 +1471,7 @@ persistDIAFilteredSamples <- function(scope, metadata, passing, roles,
 prepareDIASampleFilterCounts <- function(scope, roles, design, output_mode, worker_cap) {
     con <- scope$connection
     q <- \(x) as.character(DBI::dbQuoteIdentifier(con, x))
-    table <- paste0("read_parquet(", DBI::dbQuoteString(con, duckDbLiteralPath(scope$path)), ")")
+    table <- paste0("read_parquet(", DBI::dbQuoteString(con, duckDbLiteralPath(scope$path)), ", hive_partitioning = false)")
     keys <- unlist(roles, use.names = FALSE)
     fields <- if (output_mode == "physical") scope$metadata$columns else
         unique(c(roles$sample, "Run", "Protein.Ids", "Stripped.Sequence", roles$protein))
@@ -1809,7 +1809,7 @@ computeDIANativeSampleFilter <- function(manager, reference, parameters, worker_
     settings <- configureWorkflowBulkQueryScope(scope)
     con <- scope$connection
     q <- \(name) as.character(DBI::dbQuoteIdentifier(con, name))
-    table <- paste0("read_parquet(", DBI::dbQuoteString(con, duckDbLiteralPath(scope$path)), ")")
+    table <- paste0("read_parquet(", DBI::dbQuoteString(con, duckDbLiteralPath(scope$path)), ", hive_partitioning = false)")
     strings <- scope$metadata$columns[vapply(scope$metadata$column_metadata,
         \(spec) identical(spec$typeof, "character"), logical(1))]
     dictionary <- sum(vapply(strings, function(field) {
@@ -1893,7 +1893,7 @@ computeDIAReferenceSampleFilter <- function(manager, reference, parameters, work
     con <- scope$connection
     bulk_settings <- configureWorkflowBulkQueryScope(scope)
     q <- function(name) as.character(DBI::dbQuoteIdentifier(con, name))
-    table <- paste0("read_parquet(", DBI::dbQuoteString(con, duckDbLiteralPath(scope$path)), ")")
+    table <- paste0("read_parquet(", DBI::dbQuoteString(con, duckDbLiteralPath(scope$path)), ", hive_partitioning = false)")
     keys <- c(sample, protein, peptide)
     if (!all(keys %in% scope$metadata$columns)) cli::cli_abort("missing sample filter keys")
     if (!all(vapply(scope$metadata$column_metadata[keys], function(spec)

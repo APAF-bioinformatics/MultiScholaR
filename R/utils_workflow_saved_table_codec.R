@@ -1187,7 +1187,7 @@ readSavedWorkflowTable <- function(store, reference, columns, keys = NULL,
         quoted_key <- quote_id(key_column)
         if (is.null(keys)) {
             sql <- paste0("SELECT ", order_column, " AS ", source_order_alias, ", ", select_sql,
-                " FROM read_parquet(?) WHERE ", order_column, " >= ? AND ", order_column, " <= ?")
+                " FROM read_parquet(?, hive_partitioning = false) WHERE ", order_column, " >= ? AND ", order_column, " <= ?")
             parameters <- list(duckDbLiteralPath(path), as.double(offset) + 1, as.double(offset) + limit)
             collected <- DBI::dbGetQuery(connection, sql, params = parameters)
             if (is.unsorted(collected[[source_order_alias]]))
@@ -1198,7 +1198,7 @@ readSavedWorkflowTable <- function(store, reference, columns, keys = NULL,
             sql <- paste0("WITH requested(ord, requested_key) AS (VALUES ",
                 placeholders, ") SELECT requested.ord AS ", request_order_alias, ", t.",
                 order_column, " AS ", source_order_alias, ", ", joined_select_sql,
-                " FROM requested LEFT JOIN read_parquet(?) AS t ON t.", quoted_key,
+                " FROM requested LEFT JOIN read_parquet(?, hive_partitioning = false) AS t ON t.", quoted_key,
                 " = requested.requested_key ORDER BY requested.ord")
             parameters <- unlist(lapply(seq_along(keys), \(index)
                 list(as.integer(index), keys[[index]])), recursive = FALSE)
@@ -1398,7 +1398,7 @@ readSavedWorkflowDiaHeatmapTable <- function(store, reference, columns, top_n,
     order_column <- as.character(DBI::dbQuoteIdentifier(connection, ".multischolar_order"))
     sql <- paste0("SELECT ", order_column, " AS ",
         as.character(DBI::dbQuoteIdentifier(connection, ".source_order")), ", ",
-        paste(quoted, collapse = ", "), " FROM read_parquet(?) ORDER BY ",
+        paste(quoted, collapse = ", "), " FROM read_parquet(?, hive_partitioning = false) ORDER BY ",
         as.character(DBI::dbQuoteIdentifier(connection, "fdr_qvalue")),
         " ASC NULLS LAST, ABS(",
         as.character(DBI::dbQuoteIdentifier(connection, "logFC")),
@@ -2509,8 +2509,8 @@ saveWorkflowTableSelection <- function(scope, rows, columns, metadata, request_i
         query <- paste0('SELECT CAST(m."logical_ordinal" AS DOUBLE) AS "logical_ordinal", ',
             'CAST(p."source_ordinal" AS DOUBLE) AS "source_ordinal", ',
             'CAST(m."logical_ordinal" AS INTEGER) AS ".multischolar_order" ',
-            "FROM read_parquet(", quote_path(child$path), ") m JOIN read_parquet(",
-            quote_path(ancestor$path), ") p ON m.\"source_ordinal\" = p.\"logical_ordinal\"",
+            "FROM read_parquet(", quote_path(child$path), ", hive_partitioning = false) m JOIN read_parquet(",
+            quote_path(ancestor$path), ", hive_partitioning = false) p ON m.\"source_ordinal\" = p.\"logical_ordinal\"",
             ' ORDER BY m."logical_ordinal"')
         map_metadata <- workflowSavedTableMetadata(data.frame(
             logical_ordinal = double(), source_ordinal = double()), "logical_ordinal", 3L)
@@ -3014,7 +3014,7 @@ readWorkflowSelectedOrdinals <- function(store, reference, columns, ordinals, sc
     q <- function(value) as.character(DBI::dbQuoteIdentifier(scope$connection, value))
     selected <- unique(ordinals)
     query <- paste0('SELECT ".multischolar_order" AS ".source_order", ',
-        paste(q(physical), collapse = ", "), ' FROM read_parquet(?) WHERE ".multischolar_order" IN (',
+        paste(q(physical), collapse = ", "), ' FROM read_parquet(?, hive_partitioning = false) WHERE ".multischolar_order" IN (',
         paste(rep("?", length(selected)), collapse = ","), ")")
     data <- DBI::dbGetQuery(scope$connection, query, params = c(list(duckDbLiteralPath(scope$path)), as.list(selected)))
     at <- match(ordinals, data$.source_order)
