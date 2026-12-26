@@ -532,7 +532,10 @@ run_case <- function() {
       first_run(x, "first", "apply"); pages(x, "first")
       step("close", stop_app(x))
       step("open again", { start(x); reopen_project(x) }); pages(x, "reopened")
-      step("load", { load_session(x, "load"); if (grepl("confirm_load_session", open_buttons(x) %||% "")) press(x, id("da", "confirm_load_session"), "Load it", 600) })
+      step("load", { load_session(x, "load"); for (i in 1:3) {
+          found <- grep("~(Load it|Load and replace|Load)$", strsplit(open_buttons(x) %||% "", "|", fixed = TRUE)[[1L]], value = TRUE)
+          if (length(found)) press(x, sub("~.*", "", found[[1L]]), sub(".*~", "answer load question: ", found[[1L]]), 600)
+        } })
       pages(x, "loaded")
       redo(x, "loaded-redone"); pages(x, "loaded-redone")
       step("run after load", { go(x, tabs$norm)
