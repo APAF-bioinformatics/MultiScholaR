@@ -39,6 +39,7 @@ uxrgLane <- function(lane_id, actions) {
         list(design = as.data.frame(probe$bus("design_matrix")),
           contrasts = as.character(probe$bus("contrasts_tbl")$contrasts))
       },
+      formula = function() api$input(b("formula_string")),
       # The builder's table: as held (a reference in proteomics), read for the page, and as the saved head records it.
       table = function() {
         state <- held$state
@@ -71,9 +72,9 @@ uxrgLane <- function(lane_id, actions) {
 # Runs `code` with the guard's state kept, and, when `fail` is TRUE, with an error after the whole edit.
 uxrgGuard <- function(a, code, fail = FALSE) {
   guard <- get("runOmicsDesignGuardedEdit", asNamespace("MultiScholaR"))
-  testthat::local_mocked_bindings(runOmicsDesignGuardedEdit = function(state, adapter, action, operation) {
+  testthat::local_mocked_bindings(runOmicsDesignGuardedEdit = function(state, adapter, action, operation, ...) {
     a$held$state <- state
-    guard(state, adapter, action, if (fail) function() {
+    guard(state, adapter, action, ..., operation = if (fail) function() {
       operation()
       a$held$failed_with <- withDIAStateScope(a$probe$manager(),
         function() shiny::isolate(getDIAReactiveReference(state$data_cln)))
@@ -105,7 +106,7 @@ test_that("a reset or a rename that succeeds reads no long table for the guard",
         a$reset("all")
       }
       guarded <- run(steps)
-      testthat::local_mocked_bindings(runOmicsDesignGuardedEdit = function(state, adapter, action, operation) operation(),
+      testthat::local_mocked_bindings(runOmicsDesignGuardedEdit = function(state, adapter, action, operation, ...) operation(),
         .package = "MultiScholaR")
       bare <- run(steps)
       message(sprintf("uxrg full table reads, %s: with the guard %d, without it %d", lane_id, guarded, bare))
@@ -151,6 +152,51 @@ test_that("an error after the table was replaced puts the old table back, on the
         }
       })
       closeDIAStateAdapter(reopened)
+    })
+  }
+})
+
+test_that("an error at the end of a reset puts the typed formula back", {
+  for (lane_id in c("prot_lfq", "prot_dia", "lipid_canonical", "metab_lc")) {
+    uxrgLane(lane_id, function(a) {
+      typed <- "~ 0 + group + replicates"
+      for (scope in c("all", "formula")) {
+        a$set(formula_string = typed)
+        notes <- uxrgGuard(a, a$reset(scope), fail = TRUE)
+        expect_true(any(grepl("The reset did not finish", notes, fixed = TRUE)), info = paste(lane_id, scope))
+        expect_identical(a$formula(), typed, info = paste(lane_id, scope))
+      }
+      # a reset that succeeds still gives the formula of the imported project
+      a$reset("formula")
+      expect_false(identical(a$formula(), typed), info = lane_id)
+    })
+  }
+})
+
+test_that("a failed rename or another reset writes nothing to the formula box", {
+  for (lane_id in c("prot_lfq", "prot_dia", "lipid_canonical", "metab_lc")) {
+    uxrgLane(lane_id, function(a) {
+      sent <- new.env(parent = emptyenv())
+      sent$formulas <- character()
+      update <- shiny::updateTextInput
+      testthat::local_mocked_bindings(updateTextInput = function(session, inputId, ...) {
+        if (identical(inputId, "formula_string")) sent$formulas <- c(sent$formulas, list(...)$value)
+        update(session, inputId, ...)
+      }, .package = "shiny")
+      a$set(formula_string = "~ 0 + group + replicates")
+      notes <- uxrgGuard(a, a$rename(a$runs()[[1L]], "uxr_renamed"), fail = TRUE)
+      expect_true(any(grepl("The rename did not finish", notes, fixed = TRUE)), info = lane_id)
+      for (scope in c("sample_names", "removed_samples", "contrasts", "factors")) {
+        notes <- uxrgGuard(a, a$reset(scope), fail = TRUE)
+        expect_true(any(grepl("The reset did not finish", notes, fixed = TRUE)), info = paste(lane_id, scope))
+      }
+      expect_identical(sent$formulas, character(), info = lane_id)
+      # "All changes" failing before it reaches the formula writes nothing either
+      if (grepl("^prot", lane_id)) testthat::with_mocked_bindings(a$reset("all"),
+        applyProtDesignRemovedSamplesUpdate = function(...) stop("boom"), .package = "MultiScholaR")
+      expect_identical(sent$formulas, character(), info = lane_id)
+      uxrgGuard(a, a$reset("all"), fail = TRUE)
+      expect_identical(utils::tail(sent$formulas, 1L), "~ 0 + group + replicates", info = lane_id)
     })
   }
 })
