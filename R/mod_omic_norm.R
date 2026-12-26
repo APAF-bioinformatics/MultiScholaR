@@ -615,6 +615,13 @@ omicNormItsdQuestionModal <- function(text, ns) {
             shiny::actionButton(ns("run_without_standards"), "Run anyway", class = "btn-warning")))
 }
 
+#' FALSE where the run's internal standard step normalised no assay; TRUE where it did or recorded nothing.
+#' @noRd
+omicNormItsdApplied <- function(normData) {
+    applied <- shiny::isolate(normData$itsd_outcome)$itsd$applied_per_assay
+    is.null(applied) || any(unlist(applied))
+}
+
 #' The normalisation pipeline: the managed sequence with a runner (KIT-078), else the in-process twin under the progress
 #' display (KIT-105 D6, D9); then the tab's completion.
 #' @noRd
@@ -694,7 +701,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
                     (!isTRUE(binding$omic_type %in% OMIC_RUV_SKIP_ENTRY_OMICS) || !identical(shown, conditionMessage(error)))) {
                     shiny::showNotification(paste("Error:", shown), type = "error")
                 }
-                settleNormFailedSteps(workflowData, at_press)
+                settleNormFailedSteps(workflowData, at_press, itsd_applied = omicNormItsdApplied(normData))
             }, on_stopped = on_stopped, on_delivered = on_delivered))
     }
     settings <- c(omicNormRunSettings(input, getPlotAesthetics(), normData, experimentPaths, binding, ruvDesign = ruv_design$choice,
@@ -705,7 +712,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
             notify = function(...) shiny::showNotification(...), finish = finish, itsd_table = config$norm$itsd_table,
             on_stopped = on_stopped, on_delivered = on_delivered)
     })
-    if (isFALSE(ran)) settleNormFailedSteps(workflowData, at_press)
+    if (isFALSE(ran)) settleNormFailedSteps(workflowData, at_press, itsd_applied = omicNormItsdApplied(normData))
     invisible(ran)
 }
 
