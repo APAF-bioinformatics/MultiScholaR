@@ -264,6 +264,16 @@ run_case <- function() {
   x <- context(paste0("aud_", gsub("[^a-z]", "_", case)))
   on.exit(stop_app(x))
   if (grepl("managed", argument)) managed$on <- TRUE
+  # with the worker a step's state is there before its last message is gone; a press made meanwhile is not taken
+  if (grepl("managed", argument) && identical(lane_id, "prot_dia")) {
+    base_click <- h$e2e_click_input_id
+    assign("e2e_click_input_id", function(driver, input_id, ...) {
+      busy <- "Array.from(document.querySelectorAll('.shiny-notification')).filter(function(e){return /Applying [a-z]+ step|\\.\\.\\.|Running|Preparing/.test(e.innerText||'');}).length>0||!!document.querySelector('.shiny-progress-notification,.shiny-progress')"
+      end <- Sys.time() + 240; quiet <- 0L
+      while (Sys.time() < end && quiet < 4L) { quiet <- if (isTRUE(try(driver$get_js(busy), silent = TRUE))) 0L else quiet + 1L; Sys.sleep(1) }
+      base_click(driver, input_id, ...)
+    }, envir = h)
+  }
   if (identical(case, "audit-old")) app_tree <<- old_tree("v0.9.2")
   if (grepl("staging", argument)) app_tree <<- old_tree("6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf")
   if (grepl("-at[.][0-9a-f]{40}", argument)) app_tree <<- old_tree(sub("^.*-at[.]([0-9a-f]{40}).*$", "\\1", argument))
