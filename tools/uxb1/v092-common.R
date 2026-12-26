@@ -30,6 +30,6 @@ uxbV092 <- function(file, lanes, expected) {
     sprintf("stopifnot(nrow(ran) == %dL, !any(ran$skipped), !any(ran$error), sum(ran$failed) == 0L, all(ran$nb > 0L))", expected)),
     child)
   status <- system2("Rscript", c("--vanilla", child), stdout = log, stderr = log)
-  show("UXB1|^v092|Failure|^Error|Error \\(|Failure \\(|Expected|actual|expected|^  ")
+  show("UXB1|TRACE|^v092|Failure|^Error|Error \\(|Failure \\(|Expected|actual|expected|^  ")
   stopifnot(status == 0L)
 }

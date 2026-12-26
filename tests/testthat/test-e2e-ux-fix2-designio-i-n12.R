@@ -189,7 +189,11 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   .uxd_import(app, app$source_dir)
   .uxr_qc_norm(app, project$lane_id)
   .uxr_go_da(app)
-  .uxr_run(app, .uxb_last)
+  cat("UXB1", app$label, "own folder: the formula box holds", .uxr_box(app), "| config.ini holds", .uxr_recorded(app), "\n")
+  e2e_set_input_and_idle(app$driver, e2e_input_id("proteomics", "da", "formula_string"), .uxb_last, timeout = 60000L)
+  withCallingHandlers(.uxr_run(app, .uxb_last),
+    error = function(e) cat("UXB1", app$label, "own folder: the run failed; page says:", substr(.uxr_said(app), 1L, 900L), "\n"))
+  cat("UXB1", app$label, "own folder: ran with", .uxr_box(app), "\n")
   now <- .uxm_results(app, paste0("own", project$sessions))
   .uxb_summary(project, app)
   old <- project$results[[.uxb_last]]
