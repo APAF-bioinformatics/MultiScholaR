@@ -29,3 +29,28 @@ test_that("the refusal over the comparisons says which the session opens with", 
     expect_match(advice, "choose any later ones again on that project's Design page", fixed = TRUE)
     expect_false(grepl("It opens there", diaComparisonsRefusalAdvice(TRUE, FALSE), fixed = TRUE))
 })
+
+test_that("the session file records the project's own list, unless a save could not write it", {
+    folder <- withr::local_tempdir()
+    # an imported list, edited by hand, names a pooled group the window does not hold
+    writeLines(c("groupb-groupa", "grouppool-groupa"), file.path(folder, "contrast_strings.tab"))
+    window <- data.frame(contrasts = "groupb-groupa")
+    context <- new.env()
+    manager <- structure(list(.context = context), class = "DIAStateAdapter")
+    view <- list(design_matrix = data.frame(Run = "r1", group = "a"), contrasts_tbl = window,
+        project_inputs = list(contrasts = diaRecordedComparisons(context, window$contrasts, folder),
+            project = normalizePath(folder, winslash = "/")))
+    expect_true(assertDIASessionDesignCurrent(view, folder))
+    # a save that could not write the files: the window moved on, the project did not
+    testthat::local_mocked_bindings(
+        persistProtDesignBuilderArtifacts = function(...) stop("read-only"),
+        notifyOmicsDesignNotWritten = function(...) invisible(NULL))
+    writeProtDesignFilesOrNote(list(), list(state_manager = manager), folder)
+    view$contrasts_tbl <- data.frame(contrasts = "groupa-groupb")
+    view$project_inputs$contrasts <- diaRecordedComparisons(context, view$contrasts_tbl$contrasts, folder)
+    expect_error(assertDIASessionDesignCurrent(view, folder), class = "saved_entity_conflict")
+    # the next save that writes them ends that
+    testthat::local_mocked_bindings(persistProtDesignBuilderArtifacts = function(...) invisible(NULL))
+    writeProtDesignFilesOrNote(list(), list(state_manager = manager), folder)
+    expect_false(isTRUE(context$design_files_behind))
+})

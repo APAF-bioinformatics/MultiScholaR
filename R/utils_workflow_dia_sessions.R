@@ -2005,7 +2005,9 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
     assertProtNormExportHeadCurrent(manager, owned$extra_references$correlation_filtered)
     # The comparisons last saved, and the record of them that a later load compares the project's file with.
     metadata["contrasts_tbl"] <- list(saved)
-    if (!is.null(metadata$project_inputs)) metadata$project_inputs["contrasts"] <- list(diaComparisonsDigest(saved$contrasts))
+    if (!is.null(metadata$project_inputs)) {
+        metadata$project_inputs["contrasts"] <- list(diaRecordedComparisons(context, saved$contrasts, source_dir))
+    }
     # KIT-216 (I05, I04): the RUV statement and the normalisation method of the run, as the export states them.
     run <- resolveDIARuvRunDescription(manager)
     if (!is.null(run$ruv_mode)) {

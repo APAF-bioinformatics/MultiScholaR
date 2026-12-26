@@ -46,6 +46,17 @@ diaComparisonsDigest <- function(x) {
     if (length(compared)) digest::digest(compared, algo = "sha256")
 }
 
+#' The record of comparisons a session file takes when it is remade: that of the project's own file, which a later load
+#' compares with (an imported list may name more than the window holds, a pooled group for one). Where the last save
+#' could not write the files, the window's list, so that the load refuses rather than pass over the difference.
+#' @param context The session owner's context (`design_files_behind`).
+#' @param comparisons The window's comparisons.
+#' @noRd
+diaRecordedComparisons <- function(context, comparisons, sourceDir) {
+    if (isTRUE(context$design_files_behind)) return(diaComparisonsDigest(comparisons))
+    diaProjectInputFingerprint(sourceDir)$contrasts
+}
+
 #' What the project's design folder holds now: a digest of the design table as the app reads it (every column), of the
 #' list of comparisons and of the data table. An export records it; a load compares it. NULL where there is no file.
 #' @param sourceDir The project's source directory.
