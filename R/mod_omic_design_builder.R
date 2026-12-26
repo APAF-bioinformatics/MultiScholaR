@@ -592,6 +592,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     }))
     # VAL-1253: nothing is removed or left out on a name alone, so Save asks first where a name suggests a type.
     shiny::observeEvent(input$save_results, {
+        logger::log_warn(logger::skip_formatter(paste("CPDBG save: contrast rows held =", NROW(state$contrasts()), "g1=", paste(input$contrast_group1, collapse = ","), "g2=", paste(input$contrast_group2, collapse = ","))))
         if (workflowPressRefused(session)) return(invisible(NULL))
         design <- state$design_matrix()
         suggested <- omicsSuggestedSampleRoles(design, state$removed_samples())
@@ -1020,6 +1021,7 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         shiny::showNotification(assignment$message, type = assignment$type)
     })
     shiny::observeEvent(input$add_contrast, {
+        logger::log_warn(logger::skip_formatter(paste("CPDBG add contrast: server holds g1=", paste(input$contrast_group1, collapse = ","), "g2=", paste(input$contrast_group2, collapse = ","))))
         shiny::req(input$contrast_group1, input$contrast_group2)
         state$contrasts(appendOmicsDesignContrast(state$contrasts(), input$contrast_group1, input$contrast_group2))
     })
