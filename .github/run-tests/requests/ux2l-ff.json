@@ -1,0 +1,28 @@
+{
+  "requested_by": "ux fix2 session lane: fail-first state of the last two repairs; synthetic data",
+  "label": "ux2l-ff",
+  "package_commit": "9b1c4a0f3457baf452300f7b7665ad681fdd7b21",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-loadclear.R",
+    "test-ux-fix2-session-prot.R",
+    "test-ux-fix2-session-prot-e2e.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
