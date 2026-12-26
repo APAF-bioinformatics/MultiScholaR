@@ -120,17 +120,12 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   .uxr_go_da(app)
   .uxb_clear(app)
   e2e_click_da_load_session(app$driver, "proteomics", timeout = 120000L)
-  said <- ""
-  for (attempt in 1:90) {
-    said <- .uxr_said(app)
-    if (grepl("Session loaded successfully|Error loading session", said)) break
-    Sys.sleep(2)
-  }
+  said <- .uxb_wait_load(app)
   e2e_wait_for_idle(app$driver, timeout = 240000L)
   Sys.sleep(3)
   box <- .uxr_box(app)
   cat("UXB1", app$label, "expected:", expected, "| box:", box, "| load says:", substr(said, 1L, 700L), "\n")
-  expect_match(said, "Session loaded successfully", fixed = TRUE)
+  expect_match(said, .uxb_loaded)
   expect_identical(box, expected)
   .uxr_run(app, box)
   now <- .uxm_results(app, paste0("reload", project$sessions))
@@ -147,6 +142,39 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   }
 }
 
+# How a load ends, in the words before and after the sessions' repairs.
+.uxb_loaded <- "Session loaded successfully|Session of .{0,40} loaded"
+.uxb_failed <- "Error loading session|The saved session could not be loaded"
+
+# The open dialog's text, "" without one.
+.uxb_dialog <- function(app) gsub("[[:space:]]+", " ", .uxr_js(app, paste0("Array.from(document.querySelectorAll(",
+  "'.modal-body')).map(function(e){return e.innerText;}).join(' | ')")))
+
+# Waits for a load to end and answers what it asks on the way (each question is printed). When it does not end, the
+# page, the dialog and the app's log are printed.
+.uxb_wait_load <- function(app) {
+  said <- ""
+  asked <- character()
+  for (attempt in 1:90) {
+    dialog <- .uxb_dialog(app)
+    if (nzchar(trimws(dialog))) {
+      if (!dialog %in% asked) cat("UXB1", app$label, "the load asks:", substr(dialog, 1L, 600L), "\n")
+      asked <- c(asked, dialog)
+      for (button in c("confirm_load_session", "confirm_replace_session")) .uxr_js(app, sprintf(
+        "var b=document.getElementById(%s); if (b) b.click(); ''",
+        jsonlite::toJSON(e2e_input_id("proteomics", "da", button), auto_unbox = TRUE)))
+    }
+    said <- .uxr_said(app)
+    if (grepl(paste(.uxb_loaded, .uxb_failed, sep = "|"), said)) return(said)
+    Sys.sleep(2)
+  }
+  cat("UXB1", app$label, "the load did not end. Notices:", substr(said, 1L, 900L), "| dialog:",
+    substr(.uxb_dialog(app), 1L, 600L), "\n")
+  log <- as.character(unlist(app$driver$get_logs()$message))
+  cat(substr(utils::tail(grep("LOAD|[Ee]rror|[Ww]arn|refus|running", log, value = TRUE), 40L), 1L, 300L), sep = "\n")
+  said
+}
+
 .uxb_clear <- function(app) .uxr_js(app,
   "document.querySelectorAll('.shiny-notification').forEach(function(e){e.remove();}); ''")
 
@@ -155,14 +183,9 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   .uxr_go_da(app)
   .uxb_clear(app)
   e2e_click_da_load_session(app$driver, "proteomics", timeout = 120000L)
-  said <- ""
-  for (attempt in 1:90) {
-    said <- .uxr_said(app)
-    if (grepl("Session loaded successfully|Error loading session", said)) break
-    Sys.sleep(2)
-  }
+  said <- .uxb_wait_load(app)
   cat("UXB1", app$label, "refused load says:", substr(said, 1L, 900L), "\n")
-  expect_match(said, "Error loading session", fixed = TRUE)
+  expect_match(said, .uxb_failed)
   expect_match(said, words, fixed = TRUE)
 }
 
@@ -229,12 +252,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
   .uxr_go_da(app)
   .uxb_clear(app)
   e2e_click_da_load_session(app$driver, "proteomics", timeout = 120000L)
-  said <- ""
-  for (attempt in 1:90) {
-    said <- .uxr_said(app)
-    if (grepl("Session loaded successfully|Error loading session", said)) break
-    Sys.sleep(2)
-  }
+  said <- .uxb_wait_load(app)
   e2e_wait_for_idle(app$driver, timeout = 240000L)
   Sys.sleep(3)
   # the success message goes away by itself; the lasting notices stay
@@ -246,7 +264,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
 # A load after another run: no old result on the page, and Summary refuses the copy and the report without a Run.
 .uxb_without_results <- function(project, app) {
   said <- .uxb_load(app)
-  expect_match(said, "Session loaded successfully", fixed = TRUE)
+  expect_match(said, .uxb_loaded)
   expect_match(said, "opened without differential analysis results", fixed = TRUE)
   expect_identical(.uxr_box(app), .uxb_last)
   .uxr_go_da(app)
@@ -263,10 +281,29 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
       Sys.sleep(2)
     }
     cat("UXB1", app$label, action, "says:", substr(refused, 1L, 600L), "\n")
-    # a refused copy leaves the report's own condition unmet, which it says
-    expect_match(refused, if (identical(action, "copy_publication")) "holds differential analysis files" else
-      "Please copy the results", fixed = TRUE, info = paste(app$label, action))
+    # both say that the results folder holds files no analysis of this session made
+    expect_match(refused, "holds differential analysis files", fixed = TRUE, info = paste(app$label, action))
   }
+  # what the message says to do, followed: the analysis, Save Workflow Arguments, the copy, the report
+  .uxb_run(project, app, .uxb_last)
+  .uxb_summary(project, app)
+  .uxb_copy(project, app)
+  .uxb_clear(app)
+  e2e_click_summary_action(app$driver, "proteomics", "generate_report")
+  reports <- function() list.files(file.path(e2e_project_base_dir(project$root, "uxb"), "results_summary"),
+    "[.]docx$", recursive = TRUE)
+  said <- ""
+  for (attempt in 1:180) {
+    said <- .uxr_said(app)
+    if (length(reports()) || grepl("report was not made|generation failed|Please copy the results", said,
+        ignore.case = TRUE)) break
+    Sys.sleep(2)
+  }
+  cat("UXB1", app$label, "report after the way out:", substr(said, 1L, 900L), "\n")
+  e2e_wait_for_idle(app$driver, timeout = 600000L)
+  expect_false(grepl("report was not made|generation failed|Please copy the results", said, ignore.case = TRUE))
+  cat("UXB1", app$label, "report files after the way out:", paste(basename(reports()), collapse = " "), "\n")
+  expect_gt(length(reports()), 0L)
 }
 
 # Another run after the Summary save (N2), and data or design changed in the project since the export (N3).
@@ -280,7 +317,7 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
     })
     .uxb_session(project, function(app) {
       said <- .uxb_load(app)
-      expect_match(said, "Session loaded successfully", fixed = TRUE)
+      expect_match(said, .uxb_loaded)
       expect_false(grepl("opened without differential analysis results", said, fixed = TRUE))
       .uxb_copy(project, app)
     })
@@ -329,13 +366,13 @@ for (.uxb_file in c("test-e2e-ux-fix2-designio-b.R", "test-e2e-ux-fix2-designio-
       .uxd_tab(app)
       .uxd_import(app, app$source_dir)
       said <- .uxb_load(app)
-      expect_match(said, "Session loaded successfully", fixed = TRUE)
+      expect_match(said, .uxb_loaded)
       data_file <- file.path(app$source_dir, "data_cln.tab")
       before <- unname(tools::md5sum(data_file))
       .uxb_save(app, .uxb_first)
       expect_identical(unname(tools::md5sum(data_file)), before)
       said <- .uxb_load(app)
-      expect_match(said, "Session loaded successfully", fixed = TRUE)
+      expect_match(said, .uxb_loaded)
     })
   })
 }
