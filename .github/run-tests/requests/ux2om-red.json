@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: omics load notice, browser test on old code; synthetic data",
+  "label": "ux2om-red",
+  "package_commit": "af57d1148bbacb5476a551967bd8bada9cfed18a",
+  "base_commit": "",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-refresh-omics.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
