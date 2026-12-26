@@ -1,0 +1,41 @@
+{
+  "requested_by": "design lane: the same missing-number check at the DIA replicate filter and imputation; QC dependents, route, check",
+  "label": "uxfix2-design-zh-qc-check",
+  "package_commit": "9bec1c082c2f180852cefd241600050a5041824b",
+  "base_commit": "5c82e6cc3f308d1b22d5e69c2bb291ae636582fd",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-qc-modules-control-list.R",
+    "test-omics-module-globals.R",
+    "test-perf107-audit.R",
+    "test-prot-02b-qc-peptide-module-contracts.R",
+    "test-prot-02k-qc-peptide-impute-shared.R",
+    "test-prot-02m-qc-peptide-replicate-shared.R",
+    "test-ux-fix2-missing-number-da.R",
+    "test-ux-fix2-missing-number-route.R",
+    "test-ux-fix2-missing-number.R",
+    "test-ux-fix2-session-prot-e2e.R",
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 16,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 200,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-e2e-ux-fix2-design-reopen.R": 200,
+    "test-e2e-ux-fix-model.R": 150,
+    "test-e2e-ux-fix2-reset-names.R": 90,
+    "test-ux-fix2-missing-number-route.R": 150
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
