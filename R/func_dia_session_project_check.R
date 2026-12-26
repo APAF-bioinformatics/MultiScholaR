@@ -153,10 +153,9 @@ diaNativeDesignDifference <- function(view, sourceDir) {
     if (!is.data.frame(view$design_matrix) || !file.exists(file) || diaNativeHoldsSessionDesign(view, sourceDir)) {
         return(character())
     }
-    written <- withr::local_tempfile(fileext = ".tab")
-    diaNativeWriteSessionDesign(view, written)
-    saved <- diaNativeCanonicalDesignFile(written)
-    project <- diaNativeCanonicalDesignFile(file)
+    designs <- diaNativeComparedDesigns(view, file)
+    saved <- designs$saved
+    project <- designs$project
     different <- character()
     rows <- NULL
     if ("Run" %in% names(saved) && "Run" %in% names(project)) {
@@ -197,9 +196,40 @@ diaNativeCanonicalDesignFile <- function(path) {
 diaNativeHoldsSessionDesign <- function(view, sourceDir) {
     file <- file.path(sourceDir, "design_matrix.tab")
     if (!is.data.frame(view$design_matrix) || !file.exists(file)) return(FALSE)
+    designs <- diaNativeComparedDesigns(view, file)
+    identical(designs$saved, designs$project)
+}
+
+#' The session's design and the project's file in the form they are compared in. v0.9.2 guessed the column types when it
+#' imported a design folder, so its session can hold 1, 1e+05 or FALSE where the file says 1.0, 100000 or F: a column of
+#' the file that gives the session's values when read that way holds them. Sample and group names are compared as written
+#' ("01" and "1" are two names).
+#' @return `list(saved, project)`.
+#' @noRd
+diaNativeComparedDesigns <- function(view, file) {
     written <- withr::local_tempfile(fileext = ".tab")
     diaNativeWriteSessionDesign(view, written)
-    identical(diaNativeCanonicalDesignFile(written), diaNativeCanonicalDesignFile(file))
+    saved <- diaNativeCanonicalDesignFile(written)
+    project <- diaNativeCanonicalDesignFile(file)
+    # as v0.9.2 read a design file, written out as the session's design is
+    guessed <- withr::local_tempfile(fileext = ".tab")
+    read <- tryCatch({
+        types <- vroom::cols(Run = vroom::col_character(), .default = vroom::col_guess())
+        table <- suppressWarnings(suppressMessages(vroom::vroom(file, col_types = types, altrep = FALSE)))
+        diaNativeWriteSessionDesign(list(design_matrix = table), guessed)
+        diaNativeCanonicalDesignFile(guessed)
+    }, error = function(e) NULL)
+    if (!"Run" %in% names(saved) || !"Run" %in% names(project) || nrow(read) %||% -1L != nrow(project)) {
+        return(list(saved = saved, project = project))
+    }
+    both <- intersect(saved$Run, project$Run)
+    rows <- match(both, project$Run)
+    for (column in setdiff(intersect(names(saved), intersect(names(project), names(read))), c("Run", "group"))) {
+        values <- saved[[column]][match(both, saved$Run)]
+        # the two readings of the file are in the same order of rows
+        if (identical(read[[column]][rows], values)) project[[column]][rows] <- values
+    }
+    list(saved = saved, project = project)
 }
 
 #' TRUE when the project's list of comparisons is the session's.
