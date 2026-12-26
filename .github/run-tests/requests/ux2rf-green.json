@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: red journey, own session after Copy and reopen with changed comparisons; synthetic data",
+  "label": "ux2rf-green",
+  "package_commit": "73d6cd5263552f7f3eebc313c1d8e877dbae794a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-refresh.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 200,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
