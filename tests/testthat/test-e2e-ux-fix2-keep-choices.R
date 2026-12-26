@@ -14,7 +14,6 @@ library(testthat)
     shiny::textInput("cmd", "cmd"), shiny::verbatimTextOutput("echo"))
   package <- normalizePath(testthat::test_path("..", ".."))
   server <- function(input, output, session) {
-    pkgload::load_all(package, export_all = FALSE, helpers = FALSE, attach_testthat = FALSE, quiet = TRUE)
     ids <- c("contrast_group1", "contrast_group2", "factor1_select", "factor2_select", "factor3_select",
       "sample_to_rename", "selected_runs", "samples_to_transform", "tech_rep_samples", "samples_to_remove")
     design <- function(runs) data.frame(Run = runs, group = rep_len(c("KO", "WT", "XX"), length(runs)))
@@ -44,7 +43,9 @@ library(testthat)
     output$echo <- shiny::renderText(paste(ids, vapply(ids, function(id) paste(input[[id]], collapse = ","), ""),
       sep = "=", collapse = ";"))
   }
-  shiny::shinyApp(ui, server)
+  # loaded before the app listens: loaded inside the server, the first changes were lost while it loaded
+  shiny::shinyApp(ui, server, onStart = function() pkgload::load_all(package, export_all = FALSE, helpers = FALSE,
+    attach_testthat = FALSE, quiet = TRUE))
 }
 
 test_that("UXK: a refresh keeps a choice that is still offered and empties one that is not", {
