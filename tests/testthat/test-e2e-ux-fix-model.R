@@ -196,6 +196,11 @@ library(testthat)
   Sys.sleep(5)
   e2e_wait_for_idle(driver, timeout = 600000L)
   .uxm_said(app, paste(route, "PROBE after generate"))
+  for (made in list.files(app$paths$results_summary_dir, "[.]docx$", full.names = TRUE)) {
+    out <- tempfile("probe-"); utils::unzip(made, files = "word/document.xml", exdir = out)
+    text <- gsub("<[^>]+>", "", strsplit(paste(readLines(file.path(out, "word", "document.xml"), warn = FALSE), collapse = ""), "</w:p>", fixed = TRUE)[[1L]])
+    cat(paste("PROBE docx", route, ":", substr(grep("could not|Error|error|not complete|not be written|object '", text, value = TRUE), 1L, 500L)), sep = "\n")
+  }
   cat("PROBE href:", driver$get_js(sprintf("(document.getElementById(%s)||{}).getAttribute ? document.getElementById(%s).getAttribute('href') : ''",
     jsonlite::toJSON(e2e_input_id(omic, "summary", "download_report"), auto_unbox = TRUE),
     jsonlite::toJSON(e2e_input_id(omic, "summary", "download_report"), auto_unbox = TRUE))), "\n")
