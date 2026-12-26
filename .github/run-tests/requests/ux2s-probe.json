@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session lane: why the load into an empty project says the saved table changed; synthetic data",
+  "label": "ux2s-probe",
+  "package_commit": "2444cd07a526349ea812b06ebca436e76d48e49e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-h-dia.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
