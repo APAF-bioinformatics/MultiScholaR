@@ -114,6 +114,13 @@ norm2Journey <- function(root, managed) {
         probe$rows$no_sample_left <- press("apply_correlation_filter", threshold = 1)
         probe$rows$skip <- press("skip_correlation_filter")
         probe$rows$other_method <- press("run_normalization", method = "median")
+        # A second run that fails (a method that does not exist), then, with the worker, one that is cancelled.
+        probe$rows$failed_run <- press("run_normalization", method = "no-such-method")
+        if (managed) {
+            testthat::local_mocked_bindings(pollWorkflowAction = function(owner) list(status = "cancelled"),
+                .package = "MultiScholaR")
+            probe$rows$cancelled_run <- press("run_normalization", method = "quantile")
+        }
     }))))
     list(fx = fx, rows = probe$rows)
 }
@@ -135,6 +142,10 @@ norm2Expect <- function(rows) {
     }
     expect_identical(rows$stricter_filter$status$normalization, "complete")
     expect_identical(rows$skip$status$normalization, "complete")
+    for (row in intersect(c("failed_run", "cancelled_run"), names(rows))) {
+        expect_identical(rows[[row]]$status[later], norm2Done[later], info = row)
+        expect_null(rows[[row]]$steps, info = row)
+    }
 }
 
 test_that("in process, a filter or a run that replaces the table sets the later steps back; an identical or refused one does not", {
@@ -166,19 +177,17 @@ test_that("a proteomics filter that gives the identical table leaves the finishe
     fx <- protNormCoreOwner()
     workflow <- fx$workflow
     press <- function() suppressMessages(withWorkflowStateScope(workflow$state_manager, function()
-        finalizeProtNormCorrelationWorkflowState(workflowData = workflow, skipped = TRUE, finalS4ForDe = "protein_replicate_filtered",
+        completeProtNormCorrelationWorkflow(finalS4ForDe = "protein_replicate_filtered", workflowData = workflow,
+            output = new.env(), normData = new.env(), skipped = TRUE, successNotification = "done", completionMessage = "done",
+            messagePrefix = "Correlation", showNotificationFn = function(...) NULL, renderTextFn = function(x) x,
             messageFn = function(...) NULL)))
-    press()
-    done <- list(quality_control = "complete", normalization = "complete", differential_expression = "complete",
-        enrichment_analysis = "complete", session_summary = "complete")
-    workflow$tab_status <- done
-    shiny::testServer(function(input, output, session) {
-        installNormReplacedWatch(input, workflow, "proteomics")
-        shiny::observeEvent(input$skip_correlation_filter, press())
-    }, {
-        session$setInputs(skip_correlation_filter = 1L)
-        session$flushReact()
+    shiny::isolate({
+        press()
+        done <- list(quality_control = "complete", normalization = "complete", differential_expression = "complete",
+            enrichment_analysis = "complete", session_summary = "complete")
+        workflow$tab_status <- done
+        press()
+        expect_identical(workflow$tab_status[names(done)], done)
+        expect_null(workflow$analysis_undone)
     })
-    expect_identical(workflow$tab_status[names(done)], done)
-    expect_null(workflow$analysis_undone)
 })

@@ -320,6 +320,7 @@ runProtNormRuvSkipAtRuvHead <- function(input, output, workflowData, normData, e
   }
   analysed <- identical(workflowDaResultStatus(manager), "current") ||
     !is.null(withDIAStateScope(manager, function() diaEnrichmentProduct(manager)))
+  status_before <- shiny::isolate(workflowData$tab_status)
   messageFn("*** RUV-III skipped after a RUV run (DIA with limpa): back to the correlation-filtered table ***")
   accepted <- withDIAStateScope(manager, function() {
     selectDIAStateReference(manager, "correlation_filtered")
@@ -343,6 +344,7 @@ runProtNormRuvSkipAtRuvHead <- function(input, output, workflowData, normData, e
       omicNormPlotAestheticsGetter(list(color_variable = input$color_variable, shape_variable = input$shape_variable)),
       function(e) reportProtNormRuvCovariatesError(e, output, renderTextFn, showNotificationFn, messageFn))
   }
+  settleNormReplacedSteps(workflowData, status_before, "proteomics")
   invisible(TRUE)
 }
 
@@ -411,6 +413,7 @@ applyProtNormRuvDesign <- function(settings, choice) {
 #' @noRd
 finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, normData, renderTextFn, showNotificationFn,
                                         messageFn) {
+  status_before <- shiny::isolate(workflowData$tab_status)
   # KIT-306: the result is delivered, so a failed earlier request no longer stands.
   clearProtNormRuvCovariatesFailed(workflowData)
   markProtNormStepDone(workflowData)
@@ -427,6 +430,7 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
   output$ruv_covariates_summary <- renderTextFn(text)
   showNotificationFn(if (identical(mode, "correction")) sprintf("RUV-III correction applied (k = %s). Ready for differential expression analysis.", normData$best_k) else
     sprintf("RUV-III factors appended as covariates (k = %s). Ready for differential expression analysis.", normData$best_k), type = "message", duration = 10)
+  settleNormReplacedSteps(workflowData, status_before, "proteomics")
   invisible(accepted)
 }
 
@@ -930,6 +934,7 @@ runProtNormNormalizationWorkflow <- function(
 #' @noRd
 finishProtNormNormalization <- function(completed, settings, workflowData, normData, buildCompletionNotificationFn,
                                         showNotificationFn, messageFn) {
+  status_before <- shiny::isolate(workflowData$tab_status)
   if (isTRUE(completed) && !identical(settings$ruv_mode, "skip")) {
     updateProtNormRuvAuditTrail(
       ruvK = normData$best_k,
@@ -950,6 +955,7 @@ finishProtNormNormalization <- function(completed, settings, workflowData, normD
     showNotificationFn(text, type = "warning", duration = 10)
   }
   warnProtNormScaleNegativeLogs(completed, settings, workflowData, normData, showNotificationFn, messageFn)
+  settleNormReplacedSteps(workflowData, status_before, "proteomics")
   completed
 }
 

@@ -1371,82 +1371,43 @@ markStepsUndone <- function(workflowData, history, notify = shiny::showNotificat
 }
 
 #' Once a second normalisation, a correlation filter applied or skipped again, or limpa's RUV covariates computed again
-#' has replaced the table in use, the later steps are set back through `markStepsUndone`, with its one notice. The
-#' table is read at the press and again when no step of the omic runs. Where it is as it was (a failed, refused or
-#' cancelled run among them), nothing is set back and a finished mark the press moved is put back. Files on disk stay.
-#' @param input The normalisation tab's input.
+#' has replaced the table in use, the later steps are set back through `markStepsUndone`, with its one notice. Called
+#' where that step completes, so a failed, refused or cancelled one never gets here. The table counts as replaced when
+#' the app holds the differential analysis out of date against it; otherwise a finished mark the completion moved is
+#' put back. A first normalisation has no finished later step. Files on disk stay.
 #' @param workflowData The workflow bus.
-#' @param omicType The omic.
+#' @param before The tab status read before the completion changed any mark.
+#' @param omicType The omic; proteomics keeps the marks while a RUV step is owed.
+#' @return The later steps set back, invisibly, or NULL.
 #' @noRd
-installNormReplacedWatch <- function(input, workflowData, omicType, session = shiny::getDefaultReactiveDomain()) {
-    held <- new.env(parent = emptyenv())
-    pressed <- shiny::reactiveVal(0L)
-    table_now <- function(manager) {
-        if (is.null(manager) || !usesWorkflowReferenceStates(manager)) return(NULL)
-        tryCatch(withWorkflowStateScope(manager, function() {
-            table <- workflowDaTableState(manager)
-            table$record$data$components[workflowDaTableFields(table$record$data$class)]
-        }), error = function(error) NULL)
-    }
-    capture <- function() {
-        if (!is.null(held$table)) return(invisible(NULL)) # a press while the earlier one is still running
-        held$manager <- workflowData$state_manager
-        held$status <- shiny::isolate(workflowData$tab_status)
-        held$table <- table_now(held$manager)
-        held$da <- if (is.null(held$table)) "none" else workflowDaResultStatus(held$manager)
-    }
-    settle <- function() {
-        before <- held$table
-        held$table <- NULL
-        manager <- shiny::isolate(workflowData$state_manager)
-        if (is.null(before) || !identical(manager, held$manager)) return(invisible(NULL))
-        after <- table_now(manager)
-        if (is.null(after)) return(invisible(NULL))
-        status <- shiny::isolate(workflowData$tab_status)
-        later <- intersect(c("differential_expression", "differential_analysis", "enrichment_analysis", "session_summary"),
-            names(status))
-        # Replaced: other values, or a state the app itself holds the differential analysis out of date against.
-        stale <- !identical(held$da, "stale") && identical(workflowDaResultStatus(manager), "stale")
-        if (identical(after, before) && !stale) {
-            # Nothing was replaced: a finished mark the press moved is put back, unless a RUV step is now owed.
-            owed <- identical(omicType, "proteomics") &&
-                shiny::isolate(protNormRuvFailed(workflowData) || protNormRuvPendingForDa(workflowData))
-            moved <- Filter(function(key) identical(held$status[[key]], "complete") &&
-                !identical(status[[key]], "complete"), intersect(c("normalization", later), names(status)))
-            if (length(moved) && !owed) {
-                status[moved] <- "complete"
-                workflowData$tab_status <- status
-            }
-            return(invisible(NULL))
+settleNormReplacedSteps <- function(workflowData, before, omicType = "", session = shiny::getDefaultReactiveDomain()) {
+    later <- c("differential_expression", "differential_analysis", "enrichment_analysis", "session_summary")
+    done <- Filter(function(key) identical(before[[key]], "complete"), intersect(later, names(before)))
+    manager <- shiny::isolate(workflowData$state_manager)
+    if (!length(done) || is.null(manager) || !usesWorkflowReferenceStates(manager)) return(invisible(NULL))
+    status <- shiny::isolate(workflowData$tab_status)
+    if (!identical(workflowDaResultStatus(manager), "stale")) {
+        owed <- identical(omicType, "proteomics") &&
+            shiny::isolate(protNormRuvFailed(workflowData) || protNormRuvPendingForDa(workflowData))
+        moved <- Filter(function(key) !identical(status[[key]], "complete"), done)
+        if (length(moved) && !owed) {
+            status[moved] <- "complete"
+            workflowData$tab_status <- status
         }
-        done <- Filter(function(key) identical(held$status[[key]], "complete"), later)
-        if (!length(done)) return(invisible(NULL))
-        marked <- status
-        marked[done] <- "complete"
-        workflowData$tab_status <- marked
-        # "norm_complete" as the head: the table is normalised, so Quality Control and Normalisation keep their results.
-        markStepsUndone(workflowData, c(diaStateHistory(manager), "norm_complete"), session = session)
-        marked <- shiny::isolate(workflowData$tab_status)
-        marked$normalization <- status$normalization
-        for (key in intersect(c("differential_expression", "differential_analysis"), later)) {
-            marked[[key]] <- if (identical(status[[key]], "disabled")) "disabled" else "pending"
-        }
-        workflowData$tab_status <- marked
-        invisible(done)
+        return(invisible(NULL))
     }
-    for (button in c("run_normalization", "run_without_standards", "apply_correlation_filter", "skip_correlation_filter",
-        "apply_ruv_covariates")) local({
-        id <- button
-        shiny::observeEvent(input[[id]], capture(), priority = 100)
-        shiny::observeEvent(input[[id]], pressed(shiny::isolate(pressed()) + 1L), priority = -100)
-    })
-    shiny::observe({
-        if (!pressed()) return()
-        runner <- workflowOmicsManagedActions(omicType)
-        if (!is.null(runner) && !is.null(runner$step$active())) return(shiny::invalidateLater(200, session))
-        shiny::isolate(settle())
-    }, priority = -200)
-    invisible(NULL)
+    marked <- status
+    marked[done] <- "complete"
+    workflowData$tab_status <- marked
+    # "norm_complete" as the head: the table is normalised, so Quality Control and Normalisation keep their results.
+    markStepsUndone(workflowData, c(diaStateHistory(manager), "norm_complete"), session = session)
+    marked <- shiny::isolate(workflowData$tab_status)
+    marked$normalization <- status$normalization
+    for (key in intersect(c("differential_expression", "differential_analysis"), names(status))) {
+        marked[[key]] <- if (identical(status[[key]], "disabled")) "disabled" else "pending"
+    }
+    workflowData$tab_status <- marked
+    invisible(done)
 }
 
 #' The state names a normalisation, or a step after it that keeps its table, leaves.
