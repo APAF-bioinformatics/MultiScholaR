@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the refreshed session, ab3651b7a; synthetic data",
+  "label": "aucj-s-unit2",
+  "package_commit": "172a169967f5046a85cf01c37091633483090a3d",
+  "tests": [
+    "test-zzs-unit2.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
