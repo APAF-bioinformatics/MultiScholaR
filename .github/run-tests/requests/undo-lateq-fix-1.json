@@ -1,0 +1,50 @@
+{
+  "requested_by": "UX repair round two, undo lane: synthetic app runs",
+  "label": "UX undo: late Q-value filter, with the fix",
+  "package_commit": "939cebd5c9d2fe1ac5ae830a4fd0340736f5d57b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-lateq",
+        "prot_dia",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-lateq-prot_dia"
+      },
+      "out": "ux-out/audit-lateq-prot_dia",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 150
+    },
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-lateq",
+        "prot_dia_limpa",
+        ""
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-lateq-prot_dia_limpa"
+      },
+      "out": "ux-out/audit-lateq-prot_dia_limpa",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
