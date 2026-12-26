@@ -94,6 +94,36 @@ library(testthat)
     expect_length(written, 1L)
     expect_match(written, paste0("group", groups[[1L]], "-group", groups[[2L]]), fixed = TRUE)
 
+    # after a reset the groups are gone: both boxes are empty
+    .uxr_set(app, "main_tabs", "Settings")
+    .uxr_set(app, "reset_scope", "all")
+    .uxr_click(app, "reset_changes")
+    e2e_wait_for_input_id(driver, .uxr_id(app, "confirm_reset"), timeout = 60000L)
+    .uxr_click(app, "confirm_reset")
+    .uxr_idle(app)
+    Sys.sleep(3)
+    .uxr_set(app, "main_tabs", "Contrasts")
+    cat("UXR", lane_id, "after Reset:", .uxr_value(app, "contrast_group1"), "|", .uxr_value(app, "contrast_group2"), "\n")
+    expect_identical(.uxr_value(app, "contrast_group1"), "")
+    expect_identical(.uxr_value(app, "contrast_group2"), "")
+
+    # the project's saved design imported: the groups are offered again and the untouched boxes stay empty
+    e2e_click_input_id(driver, e2e_input_id(omic, "design", "show_import_modal"), timeout = 120000L)
+    dir_input <- e2e_input_id(omic, "design", if (prot) "import_dir_text" else "import_dir")
+    e2e_wait_for_input_id(driver, dir_input, timeout = 120000L)
+    e2e_set_input_and_idle(driver, dir_input, source_dir, timeout = 60000L)
+    e2e_click_input_id(driver, e2e_input_id(omic, "design", "confirm_import"), timeout = 120000L)
+    e2e_wait_for_idle(driver, timeout = 180000L)
+    Sys.sleep(5)
+    e2e_switch_workflow_tab(driver, omic, if (prot) "design_matrix" else "design", timeout = 120000L)
+    .uxr_set(app, "main_tabs", "Contrasts")
+    offered <- e2e_selectize_option_values(driver, .uxr_id(app, "contrast_group1"), timeout = 60000L)
+    cat("UXR", lane_id, "after the import: offered", paste(offered, collapse = ","), "| boxes",
+      .uxr_value(app, "contrast_group1"), "|", .uxr_value(app, "contrast_group2"), "\n")
+    expect_true(all(c(groups, "XX") %in% offered))
+    expect_identical(.uxr_value(app, "contrast_group1"), "")
+    expect_identical(.uxr_value(app, "contrast_group2"), "")
+
     # a chosen group that no longer exists is cleared; the other stays
     .uxr_set(app, "main_tabs", "Contrasts")
     e2e_set_selectize_values(driver, .uxr_id(app, "contrast_group1"), "XX", timeout = 60000L, multiple = FALSE)
