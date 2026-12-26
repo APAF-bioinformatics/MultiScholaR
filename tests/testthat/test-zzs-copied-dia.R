@@ -1,0 +1,11 @@
+library(testthat)
+source(testthat::test_path("zzs.R"), local = TRUE)
+test_that("ZZS copied-dia", { a <- zsApp("copied-dia", "prot_dia", "KO_vs_WT"); local({
+  d <- prep(); files("after the export"); look("first export")
+  part("1", { da(d, "1. analysis"); copy(d, "1. copy, Save never pressed"); files("after the first copy"); look("first copy", "first export") })
+  part("2", { change(d, c("KO_vs_WT", "HET_vs_WT"), "2. a comparison added and saved"); da(d, "2. analysis"); typed(d, "HET_vs_KO"); copy(d, "2. copy, Save never pressed"); files("after the second copy"); look("second copy", "first copy") })
+  part("3", { d <- start(TRUE); loading(d, "3. closed and reopened,"); state(d, "3. right after the load, nothing pressed", TRUE) })
+  part("4", { change(d, "KO_vs_HET", "4. another comparison instead"); da(d, "4. analysis"); copy(d, "4. copy, Save never pressed, older files are there"); files("after the refused copy"); look("after the refused copy", "second copy") })
+  part("5", { d <- start(TRUE); loading(d, "5. closed and reopened,"); state(d, "5. right after the load, nothing pressed"); files("after that load") })
+  part("6", { d <- empty("6."); da(d, "6. analysis in the new project") })
+}, envir = new.env(parent = a)); expect_true(TRUE) })

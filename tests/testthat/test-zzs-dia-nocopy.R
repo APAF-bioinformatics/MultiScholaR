@@ -1,0 +1,10 @@
+library(testthat)
+source(testthat::test_path("zzs.R"), local = TRUE)
+test_that("ZZS dia-nocopy", { a <- zsApp("dia-nocopy", "prot_dia", "KO_vs_WT"); local({
+  d <- prep(); state(d, "1. exported"); files("after the export"); look("first export")
+  part("1", { change(d, "HET_vs_WT", "1. another comparison saved"); da(d, "1. analysis"); files("closed without Copy") })
+  part("2", { d <- start(TRUE); loading(d, "2. closed and reopened,"); state(d, "2. right after the load, nothing pressed", TRUE); files("after the refusal") })
+  part("3", { d <- empty("3."); change(d, "HET_vs_WT", "3. the comparison saved again there"); da(d, "3. analysis in the new project"); copy(d, "3. copy", save = TRUE, rep = TRUE); files("in the new project"); look("the new project", "first export") })
+  part("4", { d <- start(TRUE, "two"); loading(d, "4. the new project closed and reopened,"); state(d, "4. right after the load, nothing pressed", TRUE) })
+  part("5", { stop_app(); use("one"); from <- base; use("moved"); say("   the project folder renamed: ", file.rename(from, base)); d <- start(TRUE, "moved"); loading(d, "5. the first project, renamed,"); state(d, "5. right after the load, nothing pressed") })
+}, envir = new.env(parent = a)); expect_true(TRUE) })
