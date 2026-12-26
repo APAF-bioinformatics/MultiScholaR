@@ -399,6 +399,7 @@ Collate:
     'utils_workflow_reference_mapping.R'
     'utils_reference_mapping_gui.R'
     'utils_omic_gui_config.R'
+    'utils_page_frame.R'
     'mod_omic_workflow.R'
     'mod_omic_import.R'
     'mod_omic_import_feature_table.R'
