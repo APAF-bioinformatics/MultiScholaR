@@ -191,14 +191,16 @@
   wanted <- .uxr_pairs(change)
   if (identical(route, "analysed")) {
     expect_match(got$said, "not opened", fixed = TRUE)
-    expect_match(got$said, "Nothing was changed, and the analysis can go on with the comparisons on the Design page.",
-      fixed = TRUE)
+    expect_match(got$said, paste("Nothing was changed.", if (length(wanted))
+      "The analysis can go on with the comparisons on the Design page." else
+      "No comparison is saved, so every pair of groups is compared."), fixed = TRUE)
     expect_false(grepl("run Quality Control", got$said, fixed = TRUE), info = got$said)
   } else {
     expect_match(got$said, "Next: press 'Run DA Analysis'", fixed = TRUE)
-    kept <- "The comparisons saved since the export are kept."
-    if (identical(.uxr_pairs(session_list), wanted)) expect_false(grepl(kept, got$said, fixed = TRUE)) else
-      expect_match(got$said, kept, fixed = TRUE)
+    kept <- if (length(wanted)) "The comparisons saved since the export are kept." else
+      "No comparison is saved since the export, so every pair of groups is compared."
+    if (identical(.uxr_pairs(session_list), wanted)) expect_false(grepl("saved since the export", got$said,
+      fixed = TRUE)) else expect_match(got$said, kept, fixed = TRUE)
     # results are shown as complete only beside the comparisons they were made with
     tested <- function(x) if (length(x)) .uxr_pairs(x) else every
     shown <- grepl("Analysis Complete", got$da_status, fixed = TRUE)

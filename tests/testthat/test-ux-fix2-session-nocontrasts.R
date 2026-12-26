@@ -198,5 +198,20 @@ test_that("in the window that exported, comparisons all removed since refuse the
     view <- list(design_matrix = data.frame(Run = "r1", group = "a"),
         contrasts_tbl = data.frame(contrasts = "groupa-groupb"), project_inputs = list(contrasts = "held"))
     expect_true(assertDIASessionDesignCurrent(view, folder))
-    expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE), "analysis can go on", fixed = TRUE)
+    expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE), "No comparison is saved", fixed = TRUE)
+})
+
+test_that("a refusal over the comparisons alone names a way that works; none saved says every pair is compared", {
+    folder <- withr::local_tempdir()
+    view <- list(design_matrix = data.frame(Run = "r1", group = "a"),
+        contrasts_tbl = data.frame(contrasts = "groupa-groupb"),
+        project_inputs = list(contrasts = "held", project = normalizePath(folder, winslash = "/")))
+    # reopened after the application was closed: all comparisons removed since the file was written
+    expect_error(assertDIASessionDesignCurrent(view, folder), "make a new, empty project and load this session there",
+        fixed = TRUE)
+    expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE),
+        "Nothing was changed. No comparison is saved, so every pair of groups is compared.", fixed = TRUE)
+    writeLines("groupb-groupa", file.path(folder, "contrast_strings.tab"))
+    expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE),
+        "Nothing was changed. The analysis can go on with the comparisons on the Design page.", fixed = TRUE)
 })
