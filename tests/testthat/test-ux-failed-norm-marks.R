@@ -160,11 +160,12 @@ for (managed in c(FALSE, TRUE)) local({
             seen$history <- unlist(fixture$manager$getHistory())
             seen$table <- getWorkflowStateReference(fixture$manager)$entity_id
             seen$notes <- length(log$notes)
-            # An unknown method means "none" for proteins, so the second run is made to fail in the normaliser itself.
-            testthat::local_mocked_bindings(resolveProtLimmaNormalizer = function(name) function(...) stop("normfail boom"),
-                .package = "MultiScholaR")
-            click("run_normalization", norm_method = "cyclicloess")(session)
-            answered()
+            # An unknown method means "none" for proteins, so the second run is made to fail in the normaliser itself; the
+            # mock ends with the press, so that it cannot reach another test.
+            testthat::with_mocked_bindings({
+                click("run_normalization", norm_method = "cyclicloess")(session)
+                answered()
+            }, resolveProtLimmaNormalizer = function(name) function(...) stop("normfail boom"), .package = "MultiScholaR")
         })))
         cat("NORMFAIL proteomics", managed, "history", paste(unlist(fixture$manager$getHistory()), collapse = ">"),
             "same table", identical(getWorkflowStateReference(fixture$manager)$entity_id, seen$table), "marks",
