@@ -650,7 +650,10 @@ runOmicsDesignGuardedSave <- function(operation) {
 runOmicsDesignGuardedEdit <- function(state, adapter, action, operation) {
     fields <- intersect(c("design_matrix", "data_cln", "sample_names", "groups", "factors", "contrasts",
         "removed_samples", "renames", "snapshots", "reset_all_tick"), names(state))
-    held <- function() shiny::isolate(lapply(stats::setNames(fields, fields), function(name) state[[name]]()))
+    # The table as the builder holds it (proteomics: the saved reference, never read into memory here).
+    held <- function() shiny::isolate(lapply(stats::setNames(fields, fields), function(name) {
+        if (identical(name, "data_cln")) adapter$read_data(state$data_cln) else state[[name]]()
+    }))
     before <- NULL
     tryCatch({
         before <- adapter$scope(held)
