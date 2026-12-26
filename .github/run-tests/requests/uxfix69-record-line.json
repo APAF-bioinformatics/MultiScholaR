@@ -1,0 +1,31 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix69-record-line",
+ "package_commit": "61461f06216c135860ec735bc0875e624dcb8285",
+ "base_commit": "b659eded08fbdd1b0993c1d4a67b650f98b337a4",
+ "tools_ref": "",
+ "tests": "all",
+ "shards": 20,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-e2e-ux-report-probe.R": 90,
+  "test-e2e-trx-journey.R": 60,
+  "test-e2e-proteomics-dia.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 60,
+  "test-e2e-proteomics-tmt-lfq.R": 60
+ },
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
