@@ -1,0 +1,37 @@
+{
+ "requested_by": "UX repair round two, undo lane: synthetic app runs",
+ "label": "second runs on a finished analysis: prot_dia_limpa",
+ "package_commit": "c0b0fd6505f3534ae50064b402d9e05ff3066ed1",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-again",
+    "prot_dia_limpa",
+    ""
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-again-prot_dia_limpa"
+   },
+   "out": "ux-out/audit-again-prot_dia_limpa",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 200
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
