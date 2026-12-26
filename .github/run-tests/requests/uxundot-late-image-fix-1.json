@@ -1,0 +1,36 @@
+{
+ "requested_by": "UX repair lane undo",
+ "label": "UX undo: empty figure slot, fix",
+ "package_commit": "8497506b68f31a3f4bc0060a0ec70d0c4a380051",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "tests/testthat/test-ux-undo-1224c.R",
+  "tests/testthat/test-kit344-plot-display.R",
+  "tests/testthat/test-ux-fix-norm-1222.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120,
+  "test-kit277-resave-carried-through.R": 90
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
