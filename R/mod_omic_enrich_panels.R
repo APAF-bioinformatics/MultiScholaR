@@ -31,6 +31,71 @@ enrichmentSignificanceLabel <- function(significance_rule) {
   rules$label[match(significance_rule %||% "qvalue", rules$rule)]
 }
 
+#' Show p-value and ratio columns with three significant figures, in scientific notation below 0.001 (G3-38). The values are not
+#' changed: the widget formats them when it draws the table, and its copy, CSV and Excel buttons save what is drawn.
+#' @param table A `DT::datatable` without row names. @param columns The columns to format.
+#' @return `table`.
+#' @noRd
+formatEnrichmentPValueColumns <- function(table, columns) {
+  if (!length(columns)) return(table)
+  render <- DT::JS(paste(
+    "function(data, type) {",
+    "  if (data === null || data === '' || isNaN(Number(data))) return data;",
+    "  var x = Number(data);",
+    "  var shown = x !== 0 && Math.abs(x) < 0.001 ? x.toExponential(2) : String(Number(x.toPrecision(3)));",
+    "  return type === 'display' ? '<span style=\\'white-space:nowrap\\'>' + shown + '</span>' : shown;",
+    "}"))
+  table$x$options$columnDefs <- c(table$x$options$columnDefs,
+    list(list(targets = match(columns, names(table$x$data)) - 1L, render = render)))
+  table
+}
+
+#' The g:Profiler table as the page shows it (G3-38): without the columns that repeat another (`term_name`, `p_value`,
+#' `intersection_size`, `source`). The saved and downloaded tables keep every column.
+#' @noRd
+protEnrichGprofilerScreenTable <- function(table) {
+  repeats <- c(Description = "term_name", p.adjust = "p_value", Count = "intersection_size", data_source = "source")
+  table <- table[, setdiff(names(table), names(repeats)[repeats %in% names(table)]), drop = FALSE]
+  # The term's name stands before its numbers, so that it is on screen without scrolling.
+  if (all(c("term_name", "p_value") %in% names(table))) {
+    names_now <- setdiff(names(table), "term_name")
+    table <- table[, append(names_now, "term_name", after = match("p_value", names_now) - 1L), drop = FALSE]
+  }
+  table
+}
+
+#' A setting as the run used it, never rounded (G3-37).
+#' @noRd
+protEnrichValue <- function(value) {
+  if (is.null(value)) return("")
+  # Very large and very small numbers in powers of ten, not as hundreds of digits.
+  size <- suppressWarnings(abs(as.numeric(value)))
+  format(value, digits = 15, trim = TRUE, scientific = isTRUE(size >= 1e15 || (size > 0 && size < 1e-10)))
+}
+
+#' The g:Profiler correction's line of the status and of the download summary (G3-37); NULL on the clusterProfiler route,
+#' whose significance rule says what was applied.
+#' @noRd
+protEnrichCorrectionLine <- function(method, correction) {
+  if (!identical(method, "gprofiler2") || !length(correction)) return(NULL)
+  sprintf("Correction: %s", switch(correction, gSCS = "g:SCS", fdr = "FDR", correction))
+}
+
+#' DRAFT wording (the owner sets it): one line per list, the significant of the tested terms (G1-17); a list not tested
+#' or without proteins says so instead.
+#' @param counts The table's `term_counts`. @param notes `protEnrichDirectionNotes`.
+#' @param directions The directions wanted.
+#' @noRd
+protEnrichSignificantLines <- function(counts, notes, directions = c("up", "down")) {
+  vapply(directions, function(direction) {
+    if (!is.na(notes[direction])) return(notes[[direction]])
+    list_name <- c(up = "Up list", down = "Down list")[[direction]]
+    found <- counts[[direction]]
+    if (is.null(found)) return(sprintf("%s: the run returned no terms for this list.", list_name))
+    sprintf("%s: %d of %d terms significant.", list_name, found[["significant"]], found[["tested"]])
+  }, character(1), USE.NAMES = FALSE)
+}
+
 formatProtEnrichStatusText <- function(analysisComplete,
                                        methodInfo = NULL,
                                        selectedContrast = NULL,
@@ -42,13 +107,33 @@ formatProtEnrichStatusText <- function(analysisComplete,
                                        stringdbResults = NULL,
                                        significanceRule = NULL,
                                        notTested = NULL,
-                                       noList = NULL) {
+                                       noList = NULL,
+                                       correctionMethod = NULL) {
   if (isTRUE(analysisComplete)) {
     gprofilerCount <- if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0
     clusterprofilerCount <- if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0
 
+    # G1-17: on the clusterProfiler route the table also holds terms that are not significant; they are not counted as
+    # found.
+    counts <- attr(clusterprofilerResults, "term_counts")
+    none_significant <- !is.null(counts) && sum(vapply(counts, function(found) found[["significant"]], numeric(1))) == 0
+    # A clusterProfiler run with nothing to test says which list, and names no other method.
+    nothing_cp <- identical(methodInfo$method, "clusterprofiler") && gprofilerCount + clusterprofilerCount == 0
+    found_lines <- if (nothing_cp) {
+      protEnrichSignificantLines(list(), protEnrichDirectionNotes(notTested, noList, selectedContrast,
+        c(up = "Up list", down = "Down list")))
+    } else if (is.null(counts)) {
+      # A g:Profiler run used no clusterProfiler: it is not reported as having found nothing.
+      c(sprintf("* gprofiler2: %d terms", gprofilerCount),
+        if (!(identical(methodInfo$method, "gprofiler2") && is.null(clusterprofilerResults))) {
+          sprintf("* clusterProfileR: %d terms", clusterprofilerCount)
+        })
+    } else protEnrichSignificantLines(counts, protEnrichDirectionNotes(notTested, noList, selectedContrast,
+      c(up = "Up list", down = "Down list")))
     # KIT-345 (P01; DRAFT): a finished run with no terms is a warning, not an [OK].
-    header <- if (gprofilerCount + clusterprofilerCount == 0) {
+    header <- if (none_significant) {
+      "[WARNING] The analysis finished and found no significant term for this comparison. Check that the organism below matches your data."
+    } else if (gprofilerCount + clusterprofilerCount == 0) {
       # Nothing tested: both directions have no list or were not tested; the organism is named only when terms were looked for.
       nothing_tested <- length(selectedContrast) == 1L && length(protEnrichDirectionNotes(notTested, noList, selectedContrast,
         c(up = "up", down = "down"))) == 2L
@@ -62,17 +147,18 @@ formatProtEnrichStatusText <- function(analysisComplete,
       paste0(header, "\n"),
       sprintf("Method: %s\n", methodInfo$method),
       sprintf("Comparison shown: %s\n", selectedContrast),
-      sprintf("Up log2FC cutoff: %.1f\n", upCutoff),
-      sprintf("Down log2FC cutoff: %.1f\n", downCutoff),
+      sprintf("Up log2FC cutoff: %s\n", protEnrichValue(upCutoff)),
+      sprintf("Down log2FC cutoff: %s\n", protEnrichValue(downCutoff)),
       # KIT-203: the run's significance rule, on the clusterProfiler route only. It is joined to the cutoff's line
       # (`paste` would turn a NULL argument into an empty line), so the g:Profiler text is unchanged.
-      paste0(sprintf("Q-value cutoff: %.3f\n", qCutoff), if (identical(methodInfo$method, "clusterprofiler"))
+      paste0(sprintf("Q-value cutoff: %s\n", protEnrichValue(qCutoff)),
+        if (length(protEnrichCorrectionLine(methodInfo$method, correctionMethod)))
+          paste0("\n", protEnrichCorrectionLine(methodInfo$method, correctionMethod), "\n"), if (identical(methodInfo$method, "clusterprofiler"))
         sprintf("\nSignificance: %s\n", enrichmentSignificanceLabel(significanceRule))),
       sprintf("Organism: %s\n", methodInfo$species_name),
       "",
       "Results Available:",
-      sprintf("* gprofiler2: %d terms", gprofilerCount),
-      sprintf("* clusterProfileR: %d terms", clusterprofilerCount),
+      paste(found_lines, collapse = "\n"),
       "",
       "[OK] Results saved to workflow state",
       sep = "\n"
@@ -232,6 +318,13 @@ formatProtEnrichClusterProfilerSummaryText <- function(clusterprofilerResults,
     return(paste(c("No clusterProfileR results available.", notes, small), collapse = "\n"))
   }
 
+  counts <- attr(clusterprofilerResults, "term_counts")
+  if (!is.null(counts)) { # G1-17
+    lines <- protEnrichSignificantLines(counts, notes,
+      if (identical(directionFilter, "all")) c("up", "down") else directionFilter)
+    return(paste(c(lines, small, "", "Results displayed in table below."), collapse = "\n"))
+  }
+
   tryCatch({
     if (!identical(directionFilter, "all") &&
         "directionality" %in% names(clusterprofilerResults)) {
@@ -283,6 +376,16 @@ formatProtEnrichStringDbSummaryText <- function(stringdbResults) {
   )
 }
 
+#' The sentence of the results tab the shown run did not use (G3-35; DRAFT).
+#' @param used The method of the run whose results are shown, or NULL. @param which The tab's service.
+#' @return The sentence, or NULL for the tab the run used (and before a run).
+#' @noRd
+omicEnrichUnusedTabMessage <- function(used, which) {
+  if (is.null(used) || identical(used, which)) return(NULL)
+  name <- if (identical(used, "gprofiler2")) "g:Profiler" else "clusterProfiler"
+  sprintf("This run used %s, so this tab is empty. The results are in the %s tab.", name, name)
+}
+
 #' The text of an empty results tab once a run has finished (KIT-345, P08; DRAFT): names the method that did produce results,
 #' or says the run found no terms. NULL before a run (the tab's own "Run analysis first").
 #' @param tab The tab's reactive values.
@@ -310,10 +413,11 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
                                                   directionFilter = "all",
                                                   renderDtFn = DT::renderDT,
                                                   datatableFn = DT::datatable,
-                                                  formatRoundFn = DT::formatRound,
+                                                  formatRoundFn = formatEnrichmentPValueColumns,
                                                   catFn = cat,
                                                   gprofilerResultsTable = NULL,
-                                                  emptyMessage = NULL) {
+                                                  emptyMessage = NULL,
+    unusedMessage = NULL) {
   pager <- new.env(parent = emptyenv())
   renderDtFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
@@ -323,6 +427,7 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
     directionFilterNow <- protEnrichRenderValue(directionFilter)
     gprofilerResultsTableNow <- protEnrichRenderValue(gprofilerResultsTable)
     pager$read <- NULL
+    if (!is.null(protEnrichRenderValue(unusedMessage))) return(NULL) # G3-35: said once, at the top of the tab
     if (is.null(gprofilerResultsNow) || nrow(gprofilerResultsNow) == 0) {
       return(datatableFn(data.frame(
         Message = protEnrichRenderValue(emptyMessage) %||% "No gprofiler2 results available. Run analysis first."
@@ -340,6 +445,8 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
         pager$rows <- first$rows
         pager$read <- function(offset, limit) readDIADisplayTablePage(gprofilerResultsTableNow, filter = filter,
           offset = offset, limit = limit, manager = manager)$data
+        readAll <- pager$read
+        pager$read <- function(offset, limit) protEnrichGprofilerScreenTable(readAll(offset, limit))
         currentResults <- first$data
       } else {
       currentResults <- gprofilerResultsNow
@@ -352,21 +459,20 @@ renderProtEnrichGprofilerResultsTable <- function(gprofilerResults,
       }
       }
 
+      currentResults <- protEnrichGprofilerScreenTable(currentResults)
+
       datatableFn(
         currentResults,
         options = if (is.null(pager$read)) list(
           pageLength = 25,
           scrollX = TRUE,
           dom = "Bfrtip",
-          buttons = c("copy", "csv", "excel")
+          buttons = diaDisplayTablePageButtons()
         ) else diaDisplayTableOptions(25L, scrollX = TRUE, dom = "Bfrtip", buttons = diaDisplayTablePageButtons()),
         extensions = "Buttons",
         rownames = FALSE
       ) |>
-        formatRoundFn(
-          columns = intersect(c("pvalue", "p.adjust", "qvalue"), names(currentResults)),
-          digits = 4
-        )
+        formatRoundFn(columns = intersect(c("p_value", "pvalue", "p.adjust", "qvalue"), names(currentResults)))
     }, error = function(e) {
       catFn(paste("*** ERROR in gprofiler2 results table:", e$message, "\n"))
       datatableFn(data.frame(Message = paste("Error:", e$message)))
@@ -400,7 +506,8 @@ renderProtEnrichGprofilerPlot <- function(analysisComplete,
                                           renderPlotlyFn = plotly::renderPlotly,
                                           plotLyFn = plotly::plot_ly,
                                           addTextFn = plotly::add_text,
-                                          notTested = NULL) {
+                                          notTested = NULL,
+    unusedMessage = NULL) {
   renderPlotlyFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
     # inside the render expression, so every render re-evaluates them (a value read in the enclosing frame would be
@@ -418,6 +525,10 @@ renderProtEnrichGprofilerPlot <- function(analysisComplete,
           showlegend = FALSE
         )
     }
+
+    # G3-35: the tab the run did not use shows its sentence and no figure.
+    unusedNow <- protEnrichRenderValue(unusedMessage)
+    if (!is.null(unusedNow)) shiny::validate(shiny::need(FALSE, unusedNow))
 
     if (!analysisCompleteNow) {
       return(buildPlaceholderPlot("Run enrichment analysis first"))
@@ -470,7 +581,8 @@ renderProtEnrichClusterProfilerPlot <- function(analysisComplete,
                                                 renderPlotlyFn = plotly::renderPlotly,
                                                 plotLyFn = plotly::plot_ly,
                                                 addTextFn = plotly::add_text,
-                                                notTested = NULL) {
+                                                notTested = NULL,
+    unusedMessage = NULL) {
   renderPlotlyFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
     # inside the render expression, so every render re-evaluates them (a value read in the enclosing frame would be
@@ -488,6 +600,10 @@ renderProtEnrichClusterProfilerPlot <- function(analysisComplete,
           showlegend = FALSE
         )
     }
+
+    # G3-35: the tab the run did not use shows its sentence and no figure.
+    unusedNow <- protEnrichRenderValue(unusedMessage)
+    if (!is.null(unusedNow)) shiny::validate(shiny::need(FALSE, unusedNow))
 
     if (!analysisCompleteNow) {
       return(buildPlaceholderPlot("Run enrichment analysis first"))
@@ -537,10 +653,11 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
                                                         directionFilter = "all",
                                                         renderDtFn = DT::renderDT,
                                                         datatableFn = DT::datatable,
-                                                        formatRoundFn = DT::formatRound,
+                                                        formatRoundFn = formatEnrichmentPValueColumns,
                                                         catFn = cat,
                                                         clusterprofilerResultsTable = NULL,
-                                                        emptyMessage = NULL) {
+                                                        emptyMessage = NULL,
+    unusedMessage = NULL) {
   pager <- new.env(parent = emptyenv())
   renderDtFn({
     # KIT-064 (roar BUG-08): the arguments may be zero-argument accessors of reactive values; they are read here,
@@ -550,6 +667,7 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
     directionFilterNow <- protEnrichRenderValue(directionFilter)
     clusterprofilerResultsTableNow <- protEnrichRenderValue(clusterprofilerResultsTable)
     pager$read <- NULL
+    if (!is.null(protEnrichRenderValue(unusedMessage))) return(NULL) # G3-35: said once, at the top of the tab
     if (is.null(clusterprofilerResultsNow) || nrow(clusterprofilerResultsNow) == 0) {
       return(datatableFn(data.frame(
         Message = protEnrichRenderValue(emptyMessage) %||% "No clusterProfileR results available. Run analysis first."
@@ -582,15 +700,13 @@ renderProtEnrichClusterProfilerResultsTable <- function(clusterprofilerResults,
           pageLength = 25,
           scrollX = TRUE,
           dom = "Bfrtip",
-          buttons = c("copy", "csv", "excel")
+          buttons = diaDisplayTablePageButtons()
         ) else diaDisplayTableOptions(25L, scrollX = TRUE, dom = "Bfrtip", buttons = diaDisplayTablePageButtons()),
         extensions = "Buttons",
         rownames = FALSE
       ) |>
-        formatRoundFn(
-          columns = intersect(c("pvalue", "p.adjust", "qvalue", "p_adjust_family"), names(currentResults)),
-          digits = 4
-        )
+        formatRoundFn(columns = intersect(c("pvalue", "p.adjust", "qvalue", "p_adjust_family", "RichFactor",
+          "FoldEnrichment", "zScore"), names(currentResults)))
     }, error = function(e) {
       catFn(sprintf("*** ERROR in clusterProfileR results table: %s ***\n", e$message))
       datatableFn(data.frame(Message = paste("Error:", e$message)))
@@ -666,6 +782,8 @@ renderProtEnrichStringDbPlot <- function(renderPlotlyFn = plotly::renderPlotly,
 buildProtEnrichResultsDownloadFilename <- function(selectedContrast,
                                                    date = Sys.Date(),
                                                    prefix = "Enrichment_results") {
+  # Before any differential analysis there is no comparison to name.
+  if (!length(selectedContrast) || !nzchar(selectedContrast)) selectedContrast <- "no_run"
   contrastSafe <- gsub("[^A-Za-z0-9_.-]", "_", selectedContrast)
   paste0(prefix, "_", contrastSafe, "_", date, ".zip")
 }
@@ -741,7 +859,10 @@ writeProtEnrichResultsDownloadArchive <- function(file,
                                                   notTested = NULL,
                                                   noList = NULL,
                                                   coverageShare = NULL,
-                                                  fastaGeneNames = NULL) {
+                                                  fastaGeneNames = NULL,
+                                                  correctionMethod = NULL,
+                                                  # Said instead of the counts when no run has finished on the page.
+                                                  notRunNote = NULL) {
   tryCatch({
     filesToZip <- character()
 
@@ -774,6 +895,9 @@ writeProtEnrichResultsDownloadArchive <- function(file,
     # VAL-1204: the gene names taken from the FASTA, after the share.
     fastaLine <- protEnrichDownloadFastaLine(fastaGeneNames, selectedContrast)
     if (!is.null(fastaLine)) stringdbLine <- paste(stringdbLine, fastaLine, sep = "\n")
+    not_run <- length(filesToZip) == 0L && !is.null(notRunNote)
+    cp_only <- identical(methodInfo$method, "clusterprofiler") && is.null(gprofilerResults)
+    gp_only <- identical(methodInfo$method, "gprofiler2") && is.null(clusterprofilerResults)
     summaryContent <- paste(
       "# MultiScholaR Enrichment Analysis Results",
       paste("Date:", sysTimeFn()),
@@ -788,15 +912,23 @@ writeProtEnrichResultsDownloadArchive <- function(file,
       # KIT-203 (OD9): on the clusterProfiler method the cutoff is named for both its uses, and the run's rule is
       # given. KIT-226 (VAL-196): on g:Profiler the cutoff applies to the service's adjusted p-value.
       if (identical(methodInfo$method, "clusterprofiler")) paste0("Significance cutoff: ", qCutoff, "\nSignificance: ",
-        enrichmentSignificanceLabel(significanceRule)) else paste("Adjusted p-value cutoff:", qCutoff),
+        enrichmentSignificanceLabel(significanceRule)) else paste(c(paste("Adjusted p-value cutoff:", qCutoff),
+        protEnrichCorrectionLine(methodInfo$method, correctionMethod)), collapse = "\n"),
       "",
       "## Results Summary:",
-      paste("gprofiler2 terms:", if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0),
-      paste("clusterProfileR terms:", if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0),
-      stringdbLine,
+      if (not_run) notRunNote else paste(c(
+        if (!cp_only) paste("gprofiler2 terms:", if (!is.null(gprofilerResults)) nrow(gprofilerResults) else 0),
+        if (is.null(attr(clusterprofilerResults, "term_counts"))) {
+          if (!gp_only) paste("clusterProfileR terms:", if (!is.null(clusterprofilerResults)) nrow(clusterprofilerResults) else 0)
+        } else { # G1-17
+          paste(protEnrichSignificantLines(attr(clusterprofilerResults, "term_counts"), protEnrichDirectionNotes(notTested,
+            noList, selectedContrast, c(up = "Up list", down = "Down list"))), collapse = "\n")
+        },
+        stringdbLine), collapse = "\n"),
       "",
       "## Files Included:",
-      if (length(filesToZip) > 0) paste("*", basename(filesToZip), collapse = "\n") else "* No result files (analysis may have failed)",
+      if (length(filesToZip) > 0) paste("*", basename(filesToZip), collapse = "\n") else if (not_run) "* No result files." else
+        "* No result files: there are no terms to save.",
       "",
       "Generated by MultiScholaR Enrichment Analysis Module",
       sep = "\n"

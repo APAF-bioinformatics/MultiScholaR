@@ -285,15 +285,18 @@ test_that("KIT-203 S6: the default declares its rule; the q-value declares KIT-1
         "gSCS")$processArgs$significance_rule)
 })
 
-test_that("KIT-203 S7: every clusterProfiler run is told its rule; the correction sentence follows only for gSCS", {
+test_that("KIT-203 S7: every clusterProfiler run is told its rule; the correction sentence follows only a changed, unused correction", {
     k203SkipUnlessKernel()
     rules <- ENRICHMENT_SIGNIFICANCE_RULES
-    unused <- " The selected correction, gSCS, applies to g:Profiler only and was not used."
+    unused <- " The selected correction, bonferroni, applies to g:Profiler only and was not used."
     double <- runProtEnrichDeterministicProcessEnrichments
     for (rule in rules$rule) {
         notice <- rules$notice[rules$rule == rule]
         gscs <- k203Project(paste0("notice-gscs-", rule), list(significance_rule = rule), double)
-        expect_identical(gscs$notes, paste0("[warning] ", notice, unused), info = rule)
+        expect_identical(gscs$notes, paste0("[message] ", notice), info = rule) # G3-37: the default box is not named
+        changed <- k203Project(paste0("notice-bonferroni-", rule),
+            list(significance_rule = rule, correction_method = "bonferroni"), double)
+        expect_identical(changed$notes, paste0("[warning] ", notice, unused), info = rule)
         fdr <- k203Project(paste0("notice-fdr-", rule), list(significance_rule = rule, correction_method = "fdr"), double)
         expect_identical(fdr$notes, paste0("[message] ", notice), info = rule)
     }
