@@ -111,7 +111,7 @@ omics <- function(omic, lane_id, p) {
   (if (p == "lipid") e2e_run_lipid_normalization_export else e2e_run_metab_normalization_export)(d, timeout = 180000L); Sys.sleep(5); settle(); say("exported | history:", hist(omic), "| norm:", status(omic, "norm"))
   go("qc"); drawn("QC after the export")
   # the saved session in a fresh application whose QC page was opened first
-  d$stop(); app2 <- start(); d <<- app2$driver; withr::defer(app2$proc$kill_tree()); begin(omic, project); go("qc"); drawn("fresh application, QC before the load")
+  d$stop(); app2 <- start(); d <<- app2$driver; withr::defer({ tryCatch(d$get_screenshot(file.path(out, "end2.png")), error = function(e) NULL); app2$proc$kill_tree() }); begin(omic, project); Sys.sleep(3); e2e_click_input_id(d, "reuse_project", timeout = 60000L); Sys.sleep(5); go("qc"); drawn("fresh application, QC before the load")
   go("de"); clear(); watch(); try(e2e_click_da_load_session(d, omic)); Sys.sleep(3); settle(); say("loaded | notes:", notes(), "| history:", hist(omic)); go("qc"); settle(); drawn("fresh application, QC after the load"); mark()
   once("Revert in the loaded session", qc("intensity-revert_filter"), omic); drawn("loaded session after Revert"); once("Apply in the loaded session", qc("intensity-apply_filter"), omic); drawn("loaded session after Apply")
 }
