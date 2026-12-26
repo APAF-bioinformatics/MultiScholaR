@@ -1,3 +1,5 @@
+if (!exists("e2e_wait_for_element")) e2e_wait_for_element <- function(driver, selector, condition, what, timeout = 60000L)
+  driver$wait_for_js(sprintf("(function(){var el=document.querySelector(%s);return !!(el&&%s)})()", jsonlite::toJSON(selector, auto_unbox = TRUE), condition), timeout = timeout)
 .q <- function(x) jsonlite::toJSON(x, auto_unbox = TRUE)
 .say <- function(...) cat(format(Sys.time(), "%H:%M:%S"), "EX", ..., "\n")
 .n <- 0L
