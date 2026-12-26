@@ -1,0 +1,29 @@
+{
+  "requested_by": "design lane: reopen test with its DIA trial expectation, folder and export-audit files on the trial tip",
+  "label": "uxfix2-design-g-trial",
+  "package_commit": "f56756605c8d85c3a9aaecf98b6db4756388257e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-ux-fix2-design-folder.R",
+    "test-ux-fix-export-audit.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {
+    "test-e2e-ux-fix-model.R": 150,
+    "test-e2e-ux-fix2-design-reopen.R": 200
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
