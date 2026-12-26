@@ -189,11 +189,12 @@ omicNormFrozenUi <- list(
         tabs = c(
             "ITSD Selection", "RUV QC", "PCA", "PC1/PC2 box plots", "RLE", "Correlation",
             "Correlation Filtering", "Log")),
+    # VAL-1254: trx gained the session export button; digest, inputs and test ids re-frozen.
     trx = list(
         html = "696d7ae0b8c384f0afddbc5e9dde6713c898b0feb4452b54b2a6259be422db35",
         inputs = c(
             "norm-auto_percentage_max", "norm-auto_percentage_min", "norm-auto_percentage_step",
-            "norm-k_penalty_weight", "norm-norm_qc_tabs", "norm-reset_normalization",
+            "norm-export_session", "norm-k_penalty_weight", "norm-norm_qc_tabs", "norm-reset_normalization",
             "norm-run_normalization", "norm-ruv_design", "norm-ruv_estimation_counts", "norm-ruv_k",
             "norm-ruv_k_rule", "norm-ruv_k_seed", "norm-ruv_k_user", "norm-ruv_mode", "norm-ruv_percentage"),
         outputs = c(
@@ -205,7 +206,7 @@ omicNormFrozenUi <- list(
             "norm-ruv_design_summary", "norm-ruv_diag_assay1", "norm-ruv_factors_design_assay1",
             "norm-ruv_factors_design_text_assay1", "norm-ruv_k_estimate_assay1", "norm-ruv_k_separation_plot",
             "norm-ruv_qc_ui", "norm-ruv_search_note"),
-        testids = c("trx-norm-reset", "trx-norm-run", "trx-norm-ruv-design", "trx-norm-ruv-mode"),
+        testids = c("trx-norm-export-session", "trx-norm-reset", "trx-norm-run", "trx-norm-ruv-design", "trx-norm-ruv-mode"),
         tabs = c("RUV QC", "PCA", "RLE", "Log")))
 # OMIC_NORM_FROZEN_UI_END
 
@@ -385,7 +386,7 @@ omicNormDrive <- function(omic, steps) {
             encoded <- stats::setNames(vapply(pngs, base64enc::base64encode, ""), basename(pngs))
             out_names <- sub("^norm-", "", sort(names(session$.__enclos_env__$private$outs)))
             others <- setdiff(out_names[!grepl("^(final_qc_plot|cancor_plot_)", out_names)], c(omicNormImageIds, omicNormLabelIds))
-            files <- names(guiEntryArtifacts(source_dir, root))
+            files <- names(guiEntryArtifacts(source_dir, root, keep_identity = omic %in% c("lipid", "metab")))
             record <- list(
                 history = as.character(manager$getHistory()),
                 tab_status = vapply(workflow$tab_status, as.character, ""),
@@ -587,6 +588,8 @@ omicNormScenario <- function(omic, scenario) {
 # The frozen captures, per omic and scenario (the dump's `omicNormFrozen` entries, pasted; its
 # `omicNormSlotsSeen` entries are each step's full image and label slots, for reading only).
 # OMIC_NORM_FROZEN_START
+# 2026-12-25 (UX fix lane design, G3-07): these designs hold a batch and the approach selected does not use it, so 
+# the Normalization tab says so; only the `outputs` digests changed (run 51634229682, identical without the sentence; the longer sentence: run 51663012360).
 omicNormFrozen <- list(lipid = list(), metab = list())
 
 omicNormFrozen[["lipid"]][["skip"]] <- list(
@@ -741,7 +744,9 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
         export = list(
             history = "<unchanged>",
             tab_status = "<unchanged>",
-            log = "Exported comprehensive session data to: <ROOT>/source/lipid_filtered_session_data_<TIME>.rds",
+            log = c(
+                "Exported comprehensive session data to: <ROOT>/source/lipid_filtered_session_data_<TIME>.rds",
+                "Exported the complete session to: <ROOT>/source/filtered_session_<TIME>_native-export-<HEX>.msdia.tar"),
             notes = "[message] Session data exported successfully!\nSaved as: lipid_filtered_session_data_<TIME>.rds\nSee summary file for details.",
             norm = "<unchanged>",
             operations = "<unchanged>",
@@ -755,9 +760,12 @@ omicNormFrozen[["lipid"]][["skip"]] <- list(
             annotations = NULL,
             qc_files = "<unchanged>",
             source_files = c(
-                "export_complete_dia-export-<HEX>.json", "lipid_filtered_session_data_<TIME>.rds",
+                "export_complete_dia-export-<HEX>.json",
+                "filtered_session_<TIME>_native-export-<HEX>.msdia.tar", "filtered_session_latest.json",
+                "lipid_filtered_session_archive_pair.json", "lipid_filtered_session_data_<TIME>.rds",
                 "lipid_filtered_session_data_latest.rds", "lipid_filtered_session_summary.txt",
-                "lipid_qc_params.RDS")),
+                "lipid_qc_params.RDS", "native_export_complete_native-export-<HEX>.json",
+                "session_project_id.txt")),
         reset = list(
             history = c(
                 "initial", "lipid_qc_complete", "lipid_log2", "lipid_normalized",
@@ -970,7 +978,9 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
         export = list(
             history = "<unchanged>",
             tab_status = "<unchanged>",
-            log = "Exported comprehensive session data to: <ROOT>/source/metab_filtered_session_data_<TIME>.rds",
+            log = c(
+                "Exported comprehensive session data to: <ROOT>/source/metab_filtered_session_data_<TIME>.rds",
+                "Exported the complete session to: <ROOT>/source/filtered_session_<TIME>_native-export-<HEX>.msdia.tar"),
             notes = "[message] Session data exported successfully!\nSaved as: metab_filtered_session_data_<TIME>.rds\nSee summary file for details.",
             norm = "<unchanged>",
             operations = "<unchanged>",
@@ -984,9 +994,12 @@ omicNormFrozen[["metab"]][["skip"]] <- list(
             annotations = NULL,
             qc_files = "<unchanged>",
             source_files = c(
-                "export_complete_dia-export-<HEX>.json", "metab_filtered_session_data_<TIME>.rds",
+                "export_complete_dia-export-<HEX>.json",
+                "filtered_session_<TIME>_native-export-<HEX>.msdia.tar", "filtered_session_latest.json",
+                "metab_filtered_session_archive_pair.json", "metab_filtered_session_data_<TIME>.rds",
                 "metab_filtered_session_data_latest.rds", "metab_filtered_session_summary.txt",
-                "metab_qc_params.RDS")),
+                "metab_qc_params.RDS", "native_export_complete_native-export-<HEX>.json",
+                "session_project_id.txt")),
         reset = list(
             history = c(
                 "initial", "metab_qc_complete", "metab_log2", "metab_normalized",

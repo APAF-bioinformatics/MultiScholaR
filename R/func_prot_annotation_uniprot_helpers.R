@@ -73,7 +73,7 @@ getUniprotAnnotations <- function(input_tbl,
       message("   The UniProt cache was fetched with the earlier organism query; it is fetched again.")
     } else {
       message("   The UniProt cache file is empty or unreadable; it is ignored and removed.")
-      unlink(cache_file)
+      unlink(path.expand(cache_file), expand = FALSE)
     }
   }
   

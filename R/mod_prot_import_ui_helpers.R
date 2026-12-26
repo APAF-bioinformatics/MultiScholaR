@@ -29,7 +29,8 @@ buildProtImportStatusUi <- function(isProcessing, dataTbl, dataFormat, dataType,
     return(shiny::tags$div(class = "alert alert-warning", PROT_IMPORT_ORGANISM_CANCELLED_TEXT))
   }
 
-  if (!is.null(dataTbl)) {
+  # A project opened from a saved design folder has a table but imported no search result: no box for it.
+  if (!is.null(dataTbl) && !is.null(dataFormat)) {
     success <- shiny::tags$div(
       class = "alert alert-success",
       shiny::tags$strong("[OK] Data imported successfully!"),

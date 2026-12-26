@@ -1352,8 +1352,8 @@ archiveEarlierEnrichmentFiles <- function(pathway_dir, results, comparisons = ch
         isTRUE(suppressWarnings(file.rename(file.path(pathway_dir, file), file.path(folder, file))))
     }, logical(1))
     if (!any(moved)) {
-        unlink(folder, recursive = TRUE)
-        if (!length(list.files(parent, all.files = TRUE, no.. = TRUE))) unlink(parent, recursive = TRUE)
+        unlink(path.expand(as.character(folder)), recursive = TRUE, expand = FALSE)
+        if (!length(list.files(parent, all.files = TRUE, no.. = TRUE))) unlink(path.expand(as.character(parent)), recursive = TRUE, expand = FALSE)
     }
     if (!all(moved)) {
         cli::cli_warn(c(paste("Files of an earlier enrichment run could not be moved and are still in {pathway_dir}:",

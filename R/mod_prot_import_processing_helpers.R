@@ -89,7 +89,7 @@ sanitizeProtImportRunNames <- function(
   workflowData <- setDIAOwnedPayload(workflowData, "data_tbl", sanitized$data)
 
   logInfo(sprintf("Sanitized %d unique sample names.", sanitized$count))
-  showNotification("Sample names sanitized for R compatibility.", type = "message")
+  if (!is.null(sanitized$example)) showNotification(protImportSanitizedText(sanitized$example), type = "message")
 
   TRUE
 }
@@ -112,6 +112,8 @@ applyProtImportResultToWorkflow <- function(
         "Please export protein quantities, with one row per protein group and run, and import that file instead."),
       class = "prot_import_peptide_table_unsupported", call = NULL)
   }
+  # B5: before anything of the earlier data is replaced.
+  rememberProtDesignBeforeImport(workflowData)
   manager <- getDIAActiveManager()
   # KIT-020: every format the owner serves (DIA-NN and the protein-level readers) takes the owned path.
   candidate <- inherits(manager, "DIAStateAdapter") && !is.na(workflowTypeForImportFormat(format, dataImportResult$data_type))
@@ -122,7 +124,7 @@ applyProtImportResultToWorkflow <- function(
       table <- sanitized$data
       if (!is.null(sanitized$count)) {
         logInfo(sprintf("Sanitized %d unique sample names.", sanitized$count))
-        showNotification("Sample names sanitized for R compatibility.", type = "message")
+        if (!is.null(sanitized$example)) showNotification(protImportSanitizedText(sanitized$example), type = "message")
       }
       sanitized <- NULL
     }
@@ -152,6 +154,8 @@ applyProtImportResultToWorkflow <- function(
   workflowType <- if (identical(format, "diann") && identical(manager_type, "DIA_LIMPA")) "DIA_LIMPA" else workflowTypeForImportFormat(format, dataImportResult$data_type)
   workflowData$state_manager$setWorkflowType(workflowType)
   workflowData$fasta_file_path <- fastaPath
+  endSessionFilledOptions(workflowData)
+  showOmicsDesignDataPending(workflowData, showNotification)
 
   invisible(workflowType)
 }
@@ -386,7 +390,7 @@ snapshotProtImportState <- function(workflowData, localData, experimentPaths = N
 #' @noRd
 dropProtImportSnapshotCopies <- function(snapshot) {
   copies <- snapshot$copies[!is.na(snapshot$copies)]
-  if (length(copies)) unlink(copies)
+  if (length(copies)) unlink(path.expand(as.character(copies)), expand = FALSE)
   invisible(NULL)
 }
 
@@ -407,7 +411,7 @@ restoreProtImportState <- function(workflowData, localData, snapshot) {
   lost <- character()
   for (i in seq_along(snapshot$files)) {
     if (!snapshot$existed[[i]]) {
-      unlink(snapshot$files[[i]])
+      unlink(path.expand(as.character(snapshot$files[[i]])), expand = FALSE)
     } else if (is.na(snapshot$copies[[i]]) || !file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)) {
       logger::log_warn(paste("The file could not be restored and is left as it is:", snapshot$files[[i]]))
       lost <- c(lost, unname(snapshot$files[[i]]))
@@ -424,6 +428,7 @@ restoreProtImportState <- function(workflowData, localData, snapshot) {
 #' @return The new statuses, invisibly.
 #' @noRd
 clearProtImportWorkflowState <- function(workflowData) {
+  clearOmicsDesignDataPending()
   workflowData$data_tbl <- NULL
   workflowData$data_format <- NULL
   workflowData$data_type <- NULL

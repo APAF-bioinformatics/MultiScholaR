@@ -634,6 +634,7 @@ processOmicImportFeatureTable <- function(workflow_data, request, config, comple
         # Audit M2: the earlier analysis is set aside only now that the new file has passed every check.
         beforeCommit()
         commitOmicImportFeatureTable(workflow_data, payload, config, logInfo)
+        showOmicsDesignDataPending(workflow_data, showNotification)
         removeNotification(working)
         complete()
         invisible(list(status = "success", payload = payload))
@@ -654,6 +655,7 @@ commitOmicImportFeatureTable <- function(workflow_data, payload, config, logInfo
     shell <- config$shell
     workflow_type <- shell$routes[[1L]]
     bindWorkflowOmicsOwnerAtImport(workflow_data, workflow_type, payload$data_format)
+    endSessionFilledOptions(workflow_data)
     setWorkflowOmicsBusTables(workflow_data, "data_tbl", payload$assays)
     workflow_data$data_format <- payload$data_format
     workflow_data$data_type <- shell$bus$data_type

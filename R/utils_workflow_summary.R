@@ -584,7 +584,7 @@ workflowSummaryFileWritable <- function(path) {
         close(file(path, "a"))
         TRUE
     }, error = function(e) closed(), warning = function(w) closed())
-    if (writable && !existed) unlink(path)
+    if (writable && !existed) unlink(path.expand(as.character(path)), expand = FALSE)
     writable
 }
 
@@ -979,7 +979,7 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
     nothing <- function() invisible(NULL)
     manager <- workflowData$state_manager
     # a marker left by a report during which R stopped does not speak for this one
-    if (!is.null(paths$source_dir)) unlink(file.path(paths$source_dir, ".report_without_record"))
+    if (!is.null(paths$source_dir)) unlink(path.expand(as.character(file.path(paths$source_dir, ".report_without_record"))), expand = FALSE)
     if (!usesWorkflowReferenceStates(manager) || is.null(paths$source_dir)) return(nothing)
     record <- file.path(paths$source_dir, "analysis_record.json")
     # A record here is a Save's, and the guards above have accepted it as current.
@@ -999,7 +999,7 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
             tryCatch(recordFn(manager, record), error = function(e) {
                 logger::log_warn(logger::skip_formatter(paste("The analysis record for the report was not made:",
                     cli::ansi_strip(conditionMessage(e)))))
-                unlink(record) # a part-written record is not a record
+                unlink(path.expand(as.character(record)), expand = FALSE) # a part-written record is not a record
                 noRecord <<- TRUE
                 file.create(marker)
             })
@@ -1021,14 +1021,14 @@ workflowSummaryReportSettings <- function(config, workflowData, paths, omicType,
             cli::ansi_strip(conditionMessage(e)))))
     })
     restore <- function() {
-        unlink(c(record, marker))
+        unlink(path.expand(as.character(c(record, marker))), expand = FALSE)
         if (is.null(earlier)) {
-            unlink(own)
+            unlink(path.expand(as.character(own)), expand = FALSE)
         } else if (!is.na(earlier)) {
             if (!identical(unname(tools::md5sum(earlier)), unname(tools::md5sum(own)))) {
                 suppressWarnings(file.copy(earlier, own, overwrite = TRUE, copy.date = TRUE))
             }
-            unlink(earlier)
+            unlink(path.expand(as.character(earlier)), expand = FALSE)
         }
         invisible(NULL)
     }
@@ -1058,7 +1058,7 @@ workflowSummaryNoRecordText <- function() paste("This report was made without th
 workflowSummaryFolderWritable <- function(folder) {
     probe <- tempfile(".write-test-", tmpdir = folder)
     written <- suppressWarnings(file.create(probe))
-    if (written) unlink(probe)
+    if (written) unlink(path.expand(as.character(probe)), expand = FALSE)
     written
 }
 
@@ -1069,7 +1069,7 @@ workflowSummaryFolderWritable <- function(folder) {
 workflowSummaryAddReportNote <- function(path, note) {
     if (!grepl("[.]docx$", path, ignore.case = TRUE)) return(FALSE)
     folder <- tempfile("report-note-")
-    on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(folder)), recursive = TRUE, expand = FALSE), add = TRUE)
     utils::unzip(path, exdir = folder)
     part <- file.path(folder, "word", "document.xml")
     if (!file.exists(part)) return(FALSE)
@@ -1081,7 +1081,7 @@ workflowSummaryAddReportNote <- function(path, note) {
     writeLines(enc2utf8(added), part, useBytes = TRUE)
     # written beside the report and then put in its place, so a failed write leaves the report whole
     whole <- tempfile(".report-note-", tmpdir = dirname(normalizePath(path)), fileext = ".docx")
-    on.exit(unlink(whole), add = TRUE)
+    on.exit(unlink(path.expand(as.character(whole)), expand = FALSE), add = TRUE)
     zip::zip(whole, list.files(folder, recursive = TRUE, all.files = TRUE), root = folder)
     file.rename(whole, path)
 }

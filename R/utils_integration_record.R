@@ -1437,7 +1437,7 @@ renderIntegrationReport <- function(record_path, output_dir, format = c("docx", 
     if (!nzchar(template)) cli::cli_abort("the integration report template is not installed", class = "integration_report_missing")
     work <- tempfile("ir-")
     dir.create(work)
-    on.exit(unlink(work, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(work)), recursive = TRUE, expand = FALSE), add = TRUE)
     file.copy(template, work)
     rmarkdown::render(file.path(work, basename(template)), output_format = if (format == "docx") "word_document" else "html_document",
         output_file = paste0("integration_report.", format), output_dir = output_dir, intermediates_dir = work,
@@ -1523,7 +1523,7 @@ integrationWriteRecordBundle <- function(manager, directory, format = "docx", re
         list(files = expected, methods = integrationMethodsText(read, texts))
     }, message = "the integration record and report could not be copied into the project")
     # An earlier model's table of stand-in names would describe a model.hdf5 that is no longer there.
-    if (is.null(value$stand_in_names)) unlink(file.path(directory, "model_names.tsv"))
+    if (is.null(value$stand_in_names)) unlink(path.expand(as.character(file.path(directory, "model_names.tsv"))), expand = FALSE)
     list(directory = directory, files = file.path(directory, out$files), methods = out$methods)
 }
 

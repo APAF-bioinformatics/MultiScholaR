@@ -1344,7 +1344,7 @@ ruvFactorsDesignFileName <- function(assay = NULL) {
 #' @noRd
 writeRuvFactorsDesignFigure <- function(d6, texts, path) {
     if (!identical(d6$status, "ok")) {
-        unlink(path)
+        unlink(path.expand(path), expand = FALSE)
         return(NULL)
     }
     size <- ruvFactorsDesignSize(d6)

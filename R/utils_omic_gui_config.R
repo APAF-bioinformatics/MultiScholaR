@@ -287,6 +287,7 @@ omicGuiConfigSchema <- function() {
         # `export`: the per-omic values (D7, P-18), and the core's collector and saver.
         norm_export = c(prefix = "chr1", counts_field = "chr1", samples = "chr1", progress = "named_list",
             summary_time = "chr1", collect = "ref", save = "ref"),
+        norm_export_own = c(handler = "ref", restore = "ref"),
         # KIT-105 W5 (D7): the export's progress display: the gathering step's text, the closing step's text (none
         # when empty) and whether the saver steps the display through its files.
         norm_export_progress = c(gather = "chr1", complete = "chr0", steps = "lgl1"),
@@ -349,6 +350,7 @@ omicGuiConfigSchema <- function() {
         da_run = c(managed = "ref", in_process = "ref"),
         da_source = c(class = "chr1", no_data = "chr1"),
         da_session_load = c(file = "chr1", assay_rule = "chr1", assay_message = "chr1"),
+        da_session_load_own = c(handler = "ref", register = "ref", chooser = "chr1", help = "chr1"),
         da_plugins = c("init", "load", "run", "archive"),
         # KIT-107 W1 (design 4.9, D1, D9): the enrichment tab, checked when the omic has the group. The function
         # function groups `organism`, `annotation` and `kernel` (the core's, wired at the W2 merge) are required since
@@ -651,7 +653,10 @@ validateOmicGuiNorm <- function(norm, schema) {
         checkOmicGuiChoice(norm$skip_correlation_flags, "norm$skip_correlation_flags", c("before_commit", "after_commit"))
         checkOmicGuiFields(norm$final_pca, schema$norm_final_pca, "norm$final_pca")
     }
-    if (framed && "export" %in% panels) {
+    if (framed && "export" %in% panels && is.list(norm$export) && is.function(norm$export$handler)) {
+        # VAL-1254: an omic with its own export (trx) names only its two functions.
+        checkOmicGuiFields(norm$export, schema$norm_export_own, "norm$export")
+    } else if (framed && "export" %in% panels) {
         checkOmicGuiFields(norm$export, schema$norm_export, "norm$export")
         checkOmicGuiChoice(norm$export$samples, "norm$export$samples", c("design", "columns"))
         checkOmicGuiFields(norm$export$progress, schema$norm_export_progress, "norm$export$progress")
@@ -847,7 +852,11 @@ validateOmicGuiDa <- function(da, schema) {
     if (!all(plugins %in% schema$da_plugins)) {
         omicGuiConfigAbort("da$plugins", sprintf("must name only the plugins %s", paste(schema$da_plugins, collapse = ", ")))
     }
-    if ("load_session" %in% names(da$testids) && !"load" %in% plugins) {
+    if ("load_session" %in% names(da$testids) && !"load" %in% plugins && is.list(da$session_load) &&
+        is.function(da$session_load$handler)) {
+        # VAL-1254: an omic with its own load (trx) names its functions, the chooser and the button's help.
+        checkOmicGuiFields(da$session_load, schema$da_session_load_own, "da$session_load")
+    } else if ("load_session" %in% names(da$testids) && !"load" %in% plugins) {
         checkOmicGuiFields(da, c(session_load = "named_list"), "da")
         checkOmicGuiFields(da$session_load, schema$da_session_load, "da$session_load")
         checkOmicGuiFields(da$session_load, c(assay_omic_type = "chr1", assay_check_first = "lgl1"), "da$session_load",
@@ -2135,6 +2144,7 @@ omicGuiRuvRecordTexts <- function() {
         k_estimate = "Estimated number of factors",
         # %s: the estimated number, its random seed and its permutations
         k_estimate_value = "%s (random seed %s, %s permutations)",
+        k_estimate_value_uncounted = "%s (random seed %s, number of permutations not recorded)",
         controls = "Controls used (measured in every sample)",
         list = "Supplied control list",
         # %s: identifiers listed, found in the data, the list's sha256
@@ -3156,9 +3166,11 @@ omicGuiLipidDa <- function() {
         run_in_process = runLipidReferenceDaAnalysis,
         source = list(read_metadata = readLipidWorkflowMetadata, class = "LipidomicsAssayData",
             no_data = "No lipidomics data loaded. Please load a filtered session first."),
-        session_load = list(file = "lipid_filtered_session_data_latest.rds", assay_rule = "setequal",
+        session_load = list(file = "lipid_filtered_session_data_latest.rds", register = registerOmicsDaSessionChooser,
+            chooser = "omicsDaSessionChooser", assay_rule = "setequal",
             assay_omic_type = "lipidomics",
             assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
+            # Checked before the session is adopted, as metab's: a refused file leaves the open analysis as it was.
             assay_check_first = TRUE),
         preflight_first = FALSE,
         download = "lipidomics_da_results_"))
@@ -3181,7 +3193,7 @@ omicGuiLipidDa <- function() {
 #' @noRd
 omicGuiLipidNorm <- function() {
     omicGuiFeatureNorm("lipid", "Lipids",
-        export = list(prefix = "lipid_", counts_field = "lipid_counts", samples = "design",
+        export = list(restore = restoreOmicsNormTabState, prefix = "lipid_", counts_field = "lipid_counts", samples = "design",
             progress = list(gather = "Gathering data and publishing outputs...", complete = "Export complete", steps = FALSE),
             summary_time = "session"),
         itsd_table = function(assay_data, id_col, annotation_cols, ...) {
@@ -3375,7 +3387,8 @@ omicGuiMetabDa <- function() {
         run_in_process = runMetabReferenceDaAnalysis,
         source = list(read_metadata = readMetabWorkflowMetadata, class = "MetaboliteAssayData",
             no_data = "No metabolomics data loaded. Please load a filtered session first."),
-        session_load = list(file = "metab_filtered_session_data_latest.rds", assay_rule = "identical",
+        session_load = list(file = "metab_filtered_session_data_latest.rds", register = registerOmicsDaSessionChooser,
+            chooser = "omicsDaSessionChooser", assay_rule = "identical",
             assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
             # KIT-106 W2 (D7, from W1's captures): the assays are checked before the session is adopted (lipid too).
             assay_check_first = TRUE),
@@ -3410,7 +3423,7 @@ omicGuiMetabDa <- function() {
 #' @noRd
 omicGuiMetabNorm <- function() {
     omicGuiFeatureNorm("metab", "Metabolites",
-        export = list(prefix = "metab_", counts_field = "metabolite_counts", samples = "design",
+        export = list(restore = restoreOmicsNormTabState, prefix = "metab_", counts_field = "metabolite_counts", samples = "design",
             progress = list(gather = "Gathering data...", complete = character(0), steps = TRUE), summary_time = "written"),
         itsd_table = function(assay_data, id_col, annotation_cols, ...) {
             buildItsdSelectionTable(assay_data = assay_data, metabolite_id_col = id_col, annotation_cols = annotation_cols, ...)
@@ -3638,14 +3651,19 @@ omicGuiTrxRuviiiExportStep <- function() {
 omicGuiTrxDa <- function() {
     list(module_id = "de", status_key = "differential_analysis", ruv_omic = "transcriptomics",
         test_choice = TRUE, # KIT-407 (VAL-925): the selector of the test beside the default
-        testids = c(run = "trx-da-run", download = "trx-da-download", results_tabs = "trx-da-results-tabs"),
+        testids = c(load_session = "trx-da-load-session", run = "trx-da-run", download = "trx-da-download",
+            results_tabs = "trx-da-results-tabs"),
+        # VAL-1254 (P-1): the session load of the other omics; the file is the native session archive.
+        session_load = list(handler = loadTrxDaSession, register = registerTrxDaSessionChooser,
+            chooser = "trxDaSessionChooser",
+            help = "Only needed to continue an analysis you saved earlier."),
         model = list(editable = FALSE, heading = "Model", output = "formula_display",
             # KIT-407: the first help sentence names the chosen test (DRAFT WORDING FOR THE OWNER).
             help = c("Each gene's counts are compared between your groups with the test you choose (the app pre-selects one for your design and says why), and the",
                 "false discovery rate is adjusted by the Benjamini-Hochberg method. The model has one average per group, plus the",
                 "unwanted factors from the normalisation when it added them, and the batch when your design adjusts for one.",
                 "No test is applied to the size of the fold change."),
-            formula = trxRealisedFormula, text = trxDaModelText),
+            formula = trxRealisedFormula, fitted = trxDaFittedFormula, text = trxDaModelText),
         threshold = list(label = "FDR (BH) threshold:", value = 0.05, min = 0.001, max = 0.2, step = 0.005),
         lfc = list(label = "Fold-change line (display only; no test):", value = 0, min = 0, max = 2, step = 0.1,
             tested = FALSE),
@@ -3687,7 +3705,9 @@ omicGuiTrxNorm <- function() {
             ruv_grid = list(modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual"),
                 default = "automatic", percentage_min = 5, percentage_max = 30, percentage_step = 5, k_penalty_weight = 0.05,
                 percentage = 10, k = 2),
-            actions = list()),
+            actions = list(),
+            # VAL-1254 (P-1): the session export of the other omics, at the same place.
+            export = list(button = "export_session", label = "Export Normalized Data")),
         plot_tabs = c("ruv", "pca", "rle", "log"),
         stage_labels = c("Raw logCPM", "TMM logCPM", "RUVs-corrected logCPM (display only)"), assay_slots = 1L,
         ruv_heading = "RUVs Control Selection (canonical correlation)",
@@ -3701,10 +3721,12 @@ omicGuiTrxNorm <- function() {
         run = list(managed = runTrxNormManaged, in_process = runTrxNormInProcess, settings = trxNormGridParameters,
             handler = runTrxNormalisation),
         reset = resetTrxNormalisation,
+        export = list(handler = exportTrxNormSession, restore = restoreTrxNormTabState),
         pre_qc_on_entry = FALSE,
         assay_names = "counts", image_stem = "trx", stage_prefixes = c(pre_norm = "raw", post_norm = "tmm", ruv_corrected = "ruvs"),
         output_assay_slots = 2L,
-        testids = c(ruv_mode = "trx-norm-ruv-mode", run = "trx-norm-run", reset = "trx-norm-reset"),
+        testids = c(ruv_mode = "trx-norm-ruv-mode", run = "trx-norm-run", reset = "trx-norm-reset",
+            export = "trx-norm-export-session"),
         ruv_design = omicGuiRuvDesign("trx", list(genes = omicGuiRuvTableTrx()), omic = "transcriptomics",
             hidden_tier_labels = "recommended"))
 }
@@ -3793,6 +3815,10 @@ omicGuiTrxDesign <- function() {
             function(...) invisible(NULL), preflight = TRUE, class = "TranscriptomicsAssayData",
             record_design_file = TRUE, check_files_first = TRUE, preflight_contrasts = FALSE)))
     design$testids <- character()
+    # G1-05 (S-7): the model is fixed and shown read-only (DRAFT wording for the owner).
+    design$fixed_model_text <- paste("In transcriptomics the model is set for you: one average per group, plus the",
+        "unwanted-variation factors, the batch, or both, if you choose them on the Normalization tab. The Differential",
+        "Expression tab shows the exact model.")
     # KIT-401 (DRAFT): the Technical Replicates tab's paragraph; transcriptomics only (an optional key).
     design$tech_rep_note <- paste("RNA-seq has two kinds of technical replicate.",
         "(1) The same library sequenced on more than one lane or run: mark these here; their counts are added together",

@@ -46,7 +46,9 @@ creates a repository named after the Project ID in the GitHub organisation \code
 (the \code{private} argument is ignored): visible to the organisation's owners and to the members its settings
 allow. It pushes one commit to its \code{main} branch holding the R Markdown file (as
 \verb{scripts/proteomics/<project id>.Rmd}), the \code{.Rproj} file and every file of \code{source_dir} except
-names ending in \code{DIA_workflow.Rmd} or \code{data_cln.tab}. In the application \code{source_dir} is
+names ending in \code{DIA_workflow.Rmd} or \code{data_cln.tab} (at any depth) and the folders the application sets earlier
+files aside in (\verb{design-kept-*}, \verb{design-write-*}, \verb{earlier_design_*}, \verb{replaced_by_session_load*}). In the
+application \code{source_dir} is
 \verb{scripts/<omic>/}, which holds the design and contrast tables, \code{study_parameters.txt},
 \code{analysis_record.json} and any exported session state; for lipidomics, metabolomics and transcriptomics
 \verb{import_sources/} (exact copies of the input files) and the imported tables; for proteomics the session

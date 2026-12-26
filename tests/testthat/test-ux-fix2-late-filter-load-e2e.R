@@ -1,0 +1,124 @@
+library(testthat)
+
+# The app: a proteomics session is loaded in a reopened project, the differential analysis run and the summary written,
+# and the Q-value filter is then applied late. The later steps are to do again, the Summary shows no report link and no
+# copy status, and Undo gives back the loaded session's imported table.
+
+.uxlf_journey <- function(lane_id) {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[[lane_id]]
+  case_id <- paste0("E2E-LATE-", lane_id)
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  paths <- e2e_proteomics_project_paths(root, case_id)
+  base <- e2e_project_base_dir(root, case_id)
+  limpa <- identical(lane_id, "prot_dia_limpa")
+  da <- function(input) e2e_input_id("proteomics", "da", input)
+  qc <- function(input) e2e_input_id("proteomics", "qc", input)
+  summary_id <- function(id) jsonlite::toJSON(e2e_input_id("proteomics", "summary", id), auto_unbox = TRUE)
+  start <- function(reopen = FALSE) {
+    driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 60000L, load_timeout = 180000L)
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    if (reopen) e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    driver
+  }
+  shown <- function(driver) driver$get_js(sprintf(paste("({ready: String(window.Shiny.shinyapp.$values[%s]),",
+    "status: (document.getElementById(%s) || {textContent: ''}).textContent.trim()})"), summary_id("report_ready"),
+    summary_id("copy_status")))
+  marks <- function(driver, expected) {
+    for (step in names(expected)) e2e_wait_for_step_status(driver, "proteomics", step, expected[[step]], timeout = 120000L)
+  }
+
+  first <- start()
+  tryCatch(e2e_with_failure_artifacts(first, case_id, {
+    e2e_assert_project_dirs_exist(paths)
+    guiEntryInstallUniprotCache(paths)
+    e2e_upload_lane_inputs(first, lane)
+    if (limpa) e2e_set_input_and_idle(first, e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+    e2e_click_process_import(first, "proteomics")
+    e2e_wait_for_step_status(first, "proteomics", "setup_import", "complete", timeout = 120000L)
+    e2e_complete_prot_design_from_manifest(first, lane, timeout = 120000L)
+    e2e_wait_for_step_status(first, "proteomics", "design_matrix", "complete", timeout = 120000L)
+    if (limpa) {
+      e2e_run_prot_dia_limpa_qc(first, timeout = 180000L)
+      e2e_wait_for_r6_state(first, "proteomics", "peptide_count_filtered", timeout = 60000L)
+      e2e_run_prot_dia_limpa_normalization_export(first, timeout = 900000L)
+    } else {
+      e2e_run_prot_dia_qc(first, timeout = 180000L)
+      e2e_wait_for_step_status(first, "proteomics", "quality_control", "complete", timeout = 180000L)
+      e2e_run_prot_normalization_export(first, timeout = 900000L)
+    }
+    e2e_wait_for_step_status(first, "proteomics", "normalization", "complete", timeout = 900000L)
+    e2e_wait_for_idle(first, timeout = 600000L)
+  }), finally = e2e_stop_driver(first))
+
+  second <- start(reopen = TRUE)
+  on.exit(e2e_stop_driver(second), add = TRUE)
+  e2e_with_failure_artifacts(second, paste0(case_id, "-reopened"), {
+    guiEntryInstallUniprotCache(paths)
+    e2e_switch_workflow_tab(second, "proteomics", "differential_expression")
+    e2e_wait_for_selector(second, "prot-tab-da", timeout = 240000L)
+    e2e_click_da_load_session(second, "proteomics")
+    until <- Sys.time() + 600
+    loaded <- FALSE
+    while (!loaded && Sys.time() < until) {
+      Sys.sleep(3)
+      for (button in c("confirm_load_session", "confirm_replace_session")) second$get_js(sprintf(
+        "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
+      loaded <- isTRUE(second$get_js(paste("Array.from(document.querySelectorAll('.shiny-notification')).some(",
+        "function(n){return (n.textContent||'').indexOf(\"Next: press 'Run DA Analysis'.\")!==-1;})")))
+    }
+    expect_true(loaded)
+    e2e_wait_for_idle(second, timeout = 600000L)
+    e2e_click_da_run(second, "proteomics")
+    e2e_click_optional_input_id(second, da("acknowledge_qvalue_warning"), timeout = 240000L)
+    e2e_wait_for_step_status(second, "proteomics", "differential_expression", "complete", timeout = 600000L)
+    e2e_wait_for_idle(second, timeout = 600000L)
+    e2e_run_prot_summary_report(second, lane = lane, project_base_dir = base, experiment_label = case_id,
+      case_id = paste0(case_id, "-report"), description = "late filter after a load", timeout = 600000L)
+    e2e_click_summary_action(second, "proteomics", "copy_publication")
+    e2e_wait_for_idle(second, timeout = 600000L)
+    e2e_click_summary_action(second, "proteomics", "generate_report")
+    e2e_wait_for_idle(second, timeout = 600000L)
+    before <- shown(second)
+    message(sprintf("%s before the late filter: ready=%s status=[%s]", case_id, before$ready, before$status))
+    expect_identical(tolower(before$ready), "true")
+    expect_true(nzchar(before$status))
+
+    e2e_switch_workflow_tab(second, "proteomics", "quality_control")
+    e2e_wait_for_selector(second, "prot-tab-qc", timeout = 240000L)
+    e2e_set_input_and_idle(second, qc("qc_tabs_lfq"), "Peptide QC", timeout = 240000L)
+    e2e_set_input_and_idle(second, qc("peptide_qc-peptide_filter_tabs"), "Q-Value Filter", timeout = 240000L)
+    e2e_click_input_id(second, qc("peptide_qc-qvalue_filter-apply_qvalue_filter"), timeout = 240000L)
+    e2e_wait_for_r6_state(second, "proteomics", "qvalue_filtered", timeout = 600000L)
+    e2e_wait_for_idle(second, timeout = 600000L)
+    later <- c(quality_control = "pending", normalization = "disabled", differential_expression = "disabled",
+      session_summary = "disabled")
+    marks(second, later)
+    after <- shown(second)
+    message(sprintf("%s after the late filter: ready=%s status=[%s]", case_id, after$ready, after$status))
+    expect_false(identical(tolower(after$ready), "true"))
+    expect_identical(after$status, "")
+
+    e2e_click_input_id(second, qc("peptide_qc-qvalue_filter-revert_qvalue"), timeout = 240000L)
+    Sys.sleep(3)
+    second$get_js(paste0("(function(){var b=document.querySelector('[id$=\"revert_qvalue_confirm\"]');",
+      " if (b) b.click(); return !!b;})()"))
+    e2e_wait_for_r6_state(second, "proteomics", "raw_data_s4", timeout = 600000L)
+    e2e_wait_for_idle(second, timeout = 600000L)
+    marks(second, later)
+    undone <- shown(second)
+    expect_false(identical(tolower(undone$ready), "true"))
+    expect_identical(undone$status, "")
+    said <- as.character(second$get_js(
+      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"))
+    message(sprintf("%s after Undo: %s", case_id, substr(said, 1L, 600L)))
+    e2e_assert_no_error_notifications(second)
+  })
+}
+
+test_that("E2E-LATE DIA: a Q-value filter applied late after a session load", { .uxlf_journey("prot_dia") })
+test_that("E2E-LATE DIA with limpa: a Q-value filter applied late after a session load", { .uxlf_journey("prot_dia_limpa") })

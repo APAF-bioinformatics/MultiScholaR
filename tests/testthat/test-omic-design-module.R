@@ -32,7 +32,10 @@ omicDesignCaptureEvents <- function(env = parent.frame()) {
     seen
 }
 
+# 2026-12-25 (UX audit, lane design; G1-05, G1-38, G3-05, G3-07): the builder pages' texts changed; lipid_frame,
+# trx_frame, builder, trx_builder, metab_frame, metab_builder and reset_modal re-frozen once.
 omicDesignFrozen <- list(
+    # The .rds note and the import note share one alert block: the three frame digests re-frozen from the runner.
     # KIT-389 (DRAFT line in the control-features box): lipid_frame, trx_frame and metab_frame re-frozen once; digests
     # from run-tests 49196506392. Were e41600576bb8..., bae8af3836a4... and ffd6a7c2a2bf...
     lipid_frame = "7dff0c49d2b4c1c7ed486f7b28709ea54421b922b809daa2e2282bcb1867de47",
@@ -55,7 +58,7 @@ omicDesignFrozen <- list(
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
         "builder-removed_samples_display", "builder-replicate_inputs", "builder-residual_df_line", "builder-sample_role_summary", "builder-session_info", "builder-tech_rep_summary",
         "contrasts_preview", "data_available", "design_matrix_exists", "design_matrix_preview", "import_dir_path",
-        "ruv_control_list_count"),
+        "rds_loaded", "ruv_control_list_count"),
     # KIT-103 W5: the metab design files at de2d891c.
     metab_frame = "3d64f7fd722bd32f11af8b8315e706dd0a322fd48f0e52e5efee3b7af1205428",
     metab_builder = "fbcc96f735ab80c551478debbcd108d8bc48b2158033428191bd62c2e1d69a65",
@@ -83,14 +86,15 @@ test_that("W4 the shared frame, builder, import modal and reset modal render tod
     trx_builder <- as.character(htmltools::renderTags(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics")))$html)
     expect_identical(omicDesignUiDigest(mod_omic_design_builder_ui("builder", omicGuiConfig("transcriptomics"))),
         omicDesignFrozen$trx_builder)
-    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 1L)
+    # Twice: the multi-assay note and the fixed model's sentence (G1-05).
+    expect_identical(lengths(regmatches(trx_builder, gregexpr("[Tt]ranscriptomics", trx_builder))), 2L)
     ns <- shiny::NS("design")
     config <- omicGuiConfig("lipidomics")
     expect_identical(omicDesignUiDigest(buildOmicsDesignImportModal(ns, config, testMode = TRUE)),
         omicDesignFrozen$modal_test)
     expect_identical(omicDesignUiDigest(buildOmicsDesignImportModal(ns, config, testMode = FALSE)),
         omicDesignFrozen$modal_app)
-    expect_identical(omicDesignUiDigest(omicsDesignResetModal("all", shiny::NS("design-builder"))),
+    expect_identical(omicDesignUiDigest(protDesignResetModal("all", shiny::NS("design-builder"))),
         omicDesignFrozen$reset_modal)
 })
 
@@ -172,8 +176,10 @@ test_that("W4 the builder's texts, refusal and save are today's (lipid)", {
         expect_identical(result$design_matrix$Run, c("KO_1", "KO_2", "WT_1", "WT_2"))
         expect_identical(result$contrasts_tbl$full_format, "KO_vs_WT=groupKO-groupWT")
     })
-    expect_identical(seen$events, c("note[warning|5|]: No samples have been assigned to groups.",
-        "note[message|5|]: Design saved successfully!"))
+    # G3-03: a refusal says the design was not saved; "saved" is said once, by the commit.
+    # The refusal stays until Save Design is pressed again.
+    expect_identical(seen$events, c(paste0("note[warning|NULL|design_save_refused]: The design was not saved. ",
+        "No samples have been assigned to groups."), "remove_note: design_save_refused"))
 })
 
 test_that("W4 the commit's GUI side is today's under the lipid configuration: success and the two refusals", {
@@ -189,7 +195,8 @@ test_that("W4 the commit's GUI side is today's under the lipid configuration: su
         results = fixture$payload, workflowData = workflow, experimentPaths = fixture$paths,
         qcTrigger = function(value) qc <<- value, config = config))
     expect_identical(seen$events, c("modal", "remove_modal",
-        "note[message|5|]: Design matrix and contrasts saved successfully!"))
+        paste0("note[message|15|]: ", omicsDesignSavedMessage(fixture$payload$design_matrix,
+            fixture$payload$contrasts_tbl))))
     expect_true(qc)
     expect_identical(workflow$tab_status$design_matrix, "complete")
     expect_identical(setdiff(workflow$state_manager$getHistory(), "initial"), "lipid_raw_data_s4")
@@ -201,7 +208,7 @@ test_that("W4 the commit's GUI side is today's under the lipid configuration: su
         results = fixture$payload, workflowData = workflow,
         experimentPaths = list(source_dir = file.path(tempdir(), "kit103-absent")), qcTrigger = function(value) stop("no"),
         config = config))
-    expect_identical(seen$events, c("modal", "note[error|15|]: Could not find source directory to save files.",
+    expect_identical(seen$events, c("modal", "note[error|NULL|design_save_refused]: The design was not saved. Could not find source directory to save files.",
         "remove_modal"))
     expect_null(workflow$design_matrix)
     expect_identical(workflow$tab_status$design_matrix, "pending")
@@ -216,7 +223,7 @@ test_that("W4 the commit's GUI side is today's under the lipid configuration: su
         results = drifted, workflowData = workflow, experimentPaths = paths, qcTrigger = NULL, config = config))
     expect_length(seen$events, 3L)
     expect_identical(seen$events[c(1L, 3L)], c("modal", "remove_modal"))
-    expect_match(seen$events[[2L]], "^note\\[error\\|15\\|\\]: Invalid lipidomics design: Assay 'LCMS_Pos' ")
+    expect_match(seen$events[[2L]], "^note\\[error\\|NULL\\|design_save_refused\\]: The design was not saved[.] Invalid lipidomics design: Assay 'LCMS_Pos' ")
     expect_null(workflow$design_matrix)
     expect_length(list.files(paths$source_dir), 0L)
     expect_identical(workflow$state_manager$getHistory(), "initial")
@@ -233,11 +240,12 @@ test_that("W4 the shared commit: a failure after the bus write is today's text, 
     shiny::withReactiveDomain(shiny::MockShinySession$new(),
         runOmicsDesignCommit(payload, workflow, paths, function(value) qc <<- value, config))
     expect_identical(seen$events, c("modal", "remove_modal",
-        paste0("note[error|15|]: ", omicsDesignSaveFailureText())))
+        paste0("note[error|NULL|design_save_refused]: ", omicsDesignSaveFailureText())))
     expect_null(qc)
     expect_identical(workflow$tab_status$design_matrix, "pending")
-    # The bus was written before the failure, as today.
-    expect_identical(workflow$design_matrix, payload$design_matrix)
+    # A save that fails leaves the bus and the folder as before.
+    expect_null(workflow$design_matrix)
+    expect_length(list.files(paths$source_dir), 0L)
 })
 
 test_that("W4 the import plugin: test mode reads the typed path; the confirmation runs the shared import", {
@@ -271,6 +279,9 @@ test_that("W4 the shared import (MCI-019.4's path): the bus, the texts in order,
     shiny::withReactiveDomain(omicsOwnerSession(), runOmicsDesignImport(workflow, list(source_dir = import_root),
         import_root, function(value) qc <<- value, config))
     expect_identical(seen$events, c("remove_modal", "note[default|NULL|importing_design]: Importing design files...",
+        # this folder records no omic, so what could not be checked is said
+        paste("note[warning|30|]: This folder does not record whether it was saved from lipidomics or transcriptomics",
+            "data (an older folder), so this could not be checked. Make sure it is a lipidomics design."),
         "remove_note: importing_design",
         "note[message|5|]: Design imported successfully! Loaded 2 assays with 4 samples.",
         paste("note[message|15|]: This design does not record the order in which the groups were added. Plots and tables",
@@ -392,8 +403,10 @@ test_that("W5 the metab builder's texts, refusal, run order and save are today's
             c("Feature.Name", "Annotation", "KO_1", "KO_2", "WT_1", "WT_2"))
         expect_false(any(c("group_levels", "excluded_runs") %in% names(result)))
     })
-    expect_identical(seen$events, c("note[warning|5|]: No samples have been assigned to groups.",
-        "note[message|5|]: Design saved successfully!"))
+    # G3-03: a refusal says the design was not saved; "saved" is said once, by the commit.
+    # The refusal stays until Save Design is pressed again.
+    expect_identical(seen$events, c(paste0("note[warning|NULL|design_save_refused]: The design was not saved. ",
+        "No samples have been assigned to groups."), "remove_note: design_save_refused"))
 })
 
 test_that("W5 the metab import checks its files before closing the modal (P-11), as today", {
@@ -513,7 +526,7 @@ test_that("KIT-101 F-01: an invalid metab design notifies, closes the modal and 
   expect_identical(run$outcome, "returned")
   expect_identical(run$ui_calls, c("showModal", "showNotification", "removeModal"))
   expect_length(run$notifications, 1)
-  expect_match(run$notifications, "^Invalid metabolomics design: ")
+  expect_match(run$notifications, "^The design was not saved[.] Invalid metabolomics design: ")
   expect_null(run$workflow_data$design_matrix)
   expect_null(run$workflow_data$config_list)
   expect_length(list.files(source_dir), 0)
@@ -527,7 +540,7 @@ test_that("KIT-101 F-01: a missing metab source directory is reported before the
 
   expect_identical(run$outcome, "returned")
   expect_identical(run$ui_calls, c("showModal", "showNotification", "removeModal"))
-  expect_identical(run$notifications, "Could not find source directory to save files.")
+  expect_identical(run$notifications, "The design was not saved. Could not find source directory to save files.")
   expect_null(run$workflow_data$design_matrix)
   expect_null(run$workflow_data$config_list)
 })

@@ -11,7 +11,7 @@ test_that("a session file of another project, or of no recorded project outside 
     }
     other <- write(file.path(source_dir, "other.rds"), experiment_label = "trial B")
     expect_identical(sessionOriginQuestion(other, "open", source_dir), paste(
-        "This saved data comes from another project, 'trial B' (saved on 2026-12-20 14:05).",
+        "This saved data records the project name 'trial B' (saved on 2026-12-20 14:05).",
         "Loading it brings its data into the open project 'open'."))
     expect_null(sessionOriginQuestion(write(file.path(source_dir, "own.rds"), experiment_label = "open"), "open", source_dir))
     expect_null(sessionOriginQuestion(write(file.path(source_dir, "old.rds")), "open", source_dir))
@@ -31,10 +31,7 @@ test_that("a native archive's project is read from its manifest", {
     expect_identical(readSessionFileOrigin(archive), list(project = "trial B", saved = "2026-12-20 14:05"))
 })
 
-test_that("the replace question says that saved files stay only for the omics where loading leaves them", {
-    kept <- "Loading the saved data replaces the analysis that is open. Your differential results on this page will be cleared; the files already saved in the project folder stay."
-    expect_identical(daSessionReplaceText("lipidomics"), kept)
-    expect_identical(daSessionReplaceText("metabolomics"), kept)
-    expect_identical(daSessionReplaceText("transcriptomics"),
-        "Loading the saved data replaces the analysis that is open. Your differential results on this page will be cleared.")
+test_that("the replace question says that saved files stay, in every omic", {
+    expect_identical(daSessionReplaceText(), paste("Loading the saved data replaces the analysis that is open.",
+        "Your differential results on this page will be cleared; the files already saved in the project folder stay."))
 })

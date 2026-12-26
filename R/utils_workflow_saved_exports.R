@@ -138,17 +138,25 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
             list(features = n_features, samples = n_samples)
         }) |> purrr::set_names(names(assays))
     }
+    # What the run used; the tab's controls only where no run is recorded.
+    # A session loaded from an `.rds` and not normalised since: what that file recorded, "not recorded" where it holds
+    # nothing; the tab's controls show defaults then, which are not what was run.
+    from_rds <- isTRUE(normData$ruv_run_inputs$from_rds)
+    used <- function(name) normData$ruv_run_inputs[[name]] %||% if (from_rds) "not recorded" else input[[name]]
     session <- c(list(
         r6_current_state_name = current_state_name, current_s4_object = if (!managed) current_s4,
         contrasts_tbl = workflowData$contrasts_tbl, design_matrix = workflowData$design_matrix, config_list = workflowData$config_list,
-        itsd_selections = normData$itsd_selections, ruv_optimization_results = normData$ruv_optimization_results,
+        itsd_selections = if (from_rds) normData$rds_record$itsd_selections else normData$itsd_selections, ruv_optimization_results = normData$ruv_optimization_results,
         correlation_results = normData$correlation_results, assay_names = normData$assay_names,
         export_timestamp = exportTimestamp, omic_type = binding$omic_type, experiment_label = experimentLabel,
-        normalization_method = input$norm_method, ruv_mode = omicNormEffectiveRuvMode(omicNormRuvInput(input, workflowData), binding$omic_type), itsd_applied = input$apply_itsd,
-        itsd_aggregation = if (isTRUE(input$apply_itsd)) input$itsd_aggregation else NA,
+        normalization_method = used("norm_method"), ruv_mode = if (from_rds) normData$ruv_run_inputs$ruv_mode_recorded else
+            omicNormEffectiveRuvMode(omicNormRuvInput(input, workflowData), binding$omic_type), itsd_applied = used("apply_itsd"),
+        itsd_aggregation = if (isTRUE(used("apply_itsd"))) used("itsd_aggregation") else
+            if (identical(used("apply_itsd"), "not recorded")) "not recorded" else NA,
         # KIT-172: the offset the log step used (the record's; the tab no longer renders the field).
-        log_offset = omicNormRecordedLog2Offset(manager, binding$prefix) %||% input$log_offset %||% NA,
-        correlation_threshold = input$min_pearson_correlation_threshold, ruv_grouping_variable = input$ruv_grouping_variable,
+        log_offset = omicNormRecordedLog2Offset(manager, binding$prefix) %||%
+            if (from_rds) used("log_offset") else input$log_offset %||% NA,
+        correlation_threshold = used("min_pearson_correlation_threshold"), ruv_grouping_variable = used("ruv_grouping_variable"),
         feature_counts = feature_counts),
         stats::setNames(list(workflowData[[export$counts_field]]), export$counts_field),
         list(qc_params = workflowData$qc_params, normalization_complete = normData$normalization_complete,
@@ -165,10 +173,14 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
     # KIT-312 (ticket 3.3, audit I-03): the design tab's supplied RUV control list is saved with the session (only when
     # there is one, so a session without a list is the list it was).
     if (length(workflowData$ruv_control_list)) session$ruv_control_list <- workflowData$ruv_control_list
+    # Which imported sample each name of the exported design is: only the session's own record is true for its design.
+    if (!is.null(workflowData$design_renames)) session$design_renames <- workflowData$design_renames
     # KIT-326: the k a RUV-III run with a declared design removed, per assay (that run leaves `ruv_optimization_results` empty, so
     # the export summary read "RUV skipped or not applied" after a correction). Only when there is one.
-    applied <- Filter(function(assay) isTRUE(assay$applied), normData$ruv_design_result$assays)
-    if (length(applied)) session$ruv_design_applied <- lapply(applied, function(assay) list(k = assay$k))
+    applied <- lapply(Filter(function(assay) isTRUE(assay$applied), normData$ruv_design_result$assays),
+        function(assay) list(k = assay$k))
+    if (from_rds && !length(applied)) applied <- normData$rds_record$ruv_design_applied
+    if (length(applied)) session$ruv_design_applied <- applied
     session
 }
 
@@ -196,6 +208,7 @@ omicsItsdOutcomeOfState <- function(object) {
 #' @noRd
 omicsItsdSummaryText <- function(sessionData) {
     outcome <- sessionData$itsd_outcome_per_assay
+    if (identical(sessionData$itsd_applied, "not recorded")) return("not recorded")
     if (!isTRUE(sessionData$itsd_applied) || is.null(outcome)) return(ifelse(isTRUE(sessionData$itsd_applied), "Yes", "No"))
     reasons <- c(no_standard_matched = "no internal standard matched", no_pattern_column = "no annotation column to search",
         no_standard_selected = "no internal standard selected", no_import_pattern = "the import gave no pattern")
@@ -225,7 +238,8 @@ omicsRuvSessionSummaryLines <- function(sessionData) {
                 as.integer(sessionData$ruv_design_applied[[assay_name]]$k)))
         }
     }
-    if (lines == "") "\n  (RUV skipped or not applied)" else lines
+    if (lines != "") return(lines)
+    if (identical(sessionData$ruv_mode, "not recorded")) "\n  (not recorded)" else "\n  (RUV skipped or not applied)"
 }
 
 #' The normalisation export's files under the owner's publication request (KIT-105 W2, from `saveLipidNormExportArtifacts`
@@ -419,7 +433,7 @@ publishWorkflowActionOutputs <- function(manager, reference, label, destinations
     writeWorkflowExportJournal(paths, journal)
     staged_root <- file.path(paths$request_dir, staging$staged)
     # Until an inventory is journaled, staged files belong to no accepted attempt.
-    if (is.null(journal$files)) unlink(staged_root, recursive = TRUE)
+    if (is.null(journal$files)) unlink(path.expand(staged_root), recursive = TRUE, expand = FALSE)
     staged <- stats::setNames(lapply(names(destinations), function(role) {
         checkSavedEntityString(role, "output role")
         path <- file.path(staged_root, role)
@@ -795,7 +809,7 @@ withWorkflowShortFigureFolder <- function(target, produce,
     message = "the worker's publication files could not be copied into its request folder", folders = character()) {
     scratch <- tempfile("wfx-", tmpdir = workflowShortScratchRoot())
     dir.create(scratch)
-    on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(scratch)), recursive = TRUE, expand = FALSE), add = TRUE)
     value <- produce(scratch)
     for (role in intersect(names(folders), list.files(scratch, all.files = TRUE, no.. = TRUE))) {
         if (!file.rename(file.path(scratch, role), file.path(scratch, folders[[role]])))
@@ -884,7 +898,7 @@ writeWorkflowExportJournal <- function(paths, journal) {
     temporary <- tempfile("journal-", tmpdir = paths$request_dir)
     tryCatch(jsonlite::write_json(journal, temporary, auto_unbox = TRUE, pretty = TRUE, null = "null"),
         error = function(error) {
-            unlink(temporary)
+            unlink(path.expand(temporary), expand = FALSE)
             stop(error)
         })
     syncWorkflowExportPaths(temporary, paths$root)
@@ -1113,7 +1127,7 @@ publishWorkflowLegacyExport <- function(paths, boundaryFn = workflowExportBounda
     temporary <- tempfile(".export-complete-", tmpdir = paths$root)
     tryCatch(jsonlite::write_json(journal, temporary, auto_unbox = TRUE, pretty = TRUE, null = "null"),
         error = function(error) {
-            unlink(temporary)
+            unlink(path.expand(temporary), expand = FALSE)
             stop(error)
         })
     syncWorkflowExportPaths(temporary, paths$root)
@@ -1283,7 +1297,7 @@ publishDIAQvalueOutput <- function(manager, result, arguments, render_fn) {
         # a warning only on a path longer than 259 characters.
         scratch <- tempfile("qvalue-")
         dir.create(scratch)
-        on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
+        on.exit(unlink(path.expand(as.character(scratch)), recursive = TRUE, expand = FALSE), add = TRUE)
         arguments$project_dirs[[key]]$time_dir <- scratch
         # The renderer accumulates its filtering_progress on the owner the caller named (the
         # proteomics bus, or the session default); a failed render restores what the owner held.

@@ -82,7 +82,9 @@ omicsSessionOpen <- function(case, workflow, da, session_file, session) {
       dir.create(directory)
       file.copy(session_file, file.path(directory, config$da$session_load$file))
     }
-    result <- loadWorkflowOmicsDaSession(config$binding$binding, workflow, da, list(source_dir = directory), config$da$session_load)
+    # Work that was not exported is asked about (test-ux-fix2-session-h2.R); here the answer is yes.
+    result <- loadWorkflowOmicsDaSession(config$binding$binding, workflow, da, list(source_dir = directory), config$da$session_load,
+        replace = TRUE)
     result$errorMessage <- result$message
     result
   })
@@ -273,7 +275,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     saveRDS(omicsSessionLegacyList(case, object = case$other), wrong)
     refused <- omicsSessionOpen(case, workflow, new.env(parent = emptyenv()), wrong, session)
     expect_identical(refused$status, "error")
-    expect_match(refused$errorMessage, "session holds a", fixed = TRUE)
+    expect_match(refused$errorMessage, paste("does not hold a", omic, "analysis"), fixed = TRUE)
     expect_identical(workflow$state_manager, adopted)
     # KIT-072: a manager that is not an owner is refused by name.
     double <- list2env(list(state_manager = list(saveState = function(...) NULL)))
@@ -321,7 +323,9 @@ for (omic in c("lipidomics", "metabolomics")) {
 
   test_that(sprintf("G2-06: with results on the %s page the load is asked about, not done", omic), {
     calls <- new.env(); calls$loaded <- 0L; calls$modal <- character()
-    testthat::local_mocked_bindings(loadOmicDaSession = function(...) {
+    testthat::local_mocked_bindings(loadOmicDaSession = function(..., ask = NULL) {
+      # The load asks through `ask` once it may go ahead.
+      if (!is.null(ask) && ask()) return(list(status = "asked"))
       calls$loaded <- calls$loaded + 1L
       list(status = "success")
     })

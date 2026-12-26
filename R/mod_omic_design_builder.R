@@ -47,13 +47,12 @@ mod_omic_design_builder_ui <- function(id, config) {
         shiny::p(integrationGuiTexts()[["design_pairing_note"]]),
         shiny::fluidRow(
             shiny::column(4,
-                shiny::wellPanel(omicsDesignBuilderTabs(ns, design$tech_rep_note)),
+                shiny::wellPanel(omicsDesignBuilderTabs(ns, design$tech_rep_note, design$fixed_model_text)),
                 shiny::wellPanel(
                     shiny::h4("Information & Assignments"),
                     shiny::helpText(shiny::HTML(design$multi_assay_note)),
                     shiny::hr(),
-                    shiny::helpText(shiny::HTML("<b>Factors:</b> Experimental variables distinguishing your samples ",
-                        "(e.g., Treatment, Timepoint, Genotype).")),
+                    omicsDesignGroupsHelp("samples"),
                     shiny::helpText(shiny::HTML(
                         "<b>Technical Replicates:</b> Repeated measurements of the same biological sample.")),
                     shiny::helpText(shiny::HTML(
@@ -82,12 +81,49 @@ omicsDesignBatchControls <- function(ns) {
         shiny::textInput(ns("batch_value"), "Batch, plate or plex (optional):"),
         shiny::helpText("Give the selected samples the batch, plate or plex they were run in. Either every sample has one",
             "or none does. Assign with the box empty to remove it from the selected samples."),
+        shiny::helpText("To adjust the test for it, choose 'Use the batch you entered in the model' on the",
+            "Normalization tab."),
         shiny::actionButton(ns("assign_batch"), "Assign batch"))
+}
+
+#' G3-05: the texts both builder pages show (the shared builder and the proteomics builder).
+#' @noRd
+omicsDesignRenameHelp <- function() {
+    shiny::helpText(shiny::HTML(
+        "Select how to shorten the selected sample names using underscores as delimiters.",
+        "<br><b>Keep Text BEFORE First Underscore:</b> Retains only the part before the very first '_'. Example: 'SampleA_T1_Rep1' &rarr; 'SampleA'.",
+        "<br><b>Keep Text AFTER Last Underscore:</b> Retains only the part after the very last '_'. Example: 'SampleA_T1_Rep1' &rarr; 'Rep1'.",
+        "<br><b>Extract by Position:</b> Names are split at each underscore into parts ",
+        "1, 2, 3 and so on; the new name keeps the parts from 'First part to keep' to ",
+        "'Last part to keep'.",
+        "<br>Example: 'SampleA_T1_Rep1' with first part 2 and last part 3 &rarr; 'T1_Rep1'; ",
+        "with first part 2 and last part 2 &rarr; 'T1'.",
+        "<br>Each sample needs its own name: a rename that gives two samples the same ",
+        "name is refused."))
+}
+
+#' @param noun What the omic's page calls a sample ("runs" for proteomics).
+#' @noRd
+omicsDesignGroupsHelp <- function(noun) {
+    shiny::helpText(shiny::HTML(sprintf(paste0(
+        "<b>Groups:</b> A group is a set of %1$s treated alike in the analysis, for ",
+        "example KO and WT. In the 'Factors' tab, type each label your samples can have ",
+        "(for example KO and WT). For a design with two kinds of condition (for example ",
+        "genotype and treatment), add the labels of both (KO, WT, Treated, Untreated). ",
+        "Then, in the 'Assign Metadata' tab, select %1$s and choose their labels in ",
+        "Factor 1, Factor 2 and Factor 3 (up to three). The group is the chosen labels ",
+        "joined by '_', for example KO_Treated. %2$s left without a group cannot be saved."),
+        noun, paste0(toupper(substr(noun, 1L, 1L)), substring(noun, 2L)))))
+}
+
+#' @noRd
+omicsDesignFormulaHelp <- function() {
+    shiny::helpText("Default: '~ 0 + group' gives each group its own average, so any two groups can be compared. A comparison is written as one group minus another, for example groupA - groupB.")
 }
 
 #' The builder's tabset (`main_tabs`).
 #' @noRd
-omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL) {
+omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL, fixed_model_text = NULL) {
     shiny::tabsetPanel(id = ns("main_tabs"),
         shiny::tabPanel("Rename Samples",
             shiny::h4("Individual Rename"),
@@ -102,21 +138,19 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL) {
                 "Keep Text BEFORE First Underscore" = "before_underscore",
                 "Keep Text AFTER Last Underscore" = "after_underscore",
                 "Extract by Position" = "range")),
-            shiny::helpText(shiny::HTML(
-                "Select how to shorten the selected sample names using underscores as delimiters.",
-                "<br><b>Keep Text BEFORE First Underscore:</b> Retains only the part before the very first '_'. Example: 'SampleA_T1_Rep1' &rarr; 'SampleA'.",
-                "<br><b>Keep Text AFTER Last Underscore:</b> Retains only the part after the very last '_'. Example: 'SampleA_T1_Rep1' &rarr; 'Rep1'.",
-                "<br><b>Extract by Underscore Position:</b> Keeps text segments based on underscore indices (1-based).")),
+            omicsDesignRenameHelp(),
             shiny::conditionalPanel(condition = paste0("input['", ns("transform_mode"), "'] == 'range'"),
-                shiny::numericInput(ns("range_start"), "Start Underscore Index:", 1, min = 1),
-                shiny::numericInput(ns("range_end"), "End Underscore Index:", 1, min = 1),
+                shiny::numericInput(ns("range_start"), "First part to keep:", 1, min = 1),
+                shiny::numericInput(ns("range_end"), "Last part to keep:", 1, min = 1),
                 shiny::h5("Preview (First Selected Sample):"),
                 shiny::verbatimTextOutput(ns("range_preview"))),
             shiny::actionButton(ns("bulk_rename"), "Apply Transformation")),
         shiny::tabPanel("Remove Samples",
             shiny::h4("Remove Samples from Analysis"),
             shiny::helpText(shiny::HTML("Select samples you want to exclude from the analysis. ",
-                "Removed samples will not appear in the design matrix or be included in downstream analysis.")),
+                "Removed samples will not appear in the design matrix or be included in downstream analysis. ",
+                "You can restore removed samples using the 'Settings' tab reset functionality. ",
+                "A removed sample is also listed again after a new import.")),
             shiny::selectizeInput(ns("samples_to_remove"), "Select Samples to Remove:", choices = NULL,
                 multiple = TRUE),
             shiny::actionButton(ns("remove_samples"), "Remove Selected Samples", class = "btn-danger",
@@ -125,9 +159,9 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL) {
             shiny::h5("Currently Removed Samples"),
             shiny::verbatimTextOutput(ns("removed_samples_display"))),
         shiny::tabPanel("Factors",
-            shiny::h4("Add New Factor"),
-            shiny::textInput(ns("new_factor"), "New Factor Name:"),
-            shiny::actionButton(ns("add_factor"), "Add Factor")),
+            shiny::h4("Add New Group Label"),
+            shiny::textInput(ns("new_factor"), "New group label (for example KO, WT, Control):"),
+            shiny::actionButton(ns("add_factor"), "Add group label")),
         shiny::tabPanel("Assign Metadata",
             shiny::h4("Assign Metadata"),
             shiny::selectizeInput(ns("selected_runs"), "Select Samples:", choices = NULL, multiple = TRUE),
@@ -164,20 +198,21 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL) {
             shiny::actionButton(ns("add_contrast"), "Add Contrast")),
         shiny::tabPanel("Formula",
             shiny::h4("Model Formula"),
+            # G1-05 (S-7): an omic with a fixed model (transcriptomics) shows it read-only.
+            if (!is.null(fixed_model_text)) shiny::tagList(shiny::helpText(fixed_model_text),
+                shiny::tags$code("~ 0 + group")) else shiny::tagList(
             shiny::textInput(ns("formula_string"), "Formula:", value = "~ 0 + group"),
-            shiny::helpText("Default: '~ 0 + group' gives each group its own average, so any two groups can be compared. A comparison is written as one group minus another, for example groupA - groupB."),
+            omicsDesignFormulaHelp(),
             # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed, before any unwanted-variation factor
-            shiny::uiOutput(ns("residual_df_line"))),
+            shiny::uiOutput(ns("residual_df_line")))),
         shiny::tabPanel("Settings",
             shiny::h4("Session Management"),
             shiny::p("Reset options allow you to revert changes made during this session."),
             shiny::div(style = "margin-top: 15px;",
-                shiny::selectInput(ns("reset_scope"), "Reset Scope:", choices = c(
-                    "All Changes" = "all", "Sample Names Only" = "sample_names",
-                    "Removed Samples Only" = "removed_samples", "Factors Only" = "factors",
-                    "Contrasts Only" = "contrasts", "Formula Only" = "formula"), selected = "all")),
+                shiny::selectInput(ns("reset_scope"), "What to reset:", choices = omicsDesignResetChoices(
+                    formula = is.null(fixed_model_text)), selected = "all")),
             shiny::div(style = "margin-top: 15px;",
-                shiny::actionButton(ns("reset_changes"), "Reset to Initial State", class = "btn-warning",
+                shiny::actionButton(ns("reset_changes"), "Reset", class = "btn-warning",
                     icon = shiny::icon("rotate-left"), width = "100%")),
             shiny::hr(),
             shiny::h4("Information"),
@@ -201,7 +236,8 @@ omicsDesignBuilderTabs <- function(ns, tech_rep_note = NULL) {
 #'   - `read_data(holder)`: the working tables as the edits and the save take them;
 #'   - `rename(designMatrix, data, sampleNames, renameMap)`, `assign_metadata(...)` and
 #'     `tech_reps(...)` (C4's signatures);
-#'   - `reset_modal(resetScope, ns)`, `reset(scope, initialState, state, updateFormula)`;
+#'   - `reset_modal(resetScope, ns)`, `reset(scope, initialState, state, updateFormula)`, and
+#'     `imported(initialState, dataTbl, configList, columnMapping)`: the state as imported, which the resets use;
 #'   - `save(designMatrix, removedSamples, data, colMap, contrastData, configList, formulaString)`:
 #'     the payload, or NULL when no run is assigned;
 #'   - `keep_result(value, owner)`: the payload as the result holder keeps it.
@@ -223,12 +259,20 @@ omicsDesignWideAdapter <- function(config) {
             list(result = shiny::reactiveVal(NULL), data_cln = omicsBuilderTableVal("design_builder_data_cln", currentOwner))
         },
         initial_state = function(dataTbl, configList, columnMapping, existingDesignMatrix, existingContrasts,
-                                 currentOwner) {
+                                 currentOwner, existingGroupOrder = NULL) {
             shiny::reactive({
                 shiny::req(dataTbl())
                 shiny::req(configList())
-                state <- buildOmicsDesignInitialState(dataTbl(), configList(), columnMapping(), config,
-                    existingDesignMatrix = existingDesignMatrix, existingContrasts = existingContrasts)
+                tables <- dataTbl()
+                mapping <- columnMapping()
+                # The tables keep the imported names; an earlier save's renames are applied to them here.
+                renames <- omicsDesignRecordedRenames(tables, mapping)
+                if (length(renames)) tables <- renameOmicsDesignAssayColumns(tables, renames)
+                state <- buildOmicsDesignInitialState(tables, configList(), mapping, config,
+                    existingDesignMatrix = existingDesignMatrix, existingContrasts = existingContrasts,
+                    existingGroupOrder = existingGroupOrder)
+                state <- omicsDesignListImportedSamples(state)
+                state$renames <- renames
                 # KIT-075: a reactive keeps its value; it keeps the tables' reference.
                 state$data_cln <- saveWorkflowOwnedValue(state$data_cln, "design_builder_initial_data_cln", currentOwner())
                 state
@@ -240,8 +284,20 @@ omicsDesignWideAdapter <- function(config) {
         rename = applyOmicsDesignSampleRenameMap,
         assign_metadata = applyOmicsDesignMetadataAssignment,
         tech_reps = applyOmicsDesignTechRepAssignment,
-        reset_modal = omicsDesignResetModal,
+        reset_modal = protDesignResetModal,
+        reset_toast = protDesignResetToast,
+        rename_refusal = protDesignRenameRefusal,
+        other_columns = function(tables) unique(unlist(lapply(tables, names))),
         reset = applyOmicsDesignResetState,
+        imported = function(initialState, dataTbl, configList, columnMapping) {
+            tables <- dataTbl()
+            renames <- omicsDesignRecordedRenames(tables, columnMapping())
+            mapping <- if (length(renames)) omicsDesignRenamedMapping(columnMapping(), character(0)) else columnMapping()
+            state <- buildOmicsDesignInitialState(tables, configList(), mapping, config)
+            state$renames <- renames
+            state$formula <- config$design$formula_default
+            state
+        },
         save = function(designMatrix, removedSamples, dataCln, colMap, contrastData, configList, formulaString) {
             # KIT-358: a run left without a group is refused (lipidomics, metabolomics), never silently left out.
             # KIT-358 re-audit R1: a rename onto a removed run's name must not let both rows drop out of the save.
@@ -279,14 +335,18 @@ omicsDesignDiaLongAdapter <- function() {
             list(result = builder$resultRv, data_cln = builder$dataClnReactive)
         },
         initial_state = function(dataTbl, configList, columnMapping, existingDesignMatrix, existingContrasts,
-                                 currentOwner) {
+                                 currentOwner, existingGroupOrder = NULL) {
             createProtDesignInitialStateReactive(dataTbl, configList, columnMapping)
         },
         on_start = function(input, session, dataTbl, initialState, state) {
             registerProtDesignInitialStateSyncObserver(input, session, initialState, dataTbl,
                 designMatrix = state$design_matrix, dataClnReactive = state$data_cln, groups = state$groups,
                 factors = state$factors, contrasts = state$contrasts, removedSamples = state$removed_samples,
-                resultRv = state$result, resetAllTick = state$reset_all_tick, keptOrdinary = state$kept_ordinary)
+                resultRv = state$result, resetAllTick = state$reset_all_tick, keptOrdinary = state$kept_ordinary,
+                onRebuild = function() {
+                    state$renames(character(0))
+                    state$snapshots(list())
+                })
             registerProtDesignCheckpointReader(input, session, state)
         },
         scope = function(operation) withDIAStateScope(getDIAActiveManager(), operation),
@@ -296,7 +356,16 @@ omicsDesignDiaLongAdapter <- function() {
             list(designMatrix = renamed$designMatrix, assayList = renamed$dataCln, sampleNames = sampleNames)
         },
         rename_refusal = protDesignRenameRefusal,
+        # The long table's column names are taken too: a sample of that name stops the save.
+        other_columns = function(tables) {
+            if (!isSavedWorkflowReference(tables)) return(names(tables))
+            scope <- newWorkflowTableReadScope(getDIAActiveManager()$.context$store, tables, reader = "arrow",
+                metadata_only = TRUE)
+            on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
+            scope$metadata$columns
+        },
         reset_toast = protDesignResetToast,
+        announce = TRUE,
         assign_metadata = applyProtDesignMetadataAssignment,
         tech_reps = applyProtDesignTechRepAssignment,
         reset_modal = protDesignResetModal,
@@ -304,6 +373,11 @@ omicsDesignDiaLongAdapter <- function() {
             applyProtDesignResetState(scope, initialState, state$design_matrix, state$design_matrix, state$data_cln,
                 state$removed_samples(), state$removed_samples, state$factors, state$groups,
                 state$contrasts, updateFormula)
+        },
+        imported = function(initialState, dataTbl, configList, columnMapping) {
+            state <- protDesignPrefillBatch(initialState())
+            state$formula <- omicGuiConfig("proteomics")$design$formula_default
+            state
         },
         save = function(designMatrix, removedSamples, dataCln, colMap, contrastData, configList, formulaString) {
             # The builder shows the texts and keeps the result.
@@ -369,20 +443,6 @@ formatOmicsDesignRangePreview <- function(samplesToTransform, rangeStart, rangeE
 # The reset.
 # ------------------------------------------------------------------------------------------------
 
-#' The reset's confirmation modal.
-#' @noRd
-omicsDesignResetModal <- function(resetScope, ns) {
-    shiny::modalDialog(
-        title = "Confirm Reset",
-        shiny::HTML(paste0("<p>This will revert <strong>", resetScope, "</strong> to their initial state.</p>",
-            # VAL-1253: the two scopes that put the design table back also put the sample types back.
-            if (resetScope %in% c("all", "sample_names")) "<p>Sample types you set are dropped too.</p>" else "")),
-        footer = shiny::tagList(
-            shiny::modalButton("Cancel"),
-            shiny::actionButton(ns("confirm_reset"), "Reset", class = "btn-danger")),
-        easyClose = TRUE)
-}
-
 #' Revert the builder's state, by scope, to the initial state.
 #' @param state The builder's reactive values (`design_matrix`, `data_cln`, `sample_names`,
 #'   `removed_samples`, `factors`, `groups`, `contrasts`).
@@ -431,19 +491,25 @@ applyOmicsDesignResetState <- function(scope, initialState, state, updateFormula
 #' @param design_imported Optional reactiveVal owned by the design tab's frame (KIT-368). A committed import of a design
 #'   (`signalOmicsDesignImported()`) sets it, and the builder then adopts that design: its table, groups, factors (in
 #'   the order of the recorded group order) and contrasts. A builder Save never sets it.
+#' @param existing_group_order Optional function returning the group order recorded with the existing design (VAL-1254;
+#'   `wide_assay_list` only); the initial state's groups and factors follow it.
 #' @return A reactiveVal holding the saved result (`design_matrix`, `data_cln` held by reference,
 #'   `contrasts_tbl`, `config_list`; with `group_levels` and `excluded_runs` when configured). For
 #'   `dia_long`, proteomics' saved holder, whose result names the table by `data_reference` under a
 #'   DIA owner.
 #' @noRd
 mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_mapping, existing_design_matrix = NULL,
-                                           existing_contrasts = NULL, state_owner = NULL, config, design_imported = NULL) {
+                                           existing_contrasts = NULL, state_owner = NULL, config, design_imported = NULL,
+                                           existing_group_order = NULL) {
     adapter <- omicsDesignBuilderAdapter(config)
     builder_texts <- config$design$builder_texts
     replicate_testid <- unname(config$design$testids["replicate_start"])
     record_excluded_runs <- isTRUE(config$design$record_excluded_runs)
     group_levels <- config$design$group_levels
+    fixed_formula <- if (!is.null(config$design$fixed_model_text)) config$design$formula_default
     shiny::moduleServer(id, function(input, output, session) {
+        # G1-05 (S-7): with a fixed model the formula is the omic's, whatever the configuration or a saved design holds.
+        formula_typed <- function() fixed_formula %||% input$formula_string
         # KIT-075: the builder's table lists are held by reference in the owner (plain without one).
         currentOwner <- function() if (is.function(state_owner)) state_owner()
 
@@ -452,7 +518,7 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
         result_rv <- holders$result
 
         initial_state <- adapter$initial_state(data_tbl, config_list, column_mapping, existing_design_matrix,
-            existing_contrasts, currentOwner)
+            existing_contrasts, currentOwner, existingGroupOrder = existing_group_order)
 
         # Reactive values for the current, mutable state (MCI-027 reads `design_matrix` by name).
         design_matrix <- shiny::reactiveVal()
@@ -464,11 +530,18 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
         removed_samples <- shiny::reactiveVal(character(0))
         # Bumped by a confirmed reset of everything: the initial state is rebuilt then, never on the Reset click.
         reset_all_tick <- shiny::reactiveVal(0L)
+        # The sample renames made so far (imported name -> name now) and the designs saved from this builder.
+        renames <- shiny::reactiveVal(character(0))
+        snapshots <- shiny::reactiveVal(list())
+        saved_design <- function() omicsDesignSavedReader(session, config$shell$omic_type, existing_design_matrix,
+            existing_contrasts, config_list)
 
         registerOmicsDesignBuilderObservers(input, output, session, data_tbl, initial_state, column_mapping,
             config_list, list(design_matrix = design_matrix, data_cln = data_cln_reactive,
                 sample_names = sample_names_reactive, groups = groups, factors = factors, contrasts = contrasts,
                 removed_samples = removed_samples, result = result_rv, reset_all_tick = reset_all_tick,
+                renames = renames, snapshots = snapshots, saved_design = saved_design,
+                formula = formula_typed,
                 tech_rep_selection_clear = shiny::reactiveVal(FALSE),
                 selected_runs_clear = shiny::reactiveVal(FALSE),
                 factor_selects_clear = shiny::reactiveVal(FALSE), # KIT-445 item 7: the three factor boxes after an Assign
@@ -495,9 +568,20 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
 #' KIT-351. The one text a failed design save shows (DRAFT; the owner sets the final wording). The technical detail is
 #' in the R log (`logOmicsDesignSaveError`).
 #' @noRd
-omicsDesignSaveFailureText <- function() {
-    paste("Error saving design matrix results. The details are in the log. Try saving again; if it fails again,",
-        "restart the app.")
+omicsDesignSaveFailureText <- function(cond = NULL) {
+    # A design file that could not be written says which, and what to do.
+    for (at in list(cond, cond$original)) {
+        if (inherits(at, "omics_design_set_not_written")) return(conditionMessage(at))
+    }
+    paste("Error saving design matrix results: the design was not saved, and any design saved before is still in use.",
+        "The details are in the log. Try saving again; if it fails again, restart the app.")
+}
+
+#' A step after a stored design failed: the design is saved. DRAFT wording for the owner.
+#' @noRd
+omicsDesignAfterSaveFailureText <- function() {
+    paste("The design was saved, but a step after saving failed. The details are in the log. If the next step does",
+        "not work, restart the app.")
 }
 
 #' KIT-351. The technical detail of a failed design save, for the R log only: the message, the condition's class and
@@ -548,7 +632,8 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
                                                 setResult, designImported = NULL) {
     adapter$on_start(input, session, dataTbl, initialState, state)
     registerOmicsDesignFormulaSync(session, configList)
-    registerOmicsDesignImportAdoption(session, initialState, state, adapter, designImported)
+    registerOmicsDesignImportAdoption(session, initialState, state, adapter, designImported,
+        function() adapter$imported(initialState, dataTbl, configList, columnMapping))
     proxyDataTable <- DT::dataTableProxy("data_table")
     registerOmicsDesignSelectionInputs(input, session, state)
     registerOmicsSampleRoleObservers(input, output, session, state)
@@ -559,36 +644,82 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     })
     shiny::observeEvent(input$confirm_reset, {
         scope <- input$reset_scope
-        adapter$reset(scope, initialState(), state, function(value) {
-            shiny::updateTextInput(session, "formula_string", value = value)
-        })
-        # The full rebuild of the initial state (batch pre-fill, checkpoint restore) happens only for "all".
-        if (identical(scope, "all") && is.function(state$reset_all_tick)) state$reset_all_tick(state$reset_all_tick() + 1L)
+        # These scopes start again from the imported data, which a reopened session does not hold.
+        if (scope %in% c("all", "last_save", "sample_names") &&
+                adapter$scope(function() is.null(adapter$read_data(state$data_cln)))) {
+            shiny::removeModal()
+            # DRAFT wording for the owner.
+            shiny::showNotification(paste("Nothing was reset. This session holds no imported data. Import the data on",
+                "the Setup & Import tab first."), type = "error", duration = NULL)
+            return(invisible(NULL))
+        }
+        refused <- adapter$scope(function() resetOmicsDesignBuilder(scope,
+            function() adapter$imported(initialState, dataTbl, configList, columnMapping), state$saved_design(), state,
+            adapter, function(value) shiny::updateTextInput(session, "formula_string", value = value)))
+        # VAL-1253: back to the imported sample list, the answers on sample types are asked again.
+        if (identical(scope, "all") && !is.character(refused) && is.environment(state$kept_ordinary)) {
+            state$kept_ordinary$runs <- character()
+        }
         shiny::removeModal()
-        shiny::showNotification(if (is.function(adapter$reset_toast)) adapter$reset_toast(scope) else
-            paste("Reset of", scope, "completed."), type = "message")
+        if (is.character(refused)) {
+            shiny::showNotification(refused, type = "error", duration = NULL)
+        } else shiny::showNotification(adapter$reset_toast(scope), type = "message")
     })
     # KIT-351: the guard is outermost, so an error entering or leaving the owner's scope is caught too.
     save <- function() runOmicsDesignGuardedSave(function() adapter$scope(function() {
+        clearOmicsDesignRefusal()
+        if (is.null(adapter$read_data(state$data_cln))) {
+            # DRAFT wording for the owner.
+            showOmicsDesignRefusal(omicsDesignRefusedText(paste("This session holds no imported data. Import the data",
+                "on the Setup & Import tab first, then make your changes and save the design: changes made here now",
+                "are not kept through the import.")))
+            return(NULL)
+        }
         # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
         unbatched <- omicsDesignBatchMissingRuns(state$design_matrix(), state$removed_samples())
         if (length(unbatched) > 0) {
-            shiny::showNotification(omicsDesignBatchMissingText(unbatched), type = "error", duration = NULL)
+            showOmicsDesignRefusal(omicsDesignRefusedText(omicsDesignBatchMissingText(unbatched)))
+            return(NULL)
+        }
+        # G3-23: a comparison of a group that has no sample left is not saved.
+        stale <- omicsDesignStaleContrasts(state$design_matrix(), state$removed_samples(), state$contrasts(),
+            state$formula())
+        if (length(stale)) {
+            showOmicsDesignRefusal(omicsDesignRefusedText(paste(stale, collapse = " ")))
             return(NULL)
         }
         finalResult <- adapter$save(state$design_matrix(), state$removed_samples(), adapter$read_data(state$data_cln),
-            columnMapping(), state$contrasts(), configList(), input$formula_string)
+            columnMapping(), state$contrasts(), configList(), state$formula())
         if (is.null(finalResult)) {
-            shiny::showNotification(builderTexts[["no_assignment"]], type = "warning")
+            showOmicsDesignRefusal(omicsDesignRefusedText(builderTexts[["no_assignment"]]), "warning")
             return(NULL)
         }
         # KIT-128 (audit K128-2): the shared save refuses replicate numbers shared without the technical-replicate action.
         if (is.character(finalResult)) {
-            shiny::showNotification(finalResult, type = "error", duration = NULL)
+            showOmicsDesignRefusal(omicsDesignRefusedText(finalResult))
             return(NULL)
         }
+        # An empty formula would be written empty while the comparisons and the analysis page assume another one.
+        if (!is.null(input$formula_string) && !nzchar(trimws(input$formula_string))) {
+            showOmicsDesignRefusal(paste("The design was not saved: the model formula is empty. Enter one, for example",
+                "~ 0 + group, and save again."))
+            return(NULL)
+        }
+        # G2-12: the renamed sample columns are saved with the design (wide tables; the long table is renamed itself).
+        if (length(state$renames()) || length(columnMapping()$sample_renames)) {
+            finalResult$sample_renames <- state$renames()
+        }
         setResult(finalResult)
-        shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
+        state$snapshots(c(state$snapshots(), list(list(saved = finalResult$design_matrix,
+            design_matrix = state$design_matrix(), removed_samples = state$removed_samples(),
+            groups = state$groups(), factors = state$factors(), renames = state$renames()))))
+        # a formula the save is about to refuse gets the refusal alone, not this message first
+        refused <- tryCatch(length(omicsDesignFormulaErrors(finalResult$design_matrix, finalResult$config_list, "")) > 0L,
+            error = function(e) FALSE)
+        # G3-03: the wide omics say "saved" once, after the commit; proteomics' text here announces the work to come.
+        if (!refused && identical(adapter$announce, TRUE)) {
+            shiny::showNotification(builderTexts[["save_success"]], type = "message", duration = 5)
+        }
     }))
     # VAL-1253: nothing is removed or left out on a name alone, so Save asks first where a name suggests a type.
     shiny::observeEvent(input$save_results, {
@@ -642,6 +773,15 @@ registerOmicsDesignInitialState <- function(input, session, dataTbl, initialStat
         state$factors(initial$factors)
         state$contrasts(initial$contrasts)
         state$removed_samples(character(0))
+        # New data: a new list of renames and saved designs.
+        state$renames(initial$renames %||% character(0))
+        state$snapshots(list())
+        if (length(initial$left_out)) {
+            # DRAFT wording for the owner.
+            shiny::showNotification(sprintf("The saved design names samples that are not in your data: %s. %s",
+                paste(utils::head(initial$left_out, 10L), collapse = ", "), "They are not listed."),
+                type = "warning", duration = NULL)
+        }
         sortedRuns <- initial$design_matrix$Run
         for (inputId in c("sample_to_rename", "selected_runs", "samples_to_transform", "tech_rep_samples",
             "samples_to_remove")) {
@@ -679,7 +819,7 @@ signalOmicsDesignImported <- function(signal, workflowData, groupOrder = NULL) {
 }
 
 #' KIT-368. The factor list that gives a recorded group order: the factor values of the groups, walked in that order
-#' (`factor1`, then `factor2`), then the other values the list already held. `trxDesignGroupLevels()` orders the groups
+#' (`factor1`, `factor2`, `factor3`), then the other values the list already held. `trxDesignGroupLevels()` orders the groups
 #' by the positions of their factor values, so this is the list that reproduces the order. When it does not (a design
 #' edited outside the app), the list as it was is kept.
 #' @param design The design table.
@@ -691,7 +831,7 @@ omicsDesignFactorsForOrder <- function(design, groupOrder, factors) {
     walked <- character(0)
     for (group in groupOrder) {
         first <- design[match(group, design$group), , drop = FALSE]
-        for (column in intersect(c("factor1", "factor2"), names(first))) {
+        for (column in intersect(c("factor1", "factor2", "factor3"), names(first))) {
             value <- as.character(first[[column]])
             if (!is.na(value) && nzchar(value)) walked <- c(walked, value)
         }
@@ -727,11 +867,15 @@ adoptOmicsDesignImport <- function(initial, adopted) {
     assigned <- function(values) values[!is.na(values) & values != ""]
     groups <- unique(as.character(assigned(design$group)))
     factors <- character(0)
-    for (column in c("factor1", "factor2")) factors <- c(factors, unique(as.character(assigned(design[[column]]))))
+    for (column in c("factor1", "factor2", "factor3")) {
+        factors <- c(factors, unique(as.character(assigned(design[[column]]))))
+    }
+    # G2-30: a design with groups but no factor labels offers its group names as labels.
+    if (!length(factors)) factors <- groups
     groupOrder <- as.character(adopted$group_order)
     list(design_matrix = design, groups = c(intersect(groupOrder, groups), setdiff(groups, groupOrder)),
         factors = omicsDesignFactorsForOrder(design, groupOrder, unique(factors)),
-        contrasts = buildOmicsDesignContrastState(adopted$contrasts_tbl), left_out = leftOut)
+        contrasts = buildOmicsDesignContrastState(adopted$contrasts_tbl, groups), left_out = leftOut)
 }
 
 #' KIT-368. The builder follows a committed import of a design (the frame's `design_imported` signal): its table, groups,
@@ -740,18 +884,32 @@ adoptOmicsDesignImport <- function(initial, adopted) {
 #' after the initial-state observer (lower priority), so when an import also replaces the data (the resume route) both
 #' give the same table and the group order wins.
 #' @noRd
-registerOmicsDesignImportAdoption <- function(session, initialState, state, adapter, designImported) {
+registerOmicsDesignImportAdoption <- function(session, initialState, state, adapter, designImported, imported = NULL) {
     if (!is.function(designImported)) return(invisible(NULL))
     shiny::observeEvent(designImported(), {
         adopted <- designImported()
         shiny::req(is.list(adopted), is.data.frame(adopted$design_matrix))
         # I368-12 (as KIT-351): an error here is logged and shown in one plain line; it does not end the session.
+        if (isTRUE(adopted$restore)) {
+            tryCatch(adapter$scope(function() restoreOmicsDesignFromSession(adopted, imported, state, adapter,
+                function(value) shiny::updateTextInput(session, "formula_string", value = value))),
+                error = function(e) {
+                    if (inherits(e, "shiny.silent.error")) stop(e)
+                    logOmicsDesignSaveError(e)
+                    # DRAFT wording for the owner.
+                    shiny::showNotification("The saved design could not be shown on the Design page.", type = "error",
+                        duration = 15)
+                })
+            return(invisible(NULL))
+        }
         tryCatch(adapter$scope(function() {
             initial <- initialState()
             shiny::req(initial)
             # As the seed and Reset set them: the design is on the data's own run names, so the data and the sample
             # names are the initial ones (a rename made in the builder before the import is undone).
             state$data_cln(initial$data_reference %||% initial$data_cln)
+            # The renames go with the tables: those of an earlier save, not the unsaved ones just undone.
+            state$renames(initial$renames %||% character(0))
             if (!is.null(initial$sample_names)) {
                 state$sample_names(initial$sample_names)
                 # The wide omics keep their tables as a saved reference: the runs are read from the tables themselves
@@ -902,7 +1060,7 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
         formatOmicsDesignSessionInfo(activeTable(currentDesignMatrix), state$factors(), state$contrasts())
     })
     output$contrast_factors_info <- shiny::renderText({
-        formatOmicsDesignContrastFactorsInfo(input$formula_string, builderTexts)
+        formatOmicsDesignContrastFactorsInfo(state$formula(), builderTexts)
     })
     # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed and the design table, before any
     # unwanted-variation factors; not transcriptomics (its tab does not use the formula). A draft wording (VAL-816).
@@ -925,8 +1083,12 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
     output$defined_contrasts_display <- shiny::renderUI({
         contrastData <- state$contrasts()
         if (is.null(contrastData) || nrow(contrastData) == 0) return(shiny::p("No contrasts defined yet."))
-        contrastLines <- buildOmicsDesignSaveContrastsTable(contrastData, input$formula_string)$full_format
-        shiny::tagList(lapply(contrastLines, function(fullFormat) shiny::p(shiny::tags$code(fullFormat))))
+        contrastLines <- buildOmicsDesignSaveContrastsTable(contrastData, state$formula())$full_format
+        stale <- omicsDesignStaleContrasts(state$design_matrix(), state$removed_samples(), contrastData, state$formula())
+        shiny::tagList(lapply(seq_along(contrastLines), function(i) {
+            name <- contrastData$contrast_name[[i]]
+            omicsDesignContrastLine(contrastLines[[i]], name, unname(stale[name]), session$ns("remove_contrast"))
+        }))
     })
     output$range_preview <- shiny::renderText({
         currentSamplesToTransform <- input$samples_to_transform
@@ -952,8 +1114,14 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
 #' @noRd
 registerOmicsDesignEdits <- function(input, session, state, adapter) {
     applyRename <- function(renameMap) {
-        # A18: the proteomics adapter refuses a rename that would clash or leave a name empty; the others have no hook.
+        # A18, G2-19: a rename that would give two samples one name, or leave one empty, is refused.
+        renameMap <- stats::setNames(trimws(unname(renameMap)), names(renameMap))
         refusal <- if (is.function(adapter$rename_refusal)) adapter$rename_refusal(state$design_matrix(), renameMap)
+        # A wide table's sample names are its column names: the other columns' names are taken.
+        if (is.null(refusal) && !is.null(adapter$other_columns)) {
+            refusal <- omicsDesignColumnNameRefusal(state$design_matrix(), renameMap,
+                adapter$other_columns(adapter$read_data(state$data_cln)))
+        }
         if (!is.null(refusal)) {
             shiny::showNotification(refusal, type = "error", duration = NULL)
             return(invisible(NULL))
@@ -963,6 +1131,7 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         state$design_matrix(omicsRenameRemembered(state, renamed$designMatrix, renameMap))
         state$data_cln(renamed$assayList)
         state$sample_names(renamed$sampleNames)
+        state$renames(omicsDesignComposeRenames(state$renames(), renameMap))
     }
     shiny::observeEvent(input$rename_sample, adapter$scope(function() {
         shiny::req(input$sample_to_rename, input$new_sample_name)
@@ -1031,6 +1200,10 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
     shiny::observeEvent(input$add_contrast, {
         shiny::req(input$contrast_group1, input$contrast_group2)
         state$contrasts(appendOmicsDesignContrast(state$contrasts(), input$contrast_group1, input$contrast_group2))
+    })
+    shiny::observeEvent(input$remove_contrast, {
+        current <- state$contrasts()
+        state$contrasts(current[current$contrast_name != input$remove_contrast, , drop = FALSE])
     })
     shiny::observeEvent(input$remove_samples, {
         shiny::req(input$samples_to_remove)

@@ -1095,7 +1095,7 @@ test_that("KIT-110 W3: trx's norm group holds today's trx tab values (mod_trx_no
     norm <- omicGuiConfig("transcriptomics")$norm
     expect_identical(norm$module_id, "norm")
     # D2: TMM/logCPM, the RUV grid and the actions; the grid's defaults (mod_trx_norm.R:26-47).
-    expect_identical(names(norm$panels), c("tmm_logcpm", "ruv_grid", "actions"))
+    expect_identical(names(norm$panels), c("tmm_logcpm", "ruv_grid", "actions", "export"))
     expect_identical(norm$panels$tmm_logcpm, list())
     expect_identical(norm$panels$ruv_grid, list(modes = c("Automatic" = "automatic",
         "Manual (advanced users)" = "manual"), default = "automatic", percentage_min = 5, percentage_max = 30,
@@ -1123,10 +1123,13 @@ test_that("KIT-110 W3: trx's norm group holds today's trx tab values (mod_trx_no
     expect_identical(norm$image_stem, "trx")
     expect_identical(norm$stage_prefixes, c(pre_norm = "raw", post_norm = "tmm", ruv_corrected = "ruvs"))
     expect_identical(norm$output_assay_slots, 2L)
-    expect_identical(norm$testids, c(ruv_mode = "trx-norm-ruv-mode", run = "trx-norm-run", reset = "trx-norm-reset"))
+    expect_identical(norm$testids, c(ruv_mode = "trx-norm-ruv-mode", run = "trx-norm-run", reset = "trx-norm-reset",
+        export = "trx-norm-export-session"))
     # No tab or panel needs the rest.
-    expect_identical(intersect(c("correlation", "export", "itsd_table", "final_pca", "skip_correlation_flags",
+    expect_identical(intersect(c("correlation", "itsd_table", "final_pca", "skip_correlation_flags",
         "managed_correlation_notify"), names(norm)), character())
+    # VAL-1254: trx's session export and the state its load restores.
+    expect_identical(norm$export, list(handler = exportTrxNormSession, restore = restoreTrxNormTabState))
 })
 
 test_that("KIT-110 W3 (D8): the validator requires a norm field with the tab or panel that uses it", {
@@ -1166,9 +1169,11 @@ test_that("KIT-110 W3 (D8): the validator requires a norm field with the tab or 
             expect_identical(validateOmicGuiConfig(with_tab), with_tab, info = field)
         }
     }
+    # VAL-1254: trx has its own export; its two functions are both required.
     with_export <- trx
-    with_export$norm$panels$export <- list(button = "export_session")
-    with_export$norm$testids[["export"]] <- "trx-norm-export-session"
+    with_export$norm$export$restore <- NULL
+    expectGuiConfigRefused(with_export, "norm$export$restore")
+    with_export$norm$export <- NULL
     expectGuiConfigRefused(with_export, "norm$export")
     # The test ids by panel: method with between_sample, ruv_mode with ruv_iii or ruv_grid, export with export.
     for (id in names(guiConfigNormTestidPanels)) {
@@ -1252,13 +1257,14 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(c(prot$module_id, prot$status_key), c("differential_expression", "differential_expression"))
     # KIT-109 (A106-05): proteomics' unread `status_keys` and `status_text` are gone (the plugin server read neither).
     expect_null(prot$status_keys)
-    # The test ids (trx has no load section).
+    # The test ids.
     for (prefix in c("lipid", "metab", "prot")) {
         da <- list(lipid = lipid, metab = metab, prot = prot)[[prefix]]
         expect_identical(da$testids, c(load_session = paste0(prefix, "-da-load-session"), run = paste0(prefix, "-da-run"),
             download = paste0(prefix, "-da-download"), results_tabs = paste0(prefix, "-da-results-tabs")), info = prefix)
     }
-    expect_identical(trx$testids, c(run = "trx-da-run", download = "trx-da-download", results_tabs = "trx-da-results-tabs"))
+    expect_identical(trx$testids, c(load_session = "trx-da-load-session", run = "trx-da-run",
+            download = "trx-da-download", results_tabs = "trx-da-results-tabs"))
     # The model: the formula input (lipid, metab, proteomics), or trx's model shown with its realised formula.
     for (da in list(lipid, metab)) {
         expect_identical(da$model, list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
@@ -1340,14 +1346,16 @@ test_that("KIT-106 W1 (D1): the da group holds each omic's DA tab values at the 
     expect_identical(c(trx$contrast_entries, trx$contrast_entry), c(trxDaContrastEntries, trxDaContrastEntry))
     expect_identical(trx$run$export_report, trxDaExport)
     expect_identical(lipid$preflight, validateLipidDaAnalysisPreflight)
-    expect_identical(lipid$session_load, list(file = "lipid_filtered_session_data_latest.rds", assay_rule = "setequal",
+    expect_identical(lipid$session_load, list(file = "lipid_filtered_session_data_latest.rds",
+        register = registerOmicsDaSessionChooser, chooser = "omicsDaSessionChooser", assay_rule = "setequal",
         assay_omic_type = "lipidomics",
         assay_message = "Loaded lipid session assay_names do not match S4 lipid_data assays: session [%s], S4 [%s]",
         assay_check_first = TRUE))
-    expect_identical(metab$session_load, list(file = "metab_filtered_session_data_latest.rds", assay_rule = "identical",
+    expect_identical(metab$session_load, list(file = "metab_filtered_session_data_latest.rds",
+        register = registerOmicsDaSessionChooser, chooser = "omicsDaSessionChooser", assay_rule = "identical",
         assay_message = "Session assay_names do not match current_s4_object assays: session=%s; object=%s",
         assay_check_first = TRUE))
-    expect_null(trx$session_load)
+    expect_identical(trx$session_load$handler, loadTrxDaSession)
     expect_identical(c(lipid$preflight_first, metab$preflight_first, trx$preflight_first), c(FALSE, TRUE, FALSE))
     # KIT-106 W4: metab's preflight adapts the frame's call (the state read for the run, the contrasts, the formula) to
     # validateMetabDesignDaPreflight's arguments, as the start commit's tab called it; without a formula it is not called.
@@ -1467,9 +1475,12 @@ test_that("KIT-106 W1 (D8): each da field, required or conditional, is refused b
     bad <- lipid
     bad$da$session_load$assay_rule <- "subset"
     expectGuiConfigRefused(bad, "da$session_load$assay_rule")
+    # VAL-1254: trx's own load names its functions, chooser and help.
     with_load <- trx
-    with_load$da$testids[["load_session"]] <- "trx-da-load-session"
+    with_load$da$session_load <- NULL
     expectGuiConfigRefused(with_load, "da$session_load")
+    with_load$da$session_load <- trx$da$session_load[c("handler", "chooser", "help")]
+    expectGuiConfigRefused(with_load, "da$session_load$register")
     expect_null(prot$da$session_load)
     # The run and the source, unless a plugin replaces them.
     for (path in c("run", "run$managed", "run$in_process", "source", "source$class", "source$no_data")) {

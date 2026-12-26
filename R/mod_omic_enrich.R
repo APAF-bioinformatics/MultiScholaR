@@ -482,6 +482,35 @@ restartOmicEnrichState <- function(tab, ran) {
   invisible(tab)
 }
 
+#' After a session load the tab lets go of what it held and takes what the session brought: its differential results,
+#' and its enrichment results where it has them. The step is marked done only in that case.
+#' @noRd
+showOmicEnrichLoadedSession <- function(session, tab, workflowData, config, ran) {
+  restartOmicEnrichState(tab, ran)
+  held <- holdOmicEnrichManifest(session, tab, shiny::isolate(workflowData$da_analysis_results_list))
+  manager <- shiny::isolate(workflowData$state_manager)
+  brought <- held && inherits(manager, "DIAStateAdapter") && !is.null(manager$.context$snapshot$enrichment_results)
+  if (brought) restoreOmicEnrichRun(tab, workflowData, config, ran)
+  if (!brought) return(invisible(markOmicStepNotDone(workflowData, "enrichment_analysis")))
+  status <- shiny::isolate(workflowData$tab_status)
+  status$enrichment_analysis <- "complete"
+  workflowData$tab_status <- status
+  invisible(workflowData)
+}
+
+#' The restored state's enrichment results, with the cutoffs of their run.
+#' @noRd
+restoreOmicEnrichRun <- function(tab, workflowData, config, ran) {
+  if (!restoreProtEnrichResultsFromState(tab, workflowData, config)) return(invisible(FALSE))
+  # KIT-115 (A107-09): the restored run's cutoffs, when its step provenance holds them (KIT-107 D4).
+  recorded <- shiny::isolate(workflowData$state_manager)$.context$snapshot$step_provenance[[config$state_name]]$values
+  # KIT-203: and its significance rule; a run recorded without one used the q-value. G1-19: and its organism.
+  ran(c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff", "correction_method"), names(recorded))],
+    list(significance_rule = recorded$significance_rule %||% "qvalue"),
+    if (length(recorded$taxon_id)) list(organism_taxid = format(recorded$taxon_id, scientific = FALSE, trim = TRUE))))
+  invisible(TRUE)
+}
+
 #' The server's body: the reactive values, the method reactive, the observers and the outputs in today's order
 #' (mod_prot_enrich_server.R and its setup layer at 6129b546).
 #' @noRd
@@ -495,6 +524,8 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   ran <- shiny::reactiveVal(NULL)
   # G1-07, G3-01: nothing of an earlier analysis is held.
   onOmicAnalysisRestart(workflowData, function() restartOmicEnrichState(tab, ran), "enrichment_analysis")
+  shiny::observeEvent(list(workflowData$native_session_restored, workflowData$session_reloaded),
+    showOmicEnrichLoadedSession(session, tab, workflowData, config, ran), ignoreInit = TRUE)
   supported <- shiny::reactive(config[["organism"]]$supported())
   method <- createProtEnrichCurrentAnalysisMethodReactive(input = input, enrichmentData = tab,
     supportedOrganismsFn = supported, resolveAnalysisMethodFn = config[["organism"]]$method)
@@ -660,14 +691,7 @@ registerOmicEnrichBusObservers <- function(session, workflowData, config) {
 registerOmicEnrichSelectedContrastObserver <- function(input, tab, workflowData, config, ran = function(...) NULL) {
   shiny::observe({
     shiny::req(input$selected_contrast)
-    if (restoreProtEnrichResultsFromState(tab, workflowData, config)) {
-      # KIT-115 (A107-09): the restored run's cutoffs, when its step provenance holds them (KIT-107 D4).
-      recorded <- shiny::isolate(workflowData$state_manager)$.context$snapshot$step_provenance[[config$state_name]]$values
-      # KIT-203: and its significance rule; a run recorded without one used the q-value. G1-19: and its organism.
-      ran(c(recorded[intersect(c("up_cutoff", "down_cutoff", "q_cutoff", "correction_method"), names(recorded))],
-        list(significance_rule = recorded$significance_rule %||% "qvalue"),
-        if (length(recorded$taxon_id)) list(organism_taxid = format(recorded$taxon_id, scientific = FALSE, trim = TRUE))))
-    }
+    restoreOmicEnrichRun(tab, workflowData, config, ran)
     shiny::req(tab$analysis_complete)
     shiny::req(tab$all_enrichment_results)
     cat(sprintf("*** CONTRAST CHANGED: User selected '%s' ***\n", input$selected_contrast))

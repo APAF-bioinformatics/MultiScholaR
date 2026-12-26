@@ -126,7 +126,7 @@ validateDIARelationalInput <- function(scope, input, samples) {
         paste(workflowQueryQuoteString(con, samples), collapse = ","), ")")
     workflowQueryExecute(con, paste0("CREATE TEMP VIEW qc_input AS SELECT ",
         paste(q(c(fields, ".multischolar_order")), collapse = ","), " FROM read_parquet(",
-        workflowQueryQuoteString(con, scope$path), ")", selector))
+        workflowQueryQuoteString(con, duckDbLiteralPath(scope$path)), ", hive_partitioning = false)", selector))
     keys <- c(roles$sample, roles$protein, roles$peptide, roles$modified, roles$precursor)
     bad_keys <- vapply(keys, function(name) {
         blank <- if (identical(metadata$column_metadata[[name]]$typeof, "character"))
@@ -329,7 +329,7 @@ persistDIARelationalRollup <- function(scope, input, persist, rows) {
             on.exit(abortWorkflowTableWriter(writer), add = TRUE)
             appendWorkflowTableWriter(writer, persist$prototype, integer())
             stage_paths <- character()
-            on.exit(unlink(unique(stage_paths[file.exists(stage_paths)])), add = TRUE)
+            on.exit(unlink(path.expand(unique(stage_paths[file.exists(stage_paths)])), expand = FALSE), add = TRUE)
             record_stage <- function(file) {
                 intermediate_bytes_written <<- intermediate_bytes_written + file.size(file)
                 intermediate_bytes <<- max(intermediate_bytes,
@@ -368,7 +368,7 @@ persistDIARelationalRollup <- function(scope, input, persist, rows) {
                     record_stage(result_file)
                     result_rows <- as.numeric(workflowQueryCollect(con,
                         paste0("SELECT count(*) AS n FROM read_parquet(",
-                            workflowQueryQuoteString(con, result_file), ")"))$n)
+                            workflowQueryQuoteString(con, duckDbLiteralPath(result_file)), ", hive_partitioning = false)"))$n)
                     list(path = result_file, rows = result_rows)
                 },
                 between = function() {
@@ -379,7 +379,7 @@ persistDIARelationalRollup <- function(scope, input, persist, rows) {
                     calls <- phase("staged_result_read_summary_write", \()
                         streamDIARelationalResultFile(result$path, consume, result$rows))
                     fastduckdb_calls <<- fastduckdb_calls + calls
-                    unlink(result$path)
+                    unlink(path.expand(result$path), expand = FALSE)
                 })
             batch_sizes <<- partition$batch_sizes
             phase("final_writer_finish", \() finishWorkflowTableWriter(writer))

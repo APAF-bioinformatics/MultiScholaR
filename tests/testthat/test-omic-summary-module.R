@@ -2794,7 +2794,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
         values = c(
             copy_status = "Files copied to publication directory successfully [OK]",
             download_report = "<download>",
-            export_state_status = "Session state saved to: <ROOT>/scripts/transcriptomics/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it.",
+            export_state_status = "Session state saved to: <ROOT>/scripts/transcriptomics/session_state_<DATE>.RDS\nThis file is a snapshot of your settings, for your own records or for support. The application cannot reopen it. To reopen this analysis later, use the session file written by 'Export Normalized Data' on the Normalization tab.",
             report_ready = "<error> unused arguments (self, name)",
             ruviii_before_after = "<plot> alt=RUVIII before and after",
             ruviii_m_ui = "<ui> 5d98fe33573738829c0a2c006b2fcead8960bd2b361da4b80f68048eed9a89f4",

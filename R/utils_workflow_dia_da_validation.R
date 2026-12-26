@@ -96,6 +96,13 @@ validateProtDaFilteredSession <- function(session_data, source_dir = NULL, manag
     stop("Filtered session data does not contain a valid contrasts table.", call. = FALSE)
   }
   normaliseProtDaContrastsTable(session_data$contrasts_tbl)
+  # A table that does not describe the object's samples is not this analysis's design.
+  if (!isSavedWorkflowReference(object) && methods::.hasSlot(object, "design_matrix") && nrow(object@design_matrix)) {
+    id <- object@sample_id
+    described <- all(c(id, object@group_id) %in% names(session_data$design_matrix)) &&
+      all(as.character(object@design_matrix[[id]]) %in% as.character(session_data$design_matrix[[id]]))
+    if (!described) stop("Filtered session data does not contain a valid design matrix.", call. = FALSE)
+  }
 
   final_protein_count <- suppressWarnings(as.integer(session_data$final_protein_count))
   final_sample_count <- suppressWarnings(as.integer(session_data$final_sample_count))
@@ -183,6 +190,7 @@ validateProtDaModelAndContrasts <- function(theObject, formula_string, contrasts
     error = function(e) stop(sprintf("Invalid DA formula: %s", e$message), call. = FALSE)
   )
   assertProtDaDesignTerms(formula_obj, design_matrix)
+  assertOmicsDaDesignValues(design_matrix, formula_obj, sample_columns, theObject@sample_id)
   design_model <- tryCatch(
     {
       model_frame <- stats::model.frame(formula_obj, asOmicsDesignLabels(design_matrix), na.action = stats::na.pass)

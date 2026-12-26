@@ -41,7 +41,7 @@ library(testthat)
 }
 
 # The design with groups, batches 1, 2, 3 (by replicate, so balanced over the groups), the contrast and the formula.
-.uxm_design <- function(app, lane) {
+.uxm_design <- function(app, lane, unbatched = character()) {
   driver <- app$driver
   builder <- function(input) e2e_input_id(app$omic, "design", paste0("builder-", input))
   design <- e2e_read_lane_design(lane)
@@ -63,7 +63,8 @@ library(testthat)
     e2e_click_input_id(driver, builder("assign_metadata"), timeout = 60000L)
   }
   for (value in 1:3) {
-    e2e_set_selectize_values(driver, builder("selected_runs"), names(batch)[batch == value], timeout = 60000L)
+    e2e_set_selectize_values(driver, builder("selected_runs"), setdiff(names(batch)[batch == value], unbatched),
+      timeout = 60000L)
     e2e_set_input_and_idle(driver, builder("batch_value"), as.character(value), timeout = 60000L)
     e2e_click_input_id(driver, builder("assign_batch"), timeout = 60000L)
   }
@@ -80,25 +81,20 @@ library(testthat)
   e2e_wait_for_step_status(driver, app$omic, "design_matrix", "complete", timeout = 180000L)
 }
 
-.uxm_qc_norm <- function(app, export = TRUE) {
+.uxm_qc_norm <- function(app) {
   driver <- app$driver
   if (identical(app$omic, "proteomics")) {
-    norm <- function(input) e2e_input_id("proteomics", "norm", input)
-    e2e_run_prot_protein_qc(driver, timeout = 180000L)
-    e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
-    e2e_switch_workflow_tab(driver, "proteomics", "normalization")
-    e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 60000L)
-    e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = 120000L)
-    e2e_click_testid(driver, "prot-norm-run", timeout = 120000L)
-    e2e_wait_for_r6_state(driver, "proteomics", "normalized", timeout = 240000L)
-    e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
-    e2e_click_input_id(driver, norm("skip_correlation_filter"), timeout = 120000L)
-    e2e_wait_for_r6_state(driver, "proteomics", "correlation_filtered", timeout = 120000L)
-    # The session export the report needs; a project opened from a folder cannot make it (C-new-5).
-    if (export) {
-      e2e_click_norm_export(driver, "proteomics")
-      e2e_wait_for_idle(driver, timeout = 240000L)
+    if (identical(app$lane_id, "prot_dia_limpa")) {
+      e2e_run_prot_dia_limpa_qc(driver, timeout = 300000L)
+      e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 300000L)
+    } else {
+      if (identical(app$lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 300000L) else
+        e2e_run_prot_protein_qc(driver, timeout = 180000L)
+      e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
+      e2e_run_prot_normalization_export(driver, timeout = 240000L)
     }
+    e2e_wait_for_idle(driver, timeout = 240000L)
+    expect_match(.uxm_said(app, "after the session export"), "Filtered session data exported successfully!", fixed = TRUE)
   } else {
     if (identical(app$omic, "lipidomics")) e2e_run_lipid_qc_finalize(driver, timeout = 180000L) else
       e2e_run_metab_qc_finalize(driver, timeout = 180000L)
@@ -166,7 +162,7 @@ library(testthat)
 }
 
 # The record files: study_parameters.txt, config.ini, analysis_record.json and the report.
-.uxm_records <- function(app, lane, route, report = TRUE) {
+.uxm_records <- function(app, lane, route) {
   driver <- app$driver
   omic <- app$omic
   .uxm_tab(app, "summary")
@@ -187,7 +183,6 @@ library(testthat)
   cat("UXM", omic, route, "analysis_record.json formula:", unlist(fitted$value), "; residual df:",
     jsonlite::toJSON(record$model$da_residual_df, auto_unbox = TRUE), "\n")
   expect_identical(unlist(fitted$value), .uxm_formula)
-  if (!report) return(invisible(NULL))
   e2e_click_summary_action(driver, omic, "copy_publication")
   e2e_wait_for_idle(driver, timeout = 240000L)
   e2e_click_summary_action(driver, omic, "generate_report")
@@ -212,12 +207,6 @@ library(testthat)
   paragraphs <- paragraphs[nzchar(trimws(paragraphs))]
   sentences <- grep("~ ?0", paragraphs, value = TRUE)
   cat("UXM", omic, route, "report:", paste0("\n  ", substr(sentences, 1L, 300L)), "\n")
-  # A lipid or metabolite project opened from a saved folder writes a report that holds no methods text (audit C-new-3,
-  # not repaired here); what it does say is shown.
-  if (identical(route, "folder") && !length(sentences)) {
-    cat("UXM", omic, route, "report holds no model sentence; it begins:", paste0("\n  ", utils::head(paragraphs, 12L)), "\n")
-    return(invisible(NULL))
-  }
   expect_gt(length(sentences), 0L)
   expect_true(all(grepl("~ 0 + group + batch", sentences, fixed = TRUE)))
 }
@@ -243,6 +232,7 @@ library(testthat)
   import_testid <- switch(omic, proteomics = "prot", lipidomics = "lipid", metabolomics = "metab")
 
   first <- .uxm_start(paste0("UXM-", lane_id), omic)
+  first$lane_id <- lane_id
   e2e_with_failure_artifacts(first$driver, first$label, {
     if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(first$paths)
     e2e_upload_lane_inputs(first$driver, lane)
@@ -261,6 +251,7 @@ library(testthat)
 
   second <- .uxm_start(paste0("UXMB-", lane_id), omic)
   second$design_dir <- saved
+  second$lane_id <- lane_id
   e2e_with_failure_artifacts(second$driver, second$label, {
     if (identical(omic, "proteomics")) guiEntryInstallUniprotCache(second$paths)
     .uxm_tab(second, "design")
@@ -271,15 +262,13 @@ library(testthat)
     e2e_wait_for_idle(second$driver, timeout = 120000L)
     cat("UXM", omic, "saved folder holds:", paste(list.files(saved), collapse = ", "), "\n")
     said <- .uxm_said(second, "folder after the import")
-    # A saved metabolomics folder stops while its object is built, with or without this repair (not repaired here).
-    if (identical(omic, "metabolomics") && grepl("Error during import: missing value", said, fixed = TRUE))
-      skip("The saved metabolomics folder cannot be imported (a fault of the base code, not repaired here).")
+    expect_false(grepl("Error during import", said, fixed = TRUE))
     e2e_wait_for_step_status(second$driver, omic, "design_matrix", "complete", timeout = 180000L)
-    .uxm_qc_norm(second, export = FALSE)
+    # The reports read these from the project: the import writes them.
+    expect_true(all(file.exists(file.path(second$paths$source_dir, c("design_matrix.tab", "contrast_strings.tab")))))
+    .uxm_qc_norm(second)
     .uxm_run_da(second, lane, "folder")
-    # A proteomics project opened from a folder cannot export its session (C-new-5, repaired on another branch), so
-    # its report is not asked for here.
-    .uxm_records(second, lane, "folder", report = !identical(omic, "proteomics"))
+    .uxm_records(second, lane, "folder")
   })
 }
 
@@ -293,4 +282,88 @@ test_that("UXM metabolomics: the typed formula is fitted with batches as labels,
 
 test_that("UXM MaxQuant LFQ: the typed formula is fitted with batches as labels, here and from the saved folder", {
   .uxm_lane("prot_lfq", "proteomics")
+})
+
+# DIA, DIA with limpa, LFQ and TMT: a project started from the saved folder makes a session file, loads it again and
+# gives the same differential abundance results (with each sample's values) as the project the folder was saved from.
+.uxm_results <- function(app, route) {
+  file <- e2e_get_download(app$driver, e2e_input_id("proteomics", "da", "download_da_results"),
+    artifact_dir = e2e_case_artifact_dir(app$label), filename = paste0(route, "-da.download"))
+  results <- if (identical(readBin(file, "raw", 2L), charToRaw("PK"))) {
+    sheet <- paste0(file, ".xlsx")
+    file.copy(file, sheet, overwrite = TRUE)
+    as.data.frame(openxlsx::read.xlsx(sheet))
+  } else utils::read.delim(file, sep = if (grepl("\t", readLines(file, n = 1L))) "\t" else ",", check.names = FALSE)
+  keys <- intersect(c("assay", "comparison", "contrast", "Protein.Ids", "uniprot_acc"), names(results))
+  results <- results[do.call(order, unname(as.list(results[keys]))), c(keys, names(results)[vapply(results, is.numeric,
+    logical(1))])]
+  rownames(results) <- NULL
+  results
+}
+
+.uxm_session_lane <- function(lane_id) {
+  skip_if_no_e2e_browser()
+  if (identical(lane_id, "prot_dia_limpa")) skip_if_not_installed("limpa")
+  lane <- read_e2e_manifest()[[lane_id]]
+  saved <- file.path(tempdir(), paste0("uxm-saved-", lane_id, "-", Sys.getpid()))
+  found <- new.env(parent = emptyenv())
+  for (which in c("typed", "folder")) local({
+    app <- .uxm_start(paste0("UXS-", which, "-", lane_id), "proteomics")
+    app$lane_id <- lane_id
+    e2e_with_failure_artifacts(app$driver, app$label, {
+      guiEntryInstallUniprotCache(app$paths)
+      if (which == "typed") {
+        e2e_upload_lane_inputs(app$driver, lane)
+        if (identical(lane_id, "prot_dia_limpa")) e2e_set_input_and_idle(app$driver,
+          e2e_input_id("proteomics", "import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+        e2e_click_process_import(app$driver, "proteomics")
+        e2e_wait_for_step_status(app$driver, "proteomics", "setup_import", "complete", timeout = 180000L)
+        .uxm_design(app, lane)
+        dir.create(saved)
+        file.copy(list.files(app$paths$source_dir, pattern = "^(design_matrix|contrast_strings|data_cln|manifest|config)\\.(tab|json|ini)$|^(aa_seq_tbl_final|fasta_metadata|uniprot_dat_cln)\\.RDS$",
+          full.names = TRUE), saved)
+      } else {
+        .uxm_tab(app, "design")
+        e2e_click_input_id(app$driver, e2e_input_id("proteomics", "design", "show_import_modal"), timeout = 120000L)
+        e2e_set_input_and_idle(app$driver, e2e_input_id("proteomics", "design", "import_dir_text"), saved, timeout = 60000L)
+        e2e_click_input_id(app$driver, e2e_input_id("proteomics", "design", "confirm_import"), timeout = 120000L)
+        e2e_wait_for_idle(app$driver, timeout = 120000L)
+        .uxm_said(app, "after the folder import")
+        e2e_wait_for_step_status(app$driver, "proteomics", "design_matrix", "complete", timeout = 180000L)
+        expect_true(all(file.exists(file.path(app$paths$source_dir, c("design_matrix.tab", "contrast_strings.tab")))))
+      }
+      .uxm_qc_norm(app)
+      .uxm_tab(app, "da")
+      e2e_click_da_load_session(app$driver, "proteomics")
+      e2e_wait_for_idle(app$driver, timeout = 240000L)
+      .uxm_said(app, "after the session was loaded")
+      expect_identical(.uxm_box(app), .uxm_formula)
+      e2e_click_da_run(app$driver, "proteomics", timeout = 60000L)
+      e2e_click_optional_input_id(app$driver, e2e_input_id("proteomics", "da", "acknowledge_qvalue_warning"),
+        timeout = 30000L)
+      e2e_wait_for_step_status(app$driver, "proteomics", "differential_expression", "complete", timeout = 300000L)
+      assign(which, .uxm_results(app, which), envir = found)
+    })
+    e2e_stop_driver(app$driver)
+  })
+  cat("UXM", lane_id, "result rows", nrow(found$typed), nrow(found$folder), "; numeric columns:",
+    paste(names(found$typed)[vapply(found$typed, is.numeric, logical(1))], collapse = ", "), "\n")
+  expect_gt(nrow(found$typed), 0L)
+  expect_equal(found$folder, found$typed, tolerance = 1e-6, ignore_attr = TRUE)
+}
+
+test_that("UXM DIA: a project from a saved folder exports, reloads and gives the same results", {
+  .uxm_session_lane("prot_dia")
+})
+
+test_that("UXM DIA with limpa: a project from a saved folder exports, reloads and gives the same results", {
+  .uxm_session_lane("prot_dia_limpa")
+})
+
+test_that("UXM TMT: a project from a saved folder exports, reloads and gives the same results", {
+  .uxm_session_lane("prot_tmt")
+})
+
+test_that("UXM MaxQuant LFQ: a project from a saved folder exports, reloads and gives the same results", {
+  .uxm_session_lane("prot_lfq")
 })

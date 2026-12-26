@@ -1460,3 +1460,31 @@ test_that("VAL-1203 (OS-10): a reopened native session gives the saved organism 
     expect_identical(protDesignOrganismSource(workflow, 562, "Escherichia coli"), "fasta")
     expect_identical(protDesignOrganismSource(workflow, 10090, "Mus musculus"), "user")
 })
+
+test_that("a session whose load fails after its files were written leaves a new project as it was", {
+    paths <- makeDIANativeGuiPaths(withr::local_tempdir())
+    output <- withr::local_tempdir()
+    fixture <- makeDIANativeSessionFixture(paths$source_dir)
+    manager <- fixture$manager
+    manager$.context$session_format <- "native_v1"
+    convertDIANativeLegacyCheckpoints(manager)
+    manager$.context$experiment_paths <- paths
+    fixture$metadata$project_inputs <- diaProjectInputFingerprint(paths$source_dir)
+    result <- runDIANativeSessionExport(manager, fixture$metadata, output,
+        dependencies = resolveDIANativeDependencies(manager))
+    closeDIAStateAdapter(manager)
+    fresh_paths <- makeDIANativeGuiPaths(withr::local_tempdir())
+    imported <- openDIANativeSession(result$publication$archive_path, fresh_paths$source_dir)
+    before <- list.files(fresh_paths$source_dir, recursive = TRUE)
+    workflow <- list2env(list(state_manager = WorkflowState$new(audit_enabled = FALSE)), parent = emptyenv())
+    reached <- character()
+    testthat::local_mocked_bindings(attachDIAStateSession = function(...) {
+        reached <<- list.files(fresh_paths$source_dir)
+        stop("the load fails here")
+    })
+    expect_error(adoptDIANativeSession(imported, workflow, makeDIANativeFixtureSession(), fresh_paths$source_dir,
+        fresh_paths), "the load fails here")
+    expect_true("design_matrix.tab" %in% reached && "contrast_strings.tab" %in% reached)
+    left <- setdiff(list.files(fresh_paths$source_dir, recursive = TRUE), before)
+    expect_identical(grep("design_matrix|contrast_strings|config[.]ini", left, value = TRUE), character())
+})

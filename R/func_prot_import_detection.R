@@ -524,7 +524,7 @@ detectProtImportPsmFile <- function(filePath, logInfo = logger::log_info) {
     if (is.null(filePath) || length(filePath) != 1L || is.na(filePath) || !file.exists(filePath)) return(NULL)
     zipped <- tolower(tools::file_ext(filePath)) == "zip"
     directory <- NULL
-    on.exit(if (!is.null(directory)) unlink(directory, recursive = TRUE), add = TRUE)
+    on.exit(if (!is.null(directory)) unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE), add = TRUE)
     extract <- function(members) {
         if (is.null(directory)) {
             directory <<- tempfile("psm-detect-")

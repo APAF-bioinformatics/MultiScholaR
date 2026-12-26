@@ -383,8 +383,8 @@ test_that("a session file R cannot read is refused in plain words (lipidomics an
     out <- loadWorkflowOmicsDaSession(list(omic_type = "lipidomics"), workflow, new.env(),
         list(source_dir = root), list(file = "lipid_filtered_session_data_latest.rds"))
     expect_identical(out$status, "error")
-    expect_identical(out$message, paste("the saved session file could not be read. On the Normalization tab, press",
-        "'Export Normalized Data' again, then load it."))
+    # One refusal for every load of a session file (the session branch's, kept at the merge).
+    expect_identical(out$message, trxSessionRefusalTexts("lipidomics")$damaged)
 })
 
 test_that("the proteomics copy lists no heat map when none was saved, and copies a saved one", {
@@ -510,66 +510,3 @@ test_that("'Download All Results' pressed before the differential analysis says 
     expect_identical(seen$notes, "There are no results to download yet. Run the differential analysis first.")
 })
 
-# A project started with "Import Existing Design": the session's owner is still the pending one (no data import bound
-# it), with the workflow type the saved folder records.
-uxfPendingOwner <- function(type, envir = parent.frame()) {
-    withr::local_options(multischolar.dia_native_sessions = TRUE, multischolar.capture_test_checkpoints = FALSE,
-        .local_envir = envir)
-    bound <- protNormCoreOwner(envir)
-    root <- withr::local_tempdir(.local_envir = envir)
-    paths <- lapply(bound$paths, function(path) sub(bound$root, root, path, fixed = TRUE))
-    for (path in unlist(paths)) dir.create(path, recursive = TRUE, showWarnings = FALSE)
-    session <- new.env(parent = emptyenv())
-    session$userData <- new.env(parent = emptyenv())
-    session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
-    workflow <- new.env(parent = emptyenv())
-    workflow$design_matrix <- bound$original@design_matrix
-    workflow$config_list <- bound$original@args
-    workflow$contrasts_tbl <- data.frame(contrasts = "grouptreated-groupcontrol")
-    workflow$state_manager <- createWorkflowSessionOwner(workflow, paths, session)
-    manager <- workflow$state_manager
-    withr::defer(closeDIAStateAdapter(manager), envir = envir)
-    manager$setWorkflowType(type)
-    manager$saveState("protein_replicate_filtered", bound$original, list(), "Import")
-    list(root = root, paths = paths, workflow = workflow, manager = manager)
-}
-
-test_that("the copy of a project from a saved design folder attempts no export and names the session file", {
-    uxfShiny()
-    for (type in c("DIA", "LFQ", "TMT")) {
-        fixture <- uxfPendingOwner(type)
-        norm <- new.env(parent = emptyenv())
-        uxfNormalise(fixture, norm)
-        uxfSkipCorrelation(fixture, norm)
-        attempts <- 0L
-        fixture$workflow$export_session_for_copy <- function() attempts <<- attempts + 1L
-        out <- uxfSessionCopy(fixture)
-        expect_identical(attempts, 0L, info = type)
-        expect_identical(out$named, paste("Session file to reopen this analysis (none can be made yet for a project",
-            "started with 'Import Existing Design')"), info = type)
-        expect_null(fixture$manager$.context$export_pending, info = type)
-        # What the differential analysis's Run checks first.
-        expect_no_error(assertDIAExportReady(fixture$manager))
-    }
-})
-
-test_that("on a project from a saved design folder a session export is refused without blocking the analysis", {
-    uxfShiny()
-    for (type in c("DIA", "LFQ", "TMT")) {
-        fixture <- uxfPendingOwner(type)
-        norm <- new.env(parent = emptyenv())
-        uxfNormalise(fixture, norm)
-        uxfSkipCorrelation(fixture, norm)
-        error <- tryCatch({
-            uxfExport(fixture, norm)
-            NULL
-        }, error = function(e) e)
-        expect_match(cli::ansi_strip(conditionMessage(error)), "started with 'Import Existing Design'", fixed = TRUE,
-            info = type)
-        expect_null(fixture$manager$.context$export_pending, info = type)
-        # What the differential analysis's Run checks first.
-        expect_no_error(assertDIAExportReady(fixture$manager))
-        expect_length(list.files(fixture$paths$source_dir, pattern = "^filtered_session_"), 0L)
-
-    }
-})

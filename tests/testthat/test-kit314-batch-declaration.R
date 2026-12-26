@@ -405,3 +405,15 @@ test_that("T1 (IA-02) the proteomics builder keeps an import-time Batch (TMT pre
   expect_identical(stats::setNames(saved$batch, saved$Run),
     c(S1 = "plex9", S2 = "plex9", S3 = "b1", S4 = "b1", S5 = "b2", S6 = "b2", S7 = "b2", S8 = "b2"))
 })
+
+test_that("an empty model formula is refused at the design save, and nothing is saved", {
+  result <- kit314SharedBuilder(function(set, design) {
+    kit314GroupClicks(set)
+    set(contrast_group1 = "Trt", contrast_group2 = "Ctrl")
+    set(add_contrast = 1L)
+    set(formula_string = "  ")
+    set(save_results = 1L)
+  })
+  expect_null(result$saved)
+  expect_true(any(grepl("the model formula is empty", result$notes, fixed = TRUE)))
+})

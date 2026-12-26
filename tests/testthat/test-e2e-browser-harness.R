@@ -431,7 +431,8 @@ test_that("proteomics DIA scenario helpers dispatch design, QC, normalization, a
         initialized_omics = "proteomics",
         project_dir_keys = c("proteomics", "scripts"),
         workflow_type_per_omic = list(proteomics = "DIA"),
-        step_status_per_omic = list(proteomics = list(setup_import = "complete", quality_control = "complete")),
+        step_status_per_omic = list(proteomics = list(setup_import = "complete", design_matrix = "complete",
+          quality_control = "complete", normalization = "complete")),
         r6_current_state_per_omic = list(proteomics = "protein_replicate_filtered"),
         r6_state_history_per_omic = list(proteomics = c(
           "initial",

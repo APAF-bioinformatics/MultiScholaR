@@ -145,7 +145,7 @@ writeWorkflowExecutionControl <- function(store, control) {
     if (as.numeric(object.size(control)) > 65536) cli::cli_abort("oversized execution control")
     path <- file.path(store$directory, ".workflow-execution-control.rds")
     temp <- tempfile("execution-control-", tmpdir = store$directory)
-    on.exit(if (file.exists(temp)) unlink(temp))
+    on.exit(if (file.exists(temp)) unlink(path.expand(temp), expand = FALSE))
     saveRDS(control, temp, compress = FALSE, version = 3)
     syncSavedWorkflowPaths(store, c(temp, store$directory))
     if (!file.rename(temp, path)) cli::cli_abort("execution control publication failed")
@@ -737,7 +737,7 @@ workflowHoldScratch <- function(folder) {
 #' @noRd
 workflowScratchWritable <- function(folder, bytes = 16 * 1024^2) {
     probe <- file.path(folder, ".probe")
-    on.exit(unlink(probe), add = TRUE)
+    on.exit(unlink(path.expand(as.character(probe)), expand = FALSE), add = TRUE)
     tryCatch({
         writeBin(raw(bytes), probe)
         isTRUE(file.size(probe) == bytes)
@@ -769,7 +769,7 @@ workflowNewScratchFolder <- function(parent = "/var/tmp") {
     held <- workflowScratchWritable(folder) &&
         !inherits(tryCatch(workflowHoldScratch(folder), error = function(error) error), "error")
     if (!held) {
-        unlink(folder, recursive = TRUE)
+        unlink(path.expand(as.character(folder)), recursive = TRUE, expand = FALSE)
         return(NULL)
     }
     folder
@@ -790,7 +790,7 @@ workflowPrivateScratch <- function(parent = "/var/tmp") {
     folder <- workflowNewScratchFolder(parent)
     if (is.null(folder)) return(NULL)
     if (is.null(held)) reg.finalizer(workflowScratchState, function(state) if (!is.null(state$own))
-        unlink(state$own, recursive = TRUE), onexit = TRUE)
+        unlink(path.expand(as.character(state$own)), recursive = TRUE, expand = FALSE), onexit = TRUE)
     workflowScratchState$own <- folder
     folder
 }
@@ -815,7 +815,7 @@ sweepWorkflowPrivateScratch <- function(parent = "/var/tmp", age = 60) {
             difftime(Sys.time(), info$mtime, units = "secs") < age) next
         lock <- tryCatch(filelock::lock(file.path(folder, ".owner.lock"), timeout = 0), error = function(error) NULL)
         if (is.null(lock)) next
-        unlink(folder, recursive = TRUE)
+        unlink(path.expand(as.character(folder)), recursive = TRUE, expand = FALSE)
         filelock::unlock(lock)
         removed <- c(removed, folder)
     }
@@ -1937,7 +1937,7 @@ closeWorkflowManagedApplication <- function(app) {
             "application-monitor-done.rds"), list(schema = 1L))
         # A run folder with a space put the application's own scratch outside it, in the launcher's private folder.
         if (!is.null(app$config$scratch_root))
-            unlink(workflowUnitScratch(app$config, app$config$root, "application"), recursive = TRUE)
+            unlink(path.expand(as.character(workflowUnitScratch(app$config, app$config$root, "application"))), recursive = TRUE, expand = FALSE)
     }
     app$closed <- TRUE
     if (!is.null(failure)) stop(failure)
@@ -1967,7 +1967,7 @@ writeWorkflowExecutionMessage <- function(path, value) {
     if (hasMutableWorkflowEntityOwner(value) || as.numeric(object.size(value)) > 8388608)
         cli::cli_abort("execution handoff must be bounded immutable metadata")
     tmp <- tempfile("message-", tmpdir = dirname(path))
-    on.exit(if (file.exists(tmp)) unlink(tmp))
+    on.exit(if (file.exists(tmp)) unlink(path.expand(tmp), expand = FALSE))
     saveRDS(value, tmp, compress = FALSE, version = 3)
     if (!file.rename(tmp, path)) cli::cli_abort("execution message publication failed")
     invisible(NULL)
@@ -2038,7 +2038,7 @@ workflowMonitorMain <- function(arguments) {
                 } else {
                     stop_reason <- "invalid_monitor_snapshot"
                 }
-                unlink(snapshot_path)
+                unlink(path.expand(snapshot_path), expand = FALSE)
             }
             injection <- file.path(request$directory, "application-guard-inject.rds")
             if (file.exists(injection)) {
@@ -2061,7 +2061,7 @@ workflowMonitorMain <- function(arguments) {
         writeWorkflowExecutionMessage(file.path(request$directory,
             "application-monitor-result.rds"), result)
         # The monitor is the last of the application's units; its own scratch is in this folder too.
-        if (!is.null(shared)) unlink(shared, recursive = TRUE)
+        if (!is.null(shared)) unlink(path.expand(as.character(shared)), recursive = TRUE, expand = FALSE)
         if (!is.null(stop_reason)) {
             writeWorkflowExecutionMessage(file.path(request$directory,
                 "application-guard-stop.rds"), c(result, list(
@@ -2620,7 +2620,7 @@ finishWorkflowExecutionJob <- function(owner, status) {
                 "application-active-worker.rds")
             if (file.exists(active_path)) {
                 active <- readRDS(active_path)
-                if (identical(active$request_id, job$request$token$request_id)) unlink(active_path)
+                if (identical(active$request_id, job$request$token$request_id)) unlink(path.expand(active_path), expand = FALSE)
             }
         }
         if (is.null(job$outer_reservation)) owner$application$active <- NULL
@@ -2633,7 +2633,7 @@ finishWorkflowExecutionJob <- function(owner, status) {
         scratch <- workflowUnitScratch(owner$application$config, job$paths$request_dir, role)
         # One inside a request folder that no longer belongs to this project stays; one outside it is this session's.
         if ((valid_store || !startsWith(scratch, paste0(job$paths$request_dir, "/"))) && dir.exists(scratch) &&
-            !nzchar(Sys.readlink(scratch))) unlink(scratch, recursive = TRUE)
+            !nzchar(Sys.readlink(scratch))) unlink(path.expand(as.character(scratch)), recursive = TRUE, expand = FALSE)
     }
     new_entities <- if (valid_store) setdiff(list.files(file.path(owner$manager$.context$store$directory,
         "entities")), job$existing_entities) else character()
@@ -3511,7 +3511,7 @@ publishWorkflowOmicsResult <- function(owner, paths, result) {
     staged_root <- publication_folder$path
     # An empty file means a figure with nothing to draw; the journal refuses one, and no reader wants it.
     files <- list.files(staged_root, recursive = TRUE, full.names = TRUE)
-    unlink(files[file.size(files) == 0])
+    unlink(path.expand(files[file.size(files) == 0]), expand = FALSE)
     folders <- list.dirs(staged_root, full.names = FALSE, recursive = FALSE)
     folders <- folders[vapply(folders, function(folder) length(list.files(file.path(staged_root, folder), recursive = TRUE)) > 0L,
         logical(1))]

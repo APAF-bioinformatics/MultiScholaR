@@ -184,7 +184,7 @@ renderWorkflowDiaQcProduct <- function(product, style, format, dimensions,
   }
   plot <- styleWorkflowDiaQcPlot(product, style)
   path <- tempfile(fileext = paste0(".", format))
-  on.exit(unlink(path), add = TRUE)
+  on.exit(unlink(path.expand(as.character(path)), expand = FALSE), add = TRUE)
   savePlotFn(path, plot = plot, width = dimensions[[1L]] / dpi,
     height = dimensions[[2L]] / dpi, dpi = dpi, units = "in")
   if (!file.exists(path) || is.na(file.size(path)) || file.size(path) <= 0) {
@@ -1206,7 +1206,7 @@ assertProtQcHeadNotNormalised <- function(workflowData) {
 assertQcStepNotApplied <- function(workflowData, state_name) {
     manager <- workflowData$state_manager
     if (is.null(manager) || !usesDIAReferenceStates(manager)) return(invisible(TRUE))
-    if (!state_name %in% diaStateHistory(manager)) return(invisible(TRUE))
+    if (!state_name %in% diaStateHistory(manager)) return(assertPeptideStepBeforeRollup(state_name, diaStateHistory(manager)))
     history <- diaStateHistory(manager)
     step <- qcUndoStepTitle(state_name)
     if (is.na(step)) step <- "This step"
@@ -1220,6 +1220,22 @@ assertQcStepNotApplied <- function(workflowData, state_name) {
     rlang::abort(paste0(step, " is already done; its result is on its tab. ",
         if (!is.na(current)) paste0("The table is now at: ", current, ". ") else "",
         "To redo it, ", how, ", then apply it and the later steps again."), class = "prot_qc_step_applied")
+}
+
+#' The plain refusal of a peptide step pressed after the protein rollup: the current table is then the protein table,
+#' which the step cannot read.
+#' @param state_name The state the step commits.
+#' @param history The active history.
+#' @return TRUE invisibly, or an error of class `prot_qc_step_applied` (shown as a plain notice).
+#' @noRd
+assertPeptideStepBeforeRollup <- function(state_name, history) {
+    peptide <- c("intensity_filtered", "replicate_filtered", "sample_filtered", "peptide_accession_cleaned")
+    rollup <- intersect(c("protein_s4_created", "protein_dpc_quant"), history)
+    if (!state_name %in% peptide || !length(rollup)) return(invisible(TRUE))
+    name <- qcUndoStepTitle(rollup[[1L]])
+    rlang::abort(paste0(qcUndoStepTitle(state_name), " works on the peptide table, so it belongs before the protein rollup (",
+        name, "). To apply it, press \"Undo last step\" until the table is back at the peptide steps, then apply it, ",
+        name, " and the later steps again."), class = "prot_qc_step_applied")
 }
 
 #' The Quality Control step named by a state, as its tab names it, or NA for a state with no step name (A1, A12, S-2).
@@ -1352,6 +1368,47 @@ markStepsUndone <- function(workflowData, history, notify = shiny::showNotificat
     if (length(lost)) notify(paste0("Run ", paste(unique(unname(names_shown[lost])), collapse = ", "),
         " again: the earlier results no longer match your table."), type = "warning", duration = 15)
     invisible(status)
+}
+
+#' Once a second normalisation, a correlation filter applied or skipped again, or limpa's RUV covariates computed again
+#' has replaced the table in use, the later steps are set back through `markStepsUndone`, with its one notice. Called
+#' where that step completes, so a failed, refused or cancelled one never gets here. Where the app holds the
+#' differential analysis current against the table (the identical one), a finished mark the completion moved is put
+#' back. Where it holds it out of date, or has none saved (a Summary made without one), the later steps are set back.
+#' A first normalisation has no finished later step. Files on disk stay.
+#' @param workflowData The workflow bus.
+#' @param before The tab status read before the completion changed any mark.
+#' @param omicType The omic; proteomics keeps the marks while a RUV step is owed.
+#' @return The later steps set back, invisibly, or NULL.
+#' @noRd
+settleNormReplacedSteps <- function(workflowData, before, omicType = "", session = shiny::getDefaultReactiveDomain()) {
+    later <- c("differential_expression", "differential_analysis", "enrichment_analysis", "session_summary")
+    done <- Filter(function(key) identical(before[[key]], "complete"), intersect(later, names(before)))
+    manager <- shiny::isolate(workflowData$state_manager)
+    if (!length(done) || is.null(manager) || !usesWorkflowReferenceStates(manager)) return(invisible(NULL))
+    status <- shiny::isolate(workflowData$tab_status)
+    if (identical(workflowDaResultStatus(manager), "current")) {
+        owed <- identical(omicType, "proteomics") &&
+            shiny::isolate(protNormRuvFailed(workflowData) || protNormRuvPendingForDa(workflowData))
+        moved <- Filter(function(key) !identical(status[[key]], "complete"), done)
+        if (length(moved) && !owed) {
+            status[moved] <- "complete"
+            workflowData$tab_status <- status
+        }
+        return(invisible(NULL))
+    }
+    marked <- status
+    marked[done] <- "complete"
+    workflowData$tab_status <- marked
+    # "norm_complete" as the head: the table is normalised, so Quality Control and Normalisation keep their results.
+    markStepsUndone(workflowData, c(diaStateHistory(manager), "norm_complete"), session = session)
+    marked <- shiny::isolate(workflowData$tab_status)
+    marked$normalization <- status$normalization
+    for (key in intersect(c("differential_expression", "differential_analysis"), names(status))) {
+        marked[[key]] <- if (identical(status[[key]], "disabled")) "disabled" else "pending"
+    }
+    workflowData$tab_status <- marked
+    invisible(done)
 }
 
 #' The state names a normalisation, or a step after it that keeps its table, leaves.
@@ -1768,7 +1825,7 @@ withDIAProteinProgressIds <- function(manager, reference, summary, step = NA_cha
         assertWorkflowPhysicalTableScope(scope)
         key <- as.character(DBI::dbQuoteIdentifier(scope$connection, spec$slots$protein_id_column))
         summary$protein_ids <- as.character(DBI::dbGetQuery(scope$connection,
-            paste0("SELECT DISTINCT ", key, " FROM read_parquet(?)"), params = list(scope$path))[[1L]])
+            paste0("SELECT DISTINCT ", key, " FROM read_parquet(?, hive_partitioning = false)"), params = list(duckDbLiteralPath(scope$path)))[[1L]])
         summary
     }, error = function(e) {
         # KIT-329: a failure is logged with the step named, never swallowed; the display then carries the earlier peptide totals.
@@ -1810,7 +1867,7 @@ readDIAProteinProgress <- function(manager, reference, summary = NULL) {
             expressions <- paste0("count(*) FILTER (WHERE ", quoted,
                 " IS NOT NULL AND NOT isnan(", quoted, ")) AS ", quoted)
             value <- DBI::dbGetQuery(scope$connection, paste0("SELECT ",
-                paste(expressions, collapse = ", "), " FROM read_parquet(?)"), params = list(scope$path))
+                paste(expressions, collapse = ", "), " FROM read_parquet(?, hive_partitioning = false)"), params = list(duckDbLiteralPath(scope$path)))
             counts[block] <- as.integer(value[1L, ])
         }
         per_run <- data.frame(Run = columns, n_proteins = counts[columns])
@@ -2930,7 +2987,7 @@ computeWorkflowDiaQcFiguresAction <- function(manager, request, variant) {
         # KIT-131: in a worker, not under its request-owned temporary folder (on Windows past 259 characters).
         directory <- tempfile("dia-qc-figures-", tmpdir = workflowShortScratchRoot())
         dir.create(directory)
-        on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+        on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE), add = TRUE)
         # KIT-259 (B2): a figure that cannot be drawn is skipped and logged; the publication then draws it, or replaces
         # it by its placeholder.
         for (kind in names(diaQcStageFigureSizes)) {
@@ -3227,7 +3284,7 @@ drawDiaRuvFactorsDesignFigure <- function(qc_dir, value, texts, signal = TRUE) {
         NULL
     })
     if (!identical(d6$status, "ok")) {
-        unlink(file.path(qc_dir, paste0(name, c("", ".placeholder"))))
+        unlink(path.expand(file.path(qc_dir, paste0(name, c("", ".placeholder")))), expand = FALSE)
         return(NULL)
     }
     size <- ruvFactorsDesignSize(d6)
@@ -3263,7 +3320,7 @@ saveWorkflowDiaCompositeFigure <- function(manager, request, aesthetics) {
     skipped <- identical(parameters$ruv_mode, "skip")
     directory <- tempfile("dia-qc-composite-", tmpdir = workflowShortScratchRoot())
     dir.create(directory)
-    on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE), add = TRUE)
     published <- workflowRequestExperimentPaths(request)$protein_qc_dir
     if (!is.null(published)) file.copy(list.files(published, pattern = "^pre_norm_.*[.]png$", full.names = TRUE), directory)
     states <- c(list(post_norm = saved$normalized), if (!skipped) list(ruv_corrected = saved$final))
@@ -3326,7 +3383,7 @@ saveWorkflowDiaLimpaCompositeFigure <- function(manager, request) {
     if (is.null(published)) return(invisible(NULL))
     directory <- tempfile("dia-qc-composite-", tmpdir = workflowShortScratchRoot())
     dir.create(directory)
-    on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE), add = TRUE)
     stages <- list.files(published, pattern = "^(pre_norm|post_norm|ruv_corrected)_(pca|density|rle|correlation)[.]png$", full.names = TRUE)
     cancor <- file.path(published, "ruv_covariates_cancor.png")
     # KIT-327: with the figure of the RUV factors against the design (a row of the layouts with a RUV column, and part

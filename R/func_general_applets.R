@@ -185,7 +185,8 @@ RunApplet <- function(applet_type, omic_type, experiment_label,
   }
   
   source_dir <- current_omic_paths$source_dir
-  output_dir <- current_omic_paths$output_dir
+  # setupDirectories() gives a results folder and no output folder.
+  output_dir <- current_omic_paths$output_dir %||% current_omic_paths$results_dir
   
   # --- Run the appropriate applet ---
   if (applet_type == "designMatrix") {
@@ -239,6 +240,18 @@ runDesignMatrixAppletFrom <- function(source_dir, output_dir, omic_type, force, 
       ),
       class = "design_applet_omic_unsupported"
     )
+  }
+  # Checked before the page opens, so that a design is not built that cannot be saved.
+  for (folder in list(source_dir, output_dir)) {
+    if (!is.character(folder) || length(folder) != 1L || !dir.exists(folder)) {
+      cli::cli_abort(
+        c(
+          "the design matrix applet needs the project's source and results folders, and one is missing.",
+          i = "Run {.code setupDirectories()} first. Folder given: {.path {folder %||% '(none)'}}."
+        ),
+        class = "design_applet_folder_missing"
+      )
+    }
   }
   inputs <- readDesignAppletInputs(caller_env)
 
@@ -388,9 +401,9 @@ writeDesignAppletResult <- function(saved, owner, source_dir, output_file) {
     sep = "\t", row.names = FALSE, quote = FALSE
   )
   writeDIADesignTable(owner, saved$data_reference, file.path(source_dir, "data_cln.tab"))
-  if (!is.null(result$contrasts_tbl) && nrow(result$contrasts_tbl) > 0) {
-    writeLines(result$contrasts_tbl$contrasts, file.path(source_dir, "contrast_strings.tab"))
-  }
+  writeOmicsDesignContrastsFile(source_dir, result$contrasts_tbl)
+  # A rename record left by an earlier save would not describe these tables.
+  dropOmicsDesignFolderRenames(source_dir)
   saveRDS(result, output_file)
   message("Design matrix saved to: ", source_dir)
   result
@@ -403,6 +416,6 @@ writeDesignAppletResult <- function(saved, owner, source_dir, output_file) {
 #' @return NULL, invisibly.
 #' @noRd
 closeDesignAppletStore <- function(owner, store_root) {
-  tryCatch(closeDIAStateAdapter(owner), finally = unlink(store_root, recursive = TRUE))
+  tryCatch(closeDIAStateAdapter(owner), finally = unlink(path.expand(as.character(store_root)), recursive = TRUE, expand = FALSE))
   invisible(NULL)
 }

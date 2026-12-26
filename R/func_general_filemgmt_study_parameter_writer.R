@@ -37,6 +37,9 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     cat("WORKFLOW ARGS: Starting parameter extraction\n")
+    # What a loaded `.rds` recorded of its run (NULL for a run of this session or of an archive).
+    loaded <- if (!is.null(workflow_data)) shiny::isolate(workflow_data$session_norm_tab$ruv_inputs)
+    if (!isTRUE(loaded$from_rds)) loaded <- NULL
 
     # KIT-033: on the on-disk DIA path the analysis record is the source; values are written in full with the
     # record's own formatter and the record's step parameters are added. Other owners keep the current writer.
@@ -125,8 +128,20 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
 
     # Every formula printed is the one the analysis record says was fitted: the settings the object and the
     # configuration carry can be the design's, edited since on the analysis page. Local copies only.
-    if (!identical(omic_type, "transcriptomics")) {
-        fitted <- studyParameterFittedFormula(analysis_record)
+    # Transcriptomics' record holds the fitted formula with the fitted model, not among the settings.
+    fitted <- if (identical(omic_type, "transcriptomics")) {
+        as.character(unlist(analysis_record$analyses$differential_abundance$model$formula_used))
+    } else studyParameterFittedFormula(analysis_record)
+    # Transcriptomics fits the omic's own model: with no analysis yet, a formula typed in an older project is not
+    # printed at all.
+    if (identical(omic_type, "transcriptomics") && !omicsDesignScalarString(fitted)) {
+        for (name in c("deAnalysisParameters", "daAnalysisUI", "differentialAbundanceAnalysis",
+            "differentialAbundanceAnalysisHelper")) {
+            if (!is.null(s4_params[[name]]$formula_string)) s4_params[[name]]$formula_string <- NULL
+            if (!is.null(config_list[[name]]$formula_string)) config_list[[name]]$formula_string <- NULL
+        }
+    }
+    if (omicsDesignScalarString(fitted)) {
         s4_params <- setStudyParameterFormula(s4_params, fitted)
         config_list <- setStudyParameterFormula(config_list, fitted)
     }
@@ -398,6 +413,10 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         }
 
         # Add Between-Sample Normalization section
+        # An analysis loaded from an `.rds`: the object may not name the method; the file's own setting is then the record.
+        if (!is.null(loaded) && (is.null(metab_params$normalisation_method) || is.na(metab_params$normalisation_method))) {
+            metab_params$normalisation_method <- loaded$norm_method %||% "not recorded"
+        }
         if (!is.null(metab_params$normalisation_method) && !is.na(metab_params$normalisation_method)) {
             norm_lines <- c(
                 "Between-Sample Normalization:",
@@ -487,7 +506,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
 
             ruv_section <- c(ruv_section, "")
             output_lines <- c(output_lines, ruv_section)
-        } else if (!is.null(metab_params) && (is.null(metab_params$ruv_params) || !isTRUE(metab_params$ruv_params$applied))) {
+        } else if (!is.null(metab_params) && !identical(loaded$ruv_mode_recorded, "not recorded") &&
+            (is.null(metab_params$ruv_params) || !isTRUE(metab_params$ruv_params$applied))) {
             # Metabolomics without RUV applied
             ruv_section <- c(
                 "RUV-III Batch Correction:",
@@ -605,6 +625,10 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         }
 
         # Add Between-Sample Normalization section
+        # An analysis loaded from an `.rds`: the object may not name the method; the file's own setting is then the record.
+        if (!is.null(loaded) && (is.null(lipid_params$normalisation_method) || is.na(lipid_params$normalisation_method))) {
+            lipid_params$normalisation_method <- loaded$norm_method %||% "not recorded"
+        }
         if (!is.null(lipid_params$normalisation_method) && !is.na(lipid_params$normalisation_method)) {
             norm_lines <- c(
                 "Between-Sample Normalization:",
@@ -694,7 +718,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
 
             ruv_section <- c(ruv_section, "")
             output_lines <- c(output_lines, ruv_section)
-        } else if (!is.null(lipid_params) && (is.null(lipid_params$ruv_params) || !isTRUE(lipid_params$ruv_params$applied))) {
+        } else if (!is.null(lipid_params) && !identical(loaded$ruv_mode_recorded, "not recorded") &&
+            (is.null(lipid_params$ruv_params) || !isTRUE(lipid_params$ruv_params$applied))) {
             # Lipidomics without RUV applied
             ruv_section <- c(
                 "RUV-III Batch Correction:",

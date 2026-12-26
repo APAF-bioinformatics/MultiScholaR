@@ -618,7 +618,7 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
         if (!is.null(batch_column)) {
             if (is.null(contrast_strings)) abortOmicsRuvFactors("the per-feature batch rule needs the contrasts of the test")
             term <- match(batch_column, attr(stats::terms(model_formula), "term.labels"))
-            contrast_matrix <- limma::makeContrasts(contrasts = contrast_strings, levels = colnames(x))
+            contrast_matrix <- makeOmicsContrasts(contrast_strings, colnames(x))
             batch_not_estimable <- ruvBatchInestimableFeatures(expr_matrix[, common, drop = FALSE], x, contrast_matrix,
                 colnames(x)[x_assign %in% term])
             expr_matrix <- expr_matrix[!rownames(expr_matrix) %in% batch_not_estimable, , drop = FALSE]
@@ -664,7 +664,7 @@ gateOmicsAveragedFit <- function(fit, data, contrast_strings, formula_string, as
         colnames(fit$design)[attr(fit$design, "assign") %in% match(batch_column, attr(stats::terms(stats::as.formula(
             protRuvBatchFormula(formula_string, batch_column))), "term.labels"))]
     gated <- gateAveragedUnitFit(fit, unit_data, fit$design, batch_columns,
-        limma::makeContrasts(contrasts = contrast_strings, levels = colnames(fit$design)))
+        makeOmicsContrasts(contrast_strings, colnames(fit$design)))
     fit <- gated$fit
     fit$replicate_averaging$unit_not_tested_w <- gated$w
     fit$replicate_averaging$unit_not_tested_batch <- gated$batch

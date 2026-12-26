@@ -88,7 +88,9 @@ pushProjectToGithubFromDirs <- function(project_dirs,
 #'   (the `private` argument is ignored): visible to the organisation's owners and to the members its settings
 #'   allow. It pushes one commit to its `main` branch holding the R Markdown file (as
 #'   `scripts/proteomics/<project id>.Rmd`), the `.Rproj` file and every file of `source_dir` except
-#'   names ending in `DIA_workflow.Rmd` or `data_cln.tab`. In the application `source_dir` is
+#'   names ending in `DIA_workflow.Rmd` or `data_cln.tab` (at any depth) and the folders the application sets earlier
+#'   files aside in (`design-kept-*`, `design-write-*`, `earlier_design_*`, `replaced_by_session_load*`). In the
+#'   application `source_dir` is
 #'   `scripts/<omic>/`, which holds the design and contrast tables, `study_parameters.txt`,
 #'   `analysis_record.json` and any exported session state; for lipidomics, metabolomics and transcriptomics
 #'   `import_sources/` (exact copies of the input files) and the imported tables; for proteomics the session
@@ -164,7 +166,7 @@ pushProjectToGithub <- function(base_dir,
   
   # Clean up existing temp directory if it exists
   if (dir.exists(temp_dir)) {
-    unlink(temp_dir, recursive = TRUE, force = TRUE)
+    unlink(path.expand(as.character(temp_dir)), recursive = TRUE, force = TRUE, expand = FALSE)
   }
   dir.create(temp_dir, recursive = TRUE)
   # KIT-245 Part S item 1: the staged copy of the user's files is removed on every exit, error or not.
@@ -235,7 +237,7 @@ pushProjectToGithub <- function(base_dir,
   gitignore_path <- file.path(temp_dir, ".gitignore")
   gitignore_content <- c(
     "# Ignore large data files",
-    "scripts/proteomics/data_cln.tab",
+    "data_cln.tab",
     "",
     "# R temporary files and caches",
     ".Rproj.user/",
@@ -315,6 +317,8 @@ pushProjectToGithub <- function(base_dir,
       overwrite = TRUE
     )
   }
+  # Set-aside copies hold earlier data tables: neither those folders nor a data table in any subfolder is sent.
+  unlinkStagedSetAside(scripts_proteomics_dir, source_dir)
   
   # KIT-245 Part S item 3: GitHub refuses a file over 100 MiB; checked before the repository is created. The file is
   # named by its path in the project's source folder, not the staged one (scripts/proteomics for every omic).
@@ -454,7 +458,7 @@ pushProjectToGithub <- function(base_dir,
   # Clean up
   # === DEBUG: Temporarily disabled cleanup to allow inspection ===
   # message("DEBUG: Skipping cleanup of temp_dir: ", temp_dir)
-  unlink(temp_dir, recursive = TRUE)
+  unlink(path.expand(as.character(temp_dir)), recursive = TRUE, expand = FALSE)
   
   # Create success message with clickable URL
   repo_url <- sprintf("https://github.com/%s/%s", github_org, repo_name)
@@ -463,6 +467,29 @@ pushProjectToGithub <- function(base_dir,
   message("Workflow file renamed to: ", new_workflow_name)
   
   invisible(TRUE)
+}
+
+#' Take out of the staged copy the folders the application sets earlier files aside in, and every `data_cln.tab`, at any
+#' depth. A file that merely has such a folder's name stays. One that cannot be removed stops the push.
+#' @param staged The staged copy of the source folder.
+#' @param sourceDir The source folder, named in the refusal.
+#' @noRd
+unlinkStagedSetAside <- function(staged, sourceDir) {
+  entries <- list.files(staged, recursive = TRUE, all.files = TRUE, include.dirs = TRUE, no.. = TRUE, full.names = TRUE)
+  aside <- grepl("^(design-kept-|design-write-|earlier_design_|replaced_by_session_load)", basename(entries)) &
+    dir.exists(entries)
+  data <- grepl("data_cln[.]tab$", basename(entries)) & !dir.exists(entries)
+  leave <- entries[aside | data]
+  unlink(leave, recursive = TRUE, force = TRUE, expand = FALSE)
+  left <- leave[file.exists(leave)]
+  if (length(left)) {
+    names_left <- as.character(fs::path_rel(left, start = staged))
+    cli::cli_abort(
+      "{names_left} must not be sent to GitHub and could not be left out, so nothing was created on GitHub. Move {?it/them} out of {sourceDir}, then push again.",
+      class = "multischolar_github_set_aside_left"
+    )
+  }
+  invisible(NULL)
 }
 
 #' The credential helper of a push (KIT-245 Part S item 1b; AUDIT-KIT-245-impl-20261125 I01, N01): a `credential.helper`

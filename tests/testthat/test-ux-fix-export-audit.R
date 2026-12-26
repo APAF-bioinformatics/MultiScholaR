@@ -259,10 +259,6 @@ test_that("after a copy that stops, an earlier copy does not stand for it", {
 
 test_that("the note after a save asks for nothing that cannot be done", {
     uxfShiny()
-    fixture <- uxfPendingOwner("LFQ")
-    note <- protSummaryRefreshArchive(fixture$workflow, fixture$paths$source_dir)
-    expect_false(grepl("press 'Export Filtered Data Session'", note, fixed = TRUE))
-    expect_match(note, "Import Existing Design", fixed = TRUE)
     fixture <- uxfOwner()
     note <- protSummaryRefreshArchive(fixture$workflow, fixture$paths$source_dir)
     expect_match(note, "'Copy to Publication Directory' makes the session file", fixed = TRUE)

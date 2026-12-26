@@ -116,9 +116,11 @@ omicDaFeatureLayout <- function(da) {
         node("numericInput", spec$label, value = spec$value, min = spec$min, max = spec$max, step = spec$step, id = id)
     }
     load <- if ("load_session" %in% names(da$testids)) {
-        list(node("actionButton", "Load Filtered Session", class = "btn-info", width = "100%", icon = "upload",
+        list(if (!is.null(da$session_load$chooser)) list(plugin = da$session_load$chooser),
+            node("actionButton", "Load Filtered Session", class = "btn-info", width = "100%", icon = "upload",
             id = "load_filtered_session", testid = da$testids[["load_session"]]),
-            node("helpText", "Only needed to continue an analysis you saved earlier."), node("br"), node("br"))
+            node("helpText", da$session_load$help %||% "Only needed to continue an analysis you saved earlier."),
+            node("br"), node("br"))
     }
     sidebar <- c(list(node("h4", omicDaText(da, "title", "Differential Abundance Analysis"))), model_nodes, list(node("hr"),
         node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da), omicDaTestChoiceNodes(da),

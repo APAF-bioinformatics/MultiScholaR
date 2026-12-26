@@ -142,14 +142,15 @@ omicDaW1UiParts <- function(ui) {
 # OMIC_DA_FROZEN_UI_START
 omicDaW1FrozenUi <- list(
     lipid = list(
-        html = "b3299056d1f375e131e90ca14c1e046e003217ea3da7c962bd22e0499217f489",
+        html = "d7490f320ff9274a1a6c750f2275cb29ed3829d793dba4d3393b87442ad8d259",
         inputs = c(
             "de-da_q_val_thresh", "de-da_results_tabs", "de-da_significance_method", "de-download_da_results",
             "de-formula_string", "de-heatmap_assay", "de-heatmap_cluster_method", "de-heatmap_clustering",
             "de-heatmap_color_scheme", "de-heatmap_container", "de-heatmap_contrast", "de-heatmap_cut_height",
             "de-heatmap_distance_method", "de-heatmap_min_cluster_size", "de-heatmap_n_clusters",
             "de-heatmap_scaling", "de-heatmap_show_labels", "de-heatmap_top_n", "de-heatmap_tree_cut_method",
-            "de-load_filtered_session", "de-run_da_analysis", "de-save_heatmap", "de-table_assay",
+            "de-load_filtered_session", "de-run_da_analysis", "de-save_heatmap",
+            "de-session_archive_standard", "de-session_archive_standard_progress", "de-table_assay",
             "de-table_contrast", "de-table_max_rows", "de-table_significance", "de-treat_lfc_cutoff",
             "de-volcano_assay", "de-volcano_contrast", "de-volcano_glimma_container",
             "de-volcano_interactive"),
@@ -169,7 +170,8 @@ omicDaW1FrozenUi <- list(
             `de-heatmap_min_cluster_size` = "Min Cluster Size:",
             `de-heatmap_n_clusters` = "Number of Clusters:", `de-heatmap_scaling` = "Data Scaling:",
             `de-heatmap_show_labels` = "Show Lipid Labels", `de-heatmap_top_n` = "Top N Lipids:",
-            `de-heatmap_tree_cut_method` = "Tree Cutting:", `de-table_assay` = "Select Assay:",
+            `de-heatmap_tree_cut_method` = "Tree Cutting:",
+            `de-session_archive_standard` = "Saved session (optional):", `de-table_assay` = "Select Assay:",
             `de-table_contrast` = "Select Contrast:", `de-table_max_rows` = "Max Rows:",
             `de-table_significance` = "Show:", `de-treat_lfc_cutoff` = "Log Fold-Change Cutoff:",
             `de-volcano_assay` = "Select Assay:", `de-volcano_contrast` = "Select Contrast:",
@@ -177,7 +179,9 @@ omicDaW1FrozenUi <- list(
         help = c(
             "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
-            "Contrasts defined in design matrix", "Only needed to continue an analysis you saved earlier."),
+            "Contrasts defined in design matrix",
+            "Without a choice, the last session exported in this project is loaded.",
+            "Only needed to continue an analysis you saved earlier."),
         choices = list(
             `de-da_significance_method` = c("bh=Benjamini-Hochberg adjusted p-value selected", "storey=Storey q-value"),
             `de-heatmap_assay` = "Combined=Combined selected",
@@ -218,14 +222,15 @@ omicDaW1FrozenUi <- list(
             `de-table_max_rows` = "1000", `de-table_significance` = "significant",
             `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
     metab = list(
-        html = "3b1953724fe1ecd98c89722b13431f826050ebf8210551f16e03a315e62735c5",
+        html = "751a5471633b2fba9a02066a00a1584886979962087ab45cd7daf115f1a7b861",
         inputs = c(
             "de-da_q_val_thresh", "de-da_results_tabs", "de-da_significance_method", "de-download_da_results",
             "de-formula_string", "de-heatmap_assay", "de-heatmap_cluster_method", "de-heatmap_clustering",
             "de-heatmap_color_scheme", "de-heatmap_container", "de-heatmap_contrast", "de-heatmap_cut_height",
             "de-heatmap_distance_method", "de-heatmap_min_cluster_size", "de-heatmap_n_clusters",
             "de-heatmap_scaling", "de-heatmap_show_labels", "de-heatmap_top_n", "de-heatmap_tree_cut_method",
-            "de-load_filtered_session", "de-run_da_analysis", "de-save_heatmap", "de-table_assay",
+            "de-load_filtered_session", "de-run_da_analysis", "de-save_heatmap",
+            "de-session_archive_standard", "de-session_archive_standard_progress", "de-table_assay",
             "de-table_contrast", "de-table_max_rows", "de-table_significance", "de-treat_lfc_cutoff",
             "de-volcano_assay", "de-volcano_contrast", "de-volcano_glimma_container",
             "de-volcano_interactive"),
@@ -245,7 +250,8 @@ omicDaW1FrozenUi <- list(
             `de-heatmap_min_cluster_size` = "Min Cluster Size:",
             `de-heatmap_n_clusters` = "Number of Clusters:", `de-heatmap_scaling` = "Data Scaling:",
             `de-heatmap_show_labels` = "Show Metabolite Labels", `de-heatmap_top_n` = "Top N Metabolites:",
-            `de-heatmap_tree_cut_method` = "Tree Cutting:", `de-table_assay` = "Select Assay:",
+            `de-heatmap_tree_cut_method` = "Tree Cutting:",
+            `de-session_archive_standard` = "Saved session (optional):", `de-table_assay` = "Select Assay:",
             `de-table_contrast` = "Select Contrast:", `de-table_max_rows` = "Max Rows:",
             `de-table_significance` = "Show:", `de-treat_lfc_cutoff` = "Log Fold-Change Cutoff:",
             `de-volcano_assay` = "Select Assay:", `de-volcano_contrast` = "Select Contrast:",
@@ -253,7 +259,9 @@ omicDaW1FrozenUi <- list(
         help = c(
             "Model formula from your design, if one was saved.",
             "Both columns are always reported. Storey's q-value can call more features than the Benjamini-Hochberg adjusted p-value when many features change.",
-            "Contrasts defined in design matrix", "Only needed to continue an analysis you saved earlier."),
+            "Contrasts defined in design matrix",
+            "Without a choice, the last session exported in this project is loaded.",
+            "Only needed to continue an analysis you saved earlier."),
         choices = list(
             `de-da_significance_method` = c("bh=Benjamini-Hochberg adjusted p-value selected", "storey=Storey q-value"),
             `de-heatmap_assay` = "Combined=Combined selected",
@@ -294,22 +302,24 @@ omicDaW1FrozenUi <- list(
             `de-table_max_rows` = "1000", `de-table_significance` = "significant",
             `de-treat_lfc_cutoff` = "0", `de-volcano_assay` = "Combined")),
     trx = list(
-        html = "1b9691b1483b666542e4dae6874dce9d6a813ca8e56450b943b82103c627ea08",
+        html = "4280212ea37eb340c12ed2b34bdf0ec8e03e797ce4c146184ed6c8597deafd99",
         inputs = c(
             "de-da_q_val_thresh", "de-da_results_tabs", "de-da_test", "de-download_da_results",
-            "de-run_da_analysis", "de-table_assay", "de-table_contrast", "de-table_max_rows",
-            "de-table_significance", "de-treat_lfc_cutoff", "de-volcano_assay", "de-volcano_contrast",
-            "de-volcano_glimma_container", "de-volcano_interactive"),
+            "de-load_filtered_session", "de-run_da_analysis", "de-session_archive_standard",
+            "de-session_archive_standard_progress", "de-table_assay", "de-table_contrast",
+            "de-table_max_rows", "de-table_significance", "de-treat_lfc_cutoff", "de-volcano_assay",
+            "de-volcano_contrast", "de-volcano_glimma_container", "de-volcano_interactive"),
         outputs = c(
             "de-contrasts_display", "de-da_residual_df_lines", "de-da_results_table", "de-da_status",
             "de-da_summary_stats", "de-da_test_notice", "de-formula_display", "de-ruv_association_warning",
             "de-volcano_glimma", "de-volcano_static"),
-        testids = c("trx-da-download", "trx-da-results-tabs", "trx-da-run"),
+        testids = c("trx-da-download", "trx-da-load-session", "trx-da-results-tabs", "trx-da-run"),
         tabs = c("Volcano Plot", "Results Table"),
         labels = c(
             `de-da_q_val_thresh` = "FDR (BH) threshold:", `de-da_test` = "Test:",
-            `de-table_assay` = "Select Assay:", `de-table_contrast` = "Select Contrast:",
-            `de-table_max_rows` = "Max Rows:", `de-table_significance` = "Show:",
+            `de-session_archive_standard` = "Saved session (optional):", `de-table_assay` = "Select Assay:",
+            `de-table_contrast` = "Select Contrast:", `de-table_max_rows` = "Max Rows:",
+            `de-table_significance` = "Show:",
             `de-treat_lfc_cutoff` = "Fold-change line (display only; no test):",
             `de-volcano_assay` = "Select Assay:", `de-volcano_contrast` = "Select Contrast:",
             `de-volcano_interactive` = "Interactive Plot (Glimma)"),
@@ -318,7 +328,9 @@ omicDaW1FrozenUi <- list(
             "edgeR quasi-likelihood F-test (pre-selected when a comparison has fewer than 20 samples in its smaller group). Models the read counts with a negative binomial distribution. Suited to studies with few samples per group. Limit: when groups are large, one sample with a very large count in a gene can produce a false result for that gene. In a first check of 100 shuffles, on a study of 100 patients (50 per group) with the group labels shuffled, this test reported at least one gene in 83 of 100 shuffles; about 5 of 100 are expected.",
             "limma-voom (pre-selected when every comparison has 20 or more samples in its smaller group and the model has a batch or unwanted factors, or a comparison is not a plain difference between two groups). Analyses log2 counts per million and gives each observation a weight according to how precise it is expected to be. A single extreme count has less influence. Accepts the same designs as the test above. In the same first check, which used groups only and no adjustment for batch or unwanted variation, it reported at least one gene in 2 of 100 shuffles. How many true differences it finds on such data has not been measured here, and no error or detection rate was measured when batch or unwanted-variation terms are in the model.",
             "Wilcoxon rank-sum test (pre-selected when every comparison has 20 or more samples in its smaller group, every comparison is a plain difference between two groups, and the model has no batch or unwanted factor). Compares the ranks of the normalised counts between two groups and assumes nothing about their distribution. Available for a comparison that is a plain difference between two groups (one group minus another) with at least 8 samples each (in a study with more groups, for any pair of them) and no adjustment for batch or unwanted variation, because it cannot include them. With few samples it cannot reach small p-values (with 8 per group the smallest possible p-value is about 0.0009). The fold change shown is the difference between the two groups' average log2 counts per million. In the first check on shuffled labels (groups only, no adjustment) it reported at least one gene in 2 of 100 shuffles.",
-            "Contrasts defined in design matrix"),
+            "Contrasts defined in design matrix",
+            "Without a choice, the last session exported in this project is loaded.",
+            "Only needed to continue an analysis you saved earlier."),
         choices = list(
             `de-da_test` = c(
                 "edgeR_QL=edgeR quasi-likelihood F-test selected", "limma_voom=limma-voom",
@@ -898,7 +910,11 @@ omicDaW1FeatureSteps <- function(case) {
             ctx$set(run_da_analysis = n)
         }
     }
-    load <- function(ctx) ctx$set(load_filtered_session = 1L)
+    # The project's work was not exported, so the load asks first (VAL-1254); the answer is yes.
+    load <- function(ctx) {
+        ctx$set(load_filtered_session = 1L)
+        ctx$set(confirm_replace_session = 1L)
+    }
     switch(case,
         refusals = list(load_missing = load, run_no_data = run(1L)),
         mismatch = list(load_mismatch = load),
@@ -1189,8 +1205,9 @@ omicDaW1Frozen[["lipid_reordered"]] <- list(
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
+            "[default NULL loading_session] Loading filtered session...", "remove loading_session", "modal",
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[message 3 -] Session loaded successfully!"),
+            "[message 15 -] Session loaded. Next: press 'Run Differential Abundance'."),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -1215,6 +1232,8 @@ omicDaW1Frozen[["lipid_reordered"]] <- list(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "7",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
+            `source/contrast_strings.tab` = "59203a60981346e442e3fefca096f1f7a288d18abaaafa9ab80a21bbdb01724e",
+            `source/design_matrix.tab` = "c3435c79da809286aebfaa17f024efdea7282282a0904b2f5f1477f4790b6983",
             `source/lipid_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)))
@@ -1332,8 +1351,9 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
+            "[default NULL loading_session] Loading filtered session...", "remove loading_session", "modal",
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[message 3 -] Session loaded successfully!"),
+            "[message 15 -] Session loaded. Next: press 'Run Differential Abundance'."),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -1356,6 +1376,8 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "7",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
+            `source/contrast_strings.tab` = "59203a60981346e442e3fefca096f1f7a288d18abaaafa9ab80a21bbdb01724e",
+            `source/design_matrix.tab` = "c3435c79da809286aebfaa17f024efdea7282282a0904b2f5f1477f4790b6983",
             `source/lipid_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)),
@@ -1454,6 +1476,8 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             `publication_graphs/Volcano_Plots/posmode_groupKO-groupWT.png` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.png` = "<present>",
+            `source/contrast_strings.tab` = "59203a60981346e442e3fefca096f1f7a288d18abaaafa9ab80a21bbdb01724e",
+            `source/design_matrix.tab` = "c3435c79da809286aebfaa17f024efdea7282282a0904b2f5f1477f4790b6983",
             `source/lipid_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)),
@@ -1530,6 +1554,8 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             `publication_graphs/Volcano_Plots/posmode_groupKO-groupWT.png` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.png` = "<present>",
+            `source/contrast_strings.tab` = "59203a60981346e442e3fefca096f1f7a288d18abaaafa9ab80a21bbdb01724e",
+            `source/design_matrix.tab` = "c3435c79da809286aebfaa17f024efdea7282282a0904b2f5f1477f4790b6983",
             `source/lipid_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)),
@@ -1693,6 +1719,8 @@ omicDaW1Frozen[["lipid_main"]] <- list(
             `publication_graphs/Volcano_Plots/posmode_groupKO-groupWT.png` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.png` = "<present>",
+            `source/contrast_strings.tab` = "59203a60981346e442e3fefca096f1f7a288d18abaaafa9ab80a21bbdb01724e",
+            `source/design_matrix.tab` = "c3435c79da809286aebfaa17f024efdea7282282a0904b2f5f1477f4790b6983",
             `source/lipid_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)),
@@ -2204,8 +2232,9 @@ omicDaW1Frozen[["metab_main"]] <- list(
             ruv_association_warning = "<NULL>", volcano_static = "<req>"),
         calls = character(0),
         notes = c(
+            "[default NULL loading_session] Loading filtered session...", "remove loading_session", "modal",
             "[default NULL loading_session] Loading filtered session...", "remove loading_session",
-            "[message 3 -] Session loaded successfully!"),
+            "[message 15 -] Session loaded. Next: press 'Run Differential Abundance'."),
         updates = c(
             "de-volcano_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
             "de-heatmap_contrast: KO_vs_WT|RES_vs_WT -> KO_vs_WT",
@@ -2228,6 +2257,8 @@ omicDaW1Frozen[["metab_main"]] <- list(
             `<store entries>.source/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-state-<ID>` = "7",
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
+            `source/contrast_strings.tab` = "59203a60981346e442e3fefca096f1f7a288d18abaaafa9ab80a21bbdb01724e",
+            `source/design_matrix.tab` = "c3435c79da809286aebfaa17f024efdea7282282a0904b2f5f1477f4790b6983",
             `source/metab_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)),
@@ -2326,6 +2357,8 @@ omicDaW1Frozen[["metab_main"]] <- list(
             `publication_graphs/Volcano_Plots/posmode_groupKO-groupWT.png` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.png` = "<present>",
+            `source/contrast_strings.tab` = "59203a60981346e442e3fefca096f1f7a288d18abaaafa9ab80a21bbdb01724e",
+            `source/design_matrix.tab` = "c3435c79da809286aebfaa17f024efdea7282282a0904b2f5f1477f4790b6983",
             `source/metab_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)),
@@ -2402,6 +2435,8 @@ omicDaW1Frozen[["metab_main"]] <- list(
             `publication_graphs/Volcano_Plots/posmode_groupKO-groupWT.png` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.png` = "<present>",
+            `source/contrast_strings.tab` = "59203a60981346e442e3fefca096f1f7a288d18abaaafa9ab80a21bbdb01724e",
+            `source/design_matrix.tab` = "c3435c79da809286aebfaa17f024efdea7282282a0904b2f5f1477f4790b6983",
             `source/metab_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)),
@@ -2565,6 +2600,8 @@ omicDaW1Frozen[["metab_main"]] <- list(
             `publication_graphs/Volcano_Plots/posmode_groupKO-groupWT.png` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.pdf` = "<present>",
             `publication_graphs/Volcano_Plots/posmode_groupRES-groupWT.png` = "<present>",
+            `source/contrast_strings.tab` = "59203a60981346e442e3fefca096f1f7a288d18abaaafa9ab80a21bbdb01724e",
+            `source/design_matrix.tab` = "c3435c79da809286aebfaa17f024efdea7282282a0904b2f5f1477f4790b6983",
             `source/metab_filtered_session_data_latest.rds` = "<present>"),
         operations = NULL,
         errors = character(0)),
@@ -3346,7 +3383,7 @@ omicDaW1Frozen[["prot_load"]] <- list(
         calls = character(0),
         notes = c(
             "[message 5 -] Protein annotations loaded for 6 proteins (UniProt, and FASTA gene names where UniProt gave none).",
-            "[message 10 -] Session loaded successfully!\n\nData Summary:\n- Proteins: 6\n- Samples: 4\n- Contrasts: 1\n- State: correlation_filtered\n- Export time: <TIME>\n\nReady for differential abundance analysis."),
+            "[message 10 -] Session of <TIME> loaded.\n\nData Summary:\n- Proteins: 6\n- Samples: 4\n- Contrasts: 1\n- State: correlation_filtered\n- Export time: <TIME>\n\nNext: press 'Run DA Analysis'."),
         updates = c(
             "differential_expression-formula_string: <same> -> ~ 0 + group",
             "differential_expression-volcano_contrast: groupB-groupA -> <none>",
@@ -3354,7 +3391,8 @@ omicDaW1Frozen[["prot_load"]] <- list(
             "differential_expression-table_contrast: groupB-groupA -> <none>",
             "differential_expression-formula_string: <same> -> ~ 0 + group"),
         tab_status = c(
-            normalization = "complete", differential_expression = "pending", enrichment_analysis = "disabled"),
+            normalization = "complete", differential_expression = "pending", enrichment_analysis = "disabled",
+            quality_control = "complete", design_matrix = "complete", setup_import = "complete"),
         history = c("raw_data_s4", "correlation_filtered"),
         states = "482262ee3c967fcc3cb47199cafeab8db582af062118fd3327c6a4156d7f0900",
         tab = c(
@@ -3369,11 +3407,16 @@ omicDaW1Frozen[["prot_load"]] <- list(
             `<store entries>.source/.dia-native-legacy-<ID>/.workflow-entities/entities/dia-table-<ID>` = "3",
             `source/.dia-native-legacy-<HEX>/legacy-protein-qc/ruv_normalised_results_cln_with_replicates.tsv` = "00600417dee1d305e8e7ab21e4fc6a3d52b6ae698d3b63e18a6ea21c00e4cb10",
             `source/.dia-native-legacy-<HEX>/legacy-source/accession_cleanup_results.RDS` = "<present>",
+            `source/.dia-native-legacy-<HEX>/legacy-source/contrast_strings.tab` = "b716382161ee90e4d400ea4d077b4d9f824820070c6a03a9a1124ecabb757816",
+            `source/.dia-native-legacy-<HEX>/legacy-source/design_matrix.tab` = "8812863972c9c16304791cc9cf303a962eaef1b1cb0a8fd193b98acfd414303d",
             `source/.dia-native-legacy-<HEX>/legacy-source/fasta_metadata.RDS` = "<present>",
             `source/.dia-native-legacy-<HEX>/legacy-source/mixed_species_analysis.RDS` = "<present>",
             `source/.dia-native-legacy-<HEX>/legacy-source/qc_params.RDS` = "<present>",
             `source/.dia-native-legacy-<HEX>/legacy-source/ruv_optimization_results.RDS` = "<present>",
-            `source/accession_cleanup_results.RDS` = "<present>", `source/fasta_metadata.RDS` = "<present>",
+            `source/accession_cleanup_results.RDS` = "<present>",
+            `source/contrast_strings.tab` = "b716382161ee90e4d400ea4d077b4d9f824820070c6a03a9a1124ecabb757816",
+            `source/design_matrix.tab` = "8812863972c9c16304791cc9cf303a962eaef1b1cb0a8fd193b98acfd414303d",
+            `source/fasta_metadata.RDS` = "<present>",
             `source/filtered_session_data_latest.rds` = "<present>",
             `source/mixed_species_analysis.RDS` = "<present>", `source/qc_params.RDS` = "<present>",
             `source/ruv_optimization_results.RDS` = "<present>", `source/uniprot_dat_cln.RDS` = "<present>"),
@@ -3404,6 +3447,7 @@ omicDaW1Frozen[["prot_load"]] <- list(
             "differential_expression-formula_string: <same> -> ~ 0 + group"),
         tab_status = c(
             normalization = "complete", differential_expression = "complete", enrichment_analysis = "pending",
+            quality_control = "complete", design_matrix = "complete", setup_import = "complete",
             differential_abundance = "complete"),
         history = "<unchanged>",
         states = "7e1a8182730004cc025d6add91d479791499372f67fa94cb5c0d4401f5ac4fe3",
@@ -3436,11 +3480,16 @@ omicDaW1Frozen[["prot_load"]] <- list(
             `publication_graphs/Volcano_Plots/groupB-groupA.png` = "<present>",
             `source/.dia-native-legacy-<HEX>/legacy-protein-qc/ruv_normalised_results_cln_with_replicates.tsv` = "00600417dee1d305e8e7ab21e4fc6a3d52b6ae698d3b63e18a6ea21c00e4cb10",
             `source/.dia-native-legacy-<HEX>/legacy-source/accession_cleanup_results.RDS` = "<present>",
+            `source/.dia-native-legacy-<HEX>/legacy-source/contrast_strings.tab` = "b716382161ee90e4d400ea4d077b4d9f824820070c6a03a9a1124ecabb757816",
+            `source/.dia-native-legacy-<HEX>/legacy-source/design_matrix.tab` = "8812863972c9c16304791cc9cf303a962eaef1b1cb0a8fd193b98acfd414303d",
             `source/.dia-native-legacy-<HEX>/legacy-source/fasta_metadata.RDS` = "<present>",
             `source/.dia-native-legacy-<HEX>/legacy-source/mixed_species_analysis.RDS` = "<present>",
             `source/.dia-native-legacy-<HEX>/legacy-source/qc_params.RDS` = "<present>",
             `source/.dia-native-legacy-<HEX>/legacy-source/ruv_optimization_results.RDS` = "<present>",
-            `source/accession_cleanup_results.RDS` = "<present>", `source/fasta_metadata.RDS` = "<present>",
+            `source/accession_cleanup_results.RDS` = "<present>",
+            `source/contrast_strings.tab` = "b716382161ee90e4d400ea4d077b4d9f824820070c6a03a9a1124ecabb757816",
+            `source/design_matrix.tab` = "8812863972c9c16304791cc9cf303a962eaef1b1cb0a8fd193b98acfd414303d",
+            `source/fasta_metadata.RDS` = "<present>",
             `source/filtered_session_data_latest.rds` = "<present>",
             `source/mixed_species_analysis.RDS` = "<present>", `source/qc_params.RDS` = "<present>",
             `source/ruv_optimization_results.RDS` = "<present>", `source/uniprot_dat_cln.RDS` = "<present>"),
@@ -4860,8 +4909,10 @@ test_that("(c) the refusal order: metab refuses an invalid preflight before the 
 })
 
 test_that("(c) the assay check: lipid compares the session's assay names as a set, metab in order; each with its own text", {
-    loaded <- c("[default NULL loading_session] Loading filtered session...", "remove loading_session",
-        "[message 3 -] Session loaded successfully!")
+    # Each of these loads is over unexported work, so it asks first and loads on the answer.
+    loaded <- c("[default NULL loading_session] Loading filtered session...", "remove loading_session", "modal",
+        "[default NULL loading_session] Loading filtered session...", "remove loading_session",
+        "[message 15 -] Session loaded. Next: press 'Run Differential Abundance'.")
     expect_identical(omicDaW1Notes("lipid_reordered", "load_reordered"), loaded)
     expect_identical(omicDaW1Notes("lipid_main", "load"), loaded)
     expect_identical(omicDaW1Notes("metab_main", "load"), loaded)
