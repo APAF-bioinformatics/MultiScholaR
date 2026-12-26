@@ -1,0 +1,36 @@
+{
+ "requested_by": "Audit: reset repair (report only)",
+ "label": "audit-reset-values-1226",
+ "package_commit": "4189f4c52a58d952bd38ad17a2cbfbc9aa28b7a7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-rst-dia.R",
+  "test-audit-rst-lfq.R",
+  "test-audit-rst-lipid.R",
+  "test-audit-rst-metab.R",
+  "test-audit-rst-trx.R",
+  "test-audit-rollback.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-audit-rst-dia.R": 90,
+  "test-audit-rst-lfq.R": 90,
+  "test-audit-rst-lipid.R": 90,
+  "test-audit-rst-metab.R": 90,
+  "test-audit-rst-trx.R": 90,
+  "test-audit-rollback.R": 90
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

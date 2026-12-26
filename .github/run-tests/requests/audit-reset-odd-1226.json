@@ -1,0 +1,34 @@
+{
+ "requested_by": "Audit: reset repair (report only)",
+ "label": "audit-reset-odd-1226",
+ "package_commit": "4189f4c52a58d952bd38ad17a2cbfbc9aa28b7a7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-fuzz-dia.R",
+  "test-audit-fuzz-lfq.R",
+  "test-audit-fuzz-lipid.R",
+  "test-audit-fuzz-metab.R",
+  "test-audit-fuzz-trx.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-audit-fuzz-dia.R": 120,
+  "test-audit-fuzz-lfq.R": 120,
+  "test-audit-fuzz-lipid.R": 120,
+  "test-audit-fuzz-metab.R": 120,
+  "test-audit-fuzz-trx.R": 120
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
