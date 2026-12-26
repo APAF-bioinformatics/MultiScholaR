@@ -1,0 +1,26 @@
+{
+ "requested_by": "Reports: merge into the merged branch, both sides, R CMD check",
+ "label": "uxfix64-load-ff",
+ "package_commit": "e44c53b91e3b02fe95661010671d6d5ba3b0bed2",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-da-module.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

@@ -1,0 +1,27 @@
+{
+ "requested_by": "Reports: merge into the merged branch, both sides, R CMD check",
+ "label": "uxfix63-press-red",
+ "package_commit": "d5fb4a9fbcf2a22a0f00aaa66906e3c8cd482b3d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-normrefuse-press-refused.R",
+  "test-e2e-ux-press-twice.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
