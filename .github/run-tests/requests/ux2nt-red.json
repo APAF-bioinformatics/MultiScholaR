@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2 session lane: Copy without new analysis, tests on old code; synthetic data",
+  "label": "ux2nt-red",
+  "package_commit": "47944b0ca90ac900d5d6235f026b38e1a31c4ace",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-refresh.R",
+    "test-ux-fix2-session-nits.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
