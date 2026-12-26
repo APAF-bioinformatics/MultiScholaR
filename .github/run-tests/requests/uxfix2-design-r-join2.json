@@ -1,0 +1,33 @@
+{
+  "requested_by": "design lane: join with the later session tip; reopen, saved-folder, unlink and figure files",
+  "label": "uxfix2-design-r-join2",
+  "package_commit": "25c020393ad3cd5aa42c5d8652c1b76c272f4564",
+  "base_commit": "ad2b334713bda8befee498807a5c2cce5af1f03d",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-ux-fix2-design-saved-folder.R",
+    "test-ux-fix2-unlink-join.R",
+    "test-ux-fix2-push-kept.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-e2e-ux-fix2-design-reopen.R": 200,
+    "test-e2e-ux-fix-model.R": 150
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
