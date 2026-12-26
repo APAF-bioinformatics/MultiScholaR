@@ -561,6 +561,7 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
     })
     # KIT-351: the guard is outermost, so an error entering or leaving the owner's scope is caught too.
     shiny::observeEvent(input$save_results, runOmicsDesignGuardedSave(function() adapter$scope(function() {
+        logger::log_warn(logger::skip_formatter(paste("CPDBG save: contrast rows held =", NROW(state$contrasts()), "g1=", paste(input$contrast_group1, collapse = ","), "g2=", paste(input$contrast_group2, collapse = ","))))
         # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
         unbatched <- omicsDesignBatchMissingRuns(state$design_matrix(), state$removed_samples())
         if (length(unbatched) > 0) {
@@ -972,6 +973,7 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
         shiny::showNotification(assignment$message, type = assignment$type)
     })
     shiny::observeEvent(input$add_contrast, {
+        logger::log_warn(logger::skip_formatter(paste("CPDBG add contrast: server holds g1=", paste(input$contrast_group1, collapse = ","), "g2=", paste(input$contrast_group2, collapse = ","))))
         shiny::req(input$contrast_group1, input$contrast_group2)
         state$contrasts(appendOmicsDesignContrast(state$contrasts(), input$contrast_group1, input$contrast_group2))
     })
