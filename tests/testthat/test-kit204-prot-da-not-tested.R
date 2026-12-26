@@ -422,6 +422,9 @@ test_that("KIT-204 N8 (guard): printCountDaGenesTable without a p-value column k
 
 k204Pairs <- c("groupA-groupB", "groupA-groupC", "groupB-groupC")
 
+# One chosen comparison as the design page saves it.
+k204OneChosen <- function() data.frame(contrasts = "groupB-groupA", stringsAsFactors = FALSE)
+
 # The DA as the tab runs it for a design without comparisons: the pairs the tab offers.
 k204ClickNone <- function(fixture, offered = k204Pairs) {
     fixture$workflow$contrasts_tbl <- NULL
@@ -467,7 +470,7 @@ k204Chosen <- "for the comparisons defined in the contrast table"
 
 test_that("comparisons: one chosen of three, then reset without a new run, stays the chosen one", {
     fixture <- k204Owner(k204Object(k204Values()))
-    manifest <- k204Click(fixture, k204Contrasts("B.vs.A"))
+    manifest <- k204Click(fixture, k204OneChosen())
     fixture$workflow$contrasts_tbl <- NULL
     copied <- k204Copied(fixture)
     expect_identical(copied$table$contrasts, "groupB-groupA")
@@ -484,7 +487,7 @@ test_that("comparisons: analysed without any, then comparisons added without a n
     expect_match(copied$report, "because the design was saved without comparisons (3 comparisons:", fixed = TRUE)
     expect_identical(k204Note(fixture, manifest, k204Pairs), paste0(
         "The design was saved without comparisons, so every pair of groups is compared (3 comparisons).\nlist"))
-    fixture$workflow$contrasts_tbl <- k204Contrasts("B.vs.A")
+    fixture$workflow$contrasts_tbl <- k204OneChosen()
     copied <- k204Copied(fixture)
     expect_identical(copied$table$contrasts, k204Pairs)
     expect_match(copied$report, "because the design was saved without comparisons (3 comparisons:", fixed = TRUE)
@@ -496,7 +499,7 @@ test_that("comparisons: of two groups, the one chosen is not said to be generate
     sizes <- c(A = 4L, B = 4L)
     fixture <- k204Owner(k204Object(k204Matrix(sizes), k204Design(sizes)))
     fixture$sizes <- sizes
-    manifest <- k204Click(fixture, k204Contrasts("B.vs.A"))
+    manifest <- k204Click(fixture, k204OneChosen())
     for (reset in c(FALSE, TRUE)) {
         if (reset) fixture$workflow$contrasts_tbl <- NULL
         copied <- k204Copied(fixture)
