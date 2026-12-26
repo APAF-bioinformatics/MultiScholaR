@@ -212,6 +212,7 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     })
 
     shiny::observeEvent(input$copy_to_publication, {
+        logger::log_warn(logger::skip_formatter(paste("CPDBG copy press", input$copy_to_publication, "running=", paste(unlist(shiny::isolate(workflowSessionRunningStep(session))[c("operation", "label")]), collapse = " "))))
         if (workflowPressRefused(session)) return(invisible(NULL))
         shiny::req(input$experiment_label)
         copied_result <- omicSummaryCopy(output, values, input$experiment_label, input$description, projectDirs, omicType,
@@ -221,6 +222,8 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
     }, ignoreInit = TRUE)
 
     shiny::observeEvent(input$generate_report, {
+        logger::log_warn(logger::skip_formatter(paste("CPDBG report press", input$generate_report, "files_copied=", isTRUE(values$files_copied),
+            "same_da=", identical(copied$da, omicSummaryDaReference(workflowData)), "running=", paste(unlist(shiny::isolate(workflowSessionRunningStep(session))[c("operation", "label")]), collapse = " "))))
         if (workflowPressRefused(session)) return(invisible(NULL))
         # KIT-212 (K212-I02): a DA run since the last Copy makes the copied files another analysis's; Copy is asked for again.
         if (isTRUE(values$files_copied) && !identical(copied$da, omicSummaryDaReference(workflowData))) values$files_copied <- FALSE
@@ -459,9 +462,11 @@ omicSummarySessionStateNote <- function(omicType = "proteomics") {
 #' its download and the session summary.
 #' @noRd
 omicSummaryReport <- function(output, values, label, description, projectDirs, omicType, workflowData, config) {
+    logger::log_warn("CPDBG report render starts")
     report <- renderWorkflowSummaryReport(config, workflowData, projectDirs, omicType, label, notify = omicSummaryNotify,
         progress = omicSummaryProgress, within = function(message, code) shiny::withProgress(message = message, code),
         description = description)
+    logger::log_warn(logger::skip_formatter(paste("CPDBG report render ends, path:", !is.null(report$path))))
     if (is.null(report$path)) return(invisible(report))
     values$report_generated <- TRUE
     values$report_path <- report$path

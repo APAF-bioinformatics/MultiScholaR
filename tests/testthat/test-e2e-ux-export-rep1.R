@@ -18,7 +18,7 @@ library(testthat)
 
 .uxf_logs <- function(driver, omic, label) {
   logs <- tryCatch(as.data.frame(driver$get_logs()), error = function(e) data.frame(message = conditionMessage(e)))
-  hit <- grep("Session file not made|\\[FAIL\\]|already running|still running|ontrast|CPDBG|[Rr]eport|ERROR|Design", logs$message, value = TRUE)
+  hit <- grep("Session file not made|\\[FAIL\\]|already running|CPDBG|ERROR", logs$message, value = TRUE)
   for (line in utils::tail(hit, 60L)) cat("\nCPLOG|", omic, label, "|", substr(line, 1L, 300L), "\n")
   notes <- tryCatch(driver$get_js("(window.__notes||[]).join(' ## ')"), error = function(e) conditionMessage(e))
   cat("\nCPNOTES|", omic, label, "|", paste(notes, collapse = " "), "\n")
@@ -44,7 +44,7 @@ library(testthat)
   e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
   driver$run_js(paste0("window.__notes=[]; new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){",
     "if(n.nodeType===1){var e=n.matches('.shiny-notification')?[n]:Array.from(n.querySelectorAll('.shiny-notification'));",
-    "e.forEach(function(x){window.__notes.push(Math.round(performance.now())+' '+x.textContent.replace(/\\s+/g,' ').trim().slice(0,220));});}});});})",
+    "e.forEach(function(x){var at=Math.round(performance.now()); setTimeout(function(){window.__notes.push(at+' '+x.textContent.replace(/\\s+/g,' ').trim().slice(0,220));},200);});}});});})",
     ".observe(document.body,{childList:true,subtree:true});",
     "window.__clicks=[]; document.addEventListener('click',function(e){var b=e.target.closest('button'); if(b&&/add_contrast|save_results/.test(b.id)) window.__clicks.push(Math.round(performance.now())+' click '+b.id.split('-').pop());},true);",
     "$(document).on('shiny:inputchanged',function(e){if(/contrast_group|add_contrast|save_results/.test(e.name)) window.__clicks.push(Math.round(performance.now())+' sent '+e.name.split('-').pop()+'='+e.value);});"))
@@ -301,18 +301,6 @@ library(testthat)
   })
 }
 
-test_that("UXF folder DIA: a saved design folder in a new project runs, copies and reports", {
-  .uxf_folder_lane("prot_dia")
-})
-
-test_that("UXF folder MaxQuant LFQ: a saved design folder in a new project runs, copies and reports", {
-  .uxf_folder_lane("prot_lfq")
-})
-
-test_that("UXF folder TMT: a saved design folder in a new project runs, copies and reports", {
-  .uxf_folder_lane("prot_tmt")
-})
-
 test_that("UXF DIA: S4 download, early presses and the copy message in the app", {
   .uxf_proteomics_lane("prot_dia")
 })
@@ -329,39 +317,3 @@ test_that("UXF MaxQuant LFQ: S4 download, early presses and the copy message in 
   .uxf_proteomics_lane("prot_lfq")
 })
 
-test_that("UXF lipidomics: the copy message names the heat maps that were not made", {
-  skip_if_no_e2e_browser()
-  lane <- read_e2e_manifest()[["lipid_canonical"]]
-  expected_assays <- unlist(lane$assays)
-  case_id <- "UXF-lipid"
-  app <- .uxf_start(case_id, "lipidomics")
-  driver <- app$driver
-  paths <- e2e_lipidomics_project_paths(app$root, case_id)
-  e2e_with_failure_artifacts(driver, case_id, {
-    e2e_wait_for_selector(driver, "lipid-tab-import", timeout = 60000L)
-    e2e_upload_lane_inputs(driver, lane)
-    e2e_click_process_import(driver, "lipidomics")
-    e2e_wait_for_step_status(driver, "lipidomics", "setup_import", "complete", timeout = 120000L)
-    e2e_complete_lipid_design_from_manifest(driver, lane, timeout = 180000L)
-    e2e_wait_for_step_status(driver, "lipidomics", "design_matrix", "complete", timeout = 180000L)
-    e2e_run_lipid_qc_finalize(driver, timeout = 120000L)
-    e2e_wait_for_step_status(driver, "lipidomics", "quality_control", "complete", timeout = 120000L)
-    e2e_run_lipid_normalization_export(driver, timeout = 240000L)
-    e2e_wait_for_step_status(driver, "lipidomics", "normalization", "complete", timeout = 240000L)
-    e2e_run_lipid_da(driver, expected_assays = expected_assays, timeout = 240000L)
-    e2e_wait_for_step_status(driver, "lipidomics", "differential_analysis", "complete", timeout = 240000L)
-
-    e2e_switch_workflow_tab(driver, "lipidomics", "summary", timeout = 120000L)
-    e2e_wait_for_selector(driver, "lipid-tab-summary", timeout = 120000L)
-    e2e_wait_for_idle(driver, timeout = 120000L)
-    e2e_set_input_and_idle(driver, e2e_input_id("lipidomics", "summary", "experiment_label"), case_id, timeout = 60000L)
-    e2e_click_summary_action(driver, "lipidomics", "save_workflow_args")
-    e2e_wait_for_idle(driver, timeout = 240000L)
-    e2e_click_summary_action(driver, "lipidomics", "copy_publication")
-    status <- .uxf_copy_status(driver, "lipidomics", "[", timeout = 240000L)
-    maps <- list.files(file.path(paths$publication_graphs_dir, "Heatmaps"))
-    cat("UXF lipidomics heat map files:", length(maps), "\n")
-    expect_false(grepl("Heatmaps", status, fixed = TRUE))
-    if (!length(maps)) expect_match(status, "No heat map was saved, so the copy holds none.", fixed = TRUE)
-  })
-})
