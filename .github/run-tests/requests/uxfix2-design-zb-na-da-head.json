@@ -1,0 +1,24 @@
+{
+  "requested_by": "design lane probe: empty replicate numbers to the DA table (head)",
+  "label": "uxfix2-design-zb-na-da-head",
+  "package_commit": "3ae17a22b711bae1f248c1fdad04664881ae35ea",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-design-na-da.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
