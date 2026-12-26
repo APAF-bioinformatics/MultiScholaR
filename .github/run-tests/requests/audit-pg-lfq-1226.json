@@ -1,0 +1,33 @@
+{
+ "requested_by": "Audit of the button hold on ux-fix2-reports-g-1226 (report only)",
+ "label": "audit-pg-lfq-1226",
+ "package_commit": "df312b11022f208ae19d05f13ce988257c3d3d52",
+ "base_commit": "none",
+ "tools_ref": "64eaa049db50d3c6e248be238d5727d9064f331d",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/audit-pg/journey.R",
+   "args": [
+    "test-e2e-proteomics-tmt-lfq.R"
+   ],
+   "env": {},
+   "out": "tools/audit-pg/out-test-e2e-proteomics-tmt-lfq.R",
+   "timeout_minutes": 80
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
