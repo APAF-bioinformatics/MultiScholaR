@@ -100,7 +100,7 @@ diaNativeLaterSessionText <- function(sourceDir, exported) {
 #' @param sourceDir The project's source directory.
 #' @return TRUE invisibly; a `saved_entity_conflict` otherwise.
 #' @noRd
-assertDIASessionDesignCurrent <- function(view, sourceDir) {
+assertDIASessionDesignCurrent <- function(view, sourceDir, openHere = FALSE) {
     if (length(sourceDir) != 1L) return(invisible(TRUE))
     designFile <- file.path(sourceDir, "design_matrix.tab")
     project <- if (file.exists(designFile)) diaNativeTextTable(designFile)
@@ -132,13 +132,20 @@ assertDIASessionDesignCurrent <- function(view, sourceDir) {
     # written (a session loaded into a project without these files writes them itself).
     changed <- c(if (differs("design") && !diaNativeHoldsSessionDesign(view, sourceDir)) "design",
         if (differs("data")) "data table",
-        if (differs("contrasts") && !diaNativeHoldsSessionComparisons(view, sourceDir)) "list of comparisons")
+        if (differs("contrasts") && !diaNativeHoldsSessionComparisons(view, sourceDir) ||
+            # saved without comparisons, and the project has some since
+            is.null(recorded$contrasts) && !length(view$contrasts_tbl$contrasts) &&
+                diaProjectHoldsComparisons(sourceDir) ||
+            # in the window that exported: every comparison removed since (elsewhere a missing file is written)
+            openHere && !is.null(recorded$contrasts) && is.null(current$contrasts)) "list of comparisons")
     if (length(changed)) {
         elsewhere <- !is.null(recorded$project) &&
             !identical(recorded$project, normalizePath(sourceDir, winslash = "/", mustWork = FALSE))
         cli::cli_abort(paste0("The ", paste(changed, collapse = " and the "), " in this project ",
             if (elsewhere) "differs from the one the session was saved with (in another project folder)" else
-                "changed after the session was saved", ", so the session was not opened. ", diaNativeRefusalAdvice()),
+                "changed after the session was saved", ", so the session was not opened. ",
+            if (openHere && identical(changed, "list of comparisons")) paste("Nothing was changed, and the",
+                "analysis can go on with the comparisons on the Design page.") else diaNativeRefusalAdvice()),
             class = "saved_entity_conflict")
     }
     invisible(TRUE)
@@ -243,6 +250,13 @@ diaNativeHoldsSessionComparisons <- function(view, sourceDir) {
         identical(diaNativeComparisons(readLines(file, warn = FALSE)), diaNativeComparisons(contrasts))
 }
 
+#' TRUE when the project's list of comparisons names at least one.
+#' @noRd
+diaProjectHoldsComparisons <- function(sourceDir) {
+    file <- file.path(sourceDir, "contrast_strings.tab")
+    file.exists(file) && length(diaNativeComparisons(readLines(file, warn = FALSE))) > 0L
+}
+
 #' Write the session's design and/or comparisons into the project: all of them, or none (`replaceOmicsDesignSet`; every
 #' other file of the set stays where it is).
 #' @noRd
@@ -285,8 +299,9 @@ alignDIAEarlierSessionDesign <- function(view, sourceDir) {
     notices <- paste("This session was saved by an earlier version of MultiScholaR, so the app cannot tell whether the",
         "data file in the project has been replaced since. If it has, start a new project.")
     contrastFile <- file.path(sourceDir, "contrast_strings.tab")
-    if (!length(view$contrasts_tbl$contrasts) || !file.exists(contrastFile) ||
-            diaNativeHoldsSessionComparisons(view, sourceDir)) {
+    none <- !length(view$contrasts_tbl$contrasts)
+    if (!file.exists(contrastFile) || (if (none) !diaProjectHoldsComparisons(sourceDir) else
+            diaNativeHoldsSessionComparisons(view, sourceDir))) {
         return(notices)
     }
     kept <- file.path(sourceDir, paste0("earlier_design_", format(Sys.time(), "%Y%m%d-%H%M%S")))
@@ -304,9 +319,10 @@ alignDIAEarlierSessionDesign <- function(view, sourceDir) {
     tryCatch(diaNativeWriteSessionFiles(view, sourceDir, FALSE, TRUE), error = function(error) {
         cannot(conditionMessage(error))
     })
-    c(notices, sprintf(paste("The project's comparisons differ from the session's. The session's comparisons are in use",
-        "and were written to the project folder. The list that was there is kept in its folder '%s'. You can save the",
-        "design again on the Design page."), basename(kept)))
+    now <- if (none) "The session has none, so every pair of groups is compared." else
+        "The session's comparisons are in use and were written to the project folder."
+    c(notices, sprintf(paste("The project's comparisons differ from the session's. %s The list that was there is kept",
+        "in its folder '%s'. You can save the design again on the Design page."), now, basename(kept)))
 }
 
 #' The analysis step a project file of a session belongs to.
@@ -338,11 +354,13 @@ diaNativeSameAnnotation <- function(archived, target) {
 #' @param session_data The session's values.
 #' @param formula The formula the box takes, or NULL while the user has still to choose one.
 #' @noRd
-diaSessionResultsBelong <- function(results, session_data, formula) {
+diaSessionResultsBelong <- function(results, session_data, formula, design = session_data$design_matrix) {
     parameters <- results$parameters
     squeeze <- function(x) gsub("\\s", "", x %||% "")
     if (is.null(formula) || !identical(squeeze(formula), squeeze(parameters$formula))) return(FALSE)
+    # a session without comparisons compares every pair of its design's groups
     contrasts <- session_data$contrasts_tbl$contrasts
+    if (!length(contrasts)) contrasts <- diaAllComparisons(design)
     if (length(contrasts) && !identical(diaNativeComparisons(results$contrasts$contrasts),
             diaNativeComparisons(contrasts))) {
         return(FALSE)
@@ -350,6 +368,13 @@ diaSessionResultsBelong <- function(results, session_data, formula) {
     ui <- session_data$da_ui_params
     agrees <- function(a, b) is.null(a) || is.null(b) || isTRUE(all.equal(as.numeric(a), as.numeric(b)))
     agrees(ui$q_value_threshold, parameters$qvalue) && agrees(ui$log_fold_change_cutoff, parameters$lfc)
+}
+
+#' Every pair of a design's groups, as the analysis compares them when no comparison is saved; NULL under two groups.
+#' @noRd
+diaAllComparisons <- function(design) {
+    groups <- setdiff(unique(design$group), omicsExcludedGroups(design))
+    if (length(groups) >= 2L) utils::combn(paste0("group", groups), 2L, function(x) paste0(x[1L], "-", x[2L]))
 }
 
 #' Take the differential analysis out of an opened session's state: its results are not presented, saved or exported.
