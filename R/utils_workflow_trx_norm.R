@@ -163,8 +163,10 @@ runTrxNormInProcess <- function(binding, manager, settings, normData, config, ad
 #' @param settings The grid's parameters (`trxNormGridParameters`).
 #' @param notify `function(...)` with `shiny::showNotification`'s arguments.
 #' @param setStatus `function(tab, value)` writing the tab's status.
+#' @param on_failed `function()` run after a run that failed or was cancelled.
 #' @noRd
-runTrxNormalisation <- function(run, binding, manager, settings, normData, config, experimentPaths, addLog, notify, setStatus) {
+runTrxNormalisation <- function(run, binding, manager, settings, normData, config, experimentPaths, addLog, notify, setStatus,
+    on_failed = function() NULL) {
     force(manager)
     force(settings)
     # KIT-194: the run rule (a refusal, or the previous run's start selected) before anything moves (7.3). KIT-257: then
@@ -183,6 +185,7 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         addLog(message)
         logger::log_error(message)
         notify(message, type = "error", duration = 15)
+        on_failed()
     }
     finish <- function() {
         normData$normalization_complete <- TRUE

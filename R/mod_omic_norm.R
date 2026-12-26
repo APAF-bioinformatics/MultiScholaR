@@ -646,6 +646,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         if (!length(assays) && inherits(manager, "DIAStateAdapter")) assays <- config$binding$read_metadata(manager)$assay_names
         omicNormOwnFiles(binding, experimentPaths, assays)
     }
+    at_press <- normRunStartState(workflowData)
     started <- omicNormApplyRunStart(binding, manager, normData, addLog, remove = own_files)
     if (inherits(started, "error")) {
         shiny::showNotification(conditionMessage(started), type = "error", duration = 15)
@@ -693,16 +694,19 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
                     (!isTRUE(binding$omic_type %in% OMIC_RUV_SKIP_ENTRY_OMICS) || !identical(shown, conditionMessage(error)))) {
                     shiny::showNotification(paste("Error:", shown), type = "error")
                 }
+                settleNormFailedSteps(workflowData, at_press)
             }, on_stopped = on_stopped, on_delivered = on_delivered))
     }
     settings <- c(omicNormRunSettings(input, getPlotAesthetics(), normData, experimentPaths, binding, ruvDesign = ruv_design$choice,
         logOffset = config$norm$panels$log2$offset %||% 0), list(experiment_paths = experimentPaths))
-    shiny::withProgress(message = "Running normalization pipeline...", value = 0, {
+    ran <- shiny::withProgress(message = "Running normalization pipeline...", value = 0, {
         config$norm$run$in_process(binding, manager, settings, normData, workflowData$config_list, addLog,
             advance = function(detail) shiny::incProgress(1 / 6, detail = detail),
             notify = function(...) shiny::showNotification(...), finish = finish, itsd_table = config$norm$itsd_table,
             on_stopped = on_stopped, on_delivered = on_delivered)
     })
+    if (isFALSE(ran)) settleNormFailedSteps(workflowData, at_press)
+    invisible(ran)
 }
 
 #' KIT-247 (VAL-239, OD-2 (a); VAL-203's rule for lipidomics, metabolomics and transcriptomics): whether the table a
@@ -790,12 +794,13 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
         NULL
     })
     if (is.null(settings)) return(invisible(FALSE))
+    at_press <- normRunStartState(workflowData)
     run$handler(run, config$binding$binding, workflowData$state_manager, settings, normData, workflowData$config_list,
         experimentPaths, addLog, notify = function(...) shiny::showNotification(...), setStatus = function(tab, value) {
             before <- shiny::isolate(workflowData$tab_status)
             omicNormStatusSetter(workflowData)(tab, value)
             if (identical(value, "complete")) settleNormReplacedSteps(workflowData, before)
-        })
+        }, on_failed = function() settleNormFailedSteps(workflowData, at_press))
 }
 
 #' An omic's own reset (`norm$reset`; KIT-110 D4, trx's `resetTrxNormalisation`), with no `req`, as trx's server called it.

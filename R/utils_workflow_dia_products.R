@@ -1397,11 +1397,24 @@ settleNormReplacedSteps <- function(workflowData, before, omicType = "", session
         }
         return(invisible(NULL))
     }
+    setNormLaterStepsBack(workflowData, manager, done, status, session = session)
+}
+
+#' Set the finished later steps back through `markStepsUndone`, keeping Quality Control and the normalisation mark in
+#' `status`; the next step, Differential abundance, is left to do.
+#' @param done The later steps that were finished.
+#' @param status The tab status to start from.
+#' @param text The notice to show in place of `markStepsUndone`'s, or NULL.
+#' @return `done`, invisibly.
+#' @noRd
+setNormLaterStepsBack <- function(workflowData, manager, done, status, text = NULL,
+    session = shiny::getDefaultReactiveDomain()) {
     marked <- status
     marked[done] <- "complete"
     workflowData$tab_status <- marked
-    # "norm_complete" as the head: the table is normalised, so Quality Control and Normalisation keep their results.
-    markStepsUndone(workflowData, c(diaStateHistory(manager), "norm_complete"), session = session)
+    notify <- function(message, ...) shiny::showNotification(text %||% message, ...)
+    # "norm_complete" as the head: Quality Control and the Normalisation page keep their results.
+    markStepsUndone(workflowData, c(diaStateHistory(manager), "norm_complete"), notify = notify, session = session)
     marked <- shiny::isolate(workflowData$tab_status)
     marked$normalization <- status$normalization
     for (key in intersect(c("differential_expression", "differential_analysis"), names(status))) {
@@ -1409,6 +1422,49 @@ settleNormReplacedSteps <- function(workflowData, before, omicType = "", session
     }
     workflowData$tab_status <- marked
     invisible(done)
+}
+
+#' What a normalisation run starts from: the tab status and the table in use, read at the press.
+#' @noRd
+normRunStartState <- function(workflowData) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    list(status = shiny::isolate(workflowData$tab_status), table = normTableInUse(manager))
+}
+
+#' The id of the table in use, or NULL where the manager saves none.
+#' @noRd
+normTableInUse <- function(manager) {
+    if (is.null(manager) || !usesWorkflowReferenceStates(manager)) return(NULL)
+    tryCatch(getWorkflowStateReference(manager)$entity_id, error = function(error) NULL)
+}
+
+#' A normalisation that failed or was cancelled after the run rule had moved the table: the finished later steps were
+#' made from another table, so they are set back and the notice says where the table now is (DRAFT wording). Where the
+#' table is the one of the press, or the differential analysis is current against it, everything stays. The earlier
+#' table is not brought back.
+#' @param before `normRunStartState()` of the press.
+#' @return The later steps set back, invisibly, or NULL.
+#' @noRd
+settleNormFailedSteps <- function(workflowData, before, session = shiny::getDefaultReactiveDomain()) {
+    later <- c("differential_expression", "differential_analysis", "enrichment_analysis", "session_summary")
+    done <- Filter(function(key) identical(before$status[[key]], "complete"), intersect(later, names(before$status)))
+    manager <- shiny::isolate(workflowData$state_manager)
+    if (!length(done) || is.null(before$table)) return(invisible(NULL))
+    table <- normTableInUse(manager)
+    if (is.null(table) || identical(table, before$table) || identical(workflowDaResultStatus(manager), "current")) {
+        return(invisible(NULL))
+    }
+    head <- manager$current_state
+    place <- if (grepl("qc_complete$", head)) "the end of Quality Control" else if (grepl("itsd_norm$", head))
+        "the internal standard step" else if (grepl("log2$", head)) "the log2 step" else "an earlier step"
+    shown <- c(differential_expression = "Differential abundance", differential_analysis = "Differential abundance",
+        enrichment_analysis = "Enrichment", session_summary = "Summary")
+    if (any(grepl("^trx_", diaStateHistory(manager)))) shown[1:2] <- "Differential expression"
+    text <- sprintf("The normalisation did not finish. Your table is back at %s; run Normalisation, %s again.", place,
+        paste(unique(unname(shown[done])), collapse = ", "))
+    status <- shiny::isolate(workflowData$tab_status)
+    status$normalization <- "pending"
+    setNormLaterStepsBack(workflowData, manager, done, status, text = text, session = session)
 }
 
 #' The state names a normalisation, or a step after it that keeps its table, leaves.
