@@ -1,0 +1,25 @@
+{
+ "requested_by": "Reports: unrun steps, export nits, read-only folder: affected tests, R CMD check",
+ "label": "uxfix51-guard-ff2",
+ "package_commit": "f9e0477fddaecc63fc21440dd20cee90790317e0",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-normrefuse-press-refused.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "lobstr",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
