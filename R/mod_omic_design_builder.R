@@ -654,6 +654,9 @@ runOmicsDesignGuardedEdit <- function(state, adapter, action, operation) {
     held <- function() shiny::isolate(lapply(stats::setNames(fields, fields), function(name) {
         if (identical(name, "data_cln")) adapter$read_data(state$data_cln) else state[[name]]()
     }))
+    # The formula box is an input of the page, not part of the state; transcriptomics has none to type in.
+    domain <- shiny::getDefaultReactiveDomain()
+    typed <- shiny::isolate(domain$input$formula_string)
     before <- NULL
     tryCatch({
         before <- adapter$scope(held)
@@ -669,6 +672,7 @@ runOmicsDesignGuardedEdit <- function(state, adapter, action, operation) {
                 no_data <<- is.null(before[["data_cln"]])
             }
         })
+        if (!is.null(typed)) shiny::updateTextInput(domain, "formula_string", value = typed)
         shiny::removeModal()
         # DRAFT wording for the owner.
         shiny::showNotification(if (no_data) paste("Nothing was changed. This session holds no imported data. Import",

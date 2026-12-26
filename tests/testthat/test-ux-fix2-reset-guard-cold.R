@@ -39,6 +39,7 @@ uxrgLane <- function(lane_id, actions) {
         list(design = as.data.frame(probe$bus("design_matrix")),
           contrasts = as.character(probe$bus("contrasts_tbl")$contrasts))
       },
+      formula = function() api$input(b("formula_string")),
       # The builder's table: as held (a reference in proteomics), read for the page, and as the saved head records it.
       table = function() {
         state <- held$state
@@ -151,6 +152,23 @@ test_that("an error after the table was replaced puts the old table back, on the
         }
       })
       closeDIAStateAdapter(reopened)
+    })
+  }
+})
+
+test_that("an error at the end of a reset puts the typed formula back", {
+  for (lane_id in c("prot_lfq", "prot_dia", "lipid_canonical", "metab_lc")) {
+    uxrgLane(lane_id, function(a) {
+      typed <- "~ 0 + group + replicates"
+      for (scope in c("all", "formula")) {
+        a$set(formula_string = typed)
+        notes <- uxrgGuard(a, a$reset(scope), fail = TRUE)
+        expect_true(any(grepl("The reset did not finish", notes, fixed = TRUE)), info = paste(lane_id, scope))
+        expect_identical(a$formula(), typed, info = paste(lane_id, scope))
+      }
+      # a reset that succeeds still gives the formula of the imported project
+      a$reset("formula")
+      expect_false(identical(a$formula(), typed), info = lane_id)
     })
   }
 })
