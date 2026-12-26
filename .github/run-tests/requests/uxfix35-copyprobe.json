@@ -1,0 +1,27 @@
+{
+ "requested_by": "Reports: unrun steps, export nits, read-only folder: affected tests, R CMD check",
+ "label": "uxfix35-copyprobe",
+ "package_commit": "ce90aaf582efab2c9db7412678f95f448efa1eff",
+ "base_commit": "143b787e126beb361b63eaed1ade86e354d822bb",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-design-race.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-e2e-ux-design-race.R": 90
+ },
+ "extra_packages": [
+  "sva",
+  "lobstr",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
