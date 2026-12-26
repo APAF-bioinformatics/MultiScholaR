@@ -1,0 +1,31 @@
+{
+  "requested_by": "ux fix2 session lane: the remaining unit files after test corrections; synthetic data",
+  "label": "ux2n-unit",
+  "package_commit": "08e163e91f53bc8f3b4a148d358cdf8f7f3d751e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-undo.R",
+    "test-ux-fix2-session-c.R",
+    "test-ux-fix2-session-prot.R",
+    "test-ux-fix2-session-loadclear.R",
+    "test-prot-07b-da-handlers-compat.R",
+    "test-workflow-saved-da.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
