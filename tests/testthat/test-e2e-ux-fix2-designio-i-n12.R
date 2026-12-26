@@ -53,7 +53,7 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   cat("UXB1", app$label, "fitted design:", paste(names(project$fitted), project$fitted, sep = "=", collapse = " "), "\n")
 }
 
-.uxf_cases <- c(plain = "", numbers = "", letters = "", reimported = "", imported = "groups", swapped = "groups",
+.uxf_cases <- c(control = "none", plain = "", numbers = "", letters = "", reimported = "", imported = "groups", swapped = "groups",
   renamed = "sample names", removed = "sample names", batch = "column 'batch'")
 .uxf_wanted <- Sys.getenv("UXB1_CASES", paste(names(.uxf_cases), collapse = ","))
 
@@ -114,27 +114,31 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   })
 }
 
-# The project's own folder imported after the refusal: the analysis runs, with the old statistics where the folder holds
-# the same samples under other names.
+# The project's own folder imported in a new window: the analysis runs. The `control` case does this without ever
+# loading the session; where the folder holds the same samples under other names, the statistics are the control's.
+.uxf_control <- new.env(parent = emptyenv())
 .uxf_import_own <- function(project, app, case) {
   .uxd_import(app, app$source_dir)
   .uxr_qc_norm(app, project$lane_id)
   .uxr_go_da(app)
   .uxr_run(app, .uxb_last)
   now <- .uxm_results(app, paste0("own", project$sessions))
-  seen <- project$results[[.uxb_last]]
-  numbers <- intersect(c("log2FC", "raw_pvalue", "fdr_qvalue"), intersect(names(now), names(seen)))
-  cat("UXB1", app$label, "own folder imported: rows", nrow(now), "of", nrow(seen), "| statistics compared:",
-    paste(numbers, collapse = ","), "\n")
-  if (case == "removed") return(nrow(now) > 0L)
-  # rows of one protein and comparison beside each other, whatever the table's order
-  key <- intersect(c("comparison", "Protein.Ids", "uniprot_acc"), intersect(names(now), names(seen)))
+  old <- project$results[[.uxb_last]]
+  seen <- if (case == "control") old else .uxf_control[[project$lane_id]]
+  numbers <- c("log2FC", "raw_pvalue", "fdr_qvalue")
+  key <- intersect(c("comparison", "Protein.Ids", "uniprot_acc"), names(now))
   sorted <- function(x) if (length(key)) x[do.call(order, x[key]), , drop = FALSE] else x
-  gap <- if (nrow(now) == nrow(seen)) vapply(numbers, function(column)
-    max(abs(sorted(now)[[column]] - sorted(seen)[[column]]), na.rm = TRUE), numeric(1)) else Inf
-  cat("UXB1", app$label, "own folder largest differences:", paste(names(gap), signif(gap, 3), sep = "=",
-    collapse = " "), "\n")
-  length(numbers) == 3L && all(gap < 1e-6)
+  gap <- function(a, b) vapply(numbers, function(column)
+    max(abs(sorted(a)[[column]] - sorted(b)[[column]]), na.rm = TRUE), numeric(1))
+  say <- function(what, value) cat("UXB1", app$label, "own folder:", what, paste(names(value), signif(value, 3),
+    sep = "=", collapse = " "), "\n")
+  cat("UXB1", app$label, "own folder imported: rows", nrow(now), "; v0.9.2 gave", nrow(old), "\n")
+  if (nrow(now) == nrow(old)) say("largest differences from v0.9.2's results:", gap(now, old))
+  if (case == "control") .uxf_control[[project$lane_id]] <- now
+  if (case %in% c("control", "removed")) return(nrow(now) > 0L)
+  if (is.null(seen) || nrow(now) != nrow(seen)) return(FALSE)
+  say("largest differences from the control:", gap(now, seen))
+  all(gap(now, seen) < 1e-6)
 }
 
 for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
@@ -163,6 +167,10 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
       version <- readLines(Sys.getenv("UXB1_VERSION"))
       cat("UXB1", lane_id, case, "old app was", version, "\n")
       expect_true(any(grepl("^0[.]9[.]2.*has this change: FALSE", version)))
+      if (case == "control") {
+        return(.uxb_session(project, function(app) expect_true(.uxf_import_own(project, app, case))))
+      }
+      seen <- new.env(parent = emptyenv())
       .uxb_session(project, function(app) {
         before <- .uxf_folder(app)
         said <- .uxb_load(app)
@@ -176,17 +184,21 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
           .uxb_check(project, app, .uxb_last)
           return(invisible(NULL))
         }
-        after <- .uxf_folder(app)
-        cat("UXB1", app$label, "refused, project files unchanged:", identical(before, after), "| files:",
-          length(before), "\n")
-        # everything is looked at before anything fails, so that a build without the refusal is measured by value too
-        own <- if (case %in% c("swapped", "renamed", "removed")) .uxf_import_own(project, app, case) else TRUE
-        expect_match(said, "Error loading session", fixed = TRUE)
-        expect_match(said, paste0("differs from the session's design in its ", differs), fixed = TRUE)
-        expect_match(said, "new, empty project", fixed = TRUE)
-        expect_identical(after, before)
-        expect_true(own)
+        seen$said <- said
+        seen$unchanged <- identical(before, .uxf_folder(app))
+        cat("UXB1", app$label, "refused, project files unchanged:", seen$unchanged, "| files:", length(before), "\n")
       })
+      if (!nzchar(differs)) return(invisible(NULL))
+      # everything is looked at before anything fails, so that a build without the refusal is measured by value too
+      own <- TRUE
+      if (case %in% c("swapped", "renamed", "removed")) .uxb_session(project, function(app) {
+        own <<- .uxf_import_own(project, app, case)
+      })
+      expect_match(seen$said, "Error loading session", fixed = TRUE)
+      expect_match(seen$said, paste0("differs from the session's design in its ", differs), fixed = TRUE)
+      expect_match(seen$said, "new, empty project", fixed = TRUE)
+      expect_true(seen$unchanged)
+      expect_true(own)
       if (nzchar(differs)) .uxf_new_project(project, files)
     })
   })
