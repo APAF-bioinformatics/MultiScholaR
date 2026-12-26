@@ -177,3 +177,130 @@ for (managed in c(FALSE, TRUE)) local({
         expect_identical(shiny::isolate(fixture$workflow$tab_status)[names(done)], done)
     })
 })
+
+# "Reset to Pre-Normalization" moves the table as a rerun does: the finished later steps follow it at Reset's own end.
+# `how`: a finished analysis, nothing analysed, a Reset that fails in its save, a refused press.
+resetMarksJourney <- function(fx, root, hows = c("analysed", "nothing", "failed", "refused"), good = normFailInputs()) {
+    log <- new.env(parent = emptyenv())
+    log$notes <- character()
+    protNormW3Notices(log, root)
+    trx <- identical(fx$omic, "transcriptomics")
+    da <- if (trx) "differential_expression" else "differential_analysis"
+    done <- stats::setNames(as.list(rep("complete", 5L)),
+        c("design_matrix", "quality_control", "normalization", da, "session_summary"))
+    before <- utils::modifyList(done, stats::setNames(list("pending", "disabled"), c(da, "session_summary")))
+    rows <- new.env(parent = emptyenv())
+    fx$workflow$tab_status <- utils::modifyList(before, list(normalization = "pending"))
+    suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(normFailServer(fx), {
+        session$userData$probe_owner <- fx$owner
+        presses <- new.env(parent = emptyenv())
+        press <- function(button, inputs = list()) {
+            presses[[button]] <- (presses[[button]] %||% 0L) + 1L
+            inputs <- c(inputs, stats::setNames(list(presses[[button]]), button))
+            do.call(session$setInputs, stats::setNames(inputs, paste0("norm-", names(inputs))))
+            session$flushReact()
+        }
+        for (how in hows) {
+            press("run_normalization", good)
+            fx$workflow$tab_status <- if (identical(how, "nothing")) before else done
+            fx$workflow$analysis_undone <- NULL
+            log$notes <- character()
+            table <- normTableInUse(fx$owner)
+            if (identical(how, "failed")) {
+                testthat::with_mocked_bindings(press("reset_normalization"),
+                    commitWorkflowOmicsStoreStep = function(...) stop("reset boom"), .package = "MultiScholaR")
+            } else if (identical(how, "refused")) {
+                testthat::with_mocked_bindings(press("reset_normalization"),
+                    workflowPressRefused = function(...) TRUE, .package = "MultiScholaR")
+            } else {
+                press("reset_normalization")
+            }
+            rows[[how]] <- list(status = fx$workflow$tab_status, steps = fx$workflow$analysis_undone$steps,
+                moved = !identical(normTableInUse(fx$owner), table),
+                notes = grep("no longer match", log$notes, value = TRUE))
+        }
+    }))))
+    list(rows = as.list(rows), done = done, before = before, da = da)
+}
+
+resetMarksExpect <- function(result) {
+    got <- result$rows$analysed
+    expect_true(got$moved)
+    expect_identical(got$status[[result$da]], "pending")
+    expect_identical(got$status$session_summary, "disabled")
+    expect_identical(got$status$normalization, "pending")
+    expect_identical(got$status$quality_control, "complete")
+    expect_setequal(got$steps, c(result$da, "session_summary"))
+    expect_length(got$notes, 1L)
+    nothing <- result$rows$nothing
+    expect_length(nothing$notes, 0L)
+    expect_null(nothing$steps)
+    expect_identical(nothing$status$session_summary, "disabled")
+    for (how in intersect(c("failed", "refused"), names(result$rows))) {
+        got <- result$rows[[how]]
+        expect_false(got$moved, info = how)
+        expect_identical(got$status, result$done, info = how)
+        expect_null(got$steps, info = how)
+        expect_length(got$notes, 0L)
+    }
+}
+
+for (class in c("lipid", "metab")) local({
+    class <- class
+    test_that(paste(class, "- Reset after a finished analysis sets the later steps back"), {
+        skip_if_not(workflowOwnerCapable())
+        root <- withr::local_tempdir()
+        fx <- normFailFixture(root, class)
+        withr::defer(try(closeDIAStateAdapter(fx$workflow$state_manager), silent = TRUE))
+        resetMarksExpect(resetMarksJourney(fx, root))
+    })
+})
+
+test_that("RNA - Reset after a finished analysis sets the later steps back", {
+    skip_if_not(workflowOwnerCapable())
+    skip_if_not_installed("edgeR")
+    project <- module_ci_trx_project(module_ci_trx_corpus())
+    project$omic <- "transcriptomics"
+    resetMarksExpect(resetMarksJourney(project, dirname(project$paths$publication_graphs_dir),
+        good = list(ruv_mode = "manual", ruv_k = 2L, ruv_percentage = 10)))
+})
+
+test_that("proteomics - Reset after a finished analysis sets the later steps back", {
+    skip_if_not(workflowOwnerCapable())
+    fixture <- protNormCoreOwner()
+    log <- new.env(parent = emptyenv())
+    log$notes <- character()
+    protNormW3Notices(log, fixture$root)
+    done <- list(quality_control = "complete", normalization = "complete", differential_expression = "complete",
+        enrichment_analysis = "complete", session_summary = "complete")
+    before <- utils::modifyList(done, list(differential_expression = "pending", enrichment_analysis = "disabled",
+        session_summary = "disabled"))
+    rows <- new.env(parent = emptyenv())
+    protNormCoreQuiet(utils::capture.output(shiny::testServer(mod_prot_norm_server, args = list(
+        workflow_data = fixture$workflow, experiment_paths = fixture$paths, omic_type = "proteomics",
+        experiment_label = "core"), {
+        click <- protNormW3Clicker()
+        for (how in c("analysed", "nothing")) {
+            do.call(click, c(list("run_normalization"), protNormW3Inputs("skip")))(session)
+            session$flushReact()
+            fixture$workflow$tab_status <- if (identical(how, "nothing")) before else done
+            fixture$workflow$analysis_undone <- NULL
+            log$notes <- character()
+            table <- getWorkflowStateReference(fixture$manager)$entity_id
+            click("reset_normalization")(session)
+            session$flushReact()
+            rows[[how]] <- list(status = fixture$workflow$tab_status, steps = fixture$workflow$analysis_undone$steps,
+                moved = !identical(getWorkflowStateReference(fixture$manager)$entity_id, table),
+                notes = grep("no longer match", log$notes, value = TRUE))
+        }
+    })))
+    got <- rows$analysed
+    expect_true(got$moved)
+    expect_identical(got$status$differential_expression, "pending")
+    expect_identical(got$status$enrichment_analysis, "disabled")
+    expect_identical(got$status$session_summary, "disabled")
+    expect_setequal(got$steps, c("differential_expression", "enrichment_analysis", "session_summary"))
+    expect_length(got$notes, 1L)
+    expect_length(rows$nothing$notes, 0L)
+    expect_null(rows$nothing$steps)
+})
