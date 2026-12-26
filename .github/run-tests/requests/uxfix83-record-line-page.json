@@ -1,0 +1,37 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix83-record-line-page",
+ "package_commit": "a2c96838b382a49edb5a8c6ca2f1c9ad2164c98a",
+ "base_commit": "d965cb0253d99d0cedfda4f9eb8c4f68e8c0cfd2",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-line.R",
+  "test-omic-norm-module.R",
+  "test-kit316-ruv-diagnostics.R",
+  "test-omics-norm-state-guards.R",
+  "test-trx-norm-module.R",
+  "test-kit264-trx-export-current.R",
+  "test-omic-gui-config.R",
+  "test-ux-normrefuse-press-refused.R",
+  "test-kit316-ruv-diagnostics-panel.R",
+  "test-lipid-12-norm-module-contracts.R",
+  "test-lipid-12a-norm-module-characterization.R",
+  "test-metab-03d-norm-module-characterization.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
