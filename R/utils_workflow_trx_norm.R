@@ -208,7 +208,7 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
 resetTrxNormalisation <- function(manager, normData, config, addLog, notify, setStatus) {
     tryCatch({
         # KIT-247 (VAL-239, OD-2 (a)): only while a state of the active history holds the recorded start.
-        already <- omicNormAtPreNormalisation(manager)
+        already <- omicNormResetHasNothing(manager, normData$post_filter_obj)
         held <- already || omicNormResetStartHeld(manager, normData$post_filter_obj)
         if (!already && !is.null(normData$post_filter_obj) && held) {
             commitWorkflowOmicsStoreStep(manager, "trx_reset", "trx_reset", config, "Reset to pre-normalization state",

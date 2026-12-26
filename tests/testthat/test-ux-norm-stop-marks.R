@@ -296,3 +296,15 @@ for (class in c("lipid", "RNA")) local({
         expect_match(rows$notes, "The table is already at the pre-normalisation step, so nothing was changed.", fixed = TRUE)
     })
 })
+
+test_that("a Reset has nothing to do at an earlier Reset, or at Quality Control's end with a start no state holds", {
+    skip_if_not(workflowOwnerCapable())
+    fx <- normFailFixture(withr::local_tempdir(), "lipid")
+    withr::defer(try(closeDIAStateAdapter(fx$workflow$state_manager), silent = TRUE))
+    held <- getWorkflowStateReference(fx$owner)
+    gone <- held
+    gone$entity_id <- strrep("0", 64L)
+    expect_false(omicNormResetHasNothing(fx$owner, held))
+    expect_false(omicNormResetHasNothing(fx$owner, NULL))
+    expect_true(omicNormResetHasNothing(fx$owner, gone))
+})

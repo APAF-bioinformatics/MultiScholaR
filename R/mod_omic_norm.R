@@ -729,10 +729,13 @@ omicNormResetStartHeld <- function(manager, start) {
         logical(1)))
 }
 
-#' Whether the table in use is the one before normalisation: Quality Control's end, or an earlier Reset's state.
+#' Whether a Reset has nothing to do: the table in use is an earlier Reset's, or it is Quality Control's end and no state
+#' holds the recorded start (where "Apply Quality Control again" would mislead). A first Reset before any run is as before.
 #' @noRd
-omicNormAtPreNormalisation <- function(manager) {
-    inherits(manager, "DIAStateAdapter") && isTRUE(grepl("_(qc_complete|reset)$", manager$current_state))
+omicNormResetHasNothing <- function(manager, start) {
+    if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
+    isTRUE(grepl("_reset$", manager$current_state)) ||
+        (isTRUE(grepl("_qc_complete$", manager$current_state)) && !omicNormResetStartHeld(manager, start))
 }
 
 #' The Reset's text when there is nothing to reset (DRAFT wording, VAL-41).
@@ -754,7 +757,7 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
     shiny::req(workflowData$state_manager)
     at_press <- normRunStartState(workflowData)
     tryCatch({
-        already <- omicNormAtPreNormalisation(workflowData$state_manager)
+        already <- omicNormResetHasNothing(workflowData$state_manager, normData$post_filter_obj)
         held <- already || omicNormResetStartHeld(workflowData$state_manager, normData$post_filter_obj)
         if (!already && !is.null(normData$post_filter_obj) && held) {
             step <- paste0(config$binding$binding$prefix, "_reset")
