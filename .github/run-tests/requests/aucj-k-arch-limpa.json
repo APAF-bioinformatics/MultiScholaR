@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of sessions saved without comparisons, 11a0d8614; synthetic data",
+  "label": "aucj-k-arch-limpa",
+  "package_commit": "6a96c74a57032cb53bf8b6eb173c800493494e5d",
+  "tests": [
+    "test-zzk-arch-limpa.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
