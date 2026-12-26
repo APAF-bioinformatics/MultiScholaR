@@ -93,3 +93,23 @@ test_that("a Q-value filter applied in its own place leaves the step marks as th
     expect_identical(shiny::isolate(bus$tab_status), done)
     expect_null(shiny::isolate(bus$analysis_undone))
 })
+
+test_that("a peptide step pressed after the protein rollup says where it belongs", {
+    for (state in c("intensity_filtered", "replicate_filtered", "sample_filtered", "peptide_accession_cleaned")) {
+        refusal <- tryCatch(assertPeptideStepBeforeRollup(state, c("raw_data_s4", "protein_s4_created")),
+            error = identity)
+        expect_s3_class(refusal, "prot_qc_step_applied")
+        expect_match(conditionMessage(refusal), "belongs before the protein rollup (IQ Protein Rollup)", fixed = TRUE)
+    }
+    expect_match(tryCatch(assertPeptideStepBeforeRollup("sample_filtered", "protein_dpc_quant"),
+        error = conditionMessage), "rollup (DPC Quantification)", fixed = TRUE)
+    expect_true(assertPeptideStepBeforeRollup("sample_filtered", c("raw_data_s4", "precursor_rollup")))
+    expect_true(assertPeptideStepBeforeRollup("qvalue_filtered", "protein_s4_created"))
+    # The step itself, on a table that was rolled up: the plain refusal, not the reader's error.
+    workflow <- g132bFixture("DIA")
+    g132bRollup(workflow)
+    manager <- workflow$state_manager
+    suppressMessages(manager$saveState("protein_s4_created", manager$getState("raw_data_s4"), list(), "rolled up"))
+    expect_error(suppressMessages(withWorkflowStateScope(manager, function()
+        runPeptideReplicateApplyStep(workflow, "group"))), class = "prot_qc_step_applied")
+})
