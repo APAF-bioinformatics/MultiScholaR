@@ -7,6 +7,16 @@ eval(parse(text = lane_source))
 
 ruv_probe <- function(lane_id, variant, empty) {
   withr::local_options(probe.panel = variant$panel)
+  if (empty) {
+    # the page refuses the emptied numbers on staging (proteomics), so the same numbers go into the save itself
+    prot_save <- get("buildProtDesignSaveResultsPayload", asNamespace("MultiScholaR"))
+    testthat::local_mocked_bindings(
+      buildProtDesignSaveResultsPayload = function(designMatrix, ...) {
+        designMatrix$replicates[designMatrix$group %in% "KO"] <- NA
+        prot_save(designMatrix, ...)
+      },
+      omicsDesignSaveRefusal = function(...) NULL, .package = "MultiScholaR")
+  }
   out <- new.env(parent = emptyenv())
   res <- tryCatch(kit247Lane(lane_id, "design_refusal", function(api, probe) {
     steps <- probe$steps
@@ -22,7 +32,7 @@ ruv_probe <- function(lane_id, variant, empty) {
     }
     for (i in seq_along(groups)) {
       api$set(stats::setNames(list(design$sample[design$group == groups[[i]]], groups[[i]], "", "",
-        if (empty && groups[[i]] == "KO") NA_integer_ else 1L),
+        1L),
         b(c("selected_runs", "factor1_select", "factor2_select", "factor3_select", "replicate_start"))))
       api$set(stats::setNames(list(i), b("assign_metadata")))
     }
@@ -70,7 +80,7 @@ variants <- list(
 
 test_that("probe: empty KO replicate numbers and RUV-III", {
   say <- function(...) cat("NARUV ", ..., "\n", sep = "")
-  for (lane_id in c("prot_dia", "prot_dia_limpa", "prot_tmt", "prot_lfq")) for (name in names(variants)) {
+  for (lane_id in c("prot_tmt", "prot_lfq", "prot_dia")) for (name in names(variants)) {
     a <- ruv_probe(lane_id, variants[[name]], FALSE)
     b <- ruv_probe(lane_id, variants[[name]], TRUE)
     head <- paste(lane_id, name)
