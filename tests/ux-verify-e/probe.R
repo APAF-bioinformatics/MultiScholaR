@@ -87,6 +87,7 @@ uxveInstallProbe <- function(dir) {
           source_rows = tryCatch(ns$readWorkflowStateMetadata(manager, source)$data$dimensions$rows, error = function(e) NA))
       }
       out$bus <- bus()
+      out$tab_status <- tryCatch(as.list(unlist(shiny::isolate(held$bus$tab_status))), error = function(e) conditionMessage(e))
       out$da_status <- tryCatch(ns$workflowDaResultStatus(manager), error = function(e) conditionMessage(e))
       out$steps <- tryCatch(lapply(ns$buildWorkflowAnalysisRecord(manager)$steps, function(step)
         list(state = step$state, operation = step$operation %||% NA, parameters = step$parameters, result = substr(step$result_entity_id %||% "", 1L, 16L))),

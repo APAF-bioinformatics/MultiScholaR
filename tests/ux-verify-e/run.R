@@ -162,7 +162,7 @@ probe <- function(x, label) {
   short <- lapply(value$states, function(state) if (is.null(state$tables)) state$error %||% state$object_error %||% "no tables" else
     paste(vapply(names(state$tables), function(t) sprintf("%s %sx%s %s", t, state$tables[[t]]$rows, state$tables[[t]]$columns, state$tables[[t]]$hash), ""), collapse = " | "))
   note(paste0("PROBE ", name), list(current = value$current_state, history = paste(unlist(value$history), collapse = " > "), tables = short,
-    da = value$da, da_status = value$da_status, error = value$error))
+    marks = paste(names(value$tab_status), unlist(value$tab_status), collapse = " "), da = value$da, da_status = value$da_status, error = value$error))
   invisible(value)
 }
 table_hash <- function(value) {

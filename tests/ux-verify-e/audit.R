@@ -482,6 +482,73 @@ run_case <- function() {
       go(x, tabs$da); shot(x, "late-da", "differential page after the late filter"); note("da page", text_of(x, id("da", "da_status")))
       step("late da", analyse(x, "late")); step("late summary", summarise(x, "late", TRUE)); state_check(x, "redo")
     },
+    # a late Q-value filter and other late steps. argument: redo | normal | steps | renorm, with -managed for the installed app's worker route
+    "audit-lf" = {
+      marks <- function(label) note(paste(label, "MARKS"), js(x, "Array.from(document.querySelectorAll('#dynamic_tabs *')).filter(function(e){return e.children.length<=3&&/^(Import|Design|QC|Normalize|DE|Enrich|Summary)/.test((e.innerText||'').trim())&&(e.innerText||'').trim().length<40&&e.checkVisibility();}).map(function(e){var c=e;for(var i=0;i<3&&c&&!/complete|pending|disabled|active|current/.test(c.className+' '+(c.getAttribute('style')||''));i++){c=c.parentElement;}return (e.innerText||'').trim().replace(/\\s+/g,' ')+'='+((c&&c.className)||'')+'/'+(((c||e).innerHTML.match(/fa-(check|clock|lock|circle[a-z-]*|spinner|pen[a-z-]*)/g))||[]).join(',');}).filter(function(v,i,a){return a.indexOf(v)===i;}).join(' ; ')"))
+      snap <- function(label) { probe(x, label); marks(label); report_link(x, label); boxes(x, label); tree(x, label) }
+      answer <- function(label) {
+        for (i in 1:2) {
+          open <- strsplit(open_buttons(x) %||% "", "|", fixed = TRUE)[[1L]]
+          if (!length(open)) break
+          note(paste(label, "window", i), open)
+          chosen <- grep("cancel|keep|close|~$|dismiss|go back", open, ignore.case = TRUE, value = TRUE, invert = TRUE)
+          if (!length(chosen) || !nzchar(sub("~.*", "", chosen[[1L]]))) { js(x, "(function(){var b=Array.from(document.querySelectorAll('.modal button')).filter(function(b){return b.checkVisibility();})[0];if(b){b.click();}})()"); settle(x, 30); break }
+          press(x, sub("~.*", "", chosen[[1L]]), paste(label, "answer:", sub(".*~", "", chosen[[1L]])), 900)
+        }
+      }
+      one <- function(group, name, action, label = name, settings = list()) {
+        qc_tab(x, group, name)
+        for (key in names(settings)) set(x, id("qc", key), settings[[key]])
+        press(x, id("qc", action), label, 900); answer(label); invisible(probe(x, gsub("[^A-Za-z0-9]+", "-", label)))
+      }
+      S <- if (omic == "proteomics") c(
+        list(list("peptide", "Q-Value Filter", "peptide_qc-qvalue_filter-apply_qvalue_filter"), list("peptide", "Precursor Rollup", "peptide_qc-rollup-apply_rollup")),
+        if (limpa) list(list("peptide", "Log2 Matrix", "peptide_qc-log2_matrix-apply_log2_matrix"), list("peptide", "Peptide Accession Cleanup", "peptide_qc-accession_cleanup-apply_peptide_accession"),
+          list("protein", "DPC Quantification", "protein_qc-dpc_quant-apply_dpc_quant"), list("protein", "Between-Sample Normalisation", "protein_qc-normalisation-apply_protein_normalisation"),
+          list("protein", "Peptide Count Filter", "protein_qc-peptide_count-apply_peptide_count")) else list(
+          list("peptide", "Intensity Filter", "peptide_qc-intensity_filter-apply_intensity_filter", list("peptide_qc-intensity_filter-use_strict_mode" = FALSE, "peptide_qc-intensity_filter-min_reps_per_group" = 1, "peptide_qc-intensity_filter-min_groups" = 1, "peptide_qc-intensity_filter-intensity_cutoff_percentile" = 0.1)),
+          list("peptide", "Protein Evidence", "peptide_qc-protein_peptide_filter-apply_protein_peptide_filter", list("peptide_qc-protein_peptide_filter-min_peptides_per_protein" = 1, "peptide_qc-protein_peptide_filter-min_peptidoforms_per_protein" = 1)),
+          list("peptide", "Sample Quality", "peptide_qc-sample_filter-apply_sample_filter", list("peptide_qc-sample_filter-min_peptides_per_sample" = 1)),
+          list("peptide", "Replicate Filter", "peptide_qc-replicate_filter-apply_replicate_filter"),
+          list("peptide", "Imputation", "peptide_qc-imputation-apply_imputation", list("peptide_qc-imputation-proportion_missing_values" = 1)),
+          list("protein", "IQ Protein Rollup", "protein_qc-rollup-apply_iq_rollup"),
+          list("protein", "Accession Cleanup", "protein_qc-cleanup-apply_accession_cleanup"),
+          list("protein", "Protein Intensity Filter", "protein_qc-intensity_filter-apply_protein_intensity_filter", list("protein_qc-intensity_filter-use_strict_mode" = FALSE, "protein_qc-intensity_filter-min_reps_per_group" = 1, "protein_qc-intensity_filter-min_groups" = 1, "protein_qc-intensity_filter-proteins_intensity_cutoff_percentile" = 0.1)),
+          list("protein", "Duplicate Removal", "protein_qc-duplicate_removal-apply_duplicate_removal"),
+          list("protein", "Protein Replicate Filter", "protein_qc-replicate_filter-apply_protein_replicate_filter")))
+      if (omic == "proteomics" && lane$workflow_type != "DIA") S <- Filter(function(s) s[[1L]] == "protein" && s[[2L]] != "IQ Protein Rollup", S)
+      if (feature_omic) S <- if (omic == "transcriptomics") list(list("", "Expression Filter", "filter-apply_filter"), list("", "Finalize QC", "s4_finalize-finalize_qc")) else
+        list(list("", "Intensity Filter", "intensity-apply_filter"), list("", "Duplicate Resolution", "duplicates-resolve_duplicates"), list("", "Finalize QC", "s4_finalize-finalize_qc"))
+      do <- function(which, tag) for (s in S) if (s[[2L]] %in% which) one(s[[1L]], s[[2L]], s[[3L]], paste(tag, s[[2L]]), if (length(s) > 3L) s[[4L]] else list())
+      names_all <- vapply(S, `[[`, "", 2L)
+      rest <- function(label) {
+        step(paste(label, "normalise"), { normalise(x, "apply", label); if (limpa) covariates(x, label) })
+        step(paste(label, "export"), if (omic != "transcriptomics") export(x, label))
+        step(paste(label, "da"), analyse(x, label)); step(paste(label, "enrichment"), enrich(x, label)); step(paste(label, "summary"), summarise(x, label, TRUE))
+        snap(label); da_tables(x, label)
+      }
+      note("subtabs", js(x, "Array.from(document.querySelectorAll('a[data-value]')).map(function(a){return a.getAttribute('data-value');}).join('|')"))
+      if (grepl("redo", argument)) {
+        step("qc", do(setdiff(names_all, "Q-Value Filter"), "first")); rest("first")
+        step("late", do("Q-Value Filter", "late")); snap("after-late")
+        step("late a second time", do("Q-Value Filter", "again")); marks("again")
+        step("qc again", do(setdiff(names_all, "Q-Value Filter"), "redo")); rest("redo")
+      } else if (grepl("normal", argument)) {
+        marks("before-q"); step("q first", do("Q-Value Filter", "own place")); marks("after-q"); snap("after-q")
+        step("qc", do(setdiff(names_all, "Q-Value Filter"), "first")); rest("first")
+      } else if (grepl("steps", argument)) {
+        least <- if (feature_omic || lane$workflow_type != "DIA") character() else if (limpa) c("Precursor Rollup", "Log2 Matrix", "DPC Quantification") else c("Precursor Rollup", "IQ Protein Rollup")
+        step("least qc", if (feature_omic) stages$qc(x) else if (length(least)) do(least, "least") else do("Accession Cleanup", "least")); rest("first")
+        for (s in S) if (s[[2L]] != "Q-Value Filter") { step(paste("late", s[[2L]]), do(s[[2L]], "late")); snap(paste0("late-", gsub("[^A-Za-z0-9]+", "-", s[[2L]]))) }
+      } else {
+        step("qc", stages$qc(x)); rest("first")
+        step("again", { go(x, tabs$norm); note("method", js(x, sprintf("(function(){var e=document.getElementById(%s);return e?e.value+' of '+Object.keys(e.selectize?e.selectize.options:{}).join(','):null;})()", q(id("norm", "norm_method")))))
+          if (!limpa && omic != "transcriptomics") set(x, id("norm", "norm_method"), if (omic == "proteomics") "none" else "quantile")
+          press(x, id("norm", "run_normalization"), "again run", 900); answer("again") }); snap("again-run")
+        step("again correlation", if (omic != "transcriptomics") correlation(x, "apply", "again")); if (limpa) step("again covariates", covariates(x, "again")); snap("again-correlation")
+        step("copy and report without a new analysis", { go(x, tabs$summary); press(x, id("summary", "copy_to_publication"), "stale copy", 300); press(x, id("summary", "generate_report"), "stale report", 900) }); report_link(x, "stale")
+      }
+    },
     # as audit-fasta, with groups the cleanup resolves by the FASTA file; the steps set aside are done again, and compared with a new project on the changed file
     "audit-ranks" = {
       first_run(x, "first", "skip", FALSE); state_check(x, "first"); files(x, "first"); da_tables(x, "first")
