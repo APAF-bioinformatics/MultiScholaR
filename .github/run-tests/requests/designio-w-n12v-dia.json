@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-i",
+  "label": "designio-w-n12v-dia",
+  "package_commit": "be565f0437eb9e2b03540e86e478891395c55648",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/uxb1/n12v-dia.R",
+      "timeout_minutes": 220
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
