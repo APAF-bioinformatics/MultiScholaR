@@ -1,0 +1,26 @@
+{
+ "requested_by": "Audit: sample type box (report only)",
+ "label": "audit-role-applet-1226",
+ "package_commit": "406f42eb89b35bbfa148fe3a1ab91b4c24df811b",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-role-applet-saved.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-audit-role-applet-saved.R": 30
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
