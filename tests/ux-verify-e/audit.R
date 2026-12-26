@@ -604,7 +604,14 @@ run_case <- function() {
     "audit-second" = {
       part <- strsplit(argument, "-", fixed = TRUE)[[1L]]; A <- part[[2L]]; B <- part[[3L]]; how <- if (omic == "metabolomics") "skip" else "apply"
       marks <- function(label) note(paste(label, "STEPS"), js(x, "Array.from(document.querySelectorAll('[class*=step]')).filter(function(e){return e.checkVisibility()&&(e.innerText||'').trim().length<30;}).map(function(e){return (e.innerText||'').trim()+'='+e.className;}).slice(0,30).join(' ; ')"))
-      snap <- function(label, y = x) { probe(y, label); report_link(y, label); boxes(y, label); tree(y, label); go(y, tabs$summary); note(paste(label, "copy status"), text_of(y, id("summary", "copy_status"))); shot(y, paste0(label, "-summary-page"), label) }
+      # the RUV diagnostics in full words, after "Compute" where it is offered
+      diagnostics <- function(y, label) {
+        go(y, tabs$norm); button <- id("norm", "ruv_diag_compute")
+        if (isTRUE(js(y, sprintf("(function(){var e=document.getElementById(%s);return !!e&&e.checkVisibility();})()", q(button))))) { press(y, button, paste(label, "compute diagnostics"), 600); Sys.sleep(60); settle(y, 120) }
+        note(paste(label, "diagnostics"), js(y, sprintf("Array.from(document.querySelectorAll('[id^=\"%s\"]')).filter(function(e){return /assay[0-9]+$/.test(e.id);}).map(function(e){return e.id.replace(/^.*-/,'')+': '+(e.innerText||'');}).join(' ## ')", id("norm", "ruv_diag_"))))
+        shot(y, paste0(label, "-diagnostics"), label); probe(y, paste0(label, "-diagnostics"))
+      }
+      snap <- function(label, y = x) { if (grepl("-diag", argument) && label %in% c("second-ran", "fresh-ran")) return(diagnostics(y, sub("-ran", "", label))); probe(y, label); report_link(y, label); boxes(y, label); tree(y, label); go(y, tabs$summary); note(paste(label, "copy status"), text_of(y, id("summary", "copy_status"))); shot(y, paste0(label, "-summary-page"), label) }
       yes <- function(label) for (i in 1:3) {
         open <- strsplit(open_buttons(x) %||% "", "|", fixed = TRUE)[[1L]]; if (!length(open)) break
         note(paste(label, "window", i), open); chosen <- grep("cancel|keep|close|dismiss|go back|~$", open, ignore.case = TRUE, value = TRUE, invert = TRUE); if (!length(chosen)) break
@@ -629,6 +636,7 @@ run_case <- function() {
         if (limpa) step(paste(label, "covariates"), covariates(y, label)); if (look) snap(paste0(label, "-replaced"), y)
       }
       rest <- function(y, label, render = TRUE) {
+        if (grepl("-diag", argument) && label %in% c("second", "fresh")) step(paste(label, "diagnostics"), snap(paste0(label, "-ran"), y))
         step(paste(label, "export"), export(y, label)); step(paste(label, "da"), analyse(y, label))
         step(paste(label, "enrichment"), enrich(y, label)); step(paste(label, "summary"), summarise(y, label, render)); snap(label, y); da_tables(y, label)
       }
