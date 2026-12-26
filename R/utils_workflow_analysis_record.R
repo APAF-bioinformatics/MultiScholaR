@@ -568,6 +568,21 @@ workflowResetSource <- function(manager, reset) {
     NULL
 }
 
+#' The state of the head's line a diagnostics entry belongs to, or NULL: the diagnostics of a step a Reset undid are not
+#' those of the table. Diagnostics computed on the Reset state belong to the state it brought back.
+#' @param entry The head's `ruv_diagnostics` entry (`source`, `reference`).
+#' @noRd
+workflowRuvDiagnosticsState <- function(manager, entry) {
+    snapshot <- manager$.context$snapshot
+    line <- workflowLineHistory(manager)
+    for (state in names(snapshot$states)) {
+        if (!identical(snapshot$states[[state]]$entity_id, entry$source$entity_id)) next
+        if (isTRUE(grepl("_reset$", state))) state <- workflowResetSource(manager, state)
+        if (length(state) && state %in% line) return(state)
+    }
+    NULL
+}
+
 #' Whether an export's source is a state of the head's history (KIT-264): compared by the state's entity, never by its name,
 #' because a later run keeps the name `trx_ruvs` for a new entity. An export without a source entity is not current.
 #' @noRd
@@ -988,11 +1003,11 @@ workflowRecordRuvDiagnostics <- function(manager, snapshot) {
     section <- list()
     for (stage in c("before", "after")) for (part in c("cheap", "shuffle")) {
         entry <- snapshot$ruv_diagnostics[[stage]][[part]]
-        if (is.null(entry) || !workflowRecordExportIsCurrent(snapshot, entry)) next
+        name <- if (!is.null(entry)) workflowRuvDiagnosticsState(manager, entry)
+        if (is.null(name)) next
         product <- withWorkflowStateScope(manager, function() resolveWorkflowStateValue(manager$.context, entry$reference))
         kept <- ruvDiagnosticsRecordSection(product)
-        kept$state_name <- Find(function(state) identical(snapshot$states[[state]]$entity_id, entry$source$entity_id),
-            as.character(unlist(snapshot$state_history)))
+        kept$state_name <- name
         section[[stage]][[part]] <- kept
     }
     section

@@ -753,6 +753,12 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         normData$correlation_filtered_obj <- NULL
         normData$ruv_optimization_results <- list()
         normData$itsd_outcome <- NULL
+        # The page keeps no RUV diagnostics of the steps this Reset undid.
+        manager <- workflowData$state_manager
+        if (inherits(manager, "DIAStateAdapter")) {
+            normData$ruv_diagnostics <- readRuvDiagnosticsOfHead(manager)
+            normData$ruv_diagnostics_pending <- NULL
+        }
         if (!is.null(normData$post_filter_obj) && !held) {
             addLog("Reset: the starting table is no longer current; nothing was brought back")
             shiny::showNotification(omicNormResetNothingText(), type = "warning", duration = NULL)

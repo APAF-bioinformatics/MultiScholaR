@@ -284,3 +284,61 @@ for (case in list(c("k264Legacy2", "k264Design"), c("k264Design", "k264Legacy2")
         })
     }
 }
+
+# ---- the RUV diagnostics page: before and after "Compute", the page's products and the record's section ----------------
+
+# What the tab requests for the head: the automatic cheap part, then "Compute" (the shuffles).
+lineCompute <- function(project) {
+    owner <- project$owner
+    stage <- if (ruvDiagnosticsBeforeApplies(owner, project$prefix)) "before" else "after"
+    controls <- utils::head(as.character(lineStandardsIds(project)), 6L)
+    operation <- paste0(project$prefix, "_ruv_diagnostics")
+    seen <- list()
+    for (part in c("cheap", "shuffle")) {
+        lineQuiet(withWorkflowStateScope(owner, function() {
+            display <- computeWorkflowOmicsRuvDiagnosticsAction(owner, list(operation = operation,
+                parameters = list(stage = stage, part = part, requested = identical(part, "shuffle"), control_ids = controls,
+                    offset = 0), input_references = list(state = getWorkflowStateReference(owner))), NULL)$display
+            if (!is.null(display$message)) stop(display$message)
+            acceptRuvDiagnosticsProduct(owner, display)
+        }))
+        seen[[part]] <- list(page = lineNoHashes(lineStrip(readRuvDiagnosticsOfHead(owner))),
+            record = lineNoHashes(lineStrip(buildWorkflowAnalysisRecord(owner)$ruv_diagnostics)))
+    }
+    seen
+}
+
+# Feature names of the first assay that are not internal standards: the supplied control list.
+lineStandardsIds <- function(project) {
+    lipid <- identical(project$omic, "lipidomics")
+    assay <- methods::slot(project$object, if (lipid) "lipid_data" else "metabolite_data")[[1L]]
+    ids <- as.character(assay[[if (lipid) project$object@lipid_id_column else project$object@metabolite_id_column]])
+    unique(grep("^IS_", ids, value = TRUE, invert = TRUE))
+}
+
+for (omic in c("lipidomics", "metabolomics")) {
+    for (case in list(list(first = lineSettings(ruv = FALSE), second = lineSettings(k = 2L, declared = TRUE)),
+        list(first = lineSettings(declared = TRUE), second = lineSettings(ruv = FALSE)),
+        list(first = lineSettings(declared = TRUE), second = lineSettings(k = 2L, declared = TRUE)))) {
+        test_that(sprintf("%s: diagnostics, RUV %s %s then %s %s: page and record are those of the second run alone", omic,
+            case$first$ruv, case$first$k, case$second$ruv, case$second$k), {
+            skip_if_not(workflowOwnerCapable())
+            project <- lineProject(omic)
+            lineCompute(project)
+            lineRun(project, case$first)
+            lineCompute(project)
+            lineReset(project)
+            at_reset <- lineCompute(project)
+            lineRun(project, case$second)
+            after <- lineCompute(project)
+            fresh <- lineProject(omic)
+            expected_reset <- lineCompute(fresh)
+            lineRun(fresh, case$second)
+            expected <- lineCompute(fresh)
+            for (part in c("cheap", "shuffle")) {
+                expect_equal(at_reset[[part]], expected_reset[[part]], info = paste("at the Reset,", part))
+                expect_equal(after[[part]], expected[[part]], info = paste("after the second run,", part))
+            }
+        })
+    }
+}
