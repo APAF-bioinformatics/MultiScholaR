@@ -1,0 +1,27 @@
+{
+ "requested_by": "Reports: unrun steps, export nits, read-only folder: affected tests, R CMD check",
+ "label": "uxfix44-reportprobe",
+ "package_commit": "2177117590c418eb1b8e6fd8406a26ecda6b23f9",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-fix-model.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-e2e-ux-fix-model.R": 90
+ },
+ "extra_packages": [
+  "sva",
+  "lobstr",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
