@@ -814,7 +814,7 @@ FormatDEDetails <- function(numbers) {
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
 Differential abundance analysis of proteins was performed on the DPC-quantified 
-protein abundances for the comparisons defined in the contrast table. The limpa R 
+protein abundances {MultiScholaR:::reportComparisonsText(get0('report_results_summary_dir', ifnotfound = NULL))}. The limpa R 
 package's 'dpcDE' function (Li et al., 2025) fitted a linear model {model_words}, weighting each observation by the uncertainty of its DPC-Quant estimate 
 (imputed values down-weighted), with the 'limma' R package (Ritchie et al., 2015) 
 underneath.{k_text}{block_text} {contrast_text} {trend_robust_text} {fdr_text} 
@@ -830,7 +830,7 @@ table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{r
     return(glue::glue("
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
-Differential abundance analysis of proteins was performed for the comparisons defined in the contrast table. The test that was used, the model that was fitted, the false discovery rate method and the cutoffs are not recorded for this analysis.
+Differential abundance analysis of proteins was performed {MultiScholaR:::reportComparisonsText(get0('report_results_summary_dir', ifnotfound = NULL))}. The test that was used, the model that was fitted, the false discovery rate method and the cutoffs are not recorded for this analysis.
 
 {volcano_text} Full details of all proteins are provided in the supplementary results
 table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{residual_df_text}",
@@ -841,7 +841,7 @@ table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{r
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
 Differential abundance analysis of proteins was performed {matrix_text},
-for the comparisons defined in the contrast table. The 'limma' R 
+{MultiScholaR:::reportComparisonsText(get0('report_results_summary_dir', ifnotfound = NULL))}. The 'limma' R 
 package (Ritchie et al., 2015) was used. A linear model was fitted {formula_words} with the 
 'lmFit' function, and {pvalue_text}. 
 {trend_robust_text} {fdr_text} 

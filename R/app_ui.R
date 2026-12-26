@@ -24,7 +24,9 @@ disconnectNoticeText <- function() {
 }
 
 #' Plain JavaScript (no dependency). A button that changes a table, saves a state or writes results is held from its click:
-#' further clicks do not reach the server until the application has been idle again. Steps that run in the application's own
+#' further clicks do not reach the server until the application has been idle again. After a press made while it was idle,
+#' the server's next idle ends the hold, but not before 500 ms after the click (the second click of a double click), so
+#' that a step started right afterwards does not keep this button held. Steps that run in the application's own
 #' process answer the second click only after the first has finished, so the server cannot refuse it there. The button's own
 #' `disabled` state, which the server sets, is not touched; the hold also ends on a lost or regained connection.
 #' @noRd
@@ -52,16 +54,27 @@ pressGuardScript <- function() {
     "      return;",
     "    }",
     "    button.classList.add('msr-pressed');",
-    "    var entry = { button: button }, quiet = 0, worked = false;",
+    "    var idle = !document.documentElement.classList.contains('shiny-busy') && held.every(function(e) { return e.done; });",
+    "    var entry = { button: button, fromIdle: idle, at: Date.now() }, quiet = 0;",
     "    entry.timer = setInterval(function() {",
-    "      if (document.documentElement.classList.contains('shiny-busy')) { worked = true; quiet = 0; return; }",
+    "      if (document.documentElement.classList.contains('shiny-busy')) { entry.worked = true; quiet = 0; return; }",
     "      quiet += 100;",
-    "      if ((worked && quiet >= 400) || quiet >= 1500) release(entry);",
+    "      if ((entry.worked && quiet >= 400) || quiet >= 1500) release(entry);",
     "    }, 100);",
     "    held.push(entry);",
     "  }, true);",
     "  var connection = function() {",
-    "    if (window.jQuery) window.jQuery(document).on('shiny:disconnected shiny:connected', releaseAll);",
+    "    if (!window.jQuery) return;",
+    "    window.jQuery(document).on('shiny:disconnected shiny:connected', releaseAll);",
+    "    window.jQuery(document).on('shiny:busy', function() { held.forEach(function(e) { e.worked = true; }); });",
+    "    window.jQuery(document).on('shiny:idle', function() {",
+    "      held.forEach(function(e) {",
+    "        if (!e.fromIdle || !e.worked || e.done) return;",
+    "        e.done = true;",
+    "        clearInterval(e.timer);",
+    "        e.timer = setTimeout(function() { release(e); }, Math.max(0, e.at + 500 - Date.now()));",
+    "      });",
+    "    });",
     "  };",
     "  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', connection); else connection();",
     "})();",

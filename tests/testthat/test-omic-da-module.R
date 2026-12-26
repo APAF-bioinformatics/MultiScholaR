@@ -2992,7 +2992,8 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[error 10 -] Analysis error: the contrast 'groupMissing-groupRPMI' is not estimable: object 'groupMissing' not found"),
+            paste("[error 10 -] Analysis error: the comparison Missing_vs_RPMI needs 'groupMissing', and the model has no term of",
+                "that name. It is missing when no sample is in that group, or when the formula has an intercept ('~ 0 + group' has none)")),
         updates = character(0),
         tab_status = "<unchanged>",
         history = "<unchanged>",
@@ -4843,6 +4844,53 @@ omicDaW1Frozen[["trx_managed"]] <- list(
         errors = character(0)))
 # OMIC_DA_FROZEN_END
 
+# A refused run leaves its line under the status; these are the frozen captures' steps after one.
+omicDaRefusedLines <- list(
+    lipid_refusals = list(run_no_data = "No lipidomics data loaded. Please load a filtered session first"),
+    metab_refusals = list(run_no_data = "No metabolomics data loaded. Please load a filtered session first"),
+    trx_refusals = list(run_no_data = "Run the normalisation first: the differential analysis runs on the normalised data",
+        run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab",
+        run_invalid = paste("the comparison Missing_vs_RPMI needs 'groupMissing', and the model has no term of that name. It is",
+            "missing when no sample is in that group, or when the formula has an intercept ('~ 0 + group' has none)")),
+    lipid_no_contrasts = list(run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
+    metab_no_contrasts = list(run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
+    lipid_invalid_preflight = list(run_invalid = paste("Lipidomics DA contrast 'groupMISSING-groupWT' references terms absent",
+        "from the model matrix: groupMISSING")),
+    metab_invalid_preflight = list(run_invalid = paste("Metabolomics DA contrast 'groupMISSING-groupWT' references terms absent",
+        "from the model matrix: groupMISSING")),
+    prot_invalid_preflight = list(run_invalid = "DA contrast 'groupZ-groupA' references terms absent from the model matrix: groupZ"),
+    prot_refusals = list(run_no_data = "Error in DA analysis: no filtered protein data is loaded"))
+for (case in names(omicDaRefusedLines)) {
+    for (step in names(omicDaRefusedLines[[case]])) {
+        omicDaW1Frozen[[case]][[step]]$values[["da_status"]] <- paste0(omicDaW1Frozen[[case]][[step]]$values[["da_status"]],
+            "\n\nThe last run was refused: ", omicDaRefusedLines[[case]][[step]], ".")
+    }
+}
+
+# A refusal line makes the status render again, so these two steps say the present state, not the one last rendered
+# before the normalisation; the line of the refusal before the normalisation stays until a run succeeds.
+omicDaW1Frozen$trx_refusals$run_no_contrasts$values[["da_status"]] <- sub("Not ready: run the normalisation first.",
+    "No contrasts defined.\nDefine contrasts in the design tab.",
+    omicDaW1Frozen$trx_refusals$run_no_contrasts$values[["da_status"]], fixed = TRUE)
+omicDaW1Frozen$trx_refusals$run_invalid$values[["da_status"]] <- sub("Not ready: run the normalisation first.",
+    paste("Ready. Press 'Run Differential Expression' to test Missing_vs_RPMI. The test uses your filtered read counts and",
+        "allows for sequencing depth (TMM factors). It also adjusts for 2 unwanted factors from the normalisation."),
+    omicDaW1Frozen$trx_refusals$run_invalid$values[["da_status"]], fixed = TRUE)
+omicDaW1Frozen$trx_refusals$norm$values[["da_status"]] <- paste0(omicDaW1Frozen$trx_refusals$norm$values[["da_status"]],
+    "\n\nThe last run was refused: ", omicDaRefusedLines$trx_refusals$run_no_data, ".")
+
+# A proteomics design saved without comparisons: the page says that every pair of groups is compared.
+for (step in names(omicDaW1Frozen$prot_no_contrasts)) {
+    omicDaW1Frozen$prot_no_contrasts[[step]]$values[["contrasts_display"]] <- sub("^groupA-groupB$", paste0(
+        "The design was saved without comparisons, so every pair of groups is compared (1 comparison).\ngroupA-groupB"),
+        omicDaW1Frozen$prot_no_contrasts[[step]]$values[["contrasts_display"]])
+}
+# Its results record that the run generated the pairs.
+for (step in names(omicDaW1Frozen$prot_no_contrasts)) if (length(omicDaW1Frozen$prot_no_contrasts[[step]]$tab)) {
+    omicDaW1Frozen$prot_no_contrasts[[step]]$tab[["da_results_list"]] <- sub(",parameters,model>", ",parameters,comparisons_generated,model>",
+        omicDaW1Frozen$prot_no_contrasts[[step]]$tab[["da_results_list"]], fixed = TRUE)
+}
+
 expectOmicDaW1Case <- function(case) {
     seen <- omicDaW1Case(case)$captures
     frozen <- omicDaW1Frozen[[case]]
@@ -4890,7 +4938,7 @@ test_that("(c) the refusal order: metab refuses an invalid preflight before the 
     # Trx has no app-side preflight: the declaration refuses the contrast after the running notice.
     trx <- omicDaW1Notes("trx_refusals", "run_invalid")
     expect_identical(trx[1:2], c(running, "remove da_running"))
-    expect_match(trx[[3]], "^\\[error 10 -\\] Analysis error: the contrast 'groupMissing-groupRPMI' is not estimable")
+    expect_match(trx[[3]], "^\\[error 10 -\\] Analysis error: the comparison Missing_vs_RPMI needs 'groupMissing'")
     expect_identical(omicDaW1Notes("lipid_refusals", "run_no_data"),
         "[error 5 -] No lipidomics data loaded. Please load a filtered session first.")
     expect_identical(omicDaW1Notes("metab_refusals", "run_no_data"),
@@ -5728,4 +5776,102 @@ test_that("GUI audit A112-03: a managed run whose contrast fell back to BH shows
     # No fallback, no warning, on either path.
     expect_identical(shown(omicDaK112Drive(omicDaK112Steady)$captures), 0L)
     expect_identical(shown(omicDaK112Drive(omicDaK112Steady, managed = FALSE)$captures), 0L)
+})
+
+# ------------------------------------------------------------------------------------------------
+# A run that gives no result after one that did: the earlier results stay, and the status says whose they are until the
+# next successful run.
+# ------------------------------------------------------------------------------------------------
+
+omicDaRefusedRun <- function(case, env = parent.frame()) {
+    spec <- omicDaW1CaseSpec(case, env)
+    run <- spec$steps$run
+    kept <- new.env(parent = emptyenv())
+    bad <- function(ctx) {
+        bus <- ctx$bus()
+        kept$contrasts <- shiny::isolate(bus$contrasts_tbl)
+        refused <- kept$contrasts[1L, , drop = FALSE]
+        refused$contrasts <- "groupMissing-groupNone"
+        if ("friendly_names" %in% names(refused)) refused$friendly_names <- "Missing_vs_None"
+        if ("full_format" %in% names(refused)) refused$full_format <- "Missing_vs_None=groupMissing-groupNone"
+        bus$contrasts_tbl <- refused
+        ctx$set(run_da_analysis = 2L)
+    }
+    good <- function(ctx) {
+        bus <- ctx$bus()
+        bus$contrasts_tbl <- kept$contrasts
+        ctx$set(run_da_analysis = 3L)
+    }
+    before <- spec$steps[seq_len(match("run", names(spec$steps)))]
+    omicDaW1Drive(spec$setup, c(before, list(refused = bad, again = good)))$captures
+}
+
+for (case in c("lipid_main", "metab_main", "trx_main", "prot_main")) {
+    local({
+        name <- case
+        test_that(paste("a refused run keeps the earlier results and says so until the next successful run:", name), {
+            skip_if_not_installed("Glimma")
+            captures <- omicDaRefusedRun(name)
+            status <- function(step) paste(captures[[step]]$values[["da_status"]], collapse = "\n")
+            line <- "The last run was refused: "
+            expect_no_match(status("run"), line, fixed = TRUE)
+            expect_match(status("refused"), "Analysis Complete", fixed = TRUE)
+            expect_match(status("refused"), line, fixed = TRUE)
+            expect_match(status("refused"), "The results shown are from the earlier analysis (", fixed = TRUE)
+            expect_match(status("refused"), "q-value threshold 0.05", fixed = TRUE)
+            expect_identical(captures$refused$values[["da_status"]] == captures$run$values[["da_status"]], FALSE)
+            expect_no_match(status("again"), line, fixed = TRUE)
+        })
+    })
+}
+
+test_that("a refused first run gives the reason alone, and a session load forgets it", {
+    captures <- omicDaW1Case("lipid_invalid_preflight")$captures
+    status <- paste(captures$run_invalid$values[["da_status"]], collapse = "\n")
+    expect_match(status, "The last run was refused: Lipidomics DA contrast 'groupMISSING-groupWT'", fixed = TRUE)
+    expect_no_match(status, "earlier analysis", fixed = TRUE)
+})
+
+test_that("a comparison naming a term the model lacks is named in the reason", {
+    contrasts <- data.frame(contrasts = c("groupB-groupA", "groupC-groupA"), friendly_names = c("B vs A", "C vs A"),
+        stringsAsFactors = FALSE)
+    reason <- daRunReason("object 'groupC' not found", contrasts, "~ 0 + group")
+    expect_match(reason, "the comparison C vs A needs 'groupC', and the model (formula ~ 0 + group) has no term of that name",
+        fixed = TRUE)
+    expect_identical(daRunReason("object 'x' not found", contrasts), "object 'x' not found")
+    expect_identical(daRunReason("disk full", contrasts), "disk full")
+})
+
+test_that("the line about a refused run goes when the data it was about changes", {
+    bus <- shiny::reactiveValues(state_manager = NULL, state_update_trigger = NULL)
+    signature <- list("store", "history", "tables")
+    testthat::local_mocked_bindings(daRunSignature = function(workflowData) signature, .package = "MultiScholaR")
+    shiny::testServer(function(input, output, session) {
+        tab <- omicDaTabState()
+        registerDaRunRefusalReset(tab, bus)
+        session$userData$tab <- tab
+    }, {
+        tab <- session$userData$tab
+        noteDaRunRefusal(tab, bus, "no contrasts")
+        bus$state_update_trigger <- 1
+        session$flushReact()
+        expect_false(is.null(daRunState(tab)$refusal))
+        signature <<- list("store", "another history", "tables")
+        bus$state_update_trigger <- 2
+        session$flushReact()
+        expect_null(daRunState(tab)$refusal)
+    })
+})
+
+test_that("starting the analysis again or an Undo leaves no line about a refused run and no earlier results", {
+    tab <- omicDaPluginTabState()
+    setDaRunState(tab, "refusal", list(reason = "x", signature = list(NULL)))
+    setDaRunState(tab, "shown", list(formula = "~ 0 + group", q = 0.05))
+    shiny::isolate({
+        tab$da_results_list <- list(schema = "dia.da_results.v1", comparisons_generated = TRUE)
+        restartOmicDaState(tab)
+        expect_null(daRunState(tab)$refusal)
+        expect_null(daRunState(tab)$shown)
+        expect_null(tab$da_results_list)
+    })
 })

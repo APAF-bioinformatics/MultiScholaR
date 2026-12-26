@@ -58,9 +58,9 @@ mod_omic_da_server <- function(id, workflow_data, experiment_paths, omic_type, e
 #' the session load named, the contrasts and assays it restored and the heatmap's last drawing.
 #' @noRd
 omicDaTabState <- function() {
-    shiny::reactiveValues(da_results_list = NULL, contrasts_available = NULL, assays_available = NULL, analysis_complete = FALSE,
-        current_state_name = NULL, formula_from_s4 = NULL, current_row_clusters = NULL, current_col_clusters = NULL,
-        current_heatmap_plot = NULL)
+    withDaRunState(shiny::reactiveValues(da_results_list = NULL, contrasts_available = NULL, assays_available = NULL,
+        analysis_complete = FALSE, current_state_name = NULL, formula_from_s4 = NULL, current_row_clusters = NULL,
+        current_col_clusters = NULL, current_heatmap_plot = NULL))
 }
 
 #' Why the tab's last run left comparisons untested: a value the tab's page shows until its next run, held with the
@@ -364,9 +364,11 @@ registerOmicDaTextOutputs <- function(output, workflowData, tab, da, binding, in
         binding$omic_type)))
     output$da_status <- shiny::renderPrint({
         busy <- workflowDaBusyText(omicDaHoldingStep(shiny::getDefaultReactiveDomain(), binding$omic_type))
-        cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else if (isTRUE(tab$analysis_complete))
-            omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else omicDaReadinessText(tab, workflowData, da, binding, input))
+        cat(if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) busy else daRunRefusalView(
+            if (isTRUE(tab$analysis_complete)) omicDaStatusText(TRUE, tab$da_results_list, NULL, da$texts) else
+                omicDaReadinessText(tab, workflowData, da, binding, input), tab, workflowData, daRunState(tab)$shown))
     })
+    registerDaRunRefusalReset(tab, workflowData)
     if (!isTRUE(da$model$editable)) {
         output[[da$model$output]] <- shiny::renderText({
             workflowData$tab_status
@@ -825,45 +827,48 @@ runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths
     if (workflowPressRefused(shiny::getDefaultReactiveDomain(), own = "(^|[_-])da([_-]|$)")) return(invisible(NULL))
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     omicDaForgetNotTested(session)
+    refuse <- function(text, duration) {
+        shiny::showNotification(text, type = "error", duration = duration)
+        noteDaRunRefusal(tab, workflowData, text)
+        invisible(NULL)
+    }
     data <- omicDaRunData(tab, workflowData, da, binding)
     if (identical(data$refusal, "no_data")) {
         # Lipids and metabolites before the correlation filter step: the press names that step, as the status does.
         # the step still to do stays until it is closed
         pending <- omicDaFilterPending(workflowData, binding)
         text <- if (pending) da$texts[["status_waiting"]] else omicDaNoSourceText(workflowData, da$source)
-        shiny::showNotification(text, type = "error",
-            duration = if (pending) NULL else if (identical(text, da$source$no_data)) 5 else 10)
-        return(invisible(NULL))
+        return(refuse(text, if (pending) NULL else if (identical(text, da$source$no_data)) 5 else 10))
     }
     if (identical(data$refusal, "filter_pending")) {
         logger::log_warn("A differential analysis was refused: the correlation filter was neither applied nor skipped")
-        shiny::showNotification(da$texts[["status_waiting"]], type = "error", duration = NULL)
-        return(invisible(NULL))
+        return(refuse(da$texts[["status_waiting"]], NULL))
     }
     if (identical(data$refusal, "no_samples")) {
         text <- omicDaNoSamplesText(omicDaTestedStateName(tab, workflowData, data))
         logger::log_warn(paste("A differential analysis was refused:", text))
-        shiny::showNotification(text, type = "error", duration = NULL)
-        return(invisible(NULL))
+        return(refuse(text, NULL))
     }
-    if (identical(data$refusal, "not_normalised")) {
-        shiny::showNotification(omicNormGuardTexts()$da, type = "error", duration = 10)
-        return(invisible(NULL))
-    }
+    if (identical(data$refusal, "not_normalised")) return(refuse(omicNormGuardTexts()$da, 10))
     loaded <- data$loaded
     current <- data$current
     contrasts <- workflowData$contrasts_tbl
     if (is.null(contrasts) || nrow(contrasts) == 0) {
-        shiny::showNotification("No contrasts defined. Please define contrasts in the design tab.", type = "error", duration = 5)
-        return(invisible(NULL))
+        return(refuse("No contrasts defined. Please define contrasts in the design tab.", 5))
     }
     if (isTRUE(da$model$editable) && omicDaFormulaUnreadable(settings$formula_string)) return(invisible(NULL))
     first <- isTRUE(da$preflight_first)
     refused <- if (first) omicDaPreflight(workflowData, current, contrasts, settings, da, binding, running = FALSE)
-    if (!is.null(refused)) return(invisible(refused))
+    if (!is.null(refused)) {
+        noteDaRunRefusal(tab, workflowData, refused$errorMessage)
+        return(invisible(refused))
+    }
     shiny::showNotification(omicDaRunningText(da), id = "da_running", duration = NULL)
     refused <- if (!first) omicDaPreflight(workflowData, current, contrasts, settings, da, binding, running = TRUE)
-    if (!is.null(refused)) return(invisible(refused))
+    if (!is.null(refused)) {
+        noteDaRunRefusal(tab, workflowData, refused$errorMessage)
+        return(invisible(refused))
+    }
     executeOmicDaRun(tab, workflowData, session, experimentPaths, settings, contrasts, da, binding)
 }
 
@@ -893,6 +898,14 @@ omicDaPreflight <- function(workflowData, current, contrasts, settings, da, bind
 #' @return `list(status)`: "dispatched", "success" (with `results`) or "error" (with `errorMessage`).
 #' @noRd
 executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settings, contrastsTbl, da, binding) {
+    before <- shiny::isolate(tab$da_results_list)
+    # A run that fails after its own results are on the tab does not leave them described as earlier ones.
+    fail <- function(message) {
+        after <- shiny::isolate(tab$da_results_list)
+        reason <- daRunReason(message, contrastsTbl, settings$formula_string)
+        failOmicDaRun(reason, session)
+        if (is.null(after) || identical(after, before)) noteDaRunRefusal(tab, workflowData, reason)
+    }
     tryCatch({
         contrasts <- if (is.null(da$contrast_entries)) contrastsTbl else da$contrast_entries(contrastsTbl, workflowData$design_matrix$group)
         manager <- workflowData$state_manager
@@ -904,13 +917,14 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
             if (is.function(da$model$formula)) settings$formula_string <- da$model$formula(manager, source)
+            shown <- omicDaRunSettings(manager, source, settings, da)
             da$run$managed(binding, runner, manager, source, settings, contrasts, experiment_paths = experimentPaths,
                 deliver = function(results, export) {
                     fitted()
                     completeOmicDaRun(results, tab, workflowData, session, experimentPaths, da, binding,
-                        export = if (is.function(da$run$export_report)) da$run$export_report(export) else export)
+                        export = if (is.function(da$run$export_report)) da$run$export_report(export) else export, shown = shown)
                 },
-                failed = function(error) failOmicDaRun(conditionMessage(error), session),
+                failed = function(error) fail(conditionMessage(error)),
                 invalidate = function() {
                     tab$da_results_list <- NULL
                     tab$analysis_complete <- FALSE
@@ -920,12 +934,13 @@ executeOmicDaRun <- function(tab, workflowData, session, experimentPaths, settin
                 })
             return(list(status = "dispatched"))
         }
+        shown <- omicDaRunSettings(manager, source, settings, da)
         results <- da$run$in_process(manager, source, settings, contrasts)$results
         fitted()
-        completeOmicDaRun(results, tab, workflowData, session, experimentPaths, da, binding)
+        completeOmicDaRun(results, tab, workflowData, session, experimentPaths, da, binding, shown = shown)
         list(status = "success", results = results)
     }, error = function(e) {
-        failOmicDaRun(conditionMessage(e), session)
+        fail(conditionMessage(e))
         list(status = "error", errorMessage = conditionMessage(e))
     })
 }
@@ -948,13 +963,119 @@ failOmicDaRun <- function(message, session = NULL) {
     shiny::showNotification(sprintf("Analysis error: %s", message), type = "error", duration = 10)
 }
 
+#' The formula and threshold of an omic's run, for the line a later refused run leaves under its results.
+#' @return `list(formula, q)`; `formula` NULL when the run has none to name.
+#' @noRd
+omicDaRunSettings <- function(manager, source, settings, da) {
+    formula <- settings$formula_string
+    formula <- tryCatch({
+        if (is.null(formula) && is.function(da$model$formula)) formula <- da$model$formula(manager, source)
+        omicsDaFittedFormula(formula, readWorkflowStateMetadata(manager, source)$data$slots$args)
+    }, error = function(error) formula)
+    list(formula = formula, q = settings$da_q_val_thresh)
+}
+
+#' The formula and threshold of the proteomics results on the tab: those its manifest records.
+#' @noRd
+daRunShownSettings <- function(results) {
+    if (is.null(results$parameters)) return(NULL)
+    list(formula = results$parameters$formula, q = results$parameters$qvalue)
+}
+
+#' The reason a run gave no result, in plain words. A comparison that names a term the model does not have otherwise
+#' arrives as R's "object 'groupC' not found".
+#' @noRd
+daRunReason <- function(message, contrastsTbl, formula = NULL) {
+    missing <- regmatches(message, regexec("object '([^']+)' not found", message))[[1L]]
+    if (length(missing) != 2L || is.null(contrastsTbl) || !nrow(contrastsTbl)) return(message)
+    expressions <- as.character(contrastsTbl[["contrasts"]] %||% contrastsTbl[[1L]])
+    term <- missing[[2L]]
+    hit <- which(vapply(strsplit(expressions, "[^A-Za-z0-9._]+"), function(words) term %in% words, logical(1L)))
+    if (!length(hit)) return(message)
+    names <- as.character(contrastsTbl[["friendly_names"]] %||% expressions)
+    sprintf(paste0("the comparison %s needs '%s', and the model%s has no term of that name. It is missing when no sample ",
+        "is in that group, or when the formula has an intercept ('~ 0 + group' has none)"), names[[hit[[1L]]]], term,
+        if (length(formula) == 1L) paste0(" (formula ", formula, ")") else "")
+}
+
+#' What the data was when a run was refused: the store, its states and the tables. A reset, new data or another project
+#' changes it, and the line about that run goes.
+#' @noRd
+daRunSignature <- function(workflowData) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    tryCatch({
+        if (!usesWorkflowReferenceStates(manager)) list(manager$current_state) else withWorkflowStateScope(manager, function() {
+            table <- workflowDaTableState(manager)
+            list(manager$.context$store$identity, manager$current_state, as.character(unlist(manager$.context$snapshot$state_history)),
+                table$record$data$components[workflowDaTableFields(table$record$data$class)])
+        })
+    }, error = function(error) list(NULL))
+}
+
+#' A tab's values with their run state beside them: the last refused run and the settings of the results shown. Held in
+#' an attribute, so that the values a DA server returns are the ones it returned before.
+#' @noRd
+withDaRunState <- function(tab) {
+    attr(tab, "da_run") <- shiny::reactiveValues(refusal = NULL, shown = NULL)
+    tab
+}
+
+#' @noRd
+daRunState <- function(tab) attr(tab, "da_run")
+
+#' Set a field of a tab's run state; nothing for values made without one.
+#' @noRd
+setDaRunState <- function(tab, field, value) {
+    state <- daRunState(tab)
+    if (!is.null(state)) state[[field]] <- value
+    invisible(NULL)
+}
+
+#' Keep the reason of a run that gave no result, until the next successful run.
+#' @noRd
+noteDaRunRefusal <- function(tab, workflowData, reason) {
+    setDaRunState(tab, "refusal", list(reason = reason, signature = daRunSignature(workflowData)))
+}
+
+#' Forget a refused run once the data it was about has changed.
+#' @noRd
+registerDaRunRefusalReset <- function(tab, workflowData) {
+    shiny::observeEvent(workflowData$state_update_trigger, {
+        refusal <- daRunState(tab)$refusal
+        if (!is.null(refusal) && !identical(daRunSignature(workflowData), refusal$signature)) {
+            setDaRunState(tab, "refusal", NULL)
+        }
+    })
+    invisible(NULL)
+}
+
+#' The status text with the line about a refused run under it.
+#' @param shown `list(formula, q)` of the results on the tab, or NULL.
+#' @noRd
+daRunRefusalView <- function(status, tab, workflowData, shown) {
+    refusal <- daRunState(tab)$refusal
+    if (is.null(refusal)) return(status)
+    if (!is.null(workflowData)) {
+        workflowData$state_update_trigger
+        if (!identical(daRunSignature(workflowData), refusal$signature)) return(status)
+    }
+    line <- paste0("The last run was refused: ", sub("[. ]+$", "", refusal$reason), ".")
+    if (!is.null(tab$da_results_list)) {
+        parts <- c(if (length(shown$formula) == 1L) paste("formula", shown$formula),
+            if (length(shown$q) == 1L) paste("q-value threshold", format(shown$q)))
+        line <- paste0(line, " The results shown are from the earlier analysis",
+            if (length(parts)) paste0(" (", paste(parts, collapse = ", "), ")"), ".")
+    }
+    paste(status, line, sep = "\n\n")
+}
+
 #' The completion (mod_lipid_da_analysis_helpers.R:216-360 at 2269a45f): the results on the tab, the status, the notices,
 #' the selectors on the long table's contrasts and assays (one assay: the volcano opens on it, D7), then the export: the
 #' worker's when managed (`export`), else the binding's DA publication run here (D4).
 #' @param export The managed export's outcome (after the group's `run$export_report`), or NULL in process.
 #' @return The selectors' choices and the export's report.
 #' @noRd
-completeOmicDaRun <- function(results, tab, workflowData, session, experimentPaths, da, binding, export = NULL) {
+completeOmicDaRun <- function(results, tab, workflowData, session, experimentPaths, da, binding, export = NULL, shown = NULL) {
     long_table <- binding$long_table
     # D2: an omic whose results are keyed by the contrast's name (trx's entries) names each row by its comparison.
     if (is.function(da$contrast_entry) && !is.null(results[[long_table]])) {
@@ -962,6 +1083,8 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     }
     tab$da_results_list <- results
     tab$analysis_complete <- TRUE
+    setDaRunState(tab, "shown", shown)
+    setDaRunState(tab, "refusal", NULL)
     status <- workflowData$tab_status
     status[[da$status_key]] <- "complete"
     workflowData$tab_status <- status
@@ -1178,6 +1301,7 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         shiny::showNotification(res$message, type = "error", duration = 5)
         return(invisible(res))
     }
+    if (identical(res$status, "success")) setDaRunState(tab, "refusal", NULL)
     if (!is.null(res$contrast_choices)) {
         for (id in c("volcano_contrast", "heatmap_contrast", "table_contrast")) {
             shiny::updateSelectInput(session, id, choices = res$contrast_choices, selected = res$contrast_choices[1])
@@ -1254,9 +1378,9 @@ omicDaHeatmapSavePrefix <- function(save_prefix, contrast) gsub("[^A-Za-z0-9_]",
 #' its plugins read and write.
 #' @noRd
 omicDaPluginTabState <- function() {
-    shiny::reactiveValues(da_results_list = NULL, contrasts_available = NULL, analysis_complete = FALSE,
+    withDaRunState(shiny::reactiveValues(da_results_list = NULL, contrasts_available = NULL, analysis_complete = FALSE,
         volcano_plot_identity = NULL, current_s4_object = NULL, formula_from_s4 = NULL, current_row_clusters = NULL,
-        current_col_clusters = NULL)
+        current_col_clusters = NULL))
 }
 
 #' G1-07: the DA tab after the analysis was started again.
@@ -1264,6 +1388,9 @@ omicDaPluginTabState <- function() {
 restartOmicDaState <- function(tab) {
     for (field in setdiff(names(shiny::isolate(shiny::reactiveValuesToList(tab))), "analysis_complete")) tab[[field]] <- NULL
     tab$analysis_complete <- FALSE
+    # The line about a refused run is of the analysis that was started again, or undone.
+    setDaRunState(tab, "refusal", NULL)
+    setDaRunState(tab, "shown", NULL)
     invisible(tab)
 }
 
@@ -1377,17 +1504,44 @@ omicDaPluginRunBlocker <- function(workflowData) {
 #' @noRd
 registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
     output$contrasts_display <- shiny::renderText(omicsDaSampleRoleNote( # VAL-1253
-        diaDaContrastsView(tab$contrasts_available, da$texts),
+        daAllPairsNote(diaDaContrastsView(tab$contrasts_available, da$texts),
+            if (!is.null(workflowData)) workflowData$contrasts_tbl, tab$contrasts_available, !is.null(workflowData),
+            tab$da_results_list, if (!is.null(workflowData)) workflowData$design_matrix),
         if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list))
     output$da_status <- shiny::renderText({
         # While another step holds the application, that is what is said. The differential analysis' own steps leave the
         # status as it is: the browser's confirmation of the publication reads it.
         busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
         if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) return(paste0("[NOT READY] ", busy))
-        diaDaStatusView(tab$analysis_complete, tab$contrasts_available, da$texts, ready = !is.null(tab$current_s4_object),
-            blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData))
+        # After a run the number is that run's: the offered list follows the design as it is now.
+        analysed <- if (isTRUE(tab$analysis_complete)) NROW(tab$da_results_list$contrasts) else 0L
+        daRunRefusalView(diaDaStatusView(tab$analysis_complete,
+            if (analysed) seq_len(analysed) else tab$contrasts_available, da$texts,
+            ready = !is.null(tab$current_s4_object),
+            blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData)),
+            tab, workflowData, daRunShownSettings(tab$da_results_list))
     })
+    if (!is.null(workflowData)) registerDaRunRefusalReset(tab, workflowData)
     invisible(output)
+}
+
+#' The proteomics contrasts list, headed by why it holds every pair when the design was saved without comparisons.
+#' @noRd
+daAllPairsNote <- function(text, contrastsTbl, offered, workflow = TRUE, results = NULL, design = NULL) {
+    if (!workflow) return(text)
+    line <- "The design was saved without comparisons, so every pair of groups is compared"
+    if (identical(results$schema, "dia.da_results.v1")) {
+        # Results are on the page: the line is about the run that made them.
+        if (!isTRUE(results$comparisons_generated)) return(text)
+        count <- NROW(results$contrasts)
+        if (NROW(contrastsTbl)) {
+            line <- "The results shown compare every pair of groups, because the design had no comparisons when the analysis was run"
+        }
+    } else {
+        if (NROW(contrastsTbl) || !length(offered) || (!is.null(design) && !protDaEveryPair(offered, design))) return(text)
+        count <- length(offered)
+    }
+    paste(sprintf("%s (%d comparison%s).", line, count, if (count == 1L) "" else "s"), text, sep = "\n")
 }
 
 #' The running step the lipid, metabolite and RNA Run button has to wait for, or NULL. A quiet picture of the same omic
