@@ -522,6 +522,25 @@ run_case <- function() {
       step("fresh run", { run_other(y, "fresh"); if (omic != "transcriptomics") correlation(y, "apply", "fresh"); if (limpa) covariates(y, "fresh") })
       step("fresh da", analyse(y, "fresh")); da_tables(y, "fresh"); stop_app(y)
     },
+    # a session really loaded (in a new app, answering the question), then a differential analysis and a second normalisation
+    "audit-load" = {
+      pages <- function(x, label) {
+        probe(x, label); report_link(x, label)
+        for (page in c("da", "summary")) { go(x, tabs[[page]]); shot(x, paste0(label, "-", page), paste(page, "page")) }
+      }
+      redo <- function(x, label) { step(paste(label, "da"), analyse(x, label)); step(paste(label, "enrichment"), enrich(x, label)); step(paste(label, "summary"), summarise(x, label, TRUE)) }
+      first_run(x, "first", "apply"); pages(x, "first")
+      step("close", stop_app(x))
+      step("open again", { start(x); reopen_project(x) }); pages(x, "reopened")
+      step("load", { load_session(x, "load"); if (grepl("confirm_load_session", open_buttons(x) %||% "")) press(x, id("da", "confirm_load_session"), "Load it", 600) })
+      pages(x, "loaded")
+      redo(x, "loaded-redone"); pages(x, "loaded-redone")
+      step("run after load", { go(x, tabs$norm)
+        if (omic == "proteomics" && !limpa) { set(x, id("norm", "ruv_mode"), "skip"); set(x, id("norm", "norm_method"), "quantile") }
+        if (omic %in% c("lipidomics", "metabolomics")) { set(x, id("norm", "apply_itsd"), FALSE); set(x, id("norm", "norm_method"), "quantile"); set(x, id("norm", "ruv_mode"), "skip") }
+        press(x, id("norm", "run_normalization"), "after-load run", 600) })
+      pages(x, "after-load-run")
+    },
     # as audit-fasta, with groups the cleanup resolves by the FASTA file; the steps set aside are done again, and compared with a new project on the changed file
     "audit-ranks" = {
       first_run(x, "first", "skip", FALSE); state_check(x, "first"); files(x, "first"); da_tables(x, "first")
