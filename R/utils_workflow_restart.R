@@ -132,6 +132,7 @@ registerProtNormNextStep <- function(output, session, workflowData, normData) {
 #' Bus fields an analysis adds beside `omicWorkflowInitialBus()`'s.
 #' @noRd
 OMIC_RESTART_DERIVED <- c("accession_cleanup_results", "da_analysis_results_list", "da_ui_params", "design_formula_saved",
+    "design_renames",
     "enrichment_organism_filter", "enrichment_ui_params", "fasta_file_path", "fasta_metadata", "aa_seq_tbl_final",
     "mixed_species_analysis", "organism_distribution", "prot_design_log2_counts", "protein_counts",
     "protein_replicate_filter_in_progress", "qc_params", "reference_mapping_done", "ruv_normalised_for_da_analysis_obj",

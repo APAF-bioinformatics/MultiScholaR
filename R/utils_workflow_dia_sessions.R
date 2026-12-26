@@ -2138,6 +2138,8 @@ protRestoreSessionFiles <- function(imported, metadata, previous, paths, replace
         only_adds <- !rds && !unsaved && any(tables) && all(same[tables]) && !any(!derived)
         if (!only_adds && (unsaved || length(later) || any(!derived))) {
             if (!replace) {
+                logger::log_info(logger::skip_formatter(paste("The session load asks first. Files of the project the session",
+                    "does not hold as they are:", paste(unique(c(conflicting, later)), collapse = ", "))))
                 newer_tables <- any(tables & !same & file.mtime(as.character(names(files))) > saved)
                 rlang::abort(paste(c(if (newer_tables)
                     "The results or normalised data in this project's folder come from a later analysis.",

@@ -65,3 +65,16 @@ test_that("a session that brings enrichment results marks the step done", {
   shiny::isolate(showOmicEnrichLoadedSession(NULL, new.env(), bus, list(), function(value) NULL))
   expect_identical(shiny::isolate(bus$tab_status$enrichment_analysis), "complete")
 })
+
+# A new import starts again: the earlier design's record of names goes with it, so that a session saved before the next
+# design save does not carry it. A refused import puts it back.
+test_that("a new import drops the earlier record of sample names, and a refused one puts it back", {
+  record <- list(renames = c(a = "b", b = "a"), from_original = TRUE)
+  bus <- shiny::reactiveValues(state_manager = NULL, design_matrix = data.frame(Run = c("a", "b")),
+    design_renames = record, tab_status = list(setup_import = "complete", design_matrix = "complete"))
+  kept <- snapshotProtImportState(bus, shiny::reactiveValues())
+  restartOmicAnalysis(bus, omicGuiConfig("proteomics"), announce = FALSE)
+  expect_null(shiny::isolate(bus$design_renames))
+  restoreProtImportState(bus, shiny::reactiveValues(), kept)
+  expect_identical(shiny::isolate(bus$design_renames), record)
+})
