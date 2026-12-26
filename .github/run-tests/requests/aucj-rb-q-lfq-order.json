@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the reopened export, 49ff03417; synthetic data",
+  "label": "aucj-rb-q-lfq-order",
+  "package_commit": "678b4848ad12c3c757ba5b31d5c78427c9a6a1e9",
+  "tests": [
+    "test-zzrb-q-lfq-order.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
