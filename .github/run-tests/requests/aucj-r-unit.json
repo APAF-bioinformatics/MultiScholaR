@@ -1,0 +1,17 @@
+{
+  "requested_by": "Audit of the reopened export, 49ff03417; synthetic data",
+  "label": "aucj-r-unit",
+  "package_commit": "117628e6109354b6b3005e3c54c62d6444722274",
+  "tests": [
+    "test-zzr-unit.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
