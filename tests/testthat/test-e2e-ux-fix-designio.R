@@ -63,7 +63,17 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
     config <- file.path(app$paths$source_dir, "config.ini")
     lines <- grep("^; formula saved:", readLines(config), value = TRUE, invert = TRUE)
     writeLines(sub("^\\s*formula_string\\s*=.*", "formula_string = ~ 0 + group", lines), config)
-    e2e_click_da_load_session(app$driver, omic)
+    # Lipidomics asks before it loads over an analysis it would replace; the formula question follows the answer.
+    load_again <- function() {
+      e2e_click_da_load_session(app$driver, omic)
+      Sys.sleep(5)
+      e2e_wait_for_idle(app$driver, timeout = 240000L)
+      asked <- app$driver$get_js(paste0("(function(){var b=document.querySelector('[id$=confirm_load_session], ",
+        "[id$=confirm_replace_session]'); if (!b) return 'no question'; var t=b.closest('.modal-content, .shiny-notification');",
+        " b.click(); return t ? t.innerText : 'asked';})()"))
+      cat("UXM", omic, "before the load:", asked, "\n")
+    }
+    load_again()
     said("Which model formula?")
     text <- .uxm_said(app, "the question")
     expect_match(paste(text), "Saved session: ~ 0 + group + batch", fixed = TRUE)
@@ -73,7 +83,7 @@ for (.uxd_call in parse(testthat::test_path("test-e2e-ux-fix-model.R"))) {
     cat("UXM", omic, "box after choosing the project's formula:", .uxm_box(app), "\n")
     expect_identical(.uxm_box(app), "~ 0 + group")
     expect_length(grep("^; formula saved:", readLines(config)), 1L)
-    e2e_click_da_load_session(app$driver, omic)
+    load_again()
     e2e_wait_for_idle(app$driver, timeout = 240000L)
     expect_false(isTRUE(app$driver$get_js("document.querySelector('.modal.show, .modal.in') !== null")))
     expect_identical(.uxm_box(app), "~ 0 + group")
