@@ -156,9 +156,9 @@ assertDIASessionDesignCurrent <- function(view, sourceDir, openHere = FALSE) {
             is.null(recorded$contrasts) && !length(view$contrasts_tbl$contrasts) &&
                 diaProjectHoldsComparisons(sourceDir) ||
             # every comparison removed since, in the window that exported or in the project the session was saved in
-            # (in another project a missing file is written)
-            !is.null(recorded$contrasts) && is.null(current$contrasts) && (openHere || identical(recorded$project,
-                normalizePath(sourceDir, winslash = "/", mustWork = FALSE)))) "list of comparisons")
+            # (in another project, or in one that holds no design, a missing file is written)
+            !is.null(recorded$contrasts) && is.null(current$contrasts) && (openHere || !is.null(current$design) &&
+                identical(recorded$project, normalizePath(sourceDir, winslash = "/", mustWork = FALSE)))) "list of comparisons")
     if (length(changed)) {
         elsewhere <- !is.null(recorded$project) &&
             !identical(recorded$project, normalizePath(sourceDir, winslash = "/", mustWork = FALSE))
