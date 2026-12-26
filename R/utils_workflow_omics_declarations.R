@@ -3788,7 +3788,7 @@ omicsPlotGrob <- function(plot) {
     grDevices::png(path)
     on.exit({
         grDevices::dev.off()
-        unlink(path)
+        unlink(path.expand(as.character(path)), expand = FALSE)
     }, add = TRUE)
     if (inherits(plot, "patchwork")) patchwork::patchworkGrob(plot) else ggplot2::ggplotGrob(plot)
 }
@@ -3819,7 +3819,7 @@ computeWorkflowOmicsVolcanoPageAction <- function(manager, request, variant) {
             selected_assay = parameters$assay, da_q_val_thresh = parameters$qvalue)
         if (is.null(widget)) list(page = NULL) else {
             html <- tempfile("omics-volcano-", fileext = ".html")
-            on.exit(unlink(html), add = TRUE)
+            on.exit(unlink(path.expand(as.character(html)), expand = FALSE), add = TRUE)
             saveSelfContainedWidget(widget, html)
             reference <- saveWorkflowConsumerEntity(context$store, newSavedWorkflowRenderedAsset(readBin(html, "raw", n = file.size(html)), "text/html", c(1200L, 820L)),
                 basename(tempfile("omics-volcano-html-")), identity, "rendered_asset")
@@ -3852,7 +3852,7 @@ computeWorkflowOmicsIntegrationExportAction <- function(manager, request, varian
     source <- request$input_references$state
     parameters <- request$parameters
     temporary <- tempfile("omics-integration-", tmpdir = dirname(parameters$path), fileext = ".RDS")
-    on.exit(unlink(temporary), add = TRUE)
+    on.exit(unlink(path.expand(temporary), expand = FALSE), add = TRUE)
     if (is.function(binding$integration_export)) binding$integration_export(manager, parameters, temporary) else
         saveRDS(manager$getState(parameters$state_name), temporary)
     if (!file.rename(temporary, parameters$path)) cli::cli_abort("cannot write the integration object", class = "saved_entity_write")

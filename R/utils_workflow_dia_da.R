@@ -286,7 +286,7 @@ removeWorkflowDaOwnFigures <- function(manager, paths, omicType) {
 clearWorkflowDaPublicationPending <- function(paths) {
     marker <- workflowDaPublicationMarker(paths)
     if (is.null(marker) || !file.exists(marker)) return(invisible(TRUE))
-    unlink(marker)
+    unlink(path.expand(marker), expand = FALSE)
     if (!file.exists(marker)) return(invisible(TRUE))
     text <- paste0("The differential analysis completed, but ", marker, " could not be removed, so Copy and the Report still ",
         "refuse. Remove that file, or run the differential analysis again.")
@@ -468,9 +468,9 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
     }
     fc <- q(parameters$log2fc_column)
     top <- DBI::dbGetQuery(con, paste0("SELECT ", paste(q(workflowTableStorageColumns(result_scope$metadata, columns)), collapse = ", "),
-        " FROM read_parquet(?) WHERE ", q(parameters$qvalue_column), " < ? ORDER BY ",
+        " FROM read_parquet(?, hive_partitioning = false) WHERE ", q(parameters$qvalue_column), " < ? ORDER BY ",
         "CASE WHEN isnan(", fc, ") THEN NULL ELSE abs(", fc, ") END DESC NULLS LAST, ",
-        '".multischolar_order" LIMIT ?'), params = list(result_scope$path,
+        '".multischolar_order" LIMIT ?'), params = list(duckDbLiteralPath(result_scope$path),
             parameters$da_q_val_thresh, as.integer(parameters$top_n_genes)))
     if (as.numeric(object.size(top)) > 67108864) cli::cli_abort("heatmap selection exceeds byte limits")
     top <- restoreSavedWorkflowTable(top, result_scope$metadata, columns)
@@ -481,7 +481,7 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
     on.exit(releaseWorkflowTableReadScope(expression_scope), add = TRUE)
     assertWorkflowPhysicalTableScope(expression_scope)
     DBI::dbExecute(expression_scope$connection, paste0("CREATE TEMP VIEW dia_heatmap_expression AS SELECT * FROM read_parquet(",
-        DBI::dbQuoteString(expression_scope$connection, expression_scope$path), ")"))
+        DBI::dbQuoteString(expression_scope$connection, duckDbLiteralPath(expression_scope$path)), ", hive_partitioning = false)"))
     quant <- materializeDIATable(manager$.context, spec$components$protein_quant_table,
         scope = expression_scope, relation = "dia_heatmap_expression", filter_column = manifest$protein_id_column,
         filter_value = unique(as.character(top[[manifest$protein_id_column]])))
@@ -1420,7 +1420,7 @@ writeDIAInteractiveVolcanoOutputs <- function(manifest, directory, annotations, 
     dir.create(target, recursive = TRUE, showWarnings = FALSE)
     temporary <- tempfile("dia-volcano-assets-")
     dir.create(temporary)
-    on.exit(unlink(temporary, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(temporary)), recursive = TRUE, expand = FALSE), add = TRUE)
     built_with <- diaAnnotationDigest(annotations)
     for (contrast in manifest$contrasts$friendly_names) {
         # KIT-112 F112-03: a page already saved for this result and threshold (KIT-016; a rerun whose contrast products

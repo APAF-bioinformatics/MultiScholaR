@@ -214,7 +214,7 @@ trxSessionEditedTemplate <- function(source_dir, omic_type = "transcriptomics") 
 discardTrxSessionExport <- function(manager, source_dir) {
     request <- manager$.context$export_pending
     if (is.null(request)) return(invisible(FALSE))
-    unlink(file.path(source_dir, ".workflow-export", request$request_id), recursive = TRUE)
+    unlink(path.expand(as.character(file.path(source_dir, ".workflow-export", request$request_id))), recursive = TRUE, expand = FALSE)
     manager$.context$export_pending <- NULL
     invisible(TRUE)
 }
@@ -583,7 +583,7 @@ openTrxSessionArchive <- function(archive, source_dir, omic_type = "transcriptom
     staged <- function() list.files(source_dir, pattern = "^[.]dia-native-import-", all.files = TRUE, full.names = TRUE)
     before <- staged()
     refuse <- function(text) {
-        unlink(setdiff(staged(), before), recursive = TRUE)
+        unlink(path.expand(as.character(setdiff(staged(), before))), recursive = TRUE, expand = FALSE)
         rlang::abort(text, class = "trx_session_refused")
     }
     if (file.access(source_dir, mode = 2L) != 0L) refuse(trxSessionRefusalTexts()$write)
@@ -741,7 +741,7 @@ setAsideOmicsSessionFiles <- function(files, source_dir) {
     moved <- character()
     rollback <- function() {
         for (path in moved) file.rename(file.path(folder, files[[path]]), path)
-        if (!length(list.files(folder, recursive = TRUE, all.files = TRUE))) unlink(folder, recursive = TRUE)
+        if (!length(list.files(folder, recursive = TRUE, all.files = TRUE))) unlink(path.expand(as.character(folder)), recursive = TRUE, expand = FALSE)
         invisible(NULL)
     }
     completed <- FALSE
@@ -773,9 +773,9 @@ restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type =
     created <- character()
     moved <- list()
     rollback <- function() {
-        unlink(created)
+        unlink(path.expand(as.character(created)), expand = FALSE)
         for (entry in moved) file.rename(entry$aside, entry$target)
-        if (!length(list.files(folder, recursive = TRUE, all.files = TRUE))) unlink(folder, recursive = TRUE)
+        if (!length(list.files(folder, recursive = TRUE, all.files = TRUE))) unlink(path.expand(as.character(folder)), recursive = TRUE, expand = FALSE)
         invisible(NULL)
     }
     completed <- FALSE

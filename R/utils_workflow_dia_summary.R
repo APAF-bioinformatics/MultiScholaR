@@ -191,12 +191,12 @@ protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
     earlier <- published()
     tryCatch(make(), error = function(e) {
       context$export_pending <- pending
-      unlink(setdiff(requests(), before), recursive = TRUE)
+      unlink(path.expand(as.character(setdiff(requests(), before))), recursive = TRUE, expand = FALSE)
       # An archive published before the failure that the latest pointer does not name would only be left behind.
       new <- setdiff(published(), earlier)
       latest <- tryCatch(jsonlite::read_json(file.path(sourceDir, "filtered_session_latest.json"))$archive,
         error = function(e) "", warning = function(w) "")
-      if (length(new) && !any(new %in% latest)) unlink(file.path(sourceDir, new))
+      if (length(new) && !any(new %in% latest)) unlink(path.expand(as.character(file.path(sourceDir, new))), expand = FALSE)
       logger::log_warn(logger::skip_formatter(paste("Session file not made:", cli::ansi_strip(conditionMessage(e)))))
     })
   }

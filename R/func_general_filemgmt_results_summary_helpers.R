@@ -278,7 +278,7 @@ copyToResultsSummary <- function(omic_type,
                 logger::log_info(sprintf("Clearing original results_summary_dir: %s", current_paths$results_summary_dir))
                 unlink_success <- tryCatch(
                     {
-                        unlink(current_paths$results_summary_dir, recursive = TRUE, force = TRUE)
+                        unlink(path.expand(current_paths$results_summary_dir), recursive = TRUE, force = TRUE, expand = FALSE)
                         TRUE # Return TRUE on success
                     },
                     error = function(e) {
@@ -819,7 +819,7 @@ copyToResultsSummary <- function(omic_type,
 
     # The report tells a workbook that could not be saved from an analysis that saved no result table by this note.
     enrichment_not_saved <- file.path(pub_tables_dir, reportEnrichmentNotSavedName(omic_type))
-    if (file.exists(enrichment_not_saved)) unlink(enrichment_not_saved)
+    if (file.exists(enrichment_not_saved)) unlink(path.expand(as.character(enrichment_not_saved)), expand = FALSE)
 
     # KIT-326: no enrichment tables, no enrichment workbook (it held an empty index sheet; transcriptomics and metabolomics
     # have no enrichment step).

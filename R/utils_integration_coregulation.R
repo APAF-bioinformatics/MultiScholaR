@@ -887,7 +887,7 @@ integrationCoregulationTextWidth <- function(labels, size = INTEGRATION_COREGULA
     on.exit({
         grDevices::dev.off()
         if (previous > 1L && previous %in% grDevices::dev.list()) grDevices::dev.set(previous)
-        unlink(file)
+        unlink(path.expand(as.character(file)), expand = FALSE)
     }, add = TRUE)
     gp <- grid::gpar(fontsize = size, fontfamily = family)
     1.05 * vapply(labels, function(label) grid::convertWidth(grid::grobWidth(grid::textGrob(label, gp = gp)), "mm", valueOnly = TRUE),

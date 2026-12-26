@@ -240,22 +240,27 @@ uxFix2ImportAgain <- function(a) {
   a$set(formula_string = "~ 0 + group")
 }
 
-test_that("B5: an older project's data imported again keeps each name's sample through Undo and Save", {
+# A second import asks first and then starts the analysis again (G1-07): the page shows no design, and the design files
+# already saved stay as they were.
+uxFix2DesignFiles <- function(a) {
+  files <- file.path(a$probe$paths$source_dir, c("design_matrix.tab", "contrast_strings.tab", "manifest.json"))
+  tools::md5sum(files[file.exists(files)])
+}
+
+test_that("B5: an older project's data imported again starts the design again and leaves the saved design files", {
   for (lane_id in c("prot_dia", "prot_dia_limpa", "prot_tmt", "prot_lfq", "prot_lfq_fragpipe")) {
     if (identical(lane_id, "prot_dia_limpa") && !requireNamespace("limpa", quietly = TRUE)) next
     uxFix2ChangedData(function(change) {
       uxFix2SavedFolder("swap", function(a, kept) {
-        sample <- names(kept$imported)[match(kept$saved$sum, unname(kept$imported))]
         uxFix2AsOlder(a)
+        before <- uxFix2DesignFiles(a)
+        expect_length(before, 3L)
         change(lane_id)
         uxFix2ImportAgain(a)
         now <- signif(uxFix2Sums(a, "data_tbl"), 10)
         expect_false(isTRUE(all.equal(sort(unname(now)), sort(unname(kept$imported)))), info = lane_id)
-        notes <- a$undo()
-        expect_false(any(grepl("was not restored", notes, fixed = TRUE)), info = lane_id)
-        a$save()
-        expect_identical(uxFix2Held(a), data.frame(run = kept$saved$run, group = kept$saved$group,
-          sum = unname(now[sample])), info = lane_id)
+        expect_null(a$probe$bus("design_matrix"), info = lane_id)
+        expect_identical(uxFix2DesignFiles(a), before, info = lane_id)
       }, lane_id = lane_id)
     })
   }
@@ -296,7 +301,7 @@ test_that("B5: names that the earlier tables cannot tell are recorded as unknown
   expect_identical(shiny::isolate(workflow$design_renames), held)
 })
 
-test_that("B5: lipid, metabolite and RNA: an older project's data imported again is not given the earlier names", {
+test_that("B5: lipid, metabolite and RNA: an older project's data imported again starts the design again", {
   for (lane_id in c("lipid_canonical", "metab_lc", "trx_screen")) {
     uxFix2Lane(lane_id, "import", function(a) {
       design <- guiEntryReadDesign(a$api)
@@ -318,19 +323,16 @@ test_that("B5: lipid, metabolite and RNA: an older project's data imported again
       a$rename(y, x)
       a$rename("tmp", y)
       a$save()
-      saved <- as.data.frame(a$probe$bus("design_matrix"))
       uxFix2AsOlder(a)
+      before <- uxFix2DesignFiles(a)
+      expect_length(before, 3L)
       a$api$set(stats::setNames(list("import"), a$api$tabs))
-      a$probe$clear_notes()
       a$probe$steps$import$run(a$api)
       kit247Click(a$api, "import-process_import")
       kit247Click(a$api, "import-reimport_confirm")
       a$probe$flush()
-      expect_true(any(grepl("not in use yet", a$probe$notes(), fixed = TRUE)), info = lane_id)
-      a$api$set(stats::setNames(list("design"), a$api$tabs))
-      notes <- a$undo()
-      expect_true(any(grepl("was not restored", notes, fixed = TRUE)), info = paste(lane_id, notes, collapse = " | "))
-      expect_identical(as.data.frame(a$probe$bus("design_matrix")), saved, info = lane_id)
+      expect_null(a$probe$bus("design_matrix"), info = lane_id)
+      expect_identical(uxFix2DesignFiles(a), before, info = lane_id)
     })
   }
 })

@@ -1568,7 +1568,7 @@ integrationTrainMofa <- function(views, options) {
         training_options = training_options))
     reclaimWorkflowMemory()
     outfile <- tempfile("integration-mofa-", fileext = ".hdf5")
-    on.exit(unlink(outfile), add = TRUE)
+    on.exit(unlink(path.expand(as.character(outfile)), expand = FALSE), add = TRUE)
     # Kept, not dropped: MOFA2's messages and warnings are returned with the model. KIT-063: they include the checks
     # MOFA2 makes when `run_mofa` loads the trained model, for the Results tab.
     model <- keepMessages(MOFA2::run_mofa(object, outfile = outfile, save_data = FALSE, use_basilisk = FALSE))

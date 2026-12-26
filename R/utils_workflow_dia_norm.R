@@ -374,7 +374,7 @@ writeProtNormFigurePlaceholder <- function(path, figure, reason, width, height, 
     checkWorkflowFigureFiles(c(path, paste0(path, ".placeholder")),
       "a placeholder for a figure that could not be drawn was not written")
   }, error = function(e) {
-    unlink(c(path, paste0(path, ".placeholder")))
+    unlink(path.expand(c(path, paste0(path, ".placeholder"))), expand = FALSE)
     stop(e)
   })
   path
@@ -411,7 +411,7 @@ drawProtNormQcFigure <- function(qcDir, filename, width, height, draw, dpi = 150
     structure(path, placeholder = TRUE)
   })
   if (isTRUE(attr(drawn, "placeholder"))) return(as.vector(drawn))
-  if (!is.null(qcDir)) unlink(file.path(qcDir, paste0(filename, ".placeholder")))
+  if (!is.null(qcDir)) unlink(path.expand(file.path(qcDir, paste0(filename, ".placeholder"))), expand = FALSE)
   drawn
 }
 
@@ -958,7 +958,7 @@ diaLimpaCompositeLayoutString <- function(mode, norm_method, qc_dir) {
 #' earlier build's list is removed first, since the helper writes only when a panel is replaced.
 #' @noRd
 writeDiaLimpaCompositePlaceholders <- function(mode, qc_dir, omic_type, resolveInputsFn) {
-  unlink(file.path(qc_dir, paste0(omic_type, "_composite_QC_figure.placeholders")))
+  unlink(path.expand(file.path(qc_dir, paste0(omic_type, "_composite_QC_figure.placeholders"))), expand = FALSE)
   writeProtNormCompositePlaceholders(mode, qc_dir, omic_type, resolveInputsFn = resolveInputsFn)
 }
 

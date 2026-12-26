@@ -33,7 +33,7 @@ writeOmicsDesignControlList <- function(sourceDir, results) {
     if (!"ruv_control_list" %in% names(results)) return(invisible(NULL))
     path <- file.path(sourceDir, OMICS_DESIGN_CONTROL_LIST_FILE)
     ids <- omicsDesignControlIds(results$ruv_control_list)
-    if (length(ids)) writeLines(ids, path) else if (file.exists(path)) unlink(path)
+    if (length(ids)) writeLines(ids, path) else if (file.exists(path)) unlink(path.expand(path), expand = FALSE)
     invisible(path)
 }
 
@@ -139,7 +139,7 @@ omicsDesignGroupOrder <- function(designMatrix, recorded = NULL, used = TRUE) {
 writeOmicsDesignContrastsFile <- function(sourceDir, contrasts_tbl) {
     path <- file.path(sourceDir, "contrast_strings.tab")
     if (is.null(contrasts_tbl) || nrow(contrasts_tbl) == 0L) {
-        unlink(path)
+        unlink(path.expand(path), expand = FALSE)
         return(NULL)
     }
     logger::log_info(paste("Writing contrasts to:", path))
@@ -189,7 +189,7 @@ keepOmicsDesignSave <- function(workflowData, sourceDir) {
             suppressWarnings(file.copy(from, to)) && identical(file.size(from), file.size(to))
         }, logical(1)))
         if (!set) {
-            unlink(copies, recursive = TRUE)
+            unlink(path.expand(as.character(copies)), recursive = TRUE, expand = FALSE)
             omicsDesignRefuse(omicsDesignNotSetAsideText(sourceDir))
         }
     }
@@ -200,7 +200,7 @@ keepOmicsDesignSave <- function(workflowData, sourceDir) {
         }
         if (!folder) return(TRUE)
         added <- file.path(sourceDir, setdiff(written(), before))
-        unlink(added)
+        unlink(path.expand(added), expand = FALSE)
         back <- vapply(before, function(name) {
             kept <- file.path(copies, name)
             target <- file.path(sourceDir, name)
@@ -213,7 +213,7 @@ keepOmicsDesignSave <- function(workflowData, sourceDir) {
         logger::log_error(paste("Design files could not be put back:", paste(c(before[!back], basename(added)[file.exists(added)]),
             collapse = ", "), "; the earlier files are in", copies))
         structure(FALSE, folder = basename(copies %||% ""))
-    }, drop = function() if (!keepCopies) unlink(copies, recursive = TRUE))
+    }, drop = function() if (!keepCopies) unlink(path.expand(as.character(copies)), recursive = TRUE, expand = FALSE))
 }
 
 #' Why a Save is refused when the earlier design files cannot be set aside. DRAFT wording for the owner.
@@ -264,7 +264,7 @@ writeOmicsDesignSetFiles <- function(sourceDir, results, columnMapping, configLi
         assayPath <- file.path(sourceDir, paste0("data_cln_", assayName, ".tab"))
         logger::log_info(paste("Writing assay data to:", assayPath))
         # a new file, never into the earlier one: `keepOmicsDesignSave()` holds that one by a hard link
-        unlink(assayPath)
+        unlink(path.expand(assayPath), expand = FALSE)
         utils::write.table(results$data_cln[[assayName]], file = assayPath, sep = "\t", row.names = FALSE,
             quote = FALSE)
         paths$assays <- c(paths$assays, assayPath)
@@ -322,7 +322,7 @@ replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarl
     staged <- file.path(work, "new")
     before <- file.path(work, "before")
     keepWork <- FALSE
-    on.exit(if (!keepWork) unlink(work, recursive = TRUE))
+    on.exit(if (!keepWork) unlink(path.expand(as.character(work)), recursive = TRUE, expand = FALSE))
     failed <- function(name, advice = NULL) {
         advice <- advice %||% if (file.access(sourceDir, 2L) != 0L)
             "The project folder is read-only: allow writing to it, then try again." else
@@ -353,9 +353,9 @@ replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarl
     writeLines(setdiff(new, old), file.path(work, "moving"))
     tryCatch({
         for (name in moved) if (!suppressWarnings(file.rename(file.path(staged, name), file.path(sourceDir, name)))) failed(name)
-        for (name in removed) if (unlink(file.path(sourceDir, name)) != 0L || file.exists(file.path(sourceDir, name))) failed(name)
+        for (name in removed) if (unlink(path.expand(as.character(file.path(sourceDir, name))), expand = FALSE) != 0L || file.exists(file.path(sourceDir, name))) failed(name)
     }, error = function(error) {
-        unlink(file.path(sourceDir, setdiff(new, old)))
+        unlink(path.expand(as.character(file.path(sourceDir, setdiff(new, old)))), expand = FALSE)
         restored <- vapply(old, function(name) suppressWarnings(file.copy(file.path(before, name),
             file.path(sourceDir, name), overwrite = TRUE)), logical(1))
         # A file that could not be put back and does not already hold the earlier content leaves the folder mixed.
@@ -363,7 +363,7 @@ replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarl
             unname(tools::md5sum(file.path(sourceDir, name)))), logical(1))]
         if (length(mixed)) {
             keepWork <<- TRUE
-            unlink(file.path(work, "moving"))
+            unlink(path.expand(as.character(file.path(work, "moving"))), expand = FALSE)
             rlang::abort(sprintf(paste("The design files in the project folder could not be updated, and %s could not be",
                 "put back. The earlier files are kept in the folder '%s' inside the project's script folder: copy them",
                 "back before you continue."), paste(mixed, collapse = ", "), file.path(basename(work), "before")),
@@ -372,7 +372,7 @@ replaceOmicsDesignSet <- function(sourceDir, write, keep = character(), keepEarl
         stop(error)
     })
     # This save is whole and newer than any cut-off one that could not be undone: none of those is undone later.
-    unlink(file.path(list.files(sourceDir, pattern = "^design-write-", full.names = TRUE), "moving"))
+    unlink(path.expand(as.character(file.path(list.files(sourceDir, pattern = "^design-write-", full.names = TRUE), "moving"))), expand = FALSE)
     if (isTRUE(keepEarlier) && any(differs)) keepOmicsEarlierDesign(sourceDir, before)
     value
 }
@@ -469,7 +469,7 @@ recoverOmicsDesignSet <- function(sourceDir) {
     restored <- FALSE
     unfinished <- NULL
     for (work in works) {
-        unlink(file.path(sourceDir, readLines(file.path(work, "moving"), warn = FALSE)))
+        unlink(path.expand(as.character(file.path(sourceDir, readLines(file.path(work, "moving"), warn = FALSE)))), expand = FALSE)
         earlier <- list.files(file.path(work, "before"), full.names = TRUE)
         copied <- file.copy(earlier, sourceDir, overwrite = TRUE)
         if (!all(copied)) {
@@ -478,7 +478,7 @@ recoverOmicsDesignSet <- function(sourceDir) {
                 file.path(basename(work), "before"))
             next
         }
-        unlink(work, recursive = TRUE)
+        unlink(path.expand(as.character(work)), recursive = TRUE, expand = FALSE)
         if (length(earlier)) restored <- TRUE else unfinished <- "There were no earlier design files to put back."
     }
     if (!is.null(unfinished)) return(invisible(structure(FALSE, unfinished = unfinished)))
