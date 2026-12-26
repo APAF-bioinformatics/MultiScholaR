@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER. After a session is loaded, the Session Summary no longer offers the report or shows the copy status of the analysis before the load, and the Enrichment and Session Summary steps are marked as the loaded session has them. Files already saved stay in the project folder.
  * DRAFT WORDING FOR THE OWNER. Proteomics: reopening your own project and loading its newest session no longer asks to move files aside after a summary, a report or a copy. It still asks when the results or normalised data in the folder differ from the session, and says that they come from a later analysis.
  * DRAFT WORDING FOR THE OWNER (VAL-1254). Proteomics: data imported after a saved session was loaded are now the data analysed; before, saving the design could say that nothing had changed and keep the loaded results. An earlier saved session can be loaded again after files were moved aside, also with filtering figures in the run folder. A correlation filter that cannot run because the page holds no normalised data says so.
 

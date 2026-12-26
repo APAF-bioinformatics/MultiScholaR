@@ -881,7 +881,8 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     manager$.context$experiment_paths <- paths
     previous <- shiny::isolate(workflowData$state_manager)
     fields <- unique(c("state_manager", "data_tbl", "data_cln", "ruv_normalised_for_da_analysis_obj", "config_list",
-        "design_renames", names(metadata$bus), names(imported$extra_references)))
+        "design_renames",
+        "da_analysis_results_list", names(metadata$bus), names(imported$extra_references)))
     held <- stats::setNames(lapply(fields, function(field) shiny::isolate(workflowData[[field]])), fields)
     replaced_root <- if (inherits(previous, "DIAStateAdapter")) dirname(previous$.context$store$directory)
     # G2-06: tables the replaced owner held would point into a closed store; they are released with it.
@@ -915,6 +916,8 @@ adoptTrxSession <- function(imported, workflowData, session, paths, replace = FA
     }
     workflowData$session_norm_tab <- norm_tab
     workflowData$session_da_test <- settings$da_test
+    # The differential results on the bus are of the analysis the load replaced; a load of these omics brings none.
+    workflowData$da_analysis_results_list <- NULL
     workflowData$native_session_restored <- Sys.time()
     workflowData$state_update_trigger <- Sys.time()
     c(restored, list(metadata = metadata, settings = settings, other_project = other_project))

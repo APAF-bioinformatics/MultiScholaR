@@ -89,6 +89,30 @@ library(testthat)
     # a copy and a report made after the newest session only add to it
     for (action in c("copy_publication", "generate_report")) e2e_click_summary_action(first, "proteomics", action)
     e2e_wait_for_idle(first, timeout = 600000L)
+    # loading a session leaves no report link and no copy status of before the load
+    shown <- function() first$get_js(sprintf(paste("var a=document.getElementById(%s), s=document.getElementById(%s);",
+      "({link: !!(a && a.offsetParent), status: s ? s.textContent.trim() : ''})"),
+      jsonlite::toJSON(e2e_input_id("proteomics", "summary", "download_report"), auto_unbox = TRUE),
+      jsonlite::toJSON(e2e_input_id("proteomics", "summary", "copy_status"), auto_unbox = TRUE)))
+    expect_true(shown()$link)
+    expect_true(nzchar(shown()$status))
+    e2e_switch_workflow_tab(first, "proteomics", "differential_expression")
+    e2e_click_da_load_session(first, "proteomics")
+    until <- Sys.time() + 240
+    loaded <- FALSE
+    while (!loaded && Sys.time() < until) {
+      Sys.sleep(3)
+      for (button in c("confirm_load_session", "confirm_replace_session")) first$get_js(sprintf(
+        "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
+      loaded <- isTRUE(first$get_js(paste("Array.from(document.querySelectorAll('.shiny-notification')).some(",
+        "function(n){return (n.textContent||'').indexOf(\"Next: press 'Run DA Analysis'.\")!==-1;})")))
+    }
+    expect_true(loaded)
+    e2e_wait_for_idle(first, timeout = 600000L)
+    e2e_switch_workflow_tab(first, "proteomics", "session_summary")
+    e2e_wait_for_idle(first, timeout = 600000L)
+    expect_false(shown()$link)
+    expect_identical(shown()$status, "")
     tables
   }), finally = e2e_stop_driver(first))
   expect_gt(length(tables), 0L)

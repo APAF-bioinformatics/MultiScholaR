@@ -1707,6 +1707,7 @@ ingestWorkflowOmicsLegacySession <- function(value, workflow_data, source_dir, o
     adopted <- TRUE
     closeDIAStateAdapter(previous)
     previous <- NULL
+    workflow_data$da_analysis_results_list <- NULL
     workflow_data$native_session_restored <- Sys.time()
     TRUE
 }
