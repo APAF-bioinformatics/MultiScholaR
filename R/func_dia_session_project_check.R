@@ -354,13 +354,13 @@ diaNativeSameAnnotation <- function(archived, target) {
 #' @param session_data The session's values.
 #' @param formula The formula the box takes, or NULL while the user has still to choose one.
 #' @noRd
-diaSessionResultsBelong <- function(results, session_data, formula) {
+diaSessionResultsBelong <- function(results, session_data, formula, design = session_data$design_matrix) {
     parameters <- results$parameters
     squeeze <- function(x) gsub("\\s", "", x %||% "")
     if (is.null(formula) || !identical(squeeze(formula), squeeze(parameters$formula))) return(FALSE)
     # a session without comparisons compares every pair of its design's groups
     contrasts <- session_data$contrasts_tbl$contrasts
-    if (!length(contrasts)) contrasts <- diaAllComparisons(session_data$design_matrix)
+    if (!length(contrasts)) contrasts <- diaAllComparisons(design)
     if (length(contrasts) && !identical(diaNativeComparisons(results$contrasts$contrasts),
             diaNativeComparisons(contrasts))) {
         return(FALSE)

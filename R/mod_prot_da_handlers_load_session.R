@@ -369,7 +369,9 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             # Old results are shown only beside what they were fitted with, and only while the project's result files
             # are theirs.
             if (matching && !isTRUE(manager$.context$session_results_differ) &&
-                diaSessionResultsBelong(results, session_data, reopened$formula)) {
+                diaSessionResultsBelong(results, session_data, reopened$formula,
+                  # the fitted table's row order decides each pair's direction, as on this page
+                  readDIAExecutionComponents(manager, results$source, fields = "design_matrix")@design_matrix)) {
             da_data$da_results_list <- results
             da_data$analysis_complete <- TRUE
             workflow_data$da_analysis_results_list <- results

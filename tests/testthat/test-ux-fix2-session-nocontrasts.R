@@ -163,6 +163,10 @@ test_that("results of a session without comparisons belong only to every pair of
     expect_true(diaSessionResultsBelong(results(every), session, "~ 0 + group"))
     expect_false(diaSessionResultsBelong(results("groupb-groupa"), session, "~ 0 + group"))
     expect_false(diaSessionResultsBelong(results(every[1:2]), session, "~ 0 + group"))
+    # the fitted table's order of groups decides the direction of each pair
+    reordered <- session$design_matrix[6:1, ]
+    expect_true(diaSessionResultsBelong(results(c("groupc-groupb", "groupc-groupa", "groupb-groupa")), session,
+        "~ 0 + group", reordered))
 })
 
 test_that("an earlier version's .rds without comparisons sets the project's list aside", {
