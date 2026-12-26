@@ -248,6 +248,8 @@ wide_data <- function() {
     h$e2e_click_process_import <- function(...) { set(x, id("import", "is_pattern"), "ISTD"); note("standards", js(x, sprintf("(document.getElementById(%s)||{}).value", q(id("import", "is_pattern"))))); own_click(...) }
     on.exit(h$e2e_click_process_import <- own_click); old_import(x)
   }
+  old_qc <- stages$qc
+  if (grepl("-filter", argument)) stages$qc <<- function(x) { qc_tab(x, "", "Intensity Filter"); press(x, id("qc", "intensity-apply_filter"), "Intensity Filter", 300); old_qc(x) }
   old_design <- stages$design
   stages$design <<- function(x) {
     go(x, design_tab); set(x, id("design", "ruv_control_list"), paste(wide_list, collapse = "\n"))
