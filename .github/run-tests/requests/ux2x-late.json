@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session lane: late filter after a load, waiting on the state history; synthetic data",
+  "label": "ux2x-late",
+  "package_commit": "2bc9e035620fe0fcc8f53eccada4bba161de6e33",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-late-filter-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
