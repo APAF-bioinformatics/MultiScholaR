@@ -5897,3 +5897,29 @@ test_that("a new import and an Undo forget which comparisons were not tested", {
         }))
     }
 })
+
+test_that("a session load forgets which comparisons were not tested, and a refused load changes nothing", {
+    said <- "The comparison B_vs_A was not tested: no sample is in group B."
+    held <- function() {
+        session <- shiny::getDefaultReactiveDomain()
+        session$userData[[grep("daNotTested$", ls(session$userData), value = TRUE)[[1L]]]]
+    }
+    seed <- function(ctx) {
+        value <- held()
+        value(said)
+    }
+    look <- function(ctx) ctx$keep("not_tested", shiny::isolate(held()()))
+    run <- function(setup, load) omicDaW1Drive(setup, list(seed = seed, load = load, look = look))$captures
+    env <- environment()
+    feature <- omicDaW1FeatureSteps("main")$load
+    prot <- omicDaW1ProtSteps("load")$load
+    for (case in list(
+        list(name = "lipidomics, loaded", setup = omicDaW1FeatureSetup("lipid", env = env), load = feature, left = character()),
+        list(name = "lipidomics, refused", setup = omicDaW1FeatureSetup("lipid",
+            session_assays = c("LCMS_Pos", "LCMS_Neg"), env = env), load = feature, left = said),
+        list(name = "proteomics, loaded", setup = omicDaW1ProtSetup(state = FALSE, session_file = TRUE, env = env),
+            load = prot, left = character()),
+        list(name = "proteomics, refused", setup = omicDaW1ProtSetup(state = FALSE, env = env), load = prot, left = said))) {
+        expect_identical(run(case$setup, case$load)$look$not_tested, case$left, info = case$name)
+    }
+})
