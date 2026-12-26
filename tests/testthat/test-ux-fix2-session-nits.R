@@ -22,3 +22,10 @@ test_that("Copy remakes the session file when only the saved comparisons changed
     copy(character())
     expect_identical(made, 2L)
 })
+
+test_that("the refusal over the comparisons says which the session opens with", {
+    advice <- diaComparisonsRefusalAdvice(FALSE, FALSE)
+    expect_match(advice, "It opens there with the comparisons it was saved with", fixed = TRUE)
+    expect_match(advice, "choose any later ones again on that project's Design page", fixed = TRUE)
+    expect_false(grepl("It opens there", diaComparisonsRefusalAdvice(TRUE, FALSE), fixed = TRUE))
+})

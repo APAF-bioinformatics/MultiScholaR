@@ -82,8 +82,9 @@ diaComparisonsRefusalAdvice <- function(openHere, none) {
         "No comparison is saved, so every pair of groups is compared." else
         "The analysis can go on with the comparisons on the Design page."))
     paste("To open it, make a new, empty project and load this session there: on the Differential Analysis tab,",
-        "choose this session file and press 'Load Filtered Session'. The session files are in this project's folder",
-        "scripts/proteomics; their names begin with 'filtered_session'. After changing comparisons, export the",
+        "choose this session file and press 'Load Filtered Session'. It opens there with the comparisons it was saved",
+        "with, so choose any later ones again on that project's Design page. The session files are in this project's",
+        "folder scripts/proteomics; their names begin with 'filtered_session'. After changing comparisons, export the",
         "session again on the Normalization tab before closing.")
 }
 
