@@ -80,6 +80,7 @@ r7_lane <- function(lane_id, held = TRUE, after = function(x) NULL) {
   succeed()
 }
 test_that("R7 lfq typed: the comparison is taken out after the analysis", r7_lane("prot_lfq", held = FALSE, after = function(x) {
+  e2e_switch_workflow_tab(x$driver, "proteomics", "normalization"); e2e_click_norm_export(x$driver, "proteomics"); Sys.sleep(20)
   x$summarise("typed"); builder <- function(i) e2e_input_id("proteomics", "design", paste0("builder-", i)); d <- x$driver
   e2e_switch_workflow_tab(d, "proteomics", "design_matrix"); e2e_set_input_and_idle(d, builder("main_tabs"), "Settings", timeout = x$T)
   e2e_set_input_and_idle(d, builder("reset_scope"), "contrasts", timeout = x$T); e2e_click_input_id(d, builder("reset_changes"), timeout = x$T)
