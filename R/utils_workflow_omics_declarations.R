@@ -2036,8 +2036,10 @@ omicsDaOperation <- function(binding) {
         })
 }
 
-#' The model formula the lipid and metabolite test fits: the formula as typed, and the batch where the state's RUV
-#' declaration carries it (a batch design, or an earlier approach with a declared batch), named once.
+#' The model formula the lipid and metabolite test fits, and the description of the record's `model$formula_used`: the
+#' formula as typed, and the batch where the state's RUV declaration carries it (a batch design, or an earlier approach
+#' with a declared batch), named once. It does not name the RUV factors: those of a state that has them are in the fitted
+#' model too; the record's RUV step holds their number, and this formula does not list them.
 #' @param formula The typed formula. @param args The tested state's `args`.
 #' @noRd
 omicsDaFittedFormula <- function(formula, args) {

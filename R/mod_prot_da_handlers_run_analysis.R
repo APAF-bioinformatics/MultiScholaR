@@ -30,8 +30,10 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     # only when its sub-tab is shown, so its identity is an observation (the alt text), not the acknowledgement.
     ui = list(text = "da_status", plot = NULL, ack = "workflow_ack", notification = "da_publication",
       label = "DA publication", step_label = "14_da_published",
+      failed = function(error) noteDaRunRefusal(da_data, workflow_data, conditionMessage(error)),
       plot_identity = function(id) da_data$volcano_plot_identity <- id),
     deliver = function(result) {
+      setDaRunState(da_data, "refusal", NULL)
       completeDIADaDisplay(da_data, workflow_data, result$manifest)
       update_contrast_choices(result$manifest)
       warnDaQvalueFallback(result$manifest)
@@ -73,21 +75,19 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     }
 
     # KIT-306 (VAL-498): a failed RUV covariates request (DIA with limpa) closes the analysis until RUV is computed or skipped.
-    if (protNormRuvFailed(workflow_data)) {
-      shiny::showNotification(protNormRuvFailedTexts()$da, id = "da_refused", type = "error", duration = NULL)
-      return(invisible(NULL))
+    refuse <- function(text, duration) {
+      shiny::showNotification(text, id = "da_refused", type = "error", duration = duration)
+      noteDaRunRefusal(da_data, workflow_data, text)
+      invisible(NULL)
     }
+    if (protNormRuvFailed(workflow_data)) return(refuse(protNormRuvFailedTexts()$da, NULL))
 
     # KIT-345 (P02, VAL-832): a RUV design is selected and the current data has no RUV-III result.
-    if (protNormRuvPendingForDa(workflow_data)) {
-      shiny::showNotification(protNormRuvPendingText(), id = "da_refused", type = "error", duration = NULL)
-      return(invisible(NULL))
-    }
+    if (protNormRuvPendingForDa(workflow_data)) return(refuse(protNormRuvPendingText(), NULL))
 
     if (protDaCorrelationPending(workflow_data$state_manager)) {
       logger::log_warn("A differential analysis was refused: the correlation filter was neither applied nor skipped")
-      shiny::showNotification(protDaCorrelationPendingText(), id = "da_refused", type = "error", duration = NULL)
-      return(invisible(NULL))
+      return(refuse(protDaCorrelationPendingText(), NULL))
     }
 
     if (is.null(da_data$current_s4_object)) {
@@ -96,6 +96,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
         type = "error",
         duration = 10
       )
+      noteDaRunRefusal(da_data, workflow_data, "Error in DA analysis: no filtered protein data is loaded.")
       return(invisible(NULL))
     }
 
@@ -103,17 +104,21 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
 
     shiny::showNotification("Running differential abundance analysis...", id = "da_working", duration = NULL)
 
+    before <- shiny::isolate(da_data$da_results_list)
     report_error <- function(e) {
       cat(paste("*** ERROR in DA analysis:", e$message, "\n"))
       # VAL-1258: why no comparison was tested stays on the page until the next run
       if (grepl("The comparison .* was not tested", e$message)) {
         omicDaNotTested(session)(regmatches(e$message, regexpr("The comparison .*", e$message)))
       }
+      reason <- daRunReason(conditionMessage(e), shiny::isolate(workflow_data$contrasts_tbl), shiny::isolate(input$formula_string))
       shiny::showNotification(
-        paste("Error in DA analysis:", e$message),
+        paste("Error in DA analysis:", reason),
         type = "error",
         duration = 10
       )
+      after <- shiny::isolate(da_data$da_results_list)
+      if (is.null(after) || identical(after, before)) noteDaRunRefusal(da_data, workflow_data, reason)
     }
     tryCatch(
       {
@@ -206,6 +211,7 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
           publication()
           return(invisible(NULL))
         }
+        setDaRunState(da_data, "refusal", NULL)
         update_contrast_choices(manifest)
         warnDaQvalueFallback(manifest)
         notifyDaReplicateAveraging(manifest$model) # KIT-434 (B1)
