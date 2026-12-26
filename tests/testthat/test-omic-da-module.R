@@ -2955,7 +2955,8 @@ omicDaW1Frozen[["trx_refusals"]] <- list(
         calls = character(0),
         notes = c(
             "[default NULL da_running] Running differential expression analysis...", "remove da_running",
-            "[error 10 -] Analysis error: the contrast 'groupMissing-groupRPMI' is not estimable: object 'groupMissing' not found"),
+            paste("[error 10 -] Analysis error: the comparison Missing_vs_RPMI needs 'groupMissing', and the model has no term of",
+                "that name. It is missing when no sample is in that group, or when the formula has an intercept ('~ 0 + group' has none)")),
         updates = character(0),
         tab_status = "<unchanged>",
         history = "<unchanged>",
@@ -4799,13 +4800,16 @@ omicDaRefusedLines <- list(
     lipid_refusals = list(run_no_data = "No lipidomics data loaded. Please load a filtered session first"),
     metab_refusals = list(run_no_data = "No metabolomics data loaded. Please load a filtered session first"),
     trx_refusals = list(run_no_data = "Run the normalisation first: the differential analysis runs on the normalised data",
-        run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
+        run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab",
+        run_invalid = paste("the comparison Missing_vs_RPMI needs 'groupMissing', and the model has no term of that name. It is",
+            "missing when no sample is in that group, or when the formula has an intercept ('~ 0 + group' has none)")),
     lipid_no_contrasts = list(run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
     metab_no_contrasts = list(run_no_contrasts = "No contrasts defined. Please define contrasts in the design tab"),
     lipid_invalid_preflight = list(run_invalid = paste("Lipidomics DA contrast 'groupMISSING-groupWT' references terms absent",
         "from the model matrix: groupMISSING")),
     metab_invalid_preflight = list(run_invalid = paste("Metabolomics DA contrast 'groupMISSING-groupWT' references terms absent",
         "from the model matrix: groupMISSING")),
+    prot_invalid_preflight = list(run_invalid = "DA contrast 'groupZ-groupA' references terms absent from the model matrix: groupZ"),
     prot_refusals = list(run_no_data = "Error in DA analysis: no filtered protein data is loaded"))
 for (case in names(omicDaRefusedLines)) {
     for (step in names(omicDaRefusedLines[[case]])) {
@@ -4861,7 +4865,7 @@ test_that("(c) the refusal order: metab refuses an invalid preflight before the 
     # Trx has no app-side preflight: the declaration refuses the contrast after the running notice.
     trx <- omicDaW1Notes("trx_refusals", "run_invalid")
     expect_identical(trx[1:2], c(running, "remove da_running"))
-    expect_match(trx[[3]], "^\\[error 10 -\\] Analysis error: the contrast 'groupMissing-groupRPMI' is not estimable")
+    expect_match(trx[[3]], "^\\[error 10 -\\] Analysis error: the comparison Missing_vs_RPMI needs 'groupMissing'")
     expect_identical(omicDaW1Notes("lipid_refusals", "run_no_data"),
         "[error 5 -] No lipidomics data loaded. Please load a filtered session first.")
     expect_identical(omicDaW1Notes("metab_refusals", "run_no_data"),

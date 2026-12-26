@@ -871,9 +871,9 @@ daRunReason <- function(message, contrastsTbl, formula = NULL) {
 daRunSignature <- function(workflowData) {
     manager <- shiny::isolate(workflowData$state_manager)
     tryCatch({
-        if (!usesWorkflowReferenceStates(manager)) list(NULL) else withWorkflowStateScope(manager, function() {
+        if (!usesWorkflowReferenceStates(manager)) list(manager$current_state) else withWorkflowStateScope(manager, function() {
             table <- workflowDaTableState(manager)
-            list(manager$.context$store$identity, as.character(unlist(manager$.context$snapshot$state_history)),
+            list(manager$.context$store$identity, manager$current_state, as.character(unlist(manager$.context$snapshot$state_history)),
                 table$record$data$components[workflowDaTableFields(table$record$data$class)])
         })
     }, error = function(error) list(NULL))
