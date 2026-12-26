@@ -1,0 +1,27 @@
+{
+  "requested_by": "ux fix2 session lane: what the two proteomics journeys show after the new import and the folder; synthetic data",
+  "label": "ux2q-probe",
+  "package_commit": "5aec22c0a10a4246f3f719576e2c7b3b6e37d935",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-d-e2e.R",
+    "test-ux-fix2-session-d-folder-e2e.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
