@@ -442,7 +442,6 @@ endSessionFilledOptions <- function(workflowData) {
 #' @param filled The values the load sent, named by input id.
 #' @noRd
 resetSessionFilledInputs <- function(input, filled) {
-    logger::log_info(logger::skip_formatter(paste("PROBE reset:", paste(names(filled), vapply(names(filled), function(id) paste(filled[[id]], shiny::isolate(input[[id]]), sep = "/"), character(1)), sep = "=", collapse = " "))))
     for (id in names(filled)) {
         if (identical(as.character(shiny::isolate(input[[id]])), as.character(filled[[id]]))) shinyjs::reset(id)
     }
