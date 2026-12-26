@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session lane: which files make the limpa project's own session ask; synthetic data",
+  "label": "ux2p-limpa",
+  "package_commit": "9b6c7887e08e096ed7d32ac1d4c569192d12cc42",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-prot-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
