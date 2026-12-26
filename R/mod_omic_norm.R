@@ -898,6 +898,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     # KIT-254: whether this press returned the history to the run's result; a failure after it clears the tab's fields.
     pressed <- new.env(parent = emptyenv())
     pressed$cut <- FALSE
+    at_press <- normRunStartState(workflowData)
     # A threshold that would leave no sample changes nothing: the head and the tab's fields as they were at the press.
     keep <- function() {
         pressed$snapshot <- manager$.context$snapshot
@@ -907,6 +908,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
         if (omicsCorrelationRefused(error)) {
             publishWorkflowStateHead(manager$.context, pressed$snapshot)
         } else clearOmicNormCorrelation(normData)
+        settleNormFailedSteps(workflowData, at_press, "correlation")
     }
     tryCatch({
         # KIT-194: only the last run's result, or a correlation-step state made from it (7.4).
@@ -985,6 +987,7 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
     # KIT-194: only the last run's result, or a correlation-step state made from it (7.4); refused before any flag is set.
     # KIT-254: then, at a correlation-step state, the history returns to the run's result, so the Skip commits it.
     cut_back <- FALSE
+    at_press <- normRunStartState(workflowData)
     allowed <- tryCatch({
         assertOmicNormHeadIsResult(config$binding$binding, workflowData$state_manager, normData)
         cut_back <- omicNormCorrelationStart(workflowData$state_manager, normData, addLog)
@@ -1015,6 +1018,7 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
         addLog(paste("ERROR:", conditionMessage(e)))
         logger::log_error(paste("Skip correlation filtering error:", conditionMessage(e)))
         shiny::showNotification(paste("Error:", conditionMessage(e)), type = "error")
+        settleNormFailedSteps(workflowData, at_press, "correlation")
         FALSE
     })
     if (!committed) return(invisible(FALSE))

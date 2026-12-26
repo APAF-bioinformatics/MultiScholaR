@@ -1443,9 +1443,12 @@ normTableInUse <- function(manager) {
 #' table is the one of the press, or the differential analysis is current against it, everything stays. The earlier
 #' table is not brought back.
 #' @param before `normRunStartState()` of the press.
+#' @param step The step that did not finish: the normalisation or the correlation filter.
 #' @return The later steps set back, invisibly, or NULL.
 #' @noRd
-settleNormFailedSteps <- function(workflowData, before, session = shiny::getDefaultReactiveDomain()) {
+settleNormFailedSteps <- function(workflowData, before, step = c("normalisation", "correlation"),
+    session = shiny::getDefaultReactiveDomain()) {
+    step <- match.arg(step)
     later <- c("differential_expression", "differential_analysis", "enrichment_analysis", "session_summary")
     done <- Filter(function(key) identical(before$status[[key]], "complete"), intersect(later, names(before$status)))
     manager <- shiny::isolate(workflowData$state_manager)
@@ -1460,8 +1463,9 @@ settleNormFailedSteps <- function(workflowData, before, session = shiny::getDefa
     shown <- c(differential_expression = "Differential abundance", differential_analysis = "Differential abundance",
         enrichment_analysis = "Enrichment", session_summary = "Summary")
     if (any(grepl("^trx_", diaStateHistory(manager)))) shown[1:2] <- "Differential expression"
-    text <- sprintf("The normalisation did not finish. Your table is at %s; run Normalisation, %s again.", place,
-        paste(unique(unname(shown[done])), collapse = ", "))
+    form <- if (identical(step, "normalisation")) "The normalisation did not finish. Your table is at %s; run Normalisation, %s again." else
+        "The correlation filter did not finish. Your table is at %s; apply or skip the filter, then run %s again."
+    text <- sprintf(form, place, paste(unique(unname(shown[done])), collapse = ", "))
     status <- shiny::isolate(workflowData$tab_status)
     status$normalization <- "pending"
     setNormLaterStepsBack(workflowData, manager, done, status, text = text, session = session)
