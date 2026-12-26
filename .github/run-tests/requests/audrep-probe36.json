@@ -1,0 +1,34 @@
+{
+  "requested_by": "report audit: pairs compared, refused runs, trial merge",
+  "label": "audrep probe36",
+  "package_commit": "b807fecafc4cad50a0b956b81b4b6ee42eaeddd5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omics-summary-core.R",
+    "test-omic-summary-module.R",
+    "test-ux-undo-1224b.R",
+    "test-ux-undo-1224c.R",
+    "test-ux-undo-1224d.R",
+    "test-ux-undo-1226.R",
+    "test-ux-fix2-da-session-origin.R",
+    "test-e2e-ux-da-refused-run.R",
+    "test-e2e-ux-no-comparisons.R",
+    "test-kit212-da-current.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
