@@ -141,3 +141,17 @@ test_that("comparisons added to the project after the export refuse the load, no
     expect_match(refused$message, "list of comparisons", fixed = TRUE)
     expect_identical(uxpTree(fixture$paths), before)
 })
+
+# A session of an earlier version (no record of the project's files) without comparisons, beside a list made since.
+test_that("an earlier session without comparisons takes the project's list out of use and keeps a copy", {
+    source_dir <- withr::local_tempdir()
+    writeLines("Run\tgroup", file.path(source_dir, "design_matrix.tab"))
+    writeLines("groupb-groupa", file.path(source_dir, "contrast_strings.tab"))
+    said <- alignDIAEarlierSessionDesign(list(contrasts_tbl = NULL), source_dir)
+    expect_match(paste(said, collapse = " "), "The session has none, so every pair of groups is compared.", fixed = TRUE)
+    expect_false(file.exists(file.path(source_dir, "contrast_strings.tab")))
+    expect_true(file.exists(file.path(source_dir, "design_matrix.tab")))
+    kept <- list.files(source_dir, "^earlier_design_", full.names = TRUE)
+    expect_identical(readLines(file.path(kept, "contrast_strings.tab")), "groupb-groupa")
+    expect_length(alignDIAEarlierSessionDesign(list(contrasts_tbl = NULL), source_dir), 1L)
+})

@@ -132,7 +132,10 @@ assertDIASessionDesignCurrent <- function(view, sourceDir) {
     # written (a session loaded into a project without these files writes them itself).
     changed <- c(if (differs("design") && !diaNativeHoldsSessionDesign(view, sourceDir)) "design",
         if (differs("data")) "data table",
-        if (differs("contrasts") && !diaNativeHoldsSessionComparisons(view, sourceDir)) "list of comparisons")
+        if (differs("contrasts") && !diaNativeHoldsSessionComparisons(view, sourceDir) ||
+            # saved without comparisons, and the project has some since
+            is.null(recorded$contrasts) && !length(view$contrasts_tbl$contrasts) &&
+                diaProjectHoldsComparisons(sourceDir)) "list of comparisons")
     if (length(changed)) {
         elsewhere <- !is.null(recorded$project) &&
             !identical(recorded$project, normalizePath(sourceDir, winslash = "/", mustWork = FALSE))
@@ -243,6 +246,13 @@ diaNativeHoldsSessionComparisons <- function(view, sourceDir) {
         identical(diaNativeComparisons(readLines(file, warn = FALSE)), diaNativeComparisons(contrasts))
 }
 
+#' TRUE when the project's list of comparisons names at least one.
+#' @noRd
+diaProjectHoldsComparisons <- function(sourceDir) {
+    file <- file.path(sourceDir, "contrast_strings.tab")
+    file.exists(file) && length(diaNativeComparisons(readLines(file, warn = FALSE))) > 0L
+}
+
 #' Write the session's design and/or comparisons into the project: all of them, or none (`replaceOmicsDesignSet`; every
 #' other file of the set stays where it is).
 #' @noRd
@@ -285,8 +295,9 @@ alignDIAEarlierSessionDesign <- function(view, sourceDir) {
     notices <- paste("This session was saved by an earlier version of MultiScholaR, so the app cannot tell whether the",
         "data file in the project has been replaced since. If it has, start a new project.")
     contrastFile <- file.path(sourceDir, "contrast_strings.tab")
-    if (!length(view$contrasts_tbl$contrasts) || !file.exists(contrastFile) ||
-            diaNativeHoldsSessionComparisons(view, sourceDir)) {
+    none <- !length(view$contrasts_tbl$contrasts)
+    if (!file.exists(contrastFile) || (if (none) !diaProjectHoldsComparisons(sourceDir) else
+            diaNativeHoldsSessionComparisons(view, sourceDir))) {
         return(notices)
     }
     kept <- file.path(sourceDir, paste0("earlier_design_", format(Sys.time(), "%Y%m%d-%H%M%S")))
@@ -304,9 +315,10 @@ alignDIAEarlierSessionDesign <- function(view, sourceDir) {
     tryCatch(diaNativeWriteSessionFiles(view, sourceDir, FALSE, TRUE), error = function(error) {
         cannot(conditionMessage(error))
     })
-    c(notices, sprintf(paste("The project's comparisons differ from the session's. The session's comparisons are in use",
-        "and were written to the project folder. The list that was there is kept in its folder '%s'. You can save the",
-        "design again on the Design page."), basename(kept)))
+    now <- if (none) "The session has none, so every pair of groups is compared." else
+        "The session's comparisons are in use and were written to the project folder."
+    c(notices, sprintf(paste("The project's comparisons differ from the session's. %s The list that was there is kept",
+        "in its folder '%s'. You can save the design again on the Design page."), now, basename(kept)))
 }
 
 #' The analysis step a project file of a session belongs to.
