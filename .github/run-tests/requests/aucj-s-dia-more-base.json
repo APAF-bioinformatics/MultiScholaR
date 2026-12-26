@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the refreshed session, ab3651b7a; synthetic data",
+  "label": "aucj-s-dia-more-base",
+  "package_commit": "321a263b5737bf732c6d836119b6789386aa773a",
+  "tests": [
+    "test-zzs-dia-more.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
