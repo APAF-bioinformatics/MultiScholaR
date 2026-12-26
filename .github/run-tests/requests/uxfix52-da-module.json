@@ -1,0 +1,26 @@
+{
+ "requested_by": "Reports: unrun steps, export nits, read-only folder: affected tests, R CMD check",
+ "label": "uxfix52-da-module",
+ "package_commit": "ca1d1ce858a2c76e8a33a5a3899371a3b3e217ed",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-omic-da-module.R",
+  "test-ux-normrefuse-press-refused.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "lobstr",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
