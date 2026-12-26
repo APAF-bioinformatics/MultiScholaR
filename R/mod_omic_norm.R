@@ -729,6 +729,16 @@ omicNormResetStartHeld <- function(manager, start) {
         logical(1)))
 }
 
+#' Whether the table in use is the one before normalisation: Quality Control's end, or an earlier Reset's state.
+#' @noRd
+omicNormAtPreNormalisation <- function(manager) {
+    inherits(manager, "DIAStateAdapter") && isTRUE(grepl("_(qc_complete|reset)$", manager$current_state))
+}
+
+#' The Reset's text when there is nothing to reset (DRAFT wording, VAL-41).
+#' @noRd
+omicNormResetAlreadyText <- function() "The table is already at the pre-normalisation step, so nothing was changed."
+
 #' KIT-247. The Reset's text when nothing is brought back (DRAFT wording, VAL-41).
 #' @noRd
 omicNormResetNothingText <- function() {
@@ -744,8 +754,9 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
     shiny::req(workflowData$state_manager)
     at_press <- normRunStartState(workflowData)
     tryCatch({
-        held <- omicNormResetStartHeld(workflowData$state_manager, normData$post_filter_obj)
-        if (!is.null(normData$post_filter_obj) && held) {
+        already <- omicNormAtPreNormalisation(workflowData$state_manager)
+        held <- already || omicNormResetStartHeld(workflowData$state_manager, normData$post_filter_obj)
+        if (!already && !is.null(normData$post_filter_obj) && held) {
             step <- paste0(config$binding$binding$prefix, "_reset")
             commitWorkflowOmicsStoreStep(workflowData$state_manager, step, step, workflowData$config_list,
                 "Reset to pre-normalization state", source = normData$post_filter_obj)
@@ -760,7 +771,10 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         normData$correlation_filtered_obj <- NULL
         normData$ruv_optimization_results <- list()
         normData$itsd_outcome <- NULL
-        if (!is.null(normData$post_filter_obj) && !held) {
+        if (already) {
+            addLog(paste("Reset:", omicNormResetAlreadyText()))
+            shiny::showNotification(omicNormResetAlreadyText(), type = "message")
+        } else if (!is.null(normData$post_filter_obj) && !held) {
             addLog("Reset: the starting table is no longer current; nothing was brought back")
             shiny::showNotification(omicNormResetNothingText(), type = "warning", duration = NULL)
         } else {

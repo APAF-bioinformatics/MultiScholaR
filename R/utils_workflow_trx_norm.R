@@ -208,8 +208,9 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
 resetTrxNormalisation <- function(manager, normData, config, addLog, notify, setStatus) {
     tryCatch({
         # KIT-247 (VAL-239, OD-2 (a)): only while a state of the active history holds the recorded start.
-        held <- omicNormResetStartHeld(manager, normData$post_filter_obj)
-        if (!is.null(normData$post_filter_obj) && held) {
+        already <- omicNormAtPreNormalisation(manager)
+        held <- already || omicNormResetStartHeld(manager, normData$post_filter_obj)
+        if (!already && !is.null(normData$post_filter_obj) && held) {
             commitWorkflowOmicsStoreStep(manager, "trx_reset", "trx_reset", config, "Reset to pre-normalization state",
                 source = normData$post_filter_obj)
         }
@@ -218,7 +219,10 @@ resetTrxNormalisation <- function(manager, normData, config, addLog, notify, set
         normData$ruv_corrected_obj <- NULL
         normData$ruv_optimization_results <- list()
         setStatus("normalization", "pending")
-        if (!is.null(normData$post_filter_obj) && !held) {
+        if (already) {
+            addLog(paste("Reset:", omicNormResetAlreadyText()))
+            notify(omicNormResetAlreadyText(), type = "message")
+        } else if (!is.null(normData$post_filter_obj) && !held) {
             addLog("Reset: the starting table is no longer current; nothing was brought back")
             notify(omicNormResetNothingText(), type = "warning", duration = NULL)
         } else {
