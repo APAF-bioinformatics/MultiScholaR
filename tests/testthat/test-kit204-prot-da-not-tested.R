@@ -468,6 +468,17 @@ k204Sizes <- function(fixture) fixture$sizes %||% c(A = 4L, B = 4L, C = 4L)
 
 k204Chosen <- "for the comparisons defined in the contrast table"
 
+# The analysis page's status line, with the list it offers as the design is now.
+k204Status <- function(manifest, offered) {
+    tab <- shiny::reactiveValues(analysis_complete = TRUE, contrasts_available = offered, da_results_list = manifest,
+        current_s4_object = TRUE)
+    text <- NULL
+    shiny::testServer(function(input, output, session) registerOmicDaPluginTextOutputs(output, tab, list(texts = list())), {
+        text <<- output$da_status
+    })
+    text
+}
+
 test_that("comparisons: one chosen of three, then reset without a new run, stays the chosen one", {
     fixture <- k204Owner(k204Object(k204Values()))
     manifest <- k204Click(fixture, k204OneChosen())
@@ -477,6 +488,8 @@ test_that("comparisons: one chosen of three, then reset without a new run, stays
     expect_false("chosen_by" %in% names(copied$table))
     expect_identical(copied$report, k204Chosen)
     expect_identical(k204Note(fixture, manifest, "groupB-groupA"), "list")
+    # After the reset the tab offers all three pairs; one was analysed.
+    expect_identical(k204Status(manifest, k204Pairs), "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs")
 })
 
 test_that("comparisons: analysed without any, then comparisons added without a new run, stays every pair", {

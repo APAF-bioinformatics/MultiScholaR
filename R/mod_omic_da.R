@@ -1289,7 +1289,10 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
         # status as it is: the browser's confirmation of the publication reads it.
         busy <- workflowDaBusyText(workflowSessionRunningStep(shiny::getDefaultReactiveDomain()))
         if (!is.null(busy) && !identical(busy, workflowBusyTexts()$da)) return(paste0("[NOT READY] ", busy))
-        daRunRefusalView(diaDaStatusView(tab$analysis_complete, tab$contrasts_available, da$texts,
+        # After a run the number is that run's: the offered list follows the design as it is now.
+        analysed <- if (isTRUE(tab$analysis_complete)) NROW(tab$da_results_list$contrasts) else 0L
+        daRunRefusalView(diaDaStatusView(tab$analysis_complete,
+            if (analysed) seq_len(analysed) else tab$contrasts_available, da$texts,
             ready = !is.null(tab$current_s4_object),
             blocker = if (!is.null(workflowData) && is.null(busy)) omicDaPluginRunBlocker(workflowData)),
             tab, workflowData, daRunShownSettings(tab$da_results_list))
