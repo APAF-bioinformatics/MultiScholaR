@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session lane: the parquet journey with the load message as it reads now; synthetic data",
+  "label": "ux2v-app",
+  "package_commit": "7158ecdec553baeeca2ee3aaeb3cd29dca47d39b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-g-n10.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
