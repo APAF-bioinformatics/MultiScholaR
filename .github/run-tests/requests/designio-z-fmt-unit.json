@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-g",
+  "label": "designio-z-fmt-unit",
+  "package_commit": "865fd3d84ec7bd4f95346feb4a589c8bcae3ce48",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-folder.R",
+    "test-workflow-native-session.R",
+    "test-ux-fix-model.R",
+    "test-ux-fix2-design-formula.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
