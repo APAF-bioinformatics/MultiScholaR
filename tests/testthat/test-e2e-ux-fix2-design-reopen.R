@@ -162,11 +162,11 @@ library(testthat)
     said <- ""
     for (attempt in 1:90) {
       said <- .uxp_said(second)
-      if (grepl("Session loaded successfully|Error loading session", said)) break
+      if (grepl("Session (of [^\n]*)?loaded|Error loading session", said)) break
       Sys.sleep(2)
     }
     e2e_wait_for_idle(second$driver, timeout = 240000L)
-    expect_match(said, "Session loaded successfully", fixed = TRUE)
+    expect_match(said, "Session (of [^\n]*)?loaded")
     shown <- .uxp_page(second, "after the session is loaded")
     expect_identical(shown$table, saved$table)
     expect_identical(shown$comparisons, saved$comparisons)

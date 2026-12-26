@@ -134,13 +134,13 @@ for (.uxr_call in parse(testthat::test_path("test-e2e-ux-fix2-designio-b.R"))) {
     said <- ""
     for (attempt in 1:90) {
       said <- .uxr_said(second)
-      if (grepl("Session loaded successfully|Error loading session", said)) break
+      if (grepl("Session (of [^\n]*)?loaded|Error loading session", said)) break
       Sys.sleep(2)
     }
     e2e_wait_for_idle(second$driver, timeout = 240000L)
     Sys.sleep(3)
     cat("UXR", second$label, "load says:", substr(said, 1L, 600L), "| box:", .uxr_box(second), "\n")
-    expect_match(said, "Session loaded successfully", fixed = TRUE)
+    expect_match(said, "Session (of [^\n]*)?loaded")
     expect_identical(.uxr_box(second), .uxr_edited)
     lines <- gsub("[[:space:]]+", " ", .uxr_js(second,
       "Array.from(document.querySelectorAll('[id$=\"-da_residual_df_lines\"]')).map(function(e){return e.innerText}).join(' ')"))
@@ -196,13 +196,13 @@ for (.uxr_call in parse(testthat::test_path("test-e2e-ux-fix2-designio-b.R"))) {
     said <- ""
     for (attempt in 1:90) {
       said <- .uxr_said(app)
-      if (grepl("Session loaded successfully|Error loading session", said)) break
+      if (grepl("Session (of [^\n]*)?loaded|Error loading session", said)) break
       Sys.sleep(2)
     }
     e2e_wait_for_idle(driver, timeout = 240000L)
     Sys.sleep(3)
     cat("UXR", app$label, "load says:", substr(said, 1L, 900L), "| box:", .uxr_box(app), "\n")
-    expect_match(said, "Session loaded successfully", fixed = TRUE)
+    expect_match(said, "Session (of [^\n]*)?loaded")
     expect_identical(.uxr_box(app), "~ 0 + group")
     .uxr_run(app, "~ 0 + group")
     expect_identical(.uxr_recorded(app), "~ 0 + group")
