@@ -138,8 +138,8 @@ library(testthat)
       question <- state()
     }
     cat("\n---- ", lane_id, " after Load ----\n", question, "\n")
-    if (grepl("Load it?", question, fixed = TRUE)) cat("\n", substr(grep("The session load asks first",
-      as.character(unlist(second$get_logs()$message)), value = TRUE), 1L, 2000L), sep = "\n")
+    if (grepl("Load it?", question, fixed = TRUE)) cat("\n", substr(grep("The session load asks first|PROBE why",
+      as.character(unlist(second$get_logs()$message)), value = TRUE), 1L, 6000L), sep = "\n")
     # its own newest session: no question about files, nothing moved
     expect_false(grepl("replaced_by_session_load|Load it\\?", question), info = question)
     second$get_js(sprintf("var b=document.getElementById(%s); if (b) b.click(); true",
