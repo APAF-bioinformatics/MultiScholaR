@@ -433,7 +433,7 @@ publishWorkflowActionOutputs <- function(manager, reference, label, destinations
     writeWorkflowExportJournal(paths, journal)
     staged_root <- file.path(paths$request_dir, staging$staged)
     # Until an inventory is journaled, staged files belong to no accepted attempt.
-    if (is.null(journal$files)) unlink(staged_root, recursive = TRUE)
+    if (is.null(journal$files)) unlink(path.expand(staged_root), recursive = TRUE, expand = FALSE)
     staged <- stats::setNames(lapply(names(destinations), function(role) {
         checkSavedEntityString(role, "output role")
         path <- file.path(staged_root, role)
@@ -809,7 +809,7 @@ withWorkflowShortFigureFolder <- function(target, produce,
     message = "the worker's publication files could not be copied into its request folder", folders = character()) {
     scratch <- tempfile("wfx-", tmpdir = workflowShortScratchRoot())
     dir.create(scratch)
-    on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(scratch)), recursive = TRUE, expand = FALSE), add = TRUE)
     value <- produce(scratch)
     for (role in intersect(names(folders), list.files(scratch, all.files = TRUE, no.. = TRUE))) {
         if (!file.rename(file.path(scratch, role), file.path(scratch, folders[[role]])))
@@ -898,7 +898,7 @@ writeWorkflowExportJournal <- function(paths, journal) {
     temporary <- tempfile("journal-", tmpdir = paths$request_dir)
     tryCatch(jsonlite::write_json(journal, temporary, auto_unbox = TRUE, pretty = TRUE, null = "null"),
         error = function(error) {
-            unlink(temporary)
+            unlink(path.expand(temporary), expand = FALSE)
             stop(error)
         })
     syncWorkflowExportPaths(temporary, paths$root)
@@ -1127,7 +1127,7 @@ publishWorkflowLegacyExport <- function(paths, boundaryFn = workflowExportBounda
     temporary <- tempfile(".export-complete-", tmpdir = paths$root)
     tryCatch(jsonlite::write_json(journal, temporary, auto_unbox = TRUE, pretty = TRUE, null = "null"),
         error = function(error) {
-            unlink(temporary)
+            unlink(path.expand(temporary), expand = FALSE)
             stop(error)
         })
     syncWorkflowExportPaths(temporary, paths$root)
@@ -1297,7 +1297,7 @@ publishDIAQvalueOutput <- function(manager, result, arguments, render_fn) {
         # a warning only on a path longer than 259 characters.
         scratch <- tempfile("qvalue-")
         dir.create(scratch)
-        on.exit(unlink(scratch, recursive = TRUE), add = TRUE)
+        on.exit(unlink(path.expand(as.character(scratch)), recursive = TRUE, expand = FALSE), add = TRUE)
         arguments$project_dirs[[key]]$time_dir <- scratch
         # The renderer accumulates its filtering_progress on the owner the caller named (the
         # proteomics bus, or the session default); a failed render restores what the owner held.

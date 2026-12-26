@@ -416,6 +416,6 @@ writeDesignAppletResult <- function(saved, owner, source_dir, output_file) {
 #' @return NULL, invisibly.
 #' @noRd
 closeDesignAppletStore <- function(owner, store_root) {
-  tryCatch(closeDIAStateAdapter(owner), finally = unlink(store_root, recursive = TRUE))
+  tryCatch(closeDIAStateAdapter(owner), finally = unlink(path.expand(as.character(store_root)), recursive = TRUE, expand = FALSE))
   invisible(NULL)
 }

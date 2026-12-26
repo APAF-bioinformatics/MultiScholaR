@@ -184,7 +184,7 @@ renderWorkflowDiaQcProduct <- function(product, style, format, dimensions,
   }
   plot <- styleWorkflowDiaQcPlot(product, style)
   path <- tempfile(fileext = paste0(".", format))
-  on.exit(unlink(path), add = TRUE)
+  on.exit(unlink(path.expand(as.character(path)), expand = FALSE), add = TRUE)
   savePlotFn(path, plot = plot, width = dimensions[[1L]] / dpi,
     height = dimensions[[2L]] / dpi, dpi = dpi, units = "in")
   if (!file.exists(path) || is.na(file.size(path)) || file.size(path) <= 0) {
@@ -1768,7 +1768,7 @@ withDIAProteinProgressIds <- function(manager, reference, summary, step = NA_cha
         assertWorkflowPhysicalTableScope(scope)
         key <- as.character(DBI::dbQuoteIdentifier(scope$connection, spec$slots$protein_id_column))
         summary$protein_ids <- as.character(DBI::dbGetQuery(scope$connection,
-            paste0("SELECT DISTINCT ", key, " FROM read_parquet(?)"), params = list(scope$path))[[1L]])
+            paste0("SELECT DISTINCT ", key, " FROM read_parquet(?)"), params = list(duckDbLiteralPath(scope$path)))[[1L]])
         summary
     }, error = function(e) {
         # KIT-329: a failure is logged with the step named, never swallowed; the display then carries the earlier peptide totals.
@@ -1810,7 +1810,7 @@ readDIAProteinProgress <- function(manager, reference, summary = NULL) {
             expressions <- paste0("count(*) FILTER (WHERE ", quoted,
                 " IS NOT NULL AND NOT isnan(", quoted, ")) AS ", quoted)
             value <- DBI::dbGetQuery(scope$connection, paste0("SELECT ",
-                paste(expressions, collapse = ", "), " FROM read_parquet(?)"), params = list(scope$path))
+                paste(expressions, collapse = ", "), " FROM read_parquet(?)"), params = list(duckDbLiteralPath(scope$path)))
             counts[block] <- as.integer(value[1L, ])
         }
         per_run <- data.frame(Run = columns, n_proteins = counts[columns])
@@ -2930,7 +2930,7 @@ computeWorkflowDiaQcFiguresAction <- function(manager, request, variant) {
         # KIT-131: in a worker, not under its request-owned temporary folder (on Windows past 259 characters).
         directory <- tempfile("dia-qc-figures-", tmpdir = workflowShortScratchRoot())
         dir.create(directory)
-        on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+        on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE), add = TRUE)
         # KIT-259 (B2): a figure that cannot be drawn is skipped and logged; the publication then draws it, or replaces
         # it by its placeholder.
         for (kind in names(diaQcStageFigureSizes)) {
@@ -3227,7 +3227,7 @@ drawDiaRuvFactorsDesignFigure <- function(qc_dir, value, texts, signal = TRUE) {
         NULL
     })
     if (!identical(d6$status, "ok")) {
-        unlink(file.path(qc_dir, paste0(name, c("", ".placeholder"))))
+        unlink(path.expand(file.path(qc_dir, paste0(name, c("", ".placeholder")))), expand = FALSE)
         return(NULL)
     }
     size <- ruvFactorsDesignSize(d6)
@@ -3263,7 +3263,7 @@ saveWorkflowDiaCompositeFigure <- function(manager, request, aesthetics) {
     skipped <- identical(parameters$ruv_mode, "skip")
     directory <- tempfile("dia-qc-composite-", tmpdir = workflowShortScratchRoot())
     dir.create(directory)
-    on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE), add = TRUE)
     published <- workflowRequestExperimentPaths(request)$protein_qc_dir
     if (!is.null(published)) file.copy(list.files(published, pattern = "^pre_norm_.*[.]png$", full.names = TRUE), directory)
     states <- c(list(post_norm = saved$normalized), if (!skipped) list(ruv_corrected = saved$final))
@@ -3326,7 +3326,7 @@ saveWorkflowDiaLimpaCompositeFigure <- function(manager, request) {
     if (is.null(published)) return(invisible(NULL))
     directory <- tempfile("dia-qc-composite-", tmpdir = workflowShortScratchRoot())
     dir.create(directory)
-    on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE), add = TRUE)
     stages <- list.files(published, pattern = "^(pre_norm|post_norm|ruv_corrected)_(pca|density|rle|correlation)[.]png$", full.names = TRUE)
     cancor <- file.path(published, "ruv_covariates_cancor.png")
     # KIT-327: with the figure of the RUV factors against the design (a row of the layouts with a RUV column, and part

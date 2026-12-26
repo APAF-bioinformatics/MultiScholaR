@@ -257,7 +257,7 @@ readProteinIdPreviewForCleanup <- function(workflowData) {
     on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
     assertWorkflowPhysicalTableScope(scope)
     id <- paste0("CAST(", as.character(DBI::dbQuoteIdentifier(scope$connection, spec$slots$protein_id_column)), " AS VARCHAR)")
-    query <- function(sql) DBI::dbGetQuery(scope$connection, sql, params = list(scope$path))
+    query <- function(sql) DBI::dbGetQuery(scope$connection, sql, params = list(duckDbLiteralPath(scope$path)))
     counts <- query(paste0("SELECT ", paste0("count(*) FILTER (WHERE contains(", id, ", '", PROTEIN_ID_DELIMITERS, "')) AS d",
       seq_along(PROTEIN_ID_DELIMITERS), collapse = ", "), " FROM read_parquet(?)"))
     counts <- stats::setNames(as.numeric(counts[1L, ]), PROTEIN_ID_DELIMITERS)

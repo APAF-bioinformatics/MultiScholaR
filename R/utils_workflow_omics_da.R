@@ -77,7 +77,7 @@ readSessionFileOrigin <- function(path) {
         if (grepl("[.]json$", path)) path <- readDIANativeLatestPath(path)
         if (grepl("[.]tar$", path)) {
             directory <- tempfile("session-origin-")
-            on.exit(unlink(directory, recursive = TRUE))
+            on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE))
             utils::untar(path, files = "manifest.json", exdir = directory)
             manifest <- file.path(directory, "manifest.json")
             origin <- jsonlite::read_json(manifest)$origin
@@ -424,7 +424,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         out
     }, error = function(error) {
         if (identical(workflow_data$state_manager, replaced)) {
-            unlink(written)
+            unlink(path.expand(as.character(written)), expand = FALSE)
             if (!is.null(aside)) aside$rollback()
         }
         logger::log_error(sprintf("   Error loading session: %s", conditionMessage(error)))

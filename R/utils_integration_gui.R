@@ -1974,7 +1974,7 @@ integrationReadSampleMatch <- function(path) {
     if (is.na(utf8)) integrationGuiRefuse(integrationGuiTexts()[["match_not_text"]], "integration_sample_match_invalid")
     tryCatch({
         plain <- tempfile(fileext = ".tsv")
-        on.exit(unlink(plain), add = TRUE)
+        on.exit(unlink(path.expand(as.character(plain)), expand = FALSE), add = TRUE)
         writeBin(charToRaw(utf8), plain)
         utils::read.delim(plain, colClasses = "character", check.names = FALSE, na.strings = character(),
             stringsAsFactors = FALSE, quote = "", comment.char = "",
@@ -2324,7 +2324,7 @@ integrationSaveConfirmed <- function(samples, match, dir) {
     writing <- "integration_design.tsv"
     dir.create(dir, recursive = TRUE, showWarnings = FALSE)
     staging <- tempfile(".writing-", tmpdir = dir)
-    on.exit(unlink(staging, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(staging)), recursive = TRUE, expand = FALSE), add = TRUE)
     written <- tryCatch({
         written <- integrationSaveDesign(samples, staging)
         if (!is.null(match)) {
@@ -2343,7 +2343,7 @@ integrationSaveConfirmed <- function(samples, match, dir) {
     for (i in seq_along(written)) {
         if (!suppressWarnings(file.rename(written[[i]], targets[[i]]))) {
             for (j in seq_len(i - 1L)) {
-                if (had[[j]]) file.copy(old[[j]], targets[[j]], overwrite = TRUE) else unlink(targets[[j]])
+                if (had[[j]]) file.copy(old[[j]], targets[[j]], overwrite = TRUE) else unlink(path.expand(as.character(targets[[j]])), expand = FALSE)
             }
             failed(basename(targets[[i]]), "the file cannot be replaced")
         }
@@ -2352,7 +2352,7 @@ integrationSaveConfirmed <- function(samples, match, dir) {
     if (is.null(match) && file.exists(stale) &&
         !suppressWarnings(file.rename(stale, file.path(dir, "integration_sample_match_earlier.tsv")))) {
         for (j in seq_along(targets)) {
-            if (had[[j]]) file.copy(old[[j]], targets[[j]], overwrite = TRUE) else unlink(targets[[j]])
+            if (had[[j]]) file.copy(old[[j]], targets[[j]], overwrite = TRUE) else unlink(path.expand(as.character(targets[[j]])), expand = FALSE)
         }
         failed(basename(stale), "the earlier file cannot be set aside")
     }

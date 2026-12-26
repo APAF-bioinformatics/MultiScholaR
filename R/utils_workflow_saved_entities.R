@@ -944,9 +944,9 @@ endWorkflowTableAction <- function(store, action, force = FALSE) {
     if (action$scopes != 0L) cli::cli_abort("table action still owns leases", class = "saved_entity_scope")
     if (!is.null(action$connection)) DBI::dbDisconnect(action$connection, shutdown = TRUE)
     action$connection <- NULL
-    if (!is.null(action$spill)) unlink(action$spill, recursive = TRUE)
+    if (!is.null(action$spill)) unlink(path.expand(action$spill), recursive = TRUE, expand = FALSE)
     action$spill <- NULL
-    if (!is.null(action$batch_directory)) unlink(action$batch_directory, recursive = TRUE)
+    if (!is.null(action$batch_directory)) unlink(path.expand(action$batch_directory), recursive = TRUE, expand = FALSE)
     action$batch_directory <- NULL
     receipts <- as.list(action$validated, all.names = TRUE)
     paths <- vapply(receipts, function(receipt) receipt$file$path, character(1))
@@ -1106,7 +1106,7 @@ discardRedundantWorkflowStage <- function(store, staging, record) {
             record$payload$bytes)) {
         cli::cli_abort("refusing unsafe staging cleanup", class = "saved_entity_path")
     }
-    if (unlink(target, recursive = TRUE) != 0L || dir.exists(target)) {
+    if (unlink(path.expand(target), recursive = TRUE, expand = FALSE) != 0L || dir.exists(target)) {
         cli::cli_abort("redundant staging cleanup failed", class = "saved_entity_write")
     }
     invisible(TRUE)
@@ -1582,7 +1582,7 @@ newWorkflowProgressObserver <- function(directory, current_state, interval = 3) 
         encoded <- jsonlite::toJSON(value, auto_unbox = TRUE, null = "null", digits = NA)
         if (nchar(encoded, type = "bytes") > 8192L) cli::cli_abort("progress receipt exceeds limit")
         temporary <- tempfile(".progress-", tmpdir = directory)
-        on.exit(unlink(temporary), add = TRUE)
+        on.exit(unlink(path.expand(temporary), expand = FALSE), add = TRUE)
         writeLines(encoded, temporary)
         if (!file.rename(temporary, file.path(directory, "gui-progress-latest.json")))
             cli::cli_abort("cannot publish progress receipt", class = "saved_entity_write")

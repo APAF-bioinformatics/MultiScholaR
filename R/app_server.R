@@ -449,8 +449,8 @@ setupProbeFolder <- function(folder, check) {
   probe <- file.path(folder, ".multischolar-check")
   suppressWarnings(dir.create(probe))
   if (!dir.exists(probe)) return(NA)
-  on.exit(unlink(probe, recursive = TRUE, force = TRUE))
-  unlink(file.path(probe, c("a", "b", "lock")))
+  on.exit(unlink(path.expand(as.character(probe)), recursive = TRUE, force = TRUE, expand = FALSE))
+  unlink(path.expand(as.character(file.path(probe, c("a", "b", "lock")))), expand = FALSE)
   check(probe)
 }
 

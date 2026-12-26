@@ -28,7 +28,7 @@ runDIANativeTarR <- function(arguments, log_path, output_path = NULL) {
         # KIT-131: in a worker, not under its request-owned temporary folder (`workflowShortScratchRoot`).
         staging <- tempfile("archive-stage-", tmpdir = workflowShortScratchRoot())
         if (!dir.create(staging, mode = "0700")) cli::cli_abort("cannot stage the native archive", class = "saved_entity_write")
-        on.exit(unlink(staging, recursive = TRUE), add = TRUE)
+        on.exit(unlink(path.expand(as.character(staging)), recursive = TRUE, expand = FALSE), add = TRUE)
         members <- character()
         for (i in seq_along(directories)) for (member in read_members(lists[[i]])) {
             source <- file.path(directories[[i]], member)
@@ -1038,7 +1038,7 @@ bindDIASessionOwnerType <- function(manager, format, workflow_type, workflow_dat
     workflow_data$state_manager <- attachDIAStateSession(bound, session, workflow_data, omic_type = bound$.context$omic_type)
     carryReferenceMappingToBoundOwner(manager, workflow_data$state_manager)
     closeDIAStateAdapter(manager)
-    unlink(placeholder_root, recursive = TRUE)
+    unlink(path.expand(placeholder_root), recursive = TRUE, expand = FALSE)
     invisible(workflow_data$state_manager)
 }
 
@@ -1665,7 +1665,7 @@ ingestWorkflowOmicsLegacySession <- function(value, workflow_data, source_dir, o
     adopted <- FALSE
     on.exit(if (!adopted) {
         closeDIAStateAdapter(manager)
-        unlink(state_root, recursive = TRUE)
+        unlink(path.expand(state_root), recursive = TRUE, expand = FALSE)
     }, add = TRUE)
     manager$.context$sql_rollup <- TRUE
     manager$.context$session_format <- "native_v1"
@@ -2040,7 +2040,7 @@ refreshDIANativeSummaryArchive <- function(workflow, source_dir) {
 #' @noRd
 exportDIAS4Compatibility <- function(manager, path, state_name = NULL) {
     temporary <- tempfile(".s4-compatibility-", tmpdir = dirname(path))
-    on.exit(unlink(temporary), add = TRUE)
+    on.exit(unlink(path.expand(temporary), expand = FALSE), add = TRUE)
     withDIAStateScope(manager, function() {
         object <- manager$getState(state_name)
         if (!isS4(object)) cli::cli_abort("there is no protein table to export yet")
@@ -2213,7 +2213,7 @@ diaNativeFormulaOnlyChange <- function(archived, target, settings = NULL, timed 
     held <- character()
     if (length(settings)) {
         written <- tempfile(fileext = ".ini")
-        on.exit(unlink(written), add = TRUE)
+        on.exit(unlink(path.expand(as.character(written)), expand = FALSE), add = TRUE)
         ini::write.ini(settings, written)
         held <- entries(written)
     }
@@ -2335,7 +2335,7 @@ diaNativeKeptFilesText <- function(kept, source_dir, left_out = NULL, project_on
 #' @return NULL invisibly.
 #' @noRd
 discardDIANativeGuiFiles <- function(created) {
-    for (target in created) if (file.exists(target)) unlink(target)
+    for (target in created) if (file.exists(target)) unlink(path.expand(target), expand = FALSE)
     invisible(NULL)
 }
 
@@ -2360,7 +2360,7 @@ removeDIAReplacedSessionFolder <- function(root, keep, paths) {
         !grepl("^[.]dia-(native|native-import|gui-adoption)-", basename(root))) {
         return(invisible(FALSE))
     }
-    unlink(root, recursive = TRUE)
+    unlink(path.expand(root), recursive = TRUE, expand = FALSE)
     invisible(!dir.exists(root))
 }
 
@@ -2558,7 +2558,7 @@ copyDIANativeSessionArtifact <- function(source_dir, destination) {
     root <- normalizePath(dirname(destination), winslash = "/", mustWork = TRUE)
     temporary <- tempfile(".native-copy-", tmpdir = root)
     log_path <- tempfile(".native-copy-log-", tmpdir = root)
-    on.exit(unlink(c(temporary, log_path)), add = TRUE)
+    on.exit(unlink(path.expand(c(temporary, log_path)), expand = FALSE), add = TRUE)
     expected <- artifact$description
     if (file.exists(destination) && identical(describeDIANativeFile(destination, log_path), expected)) {
         return(destination)

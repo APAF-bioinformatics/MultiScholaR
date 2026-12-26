@@ -134,7 +134,7 @@ inspectPdTmtChannels <- function(path) {
   files <- path
   if (tolower(tools::file_ext(path)) == "zip") {
     directory <- tempfile("tmt-look-")
-    on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE), add = TRUE)
     utils::unzip(path, exdir = directory)
     files <- selectPdZipMembers(list.files(directory, recursive = TRUE, full.names = TRUE))
   }
@@ -474,7 +474,7 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
     temp_dir <- tempfile()
     dir.create(temp_dir)
     # KIT-302: a refusal after the unzip (mixed, incomplete, ambiguous, unused options) leaves no folder behind.
-    on.exit(unlink(temp_dir, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(temp_dir)), recursive = TRUE, expand = FALSE), add = TRUE)
     message(sprintf("   Temp directory: %s", temp_dir))
     
     unzip(filepath, exdir = temp_dir)
@@ -556,7 +556,7 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL, unread_
            e$message, call. = FALSE)
     })
     
-    unlink(temp_dir, recursive = TRUE)
+    unlink(path.expand(as.character(temp_dir)), recursive = TRUE, expand = FALSE)
     
     final_data <- all_data
     
@@ -688,7 +688,7 @@ openPdPsmSession <- function() {
     list(connection = connection, close = function() {
         if (!closed) {
             DBI::dbDisconnect(connection, shutdown = TRUE)
-            unlink(spill, recursive = TRUE)
+            unlink(path.expand(as.character(spill)), recursive = TRUE, expand = FALSE)
         }
         closed <<- TRUE
         invisible(NULL)
@@ -700,7 +700,7 @@ openPdPsmSession <- function() {
 pdPsmReadCsvSql <- function(connection, path) {
     first <- readLines(path, n = 1L, warn = FALSE)
     delim <- if (grepl("\t", first, fixed = TRUE)) "\t" else ","
-    paste0("read_csv(", DBI::dbQuoteString(connection, path), ", delim = ", DBI::dbQuoteString(connection, delim),
+    paste0("read_csv(", DBI::dbQuoteString(connection, duckDbLiteralPath(path)), ", delim = ", DBI::dbQuoteString(connection, delim),
         ", quote = '\"', header = true, all_varchar = true)")
 }
 

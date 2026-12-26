@@ -422,7 +422,7 @@ mapStrainToReference <- function(strain_fasta, reference, coverage = 80, evalue 
     # Audit K167-I02: a new, uniquely named folder inside `scratch`; only that folder is removed, never the caller's.
     folder <- tempfile("reference-mapping-", tmpdir = scratch %||% tempdir())
     dir.create(file.path(folder, "tmp"), recursive = TRUE, showWarnings = FALSE)
-    on.exit(unlink(folder, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(folder), recursive = TRUE, expand = FALSE), add = TRUE)
     strain_ids <- sprintf("s%07d", seq_len(nrow(strain$entities)))
     reference_ids <- sprintf("r%07d", seq_len(nrow(proteome)))
     writeLines(paste0(">", strain_ids, "\n", strain$entities$sequence), file.path(folder, "strain.fasta"))

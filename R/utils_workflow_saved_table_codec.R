@@ -393,7 +393,7 @@ abortWorkflowTableWriter <- function(writer) {
     writer$closed <- TRUE
     writer$progress <- NULL
     # Native abort owns its private temporary; a final destination may belong to another writer.
-    if (owned_destination) unlink(writer$path)
+    if (owned_destination) unlink(path.expand(writer$path), expand = FALSE)
     invisible(NULL)
 }
 
@@ -1188,7 +1188,7 @@ readSavedWorkflowTable <- function(store, reference, columns, keys = NULL,
         if (is.null(keys)) {
             sql <- paste0("SELECT ", order_column, " AS ", source_order_alias, ", ", select_sql,
                 " FROM read_parquet(?) WHERE ", order_column, " >= ? AND ", order_column, " <= ?")
-            parameters <- list(path, as.double(offset) + 1, as.double(offset) + limit)
+            parameters <- list(duckDbLiteralPath(path), as.double(offset) + 1, as.double(offset) + limit)
             collected <- DBI::dbGetQuery(connection, sql, params = parameters)
             if (is.unsorted(collected[[source_order_alias]]))
                 collected <- collected[order(collected[[source_order_alias]]), , drop = FALSE]
@@ -1202,7 +1202,7 @@ readSavedWorkflowTable <- function(store, reference, columns, keys = NULL,
                 " = requested.requested_key ORDER BY requested.ord")
             parameters <- unlist(lapply(seq_along(keys), \(index)
                 list(as.integer(index), keys[[index]])), recursive = FALSE)
-            parameters[[length(parameters) + 1L]] <- path
+            parameters[[length(parameters) + 1L]] <- duckDbLiteralPath(path)
             collected <- DBI::dbGetQuery(connection, sql, params = parameters)
             requested_keys <- keys
         }
@@ -1404,7 +1404,7 @@ readSavedWorkflowDiaHeatmapTable <- function(store, reference, columns, top_n,
         as.character(DBI::dbQuoteIdentifier(connection, "logFC")),
         ") DESC NULLS LAST, ", order_column, " ASC LIMIT ?")
     collected <- DBI::dbGetQuery(connection, sql,
-        params = list(scope$path, as.integer(top_n)))
+        params = list(duckDbLiteralPath(scope$path), as.integer(top_n)))
     source_order <- collected$.source_order
     data <- restoreSavedWorkflowTable(collected, metadata, columns)
     source_row_names <- workflowTableSourceRowNames(collected, metadata, source_order)
@@ -2505,7 +2505,7 @@ saveWorkflowTableSelection <- function(scope, rows, columns, metadata, request_i
         DBI::dbExecute(con, "SET threads = 8")
         DBI::dbExecute(con, "SET memory_limit = '12GiB'")
         DBI::dbExecute(con, "SET max_temp_directory_size = '0B'")
-        quote_path <- \(path) as.character(DBI::dbQuoteString(con, path))
+        quote_path <- \(path) as.character(DBI::dbQuoteString(con, duckDbLiteralPath(path)))
         query <- paste0('SELECT CAST(m."logical_ordinal" AS DOUBLE) AS "logical_ordinal", ',
             'CAST(p."source_ordinal" AS DOUBLE) AS "source_ordinal", ',
             'CAST(m."logical_ordinal" AS INTEGER) AS ".multischolar_order" ',
@@ -3016,7 +3016,7 @@ readWorkflowSelectedOrdinals <- function(store, reference, columns, ordinals, sc
     query <- paste0('SELECT ".multischolar_order" AS ".source_order", ',
         paste(q(physical), collapse = ", "), ' FROM read_parquet(?) WHERE ".multischolar_order" IN (',
         paste(rep("?", length(selected)), collapse = ","), ")")
-    data <- DBI::dbGetQuery(scope$connection, query, params = c(list(scope$path), as.list(selected)))
+    data <- DBI::dbGetQuery(scope$connection, query, params = c(list(duckDbLiteralPath(scope$path)), as.list(selected)))
     at <- match(ordinals, data$.source_order)
     if (anyNA(at) || anyDuplicated(data$.source_order))
         cli::cli_abort("ordinal projection differs from source", class = "saved_entity_corrupt")
@@ -3109,3 +3109,10 @@ workflowQueryWriteLookup <- function(con, name, value, temporary = TRUE) {
             table[((chunk - 1L) * 10000L + 1L):min(nrow(table), chunk * 10000L), , drop = FALSE])
     invisible(TRUE)
 }
+
+#' A file's path as DuckDB must be given it to read exactly that file. DuckDB reads `*`, `?` and `[ ]` in a path it
+#' reads as wildcards (`read_parquet`, `read_csv`), so a project folder "Study [1]" read the files of "Study 1". Each such
+#' character is written as a one-character class. A path DuckDB writes (`COPY ... TO`) is taken as written.
+#' @param path The file.
+#' @noRd
+duckDbLiteralPath <- function(path) gsub("([*?[])", "[\\1]", path)

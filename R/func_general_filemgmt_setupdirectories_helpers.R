@@ -276,9 +276,9 @@ handleSetupDirectoriesExistingDirs <- function(
 
         if (tolower(substr(response_overwrite, 1, 1)) == "y") {
             logger::log_info(sprintf("Overwriting existing directories for '%s' as requested.", omic_label_dirname))
-            if (dir.exists(results_path)) unlink(results_path, recursive = TRUE, force = TRUE)
-            if (dir.exists(results_summary_path)) unlink(results_summary_path, recursive = TRUE, force = TRUE)
-            if (dir.exists(scripts_path)) unlink(scripts_path, recursive = TRUE, force = TRUE)
+            if (dir.exists(results_path)) unlink(path.expand(results_path), recursive = TRUE, force = TRUE, expand = FALSE)
+            if (dir.exists(results_summary_path)) unlink(path.expand(results_summary_path), recursive = TRUE, force = TRUE, expand = FALSE)
+            if (dir.exists(scripts_path)) unlink(path.expand(scripts_path), recursive = TRUE, force = TRUE, expand = FALSE)
         } else {
             response_reuse <- readline(prompt = sprintf("Use existing directory structure for '%s' this session? (y/n): ", omic_label_dirname))
             if (tolower(substr(response_reuse, 1, 1)) == "y") {
@@ -291,9 +291,9 @@ handleSetupDirectoriesExistingDirs <- function(
         }
     } else if (force && existing_dirs_found) {
         logger::log_info(sprintf("Force=TRUE: Overwriting existing directories for '%s' if they exist.", omic_label_dirname))
-        if (dir.exists(results_path)) unlink(results_path, recursive = TRUE, force = TRUE)
-        if (dir.exists(results_summary_path)) unlink(results_summary_path, recursive = TRUE, force = TRUE)
-        if (dir.exists(scripts_path)) unlink(scripts_path, recursive = TRUE, force = TRUE)
+        if (dir.exists(results_path)) unlink(path.expand(results_path), recursive = TRUE, force = TRUE, expand = FALSE)
+        if (dir.exists(results_summary_path)) unlink(path.expand(results_summary_path), recursive = TRUE, force = TRUE, expand = FALSE)
+        if (dir.exists(scripts_path)) unlink(path.expand(scripts_path), recursive = TRUE, force = TRUE, expand = FALSE)
     }
 
     list(
