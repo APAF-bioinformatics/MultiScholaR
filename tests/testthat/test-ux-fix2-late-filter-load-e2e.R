@@ -1,8 +1,8 @@
 library(testthat)
 
 # The app: a proteomics session is loaded in a reopened project, the differential analysis run and the summary written,
-# and the Q-value filter is then applied late. The page says which steps to run again, the Summary shows no report link
-# and no copy status, Undo goes back to the imported table, and the same steps run again give the same tables.
+# and the Q-value filter is pressed again. The press is refused and changes nothing; Undo goes back to the imported table,
+# the Summary then shows no report link and no copy status, and the same steps run again give the same tables.
 
 .uxlf_journey <- function(lane_id) {
   skip_if_no_e2e_browser()
@@ -28,6 +28,22 @@ library(testthat)
   shown <- function(driver) driver$get_js(sprintf(paste("({ready: String(window.Shiny.shinyapp.$values[%s]),",
     "status: (document.getElementById(%s) || {textContent: ''}).textContent.trim()})"), summary_id("report_ready"),
     summary_id("copy_status")))
+  # The states of the open analysis. A state that was passed before stays in the history, so a step is waited on by the
+  # whole history, not by one state being in it.
+  history <- function(driver) setdiff(e2e_digest_r6_state_history(e2e_state_digest(driver, timeout = 240000L),
+    "proteomics"), "initial")
+  wait_history <- function(driver, expected, what) {
+    until <- Sys.time() + 600
+    while (!identical(history(driver), expected) && Sys.time() < until) Sys.sleep(3)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    said <- driver$get_js(paste("Array.from(document.querySelectorAll('.shiny-notification, .modal-content')).map(",
+      "function(e){return e.innerText;}).join(' | ')"))
+    message(sprintf("%s %s: history=%s | steps=%s | page=%s", case_id, what, paste(history(driver), collapse = ","),
+      paste(names(e2e_state_digest(driver)$step_status_per_omic$proteomics),
+        unlist(e2e_state_digest(driver)$step_status_per_omic$proteomics), sep = ":", collapse = ","),
+      substr(as.character(said), 1L, 1500L)))
+    expect_identical(history(driver), expected, info = what)
+  }
   marks <- function(driver, expected) {
     for (step in names(expected)) e2e_wait_for_step_status(driver, "proteomics", step, expected[[step]], timeout = 120000L)
   }
@@ -111,40 +127,41 @@ library(testthat)
       "'.shiny-notification-content-text').forEach(function(e){var t=e.innerText.trim();",
       " if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
       "{childList:true,subtree:true,characterData:true}); true"))
+    was <- history(second)
+    message(sprintf("%s before the second press: history=%s", case_id, paste(was, collapse = ",")))
+    # The loaded analysis has been filtered: a second press is refused, says how to redo it, and changes nothing.
     e2e_click_input_id(second, qc("peptide_qc-qvalue_filter-apply_qvalue_filter"), timeout = 240000L)
-    e2e_wait_for_r6_state(second, "proteomics", "qvalue_filtered", timeout = 600000L)
     e2e_wait_for_idle(second, timeout = 600000L)
-    later <- c(quality_control = "pending", normalization = "disabled", differential_expression = "disabled",
-      session_summary = "disabled")
-    marks(second, later)
-    # which steps are to run again, said where the filter was pressed and before the user goes on
-    page <- as.character(second$get_js(sprintf("(document.getElementById(%s) || {textContent: ''}).textContent",
-      jsonlite::toJSON(qc("peptide_qc-qvalue_filter-qvalue_results"), auto_unbox = TRUE))))
+    Sys.sleep(2)
     notes <- as.character(second$get_js("window.__seen.join(' | ')"))
-    message(sprintf("%s says: %s || %s", case_id, page, notes))
-    expect_match(page, "Apply these steps again: ", fixed = TRUE)
-    expect_match(notes, "again: the earlier results no longer match your table.", fixed = TRUE)
-    after <- shown(second)
-    message(sprintf("%s after the late filter: ready=%s status=[%s]", case_id, after$ready, after$status))
-    expect_false(identical(tolower(after$ready), "true"))
-    expect_identical(after$status, "")
+    message(sprintf("%s the second press says: %s", case_id, notes))
+    expect_match(notes, "Q-value Filter is already done", ignore.case = TRUE)
+    expect_match(notes, "then apply it and the later steps again.", fixed = TRUE)
+    expect_identical(history(second), was)
+    expect_identical(shown(second), before)
 
     e2e_click_input_id(second, qc("peptide_qc-qvalue_filter-revert_qvalue"), timeout = 240000L)
     Sys.sleep(3)
+    asked <- second$get_js("(document.querySelector('.modal-body') || {textContent: ''}).textContent.trim()")
+    message(sprintf("%s Undo asks: %s", case_id, asked))
     second$get_js(paste0("(function(){var b=document.querySelector('[id$=\"revert_qvalue_confirm\"]');",
       " if (b) b.click(); return !!b;})()"))
-    e2e_wait_for_r6_state(second, "proteomics", "raw_data_s4", timeout = 600000L)
-    e2e_wait_for_idle(second, timeout = 600000L)
-    marks(second, later)
-    undone <- shown(second)
-    expect_false(identical(tolower(undone$ready), "true"))
-    expect_identical(undone$status, "")
-    said <- as.character(second$get_js(
-      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' | ')"))
-    message(sprintf("%s after Undo: %s", case_id, substr(said, 1L, 600L)))
+    wait_history(second, "raw_data_s4", "after Undo")
+    marks(second, c(quality_control = "pending", normalization = "disabled", differential_expression = "disabled",
+      session_summary = "disabled"))
+    said <- as.character(second$get_js("window.__seen.join(' | ')"))
+    message(sprintf("%s after Undo: %s", case_id, said))
     started <- Sys.time()
     analyse(second)
     run_da(second)
+    # the Summary, opened again: no report link and no copy status of the analysis that was undone
+    e2e_switch_workflow_tab(second, "proteomics", "session_summary")
+    e2e_wait_for_idle(second, timeout = 600000L)
+    Sys.sleep(3)
+    left <- shown(second)
+    message(sprintf("%s the Summary after Undo and the rerun: ready=%s status=[%s]", case_id, left$ready, left$status))
+    expect_false(identical(tolower(left$ready), "true"))
+    expect_identical(left$status, "")
     again <- results()
     expect_true(all(again$at >= started - 1))
     expect_identical(again$md5, loaded_values$md5)
@@ -152,5 +169,5 @@ library(testthat)
   })
 }
 
-test_that("E2E-LATE DIA: a Q-value filter applied late after a session load", { .uxlf_journey("prot_dia") })
-test_that("E2E-LATE DIA with limpa: a Q-value filter applied late after a session load", { .uxlf_journey("prot_dia_limpa") })
+test_that("E2E-LATE DIA: a Q-value filter pressed again and undone after a session load", { .uxlf_journey("prot_dia") })
+test_that("E2E-LATE DIA with limpa: a Q-value filter pressed again and undone after a session load", { .uxlf_journey("prot_dia_limpa") })
