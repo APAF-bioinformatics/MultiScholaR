@@ -550,22 +550,21 @@ workflowParentState <- function(manager, state, record) {
     names(earlier)[[which.max(xtfrm(earlier))]]
 }
 
-#' The state a Reset brought back: the one, no later than the Reset, that holds the same data (the first in the history).
+#' The state a Reset brought back: the run's start, which holds the same data as the Reset. A normalisation state is never
+#' a start; of the others, no later than the Reset, the one committed last (quality control ends on the same data twice).
 #' @noRd
 workflowResetSource <- function(manager, reset) {
     snapshot <- manager$.context$snapshot
     data <- workflowLineRecord(manager, reset)$data
     if (is.null(data)) return(NULL)
-    history <- as.character(unlist(snapshot$state_history))
-    names <- setdiff(names(snapshot$states), c(reset, "initial"))
+    normalised <- unlist(lapply(omicsDeclarationBindings(), omicNormStates), use.names = FALSE)
+    names <- setdiff(names(snapshot$states), c(reset, "initial", normalised))
     names <- names[!grepl("_reset$", names)]
-    names <- names[order(match(names, history))]
+    at <- vapply(names, function(name) workflowStateCommittedAt(snapshot, name), character(1))
     until <- workflowStateCommittedAt(snapshot, reset)
-    for (name in names) {
-        at <- workflowStateCommittedAt(snapshot, name)
-        if (!is.na(at) && !is.na(until) && at > until) next
-        if (identical(workflowLineRecord(manager, name)$data, data)) return(name)
-    }
+    kept <- if (is.na(until)) seq_along(names) else which(is.na(at) | at <= until)
+    names <- names[kept][order(at[kept], decreasing = TRUE, method = "radix")]
+    for (name in names) if (identical(workflowLineRecord(manager, name)$data, data)) return(name)
     NULL
 }
 

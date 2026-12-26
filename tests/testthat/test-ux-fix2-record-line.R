@@ -66,7 +66,8 @@ lineRun <- function(project, settings) {
             parameters <- (if (lipid) lipidDeclarationsRuvParameters else metabDeclarationsRuvParameters)()
             parameters$manual_k <- settings$k
             # A declared design, as the RUV panel sends it: its run records what the diagnostics "after" part reads.
-            if (settings$declared) parameters <- c(parameters, list(ruv_design = "groups_all_features"))
+            if (settings$declared) parameters <- list(ruv_design = "groups_all_features", ruv_grouping_variable = "group",
+                ruv_k = settings$k, ruv_k_rule = "user", ruv_k_seed = 1L)
             step("Ruv", parameters, config, hydrate = FALSE)
         }
         if (settings$correlation) {
