@@ -157,6 +157,8 @@
     got$status <- tryCatch(e2e_digest_step_status(e2e_state_digest(driver), "proteomics", "differential_expression"),
       error = conditionMessage)
     note("analysis step after the load", got$status)
+    got$da_status <- text_of(da("da_status"))
+    note("analysis status after the load", got$da_status)
     got$page <- page_list()
     note("design page list", got$page)
     since <- Sys.time()
@@ -187,12 +189,18 @@
   wanted <- .uxr_pairs(change)
   if (identical(route, "analysed")) {
     expect_match(got$said, "not opened", fixed = TRUE)
-    expect_match(got$said, "comparisons on the Design page", fixed = TRUE)
+    expect_match(got$said, "Nothing was changed, and the analysis can go on with the comparisons on the Design page.",
+      fixed = TRUE)
+    expect_false(grepl("Quality Control", got$said, fixed = TRUE), info = got$said)
   } else {
     expect_match(got$said, "Next: press 'Run DA Analysis'", fixed = TRUE)
     kept <- "The comparisons saved since the export are kept."
     if (identical(.uxr_pairs(session_list), wanted)) expect_false(grepl(kept, got$said, fixed = TRUE)) else
       expect_match(got$said, kept, fixed = TRUE)
+    # results are shown as complete only beside the comparisons they were made with
+    tested <- function(x) if (length(x)) .uxr_pairs(x) else "KO-WT"
+    shown <- grepl("Analysis Complete", got$da_status, fixed = TRUE)
+    expect_identical(shown, route == "copied" && identical(tested(session_list), tested(change)), info = got$da_status)
   }
   expect_identical(.uxr_pairs(got$page), wanted, info = got$page)
   # without any, every pair of groups is compared: KO-WT for two groups

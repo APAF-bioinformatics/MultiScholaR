@@ -1376,6 +1376,14 @@ adoptDIAGUIReferenceOwner <- function(manager, workflow_data, session) {
     manager
 }
 
+#' TRUE when the open window has exported a session into this project.
+#' @noRd
+isDIAWindowOfProject <- function(manager, sourceDir) {
+    latest <- if (isDIANativeSession(manager)) manager$.context$owned_export$latest_path
+    !is.null(latest) && identical(normalizePath(dirname(latest), winslash = "/", mustWork = FALSE),
+        normalizePath(sourceDir, winslash = "/", mustWork = FALSE))
+}
+
 #' Attach an externally validated native session only after its DA view is valid.
 #' @param imported Result from openDIANativeSession.
 #' @param workflow_data Existing GUI bus, left untouched on validation failure.
@@ -1423,7 +1431,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     head <- readWorkflowHeadDesignForKeyCheck(manager)
     if (!is.null(head)) noteOmicsDesignReplicateKeyCollisionOnOpen(head$design, head$group_id, head$technical_replicate_id, head$run)
     if (!is.null(experiment_paths)) {
-        assertDIASessionDesignCurrent(view, experiment_paths$source_dir)
+        assertDIASessionDesignCurrent(view, experiment_paths$source_dir,
+            openHere = isDIAWindowOfProject(workflow_data$state_manager, experiment_paths$source_dir))
         manager$.context$session_without_record <- is.null(view$project_inputs)
         stored <- resolveDIAStateValue(manager$.context, manager$.context$native_metadata_reference)
         files <- protRestoreSessionFiles(imported, stored, workflow_data$state_manager, experiment_paths, replace,

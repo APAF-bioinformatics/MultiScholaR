@@ -100,7 +100,7 @@ diaNativeLaterSessionText <- function(sourceDir, exported) {
 #' @param sourceDir The project's source directory.
 #' @return TRUE invisibly; a `saved_entity_conflict` otherwise.
 #' @noRd
-assertDIASessionDesignCurrent <- function(view, sourceDir) {
+assertDIASessionDesignCurrent <- function(view, sourceDir, openHere = FALSE) {
     if (length(sourceDir) != 1L) return(invisible(TRUE))
     designFile <- file.path(sourceDir, "design_matrix.tab")
     project <- if (file.exists(designFile)) diaNativeTextTable(designFile)
@@ -141,7 +141,9 @@ assertDIASessionDesignCurrent <- function(view, sourceDir) {
             !identical(recorded$project, normalizePath(sourceDir, winslash = "/", mustWork = FALSE))
         cli::cli_abort(paste0("The ", paste(changed, collapse = " and the "), " in this project ",
             if (elsewhere) "differs from the one the session was saved with (in another project folder)" else
-                "changed after the session was saved", ", so the session was not opened. ", diaNativeRefusalAdvice()),
+                "changed after the session was saved", ", so the session was not opened. ",
+            if (openHere && identical(changed, "list of comparisons")) paste("Nothing was changed, and the",
+                "analysis can go on with the comparisons on the Design page.") else diaNativeRefusalAdvice()),
             class = "saved_entity_conflict")
     }
     invisible(TRUE)

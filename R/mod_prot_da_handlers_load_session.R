@@ -51,6 +51,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           if (native_requested) {
             session_data <- if (is.null(selected_session))
               resolveDIANativeOwnedExport(workflow_data$state_manager, native_pointer) else NULL
+            own_export <- !is.null(session_data)
             if (is.null(session_data)) {
               archive <- if (is.null(selected_session)) readDIANativeLatestPath(native_pointer) else selected_session
               imported <- openDIANativeSession(archive, source_dir)
@@ -66,9 +67,17 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             owned_generation <- TRUE
           } else {
             session_data <- resolveDIAOwnedExport(workflow_data$state_manager, latest_session_file)
-            owned_generation <- !is.null(session_data)
+            own_export <- owned_generation <- !is.null(session_data)
             if (!owned_generation) session_data <- readSavedSessionFile(latest_session_file, paste("this file is not a saved",
               "MultiScholaR session. Choose a file whose name ends in .msdia.tar or .rds."))
+          }
+          # The window's own export: the comparisons last saved in the window stay in use, not the file's older list.
+          kept_comparisons <- FALSE
+          if (own_export) {
+            saved_since <- shiny::isolate(workflow_data$contrasts_tbl)
+            kept_comparisons <- !identical(diaNativeComparisons(saved_since$contrasts),
+              diaNativeComparisons(session_data$contrasts_tbl$contrasts))
+            if (kept_comparisons) session_data$contrasts_tbl <- saved_since
           }
           validateProtDaFilteredSession(session_data, source_dir = source_dir, manager = workflow_data$state_manager)
           adopted_legacy <- !owned_generation && ingestDIANativeLegacySession(session_data, workflow_data, session,
@@ -435,6 +444,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           session_data$r6_current_state_name,
           format(session_data$export_timestamp, "%Y-%m-%d %H:%M:%S")
         )
+        if (kept_comparisons) summary_msg <- paste(summary_msg, "The comparisons saved since the export are kept.",
+          sep = "\n\n")
 
         markSessionExported(workflow_data) # the loaded work is the file's
         shiny::showNotification(
