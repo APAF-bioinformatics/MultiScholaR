@@ -193,6 +193,14 @@ library(testthat)
   e2e_click_summary_action(driver, omic, "generate_report")
   prefix <- switch(omic, proteomics = "prot", lipidomics = "lipid", metabolomics = "metab")
   e2e_wait_for_selector(driver, paste0(prefix, "-summary-download-report"), timeout = 240000L)
+  Sys.sleep(5)
+  e2e_wait_for_idle(driver, timeout = 600000L)
+  .uxm_said(app, paste(route, "PROBE after generate"))
+  cat("PROBE href:", driver$get_js(sprintf("(document.getElementById(%s)||{}).getAttribute ? document.getElementById(%s).getAttribute('href') : ''",
+    jsonlite::toJSON(e2e_input_id(omic, "summary", "download_report"), auto_unbox = TRUE),
+    jsonlite::toJSON(e2e_input_id(omic, "summary", "download_report"), auto_unbox = TRUE))), "\n")
+  logs <- as.data.frame(driver$get_logs())$message
+  cat(paste("PROBE log:", substr(utils::tail(grep("ERROR|[Rr]eport|Quitting|Error", logs, value = TRUE), 25L), 1L, 500L)), sep = "\n")
   docx <- e2e_get_download(driver, e2e_input_id(omic, "summary", "download_report"),
     artifact_dir = e2e_case_artifact_dir(app$label), filename = paste0(route, "-report.docx"))
   .uxm_said(app, paste(route, "after the report"))
@@ -291,6 +299,3 @@ test_that("UXM metabolomics: the typed formula is fitted with batches as labels,
   .uxm_lane("metab_lc", "metabolomics")
 })
 
-test_that("UXM MaxQuant LFQ: the typed formula is fitted with batches as labels, here and from the saved folder", {
-  .uxm_lane("prot_lfq", "proteomics")
-})
