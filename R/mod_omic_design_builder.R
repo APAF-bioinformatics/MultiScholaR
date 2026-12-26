@@ -667,13 +667,11 @@ runOmicsDesignGuardedEdit <- function(state, adapter, action, operation, formula
     }, error = function(e) {
         if (inherits(e, c("shiny.silent.error", "validation")) || is.null(shiny::getDefaultReactiveDomain())) stop(e)
         logger::log_error(gsub("[{}]", "", paste0("Design page ", action, " failed: ", conditionMessage(e))))
-        no_data <- FALSE
-        adapter$scope(function() {
-            if (!is.null(before)) {
-                now <- held()
-                for (name in fields) if (!identical(now[[name]], before[[name]])) state[[name]](before[[name]])
-                no_data <<- is.null(before[["data_cln"]])
-            }
+        no_data <- adapter$scope(function() {
+            if (is.null(before)) return(FALSE)
+            now <- held()
+            for (name in fields) if (!identical(now[[name]], before[[name]])) state[[name]](before[[name]])
+            is.null(before[["data_cln"]])
         })
         if (isTRUE(formula$sent) && !is.null(typed)) shiny::updateTextInput(domain, "formula_string", value = typed)
         shiny::removeModal()
