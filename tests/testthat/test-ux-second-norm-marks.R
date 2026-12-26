@@ -185,8 +185,9 @@ test_that("a proteomics filter that gives the identical table leaves the finishe
     testthat::local_mocked_bindings(workflowDaResultStatus = function(manager) "current", .package = "MultiScholaR")
     fx <- protNormCoreOwner()
     workflow <- fx$workflow
+    source <- getWorkflowStateReference(workflow$state_manager, "protein_replicate_filtered")
     press <- function() suppressMessages(withWorkflowStateScope(workflow$state_manager, function()
-        completeProtNormCorrelationWorkflow(finalS4ForDe = "protein_replicate_filtered", workflowData = workflow,
+        completeProtNormCorrelationWorkflow(finalS4ForDe = source, workflowData = workflow,
             output = new.env(), normData = new.env(), skipped = TRUE, successNotification = "done", completionMessage = "done",
             messagePrefix = "Correlation", showNotificationFn = function(...) NULL, renderTextFn = function(x) x,
             messageFn = function(...) NULL)))
