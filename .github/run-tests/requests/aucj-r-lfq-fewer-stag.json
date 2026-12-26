@@ -1,0 +1,17 @@
+{
+  "requested_by": "Audit of the reopened export, 49ff03417; synthetic data",
+  "label": "aucj-r-lfq-fewer-stag",
+  "package_commit": "80ca979d8962072210397dab03423b0298e824c5",
+  "tests": [
+    "test-zzr-lfq-fewer.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
