@@ -1,0 +1,28 @@
+{
+ "requested_by": "Audit: lost comparison repair (report only)",
+ "label": "audit-race-b-head-1226",
+ "package_commit": "7681e1cbbfb0296bdab0904e7d21494223e5447c",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-race-restoredia.R",
+  "test-audit-race-restorelipid.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-audit-race-restoredia.R": 170,
+  "test-audit-race-restorelipid.R": 170
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
