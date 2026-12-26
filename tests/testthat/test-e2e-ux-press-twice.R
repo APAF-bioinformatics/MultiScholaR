@@ -27,10 +27,10 @@ test_that("UXP MaxQuant LFQ: a second press of Normalise, Skip or Export while t
     e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 60000L)
     e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = 120000L)
     # What the page does: every notice as it appears, and every press that reaches the server.
+    # A notice is read once its text is there; a rewritten notice (same id) counts again.
     driver$run_js(paste0("window.__said = []; window.__sent = [];",
-      "new MutationObserver(function(all) { all.forEach(function(r) { r.addedNodes.forEach(function(x) {",
-      "if (x.nodeType === 1 && String(x.id).indexOf('shiny-notification-') === 0) window.__said.push(x.innerText); }); }); })",
-      ".observe(document.body, {childList: true, subtree: true});",
+      "setInterval(function() { document.querySelectorAll('.shiny-notification-content-text').forEach(function(c) {",
+      "var x = c.firstChild; if (x && !x.__msr && c.innerText) { x.__msr = 1; window.__said.push(c.innerText); } }); }, 50);",
       "$(document).on('shiny:inputchanged', function(e) { if (/(run_normalization|skip_correlation_filter|export_filtered_session)$/",
       ".test(e.name)) window.__sent.push(e.name.replace(/.*-/, '')); }); true"))
     element <- function(input) sprintf("document.getElementById(%s)", jsonlite::toJSON(norm(input), auto_unbox = TRUE))
