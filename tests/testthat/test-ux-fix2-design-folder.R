@@ -38,11 +38,13 @@ for (type in c("DIA", "DIA_LIMPA", "LFQ", "TMT")) local({
     provider <- function() resolveDIAOwnedValue(reference())
     attr(provider, "dia_reference") <- reference
     args <- list(data_tbl = provider, config_list = shiny::reactive(workflow$config_list),
-      column_mapping = shiny::reactive(workflow$column_mapping), design_imported = signal)
+      column_mapping = shiny::reactive(workflow$column_mapping), design_imported = signal,
+      config = omicGuiConfig("proteomics"))
     testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL),
       removeNotification = function(...) invisible(NULL), removeModal = function(...) invisible(NULL), .package = "shiny")
 
-    shiny::testServer(mod_prot_design_builder_server, args = args, {
+    # The builder itself, as the proteomics wrapper calls it: the wrapper's own session holds none of its values.
+    shiny::testServer(mod_omic_design_builder_server, args = args, {
       suppressMessages(shiny::isolate({
         workflow$state_manager <- createDIASessionOwner(workflow, paths, session)
         session$flushReact()
@@ -319,8 +321,10 @@ test_that("a reloaded lipid or metabolite session takes the formula its own conf
   writeLines(c("[deAnalysisParameters]", "formula_string = ~ 0 + group"), file.path(project, "config.ini"))
   stampOmicsDaFormulaTime(file.path(project, "config.ini"))
   Sys.sleep(1.1)
-  saveRDS(list(current_s4_object = NULL, state_metadata = list(args = list(deAnalysisParameters =
-    list(formula_string = "~ 0 + group + batch"))), config_list = list(deAnalysisParameters =
+  # The saved table itself records another formula than the file's configuration does.
+  object <- lipidDeclarationsObject()
+  object@args$deAnalysisParameters$formula_string <- "~ 0 + group + batch"
+  saveRDS(list(current_s4_object = object, config_list = list(deAnalysisParameters =
     list(formula_string = "~ 0 + group")), export_timestamp = Sys.time()), file.path(project, "session.rds"))
   workflow <- omicsTestOwner(omic_type = "lipidomics", bind = FALSE)
   restored <- suppressMessages(loadWorkflowOmicsDaSession(omicsDeclarationBindings()$lipidomics, workflow,
