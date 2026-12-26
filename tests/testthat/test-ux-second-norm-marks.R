@@ -160,3 +160,25 @@ test_that("with the worker, the later steps are set back once the run has answer
     skip_if_not(workflowOwnerCapable())
     norm2Expect(norm2Journey(withr::local_tempdir(), managed = TRUE)$rows)
 })
+
+# Proteomics' correlation step marks Differential abundance as to do although it saves nothing new.
+test_that("a proteomics filter that gives the identical table leaves the finished step marks", {
+    fx <- protNormCoreOwner()
+    workflow <- fx$workflow
+    press <- function() suppressMessages(withWorkflowStateScope(workflow$state_manager, function()
+        completeProtNormCorrelationStep(workflow, skipped = TRUE, finalS4ForDe = "protein_replicate_filtered",
+            messageFn = function(...) NULL)))
+    press()
+    done <- list(quality_control = "complete", normalization = "complete", differential_expression = "complete",
+        enrichment_analysis = "complete", session_summary = "complete")
+    workflow$tab_status <- done
+    shiny::testServer(function(input, output, session) {
+        installNormReplacedWatch(input, workflow, "proteomics")
+        shiny::observeEvent(input$skip_correlation_filter, press())
+    }, {
+        session$setInputs(skip_correlation_filter = 1L)
+        session$flushReact()
+    })
+    expect_identical(workflow$tab_status[names(done)], done)
+    expect_null(workflow$analysis_undone)
+})
