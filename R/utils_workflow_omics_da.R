@@ -221,6 +221,44 @@ omicsSameDesignFile <- function(existing, staged) {
     isTRUE(tryCatch(identical(read(existing), read(staged)), error = function(error) FALSE, warning = function(warning) FALSE))
 }
 
+#' The comparisons saved in a project, read before a session load moves a file: `character()` for a saved design
+#' without comparisons, NULL for a folder that holds neither.
+#' @noRd
+omicsProjectComparisons <- function(source_dir) {
+    if (!length(source_dir)) return(NULL)
+    file <- file.path(source_dir, "contrast_strings.tab")
+    if (file.exists(file)) return(diaNativeComparisons(gsub('"', "", readLines(file, warn = FALSE))))
+    if (file.exists(file.path(source_dir, "design_matrix.tab"))) character()
+}
+
+#' What a session load says about the comparisons where the session's are not the project's (DRAFT wording for the
+#' owner); NULL where they are the same, where neither has one, or where the project holds no saved design.
+#' @param project `omicsProjectComparisons()`.
+#' @param contrasts The session's `contrasts_tbl$contrasts`.
+#' @return `list(ask, done)`: the sentence of the question before the load, and `function(aside)` giving the sentences of
+#'   the message after it. `aside` is the folder the load moved replaced files into, or NULL.
+#' @noRd
+omicsSessionComparisonsText <- function(project, contrasts) {
+    if (is.null(project)) return(NULL)
+    held <- diaNativeComparisons(contrasts)
+    if (identical(project, held)) return(NULL)
+    text <- if (!length(held)) {
+        c("The session holds no comparisons, but this project has comparisons saved.", "The session holds no comparisons.")
+    } else if (!length(project)) {
+        c("No comparison is saved in this project. Loading it brings in the session's comparisons.",
+            "No comparison was saved in this project before; the session's comparisons are now in use.")
+    } else {
+        c(paste("The session holds other comparisons than the ones saved in this project. Loading it puts the",
+            "session's comparisons in their place."), "The session's comparisons are now in use.")
+    }
+    list(ask = text[[1L]], done = function(aside) {
+        kept <- if (length(aside)) file.path(aside, "source")
+        moved <- length(kept) && file.exists(file.path(kept, "contrast_strings.tab"))
+        c(text[[2L]], if (moved) sprintf("The project's earlier contrast_strings.tab was moved to %s.", kept) else
+            if (!length(held)) "The comparisons saved in this project are left as they are.")
+    })
+}
+
 #' The DA tab's session load (lipid's mod_lipid_da_session_helpers.R:1-690 and metab's mod_metab_da_observer_helpers.R
 #' :446-639, :760-930 at 2269a45f): the session file in the experiment's source directory (else its export directory),
 #' the owner's own export reopened or the file read, the assay check (the configuration's rule and text), a legacy session
@@ -292,6 +330,8 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         owned <- isTRUE(session_data$owned_generation)
         files <- character()
         staged <- character()
+        comparisons <- omicsSessionComparisonsText(omicsProjectComparisons(source_dir),
+            if (is.data.frame(session_data$contrasts_tbl)) session_data$contrasts_tbl$contrasts)
         if (!owned) {
             staged <- stageOmicsRdsDesignFiles(checkOmicsRdsSession(session_data, binding, texts))
             # The file records no project identity: it is this project's own analysis only when it lies in this project's
@@ -330,7 +370,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
                         "newer than the data saved %s or differ from it. Loading it moves those files into a folder named",
                         "replaced_by_session_load in %s. Work that was not exported is lost."), when, source_dir) else
                         if (unsaved) sprintf(paste("This project holds results or work that are not part of the data saved",
-                        "%s. Loading it replaces them, and work that was not exported is lost."), when), "Load it?"),
+                        "%s. Loading it replaces them, and work that was not exported is lost."), when), comparisons$ask, "Load it?"),
                         collapse = " ")))
                 }
             }
@@ -419,8 +459,8 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
         manager <- workflow_data$state_manager
         if (inherits(manager, "DIAStateAdapter")) manager$.context$trx_saved_generation <- manager$.context$head$entity_id
         out$message <- paste(c(omicsSessionLoadedText(binding$omic_type, session_data$export_timestamp),
-            if (!is.null(aside)) sprintf("Files that are not part of this data were moved aside into %s.", aside$folder)),
-            collapse = " ")
+            if (!is.null(aside)) sprintf("Files that are not part of this data were moved aside into %s.", aside$folder),
+            if (!is.null(comparisons)) comparisons$done(aside$folder)), collapse = " ")
         out
     }, error = function(error) {
         if (identical(workflow_data$state_manager, replaced)) {
