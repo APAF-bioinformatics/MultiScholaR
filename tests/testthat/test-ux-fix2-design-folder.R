@@ -324,11 +324,13 @@ test_that("a reloaded lipid or metabolite session takes the formula its own conf
   # The saved table itself records another formula than the file's configuration does.
   object <- lipidDeclarationsObject()
   object@args$deAnalysisParameters$formula_string <- "~ 0 + group + batch"
-  saveRDS(list(current_s4_object = object, config_list = list(deAnalysisParameters =
+  saveRDS(list(current_s4_object = object, omic_type = "lipidomics", config_list = list(deAnalysisParameters =
     list(formula_string = "~ 0 + group")), export_timestamp = Sys.time()), file.path(project, "session.rds"))
   workflow <- omicsTestOwner(omic_type = "lipidomics", bind = FALSE)
-  restored <- suppressMessages(loadWorkflowOmicsDaSession(omicsDeclarationBindings()$lipidomics, workflow,
-    new.env(parent = emptyenv()), list(source_dir = project), list(file = "session.rds")))
+  testthat::local_mocked_bindings(showNotification = function(...) invisible(NULL), .package = "shiny")
+  restored <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(
+    omicsDeclarationBindings()$lipidomics, workflow, new.env(parent = emptyenv()), list(source_dir = project),
+    list(file = "session.rds"))))
   expect_identical(restored$status, "success", info = restored$message)
   expect_identical(restored$formula, "~ 0 + group")
   expect_null(restored$ask_formula)

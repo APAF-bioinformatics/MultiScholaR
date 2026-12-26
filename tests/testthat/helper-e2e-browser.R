@@ -1335,7 +1335,7 @@ e2e_complete_lipid_design_from_manifest <- function(
 
 e2e_run_prot_dia_qc <- function(
     driver,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT, qvalue_filter = TRUE
 ) {
   qc <- function(input) e2e_input_id("proteomics", "qc", input)
 
@@ -1369,6 +1369,7 @@ e2e_run_prot_dia_qc <- function(
   e2e_switch_workflow_tab(driver, "proteomics", "quality_control")
   e2e_wait_for_selector(driver, "prot-tab-qc", timeout = timeout)
   e2e_set_input_and_idle(driver, qc("qc_tabs_lfq"), "Peptide QC", timeout = timeout)
+  if (!qvalue_filter) peptide_steps <- peptide_steps[-1L] # the Q-value filter left for later
   for (step in peptide_steps) {
     e2e_set_input_and_idle(driver, qc("peptide_qc-peptide_filter_tabs"), step$tab, timeout = timeout)
     if (is.function(step$configure)) {
@@ -1433,7 +1434,7 @@ e2e_run_prot_protein_qc <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEO
   e2e_run_prot_protein_qc_steps(driver, e2e_prot_protein_qc_steps(driver, timeout), timeout)
 }
 
-e2e_run_prot_dia_limpa_qc <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+e2e_run_prot_dia_limpa_qc <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT, qvalue_filter = TRUE) {
   # KIT-104 F-25: the DIA_LIMPA route's seven sub-tabs (getProtQc{Peptide,Protein}ModuleSpecs("DIA_LIMPA")) by the
   # journey driver's action ids (workflow_kit_driver.R), at their defaults as the entry lane runs them, each waited on
   # its R6 state. The lane waits on the route's last QC state, peptide_count_filtered, never on the QC tab status
@@ -1453,6 +1454,7 @@ e2e_run_prot_dia_limpa_qc <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
       list(tab = "Peptide Count Filter", action = "protein_qc-peptide_count-apply_peptide_count",
         state = "peptide_count_filtered"))))
 
+  if (!qvalue_filter) groups[[1L]]$steps <- groups[[1L]]$steps[-1L] # the Q-value filter left for later
   e2e_switch_workflow_tab(driver, "proteomics", "quality_control")
   e2e_wait_for_selector(driver, "prot-tab-qc", timeout = timeout)
   for (group in groups) {

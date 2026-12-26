@@ -55,11 +55,11 @@ library(testthat)
   }
   analyse <- function(driver) {
     if (limpa) {
-      e2e_run_prot_dia_limpa_qc(driver, timeout = 180000L)
+      e2e_run_prot_dia_limpa_qc(driver, timeout = 180000L, qvalue_filter = FALSE)
       e2e_wait_for_r6_state(driver, "proteomics", "peptide_count_filtered", timeout = 60000L)
       e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 900000L)
     } else {
-      e2e_run_prot_dia_qc(driver, timeout = 180000L)
+      e2e_run_prot_dia_qc(driver, timeout = 180000L, qvalue_filter = FALSE)
       e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
       e2e_run_prot_normalization_export(driver, timeout = 900000L)
     }
