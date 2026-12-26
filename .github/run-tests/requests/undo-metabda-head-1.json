@@ -1,0 +1,65 @@
+{
+ "requested_by": "UX repair round two, undo lane: synthetic app runs",
+ "label": "metabolite differential analysis at the press: head",
+ "package_commit": "d7c1329403b4a3f963afd73aa51352b621ce3ea6",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-metabda",
+    "metab_lc",
+    ""
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-metabda-metab_lc"
+   },
+   "out": "ux-out/audit-metabda-metab_lc",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-metabda",
+    "metab_gc",
+    ""
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-metabda-metab_gc"
+   },
+   "out": "ux-out/audit-metabda-metab_gc",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "tests/ux-verify-e/run.R",
+   "args": [
+    "audit-metabda",
+    "metab_combined",
+    ""
+   ],
+   "env": {
+    "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/audit-metabda-metab_combined"
+   },
+   "out": "ux-out/audit-metabda-metab_combined",
+   "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+   "timeout_minutes": 60
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
