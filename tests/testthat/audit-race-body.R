@@ -29,10 +29,10 @@ BOX <- c("contrast_group1", "contrast_group2", "factor1_select", "factor2_select
     "| groups offered:", .c(b$contrast_group1$o), "/", .c(b$contrast_group2$o), "| factor line:", .text(a, "available_factors_display"), "| comparisons:", .text(a, "defined_contrasts_display"),
     "| formula:", .server(a, "formula_string"), "| said:", .said(a))
   invisible(b) }
-.watch <- function(a) a$driver$run_js("window.rSaid=[]; if(!window.rObs){window.rObs=new MutationObserver(function(){document.querySelectorAll('.shiny-notification').forEach(function(e){if(!e.rSeen){e.rSeen=1; window.rSaid.push(e.innerText);}});}); window.rObs.observe(document.body,{childList:true,subtree:true});}")
-.said <- function(a) { x <- .sq(.js(a, "(window.rSaid||[]).join(' | ')")); a$driver$run_js("window.rSaid=[];"); substr(x, 1, 400) }
+.watch <- function(a) a$driver$run_js("window.rSaid=[]; window.rNote=function(){document.querySelectorAll('.shiny-notification').forEach(function(e){var t=e.innerText.replace(/^[^A-Za-z0-9]+/,''); if(t && e.rT!==t){e.rT=t; window.rSaid.push(t);}});}; if(!window.rObs){window.rObs=new MutationObserver(window.rNote); window.rObs.observe(document.body,{childList:true,subtree:true,characterData:true});}")
+.said <- function(a) { x <- .sq(.js(a, "(function(){if(window.rNote) window.rNote(); return (window.rSaid||[]).join(' | ');})()")); a$driver$run_js("window.rSaid=[];"); substr(x, 1, 500) }
 .dismiss <- function(a) a$driver$run_js("document.querySelectorAll('.shiny-notification-close').forEach(function(e){e.click();}); window.rSaid=[];")
-.assign <- function(a, runs, group) { .pick(a, "selected_runs", runs, TRUE); .pick(a, "factor1_select", group); .click(a, "assign_metadata"); Sys.sleep(0.5); .quiet(a) }
+.assign <- function(a, runs, group) { .pick(a, "selected_runs", runs, TRUE); e2e_wait_for_input_id(a$driver, .id(a, "replicate_start"), timeout = 60000L); .quiet(a); .pick(a, "factor1_select", group); .click(a, "assign_metadata"); Sys.sleep(0.5); .quiet(a) }
 .addgroup <- function(a, g) { .type(a, "new_factor", g); .click(a, "add_factor"); Sys.sleep(0.3); .quiet(a) }
 .clear_contrasts <- function(a) { for (i in 1:12) { gone <- !isTRUE(.js(a, sprintf("(function(){var b=document.querySelector('#'+CSS.escape(%s)+' button'); if(b) b.click(); return !!b;})()", .j(.id(a, "defined_contrasts_display")))))
     if (gone) return(TRUE); Sys.sleep(0.4); .quiet(a) }; FALSE }
@@ -89,7 +89,7 @@ BOX <- c("contrast_group1", "contrast_group2", "factor1_select", "factor2_select
 .reset <- function(a, scope) { a$driver$run_js(sprintf("(function(){var e=document.getElementById(%s); if(e.selectize) e.selectize.setValue(%s); else {e.value=%s; $(e).trigger('change');}})()", .j(.id(a, "reset_scope")), .j(scope), .j(scope))); Sys.sleep(0.4); .quiet(a)
   .click(a, "reset_changes"); Sys.sleep(1); .click(a, "confirm_reset"); Sys.sleep(1); .quiet(a) }
 .try <- function(a, what, expr) tryCatch(expr, error = function(e) .say(a, "HARNESS ERROR", what, substr(.sq(conditionMessage(e)), 1, 400)))
-.set_up <- function(a, given, groups) { for (g in c(groups, "XX")) .addgroup(a, g); avail <- .boxes(a)$selected_runs$o
+.set_up <- function(a, given, groups) { .type(a, "main_tabs", "Assign Metadata"); for (g in c(groups, "XX")) .addgroup(a, g); avail <- .boxes(a)$selected_runs$o
   for (g in groups) .assign(a, e2e_match_available_values(given$sample[given$group == g], avail), g); avail }
 .main <- function(a, given, groups, n = 80L, nf = 12L, applet = FALSE) {
   .watch(a); Sys.sleep(1); set.seed(2612); avail <- .set_up(a, given, groups); runs1 <- e2e_match_available_values(given$sample[given$group == groups[[1L]]], avail); moved <- runs1[[1L]]
