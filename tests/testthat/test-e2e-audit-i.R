@@ -87,8 +87,6 @@ aud_covariates <- function(source_dir) {
   design$dose <- rep_len(c("0.50", "1.25"), n)
   design$cells <- rep_len(c("100000", "250000"), n)
   design$smoker <- rep_len(c("T", "F"), n)
-  design$taken <- rep_len(c("10:30", "14:15"), n)
-  design$day <- rep_len(c("2026-01-05", "2026-01-06"), n)
   design$age <- as.character(40 + seq_len(n))
   utils::write.table(design, file, sep = "\t", row.names = FALSE, quote = FALSE)
 }
@@ -165,11 +163,12 @@ aud_comparisons <- function() test_that("UXB1 audit: only the comparisons were c
     choices <- e2e_selectize_option_values(app$driver, .uxd_builder(app, "contrast_group1"), timeout = 60000L)
     groups <- unique(e2e_read_lane_design(read_e2e_manifest()[["prot_lfq"]])$group)
     for (side in 1:2) e2e_set_selectize_values(app$driver, .uxd_builder(app, paste0("contrast_group", side)),
-      e2e_match_available_values(rev(groups)[[side]], choices), timeout = 60000L, multiple = FALSE)
+      e2e_match_available_values(groups[[side]], choices), timeout = 60000L, multiple = FALSE)
     .uxd_click(app, "add_contrast")
     .uxf_save_design(app)
     project$second <- readLines(file.path(app$source_dir, "contrast_strings.tab"))
   }, old = TRUE)
+  stopifnot(!identical(project$first, project$second))
   aud_say("comparisons with the session:", paste(project$first, collapse = ";"), "| later:", paste(project$second, collapse = ";"))
   .uxb_session(project, function(app) {
     before <- aud_all(project)
