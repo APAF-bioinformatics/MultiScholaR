@@ -205,6 +205,8 @@ plr_journey <- function(lane_id) {
     window(labels[["b"]], "", FALSE, function(driver) {
       guiEntryInstallUniprotCache(paths$b)
       dir.create(paths$b$source_dir, recursive = TRUE, showWarnings = FALSE)
+      # The archive the pointer names now: the window above writes a newer one and moves the pointer to it.
+      archive <- file.path(source, jsonlite::read_json(pointer)$archive)
       if (!all(file.copy(c(archive, pointer), paths$b$source_dir))) stop("the session file was not copied")
       load_session(driver, NULL)
       compare(finish(driver, "b"), without, "session into an empty project")
