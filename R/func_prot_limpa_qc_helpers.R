@@ -302,7 +302,7 @@ generateLimpaQCPlots <- function(after_object,
             }
 
             message("        Removing temporary file")
-            unlink(temp_file)
+            unlink(path.expand(as.character(temp_file)), expand = FALSE)
 
           },
           error = function(e) {

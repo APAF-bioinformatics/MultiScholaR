@@ -1197,7 +1197,7 @@ restoreProtDesignProjectCopies <- function(kept, manager) {
   for (path in names(kept$files)) {
     bytes <- kept$files[[path]]
     if (is.null(bytes)) {
-      if (file.exists(path)) unlink(path)
+      if (file.exists(path)) unlink(path.expand(path), expand = FALSE)
     } else {
       dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
       writeBin(bytes, path)

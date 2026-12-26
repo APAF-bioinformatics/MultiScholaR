@@ -231,6 +231,9 @@ for (case in names(.uxf2_formulas)) local({
       e2e_click_testid(second, "prot-design-import-existing", timeout = 120000L)
       e2e_set_input_and_idle(second, input("design", "import_dir_text"), folder, timeout = 60000L)
       e2e_click_testid(second, "prot-design-import-confirm", timeout = 120000L)
+      e2e_answer_start_again(second)
+      # Same design, another formula, over later steps: the page asks before it saves (KIT-277), as in lipidomics.
+      e2e_click_optional_input_id(second, input("design", "confirm_design_resave"), timeout = 120000L)
       e2e_wait_for_step_status(second, omic, "design_matrix", "complete", timeout = 180000L)
       box <- .uxf2_box(second, omic, "differential_expression")
       cat("\nBOX | proteomics |", kind, "| folder:", formula, "| after the import:", box, "\n")

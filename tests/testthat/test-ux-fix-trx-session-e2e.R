@@ -119,6 +119,9 @@ test_that("E2E-VAL1254 transcriptomics: export, close, load into a new project, 
     e2e_switch_workflow_tab(second, "transcriptomics", "de", timeout = timeout)
     e2e_upload_file(second, h$.e2e_trx("da", "session_archive_standard"), archive)
     e2e_wait_for_idle(second, timeout = timeout)
+    # Load takes the chosen file only once it has arrived.
+    .trx_session_wait_for(function() identical(second$get_value(input = h$.e2e_trx("da", "session_archive_standard"))$name,
+      basename(archive)), 120, "the chosen session file to arrive")
     e2e_click_testid(second, "trx-da-load-session", timeout = timeout)
     e2e_wait_for_idle(second, timeout = timeout)
     e2e_wait_for_step_status(second, "transcriptomics", "normalization", "complete", timeout = timeout)

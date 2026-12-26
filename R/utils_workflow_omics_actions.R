@@ -339,7 +339,7 @@ runWorkflowOmicsPublicationInProcess <- function(binding, manager, operation, pa
     if (!length(entry)) cli::cli_abort("unknown {binding$omic_type} publication {.val {operation}}", class = "workflow_operation_parameters")
     directory <- tempfile(paste0(binding$prefix, "-publication-"))
     dir.create(directory, recursive = TRUE)
-    on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE), add = TRUE)
     request <- list(operation = operation, directory = directory, parameters = parameters,
         input_references = list(state = getWorkflowStateReference(manager)))
     done <- withWorkflowStateScope(manager, function() get(entry[[1L]][[2L]], mode = "function")(manager, request, NULL))

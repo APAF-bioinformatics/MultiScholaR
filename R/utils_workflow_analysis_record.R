@@ -1976,7 +1976,7 @@ renderWorkflowAnalysisRecord <- function(record_path, output_dir, format = c("do
     if (!nzchar(template)) cli::cli_abort("the analysis record template is not installed")
     work <- tempfile("analysis-record-render-")
     dir.create(work)
-    on.exit(unlink(work, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(work)), recursive = TRUE, expand = FALSE), add = TRUE)
     file.copy(template, work)
     rmarkdown::render(file.path(work, basename(template)), output_format = if (format == "docx") "word_document" else "html_document",
         output_file = paste0("analysis_record.", format), output_dir = output_dir, intermediates_dir = work,

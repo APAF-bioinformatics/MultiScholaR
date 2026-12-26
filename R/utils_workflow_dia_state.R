@@ -1044,7 +1044,7 @@ hashWorkflowSerializedValue <- function(value, store) {
     if (!dir.exists(scratch) && !dir.create(scratch))
         cli::cli_abort("cannot create hash scratch directory", class = "saved_entity_write")
     output <- tempfile("column-hash-", tmpdir = scratch)
-    on.exit(unlink(output), add = TRUE)
+    on.exit(unlink(path.expand(output), expand = FALSE), add = TRUE)
     # digest's binary serializeVersion=2 identity omits the 14-byte R header.
     # pipefail prevents a broken producer from being accepted as a valid digest.
     pipeline <- paste(shQuote(commands[["dd"]]),
@@ -1715,7 +1715,7 @@ writeDIADesignTable <- function(manager, reference, path, write_fn = NULL) {
         reader = if (reference$metadata$shape[[2L]] > 64L) "duckdb" else "arrow")
     on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
     temporary <- tempfile(".data-cln-", tmpdir = dirname(path))
-    on.exit(unlink(temporary), add = TRUE)
+    on.exit(unlink(path.expand(temporary), expand = FALSE), add = TRUE)
     output_owner <- list2env(list(path = temporary, advised_bytes = 0), parent = emptyenv())
     consume <- function(data, offset, row_names) {
         if (is.null(write_fn)) {

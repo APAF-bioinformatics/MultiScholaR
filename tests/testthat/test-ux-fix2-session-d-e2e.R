@@ -205,6 +205,9 @@ test_that("E2E-UXD transcriptomics: a new import after a load shows the page def
 
 test_that("E2E-UXD proteomics: a new import after a load shows the page defaults and runs", {
   skip_if_no_e2e_browser()
+  # The product's RUV panel, as the other cases: with it off (the browser harness's default) the tab has no observer that
+  # puts a loaded run's options back to the page's defaults at a new import.
+  withr::local_envvar(MULTISCHOLAR_E2E_RUV_PANEL = "1")
   omic <- "proteomics"
   lane <- read_e2e_manifest()[["prot_dia"]]
   root <- file.path(tempdir(), paste0("E2E-UXD-prot-", Sys.getpid()))

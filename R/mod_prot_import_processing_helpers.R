@@ -390,7 +390,7 @@ snapshotProtImportState <- function(workflowData, localData, experimentPaths = N
 #' @noRd
 dropProtImportSnapshotCopies <- function(snapshot) {
   copies <- snapshot$copies[!is.na(snapshot$copies)]
-  if (length(copies)) unlink(copies)
+  if (length(copies)) unlink(path.expand(as.character(copies)), expand = FALSE)
   invisible(NULL)
 }
 
@@ -411,7 +411,7 @@ restoreProtImportState <- function(workflowData, localData, snapshot) {
   lost <- character()
   for (i in seq_along(snapshot$files)) {
     if (!snapshot$existed[[i]]) {
-      unlink(snapshot$files[[i]])
+      unlink(path.expand(as.character(snapshot$files[[i]])), expand = FALSE)
     } else if (is.na(snapshot$copies[[i]]) || !file.copy(snapshot$copies[[i]], snapshot$files[[i]], overwrite = TRUE)) {
       logger::log_warn(paste("The file could not be restored and is left as it is:", snapshot$files[[i]]))
       lost <- c(lost, unname(snapshot$files[[i]]))

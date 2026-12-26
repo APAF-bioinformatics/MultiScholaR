@@ -261,7 +261,7 @@ alignDIAEarlierSessionDesign <- function(view, sourceDir) {
     kept <- make.unique(c(list.files(sourceDir, full.names = TRUE), kept), sep = "-")
     kept <- kept[[length(kept)]]
     cannot <- function(reason) {
-        unlink(kept, recursive = TRUE)
+        unlink(path.expand(as.character(kept)), recursive = TRUE, expand = FALSE)
         cli::cli_abort(paste("The comparisons in the project folder differ from the session's and could not be replaced",
             "by them, so the session was not opened. {reason}"), class = "saved_entity_conflict")
     }
