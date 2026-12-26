@@ -1,0 +1,32 @@
+{
+ "requested_by": "Audit: reset repair (report only)",
+ "label": "audit-fbox2-1226",
+ "package_commit": "a2484117acefef6bf21c0b63a8c9cb2287d4f5f7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-fbox-applet.R",
+  "test-audit-rollback.R",
+  "test-ux-fix2-reset-guard-cold.R",
+  "test-ux-fix2-reset-names.R"
+ ],
+ "shards": 4,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-audit-fbox-applet.R": 60,
+  "test-audit-rollback.R": 60,
+  "test-ux-fix2-reset-guard-cold.R": 60,
+  "test-ux-fix2-reset-names.R": 60
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
