@@ -1,0 +1,31 @@
+{
+ "requested_by": "Reports: press guard holds through worker steps, full set",
+ "label": "uxfix65-guard-full",
+ "package_commit": "0d2734f49a0aa79bab8a8028fab0c912607be712",
+ "base_commit": "551954ebba51ac08e1c58a5f397143b2ea08e5ce",
+ "tools_ref": "",
+ "tests": "all",
+ "shards": 20,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-e2e-ux-report-probe.R": 90,
+  "test-e2e-trx-journey.R": 60,
+  "test-e2e-proteomics-dia.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 60,
+  "test-e2e-proteomics-tmt-lfq.R": 60
+ },
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": true,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
