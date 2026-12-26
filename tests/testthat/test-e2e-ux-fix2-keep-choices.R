@@ -99,7 +99,7 @@ test_that("UXK: a refresh keeps a choice that is still offered and empties one t
   pick("contrast_group2", "WT2")
   settle()
   change("drop")
-  expect_values("sample b gone, ZZ no longer a group of any change to the choices", contrast_group1 = "ZZ",
+  expect_values("sample b gone, the groups unchanged", contrast_group1 = "ZZ",
     contrast_group2 = "WT2", selected_runs = "c")
   change("import")
   expect_values("imported: the sample boxes are emptied, a comparison still offered stays", contrast_group1 = "ZZ",
