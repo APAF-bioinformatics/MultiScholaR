@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent check of N12: a v0.9.2 project with doses typed as 0.5 and 1.0 on the Design page, opened again there",
+ "label": "audit-designio-1225-i8",
+ "package_commit": "2b9797f2a03286dcbcb84f5dca3388f541a95ff7",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/audit-doses.R",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
