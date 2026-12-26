@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2 session lane: red test, comparisons changed then own export reloaded; synthetic data",
+  "label": "ux2ro-branch",
+  "package_commit": "fdc74fd8abcb7c51926a483da192f13d32e1a19c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-reopen.R",
+    "test-e2e-ux-fix2-session-reopen-listed.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
