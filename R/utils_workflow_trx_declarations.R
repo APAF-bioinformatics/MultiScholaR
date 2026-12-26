@@ -709,6 +709,7 @@ trxRealisedFormula <- function(manager, source) {
 #' The DE design (rmd:532-536) with its rank check.
 #' @noRd
 trxDaModelMatrix <- function(pdata, formula) {
+    assertOmicsDaDesignValues(pdata, formula)
     if ("batch" %in% all.vars(stats::as.formula(formula))) pdata <- ruvBatchFactorDesign(pdata, "batch")
     design_final <- stats::model.matrix(stats::as.formula(formula), data = pdata)
     colnames(design_final) <- make.names(colnames(design_final))
@@ -1220,7 +1221,7 @@ computeWorkflowTrxCompositeFigureAction <- function(manager, request, variant) {
                 }
             }, error = function(e) {
                 logger::log_warn(paste("The figure of the RUV factors against the design could not be drawn:", conditionMessage(e)))
-                unlink(file.path(graphs, ruvFactorsDesignFileName()))
+                unlink(path.expand(file.path(graphs, ruvFactorsDesignFileName())), expand = FALSE)
                 NULL
             })
             if (is.null(factors)) {

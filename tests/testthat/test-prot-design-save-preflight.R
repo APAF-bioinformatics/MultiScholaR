@@ -26,7 +26,7 @@ test_that("a contrast naming a group absent from the design is refused before an
     expect_false(case$saved)
     expect_identical(case$steps, character())
     expect_identical(case$files, character())
-    expect_identical(case$notes, paste("Invalid proteomics design: Proteomics DA contrast 'groupA-groupC'",
+    expect_identical(case$notes, paste("The design was not saved. Invalid proteomics design: Proteomics DA contrast 'groupA-groupC'",
         "references terms absent from the model matrix: groupC"))
 })
 

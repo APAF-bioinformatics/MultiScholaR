@@ -463,12 +463,12 @@ omicSummaryCopyStatusText <- function(copied) {
 }
 
 #' What the exported session state file is for (A42): nothing in the application reads it back. The one file that reopens the
-#' analysis is written by the normalisation tab's export button, named per omic; transcriptomics has no such file, so it gets
-#' no reopen sentence. DRAFT WORDING FOR THE OWNER.
+#' analysis is written by the normalisation tab's export button, named per omic. DRAFT WORDING FOR THE OWNER.
 #' @return "" or a newline and the note.
 #' @noRd
 omicSummarySessionStateNote <- function(omicType = "proteomics") {
-    button <- switch(omicType, proteomics = "Export Filtered Data Session", lipidomics = , metabolomics = "Export Normalized Data", NULL)
+    button <- switch(omicType, proteomics = "Export Filtered Data Session", lipidomics = , metabolomics = ,
+        transcriptomics = "Export Normalized Data", NULL)
     tab <- if (identical(omicType, "proteomics")) "Differential Expression" else "Differential Analysis"
     reopen <- if (is.null(button)) "" else
         sprintf(paste(" To continue from the normalised data later, press '%s' on the Normalization tab; then open this",

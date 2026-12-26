@@ -1,0 +1,269 @@
+# Used by test-e2e-ux-fix2-session-newdata-*.R. In the real app: a project is analysed and its session exported; the
+# session is loaded and then OTHER intensities (same samples and groups) are imported and analysed. The tables must be
+# those of a new project given the other intensities, by value, and not the loaded session's. Proteomics loads into an
+# empty project (a project whose data table differs from the session's refuses it). The other omics load in the
+# session's own project, in a window that has meanwhile saved the other intensities as a design.
+
+# A copy of the lane's import file, under its own name, with the KO samples of every other feature multiplied by four.
+.uxn_alter <- function(source) {
+  table <- utils::read.delim(source, check.names = FALSE, colClasses = "character", quote = "")
+  if ("Precursor.Quantity" %in% names(table)) {
+    group <- as.integer(factor(table$Protein.Group))
+    rows <- which(startsWith(table$Run, "KO") & group %% 2L == 0L)
+    columns <- c("Precursor.Quantity", "Precursor.Normalised")
+  } else {
+    rows <- seq(2L, nrow(table), by = 2L)
+    columns <- grep("KO[_.]|^Sera_", names(table), value = TRUE)
+  }
+  stopifnot(length(rows) > 0L, length(columns) > 0L)
+  for (column in columns) {
+    value <- suppressWarnings(as.numeric(table[[column]][rows]))
+    changed <- !is.na(value)
+    table[[column]][rows][changed] <- format(value[changed] * 4, scientific = FALSE, trim = TRUE)
+  }
+  folder <- tempfile("uxn-altered-")
+  dir.create(folder)
+  out <- file.path(folder, basename(source))
+  utils::write.table(table, out, sep = "\t", quote = FALSE, row.names = FALSE)
+  out
+}
+
+.uxn_start <- function(omic, label, root, reopen = FALSE) {
+  driver <- e2e_new_app_driver(case_id = paste0(label, if (reopen) "-again"), launch_surface = "run_app",
+    timeout = 60000L, load_timeout = 180000L)
+  e2e_wait_for_selector(driver, paste0("tile-", omic), timeout = 60000L)
+  e2e_select_omics(driver, omic, timeout = 60000L)
+  e2e_complete_project_setup(driver, label, root, timeout = 60000L)
+  if (reopen) e2e_click_testid(driver, "btn-reuse-project", timeout = 60000L)
+  e2e_wait_for_idle(driver, timeout = 240000L)
+  driver
+}
+
+.uxn_wait_for_file <- function(path) {
+  until <- Sys.time() + 300
+  while (!file.exists(path)) {
+    if (Sys.time() > until) stop("Timed out waiting for the session file", call. = FALSE)
+    Sys.sleep(1)
+  }
+}
+
+.uxn_watch <- function(driver) driver$get_js(paste0("window.__seen=[]; new MutationObserver(function(){",
+  "document.querySelectorAll('.shiny-notification-content-text,.shiny-notification-message').forEach(",
+  "function(e){var t=e.innerText.trim(); if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(",
+  "document.body,{childList:true,subtree:true,characterData:true}); true"))
+
+# Answer the load's questions until it says it has finished.
+.uxn_answer_load <- function(driver, omic, done) {
+  until <- Sys.time() + 600
+  said <- ""
+  while (!grepl(done, said) && Sys.time() < until) {
+    Sys.sleep(1)
+    for (confirm in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
+      "var b=document.getElementById(%s); if (b) b.click(); true",
+      jsonlite::toJSON(e2e_input_id(omic, "da", confirm), auto_unbox = TRUE)))
+    said <- as.character(driver$get_js(
+      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' ')"))
+  }
+  cat("\n---- said ----\n", said, "\n")
+  if (!grepl(done, said)) {
+    cat("\n---- page ----", as.character(driver$get_js(paste0("JSON.stringify({modal: Array.from(document.querySelectorAll(",
+      "'.modal-body')).map(function(e){return e.innerText;}), tab: Array.from(document.querySelectorAll('.tab-pane.active'))",
+      ".map(function(e){return e.getAttribute('data-value');}), buttons: Array.from(document.querySelectorAll(",
+      "'[data-testid$=da-load-session]')).map(function(e){return [e.id, e.disabled, e.className, e.offsetParent !== null];})})"))),
+      sep = "\n")
+    cat("---- app log ----", substr(utils::tail(as.character(unlist(driver$get_logs()$message)), 80), 1L, 300L), sep = "\n")
+    stop("the load did not finish: ", said)
+  }
+  e2e_wait_for_idle(driver, timeout = 600000L)
+}
+
+# The result tables of the differential analysis, and the imported table the design save wrote.
+.uxn_tables <- function(paths) {
+  da <- list.files(paths$da_output_dir, "[.]tsv$", recursive = TRUE)
+  files <- c(stats::setNames(file.path(paths$da_output_dir, da), da))
+  imported <- file.path(paths$source_dir, "data_cln.tab")
+  if (file.exists(imported)) files <- c(files, "data_cln.tab" = imported)
+  stats::setNames(unname(tools::md5sum(files)), names(files))
+}
+
+.uxn_prot <- function(lane_id) {
+  lane <- read_e2e_manifest()[[lane_id]]
+  limpa <- identical(lane_id, "prot_dia_limpa")
+  omic <- "proteomics"
+  input <- function(tab, id) e2e_input_id(omic, tab, id)
+  list(omic = omic, seed = e2e_lane_seed_path(lane), paths = e2e_proteomics_project_paths,
+    analyse = function(driver, file, paths, design_only = FALSE) {
+      guiEntryInstallUniprotCache(paths)
+      upload <- e2e_upload_lane_inputs
+      environment(upload) <- list2env(list(e2e_lane_seed_path = function(...) file), parent = environment(upload))
+      e2e_switch_workflow_tab(driver, omic, "setup_import", timeout = 240000L)
+      upload(driver, lane)
+      if (limpa) e2e_set_input_and_idle(driver, input("import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
+      e2e_click_process_import(driver, omic)
+      e2e_answer_start_again(driver)
+      e2e_wait_for_idle(driver, timeout = 240000L)
+      e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 180000L)
+      .uxn_watch(driver)
+      e2e_complete_prot_design_from_manifest(driver, lane, timeout = 180000L)
+      e2e_click_optional_input_id(driver, input("design", "confirm_design_resave"), timeout = 240000L)
+      e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
+      said <- paste(unlist(driver$get_js("window.__seen")), collapse = " | ")
+      cat("\n---- design save said ----\n", said, "\n")
+      expect_false(grepl("nothing changed", said, fixed = TRUE))
+      if (design_only) return(invisible(NULL))
+      if (limpa) {
+        e2e_run_prot_dia_limpa_qc(driver, timeout = 240000L)
+        e2e_wait_for_r6_state(driver, omic, "peptide_count_filtered", timeout = 60000L)
+        e2e_run_prot_dia_limpa_normalization_export(driver, timeout = 900000L)
+      } else {
+        if (identical(lane_id, "prot_dia")) e2e_run_prot_dia_qc(driver, timeout = 240000L) else
+          e2e_run_prot_protein_qc(driver, timeout = 240000L)
+        e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 240000L)
+        e2e_run_prot_normalization_export(driver, timeout = 900000L)
+      }
+      e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = 900000L)
+      e2e_switch_workflow_tab(driver, omic, "differential_expression", timeout = 240000L)
+      e2e_click_da_run(driver, omic)
+      e2e_click_optional_input_id(driver, input("da", "acknowledge_qvalue_warning"), timeout = 240000L)
+      e2e_wait_for_step_status(driver, omic, "differential_expression", "complete", timeout = 600000L)
+      e2e_wait_for_idle(driver, timeout = 600000L)
+    },
+    # The test file chooser cannot hand a proteomics archive to another project: it and its pointer are put into the
+    # empty project's session folder, and Load reads it without a choice.
+    empty_project = TRUE,
+    load = function(driver, archive) {
+      e2e_switch_workflow_tab(driver, omic, "differential_expression", timeout = 240000L)
+      e2e_click_da_load_session(driver, omic)
+      .uxn_answer_load(driver, omic, "Next: press 'Run DA Analysis'")
+    })
+}
+
+.uxn_wide <- function(omic) {
+  lane <- read_e2e_manifest()[[c(lipidomics = "lipid_canonical", metabolomics = "metab_gc")[[omic]]]]
+  lipid <- identical(omic, "lipidomics")
+  list(omic = omic, seed = e2e_lane_seed_path(lane),
+    paths = if (lipid) e2e_lipidomics_project_paths else e2e_metabolomics_project_paths,
+    analyse = function(driver, file, paths, design_only = FALSE) {
+      upload <- e2e_upload_lane_inputs
+      environment(upload) <- list2env(list(e2e_lane_seed_path = function(...) file), parent = environment(upload))
+      e2e_switch_workflow_tab(driver, omic, "import", timeout = 240000L)
+      upload(driver, lane)
+      e2e_click_process_import(driver, omic)
+      e2e_answer_start_again(driver)
+      e2e_wait_for_idle(driver, timeout = 240000L)
+      e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 180000L)
+      design <- if (lipid) e2e_complete_lipid_design_from_manifest else e2e_complete_metab_design_from_manifest
+      design(driver, lane, timeout = 180000L)
+      e2e_click_optional_input_id(driver, e2e_input_id(omic, "design", "confirm_design_resave"), timeout = 240000L)
+      e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
+      if (design_only) return(invisible(NULL))
+      (if (lipid) e2e_run_lipid_qc_finalize else e2e_run_metab_qc_finalize)(driver, timeout = 180000L)
+      e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 180000L)
+      (if (lipid) e2e_run_lipid_normalization_export else e2e_run_metab_normalization_export)(driver, timeout = 600000L)
+      e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
+      e2e_click_da_run(driver, omic, timeout = 240000L)
+      e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = 600000L)
+      e2e_wait_for_idle(driver, timeout = 600000L)
+    },
+    load = function(driver, archive) {
+      e2e_switch_workflow_tab(driver, omic, "de", timeout = 240000L)
+      e2e_upload_file(driver, e2e_input_id(omic, "da", "session_archive_standard"), archive)
+      Sys.sleep(5)
+      e2e_wait_for_idle(driver, timeout = 240000L)
+      e2e_click_da_load_session(driver, omic)
+      .uxn_answer_load(driver, omic, "loaded[.]")
+    })
+}
+
+.uxn_rna <- function(envir = parent.frame()) {
+  skipWithoutTrxDeclReference()
+  omic <- "transcriptomics"
+  h <- new.env(parent = environment())
+  for (e in parse(testthat::test_path("test-e2e-trx-journey.R"))) {
+    if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, h)
+  }
+  reference <- trxDeclReference("trx_edge_12", env = envir)
+  design <- utils::read.delim(file.path(reference$dir, "design_matrix.tab"), stringsAsFactors = FALSE)
+  timeout <- 300000L
+  list(omic = omic, seed = file.path(reference$dir, "counts.tsv"), paths = h$.e2e_trx_project_paths,
+    analyse = function(driver, file, paths, design_only = FALSE) {
+      e2e_switch_workflow_tab(driver, omic, "import", timeout = timeout)
+      h$.e2e_trx_import(driver, file, timeout)
+      e2e_answer_start_again(driver)
+      e2e_wait_for_idle(driver, timeout = timeout)
+      e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = timeout)
+      h$.e2e_trx_design(driver, design, timeout)
+      e2e_click_optional_input_id(driver, e2e_input_id(omic, "design", "confirm_design_resave"), timeout = 240000L)
+      e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = timeout)
+      if (design_only) return(invisible(NULL))
+      h$.e2e_trx_qc(driver, timeout)
+      e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = timeout)
+      e2e_switch_workflow_tab(driver, omic, "norm", timeout = timeout)
+      e2e_click_testid(driver, "trx-norm-run", timeout = timeout)
+      e2e_wait_for_step_status(driver, omic, "normalization", "complete", timeout = timeout)
+      e2e_click_testid(driver, "trx-norm-export-session", timeout = timeout)
+      e2e_wait_for_idle(driver, timeout = timeout)
+      e2e_switch_workflow_tab(driver, omic, "de", timeout = timeout)
+      e2e_click_testid(driver, "trx-da-run", timeout = timeout)
+      e2e_wait_for_step_status(driver, omic, "differential_analysis", "complete", timeout = timeout)
+      e2e_wait_for_idle(driver, timeout = timeout)
+    },
+    load = function(driver, archive) {
+      e2e_switch_workflow_tab(driver, omic, "de", timeout = timeout)
+      e2e_upload_file(driver, e2e_input_id(omic, "da", "session_archive_standard"), archive)
+      Sys.sleep(5)
+      e2e_wait_for_idle(driver, timeout = timeout)
+      e2e_click_testid(driver, "trx-da-load-session", timeout = timeout)
+      .uxn_answer_load(driver, omic, "loaded[.]")
+    })
+}
+
+uxn_journey <- function(family, tag) {
+  skip_if_no_e2e_browser()
+  root <- file.path(tempdir(), paste0("E2E-UXN-", tag, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  labels <- c(a = paste0("UXN-", tag, "-a"), r = paste0("UXN-", tag, "-r"))
+  altered <- .uxn_alter(family$seed)
+  run <- function(label, code) {
+    driver <- .uxn_start(family$omic, label, root)
+    on.exit(e2e_stop_driver(driver), add = TRUE)
+    e2e_with_failure_artifacts(driver, label, code(driver))
+  }
+  reference_paths <- family$paths(root, labels[["r"]])
+  run(labels[["r"]], function(driver) family$analyse(driver, altered, reference_paths))
+  reference <- .uxn_tables(reference_paths)
+  paths <- family$paths(root, labels[["a"]])
+  run(labels[["a"]], function(driver) {
+    family$analyse(driver, family$seed, paths)
+    .uxn_wait_for_file(file.path(paths$source_dir, "filtered_session_latest.json"))
+    original <- .uxn_tables(paths)
+    # The comparison below can fail: the other intensities give other result tables.
+    expect_gt(length(reference), 0L)
+    expect_false(identical(reference, original[names(reference)]))
+    archive <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
+    loaded_paths <- paths
+    finish <- function(driver) {
+      family$analyse(driver, altered, loaded_paths)
+      after <- .uxn_tables(loaded_paths)
+      cat("\nCOMPARED |", tag, "| files:", length(reference), "| equal to the new project's:",
+        identical(after[names(reference)], reference), "| equal to the loaded session's:",
+        identical(after[names(reference)], original[names(reference)]), "\n")
+      expect_identical(after[names(reference)], reference)
+    }
+    if (isTRUE(family$empty_project)) {
+      loaded_paths <- family$paths(root, paste0(labels[["a"]], "-empty"))
+      run(paste0(labels[["a"]], "-empty"), function(second) {
+        dir.create(loaded_paths$source_dir, recursive = TRUE, showWarnings = FALSE)
+        stopifnot(all(file.copy(c(archive[[1L]], file.path(paths$source_dir, "filtered_session_latest.json")),
+          loaded_paths$source_dir)))
+        family$load(second, archive[[1L]])
+        finish(second)
+      })
+    } else {
+      # The other intensities saved as a design in this window, so that it holds a design commit of its own.
+      family$analyse(driver, altered, paths, design_only = TRUE)
+      family$load(driver, archive[[1L]])
+      finish(driver)
+    }
+  })
+}

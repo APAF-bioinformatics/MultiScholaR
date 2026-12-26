@@ -173,6 +173,10 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
         shiny::observeEvent(input$apply_correlation_filter, applyOmicNormCorrelation(input, workflowData, normData, addLog, config))
         shiny::observeEvent(input$skip_correlation_filter, skipOmicNormCorrelation(workflowData, normData, addLog, config))
     }
+    # VAL-1254: a loaded session puts the tab back as the run left it (an omic with its own export).
+    if (is.function(norm$export$restore)) {
+        shiny::observeEvent(workflowData$native_session_restored, norm$export$restore(workflowData, normData, config))
+    }
     if ("export" %in% panels) {
         shiny::observeEvent(input[[norm$panels$export$button]], exportOmicNormSession(input, workflowData, experimentPaths,
             experimentLabel, normData, addLog, config))
@@ -620,6 +624,8 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     addLog("Starting normalization pipeline...")
     finish <- function() {
         workflowData$ruv_run_failed <- FALSE
+        # This run replaces what a loaded `.rds` recorded of its own.
+        if (isTRUE(shiny::isolate(workflowData$session_norm_tab$ruv_inputs$from_rds))) workflowData$session_norm_tab <- NULL
         normData$plot_refresh_trigger <- normData$plot_refresh_trigger + 1
         # KIT-316: the run has finished; the RUV choice diagnostics of its result follow.
         normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
@@ -630,6 +636,8 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     manager <- workflowData$state_manager
     ruv_design <- omicNormReadRuvDesign(omicNormRuvInput(input, workflowData), binding$omic_type, addLog)
     if (!ruv_design$ok) return(invisible(FALSE))
+    # VAL-1254: the options of this run, which an exported session keeps and a load puts back.
+    normData$ruv_run_inputs <- omicNormRuvInputValues(input)
     # KIT-194: the run rule (a refusal, or the previous run's start selected), after every other refusal (7.3). KIT-257:
     # then the earlier RUV-corrected figures are removed; the assays are the tab's, else the head's (R1-03).
     own_files <- function() {
@@ -771,6 +779,8 @@ omicNormStatusSetter <- function(workflowData) {
 runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, addLog, config) {
     shiny::req(workflowData$state_manager)
     run <- config$norm$run
+    # VAL-1254: the options of this run, which an exported session keeps and a load puts back.
+    normData$ruv_run_inputs <- omicNormRuvInputValues(input)
     # KIT-129 fourth pass item 2: a refusal of the RUV design section's choice is the tab's error notice (trx's settings
     # read it, `trxNormGridParameters`).
     settings <- tryCatch(run$settings(omicNormRuvInput(input, workflowData)), omic_norm_ruv_design_invalid = function(error) {
@@ -866,6 +876,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     omicNormStoppedNotice(normData)
     shiny::req(normData$ruv_complete || normData$normalization_complete)
     threshold <- input$min_pearson_correlation_threshold
+    normData$ruv_run_inputs$min_pearson_correlation_threshold <- threshold # kept by a session
     addLog(paste("Applying correlation filter (threshold:", threshold, ")"))
     shiny::showNotification("Applying correlation filter...", id = "corr_working", duration = NULL)
     binding <- config$binding$binding
@@ -886,7 +897,12 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     tryCatch({
         # KIT-194: only the last run's result, or a correlation-step state made from it (7.4).
         assertOmicNormHeadIsResult(binding, manager, normData)
-        shiny::req(normData$ruv_corrected_obj %||% normData$post_norm_obj)
+        # A silent stop here logged an empty error: the reason is said.
+        if (is.null(normData$ruv_corrected_obj %||% normData$post_norm_obj)) {
+            rlang::abort(paste("The correlation filter was not applied, because this page holds no normalised data (a session",
+                "loaded from an .rds file does not bring it back). Run the normalisation again, then apply the filter."),
+                class = "omic_norm_correlation_input_stale")
+        }
         logger::log_info("Calculating Pearson correlations per sample pair...")
         finish <- function(corr_results, reference) {
             normData$correlation_results <- corr_results
@@ -1042,6 +1058,9 @@ exportOmicNormSession <- function(input, workflowData, experimentPaths, experime
     stale <- tryCatch(assertOmicNormHeadIsResult(config$binding$binding, workflowData$state_manager, normData, "export"),
         error = function(e) e)
     if (inherits(stale, "error")) return(report_failure(stale))
+    if (is.function(config$norm$export$handler)) {
+        return(config$norm$export$handler(input, workflowData, experimentPaths, experimentLabel, normData, addLog, config))
+    }
     tryCatch({
         source_dir <- omicNormExportDir(experimentPaths)
         manager <- workflowData$state_manager
@@ -1058,7 +1077,12 @@ exportOmicNormSession <- function(input, workflowData, experimentPaths, experime
                 ifelse(is.null(session_data$contrasts_tbl), 0, nrow(session_data$contrasts_tbl))))
             session_data
         }
-        publish <- function() publishOmicNormExport(manager, workflowData, normData, input, source_dir, collect, addLog, config)
+        publish <- function() {
+            artifacts <- publishOmicNormExport(manager, workflowData, normData, input, source_dir, collect, addLog, config)
+            exportOmicsSessionArchive(binding$omic_type, workflowData, normData, experimentPaths, experimentLabel,
+                artifacts$latestFilepath, addLog)
+            invisible(artifacts)
+        }
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
             progress <- runner$progress("Exporting normalized session data...")

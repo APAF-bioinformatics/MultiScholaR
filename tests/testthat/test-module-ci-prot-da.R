@@ -776,13 +776,13 @@ test_that("GUI audit A112-04: validation refuses a formula variable whose design
     expect_match(conditionMessage(error), sprintf("'%s'", column), fixed = TRUE)
     expect_false(grepl("contrasts can be applied", conditionMessage(error), fixed = TRUE))
   }
-  # What was valid stays valid: two levels, with or without some missing values.
+  # Two levels stay valid. A sample with no value in a column the formula uses is no longer left out without a word:
+  # the analysis stops before fitting and names it.
   expect_true(any(grepl("^batch", colnames(
     validateProtDaModelAndContrasts(object, "~ 0 + group + batch", contrasts)$design_model
   ))))
-  expect_true(any(grepl("^partial", colnames(
-    validateProtDaModelAndContrasts(object, "~ 0 + group + partial", contrasts)$design_model
-  ))))
+  expect_error(validateProtDaModelAndContrasts(object, "~ 0 + group + partial", contrasts),
+    "no value in 'partial' for S2", class = "omics_da_design_values_missing")
   # A variable the design does not have keeps its message.
   expect_error(
     validateProtDaModelAndContrasts(object, "~ 0 + missing_term", contrasts),

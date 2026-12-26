@@ -256,7 +256,7 @@ test_that("the legacy restore writes the recorded correlation table and metadata
         "saveProtNormExportMetadataFiles"),
         testthat::with_mocked_bindings(
             protNormCoreQuiet(restoreDIANativeLegacyArtifacts(value, NULL, NULL, root)),
-            restoreDIANativeGuiFiles = function(request, paths) {
+            restoreDIANativeGuiFiles = function(request, paths, ...) {
                 captured <<- vapply(request$dependencies, function(entry) entry$destination, character(1))
                 invisible(TRUE)
             }))
@@ -295,7 +295,9 @@ test_that("the summary archive writes the recorded metadata files and summary te
             }))
     expect_identical(archived$calls, c(saveProtNormExportMetadataFiles = 1L, buildProtNormExportSummaryContent = 1L))
     expect_identical(archived$value$state, "correlation_filtered")
-    files <- sort(list.files(source_dir))
+    # The project's identity file holds a new value each time: it must be there, and is not part of the pin.
+    expect_true(file.exists(file.path(source_dir, "session_project_id.txt")))
+    files <- sort(setdiff(list.files(source_dir), "session_project_id.txt"))
     protNormCoreExpectDigest("summary_archive", list(files = files,
         rds = lapply(stats::setNames(nm = files[grepl("[.]RDS$", files)]), function(file) readRDS(file.path(source_dir, file))),
         summary = readLines(file.path(source_dir, "filtered_session_summary.txt"))))

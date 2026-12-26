@@ -286,7 +286,7 @@ removeWorkflowDaOwnFigures <- function(manager, paths, omicType) {
 clearWorkflowDaPublicationPending <- function(paths) {
     marker <- workflowDaPublicationMarker(paths)
     if (is.null(marker) || !file.exists(marker)) return(invisible(TRUE))
-    unlink(marker)
+    unlink(path.expand(marker), expand = FALSE)
     if (!file.exists(marker)) return(invisible(TRUE))
     text <- paste0("The differential analysis completed, but ", marker, " could not be removed, so Copy and the Report still ",
         "refuse. Remove that file, or run the differential analysis again.")
@@ -468,9 +468,9 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
     }
     fc <- q(parameters$log2fc_column)
     top <- DBI::dbGetQuery(con, paste0("SELECT ", paste(q(workflowTableStorageColumns(result_scope$metadata, columns)), collapse = ", "),
-        " FROM read_parquet(?) WHERE ", q(parameters$qvalue_column), " < ? ORDER BY ",
+        " FROM read_parquet(?, hive_partitioning = false) WHERE ", q(parameters$qvalue_column), " < ? ORDER BY ",
         "CASE WHEN isnan(", fc, ") THEN NULL ELSE abs(", fc, ") END DESC NULLS LAST, ",
-        '".multischolar_order" LIMIT ?'), params = list(result_scope$path,
+        '".multischolar_order" LIMIT ?'), params = list(duckDbLiteralPath(result_scope$path),
             parameters$da_q_val_thresh, as.integer(parameters$top_n_genes)))
     if (as.numeric(object.size(top)) > 67108864) cli::cli_abort("heatmap selection exceeds byte limits")
     top <- restoreSavedWorkflowTable(top, result_scope$metadata, columns)
@@ -481,7 +481,7 @@ generateDIAReferenceHeatmap <- function(manifest, contrast, parameters, color_sc
     on.exit(releaseWorkflowTableReadScope(expression_scope), add = TRUE)
     assertWorkflowPhysicalTableScope(expression_scope)
     DBI::dbExecute(expression_scope$connection, paste0("CREATE TEMP VIEW dia_heatmap_expression AS SELECT * FROM read_parquet(",
-        DBI::dbQuoteString(expression_scope$connection, expression_scope$path), ")"))
+        DBI::dbQuoteString(expression_scope$connection, duckDbLiteralPath(expression_scope$path)), ", hive_partitioning = false)"))
     quant <- materializeDIATable(manager$.context, spec$components$protein_quant_table,
         scope = expression_scope, relation = "dia_heatmap_expression", filter_column = manifest$protein_id_column,
         filter_value = unique(as.character(top[[manifest$protein_id_column]])))
@@ -667,6 +667,12 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
     spec <- readDIAStateMetadata(manager, source)$data
     prototype <- readDIAExecutionComponents(manager, source, fields = "design_matrix")
     validateProtDaModelAndContrasts(prototype, settings$formula_string, contrasts)
+    # VAL-1258: a comparison the model cannot estimate takes no step; it is named in the manifest with its reason, and
+    # the run stops with those sentences when none is left.
+    split <- daSplitEstimableDesign(prototype@design_matrix, settings$formula_string, contrasts$full_format,
+        spec$slots$args$ruvCovariates$ruv_batch_column, contrasts$friendly_names)
+    daAbortWhenNoneEstimable(split)
+    contrasts <- contrasts[contrasts$full_format %in% split$contrasts, , drop = FALSE]
     prototype <- NULL
     manifest <- list(schema = "dia.da_results.v1", source = source,
         protein_id_column = spec$slots$protein_id_column, sample_id = spec$slots$sample_id,
@@ -674,6 +680,7 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
             qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff, weights = NA,
             significance_method = daSignificanceMethod(settings$da_significance_method)))
     committed <- commitDIADaArguments(manager, settings, workflow, contrasts, manifest$protein_id_column)
+    if (length(split$not_estimable)) manifest$not_estimable <- lapply(split$not_estimable, `[`, c("comparison", "reason"))
     if (!is.null(committed)) {
         source <- committed
         manifest$source <- source
@@ -807,6 +814,11 @@ acceptDIADaManifest <- function(manager, manifest, results) {
                 variant = fit_factors$replicate_variant, consensus_correlation = fit_factors$consensus_correlation,
                 threshold = fit_factors$replicate_threshold, rule = fit_factors$replicate_rule,
                 n_units = fit_factors$replicate_units, n_measurements = fit_factors$replicate_measurements)))
+    if (!is.null(manifest$not_estimable)) {
+        manifest$model$not_estimable <- manifest$not_estimable
+        manifest$model$estimability <- workflowReplayRuleMarkers$estimability$current
+        manifest$not_estimable <- NULL
+    }
     # The same tables as the head's analysis (run again, nothing recomputed): the model that made them is the one already
     # recorded. A reopened session holds no base fit to name it again, and another run may have left its own fit here.
     earlier <- diaDaModelOfSameResults(context, snapshot$da_results, manifest)
@@ -1408,7 +1420,7 @@ writeDIAInteractiveVolcanoOutputs <- function(manifest, directory, annotations, 
     dir.create(target, recursive = TRUE, showWarnings = FALSE)
     temporary <- tempfile("dia-volcano-assets-")
     dir.create(temporary)
-    on.exit(unlink(temporary, recursive = TRUE), add = TRUE)
+    on.exit(unlink(path.expand(as.character(temporary)), recursive = TRUE, expand = FALSE), add = TRUE)
     built_with <- diaAnnotationDigest(annotations)
     for (contrast in manifest$contrasts$friendly_names) {
         # KIT-112 F112-03: a page already saved for this result and threshold (KIT-016; a rerun whose contrast products

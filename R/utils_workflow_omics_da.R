@@ -77,7 +77,7 @@ readSessionFileOrigin <- function(path) {
         if (grepl("[.]json$", path)) path <- readDIANativeLatestPath(path)
         if (grepl("[.]tar$", path)) {
             directory <- tempfile("session-origin-")
-            on.exit(unlink(directory, recursive = TRUE))
+            on.exit(unlink(path.expand(as.character(directory)), recursive = TRUE, expand = FALSE))
             utils::untar(path, files = "manifest.json", exdir = directory)
             manifest <- file.path(directory, "manifest.json")
             origin <- jsonlite::read_json(manifest)$origin
@@ -107,10 +107,118 @@ sessionOriginQuestion <- function(path, open_project, source_dir) {
     if (identical(origin$project, open_project) && !is.null(open_project)) return(NULL)
     inside <- startsWith(normalizePath(path, winslash = "/"), paste0(normalizePath(source_dir, winslash = "/", mustWork = FALSE), "/"))
     saved <- if (is.null(origin$saved)) "the file does not record when it was saved" else paste("saved on", origin$saved)
-    from <- if (!is.null(origin$project)) sprintf("This saved data comes from another project, '%s' (%s).", origin$project, saved) else
+    from <- if (!is.null(origin$project)) sprintf("This saved data records the project name '%s' (%s).", origin$project, saved) else
         if (!inside) sprintf("This saved data does not record which project it came from (%s), and the file is not in the open project's folder.", saved)
     if (is.null(from)) return(NULL)
     sprintf("%s Loading it brings its data into the open project%s.", from, if (is.null(open_project)) "" else sprintf(" '%s'", open_project))
+}
+
+#' Lipidomics' and metabolomics' load: the session archive, or an `.rds` (chosen, or the latest where no archive was
+#' written with it).
+#' @param chosen The session file the user chose, or NULL.
+#' @noRd
+loadOmicsSessionFile <- function(session, binding, workflow_data, tab, experiment_paths, session_load, chosen = NULL,
+    reading = function() NULL, replace = FALSE, ask = NULL, open_project = NULL) {
+    directory <- omicsDaSessionDir(experiment_paths)
+    path <- chosen %||% if (!is.null(directory)) omicsSessionDefaultFile(directory, session_load$file)
+    if (is.null(path) || grepl("[.]rds$", path, ignore.case = TRUE)) {
+        return(loadWorkflowOmicsDaSession(binding, workflow_data, tab, experiment_paths, session_load, reading = reading,
+            path = path, replace = replace, ask = ask, open_project = open_project))
+    }
+    loadTrxDaSession(session, workflow_data, tab, experiment_paths, chosen = chosen, reading = reading,
+        replace = replace, omic_type = binding$omic_type, ask = ask)
+}
+
+#' What an `.rds` records of the Normalization tab, as `session_norm_tab`: its run's settings and results. It holds no
+#' tables of the earlier steps, so none stays on the tab. The RUV choice is the one declared on the object
+#' (`ruvFactorsDeclaration`), else the file's `ruv_mode`; what the file does not hold is exported again as "not
+#' recorded" (`from_rds`), never as the value the tab's controls happen to show.
+#' @param session_data The file's session list.
+#' @param args The session object's `args`.
+#' @noRd
+omicsRdsNormTab <- function(session_data, args = NULL) {
+    held <- function(value) if (length(value) == 1L && !is.na(value) && !identical(value, "not recorded")) value
+    declared <- args$ruvFactorsDeclaration
+    mode <- held(declared$ruv_design) %||% held(session_data$ruv_mode)
+    rule <- held(declared$ruv_k_rule)
+    k <- unique(unlist(declared$k))
+    inputs <- Filter(Negate(is.null), list(
+        norm_method = held(session_data$normalization_method), apply_itsd = held(session_data$itsd_applied),
+        itsd_aggregation = held(session_data$itsd_aggregation),
+        min_pearson_correlation_threshold = held(session_data$correlation_threshold),
+        ruv_grouping_variable = held(declared$ruv_grouping_variable) %||% held(session_data$ruv_grouping_variable),
+        log_offset = held(session_data$log_offset) %||% held(args$log_transform_offset),
+        ruv_mode = if (isTRUE(mode %in% c("automatic", "manual", "skip"))) mode,
+        ruv_design = if (identical(mode, "skip")) "none" else held(declared$ruv_design),
+        ruv_k_rule = rule, ruv_k_user = if (identical(rule, "user") && length(k) == 1L) k,
+        ruv_k_seed = held(declared$ruv_k_seed), ruv_mode_recorded = mode %||% "not recorded", from_rds = TRUE))
+    applied <- names(Filter(function(record) identical(record$status, "ok"), args$ruv_factors %||% list()))
+    record <- list(itsd_selections = session_data$itsd_selections,
+        ruv_design_applied = session_data$ruv_design_applied %||% if (length(applied))
+            stats::setNames(lapply(applied, function(assay) list(k = declared$k[[assay]])), applied))
+    fields <- c("itsd_selections", "correlation_results", "assay_names", "normalization_complete", "ruv_complete",
+        "correlation_filtering_complete")
+    c(list(ruv_optimization_results = session_data$ruv_optimization_results, ruv_design_result = NULL, ruv_inputs = inputs,
+        references = list(), rds_record = record), stats::setNames(lapply(fields, function(field) session_data[[field]]), fields))
+}
+
+#' The design table and contrasts an `.rds` session holds, checked before anything in the project is moved: the file must
+#' be this omic's, its contrasts a table of contrast strings and its design one that describes the object's samples.
+#' @return `list(design, contrasts)`, either NULL where the file holds none.
+#' @noRd
+checkOmicsRdsSession <- function(session_data, binding, texts) {
+    refuse <- function(text) rlang::abort(text, class = "trx_session_refused")
+    object <- session_data$current_s4_object
+    if (!identical(session_data$omic_type, binding$omic_type) || !isS4(object) || !methods::is(object, binding$class)) {
+        refuse(sprintf(texts$foreign, binding$omic_type))
+    }
+    contrasts <- session_data$contrasts_tbl
+    if (!is.null(contrasts) && (!is.data.frame(contrasts) || nrow(contrasts) && !is.character(contrasts[["contrasts"]]))) {
+        refuse(texts$damaged)
+    }
+    design <- session_data$design_matrix %||% methods::slot(object, "design_matrix")
+    if (is.data.frame(design) && !nrow(design)) design <- NULL
+    if (!is.null(design)) {
+        samples <- as.character(methods::slot(object, "design_matrix")[[methods::slot(object, "sample_id")]])
+        described <- is.data.frame(design) && all(c(methods::slot(object, "sample_id"), methods::slot(object, "group_id")) %in%
+            names(design)) && all(samples %in% as.character(design[[methods::slot(object, "sample_id")]]))
+        if (!described) refuse(texts$damaged)
+    }
+    list(design = design, contrasts = if (!is.null(contrasts) && nrow(contrasts)) contrasts)
+}
+
+#' The files the differential step's report reads that an `.rds` session can write again from what it holds, as
+#' `writeOmicsDesignArtifacts()` writes them: `design_matrix.tab` and `contrast_strings.tab`.
+#' @return The staged files' paths, named by file name.
+#' @noRd
+stageOmicsRdsDesignFiles <- function(checked) {
+    staged <- character()
+    folder <- tempfile("rds-design-")
+    dir.create(folder)
+    if (!is.null(checked$design)) {
+        staged[["design_matrix.tab"]] <- file.path(folder, "design_matrix.tab")
+        utils::write.table(checked$design, staged[["design_matrix.tab"]], sep = "\t", row.names = FALSE, quote = FALSE)
+    }
+    if (!is.null(checked$contrasts)) {
+        staged[["contrast_strings.tab"]] <- file.path(folder, "contrast_strings.tab")
+        writeLines(checked$contrasts$contrasts, staged[["contrast_strings.tab"]])
+    }
+    staged
+}
+
+#' Whether a project's design or contrasts file says what the session's does, however it was written (quoting, column
+#' order).
+#' @noRd
+omicsSameDesignFile <- function(existing, staged) {
+    read <- function(file) {
+        if (identical(basename(staged), "contrast_strings.tab")) {
+            lines <- trimws(gsub('"', "", readLines(file, warn = FALSE)))
+            return(lines[nzchar(lines)])
+        }
+        table <- utils::read.delim(file, colClasses = "character", check.names = FALSE)
+        as.list(table[sort(names(table))])
+    }
+    isTRUE(tryCatch(identical(read(existing), read(staged)), error = function(error) FALSE, warning = function(warning) FALSE))
 }
 
 #' The DA tab's session load (lipid's mod_lipid_da_session_helpers.R:1-690 and metab's mod_metab_da_observer_helpers.R
@@ -131,21 +239,35 @@ sessionOriginQuestion <- function(path, open_project, source_dir) {
 #'   check failed: `message`; what was restored before it is set and its choices returned) or "success". With the
 #'   restore: `contrast_choices`, `assay_choices` and `table_assay_choices` (the selectors' choices) and `formula`.
 #' @noRd
-loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_paths, session_load, reading = function() NULL) {
+loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_paths, session_load, reading = function() NULL,
+    path = NULL, replace = FALSE, ask = NULL, open_project = NULL) {
     source_dir <- omicsDaSessionDir(experiment_paths)
     if (is.null(source_dir) || !dir.exists(source_dir)) {
         return(list(status = "missing", message = "Could not find source directory for session data."))
     }
-    path <- file.path(source_dir, session_load$file)
+    path <- path %||% file.path(source_dir, session_load$file)
     if (!file.exists(path)) return(list(status = "missing", message = sprintf("Session file not found: %s", path)))
     reading()
     out <- list(status = "success")
     replaced <- workflow_data$state_manager
+    aside <- NULL
+    written <- character()
+    texts <- trxSessionRefusalTexts(binding$omic_type)
+    refuse <- function(text) rlang::abort(text, class = "trx_session_refused")
     tryCatch({
         # KIT-071: the owner's own export reopens the owner (the head's state, no file read); any other file is read.
         session_data <- resolveWorkflowOmicsOwnedSession(workflow_data$state_manager, path)
-        if (is.null(session_data)) session_data <- readSavedSessionFile(path, paste("the saved session file could not be",
-            "read. On the Normalization tab, press 'Export Normalized Data' again, then load it."))
+        if (is.null(session_data)) {
+            session_data <- tryCatch(readRDS(path), error = function(error) {
+                logger::log_error(logger::skip_formatter(paste("The session file was refused:", conditionMessage(error))))
+                refuse(texts$damaged)
+            })
+        }
+        if (!is.list(session_data)) refuse(texts$damaged)
+        if (!is.null(session_data$omic_type) && !identical(session_data$omic_type, binding$omic_type)) {
+            refuse(sprintf(texts$other, session_data$omic_type))
+        }
+        if (is.null(session_data$current_s4_object)) refuse(texts$empty)
         logger::log_info(sprintf("   Loaded session from: %s", path))
         object <- session_data$current_s4_object
         assay_names <- session_data$assay_names
@@ -167,6 +289,65 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             invisible(NULL)
         }
         if (isTRUE(session_load$assay_check_first)) check_assays()
+        owned <- isTRUE(session_data$owned_generation)
+        files <- character()
+        staged <- character()
+        if (!owned) {
+            staged <- stageOmicsRdsDesignFiles(checkOmicsRdsSession(session_data, binding, texts))
+            # The file records no project identity: it is this project's own analysis only when it lies in this project's
+            # session folder under this project's name; a project that holds no analysis takes any.
+            manager <- workflow_data$state_manager
+            history <- if (inherits(manager, "DIAStateAdapter")) setdiff(unlist(manager$getHistory()), "initial")
+            held <- trxSessionFolderFiles(trxSessionRoots(experiment_paths))
+            if (length(history) || any(!held %in% "source/config.ini")) {
+                # Inside the project's own session folder the file is accepted with a question, also under another project
+                # name (a renamed or copied project); elsewhere nothing says it is this analysis.
+                # A file chosen with the file box arrives as a copy elsewhere: the same bytes as a file of the session folder
+                # are that file.
+                inside <- startsWith(normalizePath(path, winslash = "/"), paste0(normalizePath(source_dir, winslash = "/"), "/")) ||
+                    unname(tools::md5sum(path)) %in% unname(tools::md5sum(list.files(source_dir, "[.]rds$", full.names = TRUE)))
+                label <- session_data$experiment_label
+                renamed <- !is.null(label) && !is.null(open_project) && !identical(as.character(label), as.character(open_project))
+                if (!inside) {
+                    refuse(sprintf(texts$unknown, if (is.null(label)) "no project name" else
+                        sprintf("project '%s'", as.character(label))))
+                }
+                stamp <- session_data$export_timestamp
+                # The time the question names is the one the load message names; files are compared with a minute's grace.
+                dated <- inherits(stamp, "POSIXt")
+                saved <- min(c(file.mtime(path), if (dated) stamp + 60))
+                targets <- file.path(source_dir, names(staged))
+                changed <- targets[file.exists(targets) & !dir.exists(targets) & !unlist(Map(omicsSameDesignFile, targets, staged))]
+                files <- omicsRdsReplacedFiles(experiment_paths, binding$omic_type, saved)
+                files <- c(files, stats::setNames(sprintf("source/%s", basename(changed)), changed)[!changed %in% names(files)])
+                unsaved <- length(history) > 0L &&
+                    !identical(manager$.context$trx_saved_generation, manager$.context$head$entity_id)
+                if ((unsaved || renamed || length(files)) && !replace) {
+                    when <- format(if (dated) stamp else saved, "%Y-%m-%d %H:%M")
+                    return(list(status = "confirm", replaces = length(files) > 0L, message = paste(c(if (renamed) sprintf(
+                        "This file records the project name '%s'; this project is '%s'.", as.character(label),
+                        as.character(open_project)), if (length(files)) sprintf(paste("This project holds files that are",
+                        "newer than the data saved %s or differ from it. Loading it moves those files into a folder named",
+                        "replaced_by_session_load in %s. Work that was not exported is lost."), when, source_dir) else
+                        if (unsaved) sprintf(paste("This project holds results or work that are not part of the data saved",
+                        "%s. Loading it replaces them, and work that was not exported is lost."), when), "Load it?"),
+                        collapse = " ")))
+                }
+            }
+        }
+        if (!replace && !is.null(ask) && isTRUE(ask())) return(list(status = "asked"))
+        if (length(files)) aside <- setAsideOmicsSessionFiles(files, source_dir)
+        # The design files the report reads, written before the new state takes the open one's place: a file that cannot
+        # be written leaves the project as it was. One that already says the same is left alone.
+        for (name in names(staged)) {
+            target <- file.path(source_dir, name)
+            if (file.exists(target) && !dir.exists(target) && omicsSameDesignFile(target, staged[[name]])) next
+            new <- !file.exists(target)
+            if (dir.exists(target) || !suppressWarnings(file.copy(staged[[name]], target, overwrite = TRUE))) {
+                cli::cli_abort("cannot write {.file {name}}", class = "saved_entity_write")
+            }
+            if (new) written <- c(written, target)
+        }
         if (!is.null(object)) {
             state_name <- session_data$r6_current_state_name %||% "loaded_for_de"
             if (isTRUE(session_data$owned_generation)) {
@@ -175,6 +356,10 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             } else {
                 # KIT-071: a session from an older build adopts into a fresh owner on the bus (provenance `adopted`;
                 # KIT-072: a manager that is not an owner is refused).
+                if (length(session_data$ruv_control_list) && isS4(session_data$current_s4_object)) {
+                    session_data$current_s4_object@args$ruv_loaded_control_list <-
+                        trxCanonicalControlIds(session_data$ruv_control_list)
+                }
                 ingestWorkflowOmicsLegacySession(session_data, workflow_data,
                     workflow_data$state_manager$.context$experiment_paths$source_dir %||% dirname(path), binding$omic_type,
                     state_name = state_name, path = path)
@@ -182,7 +367,19 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             }
             tab$current_state_name <- state_name
         }
+        if (!owned) workflow_data$ruv_control_list <- NULL
         restoreWorkflowOmicsControlList(workflow_data, session_data)
+        # The design table too, so the page can say before Run how its number columns will be used.
+        design <- tryCatch(session_data$design_matrix %||% if (isS4(object)) object@design_matrix else
+            readWorkflowOmicsMetadata(binding, workflow_data$state_manager,
+                getWorkflowStateReference(workflow_data$state_manager))$design_matrix, error = function(error) NULL)
+        if (is.data.frame(design)) {
+            # The rename record is the session's own; a session that carries none counts as unknown.
+            workflow_data$design_renames <- session_data$design_renames %||%
+                list(renames = stats::setNames(character(0), character(0)), from_original = FALSE)
+            workflow_data$design_matrix <- design
+        }
+        out$design_renames <- session_data$design_renames
         contrasts <- session_data$contrasts_tbl
         if (!is.null(contrasts) && nrow(contrasts) > 0) {
             workflow_data$contrasts_tbl <- contrasts
@@ -201,19 +398,43 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             # file from an older build carries the object.
             args <- if (!isS4(object) && !is.null(session_data$state_metadata)) session_data$state_metadata$args else object@args
             # The design saves the formula under `deAnalysisParameters`; `daAnalysisParameters` is kept for older files.
-            saved <- args$daAnalysisUI$formula_string %||% args$deAnalysisParameters$formula_string %||%
-                args$daAnalysisParameters$formula_string
-            formula <- reopenedDaFormula(saved, path, source_dir)
+            # The session file's configuration holds the formula in force when it was exported; the object may still hold
+            # the first design save's.
+            saved <- session_data$config_list$deAnalysisParameters$formula_string %||% args$daAnalysisUI$formula_string %||%
+                args$deAnalysisParameters$formula_string %||% args$daAnalysisParameters$formula_string
+            reopened <- reopenedDaFormula(saved, session_data$export_timestamp, source_dir)
+            out$ask_formula <- reopened$choice
+            formula <- reopened$formula
             if (!is.null(formula) && nzchar(formula)) {
                 tab$formula_from_s4 <- formula
                 out$formula <- formula
             }
         }, error = function(error) logger::log_warn(sprintf("Could not extract formula from S4: %s", conditionMessage(error))))
+        # G1-35 (8): the step bar and the notice, as after an archive load. A `.rds` holds the last table only: the design
+        # and the tab's values are its own, and nothing of the analysis before stays.
+        if (!owned) workflow_data$design_matrix <- session_data$design_matrix %||% workflow_data$design_matrix
+        workflow_data$session_norm_tab <- if (!owned) omicsRdsNormTab(session_data,
+            if (isS4(object)) object@args else session_data$state_metadata$args)
+        tickOmicsSessionSteps(workflow_data)
+        manager <- workflow_data$state_manager
+        if (inherits(manager, "DIAStateAdapter")) manager$.context$trx_saved_generation <- manager$.context$head$entity_id
+        out$message <- paste(c(omicsSessionLoadedText(binding$omic_type, session_data$export_timestamp),
+            if (!is.null(aside)) sprintf("Files that are not part of this data were moved aside into %s.", aside$folder)),
+            collapse = " ")
         out
     }, error = function(error) {
+        if (identical(workflow_data$state_manager, replaced)) {
+            unlink(path.expand(as.character(written)), expand = FALSE)
+            if (!is.null(aside)) aside$rollback()
+        }
         logger::log_error(sprintf("   Error loading session: %s", conditionMessage(error)))
         out$status <- "error"
-        out$message <- conditionMessage(error)
+        out$message <- cli::ansi_strip(conditionMessage(error))
+        out$plain <- inherits(error, "trx_session_refused")
+        if (!out$plain && isOmicsSessionWriteFailure(error)) {
+            out$message <- texts$write
+            out$plain <- TRUE
+        }
         out$unchanged <- identical(workflow_data$state_manager, replaced)
         out
     })

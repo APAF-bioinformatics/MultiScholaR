@@ -561,8 +561,13 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
             table <- shown_table()$table
             text <- switch(as.character(table$selected), technical_replicates = table$texts[["default_technical_replicates"]],
                 batch_in_model = table$texts[["default_batch_in_model"]], supplied_controls = NULL, table$texts[["default_none"]])
+            # G3-07: whether the batch the user entered is in the test, for the approach selected.
+            used <- omicNormRuvBatchUseNote(table, input$ruv_design %||% table$selected,
+                formula = !identical(names(design$tables), "genes"))
             # G3-08 (S-10): one sentence for the user who is not sure, on every route.
-            shiny::helpText(paste(c(text, "If you are not sure, keep the default."), collapse = " "))
+            sure <- paste(c(text, "If you are not sure, keep the default."), collapse = " ")
+            if (is.null(used)) return(shiny::helpText(sure))
+            shiny::tagList(shiny::helpText(sure), shiny::helpText(used))
         })
     }
     shown <- shiny::reactiveVal(omicNormRuvAvailabilityKey(names(design$tables)[[1L]],
@@ -576,6 +581,20 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         batch_only <- identical(key[c("name", "closed", "selected")], previous[c("name", "closed", "selected")])
         omicNormRuvShowTable(session, design, current$table, kept = if (batch_only) shiny::isolate(input$ruv_design))
         shown(key)
+    })
+    # VAL-1254: a loaded session's options, after the tab has shown what this design offers (the lower priority).
+    if (!is.null(normData)) shiny::observeEvent(normData$ruv_restore, {
+        values <- normData$ruv_restore$values
+        for (id in names(values)) session$sendInputMessage(id, list(value = values[[id]]))
+        normData$session_filled <- values
+        # Used up once the saved design shows: a later choice of design gets its own default rule.
+        if (is.null(values$ruv_design) || identical(shiny::isolate(input$ruv_design), values$ruv_design)) normData$ruv_restore <- NULL
+    }, priority = -10)
+    if (!is.null(normData)) shiny::observeEvent(workflowData$new_data_at, {
+        resetSessionFilledInputs(input, normData$session_filled)
+        normData$session_filled <- NULL
+        normData$ruv_restore <- NULL
+        normData$itsd_restore <- NULL
     })
     # G2-31: the last choice that could be made, kept when an unavailable one is pressed.
     earlier <- new.env(parent = emptyenv())
@@ -594,8 +613,33 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         }
         earlier$id <- input$ruv_design
         omicNormRuvShowKRules(session, design, table, input$ruv_design)
+        # A restored design shows its own default rule first; the saved rule is then selected again.
+        restore <- shiny::isolate(normData$ruv_restore)$values
+        if (identical(restore$ruv_design, input$ruv_design) && !is.null(restore$ruv_k_rule)) {
+            session$sendInputMessage("ruv_k_rule", list(value = restore$ruv_k_rule))
+        }
+        if (identical(restore$ruv_design, input$ruv_design)) normData$ruv_restore <- NULL
     })
     invisible(NULL)
+}
+
+#' G3-07. What the Normalization tab says about the batch for the approach selected: a batch entered and not used, or,
+#' for TMT without one, what a plex is for. NULL otherwise. DRAFT wording for the owner.
+#' @param table The marked table shown (the batch options are in it only when the design declares a batch).
+#' @param selected The selected approach's id.
+#' @noRd
+omicNormRuvBatchUseNote <- function(table, selected, formula = TRUE) {
+    ids <- c("batch_in_model", "groups_all_features_batch")
+    if (any(vapply(table$options, \(option) option$id %in% ids, NA))) {
+        if (checkmate::test_string(selected) && selected %in% ids) return(NULL)
+        return(paste0("You entered a batch, but the approach selected here does not use it",
+            if (formula) ", unless your formula contains it", "."))
+    }
+    # Only the TMT table opens on the batch.
+    if (is.null(table$selected_with_batch) || !omicGuiRuvBatchOptionsEnabled()) return(NULL)
+    paste("Did you measure more than one TMT plex? Enter the plex of each sample in Design Matrix, Assign Metadata,",
+        "'Batch, plate or plex', and save the design again. Quality control and normalisation then have to be applied",
+        "again. The plex can then be put in the statistical model. With a single plex you do not need it.")
 }
 
 #' The section's outputs of the last run (KIT-129 fourth pass item 3): under the options, what was done
@@ -1145,6 +1189,18 @@ omicNormRuvInput <- function(input, workflowData) {
     values
 }
 
+#' The unwanted-variation options of a run as the tab's inputs hold them (VAL-1254): a session keeps them and puts them
+#' back.
+#' @return A named list of single values.
+#' @noRd
+omicNormRuvInputValues <- function(input) {
+    values <- if (inherits(input, "reactivevalues")) shiny::isolate(shiny::reactiveValuesToList(input)) else input
+    keys <- grep(paste0("^(ruv_(design|k|k_rule|k_user|k_seed|mode|percentage|grouping_variable|estimation_counts)|auto_percentage_.*|",
+            "k_penalty_weight|norm_method|apply_itsd|itsd_aggregation|log_offset|min_pearson_correlation_threshold)$"),
+        names(values), value = TRUE)
+    Filter(function(value) is.atomic(value) && length(value) == 1L && !is.na(value), values[keys])
+}
+
 #' The line under the control list box (VAL-526): how many identifiers were read from the typed list. NULL while the box is empty.
 #' @param text The box's text, or NULL.
 #' @param texts The table's texts.
@@ -1654,6 +1710,7 @@ omicNormTextPlot <- function(label, size) {
 omicNormItsdSelectionUi <- function(normData, ns) {
     shiny::renderUI({
         shiny::req(normData$assay_names)
+        if (!is.null(normData$itsd_unavailable)) return(shiny::helpText(normData$itsd_unavailable))
         shiny::tagList(purrr::map(normData$assay_names, function(assay_name) {
             safe_name <- gsub("[^A-Za-z0-9]", "_", tolower(assay_name))
             shiny::wellPanel(shiny::h5(paste("Assay:", assay_name)), DT::dataTableOutput(ns(paste0("itsd_table_", safe_name))), shiny::br())
@@ -1686,7 +1743,15 @@ omicNormItsdUnreadableText <- function() {
         "import.")
 }
 
-#' The ITSD selection tables, built from the head's state a page at a time (KIT-082; nothing whole kept), and the shown
+#' What the ITSD tab says when the open analysis holds no values from before normalisation (DRAFT wording for the owner).
+#' @noRd
+omicNormItsdUnavailableText <- function() {
+    paste("No internal-standard table is shown. It is made from the values before normalisation, and the open analysis",
+        "holds only normalised values. To choose internal standards, import the data again.")
+}
+
+#' The ITSD selection tables, built a page at a time from the values before normalisation (VAL-1254: the head's state, or,
+#' once the head is normalised, the last state before it) (KIT-082; nothing whole kept), and the shown
 #' rows' feature ids (`itsd_candidate_ids`, KIT-078: a managed run resolves a selection without the matrix). Synchronous,
 #' so that Run cannot race the selection (mod_lipid_norm_observer_helpers.R:150-230 at f8d4c5fc).
 #' @param config The omic's GUI configuration (its binding and `norm$itsd_table`).
@@ -1695,7 +1760,18 @@ omicNormItsdTables <- function(output, workflowData, normData, config) {
     shiny::req(normData$assay_names)
     shiny::req(workflowData$state_manager)
     binding <- config$binding$binding
-    shell <- tryCatch(readWorkflowOmicsShell(binding, workflowData$state_manager), error = function(e) NULL)
+    manager <- workflowData$state_manager
+    before <- NULL
+    normData$itsd_unavailable <- NULL
+    if (inherits(manager, "DIAStateAdapter") && omicNormHeadNormalised(binding, manager)) {
+        before <- omicNormPreNormalisationStep(binding, manager)
+        if (is.null(before)) {
+            normData$itsd_unavailable <- omicNormItsdUnavailableText()
+            normData$itsd_candidate_ids <- NULL
+            return(invisible(NULL))
+        }
+    }
+    shell <- tryCatch(readWorkflowOmicsShell(binding, workflowData$state_manager, before), error = function(e) NULL)
     if (is.null(shell) || !inherits(shell, binding$class)) return(invisible(NULL))
     id_col <- methods::slot(shell, binding$id_slot)
     annotation <- shell@annotation_id_column
@@ -1719,7 +1795,7 @@ omicNormItsdTables <- function(output, workflowData, normData, config) {
         table[order(!table$is_candidate, table$cv_percent), , drop = FALSE]
     }
     stored_tables <- tryCatch(readWorkflowOmicsItsdTables(binding, workflowData$state_manager, normData$assay_names,
-        build_page), error = function(e) {
+        build_page, reference = before), error = function(e) {
         logger::log_warn(paste("Could not read the ITSD candidate tables:", conditionMessage(e)))
         NULL
     })
@@ -1735,11 +1811,16 @@ omicNormItsdTables <- function(output, workflowData, normData, config) {
     }
     selection_tables <- lapply(stats::setNames(normData$assay_names, normData$assay_names), function(assay_name) stored_tables[[assay_name]])
     normData$itsd_candidate_ids <- lapply(selection_tables, function(table) table$feature_id)
+    # VAL-1254: a loaded session's own selection is selected again, so that normalising again uses the same standards.
+    restore <- shiny::isolate(normData$itsd_restore)
+    if (!identical(restore$manager, manager)) restore <- NULL
     purrr::walk(normData$assay_names, function(assay_name) {
         selection_table <- selection_tables[[assay_name]]
+        chosen <- restore$selections[[assay_name]]
         output[[paste0("itsd_table_", gsub("[^A-Za-z0-9]", "_", tolower(assay_name)))]] <- DT::renderDataTable({
             if (is.null(selection_table)) return(NULL)
-            DT::datatable(selection_table, selection = list(mode = "multiple", selected = which(selection_table$is_candidate)),
+            DT::datatable(selection_table,
+                selection = list(mode = "multiple", selected = chosen %||% which(selection_table$is_candidate)),
                 filter = "top", options = list(pageLength = 10, scrollX = TRUE, order = list(list(4, "desc"), list(3, "asc"))),
                 rownames = FALSE) |>
                 DT::formatStyle("is_candidate", backgroundColor = DT::styleEqual(TRUE, "#d4edda")) |>

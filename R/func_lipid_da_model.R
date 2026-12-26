@@ -102,8 +102,9 @@ applyLipidDaContrasts <- function(fit, contrast_strings, treat_lfc_cutoff = NA, 
     # This catches the common bug where contrasts are saved without the
     # 'group' prefix (e.g., "Treatment-Control" instead of "groupTreatment-groupControl")
     # =====================================================================
-    available_levels <- colnames(design_m)
-    for (cs in contrast_strings) {
+    checked <- omicsSafeContrasts(contrast_strings, colnames(design_m))
+    available_levels <- checked$levels
+    for (cs in checked$contrasts) {
         # Extract terms from contrast string (split on - or +)
         terms <- unlist(strsplit(cs, "[-+]"))
         terms <- trimws(terms)
@@ -129,10 +130,7 @@ applyLipidDaContrasts <- function(fit, contrast_strings, treat_lfc_cutoff = NA, 
 
     # Create contrast matrix
     logger::log_info("   Creating contrast matrix...")
-    contr.matrix <- limma::makeContrasts(
-        contrasts = contrast_strings,
-        levels = colnames(design_m)
-    )
+    contr.matrix <- makeOmicsContrasts(contrast_strings, colnames(design_m))
 
     # Run limma analysis
     logger::log_info("   Running contrasts.fit...")
@@ -507,6 +505,8 @@ runLipidsDA <- function(
 
     # Extract object slots
     assay_list <- theObject@lipid_data
+    assertOmicsDaDesignValues(theObject@design_matrix, formula_string,
+        unlist(lapply(theObject@lipid_data, names), use.names = FALSE), theObject@sample_id)
     design_matrix <- theObject@design_matrix
     sample_id_col <- theObject@sample_id
     group_col <- theObject@group_id
@@ -560,6 +560,7 @@ runLipidsDA <- function(
     all_qvalue_warnings <- list()
     # KIT-128: the assays whose kernel stopped, with the message.
     failed_assays <- list()
+    not_estimable <- list() # VAL-1258
     # KIT-196: per assay, the features with no value in any sample (not tested).
     features_without_values <- list()
 
@@ -577,14 +578,43 @@ runLipidsDA <- function(
         # KIT-127: with RUV factors the test reads these (uncorrected) values with W in the model.
         da_design <- design_matrix
         da_formula <- formula_string
+        # VAL-1258: the comparisons the model cannot estimate are left out of this assay's test and listed with the reason
+        batch_column <- theObject@args$ruvBatchDeclaration$ruv_batch_column
+        whole <- daSplitEstimableDesign(design_matrix, formula_string, contrast_strings, batch_column, friendly_names)
+        split <- daSplitEstimableDesign(design_matrix, formula_string, contrast_strings, batch_column, friendly_names,
+            samples = colnames(expr_matrix), sample_column = sample_id_col)
+        if (length(split$not_estimable)) {
+            refused <- daAssayNotEstimable(split$not_estimable, whole$not_estimable, assay_name)
+            not_estimable <- c(not_estimable, refused)
+            logger::log_info(paste(daNotEstimableLines(refused), collapse = " "))
+        }
+        if (!length(split$contrasts)) {
+            failed_assays[[assay_name]] <- paste(daNotEstimableLines(refused), collapse = " ")
+            next
+        }
+        assay_contrasts <- split$contrasts
         if (!is.null(ruv_factors)) {
             da_input <- applyOmicsRuvFactorsToDaInput(expr_matrix, design_matrix, formula_string, sample_id_col,
-                ruv_factors[[assay_name]], assay_name, group_col, theObject@technical_replicate_id, contrast_strings)
+                ruv_factors[[assay_name]], assay_name, group_col, theObject@technical_replicate_id, assay_contrasts)
             ruv_not_tested[[assay_name]] <- da_input$not_tested
             ruv_not_observed[[assay_name]] <- da_input$not_observed
             expr_matrix <- da_input$expr_matrix
             da_design <- da_input$design_matrix
             da_formula <- da_input$formula_string
+            # the factors are terms of the model: judged again with them in it
+            with_factors <- daSplitEstimableDesign(da_design, da_formula, assay_contrasts, batch_column,
+                friendly_names[match(assay_contrasts, contrast_strings)], samples = colnames(expr_matrix),
+                sample_column = sample_id_col)
+            if (length(with_factors$not_estimable)) {
+                refused <- daAssayNotEstimable(with_factors$not_estimable, whole$not_estimable, assay_name)
+                not_estimable <- c(not_estimable, refused)
+                logger::log_info(paste(daNotEstimableLines(refused), collapse = " "))
+            }
+            if (!length(with_factors$contrasts)) {
+                failed_assays[[assay_name]] <- paste(daNotEstimableLines(refused), collapse = " ")
+                next
+            }
+            assay_contrasts <- with_factors$contrasts
         }
 
         # KIT-303 (VAL-499, VAL-492, VAL-500): an assay corrected by the legacy RUV-III-C route (no factors in the model) is
@@ -613,13 +643,13 @@ runLipidsDA <- function(
                 # assay whose entry declares the batch alone in the model (`ruv_batch_se`).
                 limma_results <- withOmicsRuvKOnBlockFailure(if (!is.null(ruv_factors[[assay_name]]$W) ||
                     identical(ruv_factors[[assay_name]][["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) {
-                    runOmicsRuvFactorsDaKernel(fitLipidDaAssayModel, applyLipidDaContrasts, expr_matrix, contrast_strings, da_design, da_formula,
+                    runOmicsRuvFactorsDaKernel(fitLipidDaAssayModel, applyLipidDaContrasts, expr_matrix, assay_contrasts, da_design, da_formula,
                         sample_id_col, if (treat_lfc_cutoff > 0) treat_lfc_cutoff else NA, eBayes_trend, eBayes_robust,
                         group_col, theObject@technical_replicate_id, ruv_factors[[assay_name]])
                 } else {
                     runTestsContrastsLipidDA(
                         data = expr_matrix,
-                        contrast_strings = contrast_strings,
+                        contrast_strings = assay_contrasts,
                         design_matrix = da_design,
                         formula_string = da_formula,
                         sample_id_col = sample_id_col,
@@ -712,6 +742,7 @@ runLipidsDA <- function(
         da_significance_method = da_significance_method
     )
     if (length(failed_assays) > 0) result$failed_assays <- failed_assays
+    if (length(not_estimable) > 0) result$not_estimable <- unique(not_estimable)
     # KIT-303: present only when a legacy RUV-III-C step is recorded, by assay
     if (length(ruv_df_adjustments) > 0) result$ruv_df_adjustment <- ruv_df_adjustments
     # KIT-196: present only when some assay had features without values, as `failed_assays` is.

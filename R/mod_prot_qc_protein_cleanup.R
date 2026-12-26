@@ -257,13 +257,13 @@ readProteinIdPreviewForCleanup <- function(workflowData) {
     on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
     assertWorkflowPhysicalTableScope(scope)
     id <- paste0("CAST(", as.character(DBI::dbQuoteIdentifier(scope$connection, spec$slots$protein_id_column)), " AS VARCHAR)")
-    query <- function(sql) DBI::dbGetQuery(scope$connection, sql, params = list(scope$path))
+    query <- function(sql) DBI::dbGetQuery(scope$connection, sql, params = list(duckDbLiteralPath(scope$path)))
     counts <- query(paste0("SELECT ", paste0("count(*) FILTER (WHERE contains(", id, ", '", PROTEIN_ID_DELIMITERS, "')) AS d",
-      seq_along(PROTEIN_ID_DELIMITERS), collapse = ", "), " FROM read_parquet(?)"))
+      seq_along(PROTEIN_ID_DELIMITERS), collapse = ", "), " FROM read_parquet(?, hive_partitioning = false)"))
     counts <- stats::setNames(as.numeric(counts[1L, ]), PROTEIN_ID_DELIMITERS)
     has <- paste0("regexp_matches(", id, ", '[;:,|/_]')")
-    with_delimiter <- if (any(counts > 0)) query(paste0("SELECT ", id, " FROM read_parquet(?) WHERE ", has, " LIMIT 7"))[[1L]] else character()
-    without_delimiter <- query(paste0("SELECT ", id, " FROM read_parquet(?) WHERE ", id, " IS NOT NULL AND NOT coalesce(", has,
+    with_delimiter <- if (any(counts > 0)) query(paste0("SELECT ", id, " FROM read_parquet(?, hive_partitioning = false) WHERE ", has, " LIMIT 7"))[[1L]] else character()
+    without_delimiter <- query(paste0("SELECT ", id, " FROM read_parquet(?, hive_partitioning = false) WHERE ", id, " IS NOT NULL AND NOT coalesce(", has,
       ", FALSE) LIMIT ", if (any(counts > 0)) 3L else 10L))[[1L]]
     list(counts = counts, examples = as.character(c(with_delimiter, without_delimiter)))
   })

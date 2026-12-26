@@ -75,9 +75,6 @@ omicsDaCoreFeature <- function(omic, state = TRUE, session_file = TRUE, session_
             env = env)
     }
     session_load <- omicGuiConfig(spec$omic_type)$da$session_load
-    # The assay check's order (D7): metab's before the adoption, lipid's after the contrasts. Reported to the lead
-    # as the `da$session_load$assay_check_first` value to wire.
-    session_load$assay_check_first <- identical(omic, "metab")
     file <- file.path(paths$source_dir, session_load$file)
     if (session_file) saveRDS(spec$session(assay_names = session_assays), file)
     tab <- new.env(parent = emptyenv())
@@ -90,7 +87,8 @@ omicsDaCoreFeature <- function(omic, state = TRUE, session_file = TRUE, session_
 omicsDaCoreLoad <- function(fixture) {
     notes <- character()
     out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
-        fixture$bus, fixture$tab, fixture$paths, fixture$session_load, reading = function() notes <<- c(notes, "reading"))))
+        fixture$bus, fixture$tab, fixture$paths, fixture$session_load, reading = function() notes <<- c(notes, "reading"),
+        replace = TRUE))) # the question before it is test-ux-fix2-session-h2.R's
     out$notes <- notes
     out
 }
@@ -111,7 +109,7 @@ test_that("(W2, D4) the session load restores W1 (b)'s bus, tab values and choic
         fixture <- omicsDaCoreFeature(omic)
         out <- omicsDaCoreLoad(fixture)
         expect_identical(out$status, "success", info = omic)
-        expect_null(out$message, info = omic)
+        expect_identical(out$message, "Session loaded. Next: press 'Run Differential Abundance'.", info = omic)
         expect_identical(out$notes, "reading", info = omic)
         expect_identical(out$contrast_choices, c("KO_vs_WT", "RES_vs_WT"), info = omic)
         expect_identical(out$assay_choices, c("Combined", "LCMS_Pos", "GCMS"), info = omic)
@@ -144,17 +142,18 @@ test_that("(W2, D4, D7) the session load's refusals: a missing file, and the ass
     expect_identical(omicsDaCoreLoad(nowhere)[c("status", "message")],
         list(status = "missing", message = "Could not find source directory for session data."))
 
-    # W1 lipid_mismatch: lipid adopts the session and restores its contrasts before the check refuses.
+    # W1 lipid_mismatch: lipid refuses before the adoption too (VAL-1254), so nothing is restored.
     lipid <- omicsDaCoreFeature("lipid", session_assays = c("LCMS_Pos", "LCMS_Neg"))
+    head <- lipid$bus$state_manager
     out <- omicsDaCoreLoad(lipid)
     expect_identical(out$status, "error")
     expect_identical(out$message, paste("Loaded lipid session assay_names do not match S4 lipid_data assays:",
         "session [LCMS_Pos, LCMS_Neg], S4 [LCMS_Pos, GCMS]"))
-    expect_identical(out$contrast_choices, c("KO_vs_WT", "RES_vs_WT"))
+    expect_null(out$contrast_choices)
     expect_null(out$assay_choices)
     expect_null(out$formula)
-    expect_identical(omicsDaCoreTab(lipid$tab), c(assays_available = "<NULL>", contrasts_available = "<data.frame 2x3>",
-        current_state_name = "lipid_correlation_filtered", formula_from_s4 = "<NULL>"))
+    expect_identical(unname(omicsDaCoreTab(lipid$tab)), rep("<NULL>", 4L))
+    expect_identical(lipid$bus$state_manager, head)
     # W1 lipid_reordered: a set comparison, so the same names in another order load.
     reordered <- omicsDaCoreFeature("lipid", session_assays = c("GCMS", "LCMS_Pos"))
     out <- omicsDaCoreLoad(reordered)

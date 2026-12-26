@@ -76,7 +76,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = FALSE) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1")) # KIT-304: the lanes drive today's RUV radio
         library(MultiScholaR)
         run_app(test_mode = TRUE)
       }
@@ -85,7 +85,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
-        options(MultiScholaR.ruv_design_panel = FALSE) # KIT-304: the lanes drive today's RUV radio
+        options(MultiScholaR.ruv_design_panel = identical(Sys.getenv("MULTISCHOLAR_E2E_RUV_PANEL"), "1")) # KIT-304: the lanes drive today's RUV radio
         pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
         run_app(test_mode = TRUE)
       }
@@ -1051,6 +1051,24 @@ e2e_click_process_import <- function(driver, omic) {
   e2e_click_testid(driver, test_id)
 }
 
+# With an analysis open, an import or a folder of another project asks first: answer it when it asks.
+e2e_answer_start_again <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  # The question arrives after the press has reached the server.
+  Sys.sleep(3)
+  e2e_wait_for_idle(driver, timeout = timeout)
+  asked <- isTRUE(driver$get_js(
+    paste0("(function(){var b=document.querySelector('[id$=\"reimport_confirm\"], [id$=\"foreign_design_confirm\"]');",
+      " if (b) b.click(); return !!b;})()")))
+  if (asked) {
+    Sys.sleep(3)
+    e2e_wait_for_idle(driver, timeout = timeout)
+  }
+  message("start-again question answered: ", asked, "; page says: ", substr(as.character(driver$get_js(paste0(
+    "Array.from(document.querySelectorAll('.modal-body, .shiny-notification')).map(function(e){return e.innerText;})",
+    ".join(' | ')"))), 1L, 600L))
+  invisible(asked)
+}
+
 e2e_click_norm_export <- function(driver, omic) {
   test_id <- switch(
     omic,
@@ -1700,6 +1718,12 @@ e2e_run_prot_da <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
   e2e_wait_for_selector(driver, "prot-tab-da", timeout = timeout)
   e2e_click_da_load_session(driver, "proteomics")
+  e2e_wait_for_js(driver, sprintf(
+    "Array.from(document.querySelectorAll('.shiny-notification')).some(function(n){return (n.textContent||'').indexOf(%s)!==-1;})",
+    jsonlite::toJSON("Next: press 'Run DA Analysis'.", auto_unbox = TRUE)), timeout = timeout)
+  for (step in c("setup_import", "design_matrix", "quality_control", "normalization")) {
+    e2e_wait_for_step_status(driver, "proteomics", step, "complete", timeout = timeout)
+  }
   e2e_click_da_run(driver, "proteomics")
   e2e_click_optional_input_id(
     driver,
