@@ -186,6 +186,38 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   .uxd_save(app)
 }
 
+# Observation: groups typed as numbers.
+.uxf_design_numgroups <- function(app, lane) {
+  design <- e2e_read_lane_design(lane)
+  groups <- unique(design$group)
+  typed <- c("1.0", "2.0")
+  .uxd_tab(app)
+  .uxd_set(app, "main_tabs", "Factors")
+  for (factor in typed) {
+    .uxd_set(app, "new_factor", factor)
+    .uxd_click(app, "add_factor")
+  }
+  runs <- .uxd_runs(app)
+  for (i in 1:2) {
+    e2e_set_selectize_values(app$driver, .uxd_builder(app, "selected_runs"),
+      e2e_match_available_values(design$sample[design$group == groups[[i]]], runs), timeout = 60000L)
+    e2e_wait_for_input_id(app$driver, .uxd_builder(app, "replicate_start"), timeout = 60000L)
+    e2e_set_selectize_values(app$driver, .uxd_builder(app, "factor1_select"), typed[[i]], timeout = 60000L, multiple = FALSE)
+    .uxd_click(app, "assign_metadata")
+  }
+  .uxd_set(app, "main_tabs", "Contrasts")
+  choices <- e2e_selectize_option_values(app$driver, .uxd_builder(app, "contrast_group1"), timeout = 60000L)
+  cat("UXB1 numgroups: groups offered:", paste(choices, collapse = ", "), "\n")
+  for (side in 1:2) e2e_set_selectize_values(app$driver, .uxd_builder(app, paste0("contrast_group", side)),
+    e2e_match_available_values(typed[[side]], choices), timeout = 60000L, multiple = FALSE)
+  .uxd_click(app, "add_contrast")
+  .uxd_set(app, "main_tabs", "Formula")
+  .uxd_set(app, "formula_string", .uxb_last)
+  .uxd_save(app)
+  cat("UXB1 numgroups: design file:", paste(readLines(file.path(app$source_dir, "design_matrix.tab")), collapse = " // "),
+    "| comparisons:", paste(readLines(file.path(app$source_dir, "contrast_strings.tab")), collapse = ";"), "\n")
+}
+
 .uxf_covariates <- function(source_dir) {
   file <- file.path(source_dir, "design_matrix.tab")
   design <- utils::read.delim(file, colClasses = "character", check.names = FALSE)
@@ -204,7 +236,8 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   file.create(Sys.getenv("UXB1_VERSION"))
   .uxb_session(project, function(app) {
     .uxf_import_data(app, lane)
-    if (case == "doses") .uxf_design_doses(app, lane) else .uxd_design(app, lane)
+    if (case == "numgroups") .uxf_design_numgroups(app, lane) else
+      if (case == "doses") .uxf_design_doses(app, lane) else .uxd_design(app, lane)
     project$source_dir <- app$source_dir
   }, old = TRUE)
   if (case == "covariates") .uxf_covariates(project$source_dir)
@@ -248,7 +281,7 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
   for (case in strsplit(.uxf_wanted, ",", fixed = TRUE)[[1L]]) local({
     lane_id <- lane_id
     case <- case
-    if (case %in% c("doses", "covariates")) {
+    if (case %in% c("doses", "covariates", "numgroups")) {
       return(test_that(sprintf("UXB1 %s %s: a v0.9.2 session opens beside its design written otherwise", lane_id, case), {
         skip_if(!nzchar(Sys.getenv("UXB1_OLD_LIB")), "no earlier version installed")
         .uxf_written_otherwise(lane_id, case)
