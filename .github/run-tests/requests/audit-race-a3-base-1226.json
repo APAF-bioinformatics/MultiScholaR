@@ -1,0 +1,36 @@
+{
+ "requested_by": "Audit: lost comparison repair (report only)",
+ "label": "audit-race-a3-base-1226",
+ "package_commit": "6b0b91dd577ddc6acfbfbbb7351a2b16cf58e0db",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-race-dia.R",
+  "test-audit-race-lfq.R",
+  "test-audit-race-lipid.R",
+  "test-audit-race-metab.R",
+  "test-audit-race-trx.R",
+  "test-audit-race-namesdia.R",
+  "test-audit-race-nameslipid.R"
+ ],
+ "shards": 7,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-audit-race-dia.R": 75,
+  "test-audit-race-lfq.R": 75,
+  "test-audit-race-lipid.R": 75,
+  "test-audit-race-metab.R": 75,
+  "test-audit-race-trx.R": 75
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
