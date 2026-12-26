@@ -58,9 +58,10 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
 .uxf_wanted <- Sys.getenv("UXB1_CASES", paste(names(.uxf_cases), collapse = ","))
 
 # Every file of the project's scripts folder with its digest.
-.uxf_folder <- function(app) {
-  files <- list.files(app$source_dir, recursive = TRUE)
-  stats::setNames(unname(tools::md5sum(file.path(app$source_dir, files))), files)
+.uxf_folder <- function(project) {
+  base <- e2e_project_base_dir(project$root, "uxb")
+  files <- list.files(base, recursive = TRUE, all.files = TRUE)
+  stats::setNames(unname(tools::md5sum(file.path(base, files))), files)
 }
 
 # The design changed in the old app, after its session.
@@ -138,10 +139,121 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   all(gap < 1e-6)
 }
 
+# The same design written otherwise: v0.9.2 guesses the column types when it imports a design folder, so its session
+# holds 1 and 0.5 where the file says 1.0 and 0.5 (`doses`, typed on the Design page), or 0.5, 1e+05 and FALSE where
+# the file says 0.50, 100000 and F (`covariates`, columns another program wrote into the project's design file).
+.uxf_import_data <- function(app, lane) {
+  e2e_wait_for_selector(app$driver, "prot-import-process", timeout = 180000L)
+  e2e_wait_for_idle(app$driver, timeout = 180000L)
+  e2e_upload_lane_inputs(app$driver, lane)
+  if (identical(lane$lane_id, "prot_dia_limpa")) stop("not covered")
+  e2e_click_process_import(app$driver, "proteomics")
+  e2e_wait_for_step_status(app$driver, "proteomics", "setup_import", "complete", timeout = 180000L)
+}
+
+# Groups with a dose typed as a second factor.
+.uxf_design_doses <- function(app, lane) {
+  design <- e2e_read_lane_design(lane)
+  groups <- unique(design$group)
+  .uxd_tab(app)
+  .uxd_set(app, "main_tabs", "Factors")
+  for (factor in c(groups, "0.5", "1.0")) {
+    .uxd_set(app, "new_factor", factor)
+    .uxd_click(app, "add_factor")
+  }
+  runs <- .uxd_runs(app)
+  for (group in groups) {
+    all <- design$sample[design$group == group]
+    for (dose in c("1.0", "0.5")) {
+      these <- if (dose == "1.0") all[seq_len(length(all) %/% 2L + 1L)] else all[-seq_len(length(all) %/% 2L + 1L)]
+      e2e_set_selectize_values(app$driver, .uxd_builder(app, "selected_runs"), e2e_match_available_values(these, runs),
+        timeout = 60000L)
+      e2e_wait_for_input_id(app$driver, .uxd_builder(app, "replicate_start"), timeout = 60000L)
+      e2e_set_selectize_values(app$driver, .uxd_builder(app, "factor1_select"), group, timeout = 60000L, multiple = FALSE)
+      e2e_set_selectize_values(app$driver, .uxd_builder(app, "factor2_select"), dose, timeout = 60000L, multiple = FALSE)
+      .uxd_click(app, "assign_metadata")
+      e2e_wait_for_idle(app$driver, timeout = 60000L)
+    }
+  }
+  .uxd_set(app, "main_tabs", "Contrasts")
+  choices <- e2e_selectize_option_values(app$driver, .uxd_builder(app, "contrast_group1"), timeout = 60000L)
+  for (side in 1:2) e2e_set_selectize_values(app$driver, .uxd_builder(app, paste0("contrast_group", side)),
+    grep(groups[[side]], grep("1.0", choices, fixed = TRUE, value = TRUE), value = TRUE)[1L], timeout = 60000L,
+    multiple = FALSE)
+  .uxd_click(app, "add_contrast")
+  .uxd_set(app, "main_tabs", "Formula")
+  .uxd_set(app, "formula_string", .uxb_last)
+  .uxd_save(app)
+}
+
+.uxf_covariates <- function(source_dir) {
+  file <- file.path(source_dir, "design_matrix.tab")
+  design <- utils::read.delim(file, colClasses = "character", check.names = FALSE)
+  n <- nrow(design)
+  design$bmi <- sprintf("%.1f", 20 + seq_len(n))
+  design$dose <- rep_len(c("0.50", "1.25"), n)
+  design$cells <- rep_len(c("100000", "250000"), n)
+  design$smoker <- rep_len(c("T", "F"), n)
+  design$age <- as.character(40 + seq_len(n))
+  utils::write.table(design, file, sep = "\t", row.names = FALSE, quote = FALSE)
+}
+
+.uxf_written_otherwise <- function(lane_id, case) {
+  lane <- read_e2e_manifest()[[lane_id]]
+  project <- .uxb_project(lane_id, paste0("f-", case), old = Sys.getenv("UXB1_OLD_LIB"))
+  file.create(Sys.getenv("UXB1_VERSION"))
+  .uxb_session(project, function(app) {
+    .uxf_import_data(app, lane)
+    if (case == "doses") .uxf_design_doses(app, lane) else .uxd_design(app, lane)
+    project$source_dir <- app$source_dir
+  }, old = TRUE)
+  if (case == "covariates") .uxf_covariates(project$source_dir)
+  stash <- withr::local_tempdir()
+  files <- character()
+  # v0.9.2 exports no session after a folder import alone: the data are imported first
+  .uxb_session(project, function(app) {
+    .uxf_import_data(app, lane)
+    .uxd_import(app, app$source_dir)
+    .uxr_qc_norm(app, project$lane_id)
+    .uxr_go_da(app)
+    .uxb_run(project, app, .uxb_last)
+    .uxb_summary(project, app)
+    kept <- list.files(app$source_dir, "^(filtered_session|native_export).*([.]msdia[.]tar|[.]json)$", full.names = TRUE)
+    stopifnot(length(kept) > 0L, all(file.copy(kept, stash, copy.date = TRUE)))
+    files <<- file.path(stash, basename(kept))
+  }, old = TRUE)
+  cat("UXB1", lane_id, case, "design file:",
+    paste(readLines(file.path(project$source_dir, "design_matrix.tab"))[1:3], collapse = " // "), "\n")
+  seen <- new.env(parent = emptyenv())
+  .uxb_session(project, function(app) {
+    said <- .uxb_load(app)
+    seen$said <- said
+    seen$opened <- !grepl("Error loading session", said, fixed = TRUE)
+    cat("UXB1", app$label, "opened:", seen$opened, "|", substr(said, 1L, 500L), "\n")
+    if (!seen$opened) return(invisible(NULL))
+    .uxr_go_da(app)
+    e2e_set_input_and_idle(app$driver, e2e_input_id("proteomics", "da", "formula_string"), .uxb_last, timeout = 60000L)
+    .uxr_run(app, .uxb_last)
+    now <- .uxm_results(app, "opened")
+    old <- project$results[[.uxb_last]]
+    seen$equal <- isTRUE(all.equal(now[, names(old)], old, tolerance = 1e-6, check.attributes = FALSE))
+    cat("UXB1", app$label, "values equal to v0.9.2's:", seen$equal, "; rows", nrow(now), "\n")
+  })
+  expect_true(seen$opened)
+  expect_match(seen$said, "saved by an earlier version", fixed = TRUE)
+  expect_true(seen$equal)
+}
+
 for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
   for (case in strsplit(.uxf_wanted, ",", fixed = TRUE)[[1L]]) local({
     lane_id <- lane_id
     case <- case
+    if (case %in% c("doses", "covariates")) {
+      return(test_that(sprintf("UXB1 %s %s: a v0.9.2 session opens beside its design written otherwise", lane_id, case), {
+        skip_if(!nzchar(Sys.getenv("UXB1_OLD_LIB")), "no earlier version installed")
+        .uxf_written_otherwise(lane_id, case)
+      }))
+    }
     differs <- .uxf_cases[[case]]
     test_that(sprintf("UXB1 %s %s: a v0.9.2 session beside this project's design", lane_id, case), {
       skip_if(!nzchar(Sys.getenv("UXB1_OLD_LIB")), "no earlier version installed")
@@ -166,7 +278,7 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
       expect_true(any(grepl("^0[.]9[.]2.*has this change: FALSE", version)))
       seen <- new.env(parent = emptyenv())
       .uxb_session(project, function(app) {
-        before <- .uxf_folder(app)
+        before <- .uxf_folder(project)
         said <- .uxb_load(app)
         if (!nzchar(differs)) {
           # the lasting notice comes only with a load that succeeded; the success message goes away by itself
@@ -179,7 +291,7 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
           return(invisible(NULL))
         }
         seen$said <- said
-        seen$unchanged <- identical(before, .uxf_folder(app))
+        seen$unchanged <- identical(before, .uxf_folder(project))
         cat("UXB1", app$label, "refused, project files unchanged:", seen$unchanged, "| files:", length(before), "\n")
       })
       if (!nzchar(differs)) return(invisible(NULL))
