@@ -6,6 +6,11 @@ library(testthat)
 # old values and a report: another design folder imported (v0.9.2 leaves the older file), names exchanged, renamed or
 # removed on v0.9.2's Design page after the session, a changed batch column.
 source(testthat::test_path("uxb1-lanes.R"), local = TRUE)
+# the helpers' formula reader, which this build does not have
+if (!exists("readOmicsDesignFolderFormula")) readOmicsDesignFolderFormula <- function(folder) {
+  path <- file.path(folder, "config.ini")
+  if (file.exists(path)) trimws(ini::read.ini(path)$deAnalysisParameters$formula_string)
+}
 Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
 
 .uxf_groups <- function(file) {
