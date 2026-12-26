@@ -5875,3 +5875,25 @@ test_that("starting the analysis again or an Undo leaves no line about a refused
         expect_null(tab$da_results_list)
     })
 })
+
+test_that("a new import and an Undo forget which comparisons were not tested", {
+    said <- "The comparison B_vs_A was not tested: no sample is in group B."
+    for (omic in c("lipidomics", "proteomics")) {
+        workflow <- shiny::reactiveValues(state_manager = NULL, tab_status = list(), config_list = list())
+        server <- function(input, output, session) {
+            session$userData$tab <- mod_omic_da_server("de", workflow, list(), omic, "x", omicGuiConfig(omic)$da)
+        }
+        key <- omicGuiConfig(omic)$da$status_key
+        utils::capture.output(shiny::testServer(server, {
+            session$flushReact()
+            ns <- session$makeScope("de")
+            for (event in list(list(analysis_restart = 1L), list(analysis_undone = list(count = 1L, steps = key)))) {
+                omicDaNotTested(ns)(said)
+                expect_identical(shiny::isolate(omicDaNotTestedHeld(ns)()), said, info = omic)
+                workflow[[names(event)]] <- event[[1L]]
+                session$flushReact()
+                expect_identical(shiny::isolate(omicDaNotTestedHeld(ns)()), character(), info = paste(omic, names(event)))
+            }
+        }))
+    }
+})

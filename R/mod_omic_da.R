@@ -190,7 +190,7 @@ registerOmicDaPreRunWarnings <- function(output, workflowData, omicType, input =
 #' @noRd
 runOmicDaServer <- function(input, output, session, workflowData, experimentPaths, omicType, experimentLabel, da) {
     tab <- omicDaTabState()
-    onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab), da$status_key) # G1-07, G3-01
+    onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab, session), da$status_key) # G1-07, G3-01
     binding <- omicGuiConfig(omicType)$binding$binding
     registerOmicDaTextOutputs(output, workflowData, tab, da, binding, input)
     registerOmicDaBusyGate(session, binding$omic_type)
@@ -1301,7 +1301,10 @@ loadOmicDaSession <- function(session, workflowData, tab, experimentPaths, da, b
         shiny::showNotification(res$message, type = "error", duration = 5)
         return(invisible(res))
     }
-    if (identical(res$status, "success")) setDaRunState(tab, "refusal", NULL)
+    if (identical(res$status, "success")) {
+        setDaRunState(tab, "refusal", NULL)
+        omicDaForgetNotTested(session)
+    }
     if (!is.null(res$contrast_choices)) {
         for (id in c("volcano_contrast", "heatmap_contrast", "table_contrast")) {
             shiny::updateSelectInput(session, id, choices = res$contrast_choices, selected = res$contrast_choices[1])
@@ -1385,12 +1388,13 @@ omicDaPluginTabState <- function() {
 
 #' G1-07: the DA tab after the analysis was started again.
 #' @noRd
-restartOmicDaState <- function(tab) {
+restartOmicDaState <- function(tab, session = NULL) {
     for (field in setdiff(names(shiny::isolate(shiny::reactiveValuesToList(tab))), "analysis_complete")) tab[[field]] <- NULL
     tab$analysis_complete <- FALSE
     # The line about a refused run is of the analysis that was started again, or undone.
     setDaRunState(tab, "refusal", NULL)
     setDaRunState(tab, "shown", NULL)
+    if (!is.null(session)) omicDaForgetNotTested(session)
     invisible(tab)
 }
 
@@ -1403,7 +1407,7 @@ restartOmicDaState <- function(tab) {
 runOmicDaPluginServer <- function(input, output, session, workflowData, experimentPaths, omicType, experimentLabel, da,
     selectedTab) {
     tab <- omicDaPluginTabState()
-    onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab), da$status_key) # G1-07, G3-01
+    onOmicAnalysisRestart(workflowData, function() restartOmicDaState(tab, session), da$status_key) # G1-07, G3-01
     omicGuiFunction(da$plugins[["init"]])(input, output, session, tab, workflowData, selectedTab)
     registerOmicDaPluginTextOutputs(output, tab, da, workflowData)
     registerOmicDaPluginRunGate(session, tab, workflowData)
