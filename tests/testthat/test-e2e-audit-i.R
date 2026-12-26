@@ -93,7 +93,9 @@ aud_covariates <- function(source_dir) {
   utils::write.table(design, file, sep = "\t", row.names = FALSE, quote = FALSE)
 }
 
-aud_resume <- function(project, app) {
+# v0.9.2 exports no session after a folder import alone: the raw data are imported first, as its users have to.
+aud_resume <- function(project, app, lane) {
+  aud_import_raw(app, lane)
   .uxd_import(app, app$source_dir)
   .uxr_qc_norm(app, project$lane_id)
   .uxr_go_da(app)
@@ -120,7 +122,7 @@ aud_format <- function(case) test_that(paste("UXB1 audit: the same design writte
   stash <- withr::local_tempdir()
   files <- character()
   .uxb_session(project, function(app) {
-    aud_resume(project, app)
+    aud_resume(project, app, lane)
     files <<- aud_keep(app, stash)
   }, old = TRUE)
   aud_say(case, "old app was", readLines(Sys.getenv("UXB1_VERSION")))
