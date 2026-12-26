@@ -567,7 +567,7 @@ run_case <- function() {
         note("chosen", js(y, sprintf("(function(){return ['ruv_design','ruv_k_rule','ruv_mode'].map(function(n){var e=document.querySelector('input[name=\"%s'+n+'\"]:checked');return n+'='+(e?e.value:null);}).join(' ')+' method='+(document.getElementById(%s)||{}).value+' k='+(document.getElementById(%s)||{}).value;})()", sub("X$", "", id("norm", "X")), q(id("norm", "norm_method")), q(id("norm", "ruv_k_user")))))
       }
       run <- function(y, code, label, look = FALSE) {
-        step(paste(label, "run"), { choose(y, code); press(y, id("norm", "run_normalization"), paste(label, "run"), 900); probe(y, paste0(label, "-run")) }); if (look) snap(paste0(label, "-after-run"), y)
+        step(paste(label, "run"), { choose(y, code); press(y, id("norm", "run_normalization"), paste(label, "run"), 900); if (grepl("managed", argument) && omic == "transcriptomics") Sys.sleep(150); probe(y, paste0(label, "-run")) }); if (look) snap(paste0(label, "-after-run"), y)
         if (omic != "transcriptomics") step(paste(label, "correlation"), correlation(y, how, label)); if (look && limpa) snap(paste0(label, "-after-correlation"), y)
         if (limpa) step(paste(label, "covariates"), covariates(y, label)); if (look) snap(paste0(label, "-replaced"), y)
       }
