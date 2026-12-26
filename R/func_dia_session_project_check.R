@@ -356,7 +356,9 @@ diaSessionResultsBelong <- function(results, session_data, formula) {
     parameters <- results$parameters
     squeeze <- function(x) gsub("\\s", "", x %||% "")
     if (is.null(formula) || !identical(squeeze(formula), squeeze(parameters$formula))) return(FALSE)
+    # a session without comparisons compares every pair of its design's groups
     contrasts <- session_data$contrasts_tbl$contrasts
+    if (!length(contrasts)) contrasts <- diaAllComparisons(session_data$design_matrix)
     if (length(contrasts) && !identical(diaNativeComparisons(results$contrasts$contrasts),
             diaNativeComparisons(contrasts))) {
         return(FALSE)
@@ -364,6 +366,13 @@ diaSessionResultsBelong <- function(results, session_data, formula) {
     ui <- session_data$da_ui_params
     agrees <- function(a, b) is.null(a) || is.null(b) || isTRUE(all.equal(as.numeric(a), as.numeric(b)))
     agrees(ui$q_value_threshold, parameters$qvalue) && agrees(ui$log_fold_change_cutoff, parameters$lfc)
+}
+
+#' Every pair of a design's groups, as the analysis compares them when no comparison is saved; NULL under two groups.
+#' @noRd
+diaAllComparisons <- function(design) {
+    groups <- setdiff(unique(design$group), omicsExcludedGroups(design))
+    if (length(groups) >= 2L) utils::combn(paste0("group", groups), 2L, function(x) paste0(x[1L], "-", x[2L]))
 }
 
 #' Take the differential analysis out of an opened session's state: its results are not presented, saved or exported.
