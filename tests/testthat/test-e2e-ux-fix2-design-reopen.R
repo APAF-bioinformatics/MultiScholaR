@@ -297,10 +297,19 @@ library(testthat)
   e2e_with_failure_artifacts(second$driver, second$label, {
     cache()
     .uxp_tab(second, if (prot) "differential_expression" else "de")
+    .uxp_watch(second)
+    before <- .uxp_files(second$source_dir)
     e2e_click_da_load_session(second$driver, omic, timeout = 120000L)
     e2e_wait_for_idle(second$driver, timeout = 240000L)
     Sys.sleep(10)
     e2e_wait_for_idle(second$driver, timeout = 240000L)
+    if (prot) {
+      # the design was saved again after the session: the session is refused and nothing on disk changes
+      said <- .uxp_watched(second)
+      cat("UXC", lane_id, "said:", substr(said, 1L, 600L), "\n")
+      expect_match(said, "changed after the session was saved, so the session was not opened", fixed = TRUE)
+      expect_identical(.uxp_files(second$source_dir), before)
+    } else {
     .uxp_page(second, "after the session is loaded")
     .uxp_tab(second, if (prot) "setup" else "import")
     e2e_upload_lane_inputs(second$driver, lane)
@@ -319,6 +328,7 @@ library(testthat)
     cat("UXC", lane_id, "saved:", paste(names(by_name(second$source_dir)), by_name(second$source_dir), sep = "=",
       collapse = " "), "\n")
     expect_identical(by_name(second$source_dir), expected)
+    }
   })
 }
 
