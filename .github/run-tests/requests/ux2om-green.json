@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux fix2 session lane: omics load notice, browser test and nearby unit tests; synthetic data",
+  "label": "ux2om-green",
+  "package_commit": "b9b9b8a9d53da9cab8059cea7ba631f35a7fcc23",
+  "base_commit": "",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-refresh-omics.R",
+    "test-ux-fix2-session-omics-notice.R",
+    "test-ux-fix-trx-session.R",
+    "test-ux-fix-model.R",
+    "test-omics-da-core.R",
+    "test-ux-fix2-omics-session.R",
+    "test-ux-fix2-session-nocontrasts-omics.R",
+    "test-kit212-da-current.R",
+    "test-kit243-summary-current-outputs.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
