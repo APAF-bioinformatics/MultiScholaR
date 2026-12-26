@@ -1,0 +1,35 @@
+{
+ "requested_by": "Audit of the press guard repair (report only)",
+ "label": "audit-pg2-metab-1226",
+ "package_commit": "989444879fa5e0e8f205f41c8af325d151e63284",
+ "base_commit": "none",
+ "tools_ref": "64eaa049db50d3c6e248be238d5727d9064f331d",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/audit-pg/journey.R",
+   "args": [
+    "test-e2e-metabolomics-lc-gc.R"
+   ],
+   "env": {
+    "AUDIT_DELAY": "4"
+   },
+   "out": "tools/audit-pg/out-test-e2e-metabolomics-lc-gc.R",
+   "timeout_minutes": 80
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
