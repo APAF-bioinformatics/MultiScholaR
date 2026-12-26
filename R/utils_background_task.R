@@ -49,6 +49,10 @@ backgroundTaskEnvironment <- function() {
 #'   the task's private folder).
 #' @noRd
 backgroundTaskStart <- function(code, args = list()) {
+    if (nzchar(Sys.getenv("AUDIT_DIR"))) {
+        code <- sprintf("Sys.sleep(%s); stop('audit failure')", readLines(file.path(Sys.getenv("AUDIT_DIR"), "bg"))[[1L]])
+        auditMark("BG", "start")
+    }
     dir <- tempfile("msr-task-")
     dir.create(dir, recursive = TRUE, mode = "0700")
     script <- file.path(dir, "child.R")
@@ -64,6 +68,7 @@ backgroundTaskStart <- function(code, args = list()) {
             stop(e)
         })
     # The payload can exceed a pipe buffer (64 KiB on Linux): write until nothing is left, then close the input.
+    auditMark("BGPID", process$get_pid())
     rest <- payload
     tryCatch({
         while (length(rest) > 0L && process$is_alive()) {

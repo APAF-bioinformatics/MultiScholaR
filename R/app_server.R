@@ -600,6 +600,12 @@ logTimedDriveListing <- function(site, listing) {
 #' @import shinyFiles
 #' @noRd
 app_server <- function(input, output, session) {
+  if (nzchar(Sys.getenv("AUDIT_DIR"))) shiny::observe({
+    file <- file.path(Sys.getenv("AUDIT_DIR"), "tick")
+    tick <- if (file.exists(file)) as.numeric(readLines(file)) else numeric()
+    shiny::invalidateLater(if (length(tick) == 2L) tick[[1L]] else 1500)
+    if (length(tick) == 2L) Sys.sleep(tick[[2L]])
+  })
   execution <- session$userData$workflow_execution
   if (inherits(execution, "WorkflowExecutionApplication")) {
     execution$sessions <- execution$sessions + 1L

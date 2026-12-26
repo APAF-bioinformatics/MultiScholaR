@@ -176,6 +176,7 @@ registerProtNormServerObservers <- function(
   })
 
   observeEventFn(input$skip_correlation_filter, {
+    auditMark("SKIP"); auditHook("press", "skip")
     runSkipCorrelationObserverFn(
       output = output,
       workflowData = workflowData,

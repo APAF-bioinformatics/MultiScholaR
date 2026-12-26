@@ -1,0 +1,21 @@
+# Audit tooling, never merged: the guard before and after, on pages that keep redrawing.
+Sys.setenv(NOT_CRAN = "true"); pkgload::load_all(".", export_all = TRUE, helpers = TRUE, quiet = TRUE); set.seed(1)
+app <- function(guard) { dir <- tempfile("toy"); dir.create(dir); saveRDS(list(a = desktopShellScript(), b = guard), file.path(dir, "s.rds")); writeLines(c("s <- readRDS('s.rds')",
+ "ui <- shiny::fluidPage(shiny::tags$head(shiny::tags$script(shiny::HTML(s$a)), shiny::tags$script(shiny::HTML(s$b))), lapply(c('apply_worker','apply_refused','apply_error','apply_slow','apply_none'), function(i) shiny::actionButton(i, i)), shiny::actionButton('x_cancel','Cancel'), shiny::numericInput('gap','gap',0), shiny::numericInput('work','work',0), shiny::textOutput('tick'), shiny::textOutput('n'))",
+ "server <- function(input, output, session) { n <- shiny::reactiveValues(worker=0,refused=0,error=0,slow=0,none=0); k <- 0; live <- NULL; m <- function(id, on) session$sendCustomMessage('msr-step', list(id = id, running = on))",
+ " output$tick <- shiny::renderText({ g <- input$gap; if (isTRUE(g > 0)) { shiny::invalidateLater(g); Sys.sleep(shiny::isolate(input$work) / 1000) }; format(Sys.time(), '%OS3') })",
+ " shiny::observeEvent(input$apply_worker, { n$worker <- n$worker + 1; k <<- k + 1; id <- paste0('w', k); live <<- id; m(id, TRUE); later::later(function() if (identical(live, id)) { live <<- NULL; m(id, FALSE) }, 3) })",
+ " shiny::observeEvent(input$x_cancel, if (!is.null(live)) { m(live, FALSE); live <<- NULL })",
+ " shiny::observeEvent(input$apply_refused, { n$refused <- n$refused + 1; m('r', TRUE); m('r', FALSE) }); shiny::observeEvent(input$apply_none, { n$none <- n$none + 1 })",
+ " shiny::observeEvent(input$apply_error, { n$error <- n$error + 1; tryCatch(stop('x'), error = function(e) shiny::showNotification('failed')) })",
+ " shiny::observeEvent(input$apply_slow, { n$slow <- n$slow + 1; Sys.sleep(2) })",
+ " output$n <- shiny::renderText(jsonlite::toJSON(shiny::reactiveValuesToList(n), auto_unbox = TRUE)) }", "shiny::shinyApp(ui, server)"), file.path(dir, "app.R")); dir }
+for (which in c("new", "old")) { d <- shinytest2::AppDriver$new(app(if (which == "new") pressGuardScript() else paste(readLines("tools/audit-pg/oldguard.js"), collapse = "\n")), name = which, load_timeout = 60000, wait = FALSE); Sys.sleep(6)
+  d$run_js("$(document).on('shiny:message',function(e){var m=e.message.custom&&e.message.custom['msr-step'];if(m)window.last=Date.now()});window.go=function(id,second,cancel){var b=document.getElementById(id),t=Date.now();window.last=0;window.res=null;b.click();if(second)setTimeout(function(){b.click()},second);if(cancel)setTimeout(function(){document.getElementById('x_cancel').click()},cancel);var free=null,w=setInterval(function(){var h=b.classList.contains('msr-pressed'),a=Date.now()-t;if(h)free=null;else if(free===null)free=a;if((!h&&a>7000)||a>25000){clearInterval(w);window.res=[h?-1:free,window.last?window.last-t:0]}},20)};true")
+  num <- function() jsonlite::fromJSON(d$get_js("document.getElementById('n').textContent"))
+  for (page in list(c(0, 0), c(50, 0), c(300, 100), c(50, 300), c(100, 2000))) { d$run_js(sprintf("Shiny.setInputValue('gap',%d);Shiny.setInputValue('work',%d);true", page[[1L]], page[[2L]])); Sys.sleep(5)
+    for (s in list(c("worker", 700, 0), c("worker", 0, 1500), c("refused", 0, 0), c("error", 0, 0), c("none", 0, 0), c("slow", 700, 0))) { free <- end <- runs <- numeric()
+      for (i in seq_len(if (page[[2L]] > 1000) 4 else 12)) { a <- num()[[s[[1L]]]]; Sys.sleep(stats::runif(1)); d$run_js(sprintf("go('apply_%s',%s,%s);true", s[[1L]], s[[2L]], s[[3L]])); for (j in 1:120) { Sys.sleep(0.25); if (!is.null(r <- d$get_js("window.res"))) break }; Sys.sleep(if (page[[2L]] > 1000) 5 else 0.5); free <- c(free, r[[1L]]); end <- c(end, r[[2L]]); runs <- c(runs, num()[[s[[1L]]]] - a) }
+      cat("TOY6", which, "| page gap", page[[1L]], "work", page[[2L]], "|", s[[1L]], "second", s[[2L]], "cancel", s[[3L]], "| runs:", paste(runs, collapse = ","), "| free ms:", paste(round(free), collapse = ","), "| step end ms:", paste(round(end), collapse = ","), "| locked:", sum(free < 0), "| let go before the end:", sum(free >= 0 & free < end - 30), "\n") } }
+  try(d$stop()) }
+cat("TOY6 COMPLETE\n")
