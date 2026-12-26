@@ -1,0 +1,38 @@
+{
+  "requested_by": "ux fix2 session lane: journeys after answering the start-again question, and the report link probe; synthetic data",
+  "label": "ux2m-app",
+  "package_commit": "38252e552eaf0b237f68c1a895daf8a6b862e9c8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-session-d-e2e.R",
+    "test-ux-fix2-session-d-folder-e2e.R",
+    "test-ux-fix2-rds-load-e2e.R",
+    "test-e2e-ux-fix2-session-newdata-dia.R",
+    "test-e2e-ux-fix2-session-newdata-limpa.R",
+    "test-e2e-ux-fix2-session-newdata-lfq.R",
+    "test-e2e-ux-fix2-session-newdata-tmt.R",
+    "test-e2e-ux-fix2-session-newdata-lipid.R",
+    "test-e2e-ux-fix2-session-newdata-metab.R",
+    "test-e2e-ux-fix2-session-newdata-rna.R",
+    "test-ux-fix2-session-prot-e2e.R",
+    "test-e2e-ux-fix2-design-reopen.R",
+    "test-e2e-ux-fix2-designio-b-reload.R"
+  ],
+  "shards": 14,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
