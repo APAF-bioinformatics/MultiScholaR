@@ -1,0 +1,36 @@
+{
+  "requested_by": "ux fix2 session lane: the failed unit files after the repairs and test corrections; synthetic data",
+  "label": "ux2m-unit",
+  "package_commit": "6aeaf1c5f596812955c63869f674e16cd4e43ea2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-design-saved-folder.R",
+    "test-ux-fix2-design.R",
+    "test-ux-fix2-session-audit.R",
+    "test-ux-fix2-session-undo.R",
+    "test-ux-fix2-session-loadclear.R",
+    "test-ux-fix2-session-prot.R",
+    "test-ux-fix2-session-c.R",
+    "test-ux-fix2-session-formula.R",
+    "test-ux-fix-model.R",
+    "test-prot-04-design.R",
+    "test-module-ci-lipid-norm.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
