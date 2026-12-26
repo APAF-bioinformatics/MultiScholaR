@@ -2,6 +2,7 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+ * DRAFT WORDING FOR THE OWNER. Design page: samples picked right after an Assign are no longer dropped from the "Set sample type" box by the page's own refresh, and the page now says how many samples were set and which.
  * Design page: Reset "Sample names only" no longer ends the session when no sample has been renamed; it says that nothing was reset. An error inside a reset or a rename now leaves the design as it was and shows a message.
 * DRAFT WORDING FOR THE OWNER. Design page: a comparison chosen right after a change to the groups is no longer emptied by the page's own refresh, and Add Contrast now says why when it adds nothing.
  * DRAFT WORDING FOR THE OWNER. After a session is loaded, the Session Summary no longer offers the report or shows the copy status of the analysis before the load, and the Enrichment and Session Summary steps are marked as the loaded session has them. Files already saved stay in the project folder.
