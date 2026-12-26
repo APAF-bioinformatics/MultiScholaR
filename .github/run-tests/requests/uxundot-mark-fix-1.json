@@ -1,0 +1,56 @@
+{
+ "requested_by": "UX repair lane undo",
+ "label": "mark-fix-1",
+ "package_commit": "c698bb641ad83c915e4b5946eacf3049906b8b05",
+ "base_commit": "bd8a80e72ea2cf1cc10093682fd52f9dec40cccb",
+ "tools_ref": "",
+ "tests": [
+  "test-kit207-summary-head-guard.R",
+  "test-kit212-da-current.R",
+  "test-kit225-prot-norm-reset-source.R",
+  "test-kit243-summary-current-outputs.R",
+  "test-kit244-limpa-pass-through.R",
+  "test-kit264-trx-export-current.R",
+  "test-kit266-limpa-combined-qc-figure.R",
+  "test-kit276-ruv-superseded.R",
+  "test-lipid-12-norm-module-contracts.R",
+  "test-lipid-12a-norm-module-characterization.R",
+  "test-metab-03c-norm-module-seams.R",
+  "test-metab-03d-norm-module-characterization.R",
+  "test-omic-gui-config.R",
+  "test-omic-norm-module.R",
+  "test-omics-norm-state-guards.R",
+  "test-prot-05b-norm-module-contracts.R",
+  "test-prot-05d-norm-module-characterization.R",
+  "test-prot-norm-input-current.R",
+  "test-trx-da-without-ruv.R",
+  "test-trx-norm-core.R",
+  "test-trx-norm-module.R",
+  "test-ux-failed-norm-marks.R",
+  "test-ux-normrefuse-press-refused.R"
+ ],
+ "shards": 8,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {
+  "test-kit247-design-resave.R": 280,
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-prot-norm-core.R": 90,
+  "test-prot-norm-input-current.R": 60,
+  "test-kit129-run-path.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 120,
+  "test-kit277-resave-carried-through.R": 90
+ },
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {
+  "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+ },
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
