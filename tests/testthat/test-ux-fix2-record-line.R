@@ -9,8 +9,8 @@ lineQuiet <- function(expr) {
     value
 }
 
-lineSettings <- function(ruv = TRUE, k = 1L, itsd = TRUE, correlation = TRUE) {
-    list(ruv = ruv, k = k, itsd = itsd, correlation = correlation)
+lineSettings <- function(ruv = TRUE, k = 1L, itsd = TRUE, correlation = TRUE, declared = FALSE) {
+    list(ruv = ruv, k = k, itsd = itsd, correlation = correlation, declared = declared)
 }
 
 # A project after quality control.
@@ -47,6 +47,8 @@ lineRun <- function(project, settings) {
         if (settings$ruv) {
             parameters <- (if (lipid) lipidDeclarationsRuvParameters else metabDeclarationsRuvParameters)()
             parameters$manual_k <- settings$k
+            # A declared design, as the RUV panel sends it: its run records what the diagnostics "after" part reads.
+            if (settings$declared) parameters <- c(parameters, list(ruv_design = "groups_all_features"))
             step("Ruv", parameters, config, hydrate = FALSE)
         }
         if (settings$correlation) {
@@ -69,6 +71,28 @@ lineReset <- function(project) {
     expect_identical(project$owner$current_state, paste0(project$prefix, "_reset"), info = "reset precondition")
 }
 
+# Without ids and hashes, which differ between any two projects.
+lineStrip <- function(value) {
+    if (!is.list(value) || is.data.frame(value)) return(value)
+    if (!is.null(names(value))) value <- value[!grepl("entity_id|sha256|_at$|^state$|seconds|elapsed", names(value))]
+    lapply(value, lineStrip)
+}
+
+# By value: the matrix that entered RUV and every number of the diagnostics "after" part, and the integration input.
+lineValues <- function(project) {
+    owner <- project$owner
+    binding <- if (identical(project$omic, "lipidomics")) lipidomicsDeclarationBinding else metabolomicsDeclarationBinding
+    lineQuiet(withWorkflowStateScope(owner, function() {
+        source <- ruvDiagnosticsRunState(owner, project$prefix)
+        inputs <- if (!is.null(source)) omicsRuvDiagnosticsRunInputs(binding, owner, source)
+        product <- if (!is.null(inputs)) buildRuvDiagnosticsProduct("after", "cheap", inputs, control_ids = character(),
+            requested = FALSE, state = "state", deadline = NULL)
+        integration <- omicsIntegrationInputSource(binding, owner)
+        list(entered = lapply(inputs$assays, function(assay) assay$values), diagnostics = lineStrip(product),
+            integration = lineStrip(integration))
+    }))
+}
+
 # What the record says, without ids and times.
 lineDescription <- function(owner) {
     record <- buildWorkflowAnalysisRecord(owner)
@@ -85,6 +109,9 @@ lineCases <- list(
     "k = 1, then k = 2" = list(first = lineSettings(), second = lineSettings(k = 2L)),
     "internal standard, then none" = list(first = lineSettings(), second = lineSettings(itsd = FALSE)),
     "none, then internal standard" = list(first = lineSettings(itsd = FALSE, ruv = FALSE), second = lineSettings(ruv = FALSE)),
+    "declared design: without RUV, then with" = list(first = lineSettings(ruv = FALSE), second = lineSettings(declared = TRUE)),
+    "declared design: with RUV, then with another k" = list(first = lineSettings(declared = TRUE),
+        second = lineSettings(k = 2L, declared = TRUE)),
     "correlation filter, then Skip" = list(first = lineSettings(), second = lineSettings(ruv = FALSE, correlation = FALSE)))
 
 for (omic in c("lipidomics", "metabolomics")) {
@@ -104,6 +131,9 @@ for (omic in c("lipidomics", "metabolomics")) {
                 said <- lineDescription(project$owner)
                 expected <- lineDescription(fresh$owner)
                 for (field in names(expected)) expect_identical(said[[field]], expected[[field]], info = field)
+                said <- lineValues(project)
+                expected <- lineValues(fresh)
+                for (field in names(expected)) expect_equal(said[[field]], expected[[field]], info = field)
             })
         }
     }
@@ -116,6 +146,39 @@ for (omic in c("lipidomics", "metabolomics")) {
         fresh <- lineProject(omic)
         operations <- function(owner) vapply(buildWorkflowAnalysisRecord(owner)$steps, function(step) step$operation, "")
         expect_identical(operations(project$owner), operations(fresh$owner))
+    })
+}
+
+# ---- a session saved with the steps a Reset left behind, and its stored record ----------------------------------------
+
+for (omic in c("lipidomics", "metabolomics")) {
+    test_that(sprintf("%s: a saved session with undone RUV steps loads with the right record; an old record asks for Save", omic), {
+        skip_if_not(workflowOwnerCapable())
+        sessions <- lineBorrow(c("test-workflow-omics-sessions.R", "test-ux-fix2-omics-session.R"))
+        case <- sessions$omicsSessionCase(omic)
+        project <- lineProject(omic)
+        lineRun(project, lineSettings())
+        lineReset(project)
+        lineRun(project, lineSettings(ruv = FALSE))
+        project$workflow$design_matrix <- project$object@design_matrix
+        project$workflow$qc_params <- list(min_pearson_correlation_threshold = 0.5)
+        project$workflow[[case$counts_field]] <- list(n = 1L)
+        lineQuiet(sessions$omicsSessionExport(case, project$workflow, project$source_dir))
+        files <- list.files(project$source_dir, full.names = TRUE)
+        files <- files[!dir.exists(files)]
+        loaded <- lineQuiet(sessions$omicsParityLoad(case, files, withr::local_tempdir()))
+        owner <- loaded$workflow$state_manager
+        ran <- function(manager) vapply(buildWorkflowAnalysisRecord(manager)$steps, function(step) step$operation, "")
+        expect_identical(ran(owner), ran(project$owner))
+        expect_false(any(grepl("_ruv$|_reset$", ran(owner))))
+        # The record an earlier version stored names the undone step: Copy and Report then ask for Save again.
+        folder <- withr::local_tempdir()
+        writeWorkflowAnalysisRecord(owner, file.path(folder, "analysis_record.json"))
+        expect_identical(workflowSummarySaveStatus(owner, folder), "current")
+        record <- jsonlite::read_json(file.path(folder, "analysis_record.json"), simplifyVector = FALSE)
+        record$steps <- c(record$steps, record$steps[length(record$steps)])
+        jsonlite::write_json(record, file.path(folder, "analysis_record.json"), auto_unbox = TRUE, null = "null", digits = NA)
+        expect_identical(workflowSummarySaveStatus(owner, folder), "changed")
     })
 }
 
