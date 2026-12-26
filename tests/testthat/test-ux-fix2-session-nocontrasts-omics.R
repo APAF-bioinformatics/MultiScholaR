@@ -38,7 +38,8 @@ test_that("a transcriptomics session without comparisons opens", {
     root <- withr::local_tempdir()
     corpus <- file.path(root, "corpus")
     dir.create(corpus)
-    exported <- helpers$trxSessionNormalised(file.path(root, "made"), corpus, helpers$trxSessionCorpus(corpus), FALSE)
+    design <- helpers$trxSessionCorpus(corpus) # written first: the next call reads the files before it uses the design
+    exported <- helpers$trxSessionNormalised(file.path(root, "made"), corpus, design, FALSE)
     exported$workflow$contrasts_tbl <- NULL
     unlink(file.path(exported$paths$source_dir, "contrast_strings.tab"))
     helpers$trxSessionExport(exported)
