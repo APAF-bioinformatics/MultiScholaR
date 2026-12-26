@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-i",
+  "label": "designio-z-fmt-ref-dia",
+  "package_commit": "5faf94672d84438ee49aba61df3128873a85ed98",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/uxb1/fmt-ref-dia.R",
+      "timeout_minutes": 220
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
