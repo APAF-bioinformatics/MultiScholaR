@@ -3,6 +3,9 @@ library(testthat)
 # Lipid, metabolite and RNA archives: a config.ini that differs only in a formula saved later is not a differing file.
 # No question for it, it is not moved aside, and the project's newer formula stays.
 
+# a project identity is 64 hexadecimal characters
+.uxf3_identity <- strrep("a", 64L)
+
 .uxf3_config <- function(formula, extra = "a = 1") c("[deAnalysisParameters]", paste("formula_string =", formula),
   "[other]", extra)
 
@@ -12,7 +15,7 @@ library(testthat)
   dir.create(paths$source_dir, recursive = TRUE)
   dir.create(paths$da_output_dir)
   writeLines(config, file.path(paths$source_dir, "config.ini"))
-  writeLines("project-1", file.path(paths$source_dir, TRX_SESSION_PROJECT_FILE))
+  writeLines(.uxf3_identity, file.path(paths$source_dir, TRX_SESSION_PROJECT_FILE))
   paths
 }
 
@@ -34,7 +37,7 @@ for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
   test_that(paste(omic, "- a formula saved after the session asks nothing and stays"), {
     paths <- .uxf3_project(omic, later)
     imported <- .uxf3_imported("~ 0 + group")
-    metadata <- list(project_identity = "project-1", config_list = list())
+    metadata <- list(project_identity = .uxf3_identity, config_list = list())
     expect_identical(trxSessionLoadRule(imported, metadata, .uxf3_bus(), paths), "load")
     for (replace in c(FALSE, TRUE)) {
       restored <- restoreTrxSessionFiles(imported, paths, replace = replace, omic_type = omic)
@@ -45,7 +48,7 @@ for (omic in c("lipidomics", "metabolomics", "transcriptomics")) local({
 
   test_that(paste(omic, "- another difference in config.ini is still asked about"), {
     paths <- .uxf3_project(omic, c(.uxf3_config("~ group + 0", "a = 2"), "; formula saved: 2026-12-26T10:00:00+1100"))
-    metadata <- list(project_identity = "project-1", config_list = list())
+    metadata <- list(project_identity = .uxf3_identity, config_list = list())
     expect_identical(trxSessionLoadRule(.uxf3_imported("~ 0 + group"), metadata, .uxf3_bus(), paths), "confirm")
   })
 })

@@ -104,7 +104,7 @@ mod_omic_design_ui <- function(id, config) {
         shiny::conditionalPanel(condition = paste0("output['", ns("data_available"), "']"),
             # The saved design is listed after a load; an .rds brings no imported tables, and the page says so.
             shiny::conditionalPanel(condition = paste0("output['", ns("rds_design_only"), "']"),
-                shiny::div(class = "alert alert-info", shiny::icon("info-circle"), omicsDesignRdsLoadedText())),
+                shiny::div(class = "alert alert-warning", shiny::icon("info-circle"), omicsDesignRdsLoadedText())),
             omicsDesignControlListUi(ns, config),
             omicsDesignBuilderSlotUi(ns, config),
             shiny::hr(),

@@ -202,7 +202,8 @@ test_that("an empty project takes the same archive again without a design file, 
     }
     loaded <- uxpOpen(paths, uxpHeld(fixture))
     expect_identical(loaded$status, "loaded", info = loaded$message)
-    expect_identical(list.files(paths$source_dir, "^(design_matrix|data_cln).*[.]tab$"), character())
+    # the session's design is written where the project has none
+    expect_identical(list.files(paths$source_dir, "^(design_matrix|data_cln).*[.]tab$"), "design_matrix.tab")
     # As a new normalisation does: no result table is left that is byte-identical to the session's.
     for (table in list.files(c(paths$protein_qc_dir, paths$peptide_qc_dir, paths$da_output_dir), "[.]tsv$",
         full.names = TRUE, recursive = TRUE)) write("another run", table, append = TRUE)
@@ -280,15 +281,15 @@ test_that("an .rds loaded into an empty project writes the report's design files
     expect_false(file.exists(later))
 })
 
-test_that("an .rds in a project that holds another analysis is refused saying what is known", {
+# A session without a record opens unless its design differs from the project's (this project holds no design).
+test_that("an .rds without a record opens beside a figure of no known analysis, which stays", {
     withr::local_options(multischolar.dia_native_sessions = TRUE)
     paths <- makeDIANativeGuiPaths(withr::local_tempdir())
     writeLines("another analysis", file.path(paths$protein_qc_dir, "another_analysis.png"))
-    before <- uxpTree(paths)
-    refused <- uxpIngest(uxpLegacy(), paths)
-    expect_identical(refused$status, "refused")
-    expect_match(refused$message, "MultiScholaR cannot tell whether it is this analysis", fixed = TRUE)
-    expect_identical(uxpTree(paths), before)
+    other <- file.path(paths$protein_qc_dir, "another_analysis.png")
+    loaded <- uxpIngest(uxpLegacy(), paths)
+    expect_identical(loaded$status, "loaded", info = loaded$message)
+    expect_identical(readLines(other), "another analysis")
 })
 
 test_that("an .rds whose design is another table is refused, and a failed attach keeps the open analysis", {
