@@ -1281,8 +1281,7 @@ omicDaPluginRunBlocker <- function(workflowData) {
 registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL) {
     output$contrasts_display <- shiny::renderText(omicsDaSampleRoleNote( # VAL-1253
         daAllPairsNote(diaDaContrastsView(tab$contrasts_available, da$texts),
-            if (!is.null(workflowData)) workflowData$contrasts_tbl, tab$contrasts_available, !is.null(workflowData),
-            tab$da_results_list, if (!is.null(workflowData)) workflowData$design_matrix),
+            if (!is.null(workflowData)) workflowData$contrasts_tbl, tab$contrasts_available, !is.null(workflowData)),
         if (!is.null(workflowData)) workflowData$design_matrix, if (!is.null(workflowData)) workflowData$config_list))
     output$da_status <- shiny::renderText({
         # While another step holds the application, that is what is said. The differential analysis' own steps leave the
@@ -1300,21 +1299,10 @@ registerOmicDaPluginTextOutputs <- function(output, tab, da, workflowData = NULL
 
 #' The proteomics contrasts list, headed by why it holds every pair when the design was saved without comparisons.
 #' @noRd
-daAllPairsNote <- function(text, contrastsTbl, offered, workflow = TRUE, results = NULL, design = NULL) {
-    if (!workflow) return(text)
-    line <- "The design was saved without comparisons, so every pair of groups is compared"
-    if (identical(results$schema, "dia.da_results.v1")) {
-        # Results are on the page: the line is about the run that made them.
-        if (!isTRUE(results$comparisons_generated)) return(text)
-        count <- NROW(results$contrasts)
-        if (NROW(contrastsTbl)) {
-            line <- "The results shown compare every pair of groups, because the design had no comparisons when the analysis was run"
-        }
-    } else {
-        if (NROW(contrastsTbl) || !length(offered) || (!is.null(design) && !protDaEveryPair(offered, design))) return(text)
-        count <- length(offered)
-    }
-    paste(sprintf("%s (%d comparison%s).", line, count, if (count == 1L) "" else "s"), text, sep = "\n")
+daAllPairsNote <- function(text, contrastsTbl, offered, workflow = TRUE) {
+    if (!workflow || NROW(contrastsTbl) || !length(offered)) return(text)
+    paste(sprintf("The design was saved without comparisons, so every pair of groups is compared (%d comparison%s).",
+        length(offered), if (length(offered) == 1L) "" else "s"), text, sep = "\n")
 }
 
 #' The running step the lipid, metabolite and RNA Run button has to wait for, or NULL. A quiet picture of the same omic
