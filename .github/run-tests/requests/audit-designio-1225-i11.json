@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent check of N12: only the comparisons changed after the session (corrected: the list now differs)",
+ "label": "audit-designio-1225-i11",
+ "package_commit": "059532b4491d4055a4dfa3c979a90af7fb91aa6f",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/audit-comparisons.R",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

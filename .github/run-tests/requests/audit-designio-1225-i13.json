@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent check of N12: the same on the version before the repairs (corrected: no time or date column)",
+ "label": "audit-designio-1225-i13",
+ "package_commit": "14b630fedcd771766fe881f97497f9e2dd06bdf3",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/audit-covariates.R",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
