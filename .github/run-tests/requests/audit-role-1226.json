@@ -1,0 +1,36 @@
+{
+ "requested_by": "Audit: sample type box (report only)",
+ "label": "audit-role-1226",
+ "package_commit": "adf26ea54a5c4f0d986bbf5fecb3ab2d8100fe49",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-role-dia.R",
+  "test-audit-role-lfq.R",
+  "test-audit-role-lipid.R",
+  "test-audit-role-metab.R",
+  "test-audit-role-trx.R",
+  "test-audit-role-applet.R"
+ ],
+ "shards": 6,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-audit-role-dia.R": 90,
+  "test-audit-role-lfq.R": 90,
+  "test-audit-role-lipid.R": 90,
+  "test-audit-role-metab.R": 90,
+  "test-audit-role-trx.R": 90,
+  "test-audit-role-applet.R": 90
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
