@@ -753,12 +753,7 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         normData$correlation_filtered_obj <- NULL
         normData$ruv_optimization_results <- list()
         normData$itsd_outcome <- NULL
-        # The page keeps no RUV diagnostics of the steps this Reset undid.
-        manager <- workflowData$state_manager
-        if (inherits(manager, "DIAStateAdapter")) {
-            normData$ruv_diagnostics <- readRuvDiagnosticsOfHead(manager)
-            normData$ruv_diagnostics_pending <- NULL
-        }
+        refreshOmicNormRuvDiagnostics(workflowData, normData, config)
         if (!is.null(normData$post_filter_obj) && !held) {
             addLog("Reset: the starting table is no longer current; nothing was brought back")
             shiny::showNotification(omicNormResetNothingText(), type = "warning", duration = NULL)
@@ -811,6 +806,17 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
         }, on_failed = function() settleNormFailedSteps(workflowData, at_press))
 }
 
+#' After a Reset the page keeps no RUV diagnostics of the steps the Reset undid.
+#' @noRd
+refreshOmicNormRuvDiagnostics <- function(workflowData, normData, config) {
+    manager <- workflowData$state_manager
+    if (!inherits(manager, "DIAStateAdapter") || is.null(shiny::isolate(normData$ruv_diagnostics))) return(invisible(NULL))
+    held <- readRuvDiagnosticsOfHead(manager)
+    normData$ruv_diagnostics <- held
+    normData$ruv_diagnostics_pending <- ruvDiagnosticsPendingStage(held,
+        workflowOmicsManagedActions(config$binding$binding$omic_type), "before")
+}
+
 #' An omic's own reset (`norm$reset`; KIT-110 D4, trx's `resetTrxNormalisation`), with no `req`, as trx's server called it.
 #' @noRd
 resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
@@ -818,6 +824,7 @@ resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
     at_press <- normRunStartState(workflowData)
     config$norm$reset(workflowData$state_manager, normData, workflowData$config_list, addLog,
         notify = function(...) shiny::showNotification(...), setStatus = omicNormStatusSetter(workflowData))
+    refreshOmicNormRuvDiagnostics(workflowData, normData, config)
     settleNormResetSteps(workflowData, at_press)
 }
 
