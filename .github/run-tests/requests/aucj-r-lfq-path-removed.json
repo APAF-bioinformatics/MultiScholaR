@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the reopened export, 49ff03417; synthetic data",
+  "label": "aucj-r-lfq-path-removed",
+  "package_commit": "08c0925f17b4b5a174ff7a8878816f8c46ff51f6",
+  "tests": [
+    "test-zzr-lfq-path-removed.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
