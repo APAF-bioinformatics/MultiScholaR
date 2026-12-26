@@ -176,6 +176,14 @@ library(testthat)
     e2e_read_until(function() .uxp_da_tables(paths), function(x) !identical(x[names(tables)], tables), timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 600000L)
     later <- .uxp_da_tables(paths)
+    if (identical(later[names(tables)], tables)) {
+      # what the app said, for whoever reads the failure
+      cat("\n---- ", lane_id, " the later analysis wrote nothing new ----\n", as.character(second$get_js(paste(
+        "Array.from(document.querySelectorAll('.shiny-notification,.modal-body'))",
+        ".map(function(e){return e.innerText;}).join(' | ')"))), "\n", sep = "")
+      log <- as.character(unlist(second$get_logs()$message))
+      cat(substr(utils::tail(grep("DA|[Ee]rror|[Ww]arn|refus", log, value = TRUE), 60), 1L, 400L), sep = "\n")
+    }
     expect_false(identical(later[names(tables)], tables))
     e2e_click_da_load_session(second, "proteomics")
     modal <- function() as.character(second$get_js(
