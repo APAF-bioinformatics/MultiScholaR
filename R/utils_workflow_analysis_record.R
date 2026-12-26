@@ -486,6 +486,89 @@ readWorkflowShippedDefaults <- function(path = system.file("config", "config.ini
     out
 }
 
+#' The states that led to the table at the head, oldest first: what the record, its report, the study parameters and the
+#' integration input describe. Lipidomics', metabolomics' and transcriptomics' Reset (`<prefix>_reset`) commits the
+#' run's start again and leaves the steps it undid in the history, so the history alone can name steps that did not make
+#' the table. The history is not changed. Without a Reset in the session, or when the line cannot be followed, the
+#' history is returned as it is.
+#' @param manager The session owner.
+#' @param history The head's state history.
+#' @return State names.
+#' @noRd
+workflowLineHistory <- function(manager, history = unlist(manager$.context$snapshot$state_history)) {
+    history <- as.character(history)
+    snapshot <- manager$.context$snapshot
+    resets <- intersect(vapply(omicsDeclarationBindings(), function(binding) paste0(binding$prefix, "_reset"), character(1)),
+        names(snapshot$states))
+    if (!length(resets)) return(history)
+    line <- character()
+    state <- snapshot$current_state
+    seen <- character()
+    while (is.character(state) && length(state) == 1L && !is.na(state) && !state %in% seen) {
+        seen <- c(seen, state)
+        if (state %in% resets) {
+            state <- workflowResetSource(manager, state)
+            if (is.null(state)) return(history)
+            next
+        }
+        record <- workflowLineRecord(manager, state)
+        if (is.null(record)) break
+        line <- c(state, line)
+        state <- workflowParentState(manager, state, record)
+    }
+    if (!length(line)) return(history)
+    # What lies before the earliest state reached (the `initial` placeholder) is kept.
+    start <- match(line[[1L]], history)
+    before <- if (is.na(start)) character() else history[seq_len(start - 1L)]
+    c(setdiff(before, c(line, resets)), line)
+}
+
+#' A state's record without its data payload, or NULL.
+#' @noRd
+workflowLineRecord <- function(manager, state) {
+    reference <- manager$.context$snapshot$states[[state]]
+    if (is.null(reference)) return(NULL)
+    tryCatch(readComponentMetadata(manager, reference), saved_entity_unsupported = function(error) NULL)
+}
+
+#' When the step that made a state was committed (its provenance entry), or NA.
+#' @noRd
+workflowStateCommittedAt <- function(snapshot, state) {
+    as.character(snapshot$step_provenance[[state]]$committed_at %||% NA_character_)
+}
+
+#' The state a state was made from: its record's `previous_state`. A state committed again onto itself (the DA
+#' arguments, a second Skip) lost that name; its input is then the step committed last before it.
+#' @noRd
+workflowParentState <- function(manager, state, record) {
+    if (!identical(record$previous_state, state)) return(record$previous_state)
+    snapshot <- manager$.context$snapshot
+    at <- vapply(names(snapshot$states), function(name) workflowStateCommittedAt(snapshot, name), character(1))
+    own <- workflowStateCommittedAt(snapshot, state)
+    earlier <- at[names(at) != state & !is.na(at) & at < own]
+    if (is.na(own) || !length(earlier)) return(NULL)
+    names(earlier)[[which.max(xtfrm(earlier))]]
+}
+
+#' The state a Reset brought back: the one, no later than the Reset, that holds the same data (the first in the history).
+#' @noRd
+workflowResetSource <- function(manager, reset) {
+    snapshot <- manager$.context$snapshot
+    data <- workflowLineRecord(manager, reset)$data
+    if (is.null(data)) return(NULL)
+    history <- as.character(unlist(snapshot$state_history))
+    names <- setdiff(names(snapshot$states), c(reset, "initial"))
+    names <- names[!grepl("_reset$", names)]
+    names <- names[order(match(names, history))]
+    until <- workflowStateCommittedAt(snapshot, reset)
+    for (name in names) {
+        at <- workflowStateCommittedAt(snapshot, name)
+        if (!is.na(at) && !is.na(until) && at > until) next
+        if (identical(workflowLineRecord(manager, name)$data, data)) return(name)
+    }
+    NULL
+}
+
 #' Whether an export's source is a state of the head's history (KIT-264): compared by the state's entity, never by its name,
 #' because a later run keeps the name `trx_ruvs` for a new entity. An export without a source entity is not current.
 #' @noRd
@@ -564,7 +647,8 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     if (!inherits(manager, "DIAStateAdapter")) cli::cli_abort("the analysis record needs an on-disk DIA owner", class = "saved_entity_scope")
     context <- manager$.context
     snapshot <- context$snapshot
-    history <- unlist(snapshot$state_history)
+    # Only the states that led to the head's table (a Reset leaves the steps it undid in the history).
+    history <- workflowLineHistory(manager)
     # KIT-216 (VAL-175): the current enrichment product, kept outside the history, is the last step, as when it was the
     # last history step; its input is the table it was made from. Its build joins the software block's builds.
     product <- diaEnrichmentProduct(manager)
@@ -624,6 +708,9 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         if (identical(previous, state) && i > 1L && snapshot$workflow_type %in% c("DIA", "DIA_LIMPA", "LFQ", "TMT") &&
             !all(c("normalized", "ruv_corrected") %in% history)) previous <- history[[i - 1L]]
         input <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) snapshot$states[[previous]]$entity_id else NULL
+        # A step run after a Reset reads the table the Reset brought back.
+        if (isTRUE(grepl("_reset$", previous)) && !is.null(source <- workflowResetSource(manager, previous)))
+            input <- snapshot$states[[source]]$entity_id
         if (!is.null(product) && identical(state, product$state)) input <- product$source$entity_id
         products <- lapply(unname(record$data$products %||% list()), function(product) {
             if (!isSavedWorkflowReference(product)) return(NULL)

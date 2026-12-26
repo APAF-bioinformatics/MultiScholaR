@@ -3562,7 +3562,7 @@ computeWorkflowOmicsQcFiguresAction <- function(manager, request, variant) {
 #' @noRd
 ruvDiagnosticsEnteredState <- function(manager, source) {
     snapshot <- manager$.context$snapshot
-    history <- as.character(unlist(snapshot$state_history))
+    history <- workflowLineHistory(manager)
     at <- which(vapply(history, function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id), logical(1)))
     if (!length(at) || at[[1L]] < 2L) return(NULL)
     snapshot$states[[history[[at[[1L]] - 1L]]]]
