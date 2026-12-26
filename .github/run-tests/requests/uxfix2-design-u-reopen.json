@@ -1,0 +1,29 @@
+{
+  "requested_by": "design lane: reopen journeys after the test was made to wait for the session export (it stopped the app before the files)",
+  "label": "uxfix2-design-u-reopen",
+  "package_commit": "84804bdec89d790f7e4db07465a8da4a473579f6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-design-reopen.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-e2e-ux-fix2-design-reopen.R": 200,
+    "test-e2e-ux-fix-model.R": 150
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
