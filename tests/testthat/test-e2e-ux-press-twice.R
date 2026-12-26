@@ -1,0 +1,66 @@
+library(testthat)
+
+# A second press of a step button while its step runs, in the app: it is not sent and the step runs once.
+
+test_that("UXP MaxQuant LFQ: a second press of Normalise, Skip or Export while the step runs does not run it twice", {
+  skip_if_no_e2e_browser()
+  lane <- read_e2e_manifest()[["prot_lfq"]]
+  case_id <- "UXP-lfq"
+  root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
+  dir.create(root, recursive = TRUE, showWarnings = FALSE)
+  driver <- e2e_new_app_driver(case_id = case_id, launch_surface = "run_app", timeout = 90000L, load_timeout = 180000L)
+  withr::defer(e2e_stop_driver(driver))
+  norm <- function(input) e2e_input_id("proteomics", "norm", input)
+  e2e_with_failure_artifacts(driver, case_id, {
+    e2e_wait_for_selector(driver, "tile-proteomics", timeout = 60000L)
+    e2e_select_omics(driver, "proteomics", assert_digest = TRUE, timeout = 60000L)
+    e2e_complete_project_setup(driver, case_id, root, timeout = 60000L)
+    e2e_wait_for_selector(driver, "prot-tab-setup", timeout = 60000L)
+    e2e_upload_lane_inputs(driver, lane)
+    e2e_click_process_import(driver, "proteomics")
+    e2e_wait_for_step_status(driver, "proteomics", "setup_import", "complete", timeout = 120000L)
+    e2e_complete_prot_design_from_manifest(driver, lane, timeout = 120000L)
+    e2e_wait_for_step_status(driver, "proteomics", "design_matrix", "complete", timeout = 120000L)
+    e2e_run_prot_protein_qc(driver, timeout = 180000L)
+    e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
+    e2e_switch_workflow_tab(driver, "proteomics", "normalization")
+    e2e_wait_for_selector(driver, "prot-tab-normalization", timeout = 60000L)
+    e2e_set_input_and_idle(driver, norm("ruv_mode"), "skip", timeout = 120000L)
+    # What the page does: every notice as it appears, and every press that reaches the server.
+    driver$run_js(paste0("window.__said = []; window.__sent = [];",
+      "new MutationObserver(function(all) { all.forEach(function(r) { r.addedNodes.forEach(function(x) {",
+      "if (x.nodeType === 1 && String(x.id).indexOf('shiny-notification-') === 0) window.__said.push(x.innerText); }); }); })",
+      ".observe(document.body, {childList: true, subtree: true});",
+      "$(document).on('shiny:inputchanged', function(e) { if (/(run_normalization|skip_correlation_filter|export_filtered_session)$/",
+      ".test(e.name)) window.__sent.push(e.name.replace(/.*-/, '')); }); true"))
+    element <- function(input) sprintf("document.getElementById(%s)", jsonlite::toJSON(norm(input), auto_unbox = TRUE))
+    state <- function(input) driver$get_js(sprintf(
+      "(function(b) { return [b.classList.contains('msr-pressed'), b.disabled].join() })(%s)", element(input)))
+    said <- function(text) driver$get_js(sprintf(
+      "window.__said.filter(function(t) { return t.indexOf(%s) >= 0; }).length", jsonlite::toJSON(text, auto_unbox = TRUE)))
+    sent <- function(input) driver$get_js(sprintf(
+      "window.__sent.filter(function(t) { return t === '%s'; }).length", input))
+    twice <- function(input, done, after) {
+      e2e_wait_for_js(driver, sprintf("(function(b) { return !!b && !b.disabled && b.offsetParent !== null; })(%s)",
+        element(input)), timeout = 120000L)
+      driver$run_js(sprintf("%s.click(); true", element(input)))
+      Sys.sleep(after)
+      before <- state(input)
+      driver$run_js(sprintf("%s.click(); true", element(input)))
+      e2e_wait_for_js(driver, sprintf("window.__said.some(function(t) { return t.indexOf(%s) >= 0; })",
+        jsonlite::toJSON(done, auto_unbox = TRUE)), timeout = 240000L)
+      Sys.sleep(15) # a second run would report within this time
+      cat("UXP", input, "| held,disabled at the second press:", before, "| presses sent:", sent(input),
+        "| times done:", said(done), "| notices:", paste(gsub("\\s+", " ", unlist(driver$get_js("window.__said"))),
+          collapse = " // "), "\n")
+      driver$run_js("window.__said = []; true")
+      list(sent = sent(input), done = said(done), before = before)
+    }
+    results <- list(run_normalization = twice("run_normalization", "Normalization completed", 1.5))
+    normalised <- results$run_normalization
+    e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
+    results$skip_correlation_filter <- twice("skip_correlation_filter", "Correlation filtering skipped", 1.5)
+    results$export_filtered_session <- twice("export_filtered_session", "Filtered session data exported successfully", 1.5)
+    for (input in names(results)) expect_identical(as.integer(results[[input]]$sent), 1L, label = paste(input, "presses sent"))
+  })
+})

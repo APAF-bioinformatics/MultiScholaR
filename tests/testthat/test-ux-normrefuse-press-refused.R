@@ -746,3 +746,56 @@ test_that("two clicks or two Enter presses give one action, and the next button 
         expect_identical(c(count(pair[1L]), count(pair[2L])) - before, c(1L, 1L), label = paste(pair, collapse = " then "))
     }
 })
+
+test_that("a button stays held while the step it started runs on a worker, and is never left held", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    app_dir <- withr::local_tempdir()
+    writeLines(c(
+        sprintf("script <- %s", paste(deparse(pressGuardScript()), collapse = "\n")),
+        sprintf("desktop <- %s", paste(deparse(desktopShellScript()), collapse = "\n")),
+        "button <- function(id) shiny::actionButton(id, id)",
+        "ids <- c('skip_correlation_filter', 'export_session', 'run_normalization', 'copy_to_publication')",
+        "ui <- shiny::fluidPage(shiny::tags$head(shiny::tags$script(shiny::HTML(desktop)),",
+        "  shiny::tags$script(shiny::HTML(script))), lapply(ids, button), lapply(paste0(ids, '_n'), shiny::textOutput))",
+        "server <- function(input, output, session) {",
+        "  lapply(ids, function(id) output[[paste0(id, '_n')]] <- shiny::renderText(as.integer(input[[id]])))",
+        "  step <- shiny::reactiveVal(NULL)",
+        "  say <- function(id, running) session$sendCustomMessage('msr-step', list(id = id, running = running))",
+        "  begin <- function(id, seconds) { say(id, TRUE); step(list(id = id, end = Sys.time() + seconds)) }",
+        "  # A worker step as the runner follows it: the application is idle between its polls.",
+        "  shiny::observe({",
+        "    running <- step()",
+        "    if (is.null(running)) return()",
+        "    if (Sys.time() < running$end) return(shiny::invalidateLater(200, session))",
+        "    say(running$id, FALSE); step(NULL)",
+        "  })",
+        "  shiny::observeEvent(input$skip_correlation_filter, begin('skip', 4))",
+        "  shiny::observeEvent(input$export_session, shiny::showNotification('refused'))",
+        "  shiny::observeEvent(input$run_normalization, say('lost', TRUE)) # never reported as ended",
+        "}",
+        "shiny::shinyApp(ui, server)"), file.path(app_dir, "app.R"))
+    app <- shinytest2::AppDriver$new(app_dir, name = "press-worker", load_timeout = 60000)
+    withr::defer(app$stop())
+    app$wait_for_js("document.getElementById('copy_to_publication_n').textContent === '0'", timeout = 20000)
+    count <- function(id) as.integer(app$get_js(sprintf("document.getElementById('%s_n').textContent", id)))
+    held <- function(id) app$get_js(sprintf("document.getElementById('%s').classList.contains('msr-pressed')", id))
+    press <- function(id) app$run_js(sprintf("document.getElementById('%s').click(); true", id))
+    press("skip_correlation_filter")
+    Sys.sleep(1.5)
+    expect_true(held("skip_correlation_filter"), label = "held 1.5 s into a 4 s step")
+    press("skip_correlation_filter")
+    # Another button's refused press during the step is given back without waiting for the step.
+    press("export_session")
+    Sys.sleep(1.2)
+    expect_false(held("export_session"), label = "a refused press while another step runs")
+    expect_true(held("skip_correlation_filter"), label = "still held while the step runs")
+    Sys.sleep(3)
+    expect_false(held("skip_correlation_filter"), label = "free after the step")
+    expect_identical(count("skip_correlation_filter"), 1L)
+    # A step that is never reported as ended does not lock its button.
+    press("run_normalization")
+    Sys.sleep(2)
+    expect_true(held("run_normalization"))
+    app$wait_for_js("!document.getElementById('run_normalization').classList.contains('msr-pressed')", timeout = 150000)
+})
