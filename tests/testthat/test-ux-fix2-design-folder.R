@@ -864,6 +864,48 @@ test_that("a project without design files gets the session's own, and opens a se
   expect_error(assertDIASessionDesignCurrent(view, folder), "list of comparisons", class = "saved_entity_conflict")
 })
 
+# v0.9.2 guessed column types when it imported a design folder, so its session can hold the values written otherwise.
+test_that("N12: numbers and true/false written otherwise than the session holds them are the same design", {
+  folder <- withr::local_tempdir()
+  file <- file.path(folder, "design_matrix.tab")
+  runs <- c("01", "02", "03", "04")
+  write <- function(design) utils::write.table(design, file, sep = "\t", row.names = FALSE, quote = FALSE)
+  # the file's text of a column against the values the session holds
+  holds <- function(column, text, values) {
+    write(data.frame(Run = runs, group = rep(c("KO", "WT"), 2L), x = text))
+    view <- list(design_matrix = data.frame(Run = runs, group = rep(c("KO", "WT"), 2L), x = values))
+    different <- diaNativeDesignDifference(view, folder)
+    expect_identical(diaNativeHoldsSessionDesign(view, folder), !length(different), info = column)
+    different
+  }
+  same <- list(
+    "1.0 and 1" = list(c("1.0", "2.0", "1.0", "2.0"), c(1, 2, 1, 2)),
+    "0.50 and 0.5" = list(c("0.50", "1.25", "0.50", "1.25"), c(0.5, 1.25, 0.5, 1.25)),
+    "100000 and 1e+05" = list(c("100000", "250000", "100000", "250000"), c(1e5, 2.5e5, 1e5, 2.5e5)),
+    "T and F" = list(c("T", "F", "T", "F"), c(TRUE, FALSE, TRUE, FALSE)),
+    "empty and NA" = list(c("", "", "", ""), rep(NA_character_, 4L)),
+    "a date" = list(c("2026-01-02", "2026-01-03", "2026-01-02", "2026-01-03"),
+      as.Date(c("2026-01-02", "2026-01-03", "2026-01-02", "2026-01-03"))),
+    "numbers and text" = list(c("1.0", "a", "1.0", "b"), c("1.0", "a", "1.0", "b")))
+  for (column in names(same)) expect_identical(holds(column, same[[column]][[1L]], same[[column]][[2L]]),
+    character(), info = column)
+  different <- list(
+    "1 and 2" = list(c("1", "1", "1", "1"), c(2, 1, 1, 1)),
+    "0.5 and 0.51" = list(c("0.5", "0.5", "0.5", "0.5"), c(0.51, 0.5, 0.5, 0.5)),
+    "TRUE and FALSE" = list(c("T", "F", "T", "F"), c(FALSE, FALSE, TRUE, FALSE)),
+    "a number that moved" = list(c("1.0", "2.0", "2.0", "1.0"), c(1, 2, 1, 2)),
+    "numbers beside text stay text" = list(c("1.0", "a", "1.0", "b"), c("1", "a", "1", "b")),
+    "another date" = list(rep("2026-01-02", 4L), as.Date(rep("2026-01-04", 4L))))
+  for (column in names(different)) expect_identical(holds(column, different[[column]][[1L]], different[[column]][[2L]]),
+    "column 'x'", info = column)
+  # sample and group names are names: "01" is not "1"
+  design <- data.frame(Run = runs, group = c("01", "02", "01", "02"))
+  write(design)
+  expect_identical(diaNativeDesignDifference(list(design_matrix = transform(design, group = c(1, 2, 1, 2))), folder),
+    "groups")
+  expect_identical(diaNativeDesignDifference(list(design_matrix = transform(design, Run = 1:4)), folder), "sample names")
+})
+
 test_that("an earlier session into an empty project writes its design with the one notice of an earlier version", {
   folder <- withr::local_tempdir()
   view <- list(design_matrix = data.frame(Run = c("a", "b"), group = c("KO", "WT")),
