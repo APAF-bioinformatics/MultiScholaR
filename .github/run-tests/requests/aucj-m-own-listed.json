@@ -1,0 +1,18 @@
+{
+  "requested_by": "Audit: the corrected tests of the reopened export, on the final commit; synthetic data",
+  "label": "aucj-m-own-listed",
+  "package_commit": "49ff03417d92ee1c4badc26ce8efc6f7c9d98cee",
+  "tests": [
+    "test-e2e-ux-fix2-session-reopen-listed.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 170,
+  "env": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "check": false
+}
