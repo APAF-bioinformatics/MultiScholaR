@@ -5,7 +5,7 @@
 #' @param ns The builder's namespace function.
 #' @noRd
 omicsSampleRolePanel <- function(ns) {
-    shiny::wellPanel(
+    omicsDesignKeepChoices(shiny::wellPanel(
         shiny::h4("Pooled, QC, blank and empty samples"),
         shiny::uiOutput(ns("sample_role_summary")),
         shiny::fluidRow(
@@ -13,7 +13,15 @@ omicsSampleRolePanel <- function(ns) {
             shiny::column(3, shiny::selectInput(ns("sample_role_type"), "Sample type:", choices = c(
                 "Ordinary sample" = "sample", "Pooled" = "pooled", "QC" = "qc", "Blank" = "blank", "Empty" = "empty"))),
             shiny::column(3, shiny::div(style = "margin-top: 25px;",
-                shiny::actionButton(ns("set_sample_role"), "Set sample type")))))
+                shiny::actionButton(ns("set_sample_role"), "Set sample type"))))))
+}
+
+#' What Set sample type did: how many samples and which. DRAFT wording for the owner.
+#' @noRd
+omicsSampleRoleSetText <- function(runs, role) {
+    labels <- c(sample = "Ordinary sample", pooled = "Pooled", qc = "QC", blank = "Blank", empty = "Empty")
+    sprintf("Sample type \"%s\" set for %d %s: %s.", labels[[role]], length(runs),
+        if (length(runs) == 1L) "sample" else "samples", paste(runs, collapse = ", "))
 }
 
 #' The sample types the builder's design would be saved with, other than "sample", named by sample; removed samples
@@ -187,8 +195,9 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
         design <- state$design_matrix()
         shiny::req(design)
         runs <- gtools::mixedsort(setdiff(as.character(design$Run), state$removed_samples()))
-        selected <- shiny::isolate(input$sample_role_runs)
-        shiny::updateSelectizeInput(session, "sample_role_runs", choices = runs, selected = intersect(selected, runs))
+        # No value: a pick made just now may not have reached the server, so the browser keeps what the box holds
+        # (`omicsDesignKeepChoices()`, which wraps the panel).
+        shiny::updateSelectizeInput(session, "sample_role_runs", choices = runs)
     })
     # A sample or group renamed to a name that suggests a type is asked about again at the next Save: the "ordinary" an
     # earlier Save wrote for it is taken off. A row is known by its sample and group names.
@@ -225,10 +234,13 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
         design <- state$design_matrix()
         if (!omicsDesignDeclaresRoles(design)) design[[OMICS_SAMPLE_ROLE_COLUMN]] <- NA_character_
         design[[OMICS_SAMPLE_ROLE_COLUMN]] <- as.character(design[[OMICS_SAMPLE_ROLE_COLUMN]])
-        design[[OMICS_SAMPLE_ROLE_COLUMN]][as.character(design$Run) %in% input$sample_role_runs] <- input$sample_role_type
+        chosen <- as.character(design$Run) %in% input$sample_role_runs
+        design[[OMICS_SAMPLE_ROLE_COLUMN]][chosen] <- input$sample_role_type
         state$design_matrix(design)
         omicsRememberOrdinary(state, input$sample_role_runs, identical(input$sample_role_type, "sample"))
         shiny::updateSelectizeInput(session, "sample_role_runs", selected = character(0))
+        shiny::showNotification(omicsSampleRoleSetText(as.character(design$Run)[chosen], input$sample_role_type),
+            type = "message", duration = 15)
     })
     invisible(NULL)
 }
