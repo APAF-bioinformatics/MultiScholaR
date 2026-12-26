@@ -352,7 +352,7 @@ uxFix2Wide <- function(omic) {
   names(table) <- id
   for (i in seq_along(runs)) table[[runs[[i]]]] <- i * 1000 + 1:4
   mapping <- list(sample_columns = runs)
-  mapping[[switch(omic, lipidomics = "lipid_id_col", metabolomics = "metabolite_id_col", transcriptomics = "gene_id_col")]] <- id
+  mapping[[switch(omic, lipidomics = "lipid_id_col", metabolomics = "metabolite_id_col", transcriptomics = "lipid_id_col")]] <- id
   list(runs = runs, data = list(assay = table), mapping = mapping)
 }
 

@@ -75,6 +75,7 @@ test_that("E2E-UXD lipidomics: a design folder with its own formula and no load"
   e2e_with_failure_artifacts(first, "UXF2-fresh-a", {
     e2e_upload_lane_inputs(first, lane)
     e2e_click_process_import(first, omic)
+    e2e_answer_start_again(first)
     e2e_wait_for_step_status(first, omic, "setup_import", "complete", timeout = 120000L)
     e2e_complete_lipid_design_from_manifest(first, lane, timeout = 180000L)
     e2e_wait_for_step_status(first, omic, "design_matrix", "complete", timeout = 180000L)
@@ -88,6 +89,7 @@ test_that("E2E-UXD lipidomics: a design folder with its own formula and no load"
     e2e_click_input_id(second, input("design", "show_import_modal"), timeout = 120000L)
     e2e_set_input_and_idle(second, input("design", "import_dir"), folder, timeout = 60000L)
     e2e_click_input_id(second, input("design", "confirm_import"), timeout = 120000L)
+    e2e_answer_start_again(second)
     # Same design, another formula, over later steps: the page asks before it saves (KIT-277).
     e2e_click_optional_input_id(second, input("design", "confirm_design_resave"), timeout = 120000L)
     e2e_wait_for_step_status(second, omic, "design_matrix", "complete", timeout = 180000L)
@@ -119,6 +121,7 @@ for (case in names(.uxf2_formulas)) local({
     e2e_with_failure_artifacts(first, labels[["a"]], {
       e2e_upload_lane_inputs(first, lane)
       e2e_click_process_import(first, omic)
+      e2e_answer_start_again(first)
       e2e_wait_for_step_status(first, omic, "setup_import", "complete", timeout = 120000L)
       e2e_complete_lipid_design_from_manifest(first, lane, timeout = 180000L)
       e2e_wait_for_step_status(first, omic, "design_matrix", "complete", timeout = 180000L)
@@ -153,6 +156,7 @@ for (case in names(.uxf2_formulas)) local({
       e2e_click_input_id(second, input("design", "show_import_modal"), timeout = 120000L)
       e2e_set_input_and_idle(second, input("design", "import_dir"), folder, timeout = 60000L)
       e2e_click_input_id(second, input("design", "confirm_import"), timeout = 120000L)
+      e2e_answer_start_again(second)
       # Same design, another formula, over later steps: the page asks before it saves (KIT-277).
       e2e_click_optional_input_id(second, input("design", "confirm_design_resave"), timeout = 120000L)
       e2e_wait_for_step_status(second, omic, "design_matrix", "complete", timeout = 180000L)
@@ -197,6 +201,7 @@ for (case in names(.uxf2_formulas)) local({
       guiEntryInstallUniprotCache(paths)
       e2e_upload_lane_inputs(first, lane)
       e2e_click_process_import(first, omic)
+      e2e_answer_start_again(first)
       e2e_wait_for_step_status(first, omic, "setup_import", "complete", timeout = 180000L)
       e2e_complete_prot_design_from_manifest(first, lane, timeout = 180000L)
       e2e_wait_for_step_status(first, omic, "design_matrix", "complete", timeout = 180000L)
@@ -266,6 +271,7 @@ test_that("E2E-UXD proteomics: a formula saved after the export is not moved asi
     guiEntryInstallUniprotCache(paths)
     e2e_upload_lane_inputs(first, lane)
     e2e_click_process_import(first, omic)
+    e2e_answer_start_again(first)
     e2e_wait_for_step_status(first, omic, "setup_import", "complete", timeout = 180000L)
     e2e_complete_prot_design_from_manifest(first, lane, timeout = 180000L)
     e2e_wait_for_step_status(first, omic, "design_matrix", "complete", timeout = 180000L)
@@ -325,6 +331,7 @@ test_that("E2E-UXD lipidomics: a formula run after the export stays, is shown an
   e2e_with_failure_artifacts(first, label, {
     e2e_upload_lane_inputs(first, lane)
     e2e_click_process_import(first, omic)
+    e2e_answer_start_again(first)
     e2e_wait_for_step_status(first, omic, "setup_import", "complete", timeout = 120000L)
     e2e_complete_lipid_design_from_manifest(first, lane, timeout = 180000L)
     e2e_wait_for_step_status(first, omic, "design_matrix", "complete", timeout = 180000L)

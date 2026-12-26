@@ -52,6 +52,10 @@ test_that("proteomics - an earlier session loads with Load and replace, and agai
     figure <- file.path(paths$time_dir, "step_combined_plots.png")
     writeLines(paste("a figure made after the export,", window), figure)
     Sys.setFileTime(figure, Sys.time() + 3600)
+    # A table the session does not hold: without it the load only adds to the files and asks nothing.
+    table <- file.path(paths$protein_qc_dir, "later_table.tsv")
+    writeLines("a table made after the export", table)
+    Sys.setFileTime(table, Sys.time() + 3600)
     asked <- uxpOpen(paths, archive)
     expect_identical(asked$status, "asked", info = asked$message)
     loaded <- uxpOpen(paths, archive, replace = TRUE)

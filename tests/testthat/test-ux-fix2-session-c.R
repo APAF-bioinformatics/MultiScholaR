@@ -120,7 +120,8 @@ designFactors <- function(omic, source_dir) {
     factor2 = NA_character_, factor3 = NA_character_, batch = NA_character_, replicates = c(1L, 2L, 1L, 2L),
     tech_reps = NA_integer_)
   bus <- shiny::reactiveValues(data_tbl = list(assay = table), config_list = list(), design_matrix = design,
-    contrasts_tbl = NULL, column_mapping = stats::setNames(list("id"), config$design$id_mapping_key),
+    contrasts_tbl = NULL, design_renames = list(renames = stats::setNames(character(0), character(0)), from_original = FALSE),
+    column_mapping = stats::setNames(list("id"), config$design$id_mapping_key),
     state_manager = list(.context = list(experiment_paths = list(source_dir = source_dir))))
   shown <- NULL
   module <- function(id) shiny::moduleServer(id, function(input, output, session) {

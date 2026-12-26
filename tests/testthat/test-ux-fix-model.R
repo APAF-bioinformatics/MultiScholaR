@@ -111,7 +111,7 @@ test_that("a reopened lipid or metabolite session shows the formula it holds", {
   for (omic in c("lipid", "metab")) {
     fixture <- omicsDaCoreLikeFixture(omic, list(formula_string = .uxm_batched))
     out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
-      fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load)))
+      fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load, replace = TRUE)))
     expect_identical(out$status, "success", info = omic)
     expect_identical(out[["formula"]], .uxm_batched, info = omic)
   }
@@ -130,7 +130,7 @@ test_that("a reopened lipid or metabolite session shows the formula it holds", {
   writeLines(c("[deAnalysisParameters]", paste("formula_string =", .uxm_batched)), config)
   if (!is.null(recorded_time)) stampOmicsDaFormulaTime(config, recorded_time)
   out <- suppressMessages(shiny::withReactiveDomain(omicsOwnerSession(), loadWorkflowOmicsDaSession(fixture$binding,
-    fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load)))
+    fixture$bus, new.env(parent = emptyenv()), fixture$paths, fixture$session_load, replace = TRUE)))
   keep(fixture$bus)
   out
 }

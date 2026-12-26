@@ -100,6 +100,7 @@
       upload(driver, lane)
       if (limpa) e2e_set_input_and_idle(driver, input("import", "dia_route"), "DIA_LIMPA", timeout = 60000L)
       e2e_click_process_import(driver, omic)
+      e2e_answer_start_again(driver)
       e2e_wait_for_idle(driver, timeout = 240000L)
       e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 180000L)
       .uxn_watch(driver)
@@ -148,6 +149,7 @@
       e2e_switch_workflow_tab(driver, omic, "import", timeout = 240000L)
       upload(driver, lane)
       e2e_click_process_import(driver, omic)
+      e2e_answer_start_again(driver)
       e2e_wait_for_idle(driver, timeout = 240000L)
       e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 180000L)
       design <- if (lipid) e2e_complete_lipid_design_from_manifest else e2e_complete_metab_design_from_manifest
@@ -187,6 +189,7 @@
     analyse = function(driver, file, paths, design_only = FALSE) {
       e2e_switch_workflow_tab(driver, omic, "import", timeout = timeout)
       h$.e2e_trx_import(driver, file, timeout)
+      e2e_answer_start_again(driver)
       e2e_wait_for_idle(driver, timeout = timeout)
       e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = timeout)
       h$.e2e_trx_design(driver, design, timeout)

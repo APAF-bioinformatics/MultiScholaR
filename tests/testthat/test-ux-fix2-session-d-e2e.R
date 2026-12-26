@@ -73,6 +73,7 @@ test_that("E2E-UXD lipidomics: a new import after a load shows the page defaults
     e2e_switch_workflow_tab(driver, omic, "import", timeout = 240000L)
     e2e_upload_lane_inputs(driver, lane)
     e2e_click_process_import(driver, omic)
+    e2e_answer_start_again(driver)
     e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 120000L)
     e2e_complete_lipid_design_from_manifest(driver, lane, timeout = 180000L)
     e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)
@@ -144,6 +145,7 @@ test_that("E2E-UXD transcriptomics: a new import after a load shows the page def
   to_quality_control <- function(driver) {
     e2e_switch_workflow_tab(driver, omic, "import", timeout = timeout)
     h$.e2e_trx_import(driver, file.path(reference$dir, "counts.tsv"), timeout)
+    e2e_answer_start_again(driver)
     e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = timeout)
     h$.e2e_trx_design(driver, design, timeout)
     e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = timeout)
@@ -217,6 +219,7 @@ test_that("E2E-UXD proteomics: a new import after a load shows the page defaults
     e2e_switch_workflow_tab(driver, omic, "setup_import", timeout = 240000L)
     e2e_upload_lane_inputs(driver, lane)
     e2e_click_process_import(driver, omic)
+    e2e_answer_start_again(driver)
     e2e_wait_for_step_status(driver, omic, "setup_import", "complete", timeout = 180000L)
     e2e_complete_prot_design_from_manifest(driver, lane, timeout = 180000L)
     e2e_wait_for_step_status(driver, omic, "design_matrix", "complete", timeout = 180000L)

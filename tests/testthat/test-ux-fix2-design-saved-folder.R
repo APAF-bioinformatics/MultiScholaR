@@ -41,6 +41,8 @@ uxFix2Lane <- function(lane_id, until, actions) {
         api$set(list(`design_matrix-import_dir_text` = folder, `design_matrix-import_taxon_id` = 9606L,
           `design_matrix-import_organism_name` = "Homo sapiens"))
         kit247Click(api, "design_matrix-confirm_import")
+        # A folder outside the project is asked about first.
+        kit247Click(api, "design_matrix-foreign_design_confirm")
         probe$flush()
         probe$notes()
       })
@@ -231,6 +233,8 @@ uxFix2ImportAgain <- function(a) {
   a$api$set(stats::setNames(list("setup"), a$api$tabs))
   a$probe$steps$import$run(a$api)
   kit247Click(a$api, "setup_import-process_data")
+  # A second import asks to start again first.
+  kit247Click(a$api, "setup_import-reimport_confirm")
   a$probe$flush()
   a$api$set(stats::setNames(list("design"), a$api$tabs))
   a$set(formula_string = "~ 0 + group")
@@ -320,6 +324,7 @@ test_that("B5: lipid, metabolite and RNA: an older project's data imported again
       a$probe$clear_notes()
       a$probe$steps$import$run(a$api)
       kit247Click(a$api, "import-process_import")
+      kit247Click(a$api, "import-reimport_confirm")
       a$probe$flush()
       expect_true(any(grepl("not in use yet", a$probe$notes(), fixed = TRUE)), info = lane_id)
       a$api$set(stats::setNames(list("design"), a$api$tabs))

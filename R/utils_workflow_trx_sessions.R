@@ -172,8 +172,18 @@ omicsSessionLoadedFrom <- function(source_dir, identity, targets, design = NULL)
     in_source <- Filter(function(entry) identical(entry$area, "source"), targets)
     held <- vapply(in_source, function(entry) entry$source, "")
     held <- omicsSessionAnalysisKey(stats::setNames(held, basename(vapply(in_source, function(entry) entry$target, ""))))
-    if (is.null(here) && is.null(held) && !is.null(design)) here <- held <- paste0("design:", design)
-    !is.null(here) && identical(here, held) && identical(lines[[2L]], paste(identity, here))
+    # A session without design tables (proteomics) is told by its design record, with what the project holds since.
+    if (is.null(held) && !is.null(design)) here <- held <- omicsSessionLoadedKey(here, design)
+    !is.null(here) && identical(here, held) &&
+        lines[[2L]] %in% paste(identity, c(here, if (!is.null(design)) omicsSessionLoadedKey(here, design)))
+}
+
+#' The analysis as the project file's second line names it: the tables' hash and, for proteomics, the design record.
+#' @noRd
+omicsSessionLoadedKey <- function(key, design) {
+    record <- if (!is.null(design)) paste0("design:", design)
+    if (is.null(record) || !is.null(key) && endsWith(key, record)) return(key)
+    paste(c(key, record), collapse = " ")
 }
 
 #' Record what a load brought: the project keeps its own identity; a session of another project adds that project's and
@@ -183,7 +193,7 @@ recordOmicsSessionLoaded <- function(source_dir, identity, design = NULL) {
     own <- ensureTrxSessionProject(source_dir)
     here <- list.files(source_dir, full.names = TRUE)
     key <- omicsSessionAnalysisKey(stats::setNames(here, basename(here)))
-    if (is.null(key) && !is.null(design)) key <- paste0("design:", design)
+    key <- omicsSessionLoadedKey(key, design)
     writeLines(c(own, if (!identical(own, identity) && !is.null(key)) paste(identity, key)),
         file.path(source_dir, TRX_SESSION_PROJECT_FILE))
 }
@@ -725,7 +735,7 @@ omicsRdsReplacedFiles <- function(paths, omic_type, saved) {
 #' @noRd
 setAsideOmicsSessionFiles <- function(files, source_dir) {
     # A figure of the run folder is listed twice where that folder is also one of the session's: it moves once.
-    files <- files[!duplicated(normalizePath(names(files), winslash = "/", mustWork = FALSE))]
+    files <- files[!duplicated(normalizePath(as.character(names(files)), winslash = "/", mustWork = FALSE))]
     folder <- newTrxSessionReplacedFolder(source_dir)
     moved <- character()
     rollback <- function() {
@@ -783,7 +793,8 @@ restoreTrxSessionFiles <- function(imported, paths, replace = FALSE, omic_type =
         # And the copies the Summary and the integration made of the replaced results, and the figures Copy takes
         # elsewhere. A file in both lists moves once.
         aside <- c(files[c(found$different, found$derived)], omicsSessionOutsideFiles(paths, omic_type, saved))
-        aside <- aside[!duplicated(normalizePath(names(aside), winslash = "/", mustWork = FALSE))]
+        # no file at all has no names: `as.character` keeps that a list of none
+        aside <- aside[!duplicated(normalizePath(as.character(names(aside)), winslash = "/", mustWork = FALSE))]
         for (path in names(aside)) set_aside(path, aside[[path]])
     }
     for (entry in targets) {

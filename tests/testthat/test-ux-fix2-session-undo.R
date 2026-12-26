@@ -4,7 +4,7 @@ library(testthat)
 # down to the saved design. Where the session holds no earlier table, Undo offers nothing and changes nothing.
 
 for (file in c("test-ux-fix-export.R", "test-ux-fix-export-audit.R", "test-ux-fix2-session-prot.R",
-    "test-workflow-omics-sessions.R", "test-ux-fix2-omics-session.R")) {
+    "test-workflow-omics-sessions.R", "test-ux-fix2-omics-session.R", "test-workflow-native-session.R")) {
   for (e in parse(testthat::test_path(file))) {
     if (is.call(e) && identical(e[[1L]], as.name("<-"))) eval(e, environment())
   }
