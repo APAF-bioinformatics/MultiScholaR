@@ -26,7 +26,10 @@ disconnectNoticeText <- function() {
 #' Plain JavaScript (no dependency). A button that changes a table, saves a state or writes results is held from its click:
 #' further clicks do not reach the server until the application has been idle again. After a press made while it was idle,
 #' the server's next idle ends the hold, but not before 500 ms after the click (the second click of a double click), so
-#' that a step started right afterwards does not keep this button held. Steps that run in the application's own
+#' that a step started right afterwards does not keep this button held. A step that runs on a worker leaves the server
+#' idle between its polls: the server says when such a step starts and ends (`msr-step`), and a button stays held while
+#' a step that started after its click is running. A step never reported as ended lets the button go after two minutes
+#' without any work of the server. Steps that run in the application's own
 #' process answer the second click only after the first has finished, so the server cannot refuse it there. The button's own
 #' `disabled` state, which the server sets, is not touched; the hold also ends on a lost or regained connection.
 #' @noRd
@@ -42,6 +45,8 @@ pressGuardScript <- function() {
     "    held.splice(held.indexOf(entry), 1);",
     "  };",
     "  var releaseAll = function() { held.slice().forEach(release); };",
+    "  var steps = function() { var d = window.msrDesktop; return d && d.running ? Object.keys(d.running) : []; };",
+    "  var working = function(e) { return steps().some(function(id) { return e.before.indexOf(id) < 0; }); };",
     "  window.msrPressGuard = { releaseAll: releaseAll };",
     "  document.addEventListener('click', function(event) {",
     "    var button = event.target && event.target.closest && event.target.closest('.action-button');",
@@ -55,10 +60,11 @@ pressGuardScript <- function() {
     "    }",
     "    button.classList.add('msr-pressed');",
     "    var idle = !document.documentElement.classList.contains('shiny-busy') && held.every(function(e) { return e.done; });",
-    "    var entry = { button: button, fromIdle: idle, at: Date.now() }, quiet = 0;",
+    "    var entry = { button: button, fromIdle: idle, at: Date.now(), before: steps() }, quiet = 0;",
     "    entry.timer = setInterval(function() {",
     "      if (document.documentElement.classList.contains('shiny-busy')) { entry.worked = true; quiet = 0; return; }",
     "      quiet += 100;",
+    "      if (working(entry)) { if (quiet >= 120000) release(entry); return; }",
     "      if ((entry.worked && quiet >= 400) || quiet >= 1500) release(entry);",
     "    }, 100);",
     "    held.push(entry);",
@@ -69,7 +75,7 @@ pressGuardScript <- function() {
     "    window.jQuery(document).on('shiny:busy', function() { held.forEach(function(e) { e.worked = true; }); });",
     "    window.jQuery(document).on('shiny:idle', function() {",
     "      held.forEach(function(e) {",
-    "        if (!e.fromIdle || !e.worked || e.done) return;",
+    "        if (!e.fromIdle || !e.worked || e.done || working(e)) return;",
     "        e.done = true;",
     "        clearInterval(e.timer);",
     "        e.timer = setTimeout(function() { release(e); }, Math.max(0, e.at + 500 - Date.now()));",
