@@ -1,0 +1,32 @@
+{
+  "requested_by": "ux fix2 session lane: bisect the design journeys on the joined head, before and after the merge; synthetic data",
+  "label": "ux2m-bisect2",
+  "package_commit": "a575ec04a3833d46c8c8129add9a430853b098d9",
+  "base_commit": "960f3b51844ca4c06934f5064691a6e0c3a74ef4",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-designio-b.R",
+    "test-e2e-ux-fix2-designio-g-n10.R",
+    "test-e2e-ux-fix-designio.R",
+    "test-e2e-ux-fix2-design-dates.R",
+    "test-ux-fix-trx-session-e2e.R",
+    "test-e2e-ux-fix2-designio-h-dia.R",
+    "test-e2e-ux-fix2-design-reopen.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 280,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
