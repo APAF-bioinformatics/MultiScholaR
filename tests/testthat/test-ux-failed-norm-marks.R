@@ -229,7 +229,8 @@ resetMarksExpect <- function(result) {
     expect_true(got$moved)
     expect_identical(got$status[[result$da]], "pending")
     expect_identical(got$status$session_summary, "disabled")
-    expect_identical(got$status$normalization, "pending")
+    # The Normalisation mark is what the omic's own Reset leaves: the set-back does not change it.
+    expect_identical(got$status$normalization, if (identical(result$da, "differential_expression")) "pending" else "complete")
     expect_identical(got$status$quality_control, "complete")
     expect_setequal(got$steps, c(result$da, "session_summary"))
     expect_length(got$notes, 1L)
@@ -297,7 +298,9 @@ test_that("proteomics - Reset after a finished analysis sets the later steps bac
     })))
     got <- rows$analysed
     expect_true(got$moved)
-    expect_identical(got$status$differential_expression, "pending")
+    # Proteomics' own Reset puts Normalisation back to do and Differential abundance off.
+    expect_identical(got$status$normalization, "pending")
+    expect_identical(got$status$differential_expression, "disabled")
     expect_identical(got$status$enrichment_analysis, "disabled")
     expect_identical(got$status$session_summary, "disabled")
     expect_setequal(got$steps, c("differential_expression", "enrichment_analysis", "session_summary"))
