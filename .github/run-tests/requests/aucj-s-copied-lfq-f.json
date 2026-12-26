@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the refreshed session, b8372e35b; synthetic data",
+  "label": "aucj-s-copied-lfq-f",
+  "package_commit": "d892dfa084dcb9b851657348c67a5e7ead2aa461",
+  "tests": [
+    "test-zzs-copied-lfq.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
