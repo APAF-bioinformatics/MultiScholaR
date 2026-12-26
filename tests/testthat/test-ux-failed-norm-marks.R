@@ -149,8 +149,13 @@ for (managed in c(FALSE, TRUE)) local({
             workflow_data = fixture$workflow, experiment_paths = fixture$paths, omic_type = "proteomics",
             experiment_label = "core"), {
             click <- protNormW3Clicker()
+            # With the worker a run is several operations; each press is followed until the last has answered.
+            answered <- function() {
+                session$flushReact()
+                if (managed) for (i in seq_len(40L)) session$elapse(100)
+            }
             do.call(click, c(list("run_normalization"), protNormW3Inputs("skip")))(session)
-            session$flushReact()
+            answered()
             fixture$workflow$tab_status <- done
             seen$history <- unlist(fixture$manager$getHistory())
             seen$table <- getWorkflowStateReference(fixture$manager)$entity_id
@@ -159,12 +164,13 @@ for (managed in c(FALSE, TRUE)) local({
             testthat::local_mocked_bindings(resolveProtLimmaNormalizer = function(name) function(...) stop("normfail boom"),
                 .package = "MultiScholaR")
             click("run_normalization", norm_method = "cyclicloess")(session)
-            session$flushReact()
+            answered()
         })))
         cat("NORMFAIL proteomics", managed, "history", paste(unlist(fixture$manager$getHistory()), collapse = ">"),
             "same table", identical(getWorkflowStateReference(fixture$manager)$entity_id, seen$table), "marks",
             paste(unlist(shiny::isolate(fixture$workflow$tab_status)), collapse = ","), "notes",
             paste(utils::tail(log$notes, length(log$notes) - seen$notes), collapse = " | "), "\n", file = stderr())
+        expect_true("normalized" %in% seen$history)
         expect_true(any(grepl("normfail boom", log$notes, fixed = TRUE)))
         expect_identical(unlist(fixture$manager$getHistory()), seen$history)
         expect_identical(getWorkflowStateReference(fixture$manager)$entity_id, seen$table)
