@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent check of N12: the final test's comparison of values, by feature and with another formula",
+ "label": "audit-designio-1225-i4",
+ "package_commit": "9d226f336f952e85417e316d86ea2a5a8957e393",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/audit-value.R",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}

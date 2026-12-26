@@ -1,0 +1,27 @@
+{
+ "requested_by": "Independent check of N12: the doses case on staging",
+ "label": "audit-designio-1225-i6",
+ "package_commit": "ba4f9da203bcf90c3608fb612f60ff2e183cd4cd",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 120,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/uxb1/audit-doses.R",
+   "timeout_minutes": 120
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
