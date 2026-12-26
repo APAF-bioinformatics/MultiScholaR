@@ -209,8 +209,10 @@
   expect_identical(got$tested, if (length(wanted)) wanted else every)
   expect_identical(.uxr_pairs(got$file), wanted, info = got$file)
   # the copy is refused while the earlier analysis's files are in the results folder: it then copies no list at all
+  # (without any comparison saved, Copy also says that it has no contrasts table to copy, as it did before)
   if (identical(got$copy, "(none written)")) {
-    expect_match(got$copy_said, "files that no differential analysis of this session made", fixed = TRUE)
+    expect_match(got$copy_said, paste0("files that no differential analysis of this session made",
+      if (!length(wanted)) "|1 file could not be copied: Contrasts Table"))
   } else expect_identical(.uxr_pairs(got$copy), wanted, info = got$copy)
 }
 
