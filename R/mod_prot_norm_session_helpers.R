@@ -516,6 +516,7 @@ runProtNormResetWorkflow <- function(
   showNotificationFn = shiny::showNotification,
   messageFn = message
 ) {
+  at_press <- normRunStartState(workflowData)
   reset_result <- revertStateManagerFn(
     workflowData = workflowData,
     normData = normData,
@@ -542,6 +543,8 @@ runProtNormResetWorkflow <- function(
     type = "warning",
     duration = 5
   )
+
+  settleNormResetSteps(workflowData, at_press, "proteomics")
 
   messageFn("*** RESET: Normalization reset completed successfully ***")
 

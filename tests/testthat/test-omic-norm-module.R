@@ -1952,9 +1952,10 @@ test_that("KIT-110 W3 (D4): the frame calls an omic's own run and reset handlers
     }, .package = "shiny")
     norm <- omicGuiConfig("transcriptomics")$norm
     norm$run$settings <- function(input) list(ruv_mode = input$ruv_mode)
-    norm$run$handler <- function(run, binding, manager, settings, normData, config, experimentPaths, addLog, notify, setStatus) {
+    norm$run$handler <- function(run, binding, manager, settings, normData, config, experimentPaths, addLog, notify, setStatus,
+        on_failed) {
         calls$run[[length(calls$run) + 1L]] <- list(run = run, binding = binding$prefix, manager = manager, settings = settings,
-            config = config, paths = experimentPaths, assay_names = shiny::isolate(normData$assay_names))
+            config = config, paths = experimentPaths, assay_names = shiny::isolate(normData$assay_names), on_failed = on_failed)
         addLog("handler ran")
         notify("ran", type = "error", duration = 15)
         setStatus("normalization", "complete")
@@ -1979,6 +1980,7 @@ test_that("KIT-110 W3 (D4): the frame calls an omic's own run and reset handlers
             list(binding = "trx", manager = "owner", settings = list(ruv_mode = "manual"), config = list(kit = 110L),
                 paths = list(gene_qc_dir = "qc"), assay_names = "counts"))
         expect_identical(calls$run[[1L]]$run, norm$run)
+        expect_true(is.function(calls$run[[1L]]$on_failed))
         expect_identical(shiny::isolate(bus$tab_status), list(design_matrix = "complete", normalization = "complete"))
         expect_match(shiny::isolate(session$returned$normalization_log), "handler ran$")
         bus$state_manager <- NULL
