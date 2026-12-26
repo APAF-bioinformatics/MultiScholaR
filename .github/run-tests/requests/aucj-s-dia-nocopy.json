@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the refreshed session, ab3651b7a; synthetic data",
+  "label": "aucj-s-dia-nocopy",
+  "package_commit": "a9bca2575e1780690778e1c15840c70b83939916",
+  "tests": [
+    "test-zzs-dia-nocopy.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
