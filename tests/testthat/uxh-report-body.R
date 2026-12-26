@@ -117,7 +117,7 @@ plr_journey <- function(lane_id) {
     cat("\n---- everything shown ----", as.character(driver$get_js("window.__seen.join('\\n~ ')")), sep = "\n")
     if (!grepl(loaded, said)) {
       log <- as.character(unlist(driver$get_logs()$message))
-      cat("\n---- app log ----", utils::tail(grep("PROBE|LOAD|[Ee]rror|[Ww]arn|session", log, value = TRUE), 60), sep = "\n")
+      cat("\n---- app log ----", utils::tail(grep("LOAD|[Ee]rror|[Ww]arn|session", log, value = TRUE), 60), sep = "\n")
     }
     if (!grepl(loaded, said)) stop("the load did not finish: ", said)
     e2e_wait_for_idle(driver, timeout = 600000L)
