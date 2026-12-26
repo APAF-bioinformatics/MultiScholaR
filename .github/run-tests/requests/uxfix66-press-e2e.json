@@ -1,0 +1,33 @@
+{
+ "requested_by": "Reports: second press while a step runs, before and after the repair",
+ "label": "uxfix66-press-e2e",
+ "package_commit": "17b2cd3f7d321fb7291fe964c2cef1fe6ee95789",
+ "base_commit": "4ec9d53e3bbfd5d58b3fbd492fa9de0e82043d50",
+ "tools_ref": "",
+ "tests": [
+  "test-e2e-ux-press-twice.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 75,
+ "file_timeouts": {
+  "test-kit266-limpa-combined-qc-figure.R": 90,
+  "test-e2e-ux-report-probe.R": 90,
+  "test-e2e-trx-journey.R": 60,
+  "test-e2e-proteomics-dia.R": 60,
+  "test-e2e-proteomics-dia-limpa.R": 60,
+  "test-e2e-proteomics-tmt-lfq.R": 60
+ },
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
