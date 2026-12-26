@@ -83,6 +83,7 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
             output$ruv_covariates_summary <- shiny::renderText(NULL)
         }
     }, "normalization") # G1-07, G3-01
+    installNormReplacedWatch(input, workflowData, config$binding$binding$omic_type)
     normalisedFn <- function() {
         workflowData$state_update_trigger
         omicHoldsNormalisedState(workflowData$state_manager)
