@@ -321,10 +321,13 @@ lipidQcClickBeforeStart <- function(button) {
     session$userData$trigger(TRUE)
     session$flushReact()
     out$at_start <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
+    # G1-34: the Undo asks first.
+    revert <- grepl("revert", button)
     click(2L)
     if (startsWith(button, "s4_finalize") && omicQcNoFilterApplied(owner, "lipidomics")) {
       session$setInputs(`qc-s4_finalize-finalize_without_filter` = 1L) # G1-32: the question is answered
     }
+    if (revert) do.call(session$setInputs, stats::setNames(list(1L), paste0("qc-", button, "_confirm")))
     out$after_click <- list(history = owner$getHistory(), qc = workflow$tab_status$quality_control)
   }))))
   as.list(out)

@@ -196,6 +196,7 @@ k194Revert <- function(fixture, until = NULL, times = 10L) {
         while (press < times && (is.null(until) || !identical(fixture$workflow$state_manager$current_state, until))) {
             press <- press + 1L
             session$setInputs(revert_filter = press)
+            session$setInputs(revert_filter_confirm = press) # G1-34: the Undo asks first
         }
     })))
     k194Head(fixture)
@@ -289,8 +290,7 @@ k194NoStep <- "This table was loaded from a saved normalised session, or no qual
 k194Busy <- "A step is still running. Press \"Run Normalization Pipeline\" again when it has finished."
 k194Stale <- "the current table is not the one the last normalisation produced"
 k194DaText <- "The current table is not the result of the last normalisation"
-k194Step <- function(prefix) sprintf("\"Finalize QC\" (shown as %s)",
-    if (prefix == "trx") "trx_qc_complete" else "Quality control finished")
+k194Step <- function(prefix) "until 'Quality control finished' is marked (current)" # G3-02
 
 omicsSessionInputK194 <- function() {
     list(norm_method = "quantile", ruv_mode = "skip", apply_itsd = FALSE, itsd_aggregation = NA, log_offset = 0,
@@ -349,6 +349,7 @@ k194TrxRevert <- function(project) {
         while (press < 40L && "trx_expression_filtered" %in% unlist(owner$getHistory())) {
             press <- press + 1L
             session$setInputs(revert_filter = press)
+            session$setInputs(revert_filter_confirm = press) # the Undo question is answered
         }
     })))
     invisible(NULL)
@@ -648,7 +649,7 @@ test_that("KIT-194 T2: transcriptomics' Expression Filter and Finalize QC refuse
         info <- paste("T2", button, paste(seen$notes, collapse = " | "), "head", owner$current_state)
         expect_identical(list(history = as.character(unlist(owner$getHistory())), head = owner$current_state), before, info = info)
         expect_true(k194Noted(seen, k194QcLead) && k194Noted(seen, k194Step("trx")), info = info)
-        expect_true(button != "apply" || k194Noted(seen, "Expression Filter sub-tab"), info = info)
+        expect_true(button != "apply" || k194Noted(seen, "then Finalize QC"), info = info)
         expect_false(k194Noted(seen, "omic_qc_input_normalised"), info = info)
         if (identical(owner$current_state, "trx_expression_filtered")) {
             cat(sprintf("KIT-194 T2 base\ttrx_expression_filtered committed on trx_ruvs with W columns: %s\n",

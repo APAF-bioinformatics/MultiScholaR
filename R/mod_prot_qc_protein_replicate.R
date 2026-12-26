@@ -193,7 +193,7 @@ runProteinReplicateFilterApplyObserver <- function(workflowData,
   }, error = function(e) {
     errorMessage <- paste("Error applying protein replicate filter:", e$message)
     logErrorFn(errorMessage)
-    showNotificationFn(errorMessage, type = "error", duration = 15)
+    showQcApplyFailure(e, errorMessage, showNotificationFn) # G3-20
     removeNotificationFn("protein_replicate_filter_working")
 
     list(
@@ -272,6 +272,7 @@ mod_prot_qc_protein_replicate_server <- function(id, workflow_data, experiment_p
     
     protein_replicate_filter_plot <- shiny::reactiveVal(NULL)
     protein_replicate_filter_plot_identity <- shiny::reactiveVal("Protein replicate filtering summary")
+    dropOmicQcOnRestart(workflow_data, output, "protein_qc-replicate_filter", list(protein_replicate_filter_plot), "protein_replicate_filter_results") # G3-01, G1-07
     protein_replicate_filter_plot_value <- protein_replicate_filter_plot
 
     # KIT-015: the managed worker when the session carries a managed application (KIT-008 pattern), else the

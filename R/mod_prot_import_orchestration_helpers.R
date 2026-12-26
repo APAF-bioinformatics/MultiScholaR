@@ -173,6 +173,8 @@ loadProtImportConfigurationResources <- function(
     , downloadFile = downloadFile
     , systemFileFn = systemFileFn
   )
+  # A new data file has had no sample removed: the record an earlier design left in config.ini does not apply to it.
+  config_list$sampleRoles <- NULL
 
   storeConfiguration(
     workflowData = workflowData
@@ -430,6 +432,7 @@ runProtImportProcessingSafely <- function(
       # A refused route change leaves the existing import as it is (nothing has been replaced yet).
       if (inherits(e, "workflow_route_fixed")) {
         logError(paste("Import refused:", e$message))
+        dropProtImportSnapshotCopies(earlier)
         removeModal()
         localData$import_error <- PROT_IMPORT_ROUTE_FIXED_TEXT
         localData$processing <- FALSE
