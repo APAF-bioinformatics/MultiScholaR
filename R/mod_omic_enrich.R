@@ -524,7 +524,7 @@ runOmicEnrichServer <- function(input, output, session, id, workflowData, experi
   ran <- shiny::reactiveVal(NULL)
   # G1-07, G3-01: nothing of an earlier analysis is held.
   onOmicAnalysisRestart(workflowData, function() restartOmicEnrichState(tab, ran), "enrichment_analysis")
-  shiny::observeEvent(workflowData$native_session_restored,
+  shiny::observeEvent(list(workflowData$native_session_restored, workflowData$session_reloaded),
     showOmicEnrichLoadedSession(session, tab, workflowData, config, ran), ignoreInit = TRUE)
   supported <- shiny::reactive(config[["organism"]]$supported())
   method <- createProtEnrichCurrentAnalysisMethodReactive(input = input, enrichmentData = tab,

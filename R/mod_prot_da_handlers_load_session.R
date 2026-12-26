@@ -340,6 +340,8 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
             updated_status$differential_expression <- "pending"
             workflow_data$tab_status <- updated_status
           }
+          # A load of this window's own export adopts nothing: the Summary and Enrichment pages are told here.
+          workflow_data$session_reloaded <- Sys.time()
 
           # Trigger state update for other modules
           manager <- workflow_data$state_manager
