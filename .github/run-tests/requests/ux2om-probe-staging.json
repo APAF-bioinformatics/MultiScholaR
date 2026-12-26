@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2 session lane: probe of omics Copy and reopen on staging 6fec0c6c; synthetic data",
+  "label": "ux2om-probe-staging",
+  "package_commit": "7b9b9d3a89357ad6e64a0d78ca9284e0400b0cbf",
+  "base_commit": "",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-probe-omics-copy.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
