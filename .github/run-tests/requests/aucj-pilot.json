@@ -1,0 +1,25 @@
+{
+  "requested_by": "Audit of the joined saved-session version 8bf050beb, first probes; synthetic data",
+  "label": "aucj-pilot",
+  "package_commit": "ba038866b57a0cc1c82c23116f1901df79b71bef",
+  "tests": [
+    "test-zzju-leftovers.R",
+    "test-zzja-own-lfq.R",
+    "test-zzja-own-lipid.R",
+    "test-zzja-own-rna.R",
+    "test-zzjb-empty-lfq-skip.R",
+    "test-zzjc-import-lfq.R",
+    "test-zzjc-import-metab.R"
+  ],
+  "shards": 7,
+  "base_commit": "none",
+  "file_timeout_minutes": 100,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
