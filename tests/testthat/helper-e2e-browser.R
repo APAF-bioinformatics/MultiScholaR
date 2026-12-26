@@ -1063,6 +1063,9 @@ e2e_answer_start_again <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOU
     Sys.sleep(3)
     e2e_wait_for_idle(driver, timeout = timeout)
   }
+  message("start-again question answered: ", asked, "; page says: ", substr(as.character(driver$get_js(paste0(
+    "Array.from(document.querySelectorAll('.modal-body, .shiny-notification')).map(function(e){return e.innerText;})",
+    ".join(' | ')"))), 1L, 600L))
   invisible(asked)
 }
 
