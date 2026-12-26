@@ -1,0 +1,25 @@
+{
+ "requested_by": "Reports: unrun steps, export nits, read-only folder: affected tests, R CMD check",
+ "label": "uxfix55-comparisons",
+ "package_commit": "15aa276575b648f1bf447084efd7395e5b18658d",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-kit204-prot-da-not-tested.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 90,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "lobstr",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
