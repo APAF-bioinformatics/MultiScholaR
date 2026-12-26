@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session lane: app journey, design without comparisons, export and load; synthetic data",
+  "label": "ux2nc4-app",
+  "package_commit": "fca3b7949f355f2f9f73f04c3b49cecbf4af59ed",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-nocontrasts.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
