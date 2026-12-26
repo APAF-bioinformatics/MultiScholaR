@@ -1,0 +1,27 @@
+{
+  "requested_by": "designio-i",
+  "label": "designio-aa-fmt-cov-lfq",
+  "package_commit": "02df84c3f07d2bef58e5433df17a21aa8b098e04",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 120,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/uxb1/fmt-cov-lfq.R",
+      "timeout_minutes": 220
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
