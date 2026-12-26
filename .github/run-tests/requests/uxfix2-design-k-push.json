@@ -1,0 +1,36 @@
+{
+  "requested_by": "design lane: NULL folder correction; the failing files, save and enrichment files, check",
+  "label": "uxfix2-design-k-push",
+  "package_commit": "893e8233f6f1ec7023b94beb0bf59d196187edd9",
+  "base_commit": "65fed5cc8262c4819f82f549ed83c6aa4850bf1b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit351-save-design-session.R",
+    "test-kit368-builder-adopts-import.R",
+    "test-module-ci-lipid-design.R",
+    "test-kit418-enrichment-background.R",
+    "test-ux-fix2-design-failed-save.R",
+    "test-ux-fix2-design.R",
+    "test-ux-fix2-push-kept.R",
+    "test-kit247-resave-no-session.R",
+    "test-omics-design-core.R",
+    "test-module-ci-metab-design.R",
+    "test-module-ci-prot-design.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit277-resave-carried-through.R": 90
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
