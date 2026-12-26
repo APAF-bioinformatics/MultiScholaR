@@ -73,6 +73,17 @@ test_that("a transcriptomics folder import never sums runs for want of a number"
     expect_equal(unname(counts[[one]]), unname(rowSums(input[numbered$design$Run[unit == one]])), info = one)
   }
 
+  # a project made before the import refused: its counts are already added together, and the analysis says so
+  made <- testthat::with_mocked_bindings(run(function(design) {
+    design$replicates[design$group == "Sera"] <- NA
+    design
+  }), omicsDesignSaveRefusal = function(...) NULL, .package = "MultiScholaR")
+  expect_false(inherits(made$result, "error"),
+    info = if (inherits(made$result, "error")) conditionMessage(made$result))
+  sera_runs <- made$design$Run[made$design$group == "Sera"]
+  expect_match(MultiScholaR:::workflowMissingNumberRefusal(made$target$workflow$state_manager),
+    paste0("^The counts of runs ", paste(sera_runs, collapse = ", "), " were added together"))
+
   emptied <- run(function(design) {
     design$replicates[design$group == "Sera"] <- NA
     design
