@@ -1,0 +1,24 @@
+{
+  "requested_by": "design lane probe: empty replicate numbers and RUV-III on staging proteomics routes",
+  "label": "uxfix2-design-ze-na-ruv-staging",
+  "package_commit": "db929c5b0e77d11ac6337c483c37413d6a4f22b2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-zz-design-na-ruv.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
