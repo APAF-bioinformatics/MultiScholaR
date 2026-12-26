@@ -89,7 +89,7 @@ normFailExpect <- function(result, place) {
         expect_identical(got$status$session_summary, "disabled", info = row)
         expect_identical(got$status$quality_control, "complete", info = row)
         expect_length(got$notes, 1L)
-        expect_match(got$notes, "The normalisation did not finish. Your table is back at ", fixed = TRUE, info = row)
+        expect_match(got$notes, "The normalisation did not finish. Your table is at ", fixed = TRUE, info = row)
     }
     expect_match(result$rows$failed$notes, place, fixed = TRUE)
 }
@@ -103,7 +103,7 @@ for (class in c("lipid", "metab")) for (managed in c(FALSE, TRUE)) local({
         fx <- normFailFixture(root, class)
         withr::defer(try(closeDIAStateAdapter(fx$workflow$state_manager), silent = TRUE))
         result <- normFailJourney(fx, managed, normFailInputs(), normFailInputs(norm_method = "no-such-method"), root)
-        normFailExpect(result, "the log2 step; run Normalisation, Differential abundance, Summary again.")
+        normFailExpect(result, "the Log2 step; run Normalisation, Differential abundance, Summary again.")
     })
 })
 

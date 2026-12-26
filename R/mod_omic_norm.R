@@ -615,6 +615,13 @@ omicNormItsdQuestionModal <- function(text, ns) {
             shiny::actionButton(ns("run_without_standards"), "Run anyway", class = "btn-warning")))
 }
 
+#' FALSE where the run's internal standard step normalised no assay; TRUE where it did or recorded nothing.
+#' @noRd
+omicNormItsdApplied <- function(normData) {
+    applied <- shiny::isolate(normData$itsd_outcome)$itsd$applied_per_assay
+    is.null(applied) || any(unlist(applied))
+}
+
 #' The normalisation pipeline: the managed sequence with a runner (KIT-078), else the in-process twin under the progress
 #' display (KIT-105 D6, D9); then the tab's completion.
 #' @noRd
@@ -622,7 +629,6 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     shiny::req(workflowData$state_manager)
     addLog("Starting normalization pipeline...")
     finish <- function() {
-        before <- shiny::isolate(workflowData$tab_status)
         workflowData$ruv_run_failed <- FALSE
         # This run replaces what a loaded `.rds` recorded of its own.
         if (isTRUE(shiny::isolate(workflowData$session_norm_tab$ruv_inputs$from_rds))) workflowData$session_norm_tab <- NULL
@@ -631,7 +637,8 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
         addLog("Normalization pipeline complete!")
         shiny::showNotification("Normalization pipeline complete!", type = "message")
-        settleNormReplacedSteps(workflowData, before)
+        # The marks of the press: the app marks Differential abundance to do as soon as the table moves.
+        settleNormReplacedSteps(workflowData, at_press$status)
     }
     binding <- config$binding$binding
     manager <- workflowData$state_manager
@@ -694,7 +701,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
                     (!isTRUE(binding$omic_type %in% OMIC_RUV_SKIP_ENTRY_OMICS) || !identical(shown, conditionMessage(error)))) {
                     shiny::showNotification(paste("Error:", shown), type = "error")
                 }
-                settleNormFailedSteps(workflowData, at_press)
+                settleNormFailedSteps(workflowData, at_press, itsd_applied = omicNormItsdApplied(normData))
             }, on_stopped = on_stopped, on_delivered = on_delivered))
     }
     settings <- c(omicNormRunSettings(input, getPlotAesthetics(), normData, experimentPaths, binding, ruvDesign = ruv_design$choice,
@@ -705,7 +712,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
             notify = function(...) shiny::showNotification(...), finish = finish, itsd_table = config$norm$itsd_table,
             on_stopped = on_stopped, on_delivered = on_delivered)
     })
-    if (isFALSE(ran)) settleNormFailedSteps(workflowData, at_press)
+    if (isFALSE(ran)) settleNormFailedSteps(workflowData, at_press, itsd_applied = omicNormItsdApplied(normData))
     invisible(ran)
 }
 
@@ -722,6 +729,19 @@ omicNormResetStartHeld <- function(manager, start) {
         logical(1)))
 }
 
+#' Whether a Reset has nothing to do: the table in use is an earlier Reset's, or it is Quality Control's end and no state
+#' holds the recorded start (where "Apply Quality Control again" would mislead). A first Reset before any run is as before.
+#' @noRd
+omicNormResetHasNothing <- function(manager, start) {
+    if (!inherits(manager, "DIAStateAdapter")) return(FALSE)
+    isTRUE(grepl("_reset$", manager$current_state)) ||
+        (isTRUE(grepl("_qc_complete$", manager$current_state)) && !omicNormResetStartHeld(manager, start))
+}
+
+#' The Reset's text when there is nothing to reset (DRAFT wording, VAL-41).
+#' @noRd
+omicNormResetAlreadyText <- function() "The table is already at the pre-normalisation step, so nothing was changed."
+
 #' KIT-247. The Reset's text when nothing is brought back (DRAFT wording, VAL-41).
 #' @noRd
 omicNormResetNothingText <- function() {
@@ -737,8 +757,9 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
     shiny::req(workflowData$state_manager)
     at_press <- normRunStartState(workflowData)
     tryCatch({
-        held <- omicNormResetStartHeld(workflowData$state_manager, normData$post_filter_obj)
-        if (!is.null(normData$post_filter_obj) && held) {
+        already <- omicNormResetHasNothing(workflowData$state_manager, normData$post_filter_obj)
+        held <- already || omicNormResetStartHeld(workflowData$state_manager, normData$post_filter_obj)
+        if (!already && !is.null(normData$post_filter_obj) && held) {
             step <- paste0(config$binding$binding$prefix, "_reset")
             commitWorkflowOmicsStoreStep(workflowData$state_manager, step, step, workflowData$config_list,
                 "Reset to pre-normalization state", source = normData$post_filter_obj)
@@ -753,7 +774,10 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         normData$correlation_filtered_obj <- NULL
         normData$ruv_optimization_results <- list()
         normData$itsd_outcome <- NULL
-        if (!is.null(normData$post_filter_obj) && !held) {
+        if (already) {
+            addLog(paste("Reset:", omicNormResetAlreadyText()))
+            shiny::showNotification(omicNormResetAlreadyText(), type = "message")
+        } else if (!is.null(normData$post_filter_obj) && !held) {
             addLog("Reset: the starting table is no longer current; nothing was brought back")
             shiny::showNotification(omicNormResetNothingText(), type = "warning", duration = NULL)
         } else {
@@ -799,9 +823,8 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
     at_press <- normRunStartState(workflowData)
     run$handler(run, config$binding$binding, workflowData$state_manager, settings, normData, workflowData$config_list,
         experimentPaths, addLog, notify = function(...) shiny::showNotification(...), setStatus = function(tab, value) {
-            before <- shiny::isolate(workflowData$tab_status)
             omicNormStatusSetter(workflowData)(tab, value)
-            if (identical(value, "complete")) settleNormReplacedSteps(workflowData, before)
+            if (identical(value, "complete")) settleNormReplacedSteps(workflowData, at_press$status)
         }, on_failed = function() settleNormFailedSteps(workflowData, at_press))
 }
 
@@ -898,6 +921,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
     # KIT-254: whether this press returned the history to the run's result; a failure after it clears the tab's fields.
     pressed <- new.env(parent = emptyenv())
     pressed$cut <- FALSE
+    at_press <- normRunStartState(workflowData)
     # A threshold that would leave no sample changes nothing: the head and the tab's fields as they were at the press.
     keep <- function() {
         pressed$snapshot <- manager$.context$snapshot
@@ -907,6 +931,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
         if (omicsCorrelationRefused(error)) {
             publishWorkflowStateHead(manager$.context, pressed$snapshot)
         } else clearOmicNormCorrelation(normData)
+        settleNormFailedSteps(workflowData, at_press, "correlation")
     }
     tryCatch({
         # KIT-194: only the last run's result, or a correlation-step state made from it (7.4).
@@ -922,7 +947,6 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             normData$correlation_results <- corr_results
             normData$correlation_filtered_obj <- reference # KIT-075: the state's reference
             normData$correlation_filtering_complete <- TRUE
-            before <- shiny::isolate(workflowData$tab_status)
             completeOmicNormTab(workflowData)
             # KIT-255 (VAL-283): the samples the filter set missing in one assay (read from the state's `args` on both routes).
             notice <- omicNormCorrelationNotice(binding, manager, reference)
@@ -931,7 +955,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             addLog("Correlation filtering complete")
             shiny::removeNotification("corr_working")
             shiny::showNotification("Correlation filtering complete! Ready for DE analysis.", type = "message")
-            settleNormReplacedSteps(workflowData, before)
+            settleNormReplacedSteps(workflowData, at_press$status)
         }
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
@@ -985,6 +1009,7 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
     # KIT-194: only the last run's result, or a correlation-step state made from it (7.4); refused before any flag is set.
     # KIT-254: then, at a correlation-step state, the history returns to the run's result, so the Skip commits it.
     cut_back <- FALSE
+    at_press <- normRunStartState(workflowData)
     allowed <- tryCatch({
         assertOmicNormHeadIsResult(config$binding$binding, workflowData$state_manager, normData)
         cut_back <- omicNormCorrelationStart(workflowData$state_manager, normData, addLog)
@@ -1015,15 +1040,15 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
         addLog(paste("ERROR:", conditionMessage(e)))
         logger::log_error(paste("Skip correlation filtering error:", conditionMessage(e)))
         shiny::showNotification(paste("Error:", conditionMessage(e)), type = "error")
+        settleNormFailedSteps(workflowData, at_press, "correlation")
         FALSE
     })
     if (!committed) return(invisible(FALSE))
-    status_before <- shiny::isolate(workflowData$tab_status)
     completeOmicNormTab(workflowData)
     addLog("Correlation filtering skipped - ready for DE analysis")
     shiny::showNotification("Normalisation complete. Next: open the differential analysis tab.", type = "message")
     if (!before) set_flags(reference, TRUE)
-    settleNormReplacedSteps(workflowData, status_before)
+    settleNormReplacedSteps(workflowData, at_press$status)
     invisible(TRUE)
 }
 
