@@ -634,3 +634,79 @@ test_that("a button is free again when its step ends, also when another button i
     app$wait_for_js("document.getElementById('copies').textContent === '2'", timeout = 15000)
     expect_identical(app$get_js("document.getElementById('copies').textContent"), "2")
 })
+
+test_that("two clicks or two Enter presses give one action, and the next button starts at once", {
+    skip_if_no_e2e_browser()
+    skip_on_cran()
+    app_dir <- withr::local_tempdir()
+    writeLines(c(
+        sprintf("script <- %s", paste(deparse(pressGuardScript()), collapse = "\n")),
+        sprintf("append <- %s", paste(deparse(appendOmicsDesignContrast), collapse = "\n")),
+        "button <- function(id) shiny::actionButton(id, id)",
+        "ids <- c('revert_filter', 'save_results', 'apply_filter', 'apply_log2', 'add_contrast', 'copy_to_publication',",
+        "  'generate_report')",
+        "ui <- shiny::fluidPage(shiny::tags$head(shiny::tags$script(shiny::HTML(script))), lapply(ids, button),",
+        "  lapply(paste0(ids, '_n'), shiny::textOutput), shiny::textOutput('rows'))",
+        "server <- function(input, output, session) {",
+        "  contrasts <- shiny::reactiveVal(data.frame(contrast_name = character(), numerator = character(),",
+        "    denominator = character()))",
+        "  shiny::observeEvent(input$revert_filter, NULL)",
+        "  shiny::observeEvent(input$save_results, Sys.sleep(0.2))",
+        "  shiny::observeEvent(input$apply_filter, Sys.sleep(1))",
+        "  shiny::observeEvent(input$apply_log2, later::later(function() NULL, 1)) # handed on: idle at once",
+        "  shiny::observeEvent(input$add_contrast, contrasts(append(contrasts(), 'KO', 'WT')))",
+        "  shiny::observeEvent(input$copy_to_publication, Sys.sleep(0.2))",
+        "  shiny::observeEvent(input$generate_report, Sys.sleep(1))",
+        "  lapply(ids, function(id) output[[paste0(id, '_n')]] <- shiny::renderText(as.integer(input[[id]])))",
+        "  output$rows <- shiny::renderText(nrow(contrasts()))",
+        "}",
+        "shiny::shinyApp(ui, server)"), file.path(app_dir, "app.R"))
+    app <- shinytest2::AppDriver$new(app_dir, name = "press-twice", load_timeout = 60000)
+    withr::defer(app$stop())
+    app$wait_for_js("document.getElementById('rows').textContent === '0'", timeout = 20000)
+    count <- function(id) as.integer(app$get_js(sprintf("document.getElementById('%s_n').textContent", id)))
+    settle <- function() {
+        Sys.sleep(2)
+        app$wait_for_js(paste("!document.querySelector('.msr-pressed') &&",
+            "!document.documentElement.classList.contains('shiny-busy')"), timeout = 30000)
+        Sys.sleep(0.5)
+    }
+    steps <- c("revert_filter", "save_results", "apply_filter", "apply_log2")
+    for (gap in c(50L, 150L, 300L)) for (id in steps) {
+        before <- count(id)
+        app$run_js(sprintf(paste0("var b = document.getElementById('%s'); b.click();",
+            "setTimeout(function() { b.click(); }, %d); true"), id, gap))
+        settle()
+        expect_identical(count(id) - before, 1L, label = sprintf("actions of %s, clicks %d ms apart", id, gap))
+    }
+    # Add Contrast is not held: both clicks arrive, and one comparison is listed.
+    app$run_js(paste0("var b = document.getElementById('add_contrast'); b.click();",
+        "setTimeout(function() { b.click(); }, 150); true"))
+    settle()
+    expect_identical(app$get_js("document.getElementById('rows').textContent"), "1")
+    keys <- app$get_chromote_session()$Input
+    enter <- function() {
+        keys$dispatchKeyEvent(type = "keyDown", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13L, text = "\r")
+        keys$dispatchKeyEvent(type = "keyUp", key = "Enter", code = "Enter", windowsVirtualKeyCode = 13L)
+    }
+    for (id in steps) {
+        before <- count(id)
+        app$run_js(sprintf("document.getElementById('%s').focus(); true", id))
+        enter()
+        Sys.sleep(0.15)
+        enter()
+        settle()
+        expect_identical(count(id) - before, 1L, label = paste("actions of", id, "after Enter twice"))
+    }
+    # The other button is pressed 20 ms after the first step has written its result, in both orders.
+    for (pair in list(c("copy_to_publication", "generate_report"), c("generate_report", "copy_to_publication"))) {
+        before <- c(count(pair[1L]), count(pair[2L]))
+        app$run_js(sprintf(paste0("var o = document.getElementById('%1$s_n'), was = o.textContent;",
+            "new MutationObserver(function(_, seen) { if (o.textContent !== was) { seen.disconnect();",
+            "setTimeout(function() { document.getElementById('%2$s').click(); }, 20); } })",
+            ".observe(o, {childList: true, subtree: true}); document.getElementById('%1$s').click(); true"),
+            pair[1L], pair[2L]))
+        settle()
+        expect_identical(c(count(pair[1L]), count(pair[2L])) - before, c(1L, 1L), label = paste(pair, collapse = " then "))
+    }
+})
