@@ -546,3 +546,14 @@ avLimpa <- function() c(adBase(h$read_e2e_manifest()[["prot_dia_limpa"]]), uxGoO
   f1 = function(x) { adRunNorm(x); avFilter(x, 1, "w_filter_1"); adTryDa(x) }, f2 = function(x) avFilter(x, 0.99, "w_filter_099"),
   f3 = function(x) { avFilter(x, 0.5, "w_filter_05"); adNorm(x); adPress(x, "Compute RUV-III Covariates", "ruv_covariates"); adDa(x) },
   r1 = function(x) { avRun(x, "w1_defaults", organism_taxid = "999999"); avReport(x, "w1") })))
+# the enrichment stages with the package's own kernels (test mode ends for them): the doubles answer the same terms whatever the cutoffs
+avReal <- function(x, ...) { uxAsShipped(TRUE); on.exit(uxAsShipped(FALSE)); avRun(x, ...); uxKeep(x, list(...)[[1L]]) }
+avDiaReal <- function() c(adBase(h$read_e2e_manifest()[["prot_dia"]]), uxGoOn(list(
+  f3 = function(x) { adRunNorm(x); avFilter(x, 0.5, "v_filter_05"); adDa(x); avRec(x, "da1") },
+  r1 = function(x) { avReal(x, "r1_defaults", organism_taxid = "999999"); avReport(x, "r1") },
+  r2 = function(x) { avReal(x, "r2_nothing_passes", up_cutoff = 50, down_cutoff = 50); avReport(x, "r2") },
+  r3 = function(x) { avReal(x, "r3_q_1", up_cutoff = 0, down_cutoff = 0, q_cutoff = 1); avReport(x, "r3_q_1") },
+  r3b = function(x) { avReal(x, "r3_q_0999", q_cutoff = 0.999); avReal(x, "r3_fc_12", q_cutoff = 0.05, up_cutoff = 1.2, down_cutoff = 1.2) },
+  r4 = function(x) { avServer(x); avReal(x, "r4_gprofiler_no_terms", organism_taxid = "9606", up_cutoff = 0, down_cutoff = 0); avReport(x, "r4") },
+  r5 = function(x) { auDaTab(x); h$e2e_set_input_and_idle(x$driver, adDaId("treat_lfc_cutoff"), 1, timeout = uxTimeout); adDa(x); avRec(x, "da2"); uxEnrTab(x); auNote("STATUS after DA 2: ", adText(x, uxEnrId("enrichment_status"))); uxZip(x, "after_da2"); avReport(x, "r5_before_new_run") },
+  r6 = function(x) { avReal(x, "r6_after_da2", organism_taxid = "999999"); avReport(x, "r6") })))
