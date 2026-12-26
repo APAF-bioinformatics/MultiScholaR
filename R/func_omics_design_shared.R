@@ -813,6 +813,12 @@ buildOmicsDesignReplicateNumbers <- function(selectedRuns, replicateStart) {
     NA_integer_
 }
 
+#' Whether a typed replicate number can be used: one whole number of 1 or more (an emptied box sends NA).
+#' @noRd
+omicsDesignUsableReplicateNumber <- function(number) {
+    is.numeric(number) && length(number) == 1L && is.finite(number) && number >= 1 && number == round(number)
+}
+
 #' KIT-337. The replicate numbers a set of sample names declare: the number at the end of each name, when every name
 #' is the same text followed by a different whole number of at least 1 (`Sera_5`, `Sera_6` give 5 and 6). NULL when
 #' any name does not fit, so that nothing is guessed. The numbers follow the order of `runs`.
@@ -1046,7 +1052,7 @@ omicBatchDeclaration <- function(design, group_column) {
 #' of a sample's runs re-marked, `partial_sample`); after the edit the group's numbers are replaced by their ranks 1..m
 #' in their existing order, so the numbers stay consecutive (the integration pairs samples across omics by them).
 #' @return A list: `ok`, `type`, `message` (the notification), `designMatrix`, and on a refusal `code` (`too_few`,
-#'   `groups`, `number_held` or `partial_sample`).
+#'   `groups`, `bad_number`, `number_held` or `partial_sample`).
 #' @noRd
 applyOmicsDesignTechRepAssignment <- function(designMatrix, techRepSamples, assignmentMode,
                                               manualReplicateNumber = NULL) {
@@ -1059,6 +1065,10 @@ applyOmicsDesignTechRepAssignment <- function(designMatrix, techRepSamples, assi
     selectedGroups <- unique(designMatrix$group[selected])
     if (length(selectedGroups) > 1 || any(is.na(selectedGroups))) {
         return(refuse("All selected samples must belong to the same group.", "groups"))
+    }
+    if (identical(assignmentMode, "manual") && !omicsDesignUsableReplicateNumber(manualReplicateNumber)) {
+        # DRAFT wording for the owner.
+        return(refuse("Replicate number must be a whole number of 1 or more, so nothing was changed.", "bad_number"))
     }
     baseReplicateNumber <- switch(assignmentMode,
         lowest = min(designMatrix$replicates[selected], na.rm = TRUE),

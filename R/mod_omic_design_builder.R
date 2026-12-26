@@ -1218,6 +1218,14 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
             shiny::showNotification(omicsDesignReplicateNamesRefusalText(), type = "error")
             return(invisible(NULL))
         }
+        # An untyped box (NULL) keeps the earlier behaviour; an emptied or unusable one is refused, nothing changed.
+        start <- input$replicate_start
+        if (!fromNames && !is.null(start) && !omicsDesignUsableReplicateNumber(start)) {
+            # DRAFT wording for the owner.
+            shiny::showNotification("Starting replicate number must be a whole number of 1 or more, so nothing was assigned.",
+                type = "error")
+            return(invisible(NULL))
+        }
         updatedDesignMatrix <- adapter$assign_metadata(state$design_matrix(), input$selected_runs,
             input$factor1_select, input$factor2_select, input$factor3_select, input$replicate_start, fromNames)
         # KIT-392: the selection is emptied after a successful Assign (flag for a changed design, direct clear for an

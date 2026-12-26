@@ -230,7 +230,12 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
             paste(contrasts$contrast_name[dropped], collapse = ", "))), type = "warning", duration = NULL)
     })
     shiny::observeEvent(input$set_sample_role, {
-        shiny::req(input$sample_role_runs, input$sample_role_type)
+        if (!length(input$sample_role_runs)) {
+            # DRAFT wording for the owner.
+            shiny::showNotification('Pick one or more samples first, then press "Set sample type".', type = "warning")
+            return(invisible(NULL))
+        }
+        shiny::req(input$sample_role_type)
         design <- state$design_matrix()
         if (!omicsDesignDeclaresRoles(design)) design[[OMICS_SAMPLE_ROLE_COLUMN]] <- NA_character_
         design[[OMICS_SAMPLE_ROLE_COLUMN]] <- as.character(design[[OMICS_SAMPLE_ROLE_COLUMN]])
