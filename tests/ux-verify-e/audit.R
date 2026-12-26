@@ -25,7 +25,16 @@ boxes <- function(x, label) {
   value <- js(x, "JSON.stringify(Array.from(document.querySelectorAll('.shiny-bound-output')).map(function(e){var t=(e.textContent||'').replace(/\\s+/g,' ').trim();return [e.id,(e.className.match(/shiny-(text|html|plot|image)-output|datatables|html-widget/)||[''])[0],t.length,t.slice(0,160),e.querySelectorAll('img,svg,canvas,table').length];}))")
   writeLines(as.character(value), file.path(out, paste0("boxes-", label, ".json")))
 }
+# the integration input: its manifest and every table by value
+integration <- function(x, label) {
+  for (manifest in list.files(x$project_root, "^integration_input\\.json$", recursive = TRUE, full.names = TRUE)) {
+    rel <- gsub("[^A-Za-z0-9._-]+", "_", dirname(substring(manifest, nchar(x$project_root) + 2L))); target <- file.path(out, "integration", label, rel); dir.create(target, recursive = TRUE, showWarnings = FALSE)
+    file.copy(manifest, target, overwrite = TRUE)
+    for (one in list.files(dirname(manifest), "parquet$", full.names = TRUE)) utils::write.table(as.data.frame(arrow::read_parquet(one)), file.path(target, paste0(basename(one), ".tsv")), sep = "\t", quote = FALSE, row.names = FALSE)
+  }
+}
 tree <- function(x, label) {
+  try(integration(x, label))
   all <- list.files(x$project_root, recursive = TRUE, full.names = TRUE)
   writeLines(sprintf("%s\t%s\t%s", unname(tools::md5sum(all)), file.size(all), substring(all, nchar(x$project_root) + 2L)), file.path(out, paste0("tree-", label, ".txt")))
 }
@@ -211,6 +220,43 @@ rank_report <- function() {
   utils::write.table(table, file, sep = "\t", quote = FALSE, row.names = FALSE)
 }
 
+# a larger synthetic lipid table (60 lipids and 2 internal standards per assay, a batch pattern in the values), and, with the design, a declared batch
+# and a control list, so that every RUV diagnostic has something to compute
+wide_list <- character(); wide_batch <- list()
+wide_data <- function() {
+  folder <- file.path(h$.e2e_fixture_root(), lane$fixture_dir)
+  if (omic == "transcriptomics") {
+    counts <- utils::read.delim(h$e2e_lane_seed_path(lane), check.names = FALSE); design <- utils::read.delim(file.path(folder, "design.tsv"))
+    many <- counts[order(-rowMeans(counts[-(1:2)])), 1L]; wide_list <<- as.character(many[seq(5, 150, by = 3)]); wide_batch <<- split(as.character(design$sample), rep(c("A", "B", "B"), length.out = nrow(design)))
+  } else {
+    set.seed(1227); runs <- c("WT_1", "WT_2", "WT_3", "KO_1", "KO_2", "KO_3"); batch <- c(0, 1, 0, 0, 1, 1)
+    for (assay in 1:2) {
+      class <- c(rep(c("PC", "PE", "TG", "SM", "PS", "Cer"), 10), "ISTD", "ISTD"); n <- length(class)
+      name <- c(sprintf("%s %d:%d", class[1:60], 30L + seq_len(60) %/% 6L, seq_len(60) %% 6L + assay), paste0(c("PC 33:1-d7 ISTD ", "PE 33:1-d7 ISTD "), assay))
+      base <- stats::rnorm(n, 15, 1.5); effect <- ifelse(seq_len(n) %in% 1:8, 1.5, 0); load <- stats::rnorm(n, 0, 0.8); second <- stats::rnorm(n, 0, 0.5); hidden <- stats::rnorm(6)
+      amount <- c(0, 0.3, -0.2, 0.5, 0.1, -0.4)
+      log <- outer(base, rep(1, 6)) + outer(effect, c(0, 0, 0, 1, 1, 1)) + outer(load, batch) + outer(second, hidden) + outer(rep(1, n), amount) + stats::rnorm(n * 6, 0, 0.15)
+      table <- data.frame(LipidName = name, LipidClass = class, FattyAcid = "16:0/18:1", IonType = "[M+H]+", BaseRt = round(5 + seq_len(n) / 20, 2), CalcMz = round(700 + seq_len(n) * 1.1, 3), Grade = "A", check.names = FALSE)
+      table[runs] <- as.data.frame(round(2^log))
+      utils::write.table(table, file.path(folder, if (assay == 1L) lane$seed_file else lane$assay2_file), sep = "\t", quote = FALSE, row.names = FALSE)
+      wide_list <<- c(wide_list, name[seq(12, 60, by = 2)])
+    }
+    wide_batch <<- split(runs, ifelse(batch == 0, "A", "B"))
+  }
+  old_import <- stages$import; own_click <- h$e2e_click_process_import
+  if (omic != "transcriptomics") stages$import <<- function(x) {
+    h$e2e_click_process_import <- function(...) { set(x, id("import", "is_pattern"), "ISTD"); note("standards", js(x, sprintf("(document.getElementById(%s)||{}).value", q(id("import", "is_pattern"))))); own_click(...) }
+    on.exit(h$e2e_click_process_import <- own_click); old_import(x)
+  }
+  old_design <- stages$design
+  stages$design <<- function(x) {
+    go(x, design_tab); set(x, id("design", "ruv_control_list"), paste(wide_list, collapse = "\n"))
+    set(x, id("design", "builder-main_tabs"), "Assign Metadata"); note("batches", wide_batch)
+    for (name in names(wide_batch)) { h$e2e_set_selectize_values(x$driver, id("design", "builder-selected_runs"), h$e2e_match_available_values(wide_batch[[name]], h$e2e_selectize_option_values(x$driver, id("design", "builder-selected_runs"), timeout = 60000L)), timeout = 60000L); set(x, id("design", "builder-batch_value"), name); press(x, id("design", "builder-assign_batch"), paste("batch", name), 60) }
+    old_design(x)
+  }
+}
+
 run_case <- function() {
   if (identical(case, "audit-ranks")) { rank_report(); rank_fasta(FALSE) }
   x <- context(paste0("aud_", gsub("[^a-z]", "_", case)))
@@ -218,6 +264,8 @@ run_case <- function() {
   if (grepl("managed", argument)) managed$on <- TRUE
   if (identical(case, "audit-old")) app_tree <<- old_tree("v0.9.2")
   if (grepl("staging", argument)) app_tree <<- old_tree("6fec0c6c98b3bf8bc99dd74167427e4d1c9d7fdf")
+  if (grepl("-at[.][0-9a-f]{40}", argument)) app_tree <<- old_tree(sub("^.*-at[.]([0-9a-f]{40}).*$", "\\1", argument))
+  if (grepl("-wide", argument)) wide_data()
   if (nzchar(Sys.getenv("UXVE_KEEP"))) x$project_root <- normalizePath(Sys.getenv("UXVE_KEEP"))
   if (!case %in% c("audit-reopen", "audit-foreign", "audit-refuse", "audit-noann")) step("prepare", prepare(x))
   switch(case,
@@ -566,12 +614,14 @@ run_case <- function() {
         for (one in strsplit(code, "+", fixed = TRUE)[[1L]]) {
           bit <- strsplit(one, ".", fixed = TRUE)[[1L]]
           if (bit[[1L]] == "m") set(y, id("norm", "norm_method"), bit[[2L]])
+          if (bit[[1L]] == "i") set(y, id("norm", "apply_itsd"), bit[[2L]] == "TRUE")
           if (bit[[1L]] == "r") set(y, id("norm", "ruv_mode"), bit[[2L]])
           if (bit[[1L]] == "d") { set(y, id("norm", "ruv_design"), bit[[2L]]); if (length(bit) > 2L) { set(y, id("norm", "ruv_k_rule"), "user"); set(y, id("norm", "ruv_k_user"), as.integer(bit[[3L]])) } }
         }
         note("chosen", js(y, sprintf("(function(){return ['ruv_design','ruv_k_rule','ruv_mode'].map(function(n){var e=document.querySelector('input[name=\"%s'+n+'\"]:checked');return n+'='+(e?e.value:null);}).join(' ')+' method='+(document.getElementById(%s)||{}).value+' k='+(document.getElementById(%s)||{}).value;})()", sub("X$", "", id("norm", "X")), q(id("norm", "norm_method")), q(id("norm", "ruv_k_user")))))
       }
       run <- function(y, code, label, look = FALSE) {
+        if (grepl("q.skip", code, fixed = TRUE)) how <- "skip"; if (grepl("q.apply", code, fixed = TRUE)) how <- "apply"
         step(paste(label, "run"), { choose(y, code); press(y, id("norm", "run_normalization"), paste(label, "run"), 900); if (grepl("managed", argument) && !limpa) Sys.sleep(150); probe(y, paste0(label, "-run")) }); if (look) snap(paste0(label, "-after-run"), y)
         if (omic != "transcriptomics") step(paste(label, "correlation"), { correlation(y, how, label); if (grepl("managed", argument) && !limpa) Sys.sleep(60) }); if (look && limpa) snap(paste0(label, "-after-correlation"), y)
         if (limpa) step(paste(label, "covariates"), covariates(y, label)); if (look) snap(paste0(label, "-replaced"), y)
