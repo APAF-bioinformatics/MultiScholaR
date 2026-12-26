@@ -230,6 +230,8 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
             paste(contrasts$contrast_name[dropped], collapse = ", "))), type = "warning", duration = NULL)
     })
     shiny::observeEvent(input$set_sample_role, {
+        .auditlog <- function(what, ...) { f <- Sys.getenv("AUDIT_ROLE_LOG"); if (nzchar(f)) cat(format(Sys.time(), "%H:%M:%OS3"), what, ..., "\n", file = f, append = TRUE) }
+        .auditlog("ENTER count", as.integer(input$set_sample_role), "runs", paste(input$sample_role_runs, collapse = ","), "type", input$sample_role_type)
         if (!length(input$sample_role_runs)) {
             # DRAFT wording for the owner.
             shiny::showNotification('Pick one or more samples first, then press "Set sample type".', type = "warning")
@@ -246,6 +248,7 @@ registerOmicsSampleRoleObservers <- function(input, output, session, state) {
         shiny::updateSelectizeInput(session, "sample_role_runs", selected = character(0))
         shiny::showNotification(omicsSampleRoleSetText(as.character(design$Run)[chosen], input$sample_role_type),
             type = "message", duration = 15)
+        .auditlog("SET", paste(design$Run, design[[OMICS_SAMPLE_ROLE_COLUMN]], sep = "=", collapse = " "))
     })
     invisible(NULL)
 }
