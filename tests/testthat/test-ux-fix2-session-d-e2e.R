@@ -275,6 +275,8 @@ test_that("E2E-UXD proteomics: a new import after a load shows the page defaults
     loaded <- .uxd_pages(second, omic, norm_ids, "differential_expression", da_ids, "normalization")
     to_quality_control(second)
     after <- .uxd_pages(second, omic, norm_ids, "differential_expression", da_ids, "normalization")
+    logs <- second$get_logs()
+    cat("\n", paste(grep("PROBE|NORMALIZATION MODULE|Design imported|Data imported|RESTART|restart", logs$message, value = TRUE), collapse = "\n"), "\n")
     .uxd_report(omic, fresh, loaded, after)
     e2e_run_prot_normalization_export(second, timeout = 900000L)
     e2e_wait_for_step_status(second, omic, "normalization", "complete", timeout = 900000L)
