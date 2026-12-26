@@ -1,0 +1,41 @@
+{
+  "requested_by": "design lane: which failures were there before the current branch, against the lane start",
+  "label": "uxfix2-design-zq-before-branch",
+  "package_commit": "13a99e77b23effa2649c3055825ac7abf36e1b08",
+  "base_commit": "85443b7451ac735c3bdd3cf6b33f7d095ba5b034",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-norm-module.R",
+    "test-omic-design-module.R",
+    "test-omic-summary-module.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-ux-fix2-design-folder.R",
+    "test-ux-normrefuse-press-refused.R",
+    "test-workflow-checkpoint-harness.R",
+    "test-workflow-ruv-pearson-diagnostic.R",
+    "test-ux-fix2-session-prot-e2e.R",
+    "test-applets-direct-shared.R"
+  ],
+  "shards": 11,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 200,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-e2e-ux-fix2-design-reopen.R": 200,
+    "test-e2e-ux-fix-model.R": 150,
+    "test-e2e-ux-fix2-reset-names.R": 90,
+    "test-ux-fix2-missing-number-route.R": 150
+  },
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
