@@ -1,0 +1,28 @@
+{
+ "requested_by": "Audit: reset repair (report only)",
+ "label": "audit-reset-cost-1226",
+ "package_commit": "2ff6114d501624bff2a2ab9c406f38f4b1232fa8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-audit-rollback.R",
+  "test-audit-guardcost.R"
+ ],
+ "shards": 2,
+ "file_timeout_minutes": 60,
+ "file_timeouts": {
+  "test-audit-rollback.R": 60,
+  "test-audit-guardcost.R": 60
+ },
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
