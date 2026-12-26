@@ -1,0 +1,39 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix80-record-line-rest",
+ "package_commit": "14d9b048260ed3c5a0ca40d95bd84f65ff5f3871",
+ "base_commit": "d965cb0253d99d0cedfda4f9eb8c4f68e8c0cfd2",
+ "tools_ref": "",
+ "tests": [
+  "test-kit316-ruv-diagnostics.R",
+  "test-kit228-integration-input-refused-save.R",
+  "test-kit255-omics-correlation-assays.R",
+  "test-omic-gui-config.R",
+  "test-trx-da-without-ruv.R",
+  "test-trx-norm-core.R",
+  "test-ux-normrefuse-press-refused.R",
+  "test-workflow-integration-input.R",
+  "test-integration-input-lipid-metab.R",
+  "test-integration-input-matrix.R",
+  "test-integration-input-transcriptomics.R",
+  "test-kit313-replay-091-records.R",
+  "test-kit436-integration-input-da.R",
+  "test-ux-fix-model-replay.R"
+ ],
+ "shards": 5,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
