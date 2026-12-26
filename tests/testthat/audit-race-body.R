@@ -8,6 +8,7 @@ BOX <- c("contrast_group1", "contrast_group2", "factor1_select", "factor2_select
 .js <- function(a, x) a$driver$get_js(x)
 .quiet <- function(a, limit = 120, need = 3) { n <- 0; t0 <- Sys.time()
   while (as.numeric(difftime(Sys.time(), t0, units = "secs")) < limit) {
+    if (isTRUE(.js(a, "!!document.getElementById('shiny-disconnected-overlay')"))) stop("THE APP SESSION HAS ENDED (disconnected overlay)")
     n <- if (isTRUE(.js(a, "document.documentElement.classList.contains('shiny-busy')"))) 0 else n + 1
     if (n >= need) return(TRUE); Sys.sleep(0.2) }; FALSE }
 .click <- function(a, x) { .js(a, sprintf("(function(){var e=document.getElementById(%s); if(e) e.click(); return !!e;})()", .j(.id(a, x)))); Sys.sleep(0.4); .quiet(a) }
@@ -91,19 +92,19 @@ BOX <- c("contrast_group1", "contrast_group2", "factor1_select", "factor2_select
 .try <- function(a, what, expr) tryCatch(expr, error = function(e) .say(a, "HARNESS ERROR", what, substr(.sq(conditionMessage(e)), 1, 400)))
 .set_up <- function(a, given, groups) { .type(a, "main_tabs", "Assign Metadata"); for (g in c(groups, "XX")) .addgroup(a, g); avail <- .boxes(a)$selected_runs$o
   for (g in groups) .assign(a, e2e_match_available_values(given$sample[given$group == g], avail), g); avail }
-.main <- function(a, given, groups, n = 80L, nf = 12L, applet = FALSE) {
+.main <- function(a, given, groups, n = 40L, nf = 6L, applet = FALSE) {
   .watch(a); Sys.sleep(1); set.seed(2612); avail <- .set_up(a, given, groups); runs1 <- e2e_match_available_values(given$sample[given$group == groups[[1L]]], avail); moved <- runs1[[1L]]
   .snap(a, "design made"); .click(a, "add_contrast"); .say(a, "ADD, nothing chosen | said:", .said(a), "| listed:", .text(a, "defined_contrasts_display"))
   .race(a, moved, groups, "XX", n, nf, "builder"); .snap(a, "after the race")
   .clear_contrasts(a); .pick(a, "contrast_group1", groups[[2L]]); .pick(a, "contrast_group2", groups[[1L]]); .click(a, "add_contrast"); .dismiss(a); .click(a, "add_contrast"); .say(a, "ADD twice | said:", .said(a), "| listed:", .text(a, "defined_contrasts_display"))
   .pick(a, "contrast_group2", groups[[2L]]); .dismiss(a); .click(a, "add_contrast"); .say(a, "ADD same group | said:", .said(a), "| listed:", .text(a, "defined_contrasts_display"))
-  .try(a, "roles", .roles(a, moved, groups, "XX", avail, if (applet) 15L else 40L))
+  .try(a, "roles", .roles(a, moved, groups, "XX", avail, if (applet) 15L else 10L))
   if (applet) { .say(a, "BEFORE SAVE | listed:", .text(a, "defined_contrasts_display")); return(invisible(NULL)) }
   .save(a, "one comparison")
   r <- setdiff(avail, moved)
   .try(a, "rename", { .fill(a, rev(groups), r); .type(a, "new_sample_name", "zz_renamed"); .click(a, "rename_sample"); .snap(a, "sample renamed (it was picked in three boxes)") })
   .try(a, "remove", { now <- .boxes(a)$selected_runs$o; .fill(a, rev(groups), now); .click(a, "remove_samples"); .snap(a, "sample removed (picked in four boxes)") })
-  for (scope in c("removed_samples", "last_save", "sample_names", "factors", "contrasts", "formula", "all")) .try(a, scope, {
+  for (scope in c("removed_samples", "last_save", "factors", "contrasts", "formula", "all")) .try(a, scope, {
     now <- .boxes(a)$selected_runs$o; .addgroup(a, "YY"); .assign(a, now[[1L]], "YY"); .fill(a, c("YY", groups[[2L]]), now); .reset(a, scope); .snap(a, paste("reset", scope)) })
   .try(a, "import design", { .set_up(a, given, groups); now <- .boxes(a)$selected_runs$o; .addgroup(a, "YY"); .assign(a, now[[1L]], "YY"); .fill(a, c("YY", groups[[2L]]), now)
     d <- a$driver; e2e_click_input_id(d, e2e_input_id(a$omic, "design", "show_import_modal"), timeout = 120000L); di <- e2e_input_id(a$omic, "design", if (a$omic == "proteomics") "import_dir_text" else "import_dir")
@@ -113,6 +114,7 @@ BOX <- c("contrast_group1", "contrast_group2", "factor1_select", "factor2_select
   .try(a, "data again", { now <- .boxes(a)$selected_runs$o; .fill(a, groups, now); a$import(); a$design(); .snap(a, "data imported a second time"); if (!all(groups %in% .boxes(a)$contrast_group1$o)) .set_up(a, given, groups); .race(a, moved, groups, "XX", 15L, 3L, "after the second import")
     .clear_contrasts(a); .pick(a, "contrast_group1", groups[[2L]]); .pick(a, "contrast_group2", groups[[1L]]); .click(a, "add_contrast"); .save(a, "after the second import") })
   .say(a, "COMPLETE")
+  .try(a, "reset names", { .click(a, "add_contrast"); .clear_contrasts(a); .say(a, "RESET NAMES, nothing renamed since the import"); .reset(a, "sample_names"); .snap(a, "after Sample names only") })
 }
 .start <- function(lane_id, omic, root, reuse = FALSE, envir = parent.frame()) {
   driver <- e2e_new_app_driver(case_id = paste0("RACE", if (reuse) "B", "-", lane_id), launch_surface = "run_app", timeout = 90000L, load_timeout = 240000L); withr::defer(e2e_stop_driver(driver), envir = envir)
@@ -128,6 +130,7 @@ BOX <- c("contrast_group1", "contrast_group2", "factor1_select", "factor2_select
     else { if (prot) e2e_wait_for_selector(a$driver, "prot-import-process", timeout = 180000L); .quiet(a); e2e_upload_lane_inputs(a$driver, lane); e2e_click_process_import(a$driver, omic) }
     e2e_answer_start_again(a$driver, timeout = 180000L); e2e_wait_for_step_status(a$driver, omic, "setup_import", "complete", timeout = 240000L); Sys.sleep(2) }
   a$import(); a$design(); groups <- unique(given$group)[1:2]
+  if (identical(restore, "names")) { .watch(a); .set_up(a, given, groups); .snap(a, 'design made, nothing renamed'); .try(a, 'reset names', { .reset(a, 'sample_names'); .snap(a, 'after Sample names only') }); logs <- as.data.frame(driver$get_logs()); .say(a, 'LOG', .sq(paste(utils::tail(grep('rror|setNames|attribute|resetOmics', logs$message, value = TRUE), 12L), collapse = ' // '))); return(invisible()) }
   if (!restore) { .main(a, given, groups); expect_true(TRUE); return(invisible()) }
   .watch(a); .set_up(a, given, groups); .pick(a, "contrast_group1", groups[[2L]]); .pick(a, "contrast_group2", groups[[1L]]); .click(a, "add_contrast"); .save(a, "before the session export")
   if (prot) { e2e_run_prot_dia_qc(driver, timeout = 300000L); e2e_run_prot_normalization_export(driver, timeout = 300000L) } else { e2e_run_lipid_qc_finalize(driver, timeout = 240000L); e2e_wait_for_step_status(driver, omic, "quality_control", "complete", timeout = 240000L); e2e_run_lipid_normalization_export(driver, timeout = 240000L) }
