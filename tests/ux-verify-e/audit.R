@@ -647,7 +647,7 @@ run_case <- function() {
       # presses the button and stops the n-th worker process that starts after it (as the system would, for want of memory)
       stopped <- function(y, button, nth, label) {
         js(y, listener); from <- js(y, "Date.now()"); app <- ps::ps_handle(managed$process$get_pid())
-        kids <- function() Filter(function(p) identical(tryCatch(ps::ps_ppid(p), error = function(e) NULL), ps::ps_pid(app)), tryCatch(ps::ps_children(app), error = function(e) list()))
+        kids <- function() Filter(function(p) identical(tryCatch(ps::ps_ppid(p), error = function(e) NULL), ps::ps_pid(app)) && grepl("workflowWorkerMain", tryCatch(paste(ps::ps_cmdline(p), collapse = " "), error = function(e) "")), tryCatch(ps::ps_children(app), error = function(e) list()))
         key <- function(p) paste(ps::ps_pid(p), format(ps::ps_create_time(p), "%H%M%OS3")); known <- vapply(kids(), key, "")
         js(y, sprintf("(function(){document.getElementById(%s).click();return true;})()", q(button))); met <- character(); end <- Sys.time() + 420; done <- FALSE
         while (Sys.time() < end && !done) { for (p in kids()) { k <- tryCatch(key(p), error = function(e) NULL); if (is.null(k) || k %in% c(known, met)) next
@@ -665,7 +665,7 @@ run_case <- function() {
       step("qc", stages$qc(x))
       if (grepl("-early", argument)) {
         if (part[[1L]] == "fail") { broken(x, part[[4L]], A, "early"); snap("early-broken"); stale("early") }
-        else { step("early reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "early reset without a run", 300) }); run(x, A, "early"); step("early reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "early reset, nothing analysed", 300) }); snap("early-reset") }
+        else { step("early reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "early reset without a run", 300); probe(x, "early-none-1"); press(x, id("norm", "reset_normalization"), "early reset without a run, again", 300); probe(x, "early-none-2") }); run(x, A, "early"); step("early reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "early reset, nothing analysed", 300); probe(x, "early-run-1"); press(x, id("norm", "reset_normalization"), "early reset, nothing analysed, again", 300) }); snap("early-reset") }
       }
       run(x, A, "first"); rest(x, "first"); marks("first")
       if (part[[1L]] %in% c("other", "direct")) {
@@ -673,6 +673,8 @@ run_case <- function() {
         y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); run(y, B, "fresh"); rest(y, "fresh"); stop_app(y)
       } else if (part[[1L]] == "fail") {
         broken(x, part[[4L]], B, "broken"); snap("broken"); marks("broken"); stale("broken"); tree(x, "between")
+        # going on from the saved table, as a person who does not press Run again
+        if (grepl("-go", argument)) { bit <- substr(part[[4L]], 1L, 1L); if (omic != "transcriptomics" && bit != "v") { step("went correlation", correlation(x, how, "went")); Sys.sleep(45) }; if (limpa && bit != "v") step("went covariates", covariates(x, "went")); rest(x, "went") }
         note("page of the normalisation", { go(x, tabs$norm); text_of(x, sub("-X$", "", id("norm", "X"))) })
         run(x, B, "second"); rest(x, "second"); stop_app(x)
         y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); run(y, B, "fresh"); rest(y, "fresh"); stop_app(y)
@@ -684,8 +686,12 @@ run_case <- function() {
         y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); run(y, B, "fresh"); rest(y, "fresh"); stop_app(y)
       } else if (part[[1L]] == "resetload") {
         step("reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "reset", 300) }); snap("after-reset"); marks("reset"); stale("reset")
-        step("load", load_session(x, "loaded")); yes("loaded"); snap("loaded"); marks("loaded"); stale("loaded"); rest(x, "afterload")
-        run(x, B, "second"); rest(x, "second")
+        if (omic != "transcriptomics") { step("load", load_session(x, "loaded")); yes("loaded"); snap("loaded"); marks("loaded"); stale("loaded"); rest(x, "afterload") }
+        step("reset after load", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "reset after load", 300); snap("load-reset"); go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "reset after load, again", 300); snap("load-reset-again") })
+        step("undo after two resets", { qc_tab(x, last_qc[[1L]], last_qc[[2L]]); undo_until(x, id("qc", last_qc[[3L]]), last_qc[[4L]], "undo-after-resets", 6L) }); step("reset after undo", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "reset after undo", 300); probe(x, "reset-after-undo") })
+        step("qc again", stages$qc(x)); step("reset after qc", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "reset after qc", 300); probe(x, "reset-after-qc") })
+        run(x, B, "second"); rest(x, "second"); stop_app(x)
+        y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); run(y, B, "fresh"); rest(y, "fresh"); stop_app(y)
       } else if (part[[1L]] == "same") {
         if (omic != "transcriptomics") { step("same correlation", correlation(x, how, "same")); snap("same-after-correlation"); if (limpa) { step("same covariates", covariates(x, "same")); snap("same-after-covariates") } }
         stale("same"); run(x, A, "repeat", TRUE); stale("repeat"); rest(x, "redone"); 
