@@ -1,0 +1,24 @@
+{
+  "requested_by": "ux fix2: button hold ends early on an unrelated idle; toy app and press-twice journey; synthetic data",
+  "label": "ux2gt-red",
+  "package_commit": "e8433127e32bd9f092833e019b5ddd1424ef9874",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
