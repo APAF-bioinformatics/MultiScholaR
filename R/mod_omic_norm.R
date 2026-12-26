@@ -622,7 +622,6 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     shiny::req(workflowData$state_manager)
     addLog("Starting normalization pipeline...")
     finish <- function() {
-        before <- shiny::isolate(workflowData$tab_status)
         workflowData$ruv_run_failed <- FALSE
         # This run replaces what a loaded `.rds` recorded of its own.
         if (isTRUE(shiny::isolate(workflowData$session_norm_tab$ruv_inputs$from_rds))) workflowData$session_norm_tab <- NULL
@@ -631,7 +630,8 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
         addLog("Normalization pipeline complete!")
         shiny::showNotification("Normalization pipeline complete!", type = "message")
-        settleNormReplacedSteps(workflowData, before)
+        # The marks of the press: the app marks Differential abundance to do as soon as the table moves.
+        settleNormReplacedSteps(workflowData, at_press$status)
     }
     binding <- config$binding$binding
     manager <- workflowData$state_manager
@@ -799,9 +799,8 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
     at_press <- normRunStartState(workflowData)
     run$handler(run, config$binding$binding, workflowData$state_manager, settings, normData, workflowData$config_list,
         experimentPaths, addLog, notify = function(...) shiny::showNotification(...), setStatus = function(tab, value) {
-            before <- shiny::isolate(workflowData$tab_status)
             omicNormStatusSetter(workflowData)(tab, value)
-            if (identical(value, "complete")) settleNormReplacedSteps(workflowData, before)
+            if (identical(value, "complete")) settleNormReplacedSteps(workflowData, at_press$status)
         }, on_failed = function() settleNormFailedSteps(workflowData, at_press))
 }
 
@@ -924,7 +923,6 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             normData$correlation_results <- corr_results
             normData$correlation_filtered_obj <- reference # KIT-075: the state's reference
             normData$correlation_filtering_complete <- TRUE
-            before <- shiny::isolate(workflowData$tab_status)
             completeOmicNormTab(workflowData)
             # KIT-255 (VAL-283): the samples the filter set missing in one assay (read from the state's `args` on both routes).
             notice <- omicNormCorrelationNotice(binding, manager, reference)
@@ -933,7 +931,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
             addLog("Correlation filtering complete")
             shiny::removeNotification("corr_working")
             shiny::showNotification("Correlation filtering complete! Ready for DE analysis.", type = "message")
-            settleNormReplacedSteps(workflowData, before)
+            settleNormReplacedSteps(workflowData, at_press$status)
         }
         runner <- workflowOmicsManagedActions(binding$omic_type)
         if (!is.null(runner)) {
@@ -1022,12 +1020,11 @@ skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
         FALSE
     })
     if (!committed) return(invisible(FALSE))
-    status_before <- shiny::isolate(workflowData$tab_status)
     completeOmicNormTab(workflowData)
     addLog("Correlation filtering skipped - ready for DE analysis")
     shiny::showNotification("Normalisation complete. Next: open the differential analysis tab.", type = "message")
     if (!before) set_flags(reference, TRUE)
-    settleNormReplacedSteps(workflowData, status_before)
+    settleNormReplacedSteps(workflowData, at_press$status)
     invisible(TRUE)
 }
 

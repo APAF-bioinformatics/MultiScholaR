@@ -119,9 +119,11 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
       showNotificationFn = showNotificationFn)
     # KIT-266 (VAL-308): when RUV was applied the DIA with limpa route's combined QC figure is rebuilt with its third column,
     # in the application here; on a managed session the worker builds it after the stage figures (`composite`).
+    status_at_press <- shiny::isolate(workflowData$tab_status)
     finish <- function(accepted, build = TRUE) {
       if (build && isTRUE(shiny::isolate(normData$best_k) > 0)) buildDiaLimpaCombinedQcFigure(experimentPaths, omicType, mode, manager)
-      finishProtNormRuvCovariates(accepted, mode, output, workflowData, normData, renderTextFn, showNotificationFn, messageFn)
+      finishProtNormRuvCovariates(accepted, mode, output, workflowData, normData, renderTextFn, showNotificationFn, messageFn,
+        status_before = status_at_press)
     }
     # KIT-111 D3: on a managed session the declaration runs on the worker and the delivery finishes the tab.
     runner <- workflowOmicsManagedActions("proteomics")
@@ -412,8 +414,8 @@ applyProtNormRuvDesign <- function(settings, choice) {
 #' @return `accepted`, invisibly.
 #' @noRd
 finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, normData, renderTextFn, showNotificationFn,
-                                        messageFn) {
-  status_before <- shiny::isolate(workflowData$tab_status)
+                                        messageFn, status_before = shiny::isolate(workflowData$tab_status)) {
+  force(status_before)
   # KIT-306: the result is delivered, so a failed earlier request no longer stands.
   clearProtNormRuvCovariatesFailed(workflowData)
   markProtNormStepDone(workflowData)
@@ -911,8 +913,9 @@ runProtNormNormalizationWorkflow <- function(
         choice$ruv_design, classic = TRUE, showNotificationFn = showNotificationFn,
         technical = omicNormRuvHeadTechnicalReplicates(workflowData$state_manager))
       recordProtNormMethod(workflowData, settings$norm_method)
+      status_at_press <- shiny::isolate(workflowData$tab_status)
       finish <- function(completed) finishProtNormNormalization(completed, settings, workflowData, normData,
-        buildCompletionNotificationFn, showNotificationFn, messageFn)
+        buildCompletionNotificationFn, showNotificationFn, messageFn, status_before = status_at_press)
       # KIT-111 D3: on a managed session the declaration runs on the worker and the delivery finishes the tab.
       runner <- workflowOmicsManagedActions("proteomics")
       if (!is.null(runner)) dispatchProtNormNormalization(runner, settings, workflowData, normData, experimentPaths,
@@ -935,8 +938,9 @@ runProtNormNormalizationWorkflow <- function(
 #' @return `completed`.
 #' @noRd
 finishProtNormNormalization <- function(completed, settings, workflowData, normData, buildCompletionNotificationFn,
-                                        showNotificationFn, messageFn) {
-  status_before <- shiny::isolate(workflowData$tab_status)
+                                        showNotificationFn, messageFn,
+                                        status_before = shiny::isolate(workflowData$tab_status)) {
+  force(status_before)
   if (isTRUE(completed) && !identical(settings$ruv_mode, "skip")) {
     updateProtNormRuvAuditTrail(
       ruvK = normData$best_k,
