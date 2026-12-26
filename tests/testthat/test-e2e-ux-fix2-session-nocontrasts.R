@@ -52,22 +52,21 @@ library(testthat)
     status <- text_of(driver, e2e_input_id("proteomics", "summary", "copy_status"))
     message(sprintf("---- %s %s: copy status [%s]\nnotifications [%s]", case_id, what, status, said))
   }
-  load <- function(driver, archive = NULL) {
+  load <- function(driver) {
     e2e_switch_workflow_tab(driver, "proteomics", "differential_expression")
-    if (!is.null(archive)) { # the app under test takes another project's file through its file box
-      e2e_upload_file(driver, da("session_archive_standard"), archive)
-      Sys.sleep(5)
-      e2e_wait_for_idle(driver, timeout = 240000L)
-    }
+    # a notification goes after some seconds: every one is kept
+    driver$get_js(paste0("window.__seen=[]; new MutationObserver(function(){document.querySelectorAll(",
+      "'.shiny-notification').forEach(function(e){var t=e.textContent.trim();",
+      " if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
+      "{childList:true,subtree:true,characterData:true}); true"))
     e2e_click_da_load_session(driver, "proteomics")
-    until <- Sys.time() + 600
+    until <- Sys.time() + 300
     said <- ""
     while (!grepl("Next: press 'Run DA Analysis'", said, fixed = TRUE) && Sys.time() < until) {
       Sys.sleep(2)
       for (button in c("confirm_load_session", "confirm_replace_session")) driver$get_js(sprintf(
         "var b=document.getElementById(%s); if (b) b.click(); true", jsonlite::toJSON(da(button), auto_unbox = TRUE)))
-      said <- as.character(driver$get_js(
-        "Array.from(document.querySelectorAll('.shiny-notification')).map(function(n){return n.textContent;}).join(' | ')"))
+      said <- as.character(driver$get_js("window.__seen.join(' | ')"))
     }
     message(sprintf("---- %s load said: %s", case_id, said))
     expect_match(said, "Next: press 'Run DA Analysis'", fixed = TRUE)
@@ -113,11 +112,11 @@ library(testthat)
     expect_true(length(made$tables) > 0L)
     # the session file of the normalisation export; the copy below makes another
     made$archive <- list.files(paths$source_dir, "[.]msdia[.]tar$", full.names = TRUE)
+    made$held <- folder(paste0(case_id, "-held"))
+    file.copy(c(made$archive, file.path(paths$source_dir, "filtered_session_latest.json")), made$held)
     deliver(first, "maker")
   }), finally = e2e_stop_driver(first))
   expect_length(made$archive, 1L)
-  held <- file.path(folder(paste0(case_id, "-held")), basename(made$archive))
-  file.copy(made$archive, held)
 
   check <- function(driver, project, what) {
     run_da(driver)
@@ -138,7 +137,10 @@ library(testthat)
   empty <- start(label, other)
   tryCatch(e2e_with_failure_artifacts(empty, label, {
     guiEntryInstallUniprotCache(e2e_proteomics_project_paths(other, label))
-    load(empty, held)
+    # the session file and its pointer put in the new project's folder (the test app's file box cannot hand over an
+    # archive: an upload keeps only the last part of ".msdia.tar")
+    file.copy(list.files(made$held, full.names = TRUE), e2e_proteomics_project_paths(other, label)$source_dir)
+    load(empty)
     check(empty, e2e_proteomics_project_paths(other, label), "empty project")
   }), finally = e2e_stop_driver(empty))
 }
