@@ -1,0 +1,32 @@
+{
+ "requested_by": "Audit: DIA with limpa session export under workers (report only)",
+ "label": "audit-ex-limpa-stg2-1226",
+ "package_commit": "2949c62e1a379349d0d2a11d6e65e453df0e34f3",
+ "base_commit": "none",
+ "tools_ref": "64eaa049db50d3c6e248be238d5727d9064f331d",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "extra_packages": [
+  "shinytest2",
+  "chromote",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [
+  {
+   "path": "tools/audit-ex/journey.R",
+   "args": [
+    "test-e2e-proteomics-dia-limpa.R",
+    "workers"
+   ],
+   "env": {},
+   "out": "tools/audit-ex/out-workers-test-e2e-proteomics-dia-limpa.R",
+   "timeout_minutes": 80
+  }
+ ],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
