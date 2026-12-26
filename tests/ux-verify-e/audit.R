@@ -581,9 +581,45 @@ run_case <- function() {
         step(paste(label, "enrichment"), enrich(y, label)); step(paste(label, "summary"), summarise(y, label, render)); snap(label, y); da_tables(y, label)
       }
       stale <- function(label) { step(paste(label, "copy and report"), { go(x, tabs$summary); press(x, id("summary", "save_workflow_args"), paste(label, "save"), 300); press(x, id("summary", "copy_to_publication"), paste(label, "copy"), 300); press(x, id("summary", "generate_report"), paste(label, "report"), 900) }); report_link(x, label) }
-      step("qc", stages$qc(x)); run(x, A, "first"); rest(x, "first"); marks("first")
+      seen <- function(y, label, from) note(paste0("PRESS ", label), list(control = list(visible = TRUE), seen = jsonlite::fromJSON(js(y, sprintf("JSON.stringify({messages:window.__ve.n.filter(function(m){return m.t>=%s;}).map(function(m){return (m.kind?'['+m.kind+'] ':'')+m.text;}),modals:[]})", format(from, scientific = FALSE, digits = 15))), simplifyVector = FALSE)))
+      twice <- function(y, button, label) { js(y, listener); from <- js(y, "Date.now()"); js(y, sprintf("(function(){var e=document.getElementById(%s);e.click();e.click();return true;})()", q(button))); Sys.sleep(3); settle(y, 120); seen(y, label, from) }
+      # presses the button and stops the n-th worker process that starts after it (as the system would, for want of memory)
+      stopped <- function(y, button, nth, label) {
+        js(y, listener); from <- js(y, "Date.now()"); app <- ps::ps_handle(managed$process$get_pid())
+        kids <- function() Filter(function(p) identical(tryCatch(ps::ps_ppid(p), error = function(e) NULL), ps::ps_pid(app)), tryCatch(ps::ps_children(app), error = function(e) list()))
+        key <- function(p) paste(ps::ps_pid(p), format(ps::ps_create_time(p), "%H%M%OS3")); known <- vapply(kids(), key, "")
+        js(y, sprintf("(function(){document.getElementById(%s).click();return true;})()", q(button))); met <- character(); end <- Sys.time() + 420; done <- FALSE
+        while (Sys.time() < end && !done) { for (p in kids()) { k <- tryCatch(key(p), error = function(e) NULL); if (is.null(k) || k %in% c(known, met)) next
+          met <- c(met, k); command <- tryCatch(paste(ps::ps_cmdline(p), collapse = " "), error = function(e) ""); note(paste(label, "worker", length(met)), substr(command, 1, 300))
+          if (length(met) == nth) { Sys.sleep(1); try(for (one in ps::ps_children(p, recursive = TRUE)) try(ps::ps_kill(one), silent = TRUE), silent = TRUE); note(paste(label, "killed"), tryCatch({ ps::ps_kill(p); "yes" }, error = function(e) conditionMessage(e))); done <- TRUE } }; Sys.sleep(0.1) }
+        Sys.sleep(25); settle(y, 120); seen(y, label, from)
+      }
+      broken <- function(y, how, code, label) step(label, {
+        bit <- strsplit(how, ".", fixed = TRUE)[[1L]]; choose(y, code)
+        if (bit[[1L]] == "s") { set(y, id("norm", "ruv_k_user"), as.integer(bit[[2L]])); if (limpa) { correlation(y, "apply", label); covariates(y, label) } else press(y, id("norm", "run_normalization"), paste(label, "run"), 600) }
+        if (bit[[1L]] == "k") stopped(y, id("norm", "run_normalization"), as.integer(bit[[2L]]), paste(label, "run"))
+        if (bit[[1L]] == "c") { tab(y, id("norm", "norm_qc_tabs"), "Correlation Filtering"); stopped(y, id("norm", "apply_correlation_filter"), as.integer(bit[[2L]]), paste(label, "correlation")) }
+        if (bit[[1L]] == "v") { tab(y, id("norm", "norm_qc_tabs"), "Correlation Filtering"); stopped(y, id("norm", "apply_ruv_covariates"), as.integer(bit[[2L]]), paste(label, "covariates")) }
+      })
+      step("qc", stages$qc(x))
+      if (grepl("-early", argument)) {
+        if (part[[1L]] == "fail") { broken(x, part[[4L]], A, "early"); snap("early-broken"); stale("early") }
+        else { step("early reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "early reset without a run", 300) }); run(x, A, "early"); step("early reset", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "early reset, nothing analysed", 300) }); snap("early-reset") }
+      }
+      run(x, A, "first"); rest(x, "first"); marks("first")
       if (part[[1L]] %in% c("other", "direct")) {
         if (part[[1L]] == "direct") { step("second direct covariates", { choose(x, B); covariates(x, "second") }); snap("second-replaced") } else run(x, B, "second", TRUE); marks("second"); stale("between"); tree(x, "between"); rest(x, "second"); stop_app(x)
+        y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); run(y, B, "fresh"); rest(y, "fresh"); stop_app(y)
+      } else if (part[[1L]] == "fail") {
+        broken(x, part[[4L]], B, "broken"); snap("broken"); marks("broken"); stale("broken"); tree(x, "between")
+        note("page of the normalisation", { go(x, tabs$norm); text_of(x, sub("-X$", "", id("norm", "X"))) })
+        run(x, B, "second"); rest(x, "second"); stop_app(x)
+        y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); run(y, B, "fresh"); rest(y, "fresh"); stop_app(y)
+      } else if (part[[1L]] == "reset") {
+        step("double reset", { go(x, tabs$norm); twice(x, id("norm", "reset_normalization"), "double reset") }); snap("after-reset"); marks("reset"); stale("reset"); tree(x, "between")
+        step("reset again", { go(x, tabs$norm); press(x, id("norm", "reset_normalization"), "reset again", 300) }); snap("after-reset-again")
+        step("da after reset", analyse(x, "after-reset"))
+        run(x, B, "second"); rest(x, "second"); stop_app(x)
         y <- context("aud_fresh"); step("fresh prepare", prepare(y)); step("fresh qc", stages$qc(y)); run(y, B, "fresh"); rest(y, "fresh"); stop_app(y)
       } else if (part[[1L]] == "same") {
         if (omic != "transcriptomics") { step("same correlation", correlation(x, how, "same")); snap("same-after-correlation"); if (limpa) { step("same covariates", covariates(x, "same")); snap("same-after-covariates") } }
