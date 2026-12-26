@@ -28,6 +28,22 @@ library(testthat)
   shown <- function(driver) driver$get_js(sprintf(paste("({ready: String(window.Shiny.shinyapp.$values[%s]),",
     "status: (document.getElementById(%s) || {textContent: ''}).textContent.trim()})"), summary_id("report_ready"),
     summary_id("copy_status")))
+  # The states of the open analysis. A state that was passed before stays in the history, so a step is waited on by the
+  # whole history, not by one state being in it.
+  history <- function(driver) setdiff(e2e_digest_r6_state_history(e2e_state_digest(driver, timeout = 240000L),
+    "proteomics"), "initial")
+  wait_history <- function(driver, expected, what) {
+    until <- Sys.time() + 600
+    while (!identical(history(driver), expected) && Sys.time() < until) Sys.sleep(3)
+    e2e_wait_for_idle(driver, timeout = 600000L)
+    said <- driver$get_js(paste("Array.from(document.querySelectorAll('.shiny-notification, .modal-content')).map(",
+      "function(e){return e.innerText;}).join(' | ')"))
+    message(sprintf("%s %s: history=%s | steps=%s | page=%s", case_id, what, paste(history(driver), collapse = ","),
+      paste(names(e2e_state_digest(driver)$step_status_per_omic$proteomics),
+        unlist(e2e_state_digest(driver)$step_status_per_omic$proteomics), sep = ":", collapse = ","),
+      substr(as.character(said), 1L, 1500L)))
+    expect_identical(history(driver), expected, info = what)
+  }
   marks <- function(driver, expected) {
     for (step in names(expected)) e2e_wait_for_step_status(driver, "proteomics", step, expected[[step]], timeout = 120000L)
   }
@@ -111,9 +127,9 @@ library(testthat)
       "'.shiny-notification-content-text').forEach(function(e){var t=e.innerText.trim();",
       " if(t && window.__seen.indexOf(t)<0) window.__seen.push(t);});}).observe(document.body,",
       "{childList:true,subtree:true,characterData:true}); true"))
+    message(sprintf("%s before the late filter: history=%s", case_id, paste(history(second), collapse = ",")))
     e2e_click_input_id(second, qc("peptide_qc-qvalue_filter-apply_qvalue_filter"), timeout = 240000L)
-    e2e_wait_for_r6_state(second, "proteomics", "qvalue_filtered", timeout = 600000L)
-    e2e_wait_for_idle(second, timeout = 600000L)
+    wait_history(second, c("raw_data_s4", "qvalue_filtered"), "after the late filter")
     later <- c(quality_control = "pending", normalization = "disabled", differential_expression = "disabled",
       session_summary = "disabled")
     marks(second, later)
@@ -133,8 +149,7 @@ library(testthat)
     Sys.sleep(3)
     second$get_js(paste0("(function(){var b=document.querySelector('[id$=\"revert_qvalue_confirm\"]');",
       " if (b) b.click(); return !!b;})()"))
-    e2e_wait_for_r6_state(second, "proteomics", "raw_data_s4", timeout = 600000L)
-    e2e_wait_for_idle(second, timeout = 600000L)
+    wait_history(second, "raw_data_s4", "after Undo")
     marks(second, later)
     undone <- shown(second)
     expect_false(identical(tolower(undone$ready), "true"))
