@@ -747,30 +747,36 @@ test_that("two clicks or two Enter presses give one action, and the next button 
     }
 })
 
-test_that("a button stays held while the step it started runs on a worker, and is never left held", {
+test_that("a button stays held as long as the application reports its step as running, and is never left held", {
     skip_if_no_e2e_browser()
     skip_on_cran()
     app_dir <- withr::local_tempdir()
     writeLines(c(
         sprintf("script <- %s", paste(deparse(pressGuardScript()), collapse = "\n")),
         sprintf("desktop <- %s", paste(deparse(desktopShellScript()), collapse = "\n")),
+        # The page's timers run five times faster, so that any time limit counted by them passes within the test.
+        "fast <- 'var si = window.setInterval; window.setInterval = function(f, ms) { return si(f, ms / 5); };'",
         "button <- function(id) shiny::actionButton(id, id)",
         "ids <- c('skip_correlation_filter', 'export_session', 'run_normalization', 'copy_to_publication')",
         "ui <- shiny::fluidPage(shiny::tags$head(shiny::tags$script(shiny::HTML(desktop)),",
-        "  shiny::tags$script(shiny::HTML(script))), lapply(ids, button), lapply(paste0(ids, '_n'), shiny::textOutput))",
+        "  shiny::tags$script(shiny::HTML(fast)), shiny::tags$script(shiny::HTML(script))),",
+        "  lapply(ids, button), lapply(paste0(ids, '_n'), shiny::textOutput))",
         "server <- function(input, output, session) {",
         "  lapply(ids, function(id) output[[paste0(id, '_n')]] <- shiny::renderText(as.integer(input[[id]])))",
-        "  step <- shiny::reactiveVal(NULL)",
         "  say <- function(id, running) session$sendCustomMessage('msr-step', list(id = id, running = running))",
-        "  begin <- function(id, seconds) { say(id, TRUE); step(list(id = id, end = Sys.time() + seconds)) }",
-        "  # A worker step as the runner follows it: the application is idle between its polls.",
-        "  shiny::observe({",
-        "    running <- step()",
-        "    if (is.null(running)) return()",
-        "    if (Sys.time() < running$end) return(shiny::invalidateLater(200, session))",
-        "    say(running$id, FALSE); step(NULL)",
+        "  # A background task: started, then silent until it ends.",
+        "  shiny::observeEvent(input$skip_correlation_filter, {",
+        "    say('task', TRUE); later::later(function() say('task', FALSE), 28)",
         "  })",
-        "  shiny::observeEvent(input$skip_correlation_filter, begin('skip', 4))",
+        "  # A worker step as the runner follows it: the application is idle between its polls.",
+        "  step <- shiny::reactiveVal(NULL)",
+        "  shiny::observeEvent(input$copy_to_publication, { say('polled', TRUE); step(Sys.time() + 4) })",
+        "  shiny::observe({",
+        "    end <- step()",
+        "    if (is.null(end)) return()",
+        "    if (Sys.time() < end) return(shiny::invalidateLater(200, session))",
+        "    say('polled', FALSE); step(NULL)",
+        "  })",
         "  shiny::observeEvent(input$export_session, shiny::showNotification('refused'))",
         "  shiny::observeEvent(input$run_normalization, say('lost', TRUE)) # never reported as ended",
         "}",
@@ -781,21 +787,43 @@ test_that("a button stays held while the step it started runs on a worker, and i
     count <- function(id) as.integer(app$get_js(sprintf("document.getElementById('%s_n').textContent", id)))
     held <- function(id) app$get_js(sprintf("document.getElementById('%s').classList.contains('msr-pressed')", id))
     press <- function(id) app$run_js(sprintf("document.getElementById('%s').click(); true", id))
+    free <- function(id, timeout) app$wait_for_js(
+        sprintf("!document.getElementById('%s').classList.contains('msr-pressed')", id), timeout = timeout)
+
     press("skip_correlation_filter")
     Sys.sleep(1.5)
-    expect_true(held("skip_correlation_filter"), label = "held 1.5 s into a 4 s step")
+    expect_true(held("skip_correlation_filter"), label = "held 1.5 s into a silent step")
     press("skip_correlation_filter")
     # Another button's refused press during the step is given back without waiting for the step.
     press("export_session")
     Sys.sleep(1.2)
     expect_false(held("export_session"), label = "a refused press while another step runs")
-    expect_true(held("skip_correlation_filter"), label = "still held while the step runs")
-    Sys.sleep(3)
-    expect_false(held("skip_correlation_filter"), label = "free after the step")
+    Sys.sleep(23.5) # 26 s: past two minutes of the page's fast timers
+    expect_true(held("skip_correlation_filter"), label = "still held near the end of the long step")
+    press("skip_correlation_filter")
+    free("skip_correlation_filter", 15000)
     expect_identical(count("skip_correlation_filter"), 1L)
-    # A step that is never reported as ended does not lock its button.
+
+    press("copy_to_publication")
+    Sys.sleep(1.5)
+    expect_true(held("copy_to_publication"), label = "held 1.5 s into a polled step")
+    press("copy_to_publication")
+    free("copy_to_publication", 15000)
+    expect_identical(count("copy_to_publication"), 1L)
+
+    # A step whose end never arrives holds its button until the connection is lost.
     press("run_normalization")
     Sys.sleep(2)
     expect_true(held("run_normalization"))
-    app$wait_for_js("!document.getElementById('run_normalization').classList.contains('msr-pressed')", timeout = 150000)
+    app$run_js("Shiny.shinyapp.$socket.close(); true")
+    free("run_normalization", 10000)
+    succeed()
+})
+
+test_that("a background task that dies is reported as ended", {
+    sent <- list()
+    session <- list(sendCustomMessage = function(type, message) sent[[length(sent) + 1L]] <<- message$running)
+    task <- list(dir = "task", is_alive = function() FALSE, collect = function() stop("the worker died"))
+    shiny::withReactiveDomain(session, backgroundTaskPromise(task))
+    expect_identical(sent, list(TRUE, FALSE))
 })

@@ -31,11 +31,18 @@ test_that("UXP MaxQuant LFQ: a second press of Normalise, Skip or Export while t
     driver$run_js(paste0("window.__said = []; window.__sent = [];",
       "setInterval(function() { document.querySelectorAll('.shiny-notification-content-text').forEach(function(c) {",
       "var x = c.firstChild; if (x && !x.__msr && c.innerText) { x.__msr = 1; window.__said.push(c.innerText); } }); }, 50);",
+      "var t0 = Date.now(); window.__log = [];",
+      "var log = function(w) { window.__log.push((Date.now() - t0) + ' ' + w); };",
       "$(document).on('shiny:inputchanged', function(e) { if (/(run_normalization|skip_correlation_filter|export_filtered_session)$/",
-      ".test(e.name)) window.__sent.push(e.name.replace(/.*-/, '')); }); true"))
+      ".test(e.name)) { window.__sent.push(e.name.replace(/.*-/, '')); log('sent'); } });",
+      # When the button is held or let go, and when a step starts and ends, for reading a failure.
+      "$(document).on('shiny:message', function(e) { var m = e.message.custom && e.message.custom['msr-step'];",
+      "if (m) log('step ' + m.running); });",
+      "new MutationObserver(function(all) { all.forEach(function(r) { var b = r.target, held = b.classList.contains('msr-pressed');",
+      "if (/(run_normalization|skip_correlation_filter|export_filtered_session)$/.test(b.id) && held !== !!b.__held) {",
+      "b.__held = held; log(held ? 'held' : 'free'); } }); }).observe(document.body,",
+      "{subtree: true, attributes: true, attributeFilter: ['class']}); true"))
     element <- function(input) sprintf("document.getElementById(%s)", jsonlite::toJSON(norm(input), auto_unbox = TRUE))
-    state <- function(input) driver$get_js(sprintf(
-      "(function(b) { return [b.classList.contains('msr-pressed'), b.disabled].join() })(%s)", element(input)))
     said <- function(text) driver$get_js(sprintf(
       "window.__said.filter(function(t) { return t.indexOf(%s) >= 0; }).length", jsonlite::toJSON(text, auto_unbox = TRUE)))
     sent <- function(input) driver$get_js(sprintf(
@@ -45,15 +52,18 @@ test_that("UXP MaxQuant LFQ: a second press of Normalise, Skip or Export while t
         element(input)), timeout = 120000L)
       driver$run_js(sprintf("%s.click(); true", element(input)))
       Sys.sleep(after)
-      before <- state(input)
-      driver$run_js(sprintf("%s.click(); true", element(input)))
+      # Read and pressed in one go: had the step already reported when the second press was made?
+      before <- driver$get_js(sprintf(paste0("(function(b) { var r = [b.classList.contains('msr-pressed'), b.disabled,",
+        " window.__said.some(function(t) { return t.indexOf(%s) >= 0; })].join(); b.click(); return r; })(%s)"),
+        jsonlite::toJSON(done, auto_unbox = TRUE), element(input)))
       e2e_wait_for_js(driver, sprintf("window.__said.some(function(t) { return t.indexOf(%s) >= 0; })",
         jsonlite::toJSON(done, auto_unbox = TRUE)), timeout = 240000L)
       Sys.sleep(15) # a second run would report within this time
-      cat("UXP", input, "| held,disabled at the second press:", before, "| presses sent:", sent(input),
+      cat("UXP", input, "| held,disabled,reported at the second press:", before, "| presses sent:", sent(input),
         "| times done:", said(done), "| notices:", paste(gsub("\\s+", " ", unlist(driver$get_js("window.__said"))),
           collapse = " // "), "\n")
-      driver$run_js("window.__said = []; true")
+      cat("UXPLOG", input, paste(unlist(driver$get_js("window.__log")), collapse = "; "), "\n")
+      driver$run_js("window.__said = []; window.__log = []; true")
       list(sent = sent(input), done = said(done), before = before)
     }
     results <- list(run_normalization = twice("run_normalization", "Normalization completed", 1.5))
@@ -61,6 +71,12 @@ test_that("UXP MaxQuant LFQ: a second press of Normalise, Skip or Export while t
     e2e_set_input_and_idle(driver, norm("norm_qc_tabs"), "Correlation Filtering", timeout = 240000L)
     results$skip_correlation_filter <- twice("skip_correlation_filter", "Correlation filtering skipped", 1.5)
     results$export_filtered_session <- twice("export_filtered_session", "Filtered session data exported successfully", 1.5)
-    for (input in names(results)) expect_identical(as.integer(results[[input]]$sent), 1L, label = paste(input, "presses sent"))
+    # A press made after the step has reported is a new one; before that it is not sent.
+    for (input in names(results)) {
+      if (endsWith(results[[input]]$before, "false")) {
+        expect_identical(as.integer(results[[input]]$sent), 1L, label = paste(input, "presses sent"))
+      }
+    }
+    expect_match(results$run_normalization$before, "false$")
   })
 })
