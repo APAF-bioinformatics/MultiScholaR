@@ -213,6 +213,10 @@ library(testthat)
     e2e_run_prot_normalization_export(driver, timeout = 240000L)
   }
   e2e_wait_for_idle(driver, timeout = 240000L)
+  # the export writes its files in the worker: they can follow the page going idle
+  until <- Sys.time() + 300
+  while (!any(grepl("^session_state_.*[.]RDS$|filtered", list.files(app$source_dir, recursive = TRUE))) &&
+      Sys.time() < until) Sys.sleep(2)
   expect_true(any(grepl("^session_state_.*[.]RDS$|filtered", list.files(app$source_dir, recursive = TRUE))),
     info = paste(list.files(app$source_dir, recursive = TRUE), collapse = ", "))
   cat("UXD", app$label, "files after the session export:", paste(list.files(app$source_dir), collapse = ", "), "\n")
