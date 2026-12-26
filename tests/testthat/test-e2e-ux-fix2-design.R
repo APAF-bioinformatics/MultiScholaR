@@ -8,8 +8,10 @@ library(testthat)
     " return e.textContent; }).join(' | ').replace(/\\s+/g, ' ')"), jsonlite::toJSON(selector, auto_unbox = TRUE)))
 }
 
-.uxd_notes <- function(app, when) {
-  said <- .uxd_text(app, ".shiny-notification-content-text")
+# `shows` (a text, or a function of what was read) is waited for before the notices are read and taken off the page.
+.uxd_notes <- function(app, when, shows = NULL) {
+  read <- function() .uxd_text(app, ".shiny-notification-content-text")
+  said <- if (is.null(shows)) read() else e2e_read_until(read, shows)
   cat("UXD", app$omic, when, "notifications:", said, "\n")
   app$driver$run_js("document.querySelectorAll('.shiny-notification').forEach(function(e) { e.remove(); });")
   said
@@ -29,21 +31,21 @@ library(testthat)
 .uxd_comparisons <- function(app) {
   .uxd_text(app, paste0("#", .uxd_id(app, "defined_contrasts_display")))
 }
-.uxd_reset <- function(app, scope) {
+.uxd_reset <- function(app, scope, shows = NULL) {
   .uxd_set(app, "main_tabs", "Settings")
   .uxd_set(app, "reset_scope", scope)
   .uxd_click(app, "reset_changes")
   cat("UXD", app$omic, scope, "question:", .uxd_text(app, ".modal-body"), "\n")
   .uxd_click(app, "confirm_reset")
-  .uxd_notes(app, paste("after reset", scope))
+  .uxd_notes(app, paste("after reset", scope), shows)
 }
 .uxd_file <- function(app, name) file.path(app$paths$source_dir, name)
 .uxd_design_file <- function(app) utils::read.delim(.uxd_file(app, "design_matrix.tab"), colClasses = "character")
-.uxd_save <- function(app, when) {
+.uxd_save <- function(app, when, shows = NULL) {
   .uxd_click(app, "save_results")
   e2e_wait_for_step_status(app$driver, app$omic, "design_matrix", "complete", timeout = 180000L)
   e2e_wait_for_idle(app$driver, timeout = 120000L)
-  .uxd_notes(app, when)
+  .uxd_notes(app, when, shows)
 }
 
 .uxd_lane <- function(lane_id, omic) {
@@ -131,7 +133,7 @@ library(testthat)
     .uxd_select(app, "sample_to_rename", "renamed_1")
     .uxd_set(app, "new_sample_name", of_group[[2L]][[1L]])
     .uxd_click(app, "rename_sample")
-    expect_match(.uxd_notes(app, "rename onto an existing name"), "same name", fixed = TRUE)
+    expect_match(.uxd_notes(app, "rename onto an existing name", "same name"), "same name", fixed = TRUE)
     expect_true("renamed_1" %in% .uxd_runs(app))
 
     # A group emptied: its comparisons are marked and the save refused (G3-23); reset brings the samples back.
@@ -139,9 +141,11 @@ library(testthat)
     .uxd_select(app, "samples_to_remove", of_group[[2L]], multiple = TRUE)
     .uxd_click(app, "remove_samples")
     cat("UXD", omic, "comparisons with an emptied group:", .uxd_comparisons(app), "\n")
-    expect_match(.uxd_comparisons(app), paste("no sample is in group", groups[[2L]]), fixed = TRUE)
+    emptied <- paste("no sample is in group", groups[[2L]])
+    expect_match(e2e_read_until(function() .uxd_comparisons(app), emptied), emptied, fixed = TRUE)
     .uxd_click(app, "save_results")
-    expect_match(.uxd_notes(app, "save with an emptied group"), "The design was not saved.", fixed = TRUE)
+    expect_match(.uxd_notes(app, "save with an emptied group", "The design was not saved."), "The design was not saved.",
+      fixed = TRUE)
     expect_false(file.exists(.uxd_file(app, "design_matrix.tab")))
     .uxd_reset(app, "removed_samples")
     expect_true(all(of_group[[2L]] %in% .uxd_runs(app)))
@@ -156,7 +160,7 @@ library(testthat)
     cat("UXD", omic, "comparisons after Remove:", .uxd_comparisons(app), "\n")
 
     # Save, and what the folder holds.
-    said <- .uxd_save(app, "first save")
+    said <- .uxd_save(app, "first save", "saved successfully! ")
     expect_match(said, "saved successfully! ", fixed = TRUE)
     saved <- .uxd_design_file(app)
     cat("UXD", omic, "design_matrix.tab runs:", paste(saved$Run, collapse = ", "), "\n")
@@ -173,7 +177,7 @@ library(testthat)
     driver$run_js(sprintf("document.querySelectorAll('#%s button')[0].click();",
       .uxd_id(app, "defined_contrasts_display")))
     e2e_wait_for_idle(driver, timeout = 60000L)
-    said <- .uxd_save(app, "save without comparisons")
+    said <- .uxd_save(app, "save without comparisons", "saved without comparisons")
     expect_match(said, "saved without comparisons", fixed = TRUE)
     expect_false(file.exists(.uxd_file(app, "contrast_strings.tab")))
 
@@ -190,7 +194,9 @@ library(testthat)
     expect_identical(again[order(again$Run), c("Run", "group")], saved[order(saved$Run), c("Run", "group")])
 
     .uxd_set(app, "main_tabs", "Formula")
-    panel <- .uxd_text(app, ".tab-pane.active")
+    formula <- if (identical(omic, "transcriptomics")) "In transcriptomics the model is set for you" else
+      "gives each group its own average"
+    panel <- e2e_read_until(function() .uxd_text(app, ".tab-pane.active"), formula)
     cat("UXD", omic, "Formula tab:", panel, "\n")
     if (identical(omic, "transcriptomics")) {
       expect_match(panel, "In transcriptomics the model is set for you", fixed = TRUE)
@@ -209,7 +215,8 @@ library(testthat)
       try(app$driver$wait_for_js("!!Array.from(document.querySelectorAll('[id$=ruv_default_note]')).filter(function(e) { return e.textContent.trim().length > 0; }).length", timeout = 60000), silent = TRUE)
       cat("UXD", omic, "RUV sentence:", .uxd_text(app, "[id$=ruv_default_note]"), "\n")
       cat("UXD", omic, "RUV section:", substr(.uxd_text(app, ".ruv-design"), 1L, 3000L), "\n")
-      note <- .uxd_text(app, "[id$=ruv_default_note]")
+      note <- e2e_read_until(function() .uxd_text(app, "[id$=ruv_default_note]"),
+        "You entered a batch, but the approach selected here does not use it")
       expect_match(note, "You entered a batch, but the approach selected here does not use it, unless your formula contains it.", fixed = TRUE)
       cat("UXD", omic, "Normalization tab says the batch is unused:",
         grepl("You entered a batch, but", note, fixed = TRUE), "\n")
@@ -293,7 +300,7 @@ test_that("UXD2 lipidomics: renamed and swapped samples give the differential an
       .uxd_set(renamed, "new_sample_name", step[[2L]])
       .uxd_click(renamed, "rename_sample")
     }
-    expect_match(.uxd_save(renamed, "save after renaming"), "saved successfully! ", fixed = TRUE)
+    expect_match(.uxd_save(renamed, "save after renaming", "saved successfully! "), "saved successfully! ", fixed = TRUE)
     mapping <- jsonlite::read_json(.uxd_file(renamed, "column_mapping.json"), simplifyVector = TRUE)
     expect_null(mapping$sample_renames)
     dir.create(saved)
@@ -323,7 +330,8 @@ test_that("UXD2 lipidomics: renamed and swapped samples give the differential an
     # The step is already complete from the import: the save's own message and file are what is waited on.
     .uxd_click(opened, "save_results")
     e2e_wait_for_idle(opened$driver, timeout = 180000L)
-    expect_match(.uxd_notes(opened, "save again with a comparison added"), "saved successfully! ", fixed = TRUE)
+    expect_match(.uxd_notes(opened, "save again with a comparison added", "saved successfully! "), "saved successfully! ",
+      fixed = TRUE)
     expect_length(readLines(.uxd_file(opened, "contrast_strings.tab")), 2L)
     table <- .uxd2_da(opened, lane)
 
@@ -429,7 +437,8 @@ test_that("UXD3 proteomics: Undo after a restart leaves every sample its own val
   .uxd_notes(app, "after the session is loaded")
   e2e_switch_workflow_tab(app$driver, app$omic, "design_matrix", timeout = 120000L)
   e2e_wait_for_idle(app$driver, timeout = 120000L)
-  said <- .uxd_reset(app, "last_save")
+  # not restored is only known once the reset has reported
+  said <- .uxd_reset(app, "last_save", function(x) grepl("last save undone|was not restored|Nothing was reset", x))
   expect_false(grepl("was not restored", said, fixed = TRUE))
   expect_setequal(.uxd_runs(app), saved$run)
   before <- file.mtime(.uxd_file(app, "design_matrix.tab"))

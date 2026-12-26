@@ -359,8 +359,9 @@ test_that("E2E-UXD lipidomics: a formula run after the export stays, is shown an
     e2e_switch_workflow_tab(second, omic, "de", timeout = 240000L)
     e2e_click_testid(second, "lipid-da-load-session", timeout = 240000L)
     .uxf2_load(second, omic)
-    said <- as.character(second$get_js(
-      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' ')"))
+    said <- e2e_read_until(function() as.character(second$get_js(
+      "Array.from(document.querySelectorAll('.shiny-notification')).map(function(e){return e.innerText;}).join(' ')")),
+      "opened without differential analysis results")
     cat("\nSAID | lipidomics |", said, "\n")
     box <- .uxf2_box(second, omic, "de")
     cat("\nBOX | lipidomics | formula run after the export | after the load:", box, "| config.ini:", formula_line(), "\n")

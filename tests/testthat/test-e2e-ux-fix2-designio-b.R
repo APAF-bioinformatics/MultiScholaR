@@ -169,7 +169,9 @@ library(testthat)
     expect_identical(as.character(table[[column]][match(saved$Run, table$Run)]), saved[[column]],
       info = paste(app$label, when, column))
   }
-  shown <- .uxd_text(app, "defined_contrasts_display")
+  groups <- paste0("group", unique(saved$group))
+  shown <- e2e_read_until(function() .uxd_text(app, "defined_contrasts_display"),
+    function(x) all(vapply(groups, grepl, NA, x = x, fixed = TRUE)))
   for (group in unique(saved$group)) expect_true(grepl(paste0("group", group), shown, fixed = TRUE), info = shown)
   info <- paste(.uxd_text(app, "session_info"), .uxd_text(app, "contrast_factors_info"),
     .uxd_text(app, "available_factors_display"))

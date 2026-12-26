@@ -48,7 +48,7 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) loc
       .uxr_go_da(app)
       Sys.sleep(5)
       e2e_wait_for_idle(app$driver, timeout = 240000L)
-      page <- .uxi_page(app)
+      page <- e2e_read_until(function() .uxi_page(app), .uxi_words)
       cat("UXB1", app$label, "page says with the old results:", page, "\n")
       expect_match(page, .uxi_words, fixed = TRUE)
       reports <- .uxi_report(project, app)

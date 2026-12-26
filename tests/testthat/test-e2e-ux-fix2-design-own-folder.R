@@ -163,7 +163,7 @@ library(testthat)
   e2e_wait_for_idle(app$driver, timeout = 180000L)
   Sys.sleep(5)
   cat("UXO", app$label, "after Save said:", substr(.uxp_said(app), 1L, 500L), "\n")
-  after <- .uxo_table(app)
+  after <- e2e_read_until(function() .uxo_table(app), function(x) identical(.uxo_rows(x), .uxo_rows(table)))
   cat("UXO", app$label, "page before:", substr(table, 1L, 400L), "\n")
   cat("UXO", app$label, "page after: ", substr(after, 1L, 400L), "\n")
   written <- .uxo_file(source_dir)
@@ -200,7 +200,8 @@ library(testthat)
     .uxo_reopen_own(app, app$source_dir)
     if (identical(lane_id, "prot_dia")) {
       .uxp_qc_norm(app, lane_id)
-      expect_match(.uxp_said(app), "Filtered session data exported successfully!", fixed = TRUE)
+      done <- "Filtered session data exported successfully!"
+      expect_match(e2e_read_until(function() .uxp_said(app), done, 240000L), done, fixed = TRUE)
     }
   })
 }
