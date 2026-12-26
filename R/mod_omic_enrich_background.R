@@ -123,7 +123,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
     state$progress_observer <- NULL
     tryCatch(progress$close(), error = function(e) NULL)
     if (!is.null(state$task)) tryCatch(state$task$cleanup(), error = function(e) NULL)
-    if (!is.null(run$private_dir)) unlink(path.expand(run$private_dir), recursive = TRUE, force = TRUE, expand = FALSE)
+    if (!is.null(run$private_dir)) unlink(path.expand(as.character(run$private_dir)), recursive = TRUE, force = TRUE, expand = FALSE)
     state$task <- NULL
     state$handler <- NULL
     shiny::removeNotification("enrichment_working", session = session)
@@ -231,7 +231,7 @@ startOmicEnrichBackground <- function(session, state, tab, workflowData, experim
       return(invisible(NULL))
     }
     # No child: the kernel runs here, as the in-process run does.
-    unlink(path.expand(run$private_dir), recursive = TRUE, force = TRUE, expand = FALSE)
+    unlink(path.expand(as.character(run$private_dir)), recursive = TRUE, force = TRUE, expand = FALSE)
     run$private_dir <- NULL
     finishRun(context$kernel)
   }

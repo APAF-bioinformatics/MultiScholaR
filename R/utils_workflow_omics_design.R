@@ -180,7 +180,7 @@ keepOmicsDesignSave <- function(workflowData, sourceDir) {
             suppressWarnings(file.copy(from, to)) && identical(file.size(from), file.size(to))
         }, logical(1)))
         if (!set) {
-            unlink(path.expand(copies), recursive = TRUE, expand = FALSE)
+            unlink(path.expand(as.character(copies)), recursive = TRUE, expand = FALSE)
             omicsDesignRefuse(omicsDesignNotSetAsideText(sourceDir))
         }
     }
@@ -204,7 +204,7 @@ keepOmicsDesignSave <- function(workflowData, sourceDir) {
         logger::log_error(paste("Design files could not be put back:", paste(c(before[!back], basename(added)[file.exists(added)]),
             collapse = ", "), "; the earlier files are in", copies))
         structure(FALSE, folder = basename(copies %||% ""))
-    }, drop = function() if (!keepCopies) unlink(path.expand(copies), recursive = TRUE, expand = FALSE))
+    }, drop = function() if (!keepCopies) unlink(path.expand(as.character(copies)), recursive = TRUE, expand = FALSE))
 }
 
 #' Why a Save is refused when the earlier design files cannot be set aside. DRAFT wording for the owner.
