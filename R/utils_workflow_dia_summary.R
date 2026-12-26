@@ -181,7 +181,20 @@ protSummaryEnsureSessionFile <- function(workflowData, sourceDir) {
   # A project started with "Import Existing Design" has a pending owner, for which no session file can be made: an
   # export is not attempted, as a failed one would block the differential analysis.
   if (!isDIANativeSession(manager) || isDIASessionOwnerPending(manager) || is.null(sourceDir)) return(invisible(NULL))
-  wanted <- function() diaNativeSessionFileState(manager, sourceDir) %in% c("missing", "older")
+  # Comparisons saved since the file was written make it out of date too, without a new analysis.
+  moved <- function() tryCatch({
+    held <- manager$.context$owned_export$metadata_reference
+    !is.null(held) && !identical(diaNativeComparisons(shiny::isolate(workflowData$contrasts_tbl)$contrasts),
+      diaNativeComparisons(resolveDIAStateValue(manager$.context, held)$contrasts_tbl$contrasts))
+  }, error = function(e) {
+    logger::log_warn(logger::skip_formatter(paste("The session file's comparisons could not be read:",
+      cli::ansi_strip(conditionMessage(e)))))
+    FALSE
+  })
+  wanted <- function() {
+    state <- diaNativeSessionFileState(manager, sourceDir)
+    state %in% c("missing", "older") || identical(state, "current") && moved()
+  }
   requests <- function() list.dirs(file.path(sourceDir, ".workflow-export"), recursive = FALSE)
   published <- function() list.files(sourceDir, pattern = "[.]msdia[.]tar$|^native_export_complete_.*[.]json$")
   attempt <- function(make) {
