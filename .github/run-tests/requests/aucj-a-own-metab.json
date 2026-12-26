@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the joined saved-session version 8bf050beb; synthetic data",
+  "label": "aucj-a-own-metab",
+  "package_commit": "df9cc41d7c4dcbe8452d10ab8a509b28162f46f0",
+  "tests": [
+    "test-zzja-own-metab.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
