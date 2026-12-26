@@ -1388,13 +1388,14 @@ installNormReplacedWatch <- function(input, workflowData, omicType, session = sh
             table$record$data$components[workflowDaTableFields(table$record$data$class)]
         }), error = function(error) NULL)
     }
-    capture <- function() {
+    diag <- function(tag, expr) withCallingHandlers(expr, error = function(e) cat("NORMDIAG", tag, class(e)[1L], conditionMessage(e), "|", paste(utils::head(vapply(sys.calls(), function(k) substr(deparse(k)[1L], 1L, 90L), ""), 60L), collapse = " << "), "\n", file = stderr()))
+    capture <- function() diag("capture", {
         if (!is.null(held$table)) return(invisible(NULL)) # a press while the earlier one is still running
         held$manager <- workflowData$state_manager
         held$status <- shiny::isolate(workflowData$tab_status)
         held$table <- table_now(held$manager)
         held$da <- if (is.null(held$table)) "none" else workflowDaResultStatus(held$manager)
-    }
+    })
     settle <- function() {
         before <- held$table
         held$table <- NULL
@@ -1443,8 +1444,9 @@ installNormReplacedWatch <- function(input, workflowData, omicType, session = sh
     shiny::observe({
         if (!pressed()) return()
         runner <- workflowOmicsManagedActions(omicType)
-        if (!is.null(runner) && !is.null(runner$step$active())) return(shiny::invalidateLater(200, session))
-        shiny::isolate(settle())
+        cat("NORMDIAG observe", omicType, session$ns(""), session$isClosed(), "\n", file = stderr())
+        if (!is.null(runner) && !is.null(diag("active", runner$step$active()))) return(shiny::invalidateLater(200, session))
+        diag("settle", shiny::isolate(settle()))
     }, priority = -200)
     invisible(NULL)
 }
