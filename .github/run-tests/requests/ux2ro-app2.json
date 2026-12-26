@@ -1,0 +1,25 @@
+{
+  "requested_by": "ux fix2 session lane: app journeys, own export reloaded and no-comparisons sessions; synthetic data",
+  "label": "ux2ro-app2",
+  "package_commit": "71cca4ebfbf134fcba00062d443c60fa78de39e4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-reopen.R",
+    "test-e2e-ux-fix2-session-reopen-listed.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 170,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
