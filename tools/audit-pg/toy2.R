@@ -12,7 +12,7 @@ writeLines(c("s <- readRDS('s.rds')",
  " shiny::observeEvent(input$apply_none, { n$none <- n$none + 1 }); shiny::observeEvent(input$x_cancel, { n$cancel <- n$cancel + 1; if (!is.null(live$b)) m(live$b, FALSE) })",
  " output$n <- shiny::renderText(jsonlite::toJSON(shiny::reactiveValuesToList(n), auto_unbox = TRUE)) }", "shiny::shinyApp(ui, server)"), file.path(dir, "app.R"))
 say <- function(...) cat("TOY", ..., "\n")
-d <- shinytest2::AppDriver$new(dir, load_timeout = 60000)
+d <- shinytest2::AppDriver$new(dir, load_timeout = 60000, wait = FALSE); Sys.sleep(8)
 arm <- function() d$run_js("window.ev=[];window.t0=Date.now();window.p=function(i){document.getElementById(i).click()};new MutationObserver(function(a){a.forEach(function(r){var b=r.target,h=b.classList.contains('msr-pressed');if(h!==!!b.h){b.h=h;ev.push((Date.now()-t0)+(h?' held ':' free ')+b.id)}})}).observe(document.body,{subtree:true,attributes:true,attributeFilter:['class']});true")
 arm(); Sys.sleep(1)
 go <- function(label, js, wait) { a <- d$get_js("document.getElementById('n').textContent"); d$run_js(sprintf("ev=[];t0=Date.now();%s;true", js)); Sys.sleep(wait); say(label, "|", a, "->", d$get_js("document.getElementById('n').textContent"), "|", paste(unlist(d$get_js("ev")), collapse = "; "), "| held at the end:", d$get_js("document.querySelectorAll('.msr-pressed').length")) }
