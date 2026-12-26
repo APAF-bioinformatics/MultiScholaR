@@ -1,0 +1,24 @@
+{
+  "requested_by": "design lane probe 3 in the browser on staging; proteomics part did not start (Chrome port) in the last run",
+  "label": "uxfix2-design-zj-na-app-staging",
+  "package_commit": "4c753ffa9ca907f5973ddae3cac502e68a69bd40",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-zz-na-app.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 150,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
