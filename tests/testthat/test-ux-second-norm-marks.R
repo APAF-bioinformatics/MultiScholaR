@@ -118,7 +118,7 @@ norm2Journey <- function(root, managed) {
         probe$rows$stricter_filter <- press("apply_correlation_filter", threshold = 0.95)
         probe$rows$no_sample_left <- press("apply_correlation_filter", threshold = 1)
         probe$rows$skip <- press("skip_correlation_filter")
-        probe$rows$other_method <- press("run_normalization", method = "median")
+        probe$rows$other_method <- press("run_normalization", method = "cyclicloess")
         # A second run that fails (a method that does not exist), then, with the worker, one that is cancelled.
         probe$rows$failed_run <- press("run_normalization", method = "no-such-method")
         if (managed) {
@@ -166,7 +166,7 @@ test_that("in process, a filter or a run that replaces the table sets the later 
     probe <- new.env()
     once$workflow$tab_status <- norm2Done[c("design_matrix", "quality_control")]
     suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(norm2Server(once, probe), {
-        inputs <- norm2Inputs("median")
+        inputs <- norm2Inputs("cyclicloess")
         do.call(session$setInputs, stats::setNames(inputs, paste0("norm-", names(inputs))))
         session$setInputs(`norm-run_normalization` = 1L)
         session$flushReact()
@@ -181,6 +181,8 @@ test_that("with the worker, the later steps are set back once the run has answer
 
 # Proteomics' correlation step marks Differential abundance as to do although it saves nothing new.
 test_that("a proteomics filter that gives the identical table leaves the finished step marks", {
+    # The fixture saves no differential analysis; the app's answer for an identical table is that it is still current.
+    testthat::local_mocked_bindings(workflowDaResultStatus = function(manager) "current", .package = "MultiScholaR")
     fx <- protNormCoreOwner()
     workflow <- fx$workflow
     press <- function() suppressMessages(withWorkflowStateScope(workflow$state_manager, function()
@@ -197,4 +199,24 @@ test_that("a proteomics filter that gives the identical table leaves the finishe
         expect_identical(workflow$tab_status[names(done)], done)
         expect_null(workflow$analysis_undone)
     })
+})
+
+test_that("a finished Summary made without a differential analysis is set back by a second normalisation", {
+    skip_if_not(workflowOwnerCapable())
+    fx <- norm2Fixture(withr::local_tempdir(), "lipid")
+    norm2Defer(fx)
+    probe <- new.env()
+    fx$workflow$tab_status <- norm2Done[c("design_matrix", "quality_control")]
+    suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(norm2Server(fx, probe), {
+        inputs <- norm2Inputs("quantile")
+        do.call(session$setInputs, stats::setNames(inputs, paste0("norm-", names(inputs))))
+        session$setInputs(`norm-run_normalization` = 1L)
+        session$flushReact()
+        fx$workflow$tab_status <- utils::modifyList(norm2Done, list(differential_analysis = "pending"))
+        session$setInputs(`norm-norm_method` = "cyclicloess", `norm-run_normalization` = 2L)
+        session$flushReact()
+        probe$status <- fx$workflow$tab_status
+    }))))
+    expect_identical(probe$status$session_summary, "disabled")
+    expect_identical(probe$status$differential_analysis, "pending")
 })

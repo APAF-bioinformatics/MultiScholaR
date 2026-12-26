@@ -1372,9 +1372,10 @@ markStepsUndone <- function(workflowData, history, notify = shiny::showNotificat
 
 #' Once a second normalisation, a correlation filter applied or skipped again, or limpa's RUV covariates computed again
 #' has replaced the table in use, the later steps are set back through `markStepsUndone`, with its one notice. Called
-#' where that step completes, so a failed, refused or cancelled one never gets here. The table counts as replaced when
-#' the app holds the differential analysis out of date against it; otherwise a finished mark the completion moved is
-#' put back. A first normalisation has no finished later step. Files on disk stay.
+#' where that step completes, so a failed, refused or cancelled one never gets here. Where the app holds the
+#' differential analysis current against the table (the identical one), a finished mark the completion moved is put
+#' back. Where it holds it out of date, or has none saved (a Summary made without one), the later steps are set back.
+#' A first normalisation has no finished later step. Files on disk stay.
 #' @param workflowData The workflow bus.
 #' @param before The tab status read before the completion changed any mark.
 #' @param omicType The omic; proteomics keeps the marks while a RUV step is owed.
@@ -1386,7 +1387,7 @@ settleNormReplacedSteps <- function(workflowData, before, omicType = "", session
     manager <- shiny::isolate(workflowData$state_manager)
     if (!length(done) || is.null(manager) || !usesWorkflowReferenceStates(manager)) return(invisible(NULL))
     status <- shiny::isolate(workflowData$tab_status)
-    if (!identical(workflowDaResultStatus(manager), "stale")) {
+    if (identical(workflowDaResultStatus(manager), "current")) {
         owed <- identical(omicType, "proteomics") &&
             shiny::isolate(protNormRuvFailed(workflowData) || protNormRuvPendingForDa(workflowData))
         moved <- Filter(function(key) !identical(status[[key]], "complete"), done)
