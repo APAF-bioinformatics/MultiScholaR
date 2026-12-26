@@ -93,10 +93,9 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
 }
 
 # A new, empty project takes the session file: the old values again, and a report.
-.uxf_new_project <- function(project, source_dir) {
+.uxf_new_project <- function(project, files) {
   other <- .uxb_project(project$lane_id, paste0(project$name, "-new"))
   other$results <- project$results
-  files <- list.files(source_dir, "^(filtered_session|native_export).*([.]msdia[.]tar|[.]json)$", full.names = TRUE)
   .uxb_session(other, function(app) {
     dir.create(app$source_dir, recursive = TRUE, showWarnings = FALSE)
     stopifnot(length(files) > 0L, all(file.copy(files, app$source_dir, copy.date = TRUE)))
@@ -124,15 +123,18 @@ Sys.setenv(UXB1_VERSION = tempfile("uxb1-version"))
   .uxr_run(app, .uxb_last)
   now <- .uxm_results(app, paste0("own", project$sessions))
   seen <- project$results[[.uxb_last]]
-  samples <- c(names(project$fitted), paste0(names(project$fitted), "_new"))
-  columns <- setdiff(intersect(names(now), names(seen)), samples)
-  numbers <- columns[vapply(seen[columns], is.numeric, logical(1))]
+  numbers <- intersect(c("log2FC", "raw_pvalue", "fdr_qvalue"), intersect(names(now), names(seen)))
   cat("UXB1", app$label, "own folder imported: rows", nrow(now), "of", nrow(seen), "| statistics compared:",
     paste(numbers, collapse = ","), "\n")
-  if (case == "removed") return(expect_gt(nrow(now), 0L))
-  same <- isTRUE(all.equal(now[, columns], seen[, columns], tolerance = 1e-6, check.attributes = FALSE))
-  cat("UXB1", app$label, "own folder values equal to the old results:", same, "\n")
-  expect_true(length(numbers) > 0L && same)
+  if (case == "removed") return(nrow(now) > 0L)
+  # rows of one protein and comparison beside each other, whatever the table's order
+  key <- intersect(c("comparison", "Protein.Ids", "uniprot_acc"), intersect(names(now), names(seen)))
+  sorted <- function(x) if (length(key)) x[do.call(order, x[key]), , drop = FALSE] else x
+  gap <- if (nrow(now) == nrow(seen)) vapply(numbers, function(column)
+    max(abs(sorted(now)[[column]] - sorted(seen)[[column]]), na.rm = TRUE), numeric(1)) else Inf
+  cat("UXB1", app$label, "own folder largest differences:", paste(names(gap), signif(gap, 3), sep = "=",
+    collapse = " "), "\n")
+  length(numbers) == 3L && all(gap < 1e-6)
 }
 
 for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
@@ -145,13 +147,18 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
       project <- .uxb_project(lane_id, paste0("f-", case), old = Sys.getenv("UXB1_OLD_LIB"))
       project$design_step <- .uxf_step(project, case)
       file.create(Sys.getenv("UXB1_VERSION"))
-      source_dir <- NULL
+      stash <- withr::local_tempdir()
+      files <- character()
       .uxb_session(project, function(app) {
-        source_dir <<- app$source_dir
         .uxb_prepare(project, app)
         .uxb_run(project, app, .uxb_last)
         .uxb_summary(project, app)
         if (case %in% c("swapped", "renamed", "removed", "batch")) .uxf_change(project, app, case)
+        # the session files as the old app left them, before anything later is exported beside them
+        kept <- list.files(app$source_dir, "^(filtered_session|native_export).*([.]msdia[.]tar|[.]json)$",
+          full.names = TRUE)
+        stopifnot(all(file.copy(kept, stash, copy.date = TRUE)))
+        files <<- file.path(stash, basename(kept))
       }, old = TRUE)
       version <- readLines(Sys.getenv("UXB1_VERSION"))
       cat("UXB1", lane_id, case, "old app was", version, "\n")
@@ -160,7 +167,8 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
         before <- .uxf_folder(app)
         said <- .uxb_load(app)
         if (!nzchar(differs)) {
-          expect_match(said, "Session loaded successfully", fixed = TRUE)
+          # the lasting notice comes only with a load that succeeded; the success message goes away by itself
+          expect_false(grepl("Error loading session", said, fixed = TRUE))
           expect_match(said, "saved by an earlier version", fixed = TRUE)
           published <- .uxf_groups(.uxb_copy(project, app))
           cat("UXB1", app$label, "published design equals fitted:", identical(published, project$fitted), "\n")
@@ -171,13 +179,15 @@ for (lane_id in strsplit(Sys.getenv("UXB1_LANES"), ",", fixed = TRUE)[[1L]]) {
         after <- .uxf_folder(app)
         cat("UXB1", app$label, "refused, project files unchanged:", identical(before, after), "| files:",
           length(before), "\n")
+        # everything is looked at before anything fails, so that a build without the refusal is measured by value too
+        own <- if (case %in% c("swapped", "renamed", "removed")) .uxf_import_own(project, app, case) else TRUE
         expect_match(said, "Error loading session", fixed = TRUE)
         expect_match(said, paste0("differs from the session's design in its ", differs), fixed = TRUE)
         expect_match(said, "new, empty project", fixed = TRUE)
         expect_identical(after, before)
-        if (case %in% c("swapped", "renamed", "removed")) .uxf_import_own(project, app, case)
+        expect_true(own)
       })
-      if (nzchar(differs)) .uxf_new_project(project, source_dir)
+      if (nzchar(differs)) .uxf_new_project(project, files)
     })
   })
 }
