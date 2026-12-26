@@ -194,6 +194,30 @@ e2e_wait_for_js <- function(
   )
 }
 
+# What the page shows about an element (a CSS selector) and its notices, for the message of a wait that timed out.
+e2e_page_state <- function(driver, selector) {
+  script <- sprintf(paste0(
+    "(function(){var el=document.querySelector(%s);",
+    "return JSON.stringify({element: !el ? 'absent' : {bound: el.classList.contains('shiny-bound-input'),",
+    " disabled: !!el.disabled, visible: !!(el.offsetParent || el.getClientRects().length), value: String(el.value)},",
+    " notices: Array.from(document.querySelectorAll('.shiny-notification, .alert, .modal-title'))",
+    ".filter(e => e.offsetParent || e.getClientRects().length).map(e => e.innerText.replace(/\\s+/g, ' ').slice(0, 300))});})()"),
+    jsonlite::toJSON(selector, auto_unbox = TRUE))
+  state <- tryCatch(e2e_call_driver_method(driver, "get_js", script = script, required = FALSE),
+    error = function(e) conditionMessage(e))
+  paste(as.character(state), collapse = " ")
+}
+
+# A wait for a condition of one element that says, when it times out, what the page showed.
+e2e_wait_for_element <- function(driver, selector, condition, what, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  script <- sprintf("(function(){var el=document.querySelector(%s); return !!(el && (%s));})()",
+    jsonlite::toJSON(selector, auto_unbox = TRUE), condition)
+  tryCatch(e2e_wait_for_js(driver, script = script, timeout = timeout), error = function(e) {
+    stop(sprintf("Timed out waiting for %s to be %s. Page: %s", selector, what, e2e_page_state(driver, selector)),
+      call. = FALSE)
+  })
+}
+
 e2e_wait_for_selector <- function(
     driver,
     test_id,
@@ -224,6 +248,11 @@ e2e_click_testid <- function(
     test_id,
     timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
 ) {
+  if (grepl("-import-process$", test_id)) {
+    # The button is off until a file is read; a click on it then is lost.
+    e2e_wait_for_element(driver, e2e_selector(test_id), "el.classList.contains('shiny-bound-input') && !el.disabled",
+      "bound and enabled", timeout)
+  }
   e2e_call_driver_method(driver, "click", selector = e2e_selector(test_id))
   e2e_wait_for_idle(driver, timeout = timeout)
   invisible(driver)
@@ -235,6 +264,10 @@ e2e_click_input_id <- function(
     timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
 ) {
   e2e_wait_for_input_id(driver, input_id, timeout = timeout)
+  if (grepl("-process_(import|data)$", input_id)) {
+    e2e_wait_for_element(driver, e2e_input_selector(input_id), "el.classList.contains('shiny-bound-input') && !el.disabled",
+      "bound and enabled", timeout)
+  }
   e2e_call_driver_method(driver, "click", selector = e2e_input_selector(input_id))
   e2e_wait_for_idle(driver, timeout = timeout)
   invisible(driver)
@@ -318,6 +351,12 @@ e2e_set_input <- function(
     priority = c("input", "event")
 ) {
   priority <- match.arg(priority)
+  # An input of a window or page drawn a moment ago is not bound yet, and a value set then is lost. An idle server does
+  # not mean the browser has bound it.
+  if (!allow_no_input_binding) {
+    e2e_wait_for_element(driver, e2e_input_selector(input_id), "el.classList.contains('shiny-bound-input')", "bound",
+      timeout)
+  }
   args <- list(value)
   names(args) <- input_id
   args$wait_ <- wait
@@ -509,6 +548,20 @@ e2e_set_input_and_idle <- function(
   invisible(driver)
 }
 
+# A file or a press sent to an import page whose inputs are not bound yet, or whose module server has not started, is
+# lost, and the step then stays "pending" until the test times out. The module's stepper is drawn by its server.
+e2e_wait_for_import_ready <- function(driver, input_id, timeout = 120000L) {
+  omic <- sub("_workflow-.*$", "", input_id)
+  script <- sprintf(paste0(
+    "(function(){var steps=document.getElementById(%s), input=document.getElementById(%s);",
+    "return !!(window.Shiny && Shiny.shinyapp && Shiny.shinyapp.isConnected() && steps && steps.children.length > 0",
+    " && input && input.classList.contains('shiny-bound-input')",
+    " && !document.documentElement.classList.contains('shiny-busy'));})()"),
+    jsonlite::toJSON(paste0(omic, "_workflow-workflow_progress"), auto_unbox = TRUE),
+    jsonlite::toJSON(input_id, auto_unbox = TRUE))
+  e2e_wait_for_js(driver, script = script, timeout = timeout)
+}
+
 e2e_upload_file <- function(
     driver,
     input_id,
@@ -518,6 +571,9 @@ e2e_upload_file <- function(
 ) {
   if (!file.exists(path)) {
     stop(sprintf("Upload file does not exist: %s", path), call. = FALSE)
+  }
+  if (grepl("^(proteomics|metabolomics|lipidomics|transcriptomics)_workflow-(setup_import|import)-", input_id)) {
+    e2e_wait_for_import_ready(driver, input_id, timeout = max(timeout, 120000L))
   }
   args <- list(path)
   names(args) <- input_id
@@ -1067,7 +1123,8 @@ e2e_read_lane_design <- function(lane) {
 e2e_complete_prot_design_from_manifest <- function(
     driver,
     lane,
-    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT
+    timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
+    listed = TRUE
 ) {
   design <- e2e_read_lane_design(lane)
   groups <- unique(design$group)
@@ -1106,6 +1163,11 @@ e2e_complete_prot_design_from_manifest <- function(
   }
 
   e2e_set_input_and_idle(driver, builder("main_tabs"), "Contrasts", timeout = timeout)
+  # A late refresh of these two boxes after a design change empties a choice already made: choose once they are still.
+  e2e_wait_for_js(driver, sprintf(paste0("(function(){var e=[%s,%s].map(function(i){return document.getElementById(i);});",
+    "var now=e.map(function(x){return x.innerHTML;}).join('|'); if(window.__seen!==now){window.__seen=now; window.__since=Date.now();}",
+    "return Date.now()-window.__since>3000;})()"), jsonlite::toJSON(builder("contrast_group1"), auto_unbox = TRUE),
+    jsonlite::toJSON(builder("contrast_group2"), auto_unbox = TRUE)), timeout = timeout)
   contrast_choices <- e2e_selectize_option_values(driver, builder("contrast_group1"), timeout = timeout)
   contrast_group1 <- e2e_match_available_values(contrast_parts[[1]], contrast_choices)
   contrast_group2 <- e2e_match_available_values(contrast_parts[[2]], contrast_choices)
@@ -1124,8 +1186,18 @@ e2e_complete_prot_design_from_manifest <- function(
     multiple = FALSE
   )
   e2e_click_input_id(driver, builder("add_contrast"), timeout = timeout)
+  # The comparison is listed before Save.
+  if (listed) e2e_wait_for_js(driver, sprintf("(document.getElementById(%s)||{}).textContent.indexOf(%s)!==-1",
+    jsonlite::toJSON(builder("defined_contrasts_display"), auto_unbox = TRUE),
+    jsonlite::toJSON(contrast_group1, auto_unbox = TRUE)), timeout = timeout)
   e2e_click_input_id(driver, builder("save_results"), timeout = timeout)
   invisible(driver)
+}
+
+# The proteomics design saved as above, for a caller that holds back the Add Contrast press in the browser: the
+# comparison is then never listed, so Save is pressed without waiting for it.
+e2e_complete_prot_design_without_comparisons <- function(driver, lane, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
+  e2e_complete_prot_design_from_manifest(driver, lane, timeout = timeout, listed = FALSE)
 }
 
 e2e_complete_metab_design_from_manifest <- function(
@@ -1431,6 +1503,14 @@ e2e_run_prot_normalization_export <- function(
 
 e2e_run_prot_dia_normalization_export <- e2e_run_prot_normalization_export
 
+# G1-32: with no filter applied the app asks first; the journeys that filter nothing answer "Finish anyway".
+e2e_finish_without_filter <- function(driver, qc, timeout) {
+  id <- qc("s4_finalize-finalize_without_filter")
+  if (isTRUE(e2e_call_driver_method(driver, "get_js", script = sprintf("!!document.getElementById('%s')", id)))) {
+    e2e_click_input_id(driver, id, timeout = timeout)
+  }
+}
+
 e2e_run_metab_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIMEOUT) {
   qc <- function(input) e2e_input_id("metabolomics", "qc", input)
 
@@ -1438,6 +1518,7 @@ e2e_run_metab_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
   e2e_wait_for_selector(driver, "metab-tab-qc", timeout = timeout)
   e2e_set_input_and_idle(driver, qc("metab_qc_tabs"), "Finalize QC", timeout = timeout)
   e2e_click_input_id(driver, qc("s4_finalize-finalize_qc"), timeout = timeout)
+  e2e_finish_without_filter(driver, qc, timeout)
   invisible(driver)
 }
 
@@ -1448,6 +1529,7 @@ e2e_run_lipid_qc_finalize <- function(driver, timeout = .E2E_BROWSER_DEFAULT_TIM
   e2e_wait_for_selector(driver, "lipid-tab-qc", timeout = timeout)
   e2e_set_input_and_idle(driver, qc("lipid_qc_tabs"), "Finalize QC", timeout = timeout)
   e2e_click_input_id(driver, qc("s4_finalize-finalize_qc"), timeout = timeout)
+  e2e_finish_without_filter(driver, qc, timeout)
   invisible(driver)
 }
 
@@ -2045,11 +2127,12 @@ e2e_wait_for_step_status <- function(
   }
 
   testthat::fail(sprintf(
-    "Timed out waiting for %s/%s to become %s; last status was %s",
+    "Timed out waiting for %s/%s to become %s; last status was %s. Page: %s",
     omic,
     step,
     status,
-    last_status %||% "<NULL>"
+    last_status %||% "<NULL>",
+    e2e_page_state(driver, "body")
   ))
 }
 
@@ -2137,6 +2220,10 @@ e2e_get_download <- function(
     filename = NULL,
     ...
 ) {
+  # The button is shown before Shiny gives it an address; until then a download has nothing to ask for.
+  # The attribute is read: the `href` property of a link whose address is still "" is the page's own address.
+  e2e_wait_for_js(driver, sprintf("!!(document.getElementById(%s) && document.getElementById(%s).getAttribute('href'))",
+    encodeString(output_id, quote = '"'), encodeString(output_id, quote = '"')), timeout = 30000L)
   path <- e2e_call_driver_method(driver, "get_download", output_id, ...)
   if (is.null(filename)) {
     return(path)
