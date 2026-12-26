@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of the joined saved-session version 8bf050beb, on b04021a2; synthetic data",
+  "label": "aucj-r-record-base",
+  "package_commit": "f2810ee6f657946c83f059c167b09478c7e17de3",
+  "tests": [
+    "test-zzjr-saved-da.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
