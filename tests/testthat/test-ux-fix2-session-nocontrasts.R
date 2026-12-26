@@ -198,5 +198,50 @@ test_that("in the window that exported, comparisons all removed since refuse the
     view <- list(design_matrix = data.frame(Run = "r1", group = "a"),
         contrasts_tbl = data.frame(contrasts = "groupa-groupb"), project_inputs = list(contrasts = "held"))
     expect_true(assertDIASessionDesignCurrent(view, folder))
-    expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE), "analysis can go on", fixed = TRUE)
+    expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE), "No comparison is saved", fixed = TRUE)
+})
+
+test_that("a refusal over the comparisons alone names a way that works; none saved says every pair is compared", {
+    folder <- withr::local_tempdir()
+    view <- list(design_matrix = data.frame(Run = "r1", group = "a"),
+        contrasts_tbl = data.frame(contrasts = "groupa-groupb"),
+        project_inputs = list(contrasts = "held", project = normalizePath(folder, winslash = "/")))
+    # reopened after the application was closed: all comparisons removed since the file was written, the design kept
+    utils::write.table(view$design_matrix, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE,
+        quote = FALSE)
+    expect_error(assertDIASessionDesignCurrent(view, folder), "make a new, empty project and load this session there",
+        fixed = TRUE)
+    expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE),
+        "Nothing was changed. No comparison is saved, so every pair of groups is compared.", fixed = TRUE)
+    writeLines("groupb-groupa", file.path(folder, "contrast_strings.tab"))
+    expect_error(assertDIASessionDesignCurrent(view, folder, openHere = TRUE),
+        "Nothing was changed. The analysis can go on with the comparisons on the Design page.", fixed = TRUE)
+})
+
+test_that("an emptied or re-made project of the same folder name takes the session; a saved design without comparisons does not", {
+    root <- withr::local_tempdir()
+    folder <- file.path(root, "project")
+    dir.create(folder)
+    view <- list(design_matrix = data.frame(Run = "r1", group = "a"),
+        contrasts_tbl = data.frame(contrasts = "groupa-groupb"),
+        project_inputs = list(design = "held", contrasts = "held",
+            project = normalizePath(folder, winslash = "/")))
+    # Overwrite Project: the folder is there and holds nothing of the analysis
+    expect_true(assertDIASessionDesignCurrent(view, folder))
+    # data imported, no design saved yet
+    writeLines("[general]", file.path(folder, "config.ini"))
+    expect_true(assertDIASessionDesignCurrent(view, folder))
+    # deleted and made again
+    unlink(folder, recursive = TRUE)
+    dir.create(folder)
+    expect_true(assertDIASessionDesignCurrent(view, folder))
+    # a saved design whose comparisons were all removed
+    utils::write.table(view$design_matrix, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE,
+        quote = FALSE)
+    view$project_inputs$design <- NULL
+    refusal <- tryCatch(assertDIASessionDesignCurrent(view, folder), saved_entity_conflict = conditionMessage)
+    refusal <- cli::ansi_strip(refusal)
+    expect_match(refusal, "The list of comparisons in this project changed", fixed = TRUE)
+    expect_match(refusal, "make a new, empty project and load this session there", fixed = TRUE)
+    expect_false(grepl("Quality Control", refusal, fixed = TRUE))
 })

@@ -39,6 +39,13 @@ diaNativeComparisons <- function(x) {
     sort(unique(gsub("(^|-)group", "\\1", gsub("\\s", "", x[!is.na(x) & nzchar(trimws(x))]))))
 }
 
+#' The digest of a list of comparisons as an export records it; NULL for none.
+#' @noRd
+diaComparisonsDigest <- function(x) {
+    compared <- diaNativeComparisons(x)
+    if (length(compared)) digest::digest(compared, algo = "sha256")
+}
+
 #' What the project's design folder holds now: a digest of the design table as the app reads it (every column), of the
 #' list of comparisons and of the data table. An export records it; a load compares it. NULL where there is no file.
 #' @param sourceDir The project's source directory.
@@ -54,8 +61,7 @@ diaProjectInputFingerprint <- function(sourceDir) {
     data <- path("data_cln.tab")
     list(design = if (!is.null(design)) digest::digest(omicsDesignCanonicalTable(readOmicsDesignTable(design,
             labels = TRUE)), algo = "sha256"),
-        contrasts = if (!is.null(contrasts)) digest::digest(diaNativeComparisons(readLines(contrasts, warn = FALSE)),
-            algo = "sha256"),
+        contrasts = if (!is.null(contrasts)) diaComparisonsDigest(readLines(contrasts, warn = FALSE)),
         data = if (!is.null(data)) digest::digest(file = data, algo = "sha256"),
         project = normalizePath(sourceDir, winslash = "/", mustWork = FALSE))
 }
@@ -66,6 +72,19 @@ diaNativeRefusalAdvice <- function() {
     paste("To work in this project: if the Design page is empty, import the project's design folder there (Import",
         "Existing Design). Then run Quality Control and the normalisation again, and export the session again from the",
         "Normalization tab.")
+}
+
+#' What to do after a session was refused only for its list of comparisons.
+#' @param openHere The window that exported is still open. @param none No comparison is saved in the project.
+#' @noRd
+diaComparisonsRefusalAdvice <- function(openHere, none) {
+    if (openHere) return(paste("Nothing was changed.", if (none)
+        "No comparison is saved, so every pair of groups is compared." else
+        "The analysis can go on with the comparisons on the Design page."))
+    paste("To open it, make a new, empty project and load this session there: on the Differential Analysis tab,",
+        "choose this session file and press 'Load Filtered Session'. The session files are in this project's folder",
+        "scripts/proteomics; their names begin with 'filtered_session'. After changing comparisons, export the",
+        "session again on the Normalization tab before closing.")
 }
 
 #' A project's text table with every value as written, its text in UTF-8.
@@ -136,16 +155,19 @@ assertDIASessionDesignCurrent <- function(view, sourceDir, openHere = FALSE) {
             # saved without comparisons, and the project has some since
             is.null(recorded$contrasts) && !length(view$contrasts_tbl$contrasts) &&
                 diaProjectHoldsComparisons(sourceDir) ||
-            # in the window that exported: every comparison removed since (elsewhere a missing file is written)
-            openHere && !is.null(recorded$contrasts) && is.null(current$contrasts)) "list of comparisons")
+            # every comparison removed since, in the window that exported or in the project the session was saved in;
+            # without a saved design (an emptied or another project) the missing file is written
+            !is.null(recorded$contrasts) && is.null(current$contrasts) && (openHere || !is.null(current$design) &&
+                identical(recorded$project, normalizePath(sourceDir, winslash = "/", mustWork = FALSE))))
+            "list of comparisons")
     if (length(changed)) {
         elsewhere <- !is.null(recorded$project) &&
             !identical(recorded$project, normalizePath(sourceDir, winslash = "/", mustWork = FALSE))
         cli::cli_abort(paste0("The ", paste(changed, collapse = " and the "), " in this project ",
             if (elsewhere) "differs from the one the session was saved with (in another project folder)" else
                 "changed after the session was saved", ", so the session was not opened. ",
-            if (openHere && identical(changed, "list of comparisons")) paste("Nothing was changed, and the",
-                "analysis can go on with the comparisons on the Design page.") else diaNativeRefusalAdvice()),
+            if (identical(changed, "list of comparisons")) diaComparisonsRefusalAdvice(openHere,
+                !diaProjectHoldsComparisons(sourceDir)) else diaNativeRefusalAdvice()),
             class = "saved_entity_conflict")
     }
     invisible(TRUE)
