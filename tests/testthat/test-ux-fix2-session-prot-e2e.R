@@ -167,24 +167,39 @@ library(testthat)
     expect_identical(again[names(tables)], tables)
     expect_length(list.files(paths$source_dir, "^replaced_by_session_load_"), if (limpa) 1L else 0L)
     if (limpa) expect_true(all(file.exists(ruv_tables)))
-    # A later analysis that differs (another fold-change cutoff), not saved by the Summary: loading asks and says so.
+    # A later analysis (another fold-change cutoff), not saved by the Summary: loading asks and says so. It differs in
+    # the tables, except on DIA with limpa, whose test takes no cutoff: there the cutoff marks results on the page only,
+    # so the tables are the same and what differs is the marked set and the run's recorded cutoff.
+    stats <- function() as.character(second$get_js(sprintf("(document.getElementById(%s)||{}).textContent || ''",
+      jsonlite::toJSON(da("da_summary_stats"), auto_unbox = TRUE))))
+    marked <- function(text) grep("^(Significant|Up-regulated|Down-regulated)", strsplit(text, "\n")[[1]], value = TRUE)
+    if (limpa) {
+      label <- as.character(second$get_js(sprintf("(document.querySelector('label[for=\"%s\"]')||{}).textContent || ''",
+        da("treat_lfc_cutoff"))))
+      expect_identical(trimws(label), "Fold-change cutoff (marks results; not part of limpa's test):")
+    }
     e2e_set_input_and_idle(second, da("treat_lfc_cutoff"), 0.5, timeout = 60000L)
     e2e_click_da_run(second, "proteomics")
     e2e_click_optional_input_id(second, da("acknowledge_qvalue_warning"), timeout = 240000L)
     e2e_wait_for_idle(second, timeout = 600000L)
-    # The app can be idle before the run has rewritten its tables: wait for the change, then for the run to end.
-    e2e_read_until(function() .uxp_da_tables(paths), function(x) !identical(x[names(tables)], tables), timeout = 240000L)
-    e2e_wait_for_idle(second, timeout = 600000L)
-    later <- .uxp_da_tables(paths)
-    if (identical(later[names(tables)], tables)) {
-      # what the app said, for whoever reads the failure
-      cat("\n---- ", lane_id, " the later analysis wrote nothing new ----\n", as.character(second$get_js(paste(
-        "Array.from(document.querySelectorAll('.shiny-notification,.modal-body'))",
-        ".map(function(e){return e.innerText;}).join(' | ')"))), "\n", sep = "")
-      log <- as.character(unlist(second$get_logs()$message))
-      cat(substr(utils::tail(grep("DA|[Ee]rror|[Ww]arn|refus", log, value = TRUE), 60), 1L, 400L), sep = "\n")
+    if (limpa) {
+      e2e_set_input_and_idle(second, da("da_results_tabs"), "DA Results Table", timeout = 240000L)
+      # the run is over when the page no longer says the box differs from the cutoff the analysis ran at
+      ran <- e2e_read_until(stats, function(text) grepl("Fold-change cutoff: 0.50", text, fixed = TRUE) &&
+        !grepl("differs from the cutoff", text, fixed = TRUE), timeout = 240000L)
+      expect_false(grepl("differs from the cutoff", ran, fixed = TRUE), info = ran)
+      # the same run's results with the box at 0: other results are marked
+      e2e_set_input_and_idle(second, da("treat_lfc_cutoff"), 0, timeout = 60000L)
+      unmarked <- e2e_read_until(stats, "Fold-change cutoff: 0.00")
+      expect_false(identical(marked(ran), marked(unmarked)), info = paste(ran, unmarked, sep = "\n---\n"))
+      cat("\n---- ", lane_id, " marked at 0.5 and at 0 ----\n", ran, "\n---\n", unmarked, "\n", sep = "")
+    } else {
+      # The app can be idle before the run has rewritten its tables: wait for the change, then for the run to end.
+      e2e_read_until(function() .uxp_da_tables(paths), function(x) !identical(x[names(tables)], tables), timeout = 240000L)
+      e2e_wait_for_idle(second, timeout = 600000L)
     }
-    expect_false(identical(later[names(tables)], tables))
+    later <- .uxp_da_tables(paths)
+    if (limpa) expect_identical(later[names(tables)], tables) else expect_false(identical(later[names(tables)], tables))
     e2e_click_da_load_session(second, "proteomics")
     modal <- function() as.character(second$get_js(
       "Array.from(document.querySelectorAll('.modal-body')).map(function(e){return e.innerText;}).join(' | ')"))
@@ -197,6 +212,20 @@ library(testthat)
     cat("\n---- ", lane_id, " after a later analysis ----\n", modal(), "\n")
     expect_match(modal(), "come from a later analysis", fixed = TRUE)
     expect_identical(.uxp_da_tables(paths), later)
+    if (limpa) {
+      # The run's requested cutoff is in the analysis record.
+      second$get_js("var b=document.querySelector('.modal [data-dismiss=modal], .modal [data-bs-dismiss=modal]'); if (b) b.click(); true")
+      e2e_wait_for_idle(second, timeout = 60000L)
+      e2e_switch_workflow_tab(second, "proteomics", "session_summary")
+      e2e_click_summary_action(second, "proteomics", "save_workflow_args")
+      model <- function() {
+        path <- file.path(paths$source_dir, "analysis_record.json")
+        tryCatch(jsonlite::read_json(path)$analyses$differential_abundance$model, error = function(e) NULL)
+      }
+      saved <- e2e_read_until(model, function(m) isTRUE(m$treat_lfc_cutoff_requested == 0.5), timeout = 240000L)
+      expect_equal(saved$treat_lfc_cutoff_requested, 0.5)
+      expect_false(isTRUE(saved$treat_applied))
+    }
   })
 }
 
