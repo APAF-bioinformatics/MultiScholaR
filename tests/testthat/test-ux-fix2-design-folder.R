@@ -542,7 +542,7 @@ test_that("empty and NA cells, an empty JSON entry and the recorded omic do not 
 test_that("a session is refused beside a changed design or comparisons, and opens beside the same ones", {
   folder <- withr::local_tempdir()
   design <- data.frame(Run = c("a", "b", "c"), group = c("KO", "WT", "WT"), batch = c(NA, "1", ""), replicates = 1:3)
-  view <- list(design_matrix = design[1:2, ], contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
+  view <- list(design_matrix = design, contrasts_tbl = data.frame(contrasts = "groupKO-groupWT"))
   expect_true(assertDIASessionDesignCurrent(view, folder))
   utils::write.table(design, file.path(folder, "design_matrix.tab"), sep = "\t", row.names = FALSE, quote = FALSE)
   writeLines("groupKO-groupWT", file.path(folder, "contrast_strings.tab"))
