@@ -1,0 +1,26 @@
+{
+ "requested_by": "Reports: browser tests wait for what they read",
+ "label": "uxfix72-test-waits-prot",
+ "package_commit": "f98de0c2297ca2e28c11e4ba29643a4b003b1939",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-session-prot-e2e.R"
+ ],
+ "shards": 1,
+ "file_timeout_minutes": 100,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
