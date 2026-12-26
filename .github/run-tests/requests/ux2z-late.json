@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session lane: late Q-value filter after a session load, app journey; synthetic data",
+  "label": "ux2z-late",
+  "package_commit": "74140942fc77a23ee76897084b7343ea228e3f5e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-ux-fix2-late-filter-load-e2e.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
