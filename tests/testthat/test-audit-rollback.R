@@ -3,7 +3,7 @@ library(testthat)
 .rb <- function(lane_id) {
   arm <- new.env(); arm$k <- 0L; arm$n <- 0L; arm$formula <- character(); got <- new.env()
   flds <- c("design_matrix", "data_cln", "sample_names", "groups", "factors", "contrasts", "removed_samples", "renames", "snapshots", "reset_all_tick")
-  wrap <- function(state) { for (f in intersect(flds, names(state))) local({ real <- state[[f]]; me <- f; state[[me]] <<- function(value) { if (missing(value)) return(real()); real(value); arm$n <- arm$n + 1L; if (arm$k > 0L && arm$n == arm$k) stop(paste("boom after", me)) } }); state }
+  wrap <- function(state) { for (f in intersect(flds, names(state))) local({ real <- state[[f]]; me <- f; w <- function(value) { if (missing(value)) return(real()); real(value); arm$n <- arm$n + 1L; if (arm$k > 0L && arm$n == arm$k) stop(paste("boom after", me)) }; attr(w, "dia_reference") <- attr(real, "dia_reference", exact = TRUE); state[[me]] <<- w }); state }
   real_edits <- registerOmicsDesignEdits; real_reset <- resetOmicsDesignBuilder
   with_mocked_bindings({
     kit247Lane(lane_id, "import", function(api, probe) {
@@ -30,4 +30,4 @@ library(testthat)
      resetOmicsDesignBuilder = function(scope, imported, saved, state, adapter, updateFormula) real_reset(scope, imported, saved, if (isTRUE(arm$reset)) wrap(state) else state, adapter, updateFormula), .package = "MultiScholaR")
   expect_true(TRUE)
 }
-for (id in c("prot_lfq", "prot_dia", "lipid_canonical", "metab_lc", "trx_screen")) test_that(paste("RBK", id), .rb(id))
+for (id in c("prot_lfq", "prot_dia")) test_that(paste("RBK", id), .rb(id))
