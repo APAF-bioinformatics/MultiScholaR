@@ -1,0 +1,34 @@
+{
+ "requested_by": "Reports: the record after a Reset",
+ "label": "uxfix87-undo-order-red-green",
+ "package_commit": "4a4f6d8b5c7ae11bfd9616656b5a73a424eba172",
+ "base_commit": "f06f5734963ae4887807530b7aa9888ef941b7ac",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-line.R",
+  "test-ux-undo-1224b.R",
+  "test-omic-qc-module.R",
+  "test-kit264-trx-export-current.R",
+  "test-trx-norm-module.R",
+  "test-omic-norm-module.R",
+  "test-workflow-omics-sessions.R",
+  "test-ux-fix2-omics-session.R",
+  "test-ux-normrefuse-press-refused.R"
+ ],
+ "shards": 9,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "chromote",
+  "lobstr",
+  "ruv",
+  "shinytest2",
+  "sva"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
