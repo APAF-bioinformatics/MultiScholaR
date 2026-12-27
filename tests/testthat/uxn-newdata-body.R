@@ -25,7 +25,7 @@
   ids <- unlist(lapply(prefix, paste0, .uxn_options), use.names = FALSE)
   ids <- ids[ids %in% names(values)]
   stats::setNames(vapply(values[ids], function(value) paste(format(unlist(value)), collapse = ","), ""),
-    sub(".*-(norm|da)-", "\\1-", ids))
+    sub("^.*-", "", ids))
 }
 
 # Choose options other than the defaults, by hand, before a run.
@@ -267,7 +267,7 @@
     norm_tab = "norm", da_tab = "de",
     export = function(driver) e2e_click_testid(driver, "trx-norm-export-session", timeout = timeout),
     choices = list(norm = list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_user = 2),
-      da = list(da_q_val_thresh = 0.1, treat_lfc_cutoff = 0.1)),
+      da = list(da_q_val_thresh = 0.1, treat_lfc_cutoff = 0.1, da_test = "limma_voom")),
     analyse = function(driver, file, paths, design_only = FALSE, ready = function(driver) NULL) {
       e2e_switch_workflow_tab(driver, omic, "import", timeout = timeout)
       h$.e2e_trx_import(driver, file, timeout)
@@ -342,7 +342,7 @@ uxn_journey <- function(family, tag) {
       pages$new[id], "| after the load:", pages$loaded[id], "| after the new import:", pages$after[id])
     cat("\n")
     expected <- pages$new
-    if ("norm-k_penalty_weight" %in% names(expected)) expected[["norm-k_penalty_weight"]] <- "0.7"
+    if ("k_penalty_weight" %in% names(expected)) expected[["k_penalty_weight"]] <- "0.7"
     # The load did fill something, so that the comparison can fail.
     expect_false(identical(pages$loaded[names(expected)], pages$new))
     expect_identical(pages$after[names(expected)], expected)
