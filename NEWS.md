@@ -3,6 +3,7 @@
 ## MultiScholaR (unreleased; becomes 0.9.3)
 * Installed application, lipidomics and metabolomics: running the normalisation and the correlation filter again with the same settings no longer leaves Export, Differential abundance and Save refused as if the table were not the last normalisation's.
 
+ * Lipidomics, metabolomics and transcriptomics: after "Reset to Pre-Normalization" the analysis record, report, study parameters and integration input now describe only the steps that led to the analysed table. Before, they could name a step the Reset had undone (for example RUV-III after a second run without it). The RUV diagnostics page and its recorded numbers could also still be those of the undone run. Differential results were not affected.
  * Design page: "Set sample type" pressed with no sample picked now says to pick samples first.
  * Design page: an empty, non-whole or below-1 replicate number is now refused by Assign and by Technical Replicates, with nothing changed. Before, proteomics and RNA-seq designs could be saved with samples that had no replicate number.
  * DRAFT WORDING FOR THE OWNER. Design page: samples picked right after an Assign are no longer dropped from the "Set sample type" box by the page's own refresh, and the page now says how many samples were set and which.
