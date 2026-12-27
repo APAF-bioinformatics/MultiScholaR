@@ -732,6 +732,7 @@ run_case <- function() {
             })
             else if (token == "Z") step(paste(label, "finalize"), { qc_tab(y, "", "Finalize QC"); finalize_anyway(y, label) })
             else if (token == "J") step(paste(label, "filter again"), { trx <- omic == "transcriptomics"; qc_tab(y, "", if (trx) "Expression Filter" else "Intensity Filter"); press(y, id("qc", if (trx) "filter-apply_filter" else "intensity-apply_filter"), paste(label, "Apply Filter"), 600) })
+            else if (token == "K") step(paste(label, "duplicates again"), { qc_tab(y, "", "Duplicate Resolution"); press(y, id("qc", "duplicates-detect_duplicates"), paste(label, "Detect Duplicates"), 300); press(y, id("qc", "duplicates-resolve_duplicates"), paste(label, "Resolve Duplicates"), 300) })
             else if (token == "Q") step(paste(label, "qc"), stages$qc(y))
             else if (token == "V") step(paste(label, "save, copy and report only"), summarise(y, label, TRUE))
             else run(y, token, label)
