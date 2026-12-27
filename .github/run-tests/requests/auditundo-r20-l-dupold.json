@@ -1,0 +1,36 @@
+{
+  "requested_by": "UX review round two, independent audit of the undo lane: synthetic app runs",
+  "label": "UX undo audit: r20-l-dupold",
+  "package_commit": "6d3a947d56b2757e437bd7dccfa1fdc195ddd78e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tests/ux-verify-e/run.R",
+      "args": [
+        "audit-second",
+        "lipid_canonical",
+        "line-P,m.cyclicloess+d.groups_all_features.1,D,R,P,m.cyclicloess+d.none+q.skip,E,D,O,L,V-P,m.cyclicloess+d.none+q.skip-panel-wide-filter-from.d965cb0253d99d0cedfda4f9eb8c4f68e8c0cfd2"
+      ],
+      "env": {
+        "MULTISCHOLAR_UX_CAPTURE_DIR": "ux-out/l-dupold"
+      },
+      "out": "ux-out/l-dupold",
+      "out_pattern": "(@1440\\.png|\\.json|\\.txt|\\.tsv|\\.log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
