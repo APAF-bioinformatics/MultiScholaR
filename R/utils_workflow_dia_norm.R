@@ -1385,6 +1385,8 @@ noteProtCorrelationFigure <- function(manager) {
 #' @noRd
 protCorrelationFigureSource <- function(manager, paths) {
   if (!usesWorkflowReferenceStates(manager) || !length(paths$time_dir) || !length(paths$protein_qc_dir)) return(NULL)
+  # DIA with limpa draws its filter figure under another name, which the copy does not take.
+  if (identical(manager$workflow_type, "DIA_LIMPA")) return(NULL)
   name <- protCorrelationFigureName()
   here <- file.path(paths$time_dir, name)
   absent <- file.path(paths$time_dir, "figure-of-the-current-table-not-found", name)

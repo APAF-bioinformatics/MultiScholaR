@@ -1251,6 +1251,13 @@ omicNormGuardTexts <- function() {
         summary_da_files_offered = paste("The results folder %s holds differential analysis files that no differential",
             "analysis of this session made (%s): they are from an earlier session, an opened session file, or a contrast the",
             "last analysis did not produce. The dialog lists them and can move them into a folder of their own in this project."),
+        summary_da_file_unmade = paste("The results folder %s holds a differential analysis file that no differential",
+            "analysis of this session made (%s): it is from an earlier session, an opened session file, or a contrast the last",
+            "analysis did not produce. Run the differential analysis, remove this file if it does not make it again, then press",
+            "'Save Workflow Arguments' before copying or generating the report."),
+        summary_da_file_offered = paste("The results folder %s holds a differential analysis file that no differential",
+            "analysis of this session made (%s): it is from an earlier session, an opened session file, or a contrast the last",
+            "analysis did not produce. The dialog lists it and can move it into a folder of its own in this project."),
         # KIT-243 (VAL-212 (2); part D): the Summary's refusals of a Save that does not describe the current analysis, and of
         # a differential analysis whose files were not all written (drafts for the owner's wording pass, VAL-41).
         summary_save_stale = paste("The saved workflow parameters do not describe the current analysis: a step, the",

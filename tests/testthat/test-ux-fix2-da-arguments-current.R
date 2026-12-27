@@ -53,3 +53,36 @@ test_that("every comparison of the last analysis is named, and the parameters of
   # without a recorded analysis the sections are printed as they are
   expect_identical(studyParameterAnalysedValues(sections, NULL), sections)
 })
+
+# The thresholds of the analysis settings are those analysed; with no analysis they are not stated.
+uxaDeLines <- function(record, envir = parent.frame()) {
+  fixture <- protNormCoreOwner(envir)
+  fixture$workflow$config_list <- list(deAnalysisParameters = list(formula_string = "~ 0 + group", treat_lfc_cutoff = 0,
+    de_q_val_thresh = 0.05, da_significance_method = "bh"))
+  testthat::local_mocked_bindings(buildWorkflowAnalysisRecord = function(...) record, .package = "MultiScholaR", .env = envir)
+  folder <- withr::local_tempdir(.local_envir = envir)
+  path <- protNormCoreQuiet(withDIAStateScope(fixture$manager, function() {
+    utils::capture.output(written <- createWorkflowArgsFromConfig("aside", source_dir_path = folder,
+      workflow_data = fixture$workflow, omic_type = "proteomics"))
+    written
+  }))
+  grep("de_q_val_thresh|treat_lfc_cutoff|da_significance_method", readLines(path), value = TRUE)
+}
+
+test_that("study_parameters.txt states the thresholds analysed", {
+  skip_if_not(workflowOwnerCapable())
+  lines <- uxaDeLines(list(analyses = list(differential_abundance = list(parameters = list(
+    list(name = "qvalue", value = encodeWorkflowRecordValue(0.01)),
+    list(name = "lfc", value = encodeWorkflowRecordValue(0.5)),
+    list(name = "significance_method", value = encodeWorkflowRecordValue("storey"))),
+    contrasts = list(list(contrasts = "groupB - groupA", full_format = "groupB-groupA"))))))
+  expect_length(lines, 3L)
+  expect_match(lines[grep("de_q_val_thresh", lines)], "0.01", fixed = TRUE)
+  expect_match(lines[grep("treat_lfc_cutoff", lines)], "0.5", fixed = TRUE)
+  expect_match(lines[grep("da_significance_method", lines)], "storey", fixed = TRUE)
+})
+
+test_that("study_parameters.txt states no threshold where nothing was analysed", {
+  skip_if_not(workflowOwnerCapable())
+  expect_length(uxaDeLines(list(analyses = list())), 0L)
+})

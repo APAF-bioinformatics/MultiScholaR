@@ -1485,6 +1485,21 @@ test_that("older results files: a list that fails part-way leaves no folder behi
         info <- paste(seen$notes, collapse = " | ")
         expect_true(all(file.exists(left$files)), info = info)
         expect_length(uxAsideFolders(left$source_dir), 0L)
+        # no file was held open by a program, so none is asked to be closed
+        expect_no_match(info, "Close any program", fixed = TRUE)
+        expect_match(info, "Press 'Copy to Publication Directory' again.", fixed = TRUE)
+    })
+})
+
+test_that("older results files: Cancel says to press the button again", {
+    skip_if_not(workflowOwnerCapable())
+    root <- withr::local_tempdir()
+    uxAsideTab("lipidomics", root, function(session, left, calls, seen) {
+        session$setInputs(copy_to_publication = 1L)
+        session$setInputs(set_aside_cancel = 1L)
+        expect_match(session$getOutput("copy_status"), "Nothing was moved. Press 'Copy to Publication Directory' again.",
+            fixed = TRUE)
+        expect_true(all(file.exists(left$files)))
     })
 })
 
@@ -1497,5 +1512,6 @@ test_that("older results files: one file is offered in the singular, and no noti
         shown <- paste(seen$modals, collapse = "")
         expect_match(shown, "Move this file and copy", fixed = TRUE)
         expect_no_match(paste(seen$notes, collapse = " | "), "remove any of these files", fixed = TRUE)
+        expect_match(paste(seen$notes, collapse = " | "), "holds a differential analysis file that", fixed = TRUE)
     })
 })

@@ -405,6 +405,31 @@ studyParameterAnalysedValues <- function(sections, analysis_record) {
     sections
 }
 
+#' `deAnalysisParameters` with the q-value threshold, fold-change cutoff and significance method analysed; without a
+#' recorded differential analysis those lines are left out.
+#' @param sections Argument or configuration sections.
+#' @param analysis_record The analysis record or NULL.
+#' @param omic_type The omic, or NULL.
+#' @return The sections.
+#' @noRd
+studyParameterDeValues <- function(sections, analysis_record, omic_type = NULL) {
+    section <- sections$deAnalysisParameters
+    if (is.null(section)) return(sections)
+    analysis <- analysis_record$analyses$differential_abundance
+    value <- function(name) {
+        entry <- Find(function(parameter) identical(parameter$name, name), analysis$parameters)
+        if (!is.null(entry)) decodeWorkflowRecordValue(entry$value)
+    }
+    method <- value("significance_method")
+    # A proteomics, lipidomics or metabolomics analysis records its method only where it is not the earlier rule's.
+    if (is.null(method) && !is.null(analysis) && !identical(omic_type, "transcriptomics")) method <- "storey"
+    used <- list(de_q_val_thresh = value("qvalue"), da_q_val_thresh = value("qvalue"), treat_lfc_cutoff = value("lfc"),
+        lfc_cutoff = NULL, da_significance_method = method)
+    for (field in intersect(names(section), names(used))) section[[field]] <- used[[field]]
+    sections$deAnalysisParameters <- section
+    sections
+}
+
 #' The DIA-NN quantity analysed, as one line of study_parameters.txt (DIA routes only; the quantity differs by route).
 #' @param workflow_type The route's workflow type.
 #' @return A character vector: the line, or none.

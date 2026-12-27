@@ -261,6 +261,15 @@ runOmicSummaryServer <- function(input, output, session, projectDirs, omicType, 
         omicSummaryReportPress(input, output, session, values, projectDirs, omicType, workflowData, config)
     })
 
+    shiny::observeEvent(input$set_aside_cancel, {
+        pending <- copied$unmade
+        copied$unmade <- NULL
+        shiny::removeModal()
+        shiny::req(pending)
+        omicSummaryShowCopyStatus(output, values, paste(c(copied$status, paste0("Nothing was moved. Press '",
+            omicSummaryPressName(pending$action), "' again.")), collapse = "\n"))
+    })
+
     # The button of the older-files dialog: the listed files are moved, then the refused press is made again.
     shiny::observeEvent(input$set_aside_unmade, {
         if (workflowPressRefused(session)) return(invisible(NULL))
@@ -406,13 +415,17 @@ omicSummaryOfferSetAside <- function(session, copied, files, action) {
             if (identical(action, "report")) "makes the report" else "copies your results")),
         shiny::tags$pre(style = "max-height: 300px; overflow: auto; white-space: pre-wrap;",
             paste(files, collapse = "\n")),
-        footer = shiny::tagList(shiny::modalButton("Cancel"), shiny::actionButton(session$ns("set_aside_unmade"),
+        footer = shiny::tagList(shiny::actionButton(session$ns("set_aside_cancel"), "Cancel"), shiny::actionButton(session$ns("set_aside_unmade"),
             paste("Move", if (length(files) == 1L) "this file" else "these files",
                 if (identical(action, "report")) "and make the report" else "and copy"),
             class = "btn-primary")),
         size = "l"))
     invisible(NULL)
 }
+
+#' The button a press of which is made again, by its action.
+#' @noRd
+omicSummaryPressName <- function(action) if (identical(action, "report")) "Generate Report" else "Copy to Publication Directory"
 
 #' Move the older files and say what happened (DRAFT wording).
 #' @return TRUE when the refused press can be made again.
@@ -427,9 +440,10 @@ omicSummarySetAside <- function(files, paths, omicType, workflowData, action = "
         } else {
             "No file was moved (any already moved was put back). "
         }
-        text <- paste0(said, "Reason: ", cli::ansi_strip(conditionMessage(moved)), ". Close any program that has it open, ",
-            "then press '", if (identical(action, "report")) "Generate Report" else "Copy to Publication Directory",
-            "' again.")
+        press <- paste0("press '", omicSummaryPressName(action), "' again.")
+        text <- paste0(said, "Reason: ", cli::ansi_strip(conditionMessage(moved)), ". ",
+            if (inherits(moved, "workflow_set_aside_file")) paste("Close any program that has it open, then", press) else
+                paste0("P", substring(press, 2L)))
         logger::log_error(logger::skip_formatter(text))
         omicSummaryNotify(text, "error", NULL)
         return(FALSE)
@@ -442,7 +456,7 @@ omicSummarySetAside <- function(files, paths, omicType, workflowData, action = "
         # The session file written before the move still holds the files, and loading it would bring them back.
         if (identical(omicType, "proteomics") &&
             isFALSE(protSummaryEnsureSessionFile(workflowData, paths$source_dir, renew = TRUE))) {
-            omicSummaryNotify(paste("The session file could not be made again and still holds the moved files. Press",
+            omicSummaryNotify(paste("The session file could not be made again and may still hold the moved files. Press",
                 "'Export Filtered Data Session' on the Normalization tab."), "warning", NULL)
         }
     }

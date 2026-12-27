@@ -173,7 +173,10 @@ assertWorkflowSummaryDaCurrent <- function(workflowData, omicType, paths, files 
         if (length(unmade)) {
             offered <- identical(workflowDaResultStatus(manager), "current")
             # where the dialog offers the move, the notice does not ask for the files to be removed by hand
-            if (offered) texts$summary_da_files_unmade <- texts$summary_da_files_offered
+            if (offered) {
+                texts$summary_da_files_unmade <- texts$summary_da_files_offered
+                texts$summary_da_file_unmade <- texts$summary_da_file_offered
+            }
             rlang::abort(workflowDaUnmadeText(unmade, texts),
                 class = c("workflow_summary_da_files_unmade", "workflow_summary_da_stale"),
                 unmade = if (offered) unmade)
@@ -390,7 +393,7 @@ workflowDaUnmadeText <- function(files, texts) {
     shown <- substring(files, nchar(folder) + 2L)
     listed <- paste(utils::head(shown, 3L), collapse = ", ")
     if (length(shown) > 3L) listed <- sprintf("%s and %d more", listed, length(shown) - 3L)
-    sprintf(texts$summary_da_files_unmade, folder, listed)
+    sprintf(if (length(shown) == 1L) texts$summary_da_file_unmade else texts$summary_da_files_unmade, folder, listed)
 }
 
 #' Whether the analysis record (and its bundle) is written for this bus: always with a bus, or only for the group's

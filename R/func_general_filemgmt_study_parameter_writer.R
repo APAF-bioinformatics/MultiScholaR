@@ -149,6 +149,12 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     # And the comparisons and thresholds are those of the analysis record: the object's arguments hold those of the
     # first analysis run on the table.
     if (identical(omic_type, "proteomics")) s4_params <- studyParameterAnalysedValues(s4_params, analysis_record)
+    # The same for the thresholds of the differential analysis settings, for every omic: the configuration holds the
+    # shipped ones.
+    if (inherits(manager, "DIAStateAdapter") && usesDIAReferenceStates(manager)) {
+        s4_params <- studyParameterDeValues(s4_params, analysis_record, omic_type)
+        config_list <- studyParameterDeValues(config_list, analysis_record, omic_type)
+    }
 
     # Extract RUV optimization results from workflow_data if available
     ruv_optimization_result <- NULL
