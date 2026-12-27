@@ -1,0 +1,28 @@
+{
+  "requested_by": "Reports: options after a session load and a new import",
+  "label": "uxfix147-session-defaults-lfq",
+  "package_commit": "891d5b0a082a07e485da15037a9e92677225d118",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-e2e-ux-fix2-session-newdata-lfq.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [
+    "chromote",
+    "lobstr",
+    "ruv",
+    "shinytest2",
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_E2E_RUV_PANEL": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
