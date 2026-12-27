@@ -1,0 +1,19 @@
+{
+  "requested_by": "Audit of copy-aside, eedc4fee2; synthetic data",
+  "label": "aucj-a-reopen-dia",
+  "package_commit": "ca6b34a40fcd6d698eecd26be43c43044037b691",
+  "tests": [
+    "test-zza-reopen-dia.R"
+  ],
+  "shards": 1,
+  "base_commit": "none",
+  "file_timeout_minutes": 120,
+  "env": {
+    "ZZ5_CHOOSER": "1"
+  },
+  "extra_packages": [
+    "shinytest2",
+    "chromote"
+  ],
+  "check": false
+}
