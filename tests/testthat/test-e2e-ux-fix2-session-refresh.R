@@ -103,6 +103,12 @@ library(testthat)
       }
       e2e_wait_for_step_status(first, "proteomics", "normalization", "complete", timeout = 900000L)
       run_da(first)
+      if (!analyse) {
+        # a first copy brings the session file up to the analysis: only the comparisons change after it
+        e2e_switch_workflow_tab(first, "proteomics", "session_summary")
+        e2e_click_summary_action(first, "proteomics", "copy_publication")
+        e2e_wait_for_idle(first, timeout = 600000L)
+      }
 
       e2e_switch_workflow_tab(first, "proteomics", "design_matrix")
       e2e_set_input_and_idle(first, design_id("main_tabs"), "Contrasts", timeout = 180000L)
