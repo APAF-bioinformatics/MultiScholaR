@@ -217,6 +217,8 @@ propertyRun <- function(omic, actions) {
 
 # Every sequence of up to `depth` actions, depth first: each branch starts from the head its prefix left.
 propertyTree <- function(project, model, alphabet, depth, done, seen) {
+    # The model is read before the first action changes the head.
+    force(model)
     for (action in alphabet) {
         saved <- project$owner$.context$snapshot
         start <- if (!is.null(project$data)) shiny::isolate(project$data$post_filter_obj)
