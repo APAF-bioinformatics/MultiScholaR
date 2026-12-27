@@ -234,8 +234,11 @@ protNormRuvFailed <- function(workflowData) {
 #' @noRd
 settleProtNormRuvRequest <- function(workflowData, requested) {
   head <- tryCatch(workflowData$state_manager$current_state, error = function(e) NULL)
-  if (isTRUE(head %in% c("ruv_covariates", "ruv_corrected"))) clearProtNormRuvCovariatesFailed(workflowData)
-  else if (isTRUE(requested)) markProtNormRuvCovariatesFailed(workflowData)
+  if (isTRUE(head %in% c("ruv_covariates", "ruv_corrected"))) {
+    clearProtNormRuvCovariatesFailed(workflowData)
+    # The correlation filter left the mark to do while RUV-III was owed; a result that stands has paid it.
+    if (isTRUE(requested)) markProtNormStepDone(workflowData)
+  } else if (isTRUE(requested)) markProtNormRuvCovariatesFailed(workflowData)
   invisible(NULL)
 }
 
@@ -631,7 +634,9 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
   stopped <- function(e) {
     settleProtNormRuvRequest(workflowData, TRUE)
     failed(e)
-    settleNormFailedSteps(workflowData, at_press)
+    # A failure after the covariates were saved moves the table: the finished later steps follow it. The normalisation
+    # itself is done, so its mark stays and no notice asks for it again.
+    if (!identical(normTableInUse(manager), at_press$table)) settleNormReplacedSteps(workflowData, at_press$status, "proteomics")
   }
   figures <- function() runner$run(list(protNormFiguresAction(held$result$value$adjusted,
     omicNormPlotAestheticsGetter(settings)(), deliver = publish)),
