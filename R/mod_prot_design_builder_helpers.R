@@ -244,8 +244,11 @@ runProtDesignBuilderObserverShell <- function(
     if (is.null(kept)) return(FALSE)
     on.exit(kept$drop(), add = TRUE)
     # the earlier files could not be put back: this replaces the save-failure text
+    # a failed save leaves the project's files as they were: so does the record that they are behind the session
+    behind <- isTRUE(shiny::isolate(workflowData$state_manager)$.context$design_files_behind)
     putBack <- function() {
       back <- kept$restore()
+      noteProtDesignFilesBehind(workflowData, behind || !isTRUE(back))
       if (!isTRUE(back)) shiny::showNotification(omicsDesignFilesMismatchText(attr(back, "folder")),
         id = "design_save_failed", type = "error", duration = NULL)
     }
