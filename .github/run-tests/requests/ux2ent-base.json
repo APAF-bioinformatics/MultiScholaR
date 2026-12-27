@@ -1,0 +1,26 @@
+{
+  "requested_by": "ux fix2 session entries: the unit files that failed, on the branch start; synthetic data",
+  "label": "ux2ent-base",
+  "package_commit": "6fc0fdc2359580d73268e4b343ab9435bfbe7b94",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-design-module.R",
+    "test-omics-module-globals.R",
+    "test-ux-fix2-session-audit.R",
+    "test-ux-normrefuse-press-refused.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
