@@ -735,20 +735,22 @@ commitDIADaArguments <- function(manager, settings, workflow, contrasts, protein
     state_record <- readDIAStateMetadata(manager)
     checkpoint <- state_record$data
     da_parameters <- workflow$da_ui_params
-    recorded <- checkpoint$slots$args$daAnalysisUI
-    if (identical(recorded[setdiff(names(recorded), "timestamp")],
-        da_parameters[setdiff(names(da_parameters), c("timestamp", "treat_enabled"))])) return(NULL)
-    first <- data.frame(contrasts = contrasts$full_format[[1L]], stringsAsFactors = FALSE)
-    defaults <- list(contrasts_tbl = first, formula_string = settings$formula_string,
+    # study_parameters.txt prints these arguments, so they are those of this run: every comparison analysed and the
+    # thresholds used, also where an earlier analysis recorded them.
+    defaults <- list(contrasts_tbl = data.frame(contrasts = as.character(contrasts$full_format), stringsAsFactors = FALSE),
+        formula_string = settings$formula_string,
         da_q_val_thresh = settings$da_q_val_thresh, treat_lfc_cutoff = settings$treat_lfc_cutoff,
         eBayes_trend = TRUE, eBayes_robust = TRUE, args_group_pattern = "(\\d+)",
         args_row_id = protein_id_column, qvalue_column = daSignificanceColumn(settings$da_significance_method),
         raw_pvalue_column = "raw_pvalue")
-    if (is.null(checkpoint$slots$args$differentialAbundanceAnalysis))
-        checkpoint$slots$args$differentialAbundanceAnalysis <- defaults
+    recorded <- checkpoint$slots$args$daAnalysisUI
+    if (identical(recorded[setdiff(names(recorded), "timestamp")],
+        da_parameters[setdiff(names(da_parameters), c("timestamp", "treat_enabled"))]) &&
+        identical(as.character(checkpoint$slots$args$differentialAbundanceAnalysis$contrasts_tbl$contrasts),
+            defaults$contrasts_tbl$contrasts)) return(NULL)
+    checkpoint$slots$args$differentialAbundanceAnalysis <- defaults
     checkpoint$slots$args$daAnalysisUI <- da_parameters[setdiff(names(da_parameters), "treat_enabled")]
-    if (nrow(contrasts) > 1L && is.null(checkpoint$slots$args$differentialAbundanceAnalysisHelper))
-        checkpoint$slots$args$differentialAbundanceAnalysisHelper <- defaults
+    checkpoint$slots$args$differentialAbundanceAnalysisHelper <- if (nrow(contrasts) > 1L) defaults
     commitDIAReferenceState(manager, manager$current_state, checkpoint,
         state_record$config, state_record$description)
     getDIAStateReference(manager)

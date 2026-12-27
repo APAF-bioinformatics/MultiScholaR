@@ -1,6 +1,7 @@
 # MultiScholaR NEWS
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
+* Proteomics: after the comparisons were changed and analysed again, study_parameters.txt still gave the fingerprint of the comparisons of the first analysis (also for a changed q-value or fold-change cutoff, and only the first of several comparisons). It now describes the last analysis run.
 * DRAFT WORDING FOR THE OWNER. Session Summary, every omic: when Copy to Publication Directory or Generate Report refuses older results files (for example from comparisons changed since), a dialog now lists them and offers one button that moves exactly those files into a set_aside_before_copy_ folder in the project's scripts folder, then copies or makes the report. Nothing is deleted.
 
  * Design page: "Set sample type" pressed with no sample picked now says to pick samples first.
