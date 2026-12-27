@@ -1,9 +1,9 @@
 library(testthat)
 
 # In the running app: a project with a saved design (one sample renamed, one removed) is closed, opened again and its
-# filtered session loaded from the analysis page. The Design page then lists the saved design; saving proteomics' unchanged
-# design marks nothing as out of date; where the data are not in the session, Save Design says what to do and keeps saying
-# it. Lines starting `UXP` are what the run found.
+# filtered session loaded from the analysis page. The Design page then lists the saved design; saving it unchanged marks
+# nothing as out of date. In lipidomics and metabolomics the loaded session holds its data, so a reset works too: what the
+# user has after it is checked below. Lines starting `UXP` are what the run found.
 
 .uxp_id <- function(app, input) e2e_input_id(app$omic, "design", paste0("builder-", input))
 .uxp_set <- function(app, input, value) e2e_set_input_and_idle(app$driver, .uxp_id(app, input), value, timeout = 90000L)
@@ -199,7 +199,7 @@ library(testthat)
     .uxp_click(second, "save_results")
     Sys.sleep(12)
     e2e_wait_for_idle(second$driver, timeout = 180000L)
-    refusal <- if (prot) "nothing changed" else "Import the data on the Setup & Import tab first"
+    refusal <- "nothing changed"
     note <- e2e_read_until(function() gsub("[[:space:]]+", " ", second$driver$get_js("window.uxpSaid.join(' | ')")),
       refusal)
     cat("UXP", second$label, "from Save Design on the page said:", substr(note, 1L, 500L), "\n")
@@ -209,38 +209,111 @@ library(testthat)
     changed <- union(names(before), names(after))
     changed <- changed[!vapply(changed, function(file) identical(unname(before[file]), unname(after[file])), NA)]
     cat("UXP", second$label, "files changed:", paste(changed, collapse = ", "), "\n")
-    if (prot) {
-      expect_match(note, "nothing changed", fixed = TRUE)
-      expect_length(changed, 0L)
-    } else {
-      # a reset that needs the data is refused and the page goes on
-      .uxp_set(second, "reset_scope", "all")
-      .uxp_click(second, "reset_changes")
-      e2e_wait_for_input_id(second$driver, .uxp_id(second, "confirm_reset"), timeout = 60000L)
-      .uxp_click(second, "confirm_reset")
-      e2e_wait_for_idle(second$driver, timeout = 120000L)
-      expect_match(e2e_read_until(function() .uxp_said(second), "Nothing was reset"), "Nothing was reset", fixed = TRUE)
-      expect_identical(.uxp_page(second, "after the refused reset")$table, shown$table)
-      # the refusal is still on the page after 12 s
-      expect_match(.uxp_said(second), "Import the data on the Setup & Import tab first", fixed = TRUE)
-      expect_match(note, "Import the data on the Setup & Import tab first", fixed = TRUE)
-      expect_length(changed, 0L)
-      # the same data imported again and saved: every sample keeps the group it was given, by its imported name
-      .uxp_tab(second, "import")
-      e2e_upload_lane_inputs(second$driver, lane)
-      e2e_click_process_import(second$driver, omic)
-      e2e_wait_for_step_status(second$driver, omic, "setup_import", "complete", timeout = 180000L)
-      again <- .uxp_page(second, "after the data are imported again")
-      .uxp_click(second, "save_results")
-      e2e_wait_for_idle(second$driver, timeout = 180000L)
-      Sys.sleep(5)
-      saved_design <- utils::read.delim(file.path(second$source_dir, "design_matrix.tab"))
-      given <- e2e_read_lane_design(lane)
-      got <- stats::setNames(saved_design$group, saved_design$Run)
-      cat("UXP", second$label, "saved after the new import:", paste(names(got), got, sep = "=", collapse = " "), "\n")
-      expect_identical(got[order(names(got))], stats::setNames(given$group, given$sample)[order(given$sample)])
-    }
+    expect_match(note, "Design saved; nothing changed.", fixed = TRUE)
+    expect_length(changed, 0L)
+    if (!prot) .uxp_reset_after_load(second, lane, shown)
   })
+}
+
+# Every file of the project, so that "nothing is written" covers the results too.
+.uxp_all_files <- function(dir) {
+  files <- list.files(dir, recursive = TRUE, all.files = TRUE)
+  files <- files[!grepl("[.]log$|(^|/)logs?/", files)]
+  stats::setNames(unname(tools::md5sum(file.path(dir, files))), files)
+}
+
+.uxp_changed <- function(before, after) {
+  files <- union(names(before), names(after))
+  files[!vapply(files, function(file) identical(unname(before[file]), unname(after[file])), NA)]
+}
+
+.uxp_steps <- function(app) {
+  steps <- e2e_state_digest(app$driver)$step_status_per_omic[[app$omic]]
+  paste(names(steps), unlist(steps), sep = "=", collapse = " ")
+}
+
+# An analysis run from the loaded session, then "Reset" of everything on the Design page, then Save.
+.uxp_reset_after_load <- function(app, lane, shown) {
+  project <- dirname(dirname(app$source_dir))
+  analysis <- function() {
+    .uxp_tab(app, "de")
+    Sys.sleep(3)
+    gsub("[[:space:]]+", " ", app$driver$get_js(
+      "Array.from(document.querySelectorAll('.tab-pane.active')).map(function(e){return e.innerText;}).join(' ')"))
+  }
+  status <- function() .uxp_text(app, e2e_input_id(app$omic, "da", "da_status"))
+  .uxp_tab(app, "de")
+  e2e_click_da_run(app$driver, app$omic, timeout = 120000L)
+  e2e_wait_for_idle(app$driver, timeout = 300000L)
+  Sys.sleep(10)
+  e2e_wait_for_idle(app$driver, timeout = 300000L)
+  ran <- analysis()
+  said <- status()
+  cat("UXR", app$label, "analysis status:", substr(said, 1L, 400L), "\n")
+  cat("UXR", app$label, "steps after the analysis:", .uxp_steps(app), "\n")
+
+  .uxp_design_tab(app)
+  files <- .uxp_all_files(project)
+  .uxp_watch(app)
+  .uxp_set(app, "reset_scope", "all")
+  .uxp_click(app, "reset_changes")
+  e2e_wait_for_input_id(app$driver, .uxp_id(app, "confirm_reset"), timeout = 60000L)
+  .uxp_click(app, "confirm_reset")
+  e2e_wait_for_idle(app$driver, timeout = 120000L)
+  done <- "Reset completed: back to the imported sample list."
+  expect_match(e2e_read_until(function() .uxp_watched(app), done), done, fixed = TRUE)
+  reset <- .uxp_page(app, "after the reset")
+  # every run is listed, none with a group, and no comparison
+  for (sample in e2e_read_lane_design(lane)$sample) expect_match(reset$table, paste0(" ", sample, " "), fixed = TRUE)
+  expect_false(grepl(" KO | WT |uxp_renamed", reset$table))
+  expect_false(grepl("KO_vs_WT", reset$comparisons, fixed = TRUE))
+  wrote <- .uxp_changed(files, .uxp_all_files(project))
+  cat("UXR", app$label, "files changed by the reset:", paste(wrote, collapse = ", "), "\n")
+  expect_length(wrote, 0L)
+  # the analysis page is as it was: the saved design is still the one in use
+  expect_identical(status(), said)
+  expect_identical(analysis(), ran)
+
+  # Save with no groups assigned is refused and nothing is set back
+  .uxp_design_tab(app)
+  steps <- .uxp_steps(app)
+  files <- .uxp_all_files(project)
+  .uxp_watch(app)
+  .uxp_click(app, "save_results")
+  e2e_wait_for_idle(app$driver, timeout = 180000L)
+  refused <- e2e_read_until(function() .uxp_watched(app), "group")
+  cat("UXR", app$label, "Save after the reset said:", substr(gsub("[[:space:]]+", " ", refused), 1L, 500L), "\n")
+  wrote <- .uxp_changed(files, .uxp_all_files(project))
+  cat("UXR", app$label, "files changed by that Save:", paste(wrote, collapse = ", "), "\n")
+  expect_length(wrote, 0L)
+  expect_identical(.uxp_steps(app), steps)
+  expect_identical(status(), said)
+
+  # the same data imported again and saved: every sample keeps the group it was given, by its imported name
+  .uxp_tab(app, "import")
+  e2e_upload_lane_inputs(app$driver, lane)
+  e2e_click_process_import(app$driver, app$omic)
+  e2e_wait_for_step_status(app$driver, app$omic, "setup_import", "complete", timeout = 180000L)
+  again <- .uxp_page(app, "after the data are imported again")
+  cat("UXR", app$label, "steps after the new import:", .uxp_steps(app), "\n")
+  .uxp_watch(app)
+  .uxp_click(app, "save_results")
+  e2e_wait_for_idle(app$driver, timeout = 180000L)
+  Sys.sleep(5)
+  asked <- app$driver$get_js("Array.from(document.querySelectorAll('.modal-body')).map(function(e){return e.innerText;}).join(' ')")
+  cat("UXR", app$label, "Save after the new import asked:", gsub("[[:space:]]+", " ", asked), "\n")
+  try(e2e_click_input_id(app$driver, e2e_input_id(app$omic, "design", "confirm_design_resave"), timeout = 5000L),
+    silent = TRUE)
+  e2e_wait_for_idle(app$driver, timeout = 240000L)
+  Sys.sleep(5)
+  cat("UXR", app$label, "that Save said:", substr(gsub("[[:space:]]+", " ", .uxp_watched(app)), 1L, 700L), "\n")
+  cat("UXR", app$label, "steps after that Save:", .uxp_steps(app), "\n")
+  cat("UXR", app$label, "analysis page after that Save:", substr(analysis(), 1L, 700L), "\n")
+  saved_design <- utils::read.delim(file.path(app$source_dir, "design_matrix.tab"))
+  given <- e2e_read_lane_design(lane)
+  got <- stats::setNames(saved_design$group, saved_design$Run)
+  cat("UXR", app$label, "saved after the new import:", paste(names(got), got, sep = "=", collapse = " "), "\n")
+  expect_identical(got[order(names(got))], stats::setNames(given$group, given$sample)[order(given$sample)])
 }
 
 # Saved and normalised (that exports the session) without renames; then the names of one sample of each group are
