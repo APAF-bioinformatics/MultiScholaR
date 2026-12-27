@@ -10,10 +10,10 @@ zqExtra <- function(fam, tag) { a <- zoSet(fam, tag); zoFirst(a); with(a, {
 }); expect_true(TRUE) }
 # the settings file before, after two analyses and in a reopened project; every omic
 zqWide <- function(fam, tag) { a <- zoSet(fam, tag); with(a, {
-  d <- start("ZALABbefore"); zpExported(fam)(d, fam$seed, p); Sys.sleep(20); idle(d); say("\nZR ", tag, ": first {", paste(strings(), collapse = ", "), "}"); de <- function(tag) { x <- doc(); i <- grep("deAnalysisParameters", x); for (k in i) say("   SECTION ", tag, ": ", paste(x[k:min(length(x), k + 11)], collapse = " // ")); say("   FOUND ", tag, ": ", paste(grep("q_val_thresh|treat_lfc|lfc_cutoff|significance", x, value = TRUE), collapse = " // ")) }
+  d <- start("ZALABbefore"); zpExported(fam)(d, fam$seed, p); Sys.sleep(20); idle(d); say("\nZR ", tag, ": first {", paste(strings(), collapse = ", "), "}"); de <- function(tag) { x <- doc(); i <- grep("deAnalysisParameters", x); for (k in i) say("   SECTION ", tag, ": ", paste(x[k:min(length(x), k + 11)], collapse = " // ")); say("   FOUND ", tag, ": ", paste(grep("q_val_thresh|qvalue|treat_lfc|lfc|significance|formula", x, value = TRUE), collapse = " // ")) }
   part("0", { saved(d, "0. before any analysis", FALSE); de("0. before any analysis") })
-  part("1", { go(d, "da"); set(d, 0.01, 0.5, "storey"); ran(d, "1. Run"); saved(d, "1.", FALSE); de("1. 0.01, 0.5, Storey") })
-  part("2", { go(d, "da"); set(d, 0.2, 0.1, "bh"); ran(d, "2. Run"); saved(d, "2.", FALSE); de("2. 0.2, 0.1, BH"); l <- act(d, "copy"); if (length(l$files)) press(d); act(d, "report", 60); w <- report(); say("   REPORT says: ", paste(substr(grep("q-value|adjusted p|fold|Storey|Benjamini", w, value = TRUE), 1, 300), collapse = " || ")) })
+  part("1", { go(d, "da"); set(d, 0.01, 0.5, if (omic != "transcriptomics") "storey"); ran(d, "1. Run"); saved(d, "1.", FALSE); de("1. 0.01, 0.5, Storey") })
+  part("2", { go(d, "da"); set(d, 0.2, 0.1, if (omic != "transcriptomics") "bh"); ran(d, "2. Run"); saved(d, "2.", FALSE); de("2. 0.2, 0.1, BH"); l <- act(d, "copy"); if (length(l$files)) press(d); act(d, "report", 60); w <- report(); say("   REPORT says: ", paste(substr(grep("q-value|adjusted p|fold|Storey|Benjamini", w, value = TRUE), 1, 300), collapse = " || ")) })
   part("3", { d <- start("ZALABbefore", TRUE); load(d, "3. reopened"); saved(d, "3.", FALSE); de("3. reopened") })
 }); expect_true(TRUE) }
 # Cancel in the older-files dialog, from Copy and from the report; one file; a move that is not possible
