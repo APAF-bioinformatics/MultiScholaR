@@ -239,6 +239,7 @@ wide_data <- function() {
       table <- data.frame(LipidName = name, LipidClass = class, FattyAcid = "16:0/18:1", IonType = "[M+H]+", BaseRt = round(5 + seq_len(n) / 20, 2), CalcMz = round(700 + seq_len(n) * 1.1, 3), Grade = "A", check.names = FALSE)
       table[runs] <- as.data.frame(round(2^log))
       if (omic == "metabolomics") table <- data.frame(Feature.Name = name, m.z = table$CalcMz, Retention.Time = table$BaseRt, Adduct = "[M+H]+", table[runs], check.names = FALSE)
+      if (grepl("-dups", argument)) { copy <- table[c(3, 9, 15), ]; copy[runs] <- round(copy[runs] * 0.8); table <- rbind(table, copy) } # three names twice
       utils::write.table(table, file.path(folder, if (assay == 1L) lane$seed_file else lane$assay2_file), sep = "\t", quote = FALSE, row.names = FALSE)
       wide_list <<- c(wide_list, name[seq(12, 60, by = 2)])
     }
@@ -251,6 +252,7 @@ wide_data <- function() {
   }
   old_qc <- stages$qc
   if (grepl("-filter", argument)) stages$qc <<- function(x) { qc_tab(x, "", "Intensity Filter"); press(x, id("qc", "intensity-apply_filter"), "Intensity Filter", 300); old_qc(x) }
+  if (grepl("-dups", argument)) stages$qc <<- function(x) invisible(NULL)
   old_design <- stages$design
   stages$design <<- function(x) {
     go(x, design_tab); set(x, id("design", "ruv_control_list"), paste(wide_list, collapse = "\n"))
