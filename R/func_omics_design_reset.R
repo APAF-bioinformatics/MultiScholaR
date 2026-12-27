@@ -171,8 +171,9 @@ signalOmicsDesignRestored <- function(signal, workflowData, formula = NULL) {
   invisible(NULL)
 }
 
-#' Fill the builder from a loaded session's saved design: the same as "Undo changes since the last save", and only when
-#' the page holds no entries of its own. Without imported data the saved design is listed as it is.
+#' Fill the builder from a loaded session's saved design: the same as "Undo changes since the last save". Entries made on
+#' the imported data the page still reads are kept. Where those data are gone (the load replaced the analysis) or were
+#' never there, the entries are the replaced analysis's and the session's saved design is listed instead, as it is.
 #' @param loaded The signal's value.
 #' @param imported The adapter's imported state, a function of no arguments.
 #' @param updateFormula Function setting the formula box.
@@ -183,7 +184,7 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
   entered <- (is.data.frame(design) && any(!is.na(design$group) & design$group != "")) || length(state$factors()) ||
     NROW(state$contrasts()) || length(state$removed_samples()) || length(state$renames())
   saved <- state$saved_design()
-  if (entered || is.null(saved)) return(invisible(FALSE))
+  if (is.null(saved)) return(invisible(FALSE))
   # A column the save works out again; the page does not show it.
   saved$design_matrix$tech_rep_group <- NULL
   # Data imported before the session was loaded were replaced by it and can no longer be read: the page holds none.
@@ -193,6 +194,7 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
     NULL
   })
   if (!is.null(held)) {
+    if (entered) return(invisible(FALSE))
     refused <- resetOmicsDesignBuilder("last_save", imported, saved, state, adapter, updateFormula)
     if (is.character(refused)) {
       notify(sub("The last save was not restored:", "The saved design was not filled in:", refused, fixed = TRUE),
@@ -205,6 +207,10 @@ restoreOmicsDesignFromSession <- function(loaded, imported, state, adapter, upda
   state$groups(shown$groups)
   state$factors(shown$factors)
   state$contrasts(shown$contrasts)
+  # What was left out, renamed or could be undone belongs to the replaced analysis.
+  if (is.function(state$removed_samples)) state$removed_samples(character(0))
+  if (is.function(state$renames)) state$renames(character(0))
+  if (is.function(state$snapshots)) state$snapshots(list())
   formula <- loaded$formula %||% saved$config_list[["deAnalysisParameters"]][["formula_string"]]
   if (length(formula) == 1L && nzchar(formula)) updateFormula(formula)
   invisible(TRUE)
