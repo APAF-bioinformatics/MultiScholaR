@@ -36,6 +36,13 @@ test_that("a number written as NaN, N/A, a dash or nothing is a missing number",
   expect_match(missingNumberRefused(missingNumberDesign(c(NaN, NaN, 3, 4, 1:4))), "Runs s1, s2 have no replicate number")
 })
 
+test_that("the peptide replicate filter names the runs that have no number", {
+  design <- data.frame(Run = c("s1", "s2", "pool1"), replicates = c(1L, 2L, NA))
+  expect_error(MultiScholaR:::.validatePeptideRunDesign(data.frame(Run = design$Run), design, "Run", "Run", "replicates",
+    "filter"), paste("filter: design replicate-group identity is missing for runs pool1. Give each a replicate number",
+    "on the Design page, save the design, and run Quality Control again."), fixed = TRUE)
+})
+
 test_that("a missing number that joins nothing is accepted", {
   expect_null(missingNumberRefused(missingNumberDesign(c(NA, 2:4, 1:4))))
   expect_null(missingNumberRefused(missingNumberDesign(rep(1L, 8))))
