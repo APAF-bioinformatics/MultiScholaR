@@ -1,0 +1,26 @@
+{
+ "requested_by": "stored-line B2: the suite sample and the two changed test files at the final head",
+ "label": "sline-b2-sample-73b1fe93",
+ "package_commit": "73b1fe93e789aae17a93c99110d4efab147d7f47",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [
+  "test-ux-fix2-record-property.R",
+  "test-ux-fix2-record-routes.R",
+  "test-ux-fix2-record-stored.R"
+ ],
+ "shards": 3,
+ "file_timeout_minutes": 150,
+ "file_timeouts": {},
+ "extra_packages": [
+  "sva",
+  "shinytest2",
+  "chromote"
+ ],
+ "env": {},
+ "check": false,
+ "scripts": [],
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04"
+}
